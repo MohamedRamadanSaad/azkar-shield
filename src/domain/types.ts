@@ -59,6 +59,8 @@ export interface AppLocation extends Coordinates {
 }
 
 export interface Settings {
+  /** Bumped when a default changes, so old stored defaults can be migrated. */
+  readonly settingsVersion: number;
   readonly alerts: Record<PrayerId, AlertMode>;
   readonly morningReminder: boolean;
   readonly eveningReminder: boolean;

@@ -54,7 +54,7 @@ describe('SettingsScreen', () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
     await fireEvent.press(screen.getByTestId('font-up'));
-    expect(screen.getByTestId('font-size').props.children).toBe('٢٤');
+    expect(screen.getByTestId('font-size').props.children).toBe('٢١');
     for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByTestId('font-up'));
     expect(screen.getByTestId('font-size').props.children).toBe('٣٤');
     for (let i = 0; i < 20; i++) await fireEvent.press(screen.getByTestId('font-down'));

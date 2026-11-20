@@ -17,6 +17,7 @@ import { MedallionBoard } from '../components/MedallionBoard';
 import { Sapphire } from '../components/Sapphire';
 import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
+import { Chevron } from '../components/Chevron';
 import { FONTS, MIN_TOUCH, PALETTES, RADIUS } from '../theme';
 
 const KIND_LABEL: Record<ZikrKind, string> = {
@@ -96,7 +97,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
     <View style={[styles.screen, { backgroundColor: pal.bg }]} testID="azkar-screen">
       <View style={styles.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
-          <Text style={[styles.iconText, { color: pal.ink }]}>›</Text>
+          <Chevron direction="right" color={pal.ink} />
         </Pressable>
         <Segmented
           testID="kind"
@@ -105,19 +106,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           onChange={switchKind}
           options={[{ value: 'm', label: 'الصباح' }, { value: 'e', label: 'المساء' }]}
           colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
+          compact
         />
-        <Pressable
-          testID="reset"
-          accessibilityRole="button"
-          accessibilityLabel="إعادة البدء"
-          onPress={restart}
-          style={[styles.iconBtn, { backgroundColor: pal.card }]}
-        >
-          <Text style={[styles.iconText, { color: pal.ink }]}>↺</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.filterRow}>
         <Pressable
           testID="essential-filter"
           accessibilityRole="switch"
@@ -126,15 +116,25 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           onPress={toggleEssential}
           style={[styles.filter, essentialOnly ? styles.filterOn : { backgroundColor: pal.card, borderColor: pal.track }]}
         >
-          <Sapphire size={18} radiant={essentialOnly} idPrefix="filter" />
+          <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" />
           <Text style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>
-            {essentialOnly ? 'الأساسية فقط' : 'مستعجل؟ الأساسية'}
+            {essentialOnly ? 'الأساسية' : 'مستعجل؟'}
           </Text>
         </Pressable>
-        <Text testID="progress-label" style={[styles.small, { color: pal.muted }]}>
-          {`الذكر ${toArabicDigits(position + 1)} من ${toArabicDigits(visible.length)} · أُنجز ${toArabicDigits(progress.done)}`}
-        </Text>
+        <Pressable
+          testID="reset"
+          accessibilityRole="button"
+          accessibilityLabel="إعادة البدء"
+          onPress={restart}
+          style={[styles.iconBtn, { backgroundColor: pal.card }]}
+        >
+          <Text style={[styles.resetText, { color: pal.ink }]}>↺</Text>
+        </Pressable>
       </View>
+
+      <Text testID="progress-label" style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
+        {`الذكر ${toArabicDigits(position + 1)} من ${toArabicDigits(visible.length)} · أُنجز ${toArabicDigits(progress.done)}`}
+      </Text>
       <MedallionBoard
         testID="mosaic"
         lit={summary.lit}
@@ -170,7 +170,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           <View style={[styles.card, { backgroundColor: pal.card }]}>
             <View style={styles.cardHead}>
               <View style={styles.cardTitleRow}>
-                <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} kind={kind} lit={remaining === 0} palette={pal} size={56} />
+                <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} kind={kind} lit={remaining === 0} palette={pal} size={44} />
                 <View style={styles.titleCol}>
                   <Text testID="zikr-title" style={[styles.title, { color: pal.ink }]}>{title}</Text>
                   <Text testID="reward-name" style={[styles.small, { color: pal.muted }]}>{ICON_NAMES[zikr.icon]}</Text>
@@ -179,7 +179,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
               <Text style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
             </View>
             <ScrollView style={styles.textScroll} contentContainerStyle={styles.textPad}>
-              <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: settings.fontSize * 2 }]}>
+              <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                 {text}
               </Text>
               <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
@@ -191,12 +191,13 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           </View>
 
           <View style={styles.controls}>
+            {/* RTL: "previous" sits on the right and points right, "next" on the left points left. */}
             <Pressable testID="prev" accessibilityRole="button" accessibilityLabel="الذكر السابق" onPress={() => goToPosition(position - 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
-              <Text style={[styles.iconText, { color: pal.ink }]}>›</Text>
+              <Chevron testID="prev-icon" direction="right" color={pal.ink} />
             </Pressable>
-            <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} />
+            <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} />
             <Pressable testID="next" accessibilityRole="button" accessibilityLabel="الذكر التالي" onPress={() => goToPosition(position + 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
-              <Text style={[styles.iconText, { color: pal.ink }]}>‹</Text>
+              <Chevron testID="next-icon" direction="left" color={pal.ink} />
             </Pressable>
           </View>
         </>
@@ -206,30 +207,30 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingTop: 16 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
+  screen: { flex: 1, paddingTop: 8 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, gap: 6 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
-  iconText: { fontSize: 24, fontFamily: FONTS.bold },
-  filterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4, gap: 8 },
-  filter: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: RADIUS.pill, borderWidth: 1 },
+  resetText: { fontSize: 20, fontFamily: FONTS.bold },
+  progressLabel: { textAlign: 'center', paddingTop: 8, paddingBottom: 2 },
+  filter: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1 },
   filterOn: { backgroundColor: '#123A8C', borderColor: '#5AA2FF' },
   filterText: { fontFamily: FONTS.semibold, fontSize: 13 },
   small: { fontFamily: FONTS.regular, fontSize: 13 },
-  card: { flex: 1, marginHorizontal: 18, marginTop: 10, borderRadius: RADIUS.card, overflow: 'hidden' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 0, gap: 8 },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
+  card: { flex: 1, marginHorizontal: 14, marginTop: 8, borderRadius: 20, overflow: 'hidden' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 12, gap: 8 },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   titleCol: { flexShrink: 1, gap: 2 },
-  title: { fontFamily: FONTS.bold, fontSize: 16 },
+  title: { fontFamily: FONTS.bold, fontSize: 15 },
   chip: { fontFamily: FONTS.semibold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, overflow: 'hidden' },
   textScroll: { flex: 1 },
-  textPad: { padding: 20, paddingTop: 12, gap: 16 },
+  textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   virtue: { borderRadius: 16, padding: 14, gap: 4 },
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
-  virtueText: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
+  virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 24 },
-  navBtn: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 },
+  navBtn: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   done: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, marginBottom: 24 },
   doneTitle: { fontFamily: FONTS.bold, fontSize: 26 },
   doneText: { fontFamily: FONTS.regular, fontSize: 15, textAlign: 'center' },

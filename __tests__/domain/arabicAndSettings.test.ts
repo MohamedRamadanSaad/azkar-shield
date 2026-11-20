@@ -78,6 +78,14 @@ describe('settings', () => {
     expect(merged.eveningReminder).toBe(true);
   });
 
+  it('moves the old default reading size (22) to the new compact default', () => {
+    expect(DEFAULT_SETTINGS.fontSize).toBe(19);
+    expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
+    expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
+    expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
+    expect(mergeSettings({}).settingsVersion).toBe(2);
+  });
+
   it('rejects impossible coordinates', () => {
     const merged = mergeSettings({ location: { latitude: 200, longitude: 0, label: 'x' } });
     expect(merged.location).toEqual(DEFAULT_SETTINGS.location);

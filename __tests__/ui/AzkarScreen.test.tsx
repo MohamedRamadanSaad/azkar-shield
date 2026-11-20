@@ -117,6 +117,22 @@ describe('AzkarScreen', () => {
     expect(medalLit(0)).toBe(false);
   });
 
+  it('draws the bottom arrows for right-to-left: previous points right, next points left', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    const pathOf = (id: string) => screen.getByTestId(`${id}-path`, { includeHiddenElements: true }).props.d as string;
+    expect(pathOf('prev-icon')).toBe('M9 5l7 7-7 7');
+    expect(pathOf('next-icon')).toBe('M15 5l-7 7 7 7');
+  });
+
+  it('keeps the quick filter in the top bar next to the morning/evening switch', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    expect(screen.getByTestId('essential-filter')).toHaveTextContent('مستعجل؟');
+    await fireEvent.press(screen.getByTestId('essential-filter'));
+    expect(screen.getByTestId('essential-filter')).toHaveTextContent('الأساسية');
+  });
+
   it('goes back', async () => {
     const onBack = jest.fn();
     await renderWithApp(<AzkarScreen initialKind="m" onBack={onBack} />);

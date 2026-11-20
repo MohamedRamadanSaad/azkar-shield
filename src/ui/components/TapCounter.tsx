@@ -46,10 +46,10 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112 }: P
         />
       </Svg>
       <View style={styles.center}>
-        <Text testID="remaining" style={[styles.count, { color: palette.onAccent }]}>
+        <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.36) }]}>
           {done ? '✓' : toArabicDigits(remaining)}
         </Text>
-        <Text style={[styles.hint, { color: palette.onAccent }]}>{done ? 'تم' : 'اضغط للعد'}</Text>
+        <Text style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? 'تم' : 'اضغط للعد'}</Text>
       </View>
     </Pressable>
   );

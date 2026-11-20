@@ -14,9 +14,11 @@ interface Props<T extends string> {
   label: string;
   colors: { track: string; active: string; activeInk: string; ink: string };
   testID?: string;
+  /** Tighter padding for crowded toolbars (touch target stays 44 px tall). */
+  compact?: boolean;
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label, colors, testID }: Props<T>) {
+export function Segmented<T extends string>({ options, value, onChange, label, colors, testID, compact = false }: Props<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID} style={[styles.track, { backgroundColor: colors.track }]}>
       {options.map((o) => {
@@ -29,7 +31,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             accessibilityState={{ selected }}
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
-            style={[styles.option, selected && { backgroundColor: colors.active }]}
+            style={[styles.option, compact && styles.optionCompact, selected && { backgroundColor: colors.active }]}
           >
             <Text style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
           </Pressable>
@@ -42,5 +44,6 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
 const styles = StyleSheet.create({
   track: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 2 },
   option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  optionCompact: { minWidth: 0, paddingHorizontal: 12 },
   text: { fontFamily: FONTS.semibold, fontSize: 13 },
 });
