@@ -1,0 +1,105 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { AppShell } from '../../src/ui/AppShell';
+import { HomeScreen } from '../../src/ui/screens/HomeScreen';
+import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
+
+describe('HomeScreen', () => {
+  it('shows the next prayer with a countdown', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(14, 6) });
+    expect((await screen.findByTestId('next-name')).props.children).toBe('العصر');
+    expect(screen.getByTestId('next-countdown').props.children).toBe('بعد ٣٨ دقيقة');
+  });
+
+  it('shows the morning shield during the day and the evening shield after Maghrib', async () => {
+    const view = await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(13) });
+    expect(await screen.findByText('درع الصباح')).toBeTruthy();
+    await view.unmount();
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(18) });
+    expect(await screen.findByText('درع المساء')).toBeTruthy();
+  });
+
+  it('fills the shield from saved progress', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, {
+      now: at(13),
+      progress: progressWith({ 'm:2026-11-19': fullBucket() }),
+    });
+    expect(await screen.findByLabelText('الدرع مكتمل بنسبة ١٠٠ بالمئة')).toBeTruthy();
+    expect(screen.getByText('اكتمل درعك، حفظك الله')).toBeTruthy();
+  });
+
+  it('opens the right azkar from the cards', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<HomeScreen onOpenAzkar={onOpen} />);
+    await fireEvent.press(await screen.findByTestId('open-evening'));
+    expect(onOpen).toHaveBeenCalledWith('e');
+    await fireEvent.press(screen.getByTestId('shield-card'));
+    expect(onOpen).toHaveBeenLastCalledWith('m');
+    await fireEvent.press(screen.getByTestId('open-essentials'));
+    expect(onOpen).toHaveBeenLastCalledWith('m', true);
+  });
+});
+
+describe('AppShell', () => {
+  it('opens the essentials straight from the home shortcut', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('open-essentials'));
+    expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥ · أُنجز ٠');
+  });
+
+  it('navigates between the three screens from the tab bar', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    expect(await screen.findByTestId('home-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-azkar'));
+    expect(screen.getByTestId('azkar-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-settings'));
+    expect(screen.getByTestId('settings-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    expect(screen.getByTestId('home-screen')).toBeTruthy();
+  });
+});
+
+describe('reset rule, end to end', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('evening azkar said after Asr stay lit when the shield resets at Maghrib', async () => {
+    let now = at(15, 30);
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { now: () => now, tickMs: 1000 });
+    await screen.findByTestId('home-screen');
+    expect(screen.getByText('درع الصباح')).toBeTruthy();
+
+    // Say the first evening zikr before Maghrib.
+    await fireEvent.press(screen.getByTestId('open-evening'));
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    await fireEvent.press(screen.getByTestId('tab-home'));
+
+    // Morning shield is still showing, untouched.
+    expect(screen.getByLabelText('الدرع مكتمل بنسبة ٠ بالمئة')).toBeTruthy();
+
+    // Maghrib comes: the shield switches to the evening and keeps that zikr lit.
+    now = at(17, 6);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByText('درع المساء')).toBeTruthy();
+    expect(screen.getByLabelText('الدرع مكتمل بنسبة ٣ بالمئة')).toBeTruthy();
+    expect(screen.getByTestId('medal-0').props.accessibilityState.checked).toBe(true);
+
+    // The widget was refreshed with the new session.
+    const lastWidget = services.updateWidgets.mock.calls.at(-1)![0];
+    expect(lastWidget.session.key).toBe('e:2026-11-19');
+    expect(lastWidget.summary.doneCount).toBe(1);
+  });
+
+  it('morning progress disappears at Maghrib if no evening azkar were said', async () => {
+    let now = at(10);
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, {
+      now: () => now,
+      tickMs: 1000,
+      progress: progressWith({ 'm:2026-11-19': fullBucket() }),
+    });
+    expect(await screen.findByLabelText('الدرع مكتمل بنسبة ١٠٠ بالمئة')).toBeTruthy();
+    now = at(17, 6);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByLabelText('الدرع مكتمل بنسبة ٠ بالمئة')).toBeTruthy();
+  });
+});

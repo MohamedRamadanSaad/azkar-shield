@@ -1,0 +1,57 @@
+import { AZKAR } from '../../src/data/azkar';
+import { EMPTY_PROGRESS, summarize } from '../../src/domain/progress';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { buildSnapshot, cheerFor } from '../../src/domain/snapshot';
+import type { SessionKey } from '../../src/domain/types';
+
+const at = (h: number, m = 0, d = 19) => new Date(2026, 10, d, h, m);
+
+describe('buildSnapshot', () => {
+  it('describes the morning shield and the next prayer at midday', () => {
+    const s = buildSnapshot(at(13), DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    expect(s.session.kind).toBe('m');
+    expect(s.title).toBe('درع الصباح');
+    expect(s.next).toMatchObject({ id: 'asr', name: 'العصر', time: '٢:٤٤ م', countdown: 'بعد ساعة و٤٤ دقيقة' });
+    expect(s.prayers.map((p) => p.isNext)).toEqual([false, false, true, false, false]);
+    expect(s.cells).toHaveLength(32);
+    expect(s.summary.percent).toBe(0);
+  });
+
+  it('describes the evening shield after Maghrib', () => {
+    const s = buildSnapshot(at(20), DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    expect(s.session.key).toBe('e:2026-11-19');
+    expect(s.title).toBe('درع المساء');
+    expect(s.next.id).toBe('fajr');
+    // Tomorrow's Fajr is not highlighted in today's list.
+    expect(s.prayers.some((p) => p.isNext)).toBe(false);
+  });
+
+  it('lights the cells that are done in the active session only', () => {
+    const counts = AZKAR.map(() => 0);
+    counts[0] = 1;
+    counts[5] = 3;
+    const progress = { buckets: { ['m:2026-11-19' as SessionKey]: counts } };
+    const s = buildSnapshot(at(9), DEFAULT_SETTINGS, progress);
+    expect(s.cells.filter((c) => c.lit)).toHaveLength(2);
+    expect(s.cells[5]).toEqual({ icon: 'muawwidhat', lit: true, essential: true });
+    expect(s.cells[8]).toEqual({ icon: 'gate', lit: false, essential: false });
+    const evening = buildSnapshot(at(19), DEFAULT_SETTINGS, progress);
+    expect(evening.cells.some((c) => c.lit)).toBe(false);
+  });
+});
+
+describe('cheerFor', () => {
+  const sumWith = (done: number) => {
+    const counts = AZKAR.map((z, i) => (i < done ? z.repeat : 0));
+    return summarize({ buckets: { 'm:2026-11-19': counts } }, 'm:2026-11-19', AZKAR);
+  };
+
+  it('grows with progress', () => {
+    expect(cheerFor(sumWith(0))).toBe('ابدأ درعك بأول ذكر');
+    expect(cheerFor(sumWith(3))).toBe('بداية مباركة');
+    expect(cheerFor(sumWith(16))).toBe('أحسنت، واصل');
+    expect(cheerFor(sumWith(26))).toBe('اقتربت، واصل');
+    expect(cheerFor(sumWith(31))).toBe('بقي ذكر واحد فقط');
+    expect(cheerFor(sumWith(32))).toBe('اكتمل درعك، حفظك الله');
+  });
+});

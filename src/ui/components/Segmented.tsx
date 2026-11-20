@@ -1,0 +1,46 @@
+/** Accessible segmented control (a row of toggle buttons). */
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FONTS, MIN_TOUCH } from '../theme';
+
+export interface SegmentOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+interface Props<T extends string> {
+  options: readonly SegmentOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  colors: { track: string; active: string; activeInk: string; ink: string };
+  testID?: string;
+}
+
+export function Segmented<T extends string>({ options, value, onChange, label, colors, testID }: Props<T>) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID} style={[styles.track, { backgroundColor: colors.track }]}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={testID ? `${testID}-${o.value}` : undefined}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={o.label}
+            onPress={() => onChange(o.value)}
+            style={[styles.option, selected && { backgroundColor: colors.active }]}
+          >
+            <Text style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  track: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 2 },
+  option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  text: { fontFamily: FONTS.semibold, fontSize: 13 },
+});

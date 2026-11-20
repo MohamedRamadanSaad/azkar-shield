@@ -1,0 +1,116 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import { DEFAULT_SETTINGS, withAlert } from '../../src/domain/settings';
+import type { PlannedNotification } from '../../src/domain/notificationPlan';
+import { ANDROID_SOUND_FILES } from '../../src/data/muezzins';
+import {
+  CHANNELS,
+  adhanChannelId,
+  channelFor,
+  ensureChannels,
+  ensurePermission,
+  reschedule,
+  toRequest,
+} from '../../src/services/notifications';
+import { STORAGE_KEYS, loadProgress, loadSettings, saveProgress, saveSettings } from '../../src/services/storage';
+
+describe('storage', () => {
+  beforeEach(() => AsyncStorage.clear());
+
+  it('round-trips progress and settings', async () => {
+    const progress = { buckets: { 'm:2026-11-19': new Array(32).fill(0).map((_, i) => (i === 0 ? 1 : 0)) } } as const;
+    await saveProgress(progress);
+    await saveSettings(withAlert(DEFAULT_SETTINGS, 'fajr', 'notify'));
+    expect((await loadProgress()).buckets['m:2026-11-19'][0]).toBe(1);
+    expect((await loadSettings()).alerts.fajr).toBe('notify');
+  });
+
+  it('returns safe defaults when nothing or garbage is stored', async () => {
+    expect(await loadProgress()).toEqual({ buckets: {} });
+    expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
+    await AsyncStorage.setItem(STORAGE_KEYS.progress, '{not json');
+    await AsyncStorage.setItem(STORAGE_KEYS.settings, '[]');
+    expect(await loadProgress()).toEqual({ buckets: {} });
+    expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+function fakeApi(granted = true, canAskAgain = true) {
+  return {
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(async () => null),
+    getPermissionsAsync: jest.fn(async () => ({ granted, canAskAgain })),
+    requestPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+    cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+    scheduleNotificationAsync: jest.fn(async () => 'id'),
+  };
+}
+
+describe('notifications service', () => {
+  const planned = (kind: PlannedNotification['kind'], prayer?: PlannedNotification['prayer']): PlannedNotification => ({
+    id: `2026-11-19:${prayer ?? kind}`,
+    at: new Date(2026, 10, 19, 14, 44),
+    kind,
+    prayer,
+    title: 't',
+    body: 'b',
+  });
+  const tobar = { ...DEFAULT_SETTINGS, muezzin: 'tobar' as const };
+
+  it('routes adhan to the chosen muezzin channel and sound', () => {
+    expect(channelFor(planned('adhan', 'asr'), DEFAULT_SETTINGS)).toBe('adhan_mulla');
+    expect(channelFor(planned('adhan', 'asr'), tobar)).toBe('adhan_tobar');
+    expect(channelFor(planned('notify', 'asr'), tobar)).toBe(CHANNELS.prayer);
+    expect(channelFor(planned('azkar-m'), tobar)).toBe(CHANNELS.azkar);
+    const req = toRequest(planned('adhan', 'asr'), tobar, 'android');
+    expect(req.content.sound).toBe('adhan_tobar.mp3');
+    expect(req.identifier).toBe('2026-11-19:asr');
+    expect(req.trigger).toMatchObject({ type: Notifications.SchedulableTriggerInputTypes.DATE, channelId: 'adhan_tobar' });
+  });
+
+  it('uses the Fajr recording for Fajr, and the 30 s clip on iOS', () => {
+    expect(toRequest(planned('adhan', 'fajr'), tobar, 'android').content.sound).toBe('adhan_tobar_fajr.mp3');
+    expect(toRequest(planned('adhan', 'fajr'), tobar, 'ios').content.sound).toBe('adhan_tobar_fajr_ios.wav');
+    expect(toRequest(planned('adhan', 'fajr'), { ...tobar, fajrVariant: false }, 'android').content.sound).toBe('adhan_tobar.mp3');
+    expect(toRequest(planned('notify', 'fajr'), tobar, 'android').content.sound).toBe('default');
+  });
+
+  it('names channels after their sound files', () => {
+    expect(adhanChannelId('adhan_abdulbasit_fajr.mp3')).toBe('adhan_abdulbasit_fajr');
+    expect(adhanChannelId('chime.wav')).toBe('chime');
+  });
+
+  it('replaces all pending notifications with the new plan', async () => {
+    const api = fakeApi();
+    const count = await reschedule(DEFAULT_SETTINGS, new Date(2026, 10, 19, 13), api as never, 'android');
+    expect(api.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(count);
+    expect(count).toBe(60);
+    const cancelOrder = api.cancelAllScheduledNotificationsAsync.mock.invocationCallOrder[0];
+    const firstSchedule = api.scheduleNotificationAsync.mock.invocationCallOrder[0];
+    expect(cancelOrder).toBeLessThan(firstSchedule);
+  });
+
+  it('creates one Android channel per adhan sound, plus prayer and azkar', async () => {
+    const api = fakeApi();
+    await ensureChannels(api as never, 'ios');
+    expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
+    await ensureChannels(api as never, 'android');
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length + 2);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3' }));
+  });
+
+  it('asks for permission only when needed and possible', async () => {
+    const granted = fakeApi(true);
+    expect(await ensurePermission(granted as never)).toBe(true);
+    expect(granted.requestPermissionsAsync).not.toHaveBeenCalled();
+
+    const askable = fakeApi(false, true);
+    expect(await ensurePermission(askable as never)).toBe(true);
+    expect(askable.requestPermissionsAsync).toHaveBeenCalled();
+
+    const blocked = fakeApi(false, false);
+    expect(await ensurePermission(blocked as never)).toBe(false);
+    expect(blocked.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+});

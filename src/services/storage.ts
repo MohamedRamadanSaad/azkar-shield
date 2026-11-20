@@ -1,0 +1,37 @@
+/** Local persistence. Everything stays on the device. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AZKAR } from '../data/azkar';
+import { EMPTY_PROGRESS, sanitizeProgress } from '../domain/progress';
+import { mergeSettings } from '../domain/settings';
+import type { ProgressState, Settings } from '../domain/types';
+
+export const STORAGE_KEYS = {
+  progress: 'azkar.progress.v1',
+  settings: 'azkar.settings.v1',
+} as const;
+
+async function readJson(key: string): Promise<unknown> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function loadProgress(): Promise<ProgressState> {
+  const raw = await readJson(STORAGE_KEYS.progress);
+  return raw === undefined ? EMPTY_PROGRESS : sanitizeProgress(raw, AZKAR);
+}
+
+export async function saveProgress(state: ProgressState): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.progress, JSON.stringify(state));
+}
+
+export async function loadSettings(): Promise<Settings> {
+  return mergeSettings(await readJson(STORAGE_KEYS.settings));
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+}

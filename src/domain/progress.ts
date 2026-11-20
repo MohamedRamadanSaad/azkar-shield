@@ -1,0 +1,140 @@
+/** Progress reducer and selectors. Pure and serialisable, so it is easy to persist and test. */
+import type { Counts, ProgressState, SessionKey, Zikr } from './types';
+
+export const EMPTY_PROGRESS: ProgressState = { buckets: {} };
+
+export type ProgressAction =
+  | { type: 'tap'; key: SessionKey; index: number }
+  | { type: 'undo'; key: SessionKey; index: number }
+  | { type: 'reset'; key: SessionKey }
+  | { type: 'prune'; keep: ReadonlySet<SessionKey> }
+  | { type: 'hydrate'; state: ProgressState };
+
+export function createProgressReducer(azkar: readonly Zikr[]) {
+  const size = azkar.length;
+
+  const countsOf = (state: ProgressState, key: SessionKey): number[] => {
+    const existing = state.buckets[key];
+    const counts = new Array<number>(size).fill(0);
+    if (existing) for (let i = 0; i < size; i++) counts[i] = existing[i] ?? 0;
+    return counts;
+  };
+
+  return function progressReducer(state: ProgressState, action: ProgressAction): ProgressState {
+    switch (action.type) {
+      case 'tap': {
+        if (action.index < 0 || action.index >= size) return state;
+        const counts = countsOf(state, action.key);
+        if (counts[action.index] >= azkar[action.index].repeat) return state;
+        counts[action.index] += 1;
+        return { buckets: { ...state.buckets, [action.key]: counts } };
+      }
+      case 'undo': {
+        if (action.index < 0 || action.index >= size) return state;
+        const counts = countsOf(state, action.key);
+        if (counts[action.index] === 0) return state;
+        counts[action.index] -= 1;
+        return { buckets: { ...state.buckets, [action.key]: counts } };
+      }
+      case 'reset': {
+        if (!(action.key in state.buckets)) return state;
+        const buckets = { ...state.buckets };
+        delete buckets[action.key];
+        return { buckets };
+      }
+      case 'prune': {
+        const buckets: Record<SessionKey, Counts> = {};
+        for (const [k, v] of Object.entries(state.buckets) as [SessionKey, Counts][]) {
+          if (action.keep.has(k)) buckets[k] = v;
+        }
+        return { buckets };
+      }
+      case 'hydrate':
+        return sanitizeProgress(action.state, azkar);
+      default:
+        return state;
+    }
+  };
+}
+
+/** Defensive parse of stored data: drops malformed buckets and clamps counts. */
+export function sanitizeProgress(raw: unknown, azkar: readonly Zikr[]): ProgressState {
+  const buckets: Record<SessionKey, Counts> = {};
+  const source = (raw as ProgressState | null)?.buckets;
+  if (!source || typeof source !== 'object') return EMPTY_PROGRESS;
+  for (const [key, value] of Object.entries(source)) {
+    if (!/^[me]:\d{4}-\d{2}-\d{2}$/.test(key) || !Array.isArray(value)) continue;
+    buckets[key as SessionKey] = azkar.map((z, i) => {
+      const n = Number(value[i]);
+      return Number.isFinite(n) ? Math.max(0, Math.min(z.repeat, Math.floor(n))) : 0;
+    });
+  }
+  return { buckets };
+}
+
+export interface SessionSummary {
+  /** Times said, per zikr. */
+  readonly counts: readonly number[];
+  /** Whether each zikr is fully done (its icon is lit). */
+  readonly lit: readonly boolean[];
+  readonly doneCount: number;
+  readonly total: number;
+  /** 0–100, rounded. */
+  readonly percent: number;
+  readonly complete: boolean;
+}
+
+export function summarize(state: ProgressState, key: SessionKey, azkar: readonly Zikr[]): SessionSummary {
+  const stored = state.buckets[key];
+  const counts = azkar.map((_, i) => stored?.[i] ?? 0);
+  const lit = azkar.map((z, i) => counts[i] >= z.repeat);
+  const doneCount = lit.filter(Boolean).length;
+  const total = azkar.length;
+  return {
+    counts,
+    lit,
+    doneCount,
+    total,
+    percent: total === 0 ? 0 : Math.round((doneCount / total) * 100),
+    complete: doneCount === total,
+  };
+}
+
+/** First not-yet-done zikr at or after `from`, wrapping around; -1 when all are done. */
+export function nextIncomplete(summary: SessionSummary, from = 0): number {
+  const n = summary.total;
+  for (let step = 0; step < n; step++) {
+    const i = (from + step) % n;
+    if (!summary.lit[i]) return i;
+  }
+  return -1;
+}
+
+export interface SubsetProgress {
+  readonly done: number;
+  readonly total: number;
+  readonly complete: boolean;
+  readonly percent: number;
+}
+
+/** Progress over a subset of azkar (e.g. the essentials). */
+export function subsetProgress(summary: SessionSummary, indices: readonly number[]): SubsetProgress {
+  const done = indices.filter((i) => summary.lit[i]).length;
+  const total = indices.length;
+  return { done, total, complete: total > 0 && done === total, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+/**
+ * Next not-done zikr within `indices`, starting at the position of `from`
+ * (or the first position after it) and wrapping around; -1 when all are done.
+ */
+export function nextIncompleteIn(summary: SessionSummary, indices: readonly number[], from = indices[0] ?? 0): number {
+  if (indices.length === 0) return -1;
+  let start = indices.findIndex((i) => i >= from);
+  if (start === -1) start = 0;
+  for (let step = 0; step < indices.length; step++) {
+    const i = indices[(start + step) % indices.length];
+    if (!summary.lit[i]) return i;
+  }
+  return -1;
+}

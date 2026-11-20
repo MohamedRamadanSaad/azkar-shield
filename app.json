@@ -1,0 +1,102 @@
+{
+  "expo": {
+    "name": "درع الأذكار",
+    "slug": "azkar-shield",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.example.azkarshield"
+    },
+    "android": {
+      "package": "com.example.azkarshield",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B6E4F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/adhan_abdulbasit.mp3",
+            "./assets/sounds/adhan_abdulbasit_fajr.mp3",
+            "./assets/sounds/adhan_mulla.mp3",
+            "./assets/sounds/adhan_surayhi.mp3",
+            "./assets/sounds/adhan_tobar.mp3",
+            "./assets/sounds/adhan_tobar_fajr.mp3",
+            "./assets/sounds/chime.wav",
+            "./assets/sounds/adhan_abdulbasit_fajr_ios.wav",
+            "./assets/sounds/adhan_abdulbasit_ios.wav",
+            "./assets/sounds/adhan_mulla_ios.wav",
+            "./assets/sounds/adhan_surayhi_ios.wav",
+            "./assets/sounds/adhan_tobar_fajr_ios.wav",
+            "./assets/sounds/adhan_tobar_ios.wav"
+          ],
+          "color": "#0B6E4F"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "نستخدم موقعك على جهازك فقط لحساب مواقيت الصلاة."
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/IBMPlexSansArabic.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "AzkarShield",
+              "label": "درع الأذكار",
+              "description": "الدرع الذهبي ونسبة الإنجاز",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "AzkarBoard",
+              "label": "لوحة الأذكار",
+              "description": "الدرع ومواقيت الصلاة وأيقونات الأذكار",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "expo-audio"
+    ]
+  }
+}
