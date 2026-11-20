@@ -28,7 +28,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
   const plan: PlannedNotification[] = [];
   for (let i = 0; i < days; i++) {
     const day = addDays(now, i);
-    const times = computeDayTimes(day, settings.location, settings.offsets);
+    const times = computeDayTimes(day, settings.location, settings.offsets, settings.method);
     const dk = dateKey(day);
 
     for (const id of PRAYER_IDS) {

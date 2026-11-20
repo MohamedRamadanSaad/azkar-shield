@@ -54,8 +54,17 @@ export interface Coordinates {
   readonly longitude: number;
 }
 
+export type CalcMethod = 'ummalqura' | 'egyptian';
+
 export interface AppLocation extends Coordinates {
   readonly label: string;
+  /** Id from the places list when picked manually; absent for GPS. */
+  readonly placeId?: string;
+}
+
+/** A GPS fix plus the calculation method suggested by its country. */
+export interface DeviceLocation extends AppLocation {
+  readonly method?: CalcMethod;
 }
 
 export interface Settings {
@@ -69,6 +78,8 @@ export interface Settings {
   /** Manual per-prayer adjustment in minutes (can be negative). */
   readonly offsets: Record<PrayerId, number>;
   readonly location: AppLocation;
+  /** Calculation method: Umm al-Qura (Saudi) or the Egyptian authority. */
+  readonly method: CalcMethod;
   readonly fontSize: number;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;

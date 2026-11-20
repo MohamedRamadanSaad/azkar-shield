@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { AppLocation, MuezzinId, SessionKind } from '../domain/types';
+import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { useApp } from '../state/AppState';
 import { AzkarScreen } from './screens/AzkarScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -12,7 +12,7 @@ import { FONTS, PALETTES } from './theme';
 export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'settings' };
 
 interface Props {
-  onRequestLocation: () => Promise<AppLocation | null>;
+  onRequestLocation: () => Promise<DeviceLocation | null>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
 }

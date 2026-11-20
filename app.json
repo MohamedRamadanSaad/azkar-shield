@@ -45,13 +45,17 @@
             "./assets/sounds/adhan_abdulbasit.mp3",
             "./assets/sounds/adhan_abdulbasit_fajr.mp3",
             "./assets/sounds/adhan_mulla.mp3",
+            "./assets/sounds/adhan_mulla_fajr.mp3",
             "./assets/sounds/adhan_surayhi.mp3",
+            "./assets/sounds/adhan_surayhi_fajr.mp3",
             "./assets/sounds/adhan_tobar.mp3",
             "./assets/sounds/adhan_tobar_fajr.mp3",
             "./assets/sounds/chime.wav",
             "./assets/sounds/adhan_abdulbasit_fajr_ios.wav",
             "./assets/sounds/adhan_abdulbasit_ios.wav",
+            "./assets/sounds/adhan_mulla_fajr_ios.wav",
             "./assets/sounds/adhan_mulla_ios.wav",
+            "./assets/sounds/adhan_surayhi_fajr_ios.wav",
             "./assets/sounds/adhan_surayhi_ios.wav",
             "./assets/sounds/adhan_tobar_fajr_ios.wav",
             "./assets/sounds/adhan_tobar_ios.wav"
@@ -80,6 +84,17 @@
               "minHeight": "110dp",
               "targetCellWidth": 2,
               "targetCellHeight": 2,
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "AzkarTimes",
+              "label": "مواقيت الصلاة والدرع",
+              "description": "التاريخ والمواقيت والصلاة القادمة مع درع الأذكار",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 1800000
             },
             {

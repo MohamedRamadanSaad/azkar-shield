@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { buildSnapshot } from '../../src/domain/snapshot';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
-import { BoardWidget, ShieldWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { currentSnapshot, renderWidgetFor, widgetTaskHandler } from '../../src/widget/widgetTaskHandler';
 
 // The library's internal tree builder turns widget JSX into the JSON that Android draws.
@@ -47,8 +47,37 @@ describe('widget layouts', () => {
     expect(board.match(/fill="#E9C35A" fill-opacity="1"/g)).toHaveLength(32);
   });
 
+  it('wide 4x2 widget shows dates, the next prayer in white bold, the shield and one times panel', () => {
+    const snap = snapshotAt(9, 8);
+    const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
+    expect(tree.props.clickAction).toBe('OPEN_APP');
+    const t = texts(tree);
+    expect(t).toContain('الخميس، ١٩ نوفمبر');
+    expect(t).toContain(snap.dates.hijri);
+    expect(t).toContain('الرياض');
+    expect(t).toContain('٨/٣٢');
+    const nextLine = flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === `الظهر ${snap.next.time}`)!;
+    expect(nextLine.props).toMatchObject({ color: '#FFFFFF', fontWeight: 'bold' });
+    expect(svgs(tree)[0]).toContain('٢٥٪');
+    // Next prayer's time sits in a light pill; the others have no box.
+    const timeNodes = flatten(tree).filter((n) => n.type === 'TextWidget' && snap.prayers.some((p) => p.time === n.props.text));
+    expect(timeNodes).toHaveLength(5);
+    const bold = timeNodes.filter((n) => n.props.fontWeight === 'bold');
+    expect(bold.map((n) => n.props.text)).toEqual([snap.prayers.find((p) => p.isNext)!.time]);
+    const pills = flatten(tree).filter((n) => n.type === 'LinearLayoutWidget' && n.props.backgroundColor === '#E9EAEE');
+    expect(pills).toHaveLength(1);
+  });
+
+  it('large widget uses the same panel, not a box per prayer', () => {
+    const tree: Node = buildWidgetTree(<BoardWidget snapshot={snapshotAt(9)} />);
+    const boxes = flatten(tree).filter((n) => n.type === 'LinearLayoutWidget' && n.props.backgroundColor === '#262F44');
+    expect(boxes).toHaveLength(0);
+    expect(flatten(tree).filter((n) => n.props.backgroundColor === '#E9EAEE')).toHaveLength(1);
+  });
+
   it('picks the layout by widget name', () => {
     const snap = snapshotAt(9);
+    expect(renderWidgetFor(WIDGET_NAMES.times, snap).type).toBe(TimesWidget);
     expect(renderWidgetFor(WIDGET_NAMES.board, snap).type).toBe(BoardWidget);
     expect(renderWidgetFor(WIDGET_NAMES.shield, snap).type).toBe(ShieldWidget);
   });
@@ -77,10 +106,10 @@ describe('widget task handler (app closed)', () => {
 describe('updateWidgets', () => {
   beforeEach(() => (requestWidgetUpdate as jest.Mock).mockClear());
 
-  it('updates both widgets on Android', async () => {
+  it('updates all three widgets on Android', async () => {
     await updateWidgets(buildSnapshot(new Date(2026, 10, 19, 9), DEFAULT_SETTINGS, EMPTY_PROGRESS), 'android');
     const calls = (requestWidgetUpdate as jest.Mock).mock.calls.map((c) => c[0]);
-    expect(calls.map((c) => c.widgetName).sort()).toEqual([WIDGET_NAMES.board, WIDGET_NAMES.shield].sort());
+    expect(calls.map((c) => c.widgetName).sort()).toEqual([WIDGET_NAMES.board, WIDGET_NAMES.shield, WIDGET_NAMES.times].sort());
     const board = calls.find((c) => c.widgetName === WIDGET_NAMES.board);
     expect(board.renderWidget().type).toBe(BoardWidget);
   });

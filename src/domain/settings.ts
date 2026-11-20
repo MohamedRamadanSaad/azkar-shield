@@ -1,9 +1,11 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, PrayerId, Settings } from './types';
+import type { AlertMode, CalcMethod, PrayerId, Settings } from './types';
 import { PRAYER_IDS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
+
+export const SETTINGS_METHODS: readonly CalcMethod[] = ['ummalqura', 'egyptian'];
 
 export const SETTINGS_VERSION = 2;
 /** Reading size for the azkar text. Version 1 used 22, which read too large. */
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderOffsetMin: 15,
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
+  method: 'ummalqura',
   fontSize: DEFAULT_FONT_SIZE,
   muezzin: DEFAULT_MUEZZIN,
   fajrVariant: true,
@@ -52,8 +55,14 @@ export function mergeSettings(raw: unknown): Settings {
     eveningReminder: typeof s.eveningReminder === 'boolean' ? s.eveningReminder : true,
     reminderOffsetMin: clamp(s.reminderOffsetMin, 0, 120, 15),
     location: validLoc
-      ? { latitude: loc.latitude, longitude: loc.longitude, label: String(loc.label || 'موقعي') }
+      ? {
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          label: String(loc.label || 'موقعي'),
+          ...(typeof loc.placeId === 'string' ? { placeId: loc.placeId } : {}),
+        }
       : DEFAULT_SETTINGS.location,
+    method: s.method && SETTINGS_METHODS.includes(s.method) ? s.method : 'ummalqura',
     fontSize: migrateFontSize(s),
     muezzin: MUEZZINS.some((m) => m.id === s.muezzin) ? s.muezzin! : DEFAULT_MUEZZIN,
     fajrVariant: typeof s.fajrVariant === 'boolean' ? s.fajrVariant : true,
@@ -65,6 +74,11 @@ function migrateFontSize(s: Partial<Settings>): number {
   const size = clamp(s.fontSize, 16, 34, DEFAULT_FONT_SIZE);
   const isV1 = typeof s.settingsVersion !== 'number' || s.settingsVersion < SETTINGS_VERSION;
   return isV1 && size === V1_DEFAULT_FONT_SIZE ? DEFAULT_FONT_SIZE : size;
+}
+
+export function withOffset(settings: Settings, id: PrayerId, delta: number): Settings {
+  const next = Math.max(-30, Math.min(30, settings.offsets[id] + delta));
+  return { ...settings, offsets: { ...settings.offsets, [id]: next } };
 }
 
 export function withAlert(settings: Settings, id: PrayerId, mode: AlertMode): Settings {

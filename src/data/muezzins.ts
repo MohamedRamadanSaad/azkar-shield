@@ -12,13 +12,15 @@ export interface Muezzin {
   readonly country: 'eg' | 'sa' | 'none';
   /** Has a dedicated Fajr recording with "الصلاة خير من النوم". */
   readonly hasFajr: boolean;
+  /** Where the Fajr recording comes from, shown in settings. */
+  readonly fajrLabel?: string;
 }
 
 export const MUEZZINS: readonly Muezzin[] = [
-  { id: 'mulla', name: 'علي أحمد ملا', place: 'المسجد الحرام، مكة المكرمة', country: 'sa', hasFajr: false },
-  { id: 'surayhi', name: 'عبدالمجيد السريحي', place: 'المسجد النبوي، المدينة المنورة', country: 'sa', hasFajr: false },
-  { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', place: 'مصر', country: 'eg', hasFajr: true },
-  { id: 'tobar', name: 'نصر الدين طوبار', place: 'مصر', country: 'eg', hasFajr: true },
+  { id: 'mulla', name: 'علي أحمد ملا', place: 'المسجد الحرام، مكة المكرمة', country: 'sa', hasFajr: true, fajrLabel: 'أذان فجر من الحرم المكي' },
+  { id: 'surayhi', name: 'عبدالمجيد السريحي', place: 'المسجد النبوي، المدينة المنورة', country: 'sa', hasFajr: true, fajrLabel: 'أذان فجر من المسجد النبوي' },
+  { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', place: 'مصر', country: 'eg', hasFajr: true, fajrLabel: 'أذان فجر بصوته' },
+  { id: 'tobar', name: 'نصر الدين طوبار', place: 'مصر', country: 'eg', hasFajr: true, fajrLabel: 'أذان فجر بصوته' },
   { id: 'chime', name: 'نغمة قصيرة', place: 'بدون أذان', country: 'none', hasFajr: false },
 ];
 

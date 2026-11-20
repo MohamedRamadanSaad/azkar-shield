@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AppShell } from '../../src/ui/AppShell';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
@@ -8,6 +8,20 @@ describe('HomeScreen', () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(14, 6) });
     expect((await screen.findByTestId('next-name')).props.children).toBe('العصر');
     expect(screen.getByTestId('next-countdown').props.children).toBe('بعد ٣٨ دقيقة');
+  });
+
+  it('ticks a live h:mm:ss countdown to the next prayer', async () => {
+    let t = at(14, 6);
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: () => t });
+    const first = (await screen.findByTestId('next-clock')).props.children as string;
+    expect(first).toMatch(/^٠:٣[٧٨]:[٠-٩]{2}$/);
+    t = new Date(t.getTime() + 10 * 60000);
+    await waitFor(() => expect(screen.getByTestId('next-clock').props.children).toMatch(/^٠:٢[٧٨]:/), { timeout: 2500 });
+  });
+
+  it('shows the place and the calculation method in the header', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(13) });
+    expect(await screen.findByText('الرياض · أم القرى')).toBeTruthy();
   });
 
   it('shows the morning shield during the day and the evening shield after Maghrib', async () => {

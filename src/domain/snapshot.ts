@@ -4,7 +4,7 @@
  * headless, without the app UI) and the app compute exactly the same thing.
  */
 import { AZKAR } from '../data/azkar';
-import { formatClock, formatCountdown } from './arabic';
+import { formatClock, formatCountdown, formatGregorian, formatHijriShort } from './arabic';
 import { PRAYER_IDS, PRAYER_NAMES, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
 import { activeSession, type ActiveSession } from './sessions';
@@ -21,7 +21,10 @@ export interface Snapshot {
   readonly session: ActiveSession;
   readonly summary: SessionSummary;
   readonly cells: readonly { icon: IconKey; lit: boolean; essential: boolean }[];
-  readonly next: { id: PrayerId; name: string; time: string; countdown: string };
+  readonly next: { id: PrayerId; name: string; time: string; countdown: string; atMs: number };
+  /** Header for the widgets: weekday + Gregorian date, Hijri day + month, place. */
+  readonly dates: { gregorian: string; hijri: string };
+  readonly place: string;
   readonly prayers: readonly PrayerRow[];
   readonly title: string;
   readonly cheer: string;
@@ -42,10 +45,10 @@ export function cheerFor(summary: SessionSummary): string {
 }
 
 export function buildSnapshot(now: Date, settings: Settings, progress: ProgressState): Snapshot {
-  const today = computeDayTimes(now, settings.location, settings.offsets);
+  const today = computeDayTimes(now, settings.location, settings.offsets, settings.method);
   const session = activeSession(now, today);
   const summary = summarize(progress, session.key, AZKAR);
-  const upcoming = nextPrayer(now, settings.location, settings.offsets);
+  const upcoming = nextPrayer(now, settings.location, settings.offsets, settings.method);
   return {
     session,
     summary,
@@ -55,7 +58,10 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       name: PRAYER_NAMES[upcoming.id],
       time: formatClock(upcoming.at),
       countdown: formatCountdown(now.getTime(), upcoming.at.getTime()),
+      atMs: upcoming.at.getTime(),
     },
+    dates: { gregorian: formatGregorian(now), hijri: formatHijriShort(now) },
+    place: settings.location.label,
     prayers: PRAYER_IDS.map((id) => ({
       id,
       name: PRAYER_NAMES[id],

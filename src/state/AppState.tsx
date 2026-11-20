@@ -36,6 +36,8 @@ export const defaultServices: AppServices = {
 interface AppContextValue {
   ready: boolean;
   now: Date;
+  /** Reads the clock directly (for the 1 s countdown, without re-rendering the whole app). */
+  clock: () => Date;
   settings: Settings;
   snapshot: Snapshot;
   /** Bucket that taps on `kind` go to right now. */
@@ -103,7 +105,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   useEffect(() => {
     if (!ready) return;
     svc.updateWidgets(snapshot).catch(() => undefined);
-  }, [ready, snapshot.summary.doneCount, snapshot.session.key, svc]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, snapshot.summary.doneCount, snapshot.session.key, snapshot.next.atMs, snapshot.dates.gregorian, settings, svc]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist settings + re-plan notifications.
   useEffect(() => {
@@ -115,7 +117,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   const bucketFor = useCallback(
     (kind: SessionKind) => {
       const t = clockRef.current();
-      return bucketForTap(kind, t, computeDayTimes(t, settings.location, settings.offsets));
+      return bucketForTap(kind, t, computeDayTimes(t, settings.location, settings.offsets, settings.method));
     },
     [settings],
   );
@@ -124,6 +126,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
     () => ({
       ready,
       now,
+      clock: () => clockRef.current(),
       settings,
       snapshot,
       bucketFor,

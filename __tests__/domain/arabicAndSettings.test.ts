@@ -1,7 +1,9 @@
 import {
   formatClock,
   formatCountdown,
+  formatCountdownClock,
   formatGregorian,
+  formatHijriShort,
   formatHijri,
   timesPhrase,
   toArabicDigits,
@@ -51,6 +53,19 @@ describe('arabic formatting', () => {
     const s = formatGregorian(new Date(2026, 10, 19, 12));
     expect(s).toContain('الخميس');
     expect(s).toContain('١٩');
+  });
+});
+
+describe('clock countdown and short Hijri', () => {
+  it('formats the remaining time as h:mm:ss in Arabic digits', () => {
+    expect(formatCountdownClock(0, (2 * 3600 + 5 * 60 + 9) * 1000)).toBe('٢:٠٥:٠٩');
+    expect(formatCountdownClock(5000, 1000)).toBe('٠:٠٠:٠٠');
+  });
+
+  it('gives the Hijri day and month without the year', () => {
+    const h = formatHijriShort(new Date(2026, 10, 19, 12));
+    expect(h).toMatch(/^[٠-٩]+ /);
+    expect(h).not.toMatch(/١٤٤٨/);
   });
 });
 

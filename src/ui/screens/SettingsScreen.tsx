@@ -2,11 +2,13 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { MUEZZINS } from '../../data/muezzins';
+import type { Place } from '../../data/places';
 import { toArabicDigits } from '../../domain/arabic';
-import { PRAYER_IDS, PRAYER_NAMES } from '../../domain/prayerTimes';
-import { withAlert } from '../../domain/settings';
-import type { AlertMode, AppLocation, MuezzinId } from '../../domain/types';
+import { METHOD_NAMES, PRAYER_IDS, PRAYER_NAMES } from '../../domain/prayerTimes';
+import { withAlert, withOffset } from '../../domain/settings';
+import type { AlertMode, CalcMethod, DeviceLocation, MuezzinId } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { PlacePicker } from '../components/PlacePicker';
 import { Segmented } from '../components/Segmented';
 import { FONTS, MIN_TOUCH, PALETTES, RADIUS } from '../theme';
 
@@ -18,8 +20,19 @@ const ALERT_OPTIONS = [
   { value: 'silent', label: 'صامت' },
 ] as const;
 
+const METHOD_OPTIONS = [
+  { value: 'ummalqura', label: 'أم القرى' },
+  { value: 'egyptian', label: 'المصرية' },
+] as const;
+
+/** "+٢ د" / "−١ د" / "٠" for the per-prayer minute adjustment. */
+function offsetLabel(n: number): string {
+  if (n === 0) return toArabicDigits(0);
+  return `${n > 0 ? '+' : '−'}${toArabicDigits(Math.abs(n))} د`;
+}
+
 interface Props {
-  onRequestLocation: () => Promise<AppLocation | null>;
+  onRequestLocation: () => Promise<DeviceLocation | null>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
 }
@@ -39,14 +52,30 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   };
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   const refreshLocation = async () => {
+    setPicking(false);
     setLocating(true);
     setLocError(false);
     const loc = await onRequestLocation();
     setLocating(false);
-    if (loc) updateSettings((s) => ({ ...s, location: loc }));
-    else setLocError(true);
+    if (!loc) {
+      setLocError(true);
+      return;
+    }
+    const { method, ...location } = loc;
+    updateSettings((s) => ({ ...s, location, method: method ?? s.method }));
+  };
+
+  const pickPlace = (p: Place) => {
+    setPicking(false);
+    setLocError(false);
+    updateSettings((s) => ({
+      ...s,
+      location: { latitude: p.latitude, longitude: p.longitude, label: p.name, placeId: p.id },
+      method: p.method,
+    }));
   };
 
   const timeOf = (id: (typeof PRAYER_IDS)[number]) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
@@ -93,7 +122,8 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                 <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
                 <View style={styles.muezzinText}>
                   <Text style={styles.rowTitle}>{m.name}</Text>
-                  <Text style={styles.rowHint}>{m.hasFajr ? `${m.place} · أذان فجر خاص` : m.place}</Text>
+                  <Text style={styles.rowHint}>{m.place}</Text>
+                  {m.fajrLabel ? <Text style={styles.rowHint}>{m.fajrLabel}</Text> : null}
                 </View>
               </Pressable>
               <Pressable
@@ -156,18 +186,32 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <Text style={styles.h2}>الحساب والموقع</Text>
       <View style={styles.card}>
         <View style={[styles.row, styles.divider]}>
-          <Text style={styles.rowTitle}>طريقة الحساب</Text>
-          <Text style={styles.value}>أم القرى</Text>
-        </View>
-        <View style={[styles.row, styles.divider]}>
-          <View>
+          <View style={styles.muezzinText}>
             <Text style={styles.rowTitle}>الموقع</Text>
             <Text testID="location-label" style={styles.rowHint}>{settings.location.label}</Text>
             {locError ? <Text testID="location-error" style={styles.error}>تعذّر تحديد الموقع، تأكد من الإذن</Text> : null}
           </View>
-          <Pressable testID="refresh-location" accessibilityRole="button" onPress={refreshLocation} disabled={locating} style={styles.linkBtn}>
-            <Text style={styles.value}>{locating ? 'جارٍ التحديد…' : 'تحديث'}</Text>
+          <Pressable testID="choose-place" accessibilityRole="button" onPress={() => setPicking(true)} style={styles.linkBtn}>
+            <Text style={styles.value}>اختيار</Text>
           </Pressable>
+          <Pressable testID="refresh-location" accessibilityRole="button" onPress={refreshLocation} disabled={locating} style={styles.linkBtn}>
+            <Text style={styles.value}>{locating ? 'جارٍ التحديد…' : 'GPS'}</Text>
+          </Pressable>
+        </View>
+        <View style={[styles.row, styles.divider]}>
+          <View style={styles.muezzinText}>
+            <Text style={styles.rowTitle}>طريقة الحساب</Text>
+            <Text testID="method-name" style={styles.rowHint}>{METHOD_NAMES[settings.method]}</Text>
+          </View>
+          <Segmented
+            testID="method"
+            label="طريقة الحساب"
+            compact
+            value={settings.method}
+            onChange={(m: CalcMethod) => updateSettings((s) => ({ ...s, method: m }))}
+            options={METHOD_OPTIONS}
+            colors={{ track: '#EEF2F0', active: P.accent, activeInk: P.onAccent, ink: P.muted }}
+          />
         </View>
         <View style={styles.row}>
           <Text style={styles.rowTitle}>حجم خط الأذكار</Text>
@@ -194,6 +238,48 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
           </View>
         </View>
       </View>
+
+      <Text style={styles.h2}>تعديل الأوقات بالدقائق</Text>
+      <View style={styles.card} testID="offsets-card">
+        {PRAYER_IDS.map((id, i) => (
+          <View key={id} style={[styles.row, i < PRAYER_IDS.length - 1 && styles.divider]}>
+            <View>
+              <Text style={styles.rowTitle}>{PRAYER_NAMES[id]}</Text>
+              <Text style={styles.rowHint}>{timeOf(id)}</Text>
+            </View>
+            <View style={styles.stepper}>
+              <Pressable
+                testID={`offset-${id}-down`}
+                accessibilityRole="button"
+                accessibilityLabel={`تبكير ${PRAYER_NAMES[id]} دقيقة`}
+                onPress={() => updateSettings((s) => withOffset(s, id, -1))}
+                style={styles.stepBtn}
+              >
+                <Text style={styles.stepText}>−</Text>
+              </Pressable>
+              <Text testID={`offset-${id}`} style={[styles.value, styles.offsetValue]}>{offsetLabel(settings.offsets[id])}</Text>
+              <Pressable
+                testID={`offset-${id}-up`}
+                accessibilityRole="button"
+                accessibilityLabel={`تأخير ${PRAYER_NAMES[id]} دقيقة`}
+                onPress={() => updateSettings((s) => withOffset(s, id, 1))}
+                style={styles.stepBtn}
+              >
+                <Text style={styles.stepText}>+</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+      <Text style={styles.hint}>لو الأذان في مسجدك متأخر دقيقة عن التطبيق اضغط + مرة، ويتحدث التنبيه والودجت تلقائيًا.</Text>
+
+      <PlacePicker
+        visible={picking}
+        selectedId={settings.location.placeId}
+        onPick={pickPlace}
+        onUseGps={refreshLocation}
+        onClose={() => setPicking(false)}
+      />
 
       <View style={styles.note}>
         <Text style={styles.noteText}>موقعك يُستخدم على جهازك فقط لحساب الأوقات، ولا يُرسل لأي خادم.</Text>
@@ -226,6 +312,8 @@ const styles = StyleSheet.create({
   previewOn: { backgroundColor: P.accent },
   previewText: { fontFamily: FONTS.semibold, fontSize: 13, color: P.accent },
   previewTextOn: { color: P.onAccent },
+  offsetValue: { minWidth: 48, textAlign: 'center' },
+  hint: { fontFamily: FONTS.regular, fontSize: 12, color: P.muted, lineHeight: 20, paddingHorizontal: 4 },
   note: { backgroundColor: P.chip, borderRadius: 16, padding: 14, marginTop: 12 },
   noteText: { fontFamily: FONTS.regular, fontSize: 13, color: P.chipInk, lineHeight: 22 },
 });

@@ -40,7 +40,9 @@ describe('muezzins', () => {
     expect(soundBase('tobar', 'fajr', true)).toBe('adhan_tobar_fajr');
     expect(soundBase('tobar', 'fajr', false)).toBe('adhan_tobar');
     expect(soundBase('tobar', 'maghrib', true)).toBe('adhan_tobar');
-    expect(soundBase('mulla', 'fajr', true)).toBe('adhan_mulla');
+    expect(soundBase('mulla', 'fajr', true)).toBe('adhan_mulla_fajr');
+    expect(soundBase('surayhi', 'fajr', true)).toBe('adhan_surayhi_fajr');
+    expect(soundBase('mulla', 'fajr', false)).toBe('adhan_mulla');
     expect(soundBase('chime', 'fajr', true)).toBe('chime');
   });
 
@@ -59,7 +61,7 @@ describe('muezzins', () => {
       expect(fs.existsSync(soundPath(androidSoundFile(b)))).toBe(true);
       expect(fs.existsSync(soundPath(iosSoundFile(b)))).toBe(true);
     }
-    expect(ANDROID_SOUND_FILES).toHaveLength(7);
+    expect(ANDROID_SOUND_FILES).toHaveLength(9);
   });
 
   it('keeps the iOS clips within the 30-second limit', () => {

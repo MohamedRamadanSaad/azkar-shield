@@ -1,8 +1,8 @@
 import * as Location from 'expo-location';
-import { getDeviceLocation } from '../../src/services/location';
+import { getDeviceLocation, methodForCountry } from '../../src/services/location';
 
 jest.mock('expo-location', () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
@@ -32,5 +32,23 @@ describe('getDeviceLocation', () => {
     expect(await getDeviceLocation()).toBeNull();
     L.requestForegroundPermissionsAsync.mockRejectedValue(new Error('boom'));
     expect(await getDeviceLocation()).toBeNull();
+  });
+});
+
+describe('method from country', () => {
+  beforeEach(() => jest.resetAllMocks());
+
+  it('maps Egypt and Saudi Arabia', () => {
+    expect(methodForCountry('eg')).toBe('egyptian');
+    expect(methodForCountry('SA')).toBe('ummalqura');
+    expect(methodForCountry('FR')).toBeUndefined();
+    expect(methodForCountry(undefined)).toBeUndefined();
+  });
+
+  it('suggests the Egyptian method and the district name for a fix in Cairo', async () => {
+    L.requestForegroundPermissionsAsync.mockResolvedValue({ granted: true } as never);
+    L.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 30.04, longitude: 31.23 } } as never);
+    L.reverseGeocodeAsync.mockResolvedValue([{ district: 'الزمالك', city: 'القاهرة', isoCountryCode: 'EG' }] as never);
+    expect(await getDeviceLocation()).toEqual({ latitude: 30.04, longitude: 31.23, label: 'الزمالك', method: 'egyptian' });
   });
 });

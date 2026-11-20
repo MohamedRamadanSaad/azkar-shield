@@ -100,5 +100,73 @@ describe('SettingsScreen', () => {
     await fireEvent(screen.getByTestId('fajr-variant'), 'valueChange', false);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fajrVariant: false })));
   });
-});
 
+  it('picks a Riyadh district manually and keeps Umm al-Qura', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('choose-place'));
+    await fireEvent.changeText(screen.getByTestId('place-search'), 'اشبيليه');
+    expect(screen.queryByTestId('place-jeddah')).toBeNull();
+    await fireEvent.press(screen.getByTestId('place-ry-ishbiliyah'));
+    await waitFor(() => expect(screen.getByTestId('location-label').props.children).toBe('إشبيلية'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({
+      method: 'ummalqura',
+      location: expect.objectContaining({ placeId: 'ry-ishbiliyah', latitude: 24.788 }),
+    })));
+  });
+
+  it('picking an Egyptian city switches to the Egyptian method', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('choose-place'));
+    await fireEvent.changeText(screen.getByTestId('place-search'), 'القاهرة');
+    const cairo = screen.getAllByTestId(/^place-eg-|^place-cairo/)[0];
+    await fireEvent.press(cairo);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'egyptian' })));
+    expect(screen.getByTestId('method-egyptian').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('method-name').props.children).toBe('الهيئة المصرية العامة للمساحة');
+  });
+
+  it('shows "no results" for an unknown place and can use GPS from the picker', async () => {
+    const onRequestLocation = jest.fn(async () => ({ latitude: 30.04, longitude: 31.23, label: 'الزمالك', method: 'egyptian' as const }));
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('choose-place'));
+    await fireEvent.changeText(screen.getByTestId('place-search'), 'xyz');
+    expect(screen.getByTestId('place-empty')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('place-gps'));
+    await waitFor(() => expect(screen.getByTestId('location-label').props.children).toBe('الزمالك'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'egyptian' })));
+  });
+
+  it('changes the calculation method directly', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('method-ummalqura').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('method-egyptian'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'egyptian' })));
+  });
+
+  it('adjusts a prayer by minutes and re-plans the adhan', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('offset-maghrib').props.children).toBe('٠');
+    await fireEvent.press(screen.getByTestId('offset-maghrib-up'));
+    await fireEvent.press(screen.getByTestId('offset-maghrib-up'));
+    expect(screen.getByTestId('offset-maghrib').props.children).toBe('+٢ د');
+    await fireEvent.press(screen.getByTestId('offset-fajr-down'));
+    expect(screen.getByTestId('offset-fajr').props.children).toBe('−١ د');
+    await waitFor(() => expect(services.reschedule).toHaveBeenLastCalledWith(
+      expect.objectContaining({ offsets: expect.objectContaining({ maghrib: 2, fajr: -1 }) }),
+      expect.any(Date),
+    ));
+  });
+
+  it('closes the picker without changing anything', async () => {
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('choose-place'));
+    await fireEvent.press(screen.getByTestId('place-close'));
+    expect(screen.getByTestId('location-label').props.children).toBe('الرياض');
+  });
+});

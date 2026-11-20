@@ -40,6 +40,23 @@ describe('buildSnapshot', () => {
   });
 });
 
+describe('widget header data', () => {
+  it('carries the weekday, Gregorian and short Hijri dates, the place and the next prayer instant', () => {
+    const s = buildSnapshot(at(13), DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    expect(s.dates.gregorian).toBe('الخميس، ١٩ نوفمبر');
+    expect(s.dates.hijri).toMatch(/جمادى/);
+    expect(s.dates.hijri).not.toMatch(/هـ/);
+    expect(s.place).toBe('الرياض');
+    expect(new Date(s.next.atMs).getHours()).toBe(14);
+  });
+
+  it('applies a manual minute offset to the next prayer', () => {
+    const base = buildSnapshot(at(13), DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    const moved = buildSnapshot(at(13), { ...DEFAULT_SETTINGS, offsets: { ...DEFAULT_SETTINGS.offsets, asr: 2 } }, EMPTY_PROGRESS);
+    expect(moved.next.atMs - base.next.atMs).toBe(2 * 60000);
+  });
+});
+
 describe('cheerFor', () => {
   const sumWith = (done: number) => {
     const counts = AZKAR.map((z, i) => (i < done ? z.repeat : 0));

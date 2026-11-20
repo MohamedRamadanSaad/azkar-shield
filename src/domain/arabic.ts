@@ -74,3 +74,22 @@ export function formatGregorian(date: Date): string {
     return toArabicDigits(date.toDateString());
   }
 }
+
+/** Hijri day and month only, e.g. "١٠ جمادى الآخرة". */
+export function formatHijriShort(date: Date): string {
+  try {
+    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long' }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+/** Remaining time as a clock, e.g. "٢:٠٥:٠٩" (hours:minutes:seconds). */
+export function formatCountdownClock(fromMs: number, toMs: number): string {
+  const total = Math.max(0, Math.floor((toMs - fromMs) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = total % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return toArabicDigits(`${h}:${pad(m)}:${pad(sec)}`);
+}

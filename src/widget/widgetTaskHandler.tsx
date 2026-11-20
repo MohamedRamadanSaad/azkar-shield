@@ -8,14 +8,12 @@ import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { buildSnapshot, type Snapshot } from '../domain/snapshot';
 import { loadProgress, loadSettings } from '../services/storage';
-import { BoardWidget, ShieldWidget, WIDGET_NAMES } from './ShieldWidgets';
+import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES } from './ShieldWidgets';
 
 export function renderWidgetFor(name: string, snapshot: Snapshot): React.JSX.Element {
-  return name === WIDGET_NAMES.board ? (
-    <BoardWidget snapshot={snapshot} />
-  ) : (
-    <ShieldWidget snapshot={snapshot} />
-  );
+  if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} />;
+  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} />;
+  return <ShieldWidget snapshot={snapshot} />;
 }
 
 export async function currentSnapshot(now: Date = new Date()): Promise<Snapshot> {

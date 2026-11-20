@@ -1,11 +1,13 @@
 /** Home: date, next prayer, today's times, the active shield and the two azkar cards. */
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatGregorian, formatHijri, toArabicDigits } from '../../domain/arabic';
+import { METHOD_NAMES } from '../../domain/prayerTimes';
 import { ESSENTIAL_INDICES } from '../../domain/essentials';
 import { subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { MedallionBoard } from '../components/MedallionBoard';
+import { LiveCountdown } from '../components/LiveCountdown';
 import { Sapphire } from '../components/Sapphire';
 import { Shield } from '../components/Shield';
 import { FONTS, PALETTES, RADIUS } from '../theme';
@@ -17,7 +19,7 @@ interface Props {
 }
 
 export function HomeScreen({ onOpenAzkar }: Props) {
-  const { now, settings, snapshot, summaryFor } = useApp();
+  const { now, clock, settings, snapshot, summaryFor } = useApp();
   const morning = summaryFor('m');
   const evening = summaryFor('e');
   const quick = subsetProgress(summaryFor(snapshot.session.kind), ESSENTIAL_INDICES);
@@ -27,7 +29,7 @@ export function HomeScreen({ onOpenAzkar }: Props) {
       <View style={styles.header}>
         <View style={styles.rowBetween}>
           <Text style={styles.muted}>{formatGregorian(now)}</Text>
-          <Text style={styles.muted}>{`${settings.location.label} · أم القرى`}</Text>
+          <Text style={styles.muted}>{`${settings.location.label} · ${settings.method === 'egyptian' ? 'المصرية' : METHOD_NAMES.ummalqura}`}</Text>
         </View>
         <Text style={styles.hijri}>{formatHijri(now)}</Text>
       </View>
@@ -38,7 +40,10 @@ export function HomeScreen({ onOpenAzkar }: Props) {
           <Text testID="next-name" style={styles.nextName}>{snapshot.next.name}</Text>
           <Text style={styles.nextTime}>{snapshot.next.time}</Text>
         </View>
-        <Text testID="next-countdown" style={styles.nextLabel}>{snapshot.next.countdown}</Text>
+        <View style={styles.rowBetween}>
+          <Text testID="next-countdown" style={styles.nextLabel}>{snapshot.next.countdown}</Text>
+          <LiveCountdown testID="next-clock" targetMs={snapshot.next.atMs} clock={clock} style={styles.liveClock} />
+        </View>
       </View>
 
       <View style={styles.card}>
@@ -144,6 +149,7 @@ const styles = StyleSheet.create({
   hijri: { fontFamily: FONTS.bold, fontSize: 24, color: P.ink },
   nextCard: { backgroundColor: P.accent, borderRadius: RADIUS.card, padding: 20, gap: 8 },
   nextLabel: { fontFamily: FONTS.regular, fontSize: 14, color: '#D4EDE3' },
+  liveClock: { fontFamily: FONTS.bold, fontSize: 22, color: '#FFFFFF', fontVariant: ['tabular-nums'] },
   nextName: { fontFamily: FONTS.bold, fontSize: 34, color: '#FFFFFF' },
   nextTime: { fontFamily: FONTS.semibold, fontSize: 26, color: '#FFFFFF' },
   card: { backgroundColor: P.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 },
