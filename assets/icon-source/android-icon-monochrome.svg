@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><mask id="m"><rect width="1024" height="1024" fill="#000"/>
+  <g transform="translate(512 512) scale(4.1) translate(-60 -67)" fill="#FFFFFF">
+    <path d="M60 6 L108 22 V58 C108 92 86 116 60 128 C34 116 12 92 12 58 V22 Z"/>
+    <path d="M60 6 L108 22 V58 C108 92 86 116 60 128 C34 116 12 92 12 58 V22 Z" fill="#000000" transform="translate(60 66) scale(0.8) translate(-60 -66)"/>
+    <g transform="translate(60 64) scale(2.15) translate(-12 -12)"><path d="M12 21 3 8.5 7 3h10l4 5.5z"/></g>
+  </g></mask></defs><rect width="1024" height="1024" fill="#FFFFFF" mask="url(#m)"/></svg>
