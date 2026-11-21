@@ -11,6 +11,8 @@ import {
   ensurePermission,
   reschedule,
   toRequest,
+  askExactAlarms,
+  exactAlarmsAllowed,
 } from '../../src/services/notifications';
 import { STORAGE_KEYS, loadProgress, loadSettings, saveProgress, saveSettings } from '../../src/services/storage';
 
@@ -73,6 +75,26 @@ describe('notifications service', () => {
     expect(toRequest(planned('adhan', 'fajr'), tobar, 'ios').content.sound).toBe('adhan_tobar_fajr_ios.wav');
     expect(toRequest(planned('adhan', 'fajr'), { ...tobar, fajrVariant: false }, 'android').content.sound).toBe('adhan_tobar.mp3');
     expect(toRequest(planned('notify', 'fajr'), tobar, 'android').content.sound).toBe('default');
+  });
+
+  it('schedules prayer alerts as alarm-clock alarms on Android so they are never deferred', () => {
+    expect(toRequest(planned('adhan', 'maghrib'), tobar, 'android').trigger).toMatchObject({ delivery: 'alarmClock' });
+    expect(toRequest(planned('notify', 'maghrib'), tobar, 'android').trigger).toMatchObject({ delivery: 'alarmClock' });
+    expect(toRequest(planned('adhan', 'maghrib'), tobar, 'ios').trigger).not.toHaveProperty('delivery');
+    expect(toRequest(planned('azkar-m'), tobar, 'android').trigger).not.toHaveProperty('delivery');
+  });
+
+  it('checks and asks for the exact-alarm permission', async () => {
+    const api = {
+      getExactAlarmPermissionsAsync: jest.fn(async () => ({ granted: false })),
+      requestExactAlarmPermissionsAsync: jest.fn(async () => ({ granted: true })),
+    };
+    expect(await exactAlarmsAllowed(api as never)).toBe(false);
+    expect(await askExactAlarms(api as never)).toBe(true);
+    api.getExactAlarmPermissionsAsync.mockRejectedValueOnce(new Error('ios'));
+    expect(await exactAlarmsAllowed(api as never)).toBe(true);
+    api.requestExactAlarmPermissionsAsync.mockRejectedValueOnce(new Error('not declared'));
+    expect(await askExactAlarms(api as never)).toBe(false);
   });
 
   it('names channels after their sound files', () => {

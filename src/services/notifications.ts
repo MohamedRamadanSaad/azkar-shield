@@ -22,6 +22,8 @@ type NotificationsApi = Pick<
   | 'scheduleNotificationAsync'
 >;
 
+type ExactAlarmApi = Pick<typeof Notifications, 'getExactAlarmPermissionsAsync' | 'requestExactAlarmPermissionsAsync'>;
+
 type OS = typeof Platform.OS;
 
 export function configureNotificationHandler(api: NotificationsApi = Notifications): void {
@@ -93,8 +95,37 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: p.at,
       channelId: channelFor(p, settings),
+      // Prayer alerts use AlarmManager.setAlarmClock(): Android (and Samsung's
+      // battery saver) never defers these, unlike ordinary exact alarms.
+      ...(os === 'android' && isPrayerAlert(p) ? { delivery: 'alarmClock' as const } : {}),
     },
   };
+}
+
+export function isPrayerAlert(p: PlannedNotification): boolean {
+  return p.kind === 'adhan' || p.kind === 'notify';
+}
+
+/**
+ * Without the exact-alarm permission Android delivers alerts "around" the time,
+ * often minutes late. Android 13+ grants it through USE_EXACT_ALARM; on 12 the
+ * user allows it in settings.
+ */
+export async function exactAlarmsAllowed(api: ExactAlarmApi = Notifications): Promise<boolean> {
+  try {
+    return (await api.getExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return true;
+  }
+}
+
+/** Opens the system "Alarms & reminders" page; resolves when the user comes back. */
+export async function askExactAlarms(api: ExactAlarmApi = Notifications): Promise<boolean> {
+  try {
+    return (await api.requestExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
 }
 
 /** Replaces every pending notification with a fresh plan. Returns how many were scheduled. */

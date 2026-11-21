@@ -13,12 +13,21 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 import type { Settings } from './src/domain/types';
 import { playPreview, stopPreview } from './src/services/adhanPreview';
 import { getDeviceLocation } from './src/services/location';
-import { configureNotificationHandler, ensureChannels, ensurePermission, reschedule } from './src/services/notifications';
+import {
+  askExactAlarms,
+  configureNotificationHandler,
+  ensureChannels,
+  ensurePermission,
+  exactAlarmsAllowed,
+  reschedule,
+} from './src/services/notifications';
 import { updateWidgets } from './src/services/widgetSync';
 import { AppProvider, type AppServices } from './src/state/AppState';
 import { AppShell } from './src/ui/AppShell';
 
 configureNotificationHandler();
+
+const EXACT_ALARMS = { check: () => exactAlarmsAllowed(), request: () => askExactAlarms() };
 
 export default function App() {
   const [plexLoaded] = usePlexFonts({
@@ -57,6 +66,7 @@ export default function App() {
         <StatusBar style="dark" />
         <AppShell
           onRequestLocation={getDeviceLocation}
+          exactAlarms={EXACT_ALARMS}
           onPreviewAdhan={(id) => { playPreview(id).catch(() => undefined); }}
           onStopPreview={stopPreview}
         />

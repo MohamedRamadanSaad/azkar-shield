@@ -6,7 +6,7 @@ import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { useApp } from '../state/AppState';
 import { AzkarScreen } from './screens/AzkarScreen';
 import { HomeScreen } from './screens/HomeScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
+import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
 import { FONTS, PALETTES } from './theme';
 
 export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'settings' };
@@ -15,9 +15,10 @@ interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
+  exactAlarms?: ExactAlarmControl;
 }
 
-export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview }: Props) {
+export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
   const { snapshot } = useApp();
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const insets = useSafeAreaInsets();
@@ -28,7 +29,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview }: P
       <View style={styles.body}>
         {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} />}
         {route.name === 'azkar' && <AzkarScreen key={`${route.kind}-${route.essential ? 'e' : 'a'}`} initialKind={route.kind} initialEssential={route.essential} onBack={() => setRoute({ name: 'home' })} />}
-        {route.name === 'settings' && <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} />}
+        {route.name === 'settings' && <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />}
       </View>
       <View style={[styles.nav, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
         <Tab label="الرئيسية" active={route.name === 'home'} onPress={() => setRoute({ name: 'home' })} testID="tab-home" />

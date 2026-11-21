@@ -179,4 +179,25 @@ describe('SettingsScreen', () => {
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetTheme: 'light' })));
     await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'light' })));
   });
+
+  it('warns when exact alarms are blocked, and re-plans the adhan once allowed', async () => {
+    const exactAlarms = { check: jest.fn(async () => false), request: jest.fn(async () => true) };
+    const { services } = await renderWithApp(
+      <SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} exactAlarms={exactAlarms} />,
+    );
+    expect(await screen.findByTestId('exact-alarm-warning')).toBeTruthy();
+    services.reschedule.mockClear();
+    await fireEvent.press(screen.getByTestId('exact-alarm-allow'));
+    await waitFor(() => expect(screen.queryByTestId('exact-alarm-warning')).toBeNull());
+    expect(exactAlarms.request).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(services.reschedule).toHaveBeenCalled());
+  });
+
+  it('shows no warning when exact alarms are allowed', async () => {
+    const exactAlarms = { check: jest.fn(async () => true), request: jest.fn() };
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} exactAlarms={exactAlarms} />);
+    await screen.findByTestId('settings-screen');
+    await waitFor(() => expect(exactAlarms.check).toHaveBeenCalled());
+    expect(screen.queryByTestId('exact-alarm-warning')).toBeNull();
+  });
 });

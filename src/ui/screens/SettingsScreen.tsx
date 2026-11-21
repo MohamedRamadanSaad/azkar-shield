@@ -36,14 +36,36 @@ function offsetLabel(n: number): string {
   return `${n > 0 ? '+' : '−'}${toArabicDigits(Math.abs(n))} د`;
 }
 
+/** Android exact-alarm permission: without it the adhan can ring minutes late. */
+export interface ExactAlarmControl {
+  check: () => Promise<boolean>;
+  request: () => Promise<boolean>;
+}
+
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
+  exactAlarms?: ExactAlarmControl;
 }
 
-export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview }: Props) {
+export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
+  const [exactOk, setExactOk] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    exactAlarms?.check().then((ok) => alive && setExactOk(ok)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [exactAlarms]);
+  const allowExact = async () => {
+    if (!exactAlarms) return;
+    const ok = await exactAlarms.request();
+    setExactOk(ok);
+    // Re-plan so the pending alerts are rescheduled as exact alarms.
+    if (ok) updateSettings((s) => ({ ...s }));
+  };
   const [playing, setPlaying] = useState<MuezzinId | null>(null);
   useEffect(() => () => onStopPreview(), [onStopPreview]);
   const togglePreview = (id: MuezzinId) => {
@@ -88,6 +110,16 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   return (
     <ScrollView style={{ backgroundColor: P.bg }} contentContainerStyle={styles.content} testID="settings-screen">
       <Text accessibilityRole="header" style={styles.h1}>التنبيهات</Text>
+
+      {exactOk ? null : (
+        <View style={styles.warn} testID="exact-alarm-warning">
+          <Text style={styles.warnTitle}>الأذان ممكن يتأخر</Text>
+          <Text style={styles.warnText}>الجهاز مش سامح للتطبيق ينبّه في الدقيقة بالظبط. فعّل «المنبهات والتذكيرات» للتطبيق.</Text>
+          <Pressable testID="exact-alarm-allow" accessibilityRole="button" onPress={allowExact} style={styles.warnBtn}>
+            <Text style={styles.warnBtnText}>السماح الآن</Text>
+          </Pressable>
+        </View>
+      )}
 
       <Text style={styles.h2}>تنبيه كل صلاة</Text>
       <View style={styles.card}>
@@ -336,6 +368,11 @@ const styles = StyleSheet.create({
   previewOn: { backgroundColor: P.accent },
   previewText: { fontFamily: FONTS.semibold, fontSize: 13, color: P.accent },
   previewTextOn: { color: P.onAccent },
+  warn: { backgroundColor: '#FFF4E0', borderColor: '#E7B65C', borderWidth: 1, borderRadius: 16, padding: 14, gap: 6, marginBottom: 6 },
+  warnTitle: { fontFamily: FONTS.bold, fontSize: 15, color: '#7A4B00' },
+  warnText: { fontFamily: FONTS.regular, fontSize: 13, color: '#7A4B00', lineHeight: 21 },
+  warnBtn: { minHeight: MIN_TOUCH, borderRadius: 12, backgroundColor: '#B9801A', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  warnBtnText: { fontFamily: FONTS.semibold, fontSize: 14, color: '#FFFFFF' },
   offsetValue: { minWidth: 48, textAlign: 'center' },
   hint: { fontFamily: FONTS.regular, fontSize: 12, color: P.muted, lineHeight: 20, paddingHorizontal: 4 },
   note: { backgroundColor: P.chip, borderRadius: 16, padding: 14, marginTop: 12 },
