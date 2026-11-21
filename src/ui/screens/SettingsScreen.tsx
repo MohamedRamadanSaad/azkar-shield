@@ -6,7 +6,7 @@ import type { Place } from '../../data/places';
 import { toArabicDigits } from '../../domain/arabic';
 import { METHOD_NAMES, PRAYER_IDS, PRAYER_NAMES } from '../../domain/prayerTimes';
 import { withAlert, withOffset } from '../../domain/settings';
-import type { AlertMode, CalcMethod, DeviceLocation, MuezzinId } from '../../domain/types';
+import type { AlertMode, CalcMethod, DeviceLocation, MuezzinId, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { PlacePicker } from '../components/PlacePicker';
 import { Segmented } from '../components/Segmented';
@@ -23,6 +23,11 @@ const ALERT_OPTIONS = [
 const METHOD_OPTIONS = [
   { value: 'ummalqura', label: 'أم القرى' },
   { value: 'egyptian', label: 'المصرية' },
+] as const;
+
+const THEME_OPTIONS = [
+  { value: 'dark', label: 'داكن' },
+  { value: 'light', label: 'فاتح' },
 ] as const;
 
 /** "+٢ د" / "−١ د" / "٠" for the per-prayer minute adjustment. */
@@ -236,6 +241,25 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
               <Text style={styles.stepText}>+</Text>
             </Pressable>
           </View>
+        </View>
+      </View>
+
+      <Text style={styles.h2}>شكل الودجت</Text>
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <View style={styles.muezzinText}>
+            <Text style={styles.rowTitle}>لون الودجت</Text>
+            <Text style={styles.rowHint}>يتغير على الشاشة الرئيسية فورًا</Text>
+          </View>
+          <Segmented
+            testID="widget-theme"
+            label="لون الودجت"
+            compact
+            value={settings.widgetTheme}
+            onChange={(t: WidgetTheme) => updateSettings((s) => ({ ...s, widgetTheme: t }))}
+            options={THEME_OPTIONS}
+            colors={{ track: '#EEF2F0', active: P.accent, activeInk: P.onAccent, ink: P.muted }}
+          />
         </View>
       </View>
 

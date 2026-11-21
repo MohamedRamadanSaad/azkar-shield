@@ -53,6 +53,8 @@ describe('calculation method', () => {
     expect(s.method).toBe('egyptian');
     expect(s.location.placeId).toBe('cairo');
     expect(mergeSettings({ method: 'nope' }).method).toBe('ummalqura');
+    expect(mergeSettings({ widgetTheme: 'light' }).widgetTheme).toBe('light');
+    expect(mergeSettings({ widgetTheme: 'neon' }).widgetTheme).toBe('dark');
   });
 
   it('withOffset moves one prayer by minutes, clamped to ±30', () => {

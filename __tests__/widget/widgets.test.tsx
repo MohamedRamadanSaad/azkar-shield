@@ -56,16 +56,46 @@ describe('widget layouts', () => {
     expect(t).toContain(snap.dates.hijri);
     expect(t).toContain('الرياض');
     expect(t).toContain('٨/٣٢');
-    const nextLine = flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === `الظهر ${snap.next.time}`)!;
+    expect(t).toContain('الظهر');
+    const nextLine = flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === snap.next.time && n.props.fontSize === 20)!;
     expect(nextLine.props).toMatchObject({ color: '#FFFFFF', fontWeight: 'bold' });
     expect(svgs(tree)[0]).toContain('٢٥٪');
     // Next prayer's time sits in a light pill; the others have no box.
-    const timeNodes = flatten(tree).filter((n) => n.type === 'TextWidget' && snap.prayers.some((p) => p.time === n.props.text));
+    const timeNodes = flatten(tree.children![tree.children!.length - 1]).filter((n) => n.type === 'TextWidget' && snap.prayers.some((p) => p.time === n.props.text));
     expect(timeNodes).toHaveLength(5);
     const bold = timeNodes.filter((n) => n.props.fontWeight === 'bold');
     expect(bold.map((n) => n.props.text)).toEqual([snap.prayers.find((p) => p.isNext)!.time]);
     const pills = flatten(tree).filter((n) => n.type === 'LinearLayoutWidget' && n.props.backgroundColor === '#E9EAEE');
     expect(pills).toHaveLength(1);
+  });
+
+  it('lists the prayers right-to-left starting with Fajr on the right', () => {
+    const tree: Node = buildWidgetTree(<TimesWidget snapshot={snapshotAt(9)} />);
+    const names = texts(tree.children![tree.children!.length - 1]).filter((x) => ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'].includes(x as string));
+    // Drawn left-to-right, so the last one drawn (rightmost) is Fajr.
+    expect(names).toEqual(['العشاء', 'المغرب', 'العصر', 'الظهر', 'الفجر']);
+  });
+
+  it('puts the dates right next to the shield', () => {
+    const tree: Node = buildWidgetTree(<TimesWidget snapshot={snapshotAt(9)} />);
+    const topRow = tree.children![0];
+    const kinds = topRow.children!.map((c) => c.type);
+    expect(kinds[kinds.length - 1]).toBe('SvgWidget');
+    expect(texts(topRow.children![kinds.length - 2])).toContain('الخميس، ١٩ نوفمبر');
+  });
+
+  it('draws a light theme with dark ink and a green pill', () => {
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...DEFAULT_SETTINGS, widgetTheme: 'light' }, EMPTY_PROGRESS);
+    for (const W of [TimesWidget, BoardWidget, ShieldWidget]) {
+      const tree: Node = buildWidgetTree(<W snapshot={snap} />);
+      // Only the pill's own text is white (on green).
+      const white = flatten(tree).filter((n) => n.type === 'TextWidget' && n.props.color === '#FFFFFF');
+      expect(white.every((n) => n.props.fontWeight === 'bold' && n.props.fontSize === 13)).toBe(true);
+      expect(svgs(tree)[0]).toContain('#1B1F27');
+    }
+    const times: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
+    expect(flatten(times).some((n) => n.props.backgroundColor === '#0B6E4F')).toBe(true);
+    expect(flatten(times).some((n) => n.props.backgroundColor === '#FAF8F2')).toBe(true);
   });
 
   it('large widget uses the same panel, not a box per prayer', () => {

@@ -169,4 +169,14 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByTestId('place-close'));
     expect(screen.getByTestId('location-label').props.children).toBe('الرياض');
   });
+
+  it('switches the widget theme and refreshes the widgets', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('widget-theme-dark').props.accessibilityState.selected).toBe(true);
+    services.updateWidgets.mockClear();
+    await fireEvent.press(screen.getByTestId('widget-theme-light'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetTheme: 'light' })));
+    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'light' })));
+  });
 });

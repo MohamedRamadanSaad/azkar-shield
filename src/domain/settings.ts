@@ -1,11 +1,12 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, CalcMethod, PrayerId, Settings } from './types';
+import type { AlertMode, CalcMethod, PrayerId, Settings, WidgetTheme } from './types';
 import { PRAYER_IDS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
 
 export const SETTINGS_METHODS: readonly CalcMethod[] = ['ummalqura', 'egyptian'];
+export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
 export const SETTINGS_VERSION = 2;
 /** Reading size for the azkar text. Version 1 used 22, which read too large. */
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: DEFAULT_FONT_SIZE,
   muezzin: DEFAULT_MUEZZIN,
   fajrVariant: true,
+  widgetTheme: 'dark',
 };
 
 const ALERT_MODES: readonly AlertMode[] = ['adhan', 'notify', 'silent'];
@@ -66,6 +68,7 @@ export function mergeSettings(raw: unknown): Settings {
     fontSize: migrateFontSize(s),
     muezzin: MUEZZINS.some((m) => m.id === s.muezzin) ? s.muezzin! : DEFAULT_MUEZZIN,
     fajrVariant: typeof s.fajrVariant === 'boolean' ? s.fajrVariant : true,
+    widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
   };
 }
 

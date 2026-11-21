@@ -85,7 +85,11 @@ export interface Settings {
   readonly muezzin: MuezzinId;
   /** Use the Fajr recording (with "الصلاة خير من النوم") when the muezzin has one. */
   readonly fajrVariant: boolean;
+  /** Home-screen widget look. */
+  readonly widgetTheme: WidgetTheme;
 }
+
+export type WidgetTheme = 'dark' | 'light';
 
 /** `${kind}:${YYYY-MM-DD}` — one bucket of progress per session. */
 export type SessionKey = `${SessionKind}:${string}`;

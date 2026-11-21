@@ -20,21 +20,26 @@ export function fillLevel(percent: number): number {
   return SHIELD_BOTTOM - (SHIELD_BOTTOM - SHIELD_TOP) * (p / 100);
 }
 
+/** Ink for the unlit parts: white on the dark widget, near-black on the light one. */
+export type SvgTone = 'dark' | 'light';
+const PLAIN = { dark: '#FFFFFF', light: '#1B1F27' } as const;
+
 /** Transparent golden shield, filled to `percent`, with the percentage inside. */
-export function shieldSvg(percent: number, size = 120): string {
+export function shieldSvg(percent: number, size = 120, tone: SvgTone = 'dark'): string {
   const p = Math.round(Math.max(0, Math.min(100, percent)));
   const y = fillLevel(p).toFixed(1);
-  const ink = p >= 50 ? GOLD.ink : '#FFFFFF';
+  const ink = p >= 50 ? GOLD.ink : PLAIN[tone];
+  const rim = tone === 'light' ? GOLD.deep : GOLD.base;
   const h = Math.round((size * 134) / 120);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${h}" viewBox="0 0 120 134">` +
     `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="${GOLD.light}"/><stop offset="1" stop-color="${GOLD.deep}"/></linearGradient>` +
     `<clipPath id="c"><path d="${SHIELD_PATH}"/></clipPath></defs>` +
-    `<path d="${SHIELD_PATH}" fill="#F6DC8C" fill-opacity="0.12"/>` +
+    `<path d="${SHIELD_PATH}" fill="#F6DC8C" fill-opacity="${tone === 'light' ? 0.3 : 0.12}"/>` +
     `<g clip-path="url(#c)"><rect x="0" y="${y}" width="120" height="134" fill="url(#g)" fill-opacity="0.92"/>` +
     `<rect x="0" y="${y}" width="120" height="3" fill="#FFF8DC" fill-opacity="0.85"/></g>` +
-    `<path d="${SHIELD_PATH}" fill="none" stroke="${GOLD.base}" stroke-width="3.5"/>` +
+    `<path d="${SHIELD_PATH}" fill="none" stroke="${rim}" stroke-width="3.5"/>` +
     `<text x="60" y="76" text-anchor="middle" font-size="27" font-weight="700" fill="${ink}">` +
     `${toArabicDigits(p)}٪</text></svg>`
   );
@@ -59,7 +64,15 @@ function gemSvg(lit: boolean): string {
 }
 
 /** Grid of star medallions; lit ones glow gold. */
-export function boardSvg(cells: readonly BoardCell[], kind: SessionKind, columns = 8, cell = 40, gap = 4): string {
+export function boardSvg(
+  cells: readonly BoardCell[],
+  kind: SessionKind,
+  columns = 8,
+  cell = 40,
+  gap = 4,
+  tone: SvgTone = 'dark',
+): string {
+  const plain = PLAIN[tone];
   const rows = Math.ceil(cells.length / columns);
   const top = 6; // room for the sapphires above the first row
   const w = columns * cell + (columns - 1) * gap;
@@ -68,12 +81,12 @@ export function boardSvg(cells: readonly BoardCell[], kind: SessionKind, columns
     const x = (i % columns) * (cell + gap);
     const y = top + Math.floor(i / columns) * (cell + gap);
     const s = cell / 40;
-    const fill = c.lit ? GOLD.base : '#FFFFFF';
-    const fillOpacity = c.lit ? 1 : 0.07;
-    const stroke = c.lit ? GOLD.light : '#FFFFFF';
-    const strokeOpacity = c.lit ? 1 : 0.26;
-    const ink = c.lit ? GOLD.ink : '#FFFFFF';
-    const inkOpacity = c.lit ? 1 : 0.5;
+    const fill = c.lit ? GOLD.base : plain;
+    const fillOpacity = c.lit ? 1 : tone === 'light' ? 0.05 : 0.07;
+    const stroke = c.lit ? (tone === 'light' ? GOLD.deep : GOLD.light) : plain;
+    const strokeOpacity = c.lit ? 1 : tone === 'light' ? 0.3 : 0.26;
+    const ink = c.lit ? GOLD.ink : plain;
+    const inkOpacity = c.lit ? 1 : tone === 'light' ? 0.55 : 0.5;
     return (
       `<g transform="translate(${x} ${y}) scale(${s})">` +
       `<path d="${STAR_PATH}" fill="${fill}" fill-opacity="${fillOpacity}" stroke="${stroke}" stroke-opacity="${strokeOpacity}" stroke-width="1.2"/>` +

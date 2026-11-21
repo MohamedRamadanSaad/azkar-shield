@@ -8,7 +8,7 @@ import { formatClock, formatCountdown, formatGregorian, formatHijriShort } from 
 import { PRAYER_IDS, PRAYER_NAMES, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
 import { activeSession, type ActiveSession } from './sessions';
-import type { IconKey, PrayerId, ProgressState, Settings, SessionKind } from './types';
+import type { IconKey, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
 
 export interface PrayerRow {
   readonly id: PrayerId;
@@ -25,6 +25,7 @@ export interface Snapshot {
   /** Header for the widgets: weekday + Gregorian date, Hijri day + month, place. */
   readonly dates: { gregorian: string; hijri: string };
   readonly place: string;
+  readonly theme: WidgetTheme;
   readonly prayers: readonly PrayerRow[];
   readonly title: string;
   readonly cheer: string;
@@ -62,6 +63,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     },
     dates: { gregorian: formatGregorian(now), hijri: formatHijriShort(now) },
     place: settings.location.label,
+    theme: settings.widgetTheme,
     prayers: PRAYER_IDS.map((id) => ({
       id,
       name: PRAYER_NAMES[id],
