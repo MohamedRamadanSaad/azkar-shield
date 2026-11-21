@@ -47,7 +47,7 @@ export type DayTimes = Record<TimeId, Date>;
 
 export type AlertMode = 'adhan' | 'notify' | 'silent';
 
-export type MuezzinId = 'mulla' | 'surayhi' | 'abdulbasit' | 'tobar' | 'chime';
+export type MuezzinId = 'mulla' | 'surayhi' | 'abdulbasit' | 'tobar' | 'added' | 'chime';
 
 export interface Coordinates {
   readonly latitude: number;

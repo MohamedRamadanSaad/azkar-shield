@@ -44,21 +44,25 @@
           "sounds": [
             "./assets/sounds/adhan_abdulbasit.mp3",
             "./assets/sounds/adhan_abdulbasit_fajr.mp3",
-            "./assets/sounds/adhan_mulla.mp3",
-            "./assets/sounds/adhan_mulla_fajr.mp3",
-            "./assets/sounds/adhan_surayhi.mp3",
-            "./assets/sounds/adhan_surayhi_fajr.mp3",
-            "./assets/sounds/adhan_tobar.mp3",
-            "./assets/sounds/adhan_tobar_fajr.mp3",
-            "./assets/sounds/chime.wav",
             "./assets/sounds/adhan_abdulbasit_fajr_ios.wav",
             "./assets/sounds/adhan_abdulbasit_ios.wav",
+            "./assets/sounds/adhan_added.mp3",
+            "./assets/sounds/adhan_added_fajr.mp3",
+            "./assets/sounds/adhan_added_fajr_ios.wav",
+            "./assets/sounds/adhan_added_ios.wav",
+            "./assets/sounds/adhan_mulla.mp3",
+            "./assets/sounds/adhan_mulla_fajr.mp3",
             "./assets/sounds/adhan_mulla_fajr_ios.wav",
             "./assets/sounds/adhan_mulla_ios.wav",
+            "./assets/sounds/adhan_surayhi.mp3",
+            "./assets/sounds/adhan_surayhi_fajr.mp3",
             "./assets/sounds/adhan_surayhi_fajr_ios.wav",
             "./assets/sounds/adhan_surayhi_ios.wav",
+            "./assets/sounds/adhan_tobar.mp3",
+            "./assets/sounds/adhan_tobar_fajr.mp3",
             "./assets/sounds/adhan_tobar_fajr_ios.wav",
-            "./assets/sounds/adhan_tobar_ios.wav"
+            "./assets/sounds/adhan_tobar_ios.wav",
+            "./assets/sounds/chime.wav"
           ],
           "color": "#0B6E4F"
         }

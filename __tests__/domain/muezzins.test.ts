@@ -21,6 +21,7 @@ describe('muezzins', () => {
       'عبدالمجيد السريحي',
       'عبد الباسط عبد الصمد',
       'نصر الدين طوبار',
+      'الأذان المضاف',
       'نغمة قصيرة',
     ]);
     expect(MUEZZINS.filter((m) => m.country === 'eg')).toHaveLength(2);
@@ -28,6 +29,13 @@ describe('muezzins', () => {
       'المسجد الحرام، مكة المكرمة',
       'المسجد النبوي، المدينة المنورة',
     ]);
+  });
+
+  it('uses the uploaded recording: full Fajr, and a cut version for the other prayers', () => {
+    expect(soundBase('added', 'fajr', true)).toBe('adhan_added_fajr');
+    expect(soundBase('added', 'maghrib', true)).toBe('adhan_added');
+    expect(soundBase('added', 'fajr', false)).toBe('adhan_added');
+    expect(ANDROID_SOUND_FILES).toEqual(expect.arrayContaining(['adhan_added.mp3', 'adhan_added_fajr.mp3']));
   });
 
   it('defaults to the Makkah adhan', () => {
@@ -61,7 +69,7 @@ describe('muezzins', () => {
       expect(fs.existsSync(soundPath(androidSoundFile(b)))).toBe(true);
       expect(fs.existsSync(soundPath(iosSoundFile(b)))).toBe(true);
     }
-    expect(ANDROID_SOUND_FILES).toHaveLength(9);
+    expect(ANDROID_SOUND_FILES).toHaveLength(11);
   });
 
   it('keeps the iOS clips within the 30-second limit', () => {

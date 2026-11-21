@@ -9,7 +9,7 @@ export interface Muezzin {
   readonly id: MuezzinId;
   readonly name: string;
   readonly place: string;
-  readonly country: 'eg' | 'sa' | 'none';
+  readonly country: 'eg' | 'sa' | 'other' | 'none';
   /** Has a dedicated Fajr recording with "الصلاة خير من النوم". */
   readonly hasFajr: boolean;
   /** Where the Fajr recording comes from, shown in settings. */
@@ -21,6 +21,9 @@ export const MUEZZINS: readonly Muezzin[] = [
   { id: 'surayhi', name: 'عبدالمجيد السريحي', place: 'المسجد النبوي، المدينة المنورة', country: 'sa', hasFajr: true, fajrLabel: 'أذان فجر من المسجد النبوي' },
   { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', place: 'مصر', country: 'eg', hasFajr: true, fajrLabel: 'أذان فجر بصوته' },
   { id: 'tobar', name: 'نصر الدين طوبار', place: 'مصر', country: 'eg', hasFajr: true, fajrLabel: 'أذان فجر بصوته' },
+  // Recording supplied by the user (Fajr). The regular adhan is the same
+  // recording with the two "الصلاة خير من النوم" phrases cut out.
+  { id: 'added', name: 'الأذان المضاف', place: 'من الملف اللي رفعته', country: 'other', hasFajr: true, fajrLabel: 'أذان فجر كامل، ونسخة بدون «الصلاة خير من النوم» لباقي الصلوات' },
   { id: 'chime', name: 'نغمة قصيرة', place: 'بدون أذان', country: 'none', hasFajr: false },
 ];
 
