@@ -78,20 +78,20 @@ export function PrayerPanel({ snapshot, marginTop = 0 }: { snapshot: Snapshot; m
       {/* Widgets are drawn left-to-right, so reverse: Fajr ends up on the right (Arabic reading order). */}
       {[...snapshot.prayers].reverse().map((p) => (
         <FlexWidget key={p.id} style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}>
-          <TextWidget text={p.name} style={{ fontSize: 12, color: C.muted, fontFamily: FONT }} />
+          <TextWidget text={p.name} style={{ fontSize: 15, color: C.muted, fontFamily: FONT }} />
           <FlexWidget
             style={{
               marginTop: 3,
               paddingHorizontal: 7,
-              paddingVertical: 1,
-              borderRadius: 12,
+              paddingVertical: 2,
+              borderRadius: 14,
               backgroundColor: p.isNext ? C.pill : '#00000000',
             }}
           >
             <TextWidget
               text={p.time}
               style={{
-                fontSize: 13,
+                fontSize: 16,
                 fontWeight: p.isNext ? 'bold' : 'normal',
                 color: p.isNext ? C.pillText : C.text,
                 fontFamily: FONT,
@@ -127,8 +127,8 @@ export function ShieldWidget({ snapshot }: { snapshot: Snapshot }) {
       }}
     >
       <SvgWidget svg={shieldSvg(snapshot.summary.percent, 84, snapshot.theme)} style={{ height: 94, width: 84 }} />
-      <TextWidget text={snapshot.title} style={{ fontSize: 13, color: C.text, fontFamily: FONT }} />
-      <TextWidget text={countLabel(snapshot)} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
+      <TextWidget text={snapshot.title} style={{ fontSize: 15, color: C.text, fontFamily: FONT }} />
+      <TextWidget text={countLabel(snapshot)} style={{ fontSize: 13, color: C.muted, fontFamily: FONT }} />
     </FlexWidget>
   );
 }
@@ -152,12 +152,12 @@ export function BoardWidget({ snapshot }: { snapshot: Snapshot }) {
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent' }}>
         <SvgWidget svg={shieldSvg(snapshot.summary.percent, 76, snapshot.theme)} style={{ height: 85, width: 76 }} />
         <FlexWidget style={{ flexDirection: 'column', marginLeft: 12, flex: 1 }}>
-          <TextWidget text={snapshot.title} style={{ fontSize: 17, color: C.text, fontFamily: FONT }} />
-          <TextWidget text={countLabel(snapshot)} style={{ fontSize: 13, color: C.muted, fontFamily: FONT }} />
-          <TextWidget text={snapshot.cheer} style={{ fontSize: 13, color: C.accent, fontFamily: FONT }} />
+          <TextWidget text={snapshot.title} style={{ fontSize: 19, color: C.text, fontFamily: FONT }} />
+          <TextWidget text={countLabel(snapshot)} style={{ fontSize: 15, color: C.muted, fontFamily: FONT }} />
+          <TextWidget text={snapshot.cheer} style={{ fontSize: 15, color: C.accent, fontFamily: FONT }} />
           <TextWidget
             text={`${snapshot.next.name} ${snapshot.next.time} · ${snapshot.next.countdown}`}
-            style={{ fontSize: 12, color: C.muted, fontFamily: FONT }}
+            style={{ fontSize: 14, color: C.muted, fontFamily: FONT }}
           />
         </FlexWidget>
       </FlexWidget>
@@ -195,19 +195,19 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
     >
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
         <FlexWidget style={{ flex: 1, flexDirection: 'column', alignItems: 'flex-start' }}>
-          <TextWidget text={snapshot.next.name} style={{ fontSize: 12, color: C.muted, fontFamily: FONT }} />
-          <TextWidget text={snapshot.next.time} style={{ fontSize: 20, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
+          <TextWidget text={snapshot.next.name} style={{ fontSize: 15, color: C.muted, fontFamily: FONT }} />
+          <TextWidget text={snapshot.next.time} style={{ fontSize: 28, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.place} style={{ fontSize: 14, color: C.muted, fontFamily: FONT }} />
         </FlexWidget>
         <FlexWidget style={{ flexDirection: 'column', alignItems: 'flex-end', marginRight: 8 }}>
-          <TextWidget text={snapshot.dates.gregorian} style={{ fontSize: 13, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.dates.hijri} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
+          <TextWidget text={snapshot.dates.gregorian} style={{ fontSize: 17, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.dates.hijri} style={{ fontSize: 14, color: C.muted, fontFamily: FONT }} />
           <TextWidget
             text={`${toArabicDigits(snapshot.summary.doneCount)}/${toArabicDigits(snapshot.summary.total)}`}
-            style={{ fontSize: 11, color: C.accent, fontFamily: FONT }}
+            style={{ fontSize: 14, color: C.accent, fontFamily: FONT }}
           />
         </FlexWidget>
-        <SvgWidget svg={shieldSvg(snapshot.summary.percent, 46, snapshot.theme)} style={{ height: 52, width: 46 }} />
+        <SvgWidget svg={shieldSvg(snapshot.summary.percent, 60, snapshot.theme)} style={{ height: 67, width: 60 }} />
       </FlexWidget>
       <PrayerPanel snapshot={snapshot} marginTop={6} />
     </FlexWidget>

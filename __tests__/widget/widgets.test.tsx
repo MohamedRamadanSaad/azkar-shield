@@ -57,7 +57,7 @@ describe('widget layouts', () => {
     expect(t).toContain('الرياض');
     expect(t).toContain('٨/٣٢');
     expect(t).toContain('الظهر');
-    const nextLine = flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === snap.next.time && n.props.fontSize === 20)!;
+    const nextLine = flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === snap.next.time && n.props.fontSize === 28)!;
     expect(nextLine.props).toMatchObject({ color: '#FFFFFF', fontWeight: 'bold' });
     expect(svgs(tree)[0]).toContain('٢٥٪');
     // Next prayer's time sits in a light pill; the others have no box.
@@ -90,7 +90,7 @@ describe('widget layouts', () => {
       const tree: Node = buildWidgetTree(<W snapshot={snap} />);
       // Only the pill's own text is white (on green).
       const white = flatten(tree).filter((n) => n.type === 'TextWidget' && n.props.color === '#FFFFFF');
-      expect(white.every((n) => n.props.fontWeight === 'bold' && n.props.fontSize === 13)).toBe(true);
+      expect(white.every((n) => n.props.fontWeight === 'bold' && n.props.fontSize === 16)).toBe(true);
       expect(svgs(tree)[0]).toContain('#1B1F27');
     }
     const times: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
