@@ -17,17 +17,21 @@ interface Props {
   size?: number;
   current?: boolean;
   essential?: boolean;
+  /** Spoken hint for essential azkar (localized). */
+  hint?: string;
+  /** Position in the shared gem sparkle cycle. */
+  sparkleOffset?: number;
   testID?: string;
 }
 
-export function Medallion({ icon, kind, lit, palette, size = 36, current = false, essential = false, testID }: Props) {
+export function Medallion({ icon, kind, lit, palette, size = 36, current = false, essential = false, hint, sparkleOffset, testID }: Props) {
   const off = palette.medalOff;
   const gem = Math.max(9, Math.round(size * 0.42));
   return (
     <View
       testID={testID}
       accessibilityState={{ checked: lit }}
-      accessibilityHint={essential ? 'ذكر أساسي' : undefined}
+      accessibilityHint={essential ? hint : undefined}
       style={[lit && styles.glow, { width: size, height: size }]}
     >
       <Svg width={size} height={size} viewBox="0 0 40 40">
@@ -51,7 +55,7 @@ export function Medallion({ icon, kind, lit, palette, size = 36, current = false
       </Svg>
       {essential ? (
         <View pointerEvents="none" style={[styles.gem, { top: -gem * 0.45, left: (size - gem) / 2 }]}>
-          <Sapphire size={gem} radiant={lit} testID={testID ? `${testID}-gem` : undefined} />
+          <Sapphire size={gem} radiant={lit} sparkleOffset={sparkleOffset} testID={testID ? `${testID}-gem` : undefined} />
         </View>
       ) : null}
     </View>

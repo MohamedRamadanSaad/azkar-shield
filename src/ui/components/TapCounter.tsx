@@ -1,7 +1,6 @@
 /** Big round counter button with a progress ring. */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { toArabicDigits } from '../../domain/arabic';
 import { FONTS, type Palette } from '../theme';
 
 interface Props {
@@ -10,19 +9,24 @@ interface Props {
   palette: Palette;
   onPress: () => void;
   size?: number;
+  /** Localized texts. */
+  labels: { tap: string; done: string; tapA11y: (left: number) => string; doneA11y: string; num: (n: number) => string };
+  /** Counts up without a target (extra dhikr). */
+  open?: boolean;
+  testID?: string;
 }
 
 const R = 50;
 const CIRC = 2 * Math.PI * R;
 
-export function TapCounter({ remaining, total, palette, onPress, size = 112 }: Props) {
-  const done = remaining === 0;
-  const offset = CIRC * (total === 0 ? 0 : remaining / total);
+export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, testID = 'tap-counter' }: Props) {
+  const done = !open && remaining === 0;
+  const offset = open ? CIRC : CIRC * (total === 0 ? 0 : remaining / total);
   return (
     <Pressable
-      testID="tap-counter"
+      testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={done ? 'تم، انتقل للذكر التالي' : `عدّ مرة، المتبقي ${toArabicDigits(remaining)}`}
+      accessibilityLabel={done ? labels.doneA11y : labels.tapA11y(remaining)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -47,9 +51,9 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112 }: P
       </Svg>
       <View style={styles.center}>
         <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.36) }]}>
-          {done ? '✓' : toArabicDigits(remaining)}
+          {done ? '✓' : labels.num(remaining)}
         </Text>
-        <Text style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? 'تم' : 'اضغط للعد'}</Text>
+        <Text style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : labels.tap}</Text>
       </View>
     </Pressable>
   );

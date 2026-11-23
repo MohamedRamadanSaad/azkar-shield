@@ -71,14 +71,14 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
 }
 
 export function channelFor(p: PlannedNotification, settings: Settings): string {
-  if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, settings.fajrVariant);
-  if (p.kind === 'notify') return CHANNELS.prayer;
+  if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, 'adhan');
+  if (p.kind === 'notify') return soundBase(settings.muezzin, p.prayer, 'short');
   return CHANNELS.azkar;
 }
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string {
-  if (p.kind !== 'adhan') return 'default';
-  const base = soundBase(settings.muezzin, p.prayer, settings.fajrVariant);
+  if (p.kind !== 'adhan' && p.kind !== 'notify') return 'default';
+  const base = soundBase(settings.muezzin, p.prayer, p.kind === 'notify' ? 'short' : 'adhan');
   return os === 'ios' ? iosSoundFile(base) : androidSoundFile(base);
 }
 

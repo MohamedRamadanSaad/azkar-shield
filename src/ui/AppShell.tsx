@@ -1,58 +1,92 @@
-/** Screen switching and the bottom navigation. Kept separate from App.tsx so it is testable. */
+/**
+ * Screen switching, the header controls and the bottom navigation. Kept
+ * separate from App.tsx so it is testable. The root view sets the layout
+ * direction from the language (Arabic right-to-left, English left-to-right).
+ */
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
+import type { HeadingSource } from '../services/heading';
 import { useApp } from '../state/AppState';
+import { SparkleProvider } from './components/Sparkle';
+import { TabBar, type TabItem } from './components/TabBar';
+import { TopBar } from './components/TopBar';
 import { AzkarScreen } from './screens/AzkarScreen';
+import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { QiblaScreen } from './screens/QiblaScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
-import { FONTS, PALETTES } from './theme';
+import { StatsScreen } from './screens/StatsScreen';
+import { useUi } from './useUi';
 
-export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'settings' };
+export type TabKey = 'home' | 'azkar' | 'stats' | 'qibla' | 'calendar';
+export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'stats' } | { name: 'qibla' } | { name: 'calendar' } | { name: 'settings' };
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
+  heading?: HeadingSource;
 }
 
-export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
-  const { snapshot } = useApp();
+export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading }: Props) {
+  const { snapshot, updateSettings } = useApp();
+  const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
 
-  return (
-    <View style={[styles.root, { paddingTop: insets.top }]}>
-      <View style={styles.body}>
-        {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} />}
-        {route.name === 'azkar' && <AzkarScreen key={`${route.kind}-${route.essential ? 'e' : 'a'}`} initialKind={route.kind} initialEssential={route.essential} onBack={() => setRoute({ name: 'home' })} />}
-        {route.name === 'settings' && <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />}
-      </View>
-      <View style={[styles.nav, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
-        <Tab label="الرئيسية" active={route.name === 'home'} onPress={() => setRoute({ name: 'home' })} testID="tab-home" />
-        <Tab label="الأذكار" active={route.name === 'azkar'} onPress={() => openAzkar(snapshot.session.kind)} testID="tab-azkar" />
-        <Tab label="التنبيهات" active={route.name === 'settings'} onPress={() => setRoute({ name: 'settings' })} testID="tab-settings" />
-      </View>
-    </View>
-  );
-}
+  const tabs: TabItem<TabKey>[] = [
+    { key: 'home', label: t.tabs.home, icon: 'home' },
+    { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
+    { key: 'stats', label: t.tabs.stats, icon: 'stats' },
+    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
+    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
+  ];
+  const activeTab: TabKey = route.name === 'settings' ? 'home' : route.name;
+  const onTab = (key: TabKey) => (key === 'azkar' ? openAzkar(snapshot.session.kind) : setRoute({ name: key } as Route));
+  const title =
+    route.name === 'settings' ? t.settings.title : route.name === 'home' ? t.appName : route.name === 'azkar' ? t.tabs.azkar : t.tabs[route.name];
 
-function Tab({ label, active, onPress, testID }: { label: string; active: boolean; onPress: () => void; testID: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={styles.tab}>
-      <Text style={[styles.tabText, active && styles.tabActive]}>{label}</Text>
-    </Pressable>
+    <SparkleProvider>
+      <View style={[styles.root, { paddingTop: insets.top, backgroundColor: route.name === 'azkar' && route.kind === 'e' ? '#0E1626' : tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
+        <StatusBar style={tokens.mode === 'dark' || (route.name === 'azkar' && route.kind === 'e') ? 'light' : 'dark'} />
+        {route.name !== 'azkar' ? (
+          <TopBar
+            title={title}
+            tokens={tokens}
+            languageLabel={t.topBar.language}
+            languageA11y={t.topBar.languageLabel}
+            darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
+            onToggleLanguage={() => updateSettings((s) => ({ ...s, language: s.language === 'ar' ? 'en' : 'ar' }))}
+            onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
+            onOpenSettings={route.name === 'settings' ? undefined : () => setRoute({ name: 'settings' })}
+            settingsA11y={t.topBar.settings}
+          />
+        ) : null}
+        <View style={styles.body}>
+          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} />}
+          {route.name === 'azkar' && (
+            <AzkarScreen key={`${route.kind}-${route.essential ? 'e' : 'a'}`} initialKind={route.kind} initialEssential={route.essential} onBack={() => setRoute({ name: 'home' })} />
+          )}
+          {route.name === 'stats' && <StatsScreen />}
+          {route.name === 'qibla' && <QiblaScreen heading={heading} onRequestLocation={onRequestLocation} />}
+          {route.name === 'calendar' && <CalendarScreen />}
+          {route.name === 'settings' && (
+            <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
+          )}
+        </View>
+        <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />
+      </View>
+    </SparkleProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: PALETTES.m.bg },
+  root: { flex: 1 },
   body: { flex: 1 },
-  nav: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E3E9E6', paddingTop: 6 },
-  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontFamily: FONTS.medium, fontSize: 13, color: PALETTES.m.muted },
-  tabActive: { color: PALETTES.m.accent, fontFamily: FONTS.bold },
 });

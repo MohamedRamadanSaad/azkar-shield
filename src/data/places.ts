@@ -4,11 +4,12 @@
  * Coordinates are approximate district centres (enough for prayer times:
  * 1 km east–west ≈ 2–3 seconds).
  */
-import type { CalcMethod } from '../domain/types';
+import type { AppLocation, CalcMethod, Lang } from '../domain/types';
 
 export interface Place {
   readonly id: string;
   readonly name: string;
+  readonly nameEn: string;
   readonly group: PlaceGroup;
   readonly latitude: number;
   readonly longitude: number;
@@ -17,16 +18,73 @@ export interface Place {
 
 export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt';
 
-export const PLACE_GROUP_NAMES: Record<PlaceGroup, string> = {
-  riyadh: 'أحياء الرياض',
-  saudi: 'مدن السعودية',
-  egypt: 'مدن مصر',
+const EN: Record<string, string> = {
+  'riyadh': 'Riyadh (city centre)',
+  'ry-olaya': 'Olaya',
+  'ry-malaz': 'Malaz',
+  'ry-ishbiliyah': 'Ishbiliyah',
+  'ry-rawdah': 'Al-Rawdah',
+  'ry-naseem': 'Al-Naseem',
+  'ry-nadhim': 'Al-Nadhim',
+  'ry-hamra': 'Al-Hamra',
+  'ry-rabwah': 'Al-Rabwah',
+  'ry-munsiyah': 'Al-Munsiyah',
+  'ry-narjis': 'Al-Narjis',
+  'ry-yasmin': 'Al-Yasmin',
+  'ry-malqa': 'Al-Malqa',
+  'ry-hittin': 'Hittin',
+  'ry-diriyah': 'Diriyah',
+  'ry-dhahrat-laban': 'Dhahrat Laban',
+  'ry-suwaidi': 'Al-Suwaidi',
+  'ry-shifa': 'Al-Shifa',
+  'ry-aziziyah': 'Al-Aziziyah',
+  'makkah': 'Makkah',
+  'madinah': 'Madinah',
+  'jeddah': 'Jeddah',
+  'taif': 'Taif',
+  'dammam': 'Dammam',
+  'khobar': 'Khobar',
+  'dhahran': 'Dhahran',
+  'qatif': 'Qatif',
+  'jubail': 'Jubail',
+  'ahsa': 'Al-Ahsa',
+  'kharj': 'Al-Kharj',
+  'buraydah': 'Buraydah',
+  'unaizah': 'Unaizah',
+  'hail': 'Hail',
+  'tabuk': 'Tabuk',
+  'abha': 'Abha',
+  'khamis': 'Khamis Mushait',
+  'jazan': 'Jazan',
+  'najran': 'Najran',
+  'baha': 'Al-Baha',
+  'yanbu': 'Yanbu',
+  'arar': 'Arar',
+  'sakaka': 'Sakaka',
+  'cairo': 'Cairo',
+  'giza': 'Giza',
+  'alexandria': 'Alexandria',
+  'mansoura': 'Mansoura',
+  'tanta': 'Tanta',
+  'zagazig': 'Zagazig',
+  'damietta': 'Damietta',
+  'kafr-elsheikh': 'Kafr El-Sheikh',
+  'port-said': 'Port Said',
+  'ismailia': 'Ismailia',
+  'suez': 'Suez',
+  'fayoum': 'Fayoum',
+  'beni-suef': 'Beni Suef',
+  'minya': 'Minya',
+  'assiut': 'Assiut',
+  'sohag': 'Sohag',
+  'luxor': 'Luxor',
+  'aswan': 'Aswan',
 };
 
 const sa = (id: string, name: string, group: 'riyadh' | 'saudi', latitude: number, longitude: number): Place =>
-  ({ id, name, group, latitude, longitude, method: 'ummalqura' });
+  ({ id, name, nameEn: EN[id] ?? id, group, latitude, longitude, method: 'ummalqura' });
 const eg = (id: string, name: string, latitude: number, longitude: number): Place =>
-  ({ id, name, group: 'egypt', latitude, longitude, method: 'egyptian' });
+  ({ id, name, nameEn: EN[id] ?? id, group: 'egypt', latitude, longitude, method: 'egyptian' });
 
 export const PLACES: readonly Place[] = [
   sa('riyadh', 'الرياض (وسط المدينة)', 'riyadh', 24.6312, 46.7135),
@@ -103,8 +161,22 @@ export function normalizeArabic(s: string): string {
     .trim();
 }
 
+/** Matches the Arabic name loosely and the English name case-insensitively. */
 export function searchPlaces(query: string): readonly Place[] {
   const q = normalizeArabic(query);
   if (!q) return PLACES;
-  return PLACES.filter((p) => normalizeArabic(p.name).includes(q));
+  const lower = query.trim().toLowerCase();
+  return PLACES.filter((p) => normalizeArabic(p.name).includes(q) || p.nameEn.toLowerCase().includes(lower));
+}
+
+export function placeName(p: Place, lang: Lang): string {
+  return lang === 'en' ? p.nameEn : p.name;
+}
+
+/** Location label in the interface language (manual places have both names; GPS keeps the device's label). */
+export function locationLabel(location: AppLocation, lang: Lang): string {
+  const place = location.placeId
+    ? PLACES.find((p) => p.id === location.placeId)
+    : PLACES.find((p) => p.name === location.label || normalizeArabic(p.name.replace(/\s*\(.*\)$/, '')) === normalizeArabic(location.label));
+  return place ? placeName(place, lang).replace(/\s*\(.*\)$/, '') : location.label;
 }

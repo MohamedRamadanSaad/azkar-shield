@@ -1,6 +1,6 @@
 /**
  * Headless handler: Android calls it when a widget is added, resized or needs
- * a periodic refresh (every 30 minutes, the platform minimum). It reads the
+ * a periodic refresh (hourly), and right after each prayer time (scheduled by the countdown overlay). It reads the
  * saved progress and settings, so the shield resets at Fajr and Maghrib even
  * when the app is closed.
  */

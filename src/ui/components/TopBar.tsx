@@ -1,0 +1,54 @@
+/**
+ * Screen header: title on the reading side, and on the opposite side the
+ * general app controls (language, light/dark, and settings when it is not a tab).
+ */
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
+import { Icon } from './Icon';
+
+interface Props {
+  title: string;
+  tokens: Tokens;
+  languageLabel: string;
+  languageA11y: string;
+  darkA11y: string;
+  onToggleLanguage: () => void;
+  onToggleDark: () => void;
+  onOpenSettings?: () => void;
+  settingsA11y?: string;
+}
+
+export function TopBar(p: Props) {
+  const t = p.tokens;
+  const btn = [styles.btn, { backgroundColor: t.card }];
+  return (
+    <View style={styles.row}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: t.ink }]}>
+        {p.title}
+      </Text>
+      <View style={styles.actions}>
+        <Pressable testID="toggle-language" accessibilityRole="button" accessibilityLabel={p.languageA11y} onPress={p.onToggleLanguage} style={btn}>
+          <Icon name="globe" size={18} color={t.ink} />
+          <Text style={[styles.lang, { color: t.ink }]}>{p.languageLabel}</Text>
+        </Pressable>
+        <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={[btn, styles.square]}>
+          <Icon name={t.mode === 'dark' ? 'sun' : 'moon'} size={20} color={t.ink} />
+        </Pressable>
+        {p.onOpenSettings ? (
+          <Pressable testID="open-settings" accessibilityRole="button" accessibilityLabel={p.settingsA11y} onPress={p.onOpenSettings} style={[btn, styles.square]}>
+            <Icon name="settings" size={20} color={t.ink} />
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 4 },
+  title: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24 },
+  actions: { flexDirection: 'row', gap: 8 },
+  btn: { minHeight: MIN_TOUCH, borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  square: { width: MIN_TOUCH, paddingHorizontal: 0, justifyContent: 'center' },
+  lang: { fontFamily: FONTS.semibold, fontSize: 13 },
+});

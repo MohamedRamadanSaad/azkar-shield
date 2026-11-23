@@ -1,19 +1,61 @@
-/** Transparent golden shield that fills with gold up to `percent`. */
-import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
-import { toArabicDigits } from '../../domain/arabic';
-import { GOLD, SHIELD_PATH, fillLevel } from '../../widget/svg';
+/**
+ * The golden shield, filled like water. The surface sloshes gently for a
+ * couple of seconds when it appears or when the level changes, then rests
+ * (no endless animation, to save battery). The percentage is white bold with a
+ * dark halo so it reads over gold.
+ */
+import { useEffect, useRef, useState } from 'react';
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import { GOLD, SHIELD_PATH, WATER, fillLevel, waveAmplitude, wavePath } from '../../art/shield';
 
 interface Props {
   percent: number;
   size?: number;
   /** Unique id prefix when several shields share a screen. */
   idPrefix?: string;
+  /** Formatted percentage, e.g. «٢٥٪». */
+  label: string;
+  a11yLabel?: string;
+  /** Lighter rim for light backgrounds. */
+  tone?: 'dark' | 'light';
+  testID?: string;
 }
 
-export function Shield({ percent, size = 120, idPrefix = 'shield' }: Props) {
+const SLOSH_MS = 2400;
+const TESTING = typeof process !== 'undefined' && !!process.env.JEST_WORKER_ID;
+
+/** Phase and strength of a short, decaying slosh after `trigger` changes. */
+function useSlosh(trigger: number): { phase: number; strength: number } {
+  const [state, setState] = useState({ phase: 0, strength: TESTING ? 0 : 1 });
+  const raf = useRef<number | null>(null);
+  useEffect(() => {
+    if (TESTING) return undefined;
+    const start = Date.now();
+    const step = () => {
+      const t = (Date.now() - start) / SLOSH_MS;
+      if (t >= 1) {
+        setState({ phase: 0, strength: 0 });
+        raf.current = null;
+        return;
+      }
+      setState({ phase: t * Math.PI * 4, strength: 1 - t });
+      raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => {
+      if (raf.current != null) cancelAnimationFrame(raf.current);
+    };
+  }, [trigger]);
+  return state;
+}
+
+export function Shield({ percent, size = 120, idPrefix = 'shield', label, a11yLabel, tone = 'dark', testID = 'shield' }: Props) {
   const p = Math.round(Math.max(0, Math.min(100, percent)));
   const y = fillLevel(p);
-  const grad = `${idPrefix}-gold`;
+  const { phase, strength } = useSlosh(p);
+  // Resting surface keeps a soft, still wave; the slosh adds movement on top.
+  const amp = waveAmplitude(p) * (0.55 + 0.6 * strength);
+  const grad = `${idPrefix}-water`;
   const clip = `${idPrefix}-clip`;
   return (
     <Svg
@@ -22,27 +64,33 @@ export function Shield({ percent, size = 120, idPrefix = 'shield' }: Props) {
       viewBox="0 0 120 134"
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`الدرع مكتمل بنسبة ${toArabicDigits(p)} بالمئة`}
-      testID="shield"
+      accessibilityLabel={a11yLabel ?? label}
+      testID={testID}
     >
       <Defs>
         <LinearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={GOLD.light} />
-          <Stop offset="1" stopColor={GOLD.deep} />
+          <Stop offset="0" stopColor={WATER.front} />
+          <Stop offset="1" stopColor={WATER.deep} />
         </LinearGradient>
         <ClipPath id={clip}>
           <Path d={SHIELD_PATH} />
         </ClipPath>
       </Defs>
-      <Path d={SHIELD_PATH} fill={GOLD.light} fillOpacity={0.12} />
-      <G clipPath={`url(#${clip})`}>
-        <Rect x={0} y={y} width={120} height={134} fill={`url(#${grad})`} fillOpacity={0.92} />
-        <Rect x={0} y={y} width={120} height={3} fill="#FFF8DC" fillOpacity={0.85} />
-      </G>
-      <Path d={SHIELD_PATH} fill="none" stroke={GOLD.base} strokeWidth={3.5} />
+      <Path d={SHIELD_PATH} fill={GOLD.light} fillOpacity={tone === 'light' ? 0.3 : 0.12} />
+      {p > 0 ? (
+        <G clipPath={`url(#${clip})`}>
+          <Path d={wavePath(y - 1.5, amp, Math.PI - phase * 0.8)} fill={WATER.back} fillOpacity={0.7} />
+          <Path testID={`${testID}-water`} d={wavePath(y, amp, phase)} fill={`url(#${grad})`} />
+          {amp > 0 ? <Path d={wavePath(y, amp, phase).split('L240')[0]} fill="none" stroke={WATER.crest} strokeOpacity={0.8} strokeWidth={1.4} /> : null}
+        </G>
+      ) : null}
+      <Path d={SHIELD_PATH} fill="none" stroke={tone === 'light' ? GOLD.deep : GOLD.base} strokeWidth={3.5} />
       <Path d="M60 15 L99 28 V58 C99 86 81 106 60 117" fill="none" stroke="#FFFFFF" strokeOpacity={0.28} strokeWidth={1.5} />
-      <SvgText x={60} y={76} textAnchor="middle" fontSize={27} fontWeight="700" fill={p >= 50 ? GOLD.ink : '#FFFFFF'}>
-        {`${toArabicDigits(p)}٪`}
+      <SvgText x={60} y={77} textAnchor="middle" fontSize={27} fontWeight="700" fill="#000000" fillOpacity={0.35}>
+        {label}
+      </SvgText>
+      <SvgText testID={`${testID}-label`} x={60} y={76} textAnchor="middle" fontSize={27} fontWeight="700" fill="#FFFFFF" stroke={GOLD.ink} strokeOpacity={0.55} strokeWidth={0.6}>
+        {label}
       </SvgText>
     </Svg>
   );

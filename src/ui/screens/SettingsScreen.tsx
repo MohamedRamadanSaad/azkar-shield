@@ -1,40 +1,21 @@
-/** Settings: alert type per prayer, azkar reminders, location and reading size. */
+/**
+ * Settings: general (language, appearance, colour theme), prayer alerts, the
+ * adhan voice, reminders, location and calculation, minute adjustments,
+ * widget look and reading size.
+ */
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
-import { toArabicDigits } from '../../domain/arabic';
-import { METHOD_NAMES, PRAYER_IDS, PRAYER_NAMES } from '../../domain/prayerTimes';
+import { PRAYER_IDS } from '../../domain/prayerTimes';
 import { withAlert, withOffset } from '../../domain/settings';
-import type { AlertMode, CalcMethod, DeviceLocation, MuezzinId, WidgetTheme } from '../../domain/types';
+import type { AlertMode, Appearance, CalcMethod, DeviceLocation, Lang, MuezzinId, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { PlacePicker } from '../components/PlacePicker';
 import { Segmented } from '../components/Segmented';
-import { FONTS, MIN_TOUCH, PALETTES, RADIUS } from '../theme';
-
-const P = PALETTES.m;
-
-const ALERT_OPTIONS = [
-  { value: 'adhan', label: 'أذان' },
-  { value: 'notify', label: 'تنبيه' },
-  { value: 'silent', label: 'صامت' },
-] as const;
-
-const METHOD_OPTIONS = [
-  { value: 'ummalqura', label: 'أم القرى' },
-  { value: 'egyptian', label: 'المصرية' },
-] as const;
-
-const THEME_OPTIONS = [
-  { value: 'dark', label: 'داكن' },
-  { value: 'light', label: 'فاتح' },
-] as const;
-
-/** "+٢ د" / "−١ د" / "٠" for the per-prayer minute adjustment. */
-function offsetLabel(n: number): string {
-  if (n === 0) return toArabicDigits(0);
-  return `${n > 0 ? '+' : '−'}${toArabicDigits(Math.abs(n))} د`;
-}
+import { THEMES } from '../themes';
+import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
+import { locationLabel, useUi } from '../useUi';
 
 /** Android exact-alarm permission: without it the adhan can ring minutes late. */
 export interface ExactAlarmControl {
@@ -51,7 +32,14 @@ interface Props {
 
 export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
+  const { t, f, lang, tokens: c } = useUi();
+  const [playing, setPlaying] = useState<MuezzinId | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [exactOk, setExactOk] = useState(true);
+
+  useEffect(() => () => onStopPreview(), [onStopPreview]);
   useEffect(() => {
     let alive = true;
     exactAlarms?.check().then((ok) => alive && setExactOk(ok)).catch(() => undefined);
@@ -59,6 +47,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       alive = false;
     };
   }, [exactAlarms]);
+
   const allowExact = async () => {
     if (!exactAlarms) return;
     const ok = await exactAlarms.request();
@@ -66,8 +55,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
     // Re-plan so the pending alerts are rescheduled as exact alarms.
     if (ok) updateSettings((s) => ({ ...s }));
   };
-  const [playing, setPlaying] = useState<MuezzinId | null>(null);
-  useEffect(() => () => onStopPreview(), [onStopPreview]);
+
   const togglePreview = (id: MuezzinId) => {
     if (playing === id) {
       onStopPreview();
@@ -77,9 +65,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       setPlaying(id);
     }
   };
-  const [locating, setLocating] = useState(false);
-  const [locError, setLocError] = useState(false);
-  const [picking, setPicking] = useState(false);
 
   const refreshLocation = async () => {
     setPicking(false);
@@ -98,283 +83,294 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const pickPlace = (p: Place) => {
     setPicking(false);
     setLocError(false);
-    updateSettings((s) => ({
-      ...s,
-      location: { latitude: p.latitude, longitude: p.longitude, label: p.name, placeId: p.id },
-      method: p.method,
-    }));
+    updateSettings((s) => ({ ...s, location: { latitude: p.latitude, longitude: p.longitude, label: p.name, placeId: p.id }, method: p.method }));
   };
 
   const timeOf = (id: (typeof PRAYER_IDS)[number]) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
+  const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };
+  const card = [softCard(c, 20), styles.card];
+  const row = styles.row;
+  const divider = { borderBottomWidth: 1, borderBottomColor: c.line };
+  const title = [styles.rowTitle, { color: c.ink }];
+  const hint = [styles.rowHint, { color: c.muted }];
+  const h2 = [styles.h2, { color: c.muted }];
+  const stepBtn = [styles.stepBtn, { backgroundColor: c.bg }];
+  const stepText = [styles.stepText, { color: c.ink }];
 
   return (
-    <ScrollView style={{ backgroundColor: P.bg }} contentContainerStyle={styles.content} testID="settings-screen">
-      <Text accessibilityRole="header" style={styles.h1}>التنبيهات</Text>
-
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="settings-screen">
       {exactOk ? null : (
         <View style={styles.warn} testID="exact-alarm-warning">
-          <Text style={styles.warnTitle}>الأذان ممكن يتأخر</Text>
-          <Text style={styles.warnText}>الجهاز مش سامح للتطبيق ينبّه في الدقيقة بالظبط. فعّل «المنبهات والتذكيرات» للتطبيق.</Text>
+          <Text style={styles.warnTitle}>{t.settings.exactTitle}</Text>
+          <Text style={styles.warnText}>{t.settings.exactText}</Text>
           <Pressable testID="exact-alarm-allow" accessibilityRole="button" onPress={allowExact} style={styles.warnBtn}>
-            <Text style={styles.warnBtnText}>السماح الآن</Text>
+            <Text style={styles.warnBtnText}>{t.settings.exactAllow}</Text>
           </Pressable>
         </View>
       )}
 
-      <Text style={styles.h2}>تنبيه كل صلاة</Text>
-      <View style={styles.card}>
+      <Text style={h2}>{t.settings.general}</Text>
+      <View style={card}>
+        <View style={[row, divider]}>
+          <Text style={title}>{t.settings.language}</Text>
+          <Segmented
+            testID="language"
+            label={t.settings.language}
+            compact
+            value={settings.language}
+            onChange={(v: Lang) => updateSettings((s) => ({ ...s, language: v }))}
+            options={[{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }]}
+            colors={seg}
+          />
+        </View>
+        <View style={[row, divider]}>
+          <Text style={title}>{t.settings.appearance}</Text>
+          <Segmented
+            testID="appearance"
+            label={t.settings.appearance}
+            compact
+            value={settings.appearance}
+            onChange={(v: Appearance) => updateSettings((s) => ({ ...s, appearance: v }))}
+            options={[{ value: 'light', label: t.settings.light }, { value: 'dark', label: t.settings.dark }]}
+            colors={seg}
+          />
+        </View>
+        <View style={styles.themeBlock}>
+          <Text style={title}>{t.settings.theme}</Text>
+          <View style={styles.themes} accessibilityRole="radiogroup" accessibilityLabel={t.settings.theme}>
+            {THEMES.map((th) => {
+              const selected = settings.themeId === th.id;
+              return (
+                <Pressable
+                  key={th.id}
+                  testID={`theme-${th.id}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={lang === 'ar' ? th.nameAr : th.nameEn}
+                  onPress={() => updateSettings((s) => ({ ...s, themeId: th.id }))}
+                  style={[styles.theme, { borderColor: selected ? c.accent : c.line, backgroundColor: selected ? c.accentSoft : 'transparent' }]}
+                >
+                  <View style={styles.swatches}>
+                    {th.swatch.map((col) => (
+                      <View key={col} style={[styles.swatch, { backgroundColor: col }]} />
+                    ))}
+                  </View>
+                  <Text numberOfLines={1} style={[styles.themeName, { color: c.ink }]}>{lang === 'ar' ? th.nameAr : th.nameEn}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+
+      <Text style={h2}>{t.settings.alerts}</Text>
+      <View style={card}>
         {PRAYER_IDS.map((id, i) => (
-          <View key={id} style={[styles.row, i < PRAYER_IDS.length - 1 && styles.divider]}>
+          <View key={id} style={[row, i < PRAYER_IDS.length - 1 && divider]}>
             <View>
-              <Text style={styles.rowTitle}>{PRAYER_NAMES[id]}</Text>
-              <Text style={styles.rowHint}>{timeOf(id)}</Text>
+              <Text style={title}>{t.prayers[id]}</Text>
+              <Text style={hint}>{timeOf(id)}</Text>
             </View>
             <Segmented
               testID={`alert-${id}`}
-              label={`نوع تنبيه ${PRAYER_NAMES[id]}`}
+              label={t.settings.modeA11y(t.prayers[id])}
               value={settings.alerts[id]}
               onChange={(mode: AlertMode) => updateSettings((s) => withAlert(s, id, mode))}
-              options={ALERT_OPTIONS}
-              colors={{ track: '#EEF2F0', active: P.accent, activeInk: P.onAccent, ink: P.muted }}
+              options={(['adhan', 'notify', 'silent'] as const).map((m) => ({ value: m, label: t.settings.modes[m] }))}
+              colors={seg}
             />
           </View>
         ))}
       </View>
+      <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
 
-      <Text style={styles.h2}>صوت الأذان</Text>
-      <View style={styles.card}>
-        {MUEZZINS.map((m) => {
+      <Text style={h2}>{t.settings.muezzin}</Text>
+      <View style={card}>
+        {MUEZZINS.map((m, i) => {
           const selected = settings.muezzin === m.id;
           const isPlaying = playing === m.id;
           return (
-            <View key={m.id} style={[styles.row, styles.divider]}>
+            <View key={m.id} style={[row, i < MUEZZINS.length - 1 && divider]}>
               <Pressable
                 testID={`muezzin-${m.id}`}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`${m.name}، ${m.place}`}
+                accessibilityLabel={`${m.name[lang]}، ${m.place[lang]}`}
                 onPress={() => updateSettings((s) => ({ ...s, muezzin: m.id }))}
                 style={styles.muezzinPick}
               >
-                <View style={[styles.radio, selected && styles.radioOn]}>{selected ? <View style={styles.radioDot} /> : null}</View>
-                <View style={styles.muezzinText}>
-                  <Text style={styles.rowTitle}>{m.name}</Text>
-                  <Text style={styles.rowHint}>{m.place}</Text>
-                  {m.fajrLabel ? <Text style={styles.rowHint}>{m.fajrLabel}</Text> : null}
+                <View style={[styles.radio, { borderColor: selected ? c.accent : c.muted }]}>{selected ? <View style={[styles.radioDot, { backgroundColor: c.accent }]} /> : null}</View>
+                <View style={styles.grow}>
+                  <Text style={title}>{m.name[lang]}</Text>
+                  <Text style={hint}>{m.place[lang]}</Text>
                 </View>
               </Pressable>
               <Pressable
                 testID={`preview-${m.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={isPlaying ? `إيقاف ${m.name}` : `استماع ${m.name}`}
+                accessibilityLabel={isPlaying ? t.settings.stopA11y(m.name[lang]) : t.settings.previewA11y(m.name[lang])}
                 onPress={() => togglePreview(m.id)}
-                style={[styles.previewBtn, isPlaying && styles.previewOn]}
+                style={[styles.previewBtn, { borderColor: c.accent }, isPlaying && { backgroundColor: c.accent }]}
               >
-                <Text style={[styles.previewText, isPlaying && styles.previewTextOn]}>{isPlaying ? 'إيقاف' : 'استماع'}</Text>
+                <Text style={[styles.previewText, { color: isPlaying ? c.onAccent : c.accent }]}>{isPlaying ? t.settings.stop : t.settings.preview}</Text>
               </Pressable>
             </View>
           );
         })}
-        <View style={styles.row}>
-          <View style={styles.muezzinText}>
-            <Text style={styles.rowTitle}>أذان الفجر الخاص</Text>
-            <Text style={styles.rowHint}>بصيغة «الصلاة خير من النوم» عند توفرها</Text>
-          </View>
-          <Switch
-            testID="fajr-variant"
-            accessibilityLabel="أذان الفجر الخاص"
-            value={settings.fajrVariant}
-            onValueChange={(v) => updateSettings((s) => ({ ...s, fajrVariant: v }))}
-            trackColor={{ true: P.accent, false: '#C9D3CE' }}
-          />
-        </View>
       </View>
 
-      <Text style={styles.h2}>تذكير الأذكار</Text>
-      <View style={styles.card}>
-        <View style={[styles.row, styles.divider]}>
+      <Text style={h2}>{t.settings.reminders}</Text>
+      <View style={card}>
+        <View style={[row, divider]}>
           <View>
-            <Text style={styles.rowTitle}>أذكار الصباح</Text>
-            <Text style={styles.rowHint}>{`بعد الفجر بـ ${toArabicDigits(settings.reminderOffsetMin)} دقيقة`}</Text>
+            <Text style={title}>{t.azkarTitle.m}</Text>
+            <Text style={hint}>{t.settings.afterFajr(settings.reminderOffsetMin)}</Text>
           </View>
           <Switch
             testID="morning-reminder"
-            accessibilityLabel="تذكير أذكار الصباح"
+            accessibilityLabel={t.settings.morningReminder}
             value={settings.morningReminder}
             onValueChange={(v) => updateSettings((s) => ({ ...s, morningReminder: v }))}
-            trackColor={{ true: P.accent, false: '#C9D3CE' }}
+            trackColor={{ true: c.accent, false: c.line }}
           />
         </View>
-        <View style={styles.row}>
+        <View style={row}>
           <View>
-            <Text style={styles.rowTitle}>أذكار المساء</Text>
-            <Text style={styles.rowHint}>{`بعد العصر بـ ${toArabicDigits(settings.reminderOffsetMin)} دقيقة`}</Text>
+            <Text style={title}>{t.azkarTitle.e}</Text>
+            <Text style={hint}>{t.settings.afterAsr(settings.reminderOffsetMin)}</Text>
           </View>
           <Switch
             testID="evening-reminder"
-            accessibilityLabel="تذكير أذكار المساء"
+            accessibilityLabel={t.settings.eveningReminder}
             value={settings.eveningReminder}
             onValueChange={(v) => updateSettings((s) => ({ ...s, eveningReminder: v }))}
-            trackColor={{ true: P.accent, false: '#C9D3CE' }}
+            trackColor={{ true: c.accent, false: c.line }}
           />
         </View>
       </View>
 
-      <Text style={styles.h2}>الحساب والموقع</Text>
-      <View style={styles.card}>
-        <View style={[styles.row, styles.divider]}>
-          <View style={styles.muezzinText}>
-            <Text style={styles.rowTitle}>الموقع</Text>
-            <Text testID="location-label" style={styles.rowHint}>{settings.location.label}</Text>
-            {locError ? <Text testID="location-error" style={styles.error}>تعذّر تحديد الموقع، تأكد من الإذن</Text> : null}
+      <Text style={h2}>{t.settings.location}</Text>
+      <View style={card}>
+        <View style={[row, divider]}>
+          <View style={styles.grow}>
+            <Text style={title}>{t.settings.location}</Text>
+            <Text testID="location-label" style={hint}>{locationLabel(settings)}</Text>
+            {locError ? <Text testID="location-error" style={styles.error}>{t.settings.locationError}</Text> : null}
           </View>
           <Pressable testID="choose-place" accessibilityRole="button" onPress={() => setPicking(true)} style={styles.linkBtn}>
-            <Text style={styles.value}>اختيار</Text>
+            <Text style={[styles.value, { color: c.accent }]}>{t.settings.choose}</Text>
           </Pressable>
           <Pressable testID="refresh-location" accessibilityRole="button" onPress={refreshLocation} disabled={locating} style={styles.linkBtn}>
-            <Text style={styles.value}>{locating ? 'جارٍ التحديد…' : 'GPS'}</Text>
+            <Text style={[styles.value, { color: c.accent }]}>{locating ? t.settings.locating : t.settings.gps}</Text>
           </Pressable>
         </View>
-        <View style={[styles.row, styles.divider]}>
-          <View style={styles.muezzinText}>
-            <Text style={styles.rowTitle}>طريقة الحساب</Text>
-            <Text testID="method-name" style={styles.rowHint}>{METHOD_NAMES[settings.method]}</Text>
+        <View style={[row, divider]}>
+          <View style={styles.grow}>
+            <Text style={title}>{t.settings.method}</Text>
+            <Text testID="method-name" style={hint}>{t.methodsLong[settings.method]}</Text>
           </View>
           <Segmented
             testID="method"
-            label="طريقة الحساب"
+            label={t.settings.method}
             compact
             value={settings.method}
             onChange={(m: CalcMethod) => updateSettings((s) => ({ ...s, method: m }))}
-            options={METHOD_OPTIONS}
-            colors={{ track: '#EEF2F0', active: P.accent, activeInk: P.onAccent, ink: P.muted }}
+            options={[{ value: 'ummalqura', label: t.methods.ummalqura }, { value: 'egyptian', label: t.methods.egyptian }]}
+            colors={seg}
           />
         </View>
-        <View style={styles.row}>
-          <Text style={styles.rowTitle}>حجم خط الأذكار</Text>
+        <View style={row}>
+          <Text style={title}>{t.settings.fontSize}</Text>
           <View style={styles.stepper}>
-            <Pressable
-              testID="font-down"
-              accessibilityRole="button"
-              accessibilityLabel="تصغير الخط"
-              onPress={() => updateSettings((s) => ({ ...s, fontSize: Math.max(16, s.fontSize - 2) }))}
-              style={styles.stepBtn}
-            >
-              <Text style={styles.stepText}>−</Text>
+            <Pressable testID="font-down" accessibilityRole="button" accessibilityLabel={t.settings.smaller} onPress={() => updateSettings((s) => ({ ...s, fontSize: Math.max(16, s.fontSize - 2) }))} style={stepBtn}>
+              <Text style={stepText}>−</Text>
             </Pressable>
-            <Text testID="font-size" style={styles.value}>{toArabicDigits(settings.fontSize)}</Text>
-            <Pressable
-              testID="font-up"
-              accessibilityRole="button"
-              accessibilityLabel="تكبير الخط"
-              onPress={() => updateSettings((s) => ({ ...s, fontSize: Math.min(34, s.fontSize + 2) }))}
-              style={styles.stepBtn}
-            >
-              <Text style={styles.stepText}>+</Text>
+            <Text testID="font-size" style={[styles.value, { color: c.accent }]}>{f.num(settings.fontSize)}</Text>
+            <Pressable testID="font-up" accessibilityRole="button" accessibilityLabel={t.settings.larger} onPress={() => updateSettings((s) => ({ ...s, fontSize: Math.min(34, s.fontSize + 2) }))} style={stepBtn}>
+              <Text style={stepText}>+</Text>
             </Pressable>
           </View>
         </View>
       </View>
 
-      <Text style={styles.h2}>شكل الودجت</Text>
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <View style={styles.muezzinText}>
-            <Text style={styles.rowTitle}>لون الودجت</Text>
-            <Text style={styles.rowHint}>يتغير على الشاشة الرئيسية فورًا</Text>
-          </View>
-          <Segmented
-            testID="widget-theme"
-            label="لون الودجت"
-            compact
-            value={settings.widgetTheme}
-            onChange={(t: WidgetTheme) => updateSettings((s) => ({ ...s, widgetTheme: t }))}
-            options={THEME_OPTIONS}
-            colors={{ track: '#EEF2F0', active: P.accent, activeInk: P.onAccent, ink: P.muted }}
-          />
-        </View>
-      </View>
-
-      <Text style={styles.h2}>تعديل الأوقات بالدقائق</Text>
-      <View style={styles.card} testID="offsets-card">
+      <Text style={h2}>{t.settings.offsets}</Text>
+      <View style={card} testID="offsets-card">
         {PRAYER_IDS.map((id, i) => (
-          <View key={id} style={[styles.row, i < PRAYER_IDS.length - 1 && styles.divider]}>
+          <View key={id} style={[row, i < PRAYER_IDS.length - 1 && divider]}>
             <View>
-              <Text style={styles.rowTitle}>{PRAYER_NAMES[id]}</Text>
-              <Text style={styles.rowHint}>{timeOf(id)}</Text>
+              <Text style={title}>{t.prayers[id]}</Text>
+              <Text style={hint}>{timeOf(id)}</Text>
             </View>
             <View style={styles.stepper}>
-              <Pressable
-                testID={`offset-${id}-down`}
-                accessibilityRole="button"
-                accessibilityLabel={`تبكير ${PRAYER_NAMES[id]} دقيقة`}
-                onPress={() => updateSettings((s) => withOffset(s, id, -1))}
-                style={styles.stepBtn}
-              >
-                <Text style={styles.stepText}>−</Text>
+              <Pressable testID={`offset-${id}-down`} accessibilityRole="button" accessibilityLabel={t.settings.earlier(t.prayers[id])} onPress={() => updateSettings((s) => withOffset(s, id, -1))} style={stepBtn}>
+                <Text style={stepText}>−</Text>
               </Pressable>
-              <Text testID={`offset-${id}`} style={[styles.value, styles.offsetValue]}>{offsetLabel(settings.offsets[id])}</Text>
-              <Pressable
-                testID={`offset-${id}-up`}
-                accessibilityRole="button"
-                accessibilityLabel={`تأخير ${PRAYER_NAMES[id]} دقيقة`}
-                onPress={() => updateSettings((s) => withOffset(s, id, 1))}
-                style={styles.stepBtn}
-              >
-                <Text style={styles.stepText}>+</Text>
+              <Text testID={`offset-${id}`} style={[styles.value, styles.offsetValue, { color: c.accent }]}>{t.settings.minutes(settings.offsets[id])}</Text>
+              <Pressable testID={`offset-${id}-up`} accessibilityRole="button" accessibilityLabel={t.settings.later(t.prayers[id])} onPress={() => updateSettings((s) => withOffset(s, id, 1))} style={stepBtn}>
+                <Text style={stepText}>+</Text>
               </Pressable>
             </View>
           </View>
         ))}
       </View>
-      <Text style={styles.hint}>لو الأذان في مسجدك متأخر دقيقة عن التطبيق اضغط + مرة، ويتحدث التنبيه والودجت تلقائيًا.</Text>
+      <Text style={[styles.hint, { color: c.muted }]}>{t.settings.offsetsHint}</Text>
 
-      <PlacePicker
-        visible={picking}
-        selectedId={settings.location.placeId}
-        onPick={pickPlace}
-        onUseGps={refreshLocation}
-        onClose={() => setPicking(false)}
-      />
-
-      <View style={styles.note}>
-        <Text style={styles.noteText}>موقعك يُستخدم على جهازك فقط لحساب الأوقات، ولا يُرسل لأي خادم.</Text>
+      <Text style={h2}>{t.settings.widget}</Text>
+      <View style={card}>
+        <View style={row}>
+          <View style={styles.grow}>
+            <Text style={title}>{t.settings.widgetColor}</Text>
+            <Text style={hint}>{t.settings.widgetHint}</Text>
+          </View>
+          <Segmented
+            testID="widget-theme"
+            label={t.settings.widgetColor}
+            compact
+            value={settings.widgetTheme}
+            onChange={(v: WidgetTheme) => updateSettings((s) => ({ ...s, widgetTheme: v }))}
+            options={[{ value: 'dark', label: t.settings.dark }, { value: 'light', label: t.settings.light }]}
+            colors={seg}
+          />
+        </View>
       </View>
+
+      <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />
+
+      <Text style={[styles.hint, { color: c.muted }]}>{t.settings.note}</Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, paddingBottom: 32, gap: 8 },
-  h1: { fontFamily: FONTS.bold, fontSize: 22, color: P.ink, marginBottom: 8 },
-  h2: { fontFamily: FONTS.semibold, fontSize: 14, color: P.muted, marginTop: 10 },
-  card: { backgroundColor: P.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 4 },
+  content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },
+  h2: { fontFamily: FONTS.semibold, fontSize: 14, marginTop: 10 },
+  card: { paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, gap: 8 },
-  divider: { borderBottomWidth: 1, borderBottomColor: '#EDF1EF' },
-  rowTitle: { fontFamily: FONTS.semibold, fontSize: 16, color: P.ink },
-  rowHint: { fontFamily: FONTS.regular, fontSize: 12, color: P.muted },
-  value: { fontFamily: FONTS.semibold, fontSize: 14, color: P.accent },
-  error: { fontFamily: FONTS.regular, fontSize: 12, color: '#B42318' },
+  rowTitle: { fontFamily: FONTS.semibold, fontSize: 15 },
+  rowHint: { fontFamily: FONTS.regular, fontSize: 12 },
+  grow: { flex: 1, gap: 2 },
+  value: { fontFamily: FONTS.semibold, fontSize: 14 },
+  error: { fontFamily: FONTS.regular, fontSize: 12, color: '#B3261E' },
   linkBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, backgroundColor: '#EEF2F0', alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontFamily: FONTS.bold, fontSize: 20, color: P.ink },
-  muezzinPick: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: MIN_TOUCH },
-  muezzinText: { flex: 1, gap: 2 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#9AAAA3', alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: P.accent },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: P.accent },
-  previewBtn: { minHeight: 36, minWidth: 64, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: P.accent, alignItems: 'center', justifyContent: 'center' },
-  previewOn: { backgroundColor: P.accent },
-  previewText: { fontFamily: FONTS.semibold, fontSize: 13, color: P.accent },
-  previewTextOn: { color: P.onAccent },
+  stepBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontFamily: FONTS.bold, fontSize: 20 },
+  offsetValue: { minWidth: 56, textAlign: 'center' },
+  muezzinPick: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: MIN_TOUCH, paddingVertical: 8 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
+  previewBtn: { minHeight: 40, paddingHorizontal: 14, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  previewText: { fontFamily: FONTS.semibold, fontSize: 13 },
+  themeBlock: { paddingVertical: 12, gap: 10 },
+  themes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  theme: { width: '31%', borderRadius: 14, borderWidth: 1.5, padding: 8, gap: 6, alignItems: 'center' },
+  swatches: { flexDirection: 'row', gap: 4 },
+  swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' },
+  themeName: { fontFamily: FONTS.medium, fontSize: 12 },
+  hint: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20, paddingHorizontal: 4 },
   warn: { backgroundColor: '#FFF4E0', borderColor: '#E7B65C', borderWidth: 1, borderRadius: 16, padding: 14, gap: 6, marginBottom: 6 },
   warnTitle: { fontFamily: FONTS.bold, fontSize: 15, color: '#7A4B00' },
   warnText: { fontFamily: FONTS.regular, fontSize: 13, color: '#7A4B00', lineHeight: 21 },
   warnBtn: { minHeight: MIN_TOUCH, borderRadius: 12, backgroundColor: '#B9801A', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   warnBtnText: { fontFamily: FONTS.semibold, fontSize: 14, color: '#FFFFFF' },
-  offsetValue: { minWidth: 48, textAlign: 'center' },
-  hint: { fontFamily: FONTS.regular, fontSize: 12, color: P.muted, lineHeight: 20, paddingHorizontal: 4 },
-  note: { backgroundColor: P.chip, borderRadius: 16, padding: 14, marginTop: 12 },
-  noteText: { fontFamily: FONTS.regular, fontSize: 13, color: P.chipInk, lineHeight: 22 },
 });

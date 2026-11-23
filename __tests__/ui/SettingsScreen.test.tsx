@@ -94,11 +94,35 @@ describe('SettingsScreen', () => {
     expect(onStop).toHaveBeenCalled();
   });
 
-  it('turns the special Fajr adhan off', async () => {
+  it('has no Fajr-variant switch, no short-tone voice and no upload wording', async () => {
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.queryByTestId('fajr-variant')).toBeNull();
+    expect(screen.queryByTestId('muezzin-chime')).toBeNull();
+    expect(screen.queryByText(/رفعته/)).toBeNull();
+    expect(screen.getByTestId('muezzin-qassas')).toBeTruthy();
+    expect(screen.getByText('محمد مروان قصاص')).toBeTruthy();
+  });
+
+  it('switches language, appearance and colour theme', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    await fireEvent(screen.getByTestId('fajr-variant'), 'valueChange', false);
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fajrVariant: false })));
+    await fireEvent.press(screen.getByTestId('appearance-dark'));
+    await fireEvent.press(screen.getByTestId('theme-navy-ivory'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark', themeId: 'navy-ivory' })));
+    expect(screen.getByTestId('theme-navy-ivory').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('language-en'));
+    expect(await screen.findByText('Adhan voice')).toBeTruthy();
+    expect(screen.getByText('Mohammed Marwan Qassas')).toBeTruthy();
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en' })));
+  });
+
+  it('labels the short alert as takbir and explains it', async () => {
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('alert-fajr-notify')).toBeTruthy();
+    expect(screen.getAllByText('تكبير').length).toBe(5);
+    expect(screen.getByText(/أول تكبيرتين/)).toBeTruthy();
   });
 
   it('picks a Riyadh district manually and keeps Umm al-Qura', async () => {

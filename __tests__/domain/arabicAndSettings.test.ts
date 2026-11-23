@@ -98,7 +98,7 @@ describe('settings', () => {
     expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
     expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
     expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(2);
+    expect(mergeSettings({}).settingsVersion).toBe(3);
   });
 
   it('rejects impossible coordinates', () => {

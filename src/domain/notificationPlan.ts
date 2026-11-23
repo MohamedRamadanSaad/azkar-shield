@@ -5,7 +5,9 @@
  * iOS keeps at most 64 pending local notifications, so the plan is capped and the
  * app re-plans every time it opens (and whenever settings change).
  */
-import { PRAYER_IDS, PRAYER_NAMES, addDays, computeDayTimes } from './prayerTimes';
+import { locationLabel } from '../data/places';
+import { strings } from '../i18n/strings';
+import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { dateKey } from './sessions';
 import type { PrayerId, Settings } from './types';
 
@@ -26,6 +28,8 @@ export interface PlannedNotification {
 
 export function planNotifications(now: Date, settings: Settings, days = 10): PlannedNotification[] {
   const plan: PlannedNotification[] = [];
+  const t = strings(settings.language ?? 'ar');
+  const place = locationLabel(settings.location, settings.language ?? 'ar');
   for (let i = 0; i < days; i++) {
     const day = addDays(now, i);
     const times = computeDayTimes(day, settings.location, settings.offsets, settings.method);
@@ -39,8 +43,8 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         at: times[id],
         kind: mode,
         prayer: id,
-        title: `حان الآن وقت صلاة ${PRAYER_NAMES[id]}`,
-        body: settings.location.label,
+        title: t.notif.prayerTitle(t.prayers[id]),
+        body: place,
       });
     }
 
@@ -50,8 +54,8 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         id: `${dk}:azkar-m`,
         at: new Date(times.fajr.getTime() + offset),
         kind: 'azkar-m',
-        title: 'أذكار الصباح',
-        body: 'املأ درع الصباح قبل أن تبدأ يومك',
+        title: t.notif.morningTitle,
+        body: t.notif.morningBody,
       });
     }
     if (settings.eveningReminder) {
@@ -59,8 +63,8 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         id: `${dk}:azkar-e`,
         at: new Date(times.asr.getTime() + offset),
         kind: 'azkar-e',
-        title: 'أذكار المساء',
-        body: 'ما تقوله الآن يُحسب لدرع المساء',
+        title: t.notif.eveningTitle,
+        body: t.notif.eveningBody,
       });
     }
   }

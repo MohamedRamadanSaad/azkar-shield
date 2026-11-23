@@ -1,0 +1,118 @@
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
+index df7e6a6..77b8f37 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
+@@ -1,15 +1,19 @@
+ package com.reactnativeandroidwidget;
+ 
++import android.app.AlarmManager;
+ import android.app.PendingIntent;
+ import android.appwidget.AppWidgetManager;
+ import android.content.ComponentName;
++import android.content.Context;
+ import android.content.Intent;
+ import android.graphics.Bitmap;
+ import android.graphics.Canvas;
++import android.graphics.Color;
+ import android.graphics.Rect;
+ import android.net.Uri;
+ import android.os.Build;
+ import android.os.Bundle;
++import android.os.SystemClock;
+ import android.util.Base64;
+ import android.util.TypedValue;
+ import android.view.View;
+@@ -206,9 +210,67 @@ public class RNWidget {
+ 
+         registerClickTask(widgetId, clickableIndex, clickableView, clickableRemoteView, R.id.rn_widget_clickable_area, padding);
+ 
++        addCountdown(widgetView, padding, clickableView.getClickActionData(), widgetId);
+         widgetView.addView(R.id.rn_widget_clickable_container, clickableRemoteView);
+     }
+ 
++    /**
++     * A clickable view whose clickActionData carries "countdownTo" (epoch ms) gets a native
++     * Chronometer counting down to that moment over the same area, so the widget shows a live
++     * h:mm:ss countdown without re-rendering every second. A low-priority alarm refreshes the
++     * widget right after the moment passes so the next target is drawn.
++     */
++    @RequiresApi(Build.VERSION_CODES.N)
++    private void addCountdown(RemoteViews widgetView, Rect padding, ReadableMap data, int widgetId) {
++        if (data == null || !data.hasKey("countdownTo")) return;
++        long target = (long) data.getDouble("countdownTo");
++        RemoteViews countdown = new RemoteViews(appContext.getPackageName(), R.layout.rn_widget_countdown);
++        countdown.setViewPadding(R.id.rn_widget_countdown_positioner, padding.left, padding.top, padding.right, padding.bottom);
++        long base = SystemClock.elapsedRealtime() + (target - System.currentTimeMillis());
++        countdown.setChronometer(R.id.rn_widget_countdown, base, null, true);
++        countdown.setChronometerCountDown(R.id.rn_widget_countdown, true);
++        if (data.hasKey("color")) {
++            try {
++                countdown.setTextColor(R.id.rn_widget_countdown, Color.parseColor(data.getString("color")));
++            } catch (IllegalArgumentException ignored) {
++                // Keep the default colour.
++            }
++        }
++        if (data.hasKey("size")) {
++            countdown.setTextViewTextSize(R.id.rn_widget_countdown, TypedValue.COMPLEX_UNIT_SP, (float) data.getDouble("size"));
++        }
++        widgetView.addView(R.id.rn_widget_clickable_container, countdown);
++        scheduleRefresh(widgetId, target + 1500L);
++    }
++
++    private void scheduleRefresh(int widgetId, long atMillis) {
++        if (widgetName == null) return;
++        String provider = RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName);
++        if (provider == null) return;
++        Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
++        intent.setComponent(new ComponentName(appContext, provider));
++        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, new int[]{widgetId});
++        intent.setData(
++            new Uri.Builder()
++                .scheme("rnwidget-refresh")
++                .authority(appContext.getPackageName())
++                .appendPath(widgetName)
++                .appendPath(Integer.toString(widgetId))
++                .build()
++        );
++        PendingIntent pendingIntent = PendingIntent.getBroadcast(
++            appContext,
++            widgetId,
++            intent,
++            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
++        );
++        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
++        if (alarmManager != null) {
++            // Non-waking, inexact within a minute: no permission needed and no battery cost while asleep.
++            alarmManager.setWindow(AlarmManager.RTC, atMillis, 60_000L, pendingIntent);
++        }
++    }
++
+     private void registerClickTask(int id, int clickableIndex, ClickableView clickableView, RemoteViews widgetView, Integer button, Rect padding) {
+         Intent intent = new Intent(appContext.getPackageName() + ".WIDGET_CLICK");
+         intent.setComponent(new ComponentName(appContext, RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName)));
+diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_countdown.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_countdown.xml
+new file mode 100644
+index 0000000..0c4445d
+--- /dev/null
++++ b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_countdown.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Live countdown overlay (patched in by درع المسلم): a native Chronometer
++     ticks every second without waking the app. Positioned like clickable areas. -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/rn_widget_countdown_positioner"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <Chronometer
++        android:id="@+id/rn_widget_countdown"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:gravity="center"
++        android:fontFamily="sans-serif"
++        android:textStyle="bold"
++        android:includeFontPadding="false"
++        android:singleLine="true"
++        android:textColor="#FFFFFF"
++        android:textSize="18sp" />
++</FrameLayout>

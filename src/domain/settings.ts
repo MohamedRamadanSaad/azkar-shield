@@ -1,6 +1,6 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, CalcMethod, PrayerId, Settings, WidgetTheme } from './types';
+import type { AlertMode, Appearance, CalcMethod, Lang, MuezzinId, PrayerId, Settings, WidgetTheme } from './types';
 import { PRAYER_IDS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
@@ -8,7 +8,12 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 export const SETTINGS_METHODS: readonly CalcMethod[] = ['ummalqura', 'egyptian'];
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 2;
+export const SETTINGS_VERSION = 3;
+export const LANGS: readonly Lang[] = ['ar', 'en'];
+export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
+export const DEFAULT_THEME_ID = 'emerald';
+/** Voices removed in v3 and what replaces them. */
+const MUEZZIN_MOVES: Record<string, MuezzinId> = { added: 'qassas', chime: 'mulla' };
 /** Reading size for the azkar text. Version 1 used 22, which read too large. */
 export const DEFAULT_FONT_SIZE = 19;
 const V1_DEFAULT_FONT_SIZE = 22;
@@ -24,8 +29,10 @@ export const DEFAULT_SETTINGS: Settings = {
   method: 'ummalqura',
   fontSize: DEFAULT_FONT_SIZE,
   muezzin: DEFAULT_MUEZZIN,
-  fajrVariant: true,
   widgetTheme: 'dark',
+  language: 'ar',
+  appearance: 'light',
+  themeId: DEFAULT_THEME_ID,
 };
 
 const ALERT_MODES: readonly AlertMode[] = ['adhan', 'notify', 'silent'];
@@ -66,16 +73,23 @@ export function mergeSettings(raw: unknown): Settings {
       : DEFAULT_SETTINGS.location,
     method: s.method && SETTINGS_METHODS.includes(s.method) ? s.method : 'ummalqura',
     fontSize: migrateFontSize(s),
-    muezzin: MUEZZINS.some((m) => m.id === s.muezzin) ? s.muezzin! : DEFAULT_MUEZZIN,
-    fajrVariant: typeof s.fajrVariant === 'boolean' ? s.fajrVariant : true,
+    muezzin: migrateMuezzin(s.muezzin),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
+    language: s.language && LANGS.includes(s.language) ? s.language : 'ar',
+    appearance: s.appearance && APPEARANCES.includes(s.appearance) ? s.appearance : 'light',
+    themeId: typeof s.themeId === 'string' && /^[a-z-]{2,32}$/.test(s.themeId) ? s.themeId : DEFAULT_THEME_ID,
   };
+}
+
+function migrateMuezzin(raw: unknown): MuezzinId {
+  const id = typeof raw === 'string' ? (MUEZZIN_MOVES[raw] ?? raw) : '';
+  return MUEZZINS.some((m) => m.id === id) ? (id as MuezzinId) : DEFAULT_MUEZZIN;
 }
 
 /** Version-1 settings stored the old default (22); move those to the new default. */
 function migrateFontSize(s: Partial<Settings>): number {
   const size = clamp(s.fontSize, 16, 34, DEFAULT_FONT_SIZE);
-  const isV1 = typeof s.settingsVersion !== 'number' || s.settingsVersion < SETTINGS_VERSION;
+  const isV1 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 2;
   return isV1 && size === V1_DEFAULT_FONT_SIZE ? DEFAULT_FONT_SIZE : size;
 }
 

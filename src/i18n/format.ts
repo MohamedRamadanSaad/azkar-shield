@@ -1,0 +1,146 @@
+/**
+ * Number, time and date formatting for each language. Arabic uses Arabic-Indic
+ * digits and no « · » separators (the dot reads like the digit zero «٠»).
+ */
+import { toHijri } from '../domain/hijri';
+import type { Lang } from '../domain/types';
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const arDigits = (v: number | string) => String(v).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+
+export const HIJRI_MONTHS: Record<Lang, readonly string[]> = {
+  ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],
+  en: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Akhir', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhu al-Qadah', 'Dhu al-Hijjah'],
+};
+
+export const GREG_MONTHS: Record<Lang, readonly string[]> = {
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
+
+/** Sunday-first, matching Date.getDay(). */
+export const WEEKDAYS: Record<Lang, readonly string[]> = {
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+};
+export const WEEKDAYS_SHORT: Record<Lang, readonly string[]> = {
+  ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+
+/** Era suffixes shown beside day numbers: «هـ» for Hijri, «م» for Gregorian. */
+export const ERA: Record<Lang, { hijri: string; greg: string }> = {
+  ar: { hijri: 'هـ', greg: 'م' },
+  en: { hijri: 'AH', greg: 'AD' },
+};
+
+export interface Fmt {
+  readonly lang: Lang;
+  num(n: number | string): string;
+  percent(n: number): string;
+  /** 12-hour clock: «٤:٥١ ص» / "4:51 AM". */
+  clock(d: Date): string;
+  /** Remaining time in words, floored to the minute so it agrees with the h:mm:ss clock. */
+  countdown(fromMs: number, toMs: number): string;
+  /** Remaining time as h:mm:ss. */
+  countdownClock(fromMs: number, toMs: number): string;
+  /** «٣ مرات» / "3 times". */
+  times(n: number): string;
+  /** «يومين» / "2 days". */
+  days(n: number): string;
+  weekday(d: Date): string;
+  /** «الاثنين، ٢٣ نوفمبر» / "Monday, 23 November". */
+  gregorian(d: Date): string;
+  /** «٢٣ نوفمبر ٢٠٢٦ م». */
+  gregorianFull(d: Date): string;
+  /** «١٣ جمادى الآخرة ١٤٤٨ هـ». */
+  hijri(d: Date): string;
+  /** «١٣ جمادى الآخرة». */
+  hijriShort(d: Date): string;
+  /** «٥ من ١٥». */
+  outOf(done: number, total: number): string;
+}
+
+function pad2(n: number) {
+  return String(n).padStart(2, '0');
+}
+
+function clockParts(fromMs: number, toMs: number) {
+  const total = Math.max(0, Math.floor((toMs - fromMs) / 1000));
+  return { h: Math.floor(total / 3600), m: Math.floor((total % 3600) / 60), s: total % 60, totalMin: Math.floor(total / 60) };
+}
+
+const arabic: Fmt = {
+  lang: 'ar',
+  num: arDigits,
+  percent: (n) => `${arDigits(Math.round(n))}٪`,
+  clock(d) {
+    const h = d.getHours();
+    return `${arDigits(h % 12 === 0 ? 12 : h % 12)}:${arDigits(pad2(d.getMinutes()))} ${h < 12 ? 'ص' : 'م'}`;
+  },
+  countdown(fromMs, toMs) {
+    const { h, m, totalMin } = clockParts(fromMs, toMs);
+    if (totalMin === 0) return toMs > fromMs ? 'بعد أقل من دقيقة' : 'الآن';
+    const parts: string[] = [];
+    if (h > 0) parts.push(h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${arDigits(h)} ساعات` : `${arDigits(h)} ساعة`);
+    if (m > 0) parts.push(m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتين' : m <= 10 ? `${arDigits(m)} دقائق` : `${arDigits(m)} دقيقة`);
+    return `بعد ${parts.join(' و')}`;
+  },
+  countdownClock(fromMs, toMs) {
+    const { h, m, s } = clockParts(fromMs, toMs);
+    return arDigits(`${h}:${pad2(m)}:${pad2(s)}`);
+  },
+  times: (n) => (n === 1 ? 'مرة' : n === 2 ? 'مرتين' : n <= 10 ? `${arDigits(n)} مرات` : `${arDigits(n)} مرة`),
+  days: (n) => (n === 0 ? 'اليوم' : n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${arDigits(n)} أيام` : `${arDigits(n)} يومًا`),
+  weekday: (d) => WEEKDAYS.ar[d.getDay()],
+  gregorian: (d) => `${WEEKDAYS.ar[d.getDay()]}، ${arDigits(d.getDate())} ${GREG_MONTHS.ar[d.getMonth()]}`,
+  gregorianFull: (d) => `${arDigits(d.getDate())} ${GREG_MONTHS.ar[d.getMonth()]} ${arDigits(d.getFullYear())} م`,
+  hijri(d) {
+    const h = toHijri(d);
+    return `${arDigits(h.day)} ${HIJRI_MONTHS.ar[h.month - 1]} ${arDigits(h.year)} هـ`;
+  },
+  hijriShort(d) {
+    const h = toHijri(d);
+    return `${arDigits(h.day)} ${HIJRI_MONTHS.ar[h.month - 1]}`;
+  },
+  outOf: (a, b) => `${arDigits(a)} من ${arDigits(b)}`,
+};
+
+const english: Fmt = {
+  lang: 'en',
+  num: (n) => String(n),
+  percent: (n) => `${Math.round(n)}%`,
+  clock(d) {
+    const h = d.getHours();
+    return `${h % 12 === 0 ? 12 : h % 12}:${pad2(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`;
+  },
+  countdown(fromMs, toMs) {
+    const { h, m, totalMin } = clockParts(fromMs, toMs);
+    if (totalMin === 0) return toMs > fromMs ? 'in under a minute' : 'now';
+    const parts: string[] = [];
+    if (h > 0) parts.push(`${h} h`);
+    if (m > 0) parts.push(`${m} min`);
+    return `in ${parts.join(' ')}`;
+  },
+  countdownClock(fromMs, toMs) {
+    const { h, m, s } = clockParts(fromMs, toMs);
+    return `${h}:${pad2(m)}:${pad2(s)}`;
+  },
+  times: (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`),
+  days: (n) => (n === 0 ? 'today' : n === 1 ? '1 day' : `${n} days`),
+  weekday: (d) => WEEKDAYS.en[d.getDay()],
+  gregorian: (d) => `${WEEKDAYS.en[d.getDay()]}, ${d.getDate()} ${GREG_MONTHS.en[d.getMonth()]}`,
+  gregorianFull: (d) => `${d.getDate()} ${GREG_MONTHS.en[d.getMonth()]} ${d.getFullYear()} AD`,
+  hijri(d) {
+    const h = toHijri(d);
+    return `${h.day} ${HIJRI_MONTHS.en[h.month - 1]} ${h.year} AH`;
+  },
+  hijriShort(d) {
+    const h = toHijri(d);
+    return `${h.day} ${HIJRI_MONTHS.en[h.month - 1]}`;
+  },
+  outOf: (a, b) => `${a} of ${b}`,
+};
+
+export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english };
+export const fmt = (lang: Lang): Fmt => FORMATTERS[lang] ?? arabic;

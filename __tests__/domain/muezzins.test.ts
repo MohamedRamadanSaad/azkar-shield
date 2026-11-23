@@ -1,41 +1,26 @@
 import fs from 'fs';
 import path from 'path';
-import {
-  ANDROID_SOUND_FILES,
-  DEFAULT_MUEZZIN,
-  MUEZZINS,
-  androidSoundFile,
-  iosSoundFile,
-  muezzinById,
-  soundBase,
-} from '../../src/data/muezzins';
+import { ANDROID_SOUND_FILES, DEFAULT_MUEZZIN, MUEZZINS, androidSoundFile, iosSoundFile, muezzinById, soundBase } from '../../src/data/muezzins';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 
 const ROOT = path.join(__dirname, '..', '..');
 const soundPath = (f: string) => path.join(ROOT, 'assets', 'sounds', f);
+const wavSeconds = (f: string) => {
+  const buf = fs.readFileSync(soundPath(f));
+  return (buf.length - 44) / buf.readUInt32LE(28);
+};
 
 describe('muezzins', () => {
-  it('offers the Egyptian and Saudi voices plus a short chime', () => {
-    expect(MUEZZINS.map((m) => m.name)).toEqual([
-      'علي أحمد ملا',
-      'عبدالمجيد السريحي',
-      'عبد الباسط عبد الصمد',
-      'نصر الدين طوبار',
-      'الأذان المضاف',
-      'نغمة قصيرة',
-    ]);
-    expect(MUEZZINS.filter((m) => m.country === 'eg')).toHaveLength(2);
-    expect(MUEZZINS.filter((m) => m.country === 'sa').map((m) => m.place)).toEqual([
-      'المسجد الحرام، مكة المكرمة',
-      'المسجد النبوي، المدينة المنورة',
-    ]);
-  });
-
-  it('uses the uploaded recording: full Fajr, and a cut version for the other prayers', () => {
-    expect(soundBase('added', 'fajr', true)).toBe('adhan_added_fajr');
-    expect(soundBase('added', 'maghrib', true)).toBe('adhan_added');
-    expect(soundBase('added', 'fajr', false)).toBe('adhan_added');
-    expect(ANDROID_SOUND_FILES).toEqual(expect.arrayContaining(['adhan_added.mp3', 'adhan_added_fajr.mp3']));
+  it('offers five voices from Makkah, Madinah and Egypt, named in both languages', () => {
+    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['علي أحمد ملا', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار']);
+    expect(MUEZZINS.map((m) => m.id)).toEqual(['mulla', 'surayhi', 'qassas', 'abdulbasit', 'tobar']);
+    for (const m of MUEZZINS) {
+      expect(m.name.en).toMatch(/^[A-Z]/);
+      expect(m.place.ar.length).toBeGreaterThan(1);
+      // No leftover upload wording or "short tone" voice.
+      expect(m.place.ar).not.toMatch(/رفعته|الملف/);
+    }
+    expect(muezzinById('qassas').place.ar).toBe('المسجد النبوي، المدينة المنورة');
   });
 
   it('defaults to the Makkah adhan', () => {
@@ -44,43 +29,42 @@ describe('muezzins', () => {
     expect(muezzinById('nobody' as never).id).toBe('mulla');
   });
 
-  it('uses the Fajr recording only for Fajr, when available and enabled', () => {
-    expect(soundBase('tobar', 'fajr', true)).toBe('adhan_tobar_fajr');
-    expect(soundBase('tobar', 'fajr', false)).toBe('adhan_tobar');
-    expect(soundBase('tobar', 'maghrib', true)).toBe('adhan_tobar');
-    expect(soundBase('mulla', 'fajr', true)).toBe('adhan_mulla_fajr');
-    expect(soundBase('surayhi', 'fajr', true)).toBe('adhan_surayhi_fajr');
-    expect(soundBase('mulla', 'fajr', false)).toBe('adhan_mulla');
-    expect(soundBase('chime', 'fajr', true)).toBe('chime');
+  it('always uses the Fajr recording (with «الصلاة خير من النوم») at Fajr', () => {
+    expect(soundBase('tobar', 'fajr')).toBe('adhan_tobar_fajr');
+    expect(soundBase('tobar', 'maghrib')).toBe('adhan_tobar');
+    expect(soundBase('qassas', 'fajr')).toBe('adhan_qassas_fajr');
+    expect(soundBase('qassas', 'isha')).toBe('adhan_qassas');
+  });
+
+  it('uses the opening takbeers of the same voice for the short alert', () => {
+    expect(soundBase('mulla', 'fajr', 'short')).toBe('adhan_mulla_short');
+    expect(soundBase('qassas', 'asr', 'short')).toBe('adhan_qassas_short');
   });
 
   it('maps sounds to per-platform files', () => {
     expect(androidSoundFile('adhan_surayhi')).toBe('adhan_surayhi.mp3');
     expect(iosSoundFile('adhan_surayhi')).toBe('adhan_surayhi_ios.wav');
-    expect(androidSoundFile('chime')).toBe('chime.wav');
-    expect(iosSoundFile('chime')).toBe('chime.wav');
   });
 
-  it('ships every sound file it references', () => {
-    const bases = MUEZZINS.flatMap((m) =>
-      m.id === 'chime' ? ['chime'] : m.hasFajr ? [`adhan_${m.id}`, `adhan_${m.id}_fajr`] : [`adhan_${m.id}`],
-    );
-    for (const b of bases) {
-      expect(fs.existsSync(soundPath(androidSoundFile(b)))).toBe(true);
-      expect(fs.existsSync(soundPath(iosSoundFile(b)))).toBe(true);
-    }
-    expect(ANDROID_SOUND_FILES).toHaveLength(11);
-  });
-
-  it('keeps the iOS clips within the 30-second limit', () => {
-    const wavSeconds = (f: string) => {
-      const buf = fs.readFileSync(soundPath(f));
-      const byteRate = buf.readUInt32LE(28);
-      return (buf.length - 44) / byteRate;
-    };
+  it('ships every sound file it references, for both platforms', () => {
+    expect(ANDROID_SOUND_FILES).toHaveLength(15);
     for (const m of MUEZZINS) {
-      const base = soundBase(m.id, 'dhuhr', false);
-      expect(wavSeconds(iosSoundFile(base))).toBeLessThanOrEqual(30);
+      for (const base of [soundBase(m.id, 'dhuhr'), soundBase(m.id, 'fajr'), soundBase(m.id, 'fajr', 'short')]) {
+        expect(fs.existsSync(soundPath(androidSoundFile(base)))).toBe(true);
+        expect(fs.existsSync(soundPath(iosSoundFile(base)))).toBe(true);
+      }
+    }
+    expect(fs.existsSync(soundPath('chime.wav'))).toBe(false);
+    expect(fs.existsSync(soundPath('adhan_added.mp3'))).toBe(false);
+  });
+
+  it('keeps the iOS clips within the 30-second limit, and the takbeer alerts short', () => {
+    for (const m of MUEZZINS) {
+      expect(wavSeconds(iosSoundFile(soundBase(m.id, 'dhuhr')))).toBeLessThanOrEqual(30);
+      expect(wavSeconds(iosSoundFile(soundBase(m.id, 'fajr')))).toBeLessThanOrEqual(30);
+      const short = wavSeconds(iosSoundFile(soundBase(m.id, 'fajr', 'short')));
+      expect(short).toBeGreaterThan(8);
+      expect(short).toBeLessThanOrEqual(26);
     }
   });
 
@@ -89,11 +73,14 @@ describe('muezzins', () => {
     const plugin = appJson.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
     const listed = plugin[1].sounds.map((s: string) => path.basename(s));
     for (const f of ANDROID_SOUND_FILES) expect(listed).toContain(f);
-    for (const m of MUEZZINS) expect(listed).toContain(iosSoundFile(soundBase(m.id, 'asr', false)));
+    for (const m of MUEZZINS) expect(listed).toContain(iosSoundFile(soundBase(m.id, 'asr')));
   });
 
-  it('validates the stored muezzin', () => {
-    expect(mergeSettings({ muezzin: 'tobar', fajrVariant: false })).toMatchObject({ muezzin: 'tobar', fajrVariant: false });
+  it('validates the stored muezzin and moves removed voices', () => {
+    expect(mergeSettings({ muezzin: 'tobar' }).muezzin).toBe('tobar');
     expect(mergeSettings({ muezzin: 'unknown' }).muezzin).toBe('mulla');
+    expect(mergeSettings({ muezzin: 'added' }).muezzin).toBe('qassas');
+    expect(mergeSettings({ muezzin: 'chime' }).muezzin).toBe('mulla');
+    expect(mergeSettings({ fajrVariant: false })).not.toHaveProperty('fajrVariant');
   });
 });

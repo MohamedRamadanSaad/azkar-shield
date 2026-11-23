@@ -1,5 +1,10 @@
-/** Design tokens taken from the approved prototype. */
-import type { SessionKind } from '../domain/types';
+/**
+ * Design tokens. Screens read colours from `useTokens()` (theme + light/dark),
+ * never from hard-coded values, so every theme and dark mode apply everywhere.
+ * Gold (the shield) and sapphire (the gems) are brand colours and never change.
+ */
+import type { Appearance, SessionKind } from '../domain/types';
+import { themeColors } from './themes';
 
 export const FONTS = {
   regular: 'IBMPlexSansArabic_400Regular',
@@ -17,6 +22,7 @@ export const GOLD = {
   ink: '#2E2106',
 } as const;
 
+/** Colours a component needs; built from the active theme. */
 export interface Palette {
   bg: string;
   card: string;
@@ -30,32 +36,81 @@ export interface Palette {
   medalOff: { fill: string; stroke: string; ink: string };
 }
 
-export const PALETTES: Record<SessionKind, Palette> = {
-  m: {
-    bg: '#F3F6F4',
-    card: '#FFFFFF',
-    ink: '#10231D',
-    muted: '#4A5B55',
-    track: '#DFE7E3',
-    accent: '#0B6E4F',
-    onAccent: '#FFFFFF',
-    chip: '#E3F1EB',
-    chipInk: '#0B5A41',
-    medalOff: { fill: '#E6ECE9', stroke: '#C3CEC9', ink: '#6F8079' },
-  },
-  e: {
-    bg: '#0E1626',
-    card: '#172236',
-    ink: '#EEF1F6',
-    muted: '#A9B4C6',
-    track: '#24324B',
-    accent: '#E0A93B',
-    onAccent: '#1A1205',
-    chip: '#24324B',
-    chipInk: '#F0C873',
-    medalOff: { fill: 'rgba(255,255,255,0.06)', stroke: 'rgba(255,255,255,0.24)', ink: 'rgba(255,255,255,0.5)' },
-  },
+export interface Tokens extends Palette {
+  mode: Appearance;
+  cardAlt: string;
+  line: string;
+  accentSoft: string;
+  tabActiveBg: string;
+  highlightRow: string;
+  /** Card shadow colour (soft cards). */
+  shadow: string;
+  /** Background behind the shield/medallion showcase. */
+  showcase: string;
+}
+
+const MEDAL_OFF_LIGHT = { fill: '#E6ECE9', stroke: '#C3CEC9', ink: '#6F8079' };
+const MEDAL_OFF_DARK = { fill: 'rgba(255,255,255,0.06)', stroke: 'rgba(255,255,255,0.24)', ink: 'rgba(255,255,255,0.5)' };
+
+export function tokensFor(themeId: string, mode: Appearance): Tokens {
+  const c = themeColors(themeId, mode);
+  const dark = mode === 'dark';
+  return {
+    mode,
+    bg: c.bg,
+    card: c.card,
+    cardAlt: c.cardAlt,
+    ink: c.ink,
+    muted: c.muted,
+    track: c.line,
+    line: c.line,
+    accent: c.accent,
+    onAccent: c.onAccent,
+    accentSoft: c.accentSoft,
+    chip: c.accentSoft,
+    chipInk: dark ? c.ink : c.accent,
+    tabActiveBg: c.tabActiveBg,
+    highlightRow: c.highlightRow,
+    medalOff: dark ? MEDAL_OFF_DARK : MEDAL_OFF_LIGHT,
+    shadow: dark ? '#000000' : '#0B1F17',
+    showcase: '#141B2B',
+  };
+}
+
+/** The evening azkar keep their night look (navy and gold) in every theme. */
+export const NIGHT: Palette = {
+  bg: '#0E1626',
+  card: '#172236',
+  ink: '#EEF1F6',
+  muted: '#A9B4C6',
+  track: '#24324B',
+  accent: '#E0A93B',
+  onAccent: '#1A1205',
+  chip: '#24324B',
+  chipInk: '#F0C873',
+  medalOff: MEDAL_OFF_DARK,
 };
+
+/** Palette for an azkar session: evening is always night; morning follows the theme. */
+export function sessionPalette(kind: SessionKind, tokens: Tokens): Palette {
+  return kind === 'e' ? NIGHT : tokens;
+}
+
+/** Kept for components that render on the dark showcase (home shield card, widgets). */
+export const SHOWCASE: Palette = NIGHT;
 
 export const RADIUS = { card: 24, control: 14, pill: 999 } as const;
 export const MIN_TOUCH = 44;
+
+/** Soft elevated card: rounded, a faint shadow, no hard border. */
+export function softCard(t: Tokens, radius: number = RADIUS.card) {
+  return {
+    backgroundColor: t.card,
+    borderRadius: radius,
+    shadowColor: t.shadow,
+    shadowOpacity: t.mode === 'dark' ? 0.35 : 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: t.mode === 'dark' ? 2 : 3,
+  } as const;
+}

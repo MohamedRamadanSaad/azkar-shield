@@ -7,6 +7,8 @@ import { DEFAULT_SETTINGS } from '../src/domain/settings';
 import type { Snapshot } from '../src/domain/snapshot';
 import type { ProgressState, SessionKey, Settings } from '../src/domain/types';
 import { AppProvider, type AppServices } from '../src/state/AppState';
+import type { StatsData } from '../src/domain/stats';
+import { memoryStatsStore } from '../src/services/statsDb';
 
 /** 19 Nov 2026, Riyadh. Fajr 4:51, Dhuhr 11:39, Asr 14:44, Maghrib 17:05, Isha 18:35. */
 export const at = (h: number, m = 0, day = 19) => new Date(2026, 10, day, h, m);
@@ -24,6 +26,7 @@ export interface RenderOptions {
   settings?: Settings;
   progress?: ProgressState;
   tickMs?: number;
+  stats?: Partial<StatsData>;
 }
 
 export function makeServices(opts: RenderOptions = {}) {
@@ -34,6 +37,7 @@ export function makeServices(opts: RenderOptions = {}) {
     saveSettings: jest.fn(async (_settings: Settings) => undefined),
     reschedule: jest.fn(async (_settings: Settings, _now: Date) => undefined),
     updateWidgets: jest.fn(async (_snapshot: Snapshot) => undefined),
+    stats: memoryStatsStore(opts.stats),
   } satisfies AppServices;
   return services;
 }

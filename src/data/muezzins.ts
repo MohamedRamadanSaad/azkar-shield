@@ -1,30 +1,30 @@
 /**
  * Adhan voices. Audio files live in assets/sounds and are bundled by the
  * expo-notifications plugin (Android plays the full adhan, iOS a 30 s clip).
- * Source recordings: github.com/Kiwifu/adhan-mp3 — check usage rights before publishing.
+ *
+ * Every voice has three recordings:
+ *   adhan_<id>.mp3        the adhan for Dhuhr, Asr, Maghrib and Isha
+ *   adhan_<id>_fajr.mp3   the Fajr adhan, with «الصلاة خير من النوم»
+ *   adhan_<id>_short.mp3  the opening takbeers, used for the short "notify" alert
+ *
+ * Sources: github.com/Kiwifu/adhan-mp3 (Mulla, Al-Surayhi, Abdulbasit, Tobar),
+ * github.com/kashiif/prayer-reminder-dist (Qassas) and a Fajr recording the
+ * owner supplied. Check usage rights before publishing to a store.
  */
-import type { MuezzinId, PrayerId } from '../domain/types';
+import type { Lang, MuezzinId, PrayerId } from '../domain/types';
 
 export interface Muezzin {
   readonly id: MuezzinId;
-  readonly name: string;
-  readonly place: string;
-  readonly country: 'eg' | 'sa' | 'other' | 'none';
-  /** Has a dedicated Fajr recording with "الصلاة خير من النوم". */
-  readonly hasFajr: boolean;
-  /** Where the Fajr recording comes from, shown in settings. */
-  readonly fajrLabel?: string;
+  readonly name: Readonly<Record<Lang, string>>;
+  readonly place: Readonly<Record<Lang, string>>;
 }
 
 export const MUEZZINS: readonly Muezzin[] = [
-  { id: 'mulla', name: 'علي أحمد ملا', place: 'المسجد الحرام، مكة المكرمة', country: 'sa', hasFajr: true, fajrLabel: 'أذان فجر من الحرم المكي' },
-  { id: 'surayhi', name: 'عبدالمجيد السريحي', place: 'المسجد النبوي، المدينة المنورة', country: 'sa', hasFajr: true, fajrLabel: 'أذان فجر من المسجد النبوي' },
-  { id: 'abdulbasit', name: 'عبد الباسط عبد الصمد', place: 'مصر', country: 'eg', hasFajr: true, fajrLabel: 'أذان فجر بصوته' },
-  { id: 'tobar', name: 'نصر الدين طوبار', place: 'مصر', country: 'eg', hasFajr: true, fajrLabel: 'أذان فجر بصوته' },
-  // Recording supplied by the user (Fajr). The regular adhan is the same
-  // recording with the two "الصلاة خير من النوم" phrases cut out.
-  { id: 'added', name: 'الأذان المضاف', place: 'من الملف اللي رفعته', country: 'other', hasFajr: true, fajrLabel: 'أذان فجر كامل، ونسخة بدون «الصلاة خير من النوم» لباقي الصلوات' },
-  { id: 'chime', name: 'نغمة قصيرة', place: 'بدون أذان', country: 'none', hasFajr: false },
+  { id: 'mulla', name: { ar: 'علي أحمد ملا', en: 'Ali Ahmed Mulla' }, place: { ar: 'المسجد الحرام، مكة المكرمة', en: 'Al-Masjid al-Haram, Makkah' } },
+  { id: 'surayhi', name: { ar: 'عبدالمجيد السريحي', en: 'Abdulmajeed Al-Surayhi' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah" } },
+  { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah" } },
+  { id: 'abdulbasit', name: { ar: 'عبد الباسط عبد الصمد', en: 'Abdulbasit Abdussamad' }, place: { ar: 'مصر', en: 'Egypt' } },
+  { id: 'tobar', name: { ar: 'نصر الدين طوبار', en: 'Nasreddin Tobar' }, place: { ar: 'مصر', en: 'Egypt' } },
 ];
 
 export const DEFAULT_MUEZZIN: MuezzinId = 'mulla';
@@ -33,24 +33,22 @@ export function muezzinById(id: MuezzinId): Muezzin {
   return MUEZZINS.find((m) => m.id === id) ?? MUEZZINS[0];
 }
 
-/** Base name of the sound for this prayer, e.g. "adhan_tobar_fajr". */
-export function soundBase(id: MuezzinId, prayer: PrayerId | undefined, fajrVariant: boolean): string {
-  if (id === 'chime') return 'chime';
+/** Which recording: the full adhan or the short opening takbeers. */
+export type SoundKind = 'adhan' | 'short';
+
+/** Base name of the sound for this prayer, e.g. "adhan_tobar_fajr" or "adhan_tobar_short". */
+export function soundBase(id: MuezzinId, prayer: PrayerId | undefined, kind: SoundKind = 'adhan'): string {
   const m = muezzinById(id);
-  const fajr = prayer === 'fajr' && fajrVariant && m.hasFajr;
-  return `adhan_${m.id}${fajr ? '_fajr' : ''}`;
+  if (kind === 'short') return `adhan_${m.id}_short`;
+  return `adhan_${m.id}${prayer === 'fajr' ? '_fajr' : ''}`;
 }
 
 /** Every Android notification channel's sound file (one channel per sound). */
-export const ANDROID_SOUND_FILES: readonly string[] = MUEZZINS.flatMap((m) => {
-  if (m.id === 'chime') return ['chime.wav'];
-  return m.hasFajr ? [`adhan_${m.id}.mp3`, `adhan_${m.id}_fajr.mp3`] : [`adhan_${m.id}.mp3`];
-});
+export const ANDROID_SOUND_FILES: readonly string[] = MUEZZINS.flatMap((m) => [
+  `adhan_${m.id}.mp3`,
+  `adhan_${m.id}_fajr.mp3`,
+  `adhan_${m.id}_short.mp3`,
+]);
 
-export function androidSoundFile(base: string): string {
-  return base === 'chime' ? 'chime.wav' : `${base}.mp3`;
-}
-
-export function iosSoundFile(base: string): string {
-  return base === 'chime' ? 'chime.wav' : `${base}_ios.wav`;
-}
+export const androidSoundFile = (base: string): string => `${base}.mp3`;
+export const iosSoundFile = (base: string): string => `${base}_ios.wav`;

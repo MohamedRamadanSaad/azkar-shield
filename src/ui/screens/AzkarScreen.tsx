@@ -1,35 +1,29 @@
 /**
  * Azkar reader: one zikr at a time, a tap counter, the reward of each zikr,
  * and medallions that light up when done. The sapphire filter shows only the
- * essential azkar for someone in a hurry.
+ * essential azkar. When everything is done, the completion card encourages
+ * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
-import { ICON_NAMES } from '../../data/icons';
-import { timesPhrase, toArabicDigits } from '../../domain/arabic';
+import { AZKAR_EN } from '../../data/azkarEn';
 import { visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
-import type { SessionKind, ZikrKind } from '../../domain/types';
+import type { SessionKind } from '../../domain/types';
+import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
+import { Chevron } from '../components/Chevron';
 import { Medallion } from '../components/Medallion';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { Sapphire } from '../components/Sapphire';
 import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
-import { Chevron } from '../components/Chevron';
-import { FONTS, MIN_TOUCH, PALETTES, RADIUS } from '../theme';
-
-const KIND_LABEL: Record<ZikrKind, string> = {
-  quran: 'قرآن',
-  zikr: 'ذكر',
-  dua: 'دعاء',
-  salawat: 'صلاة على النبي',
-  tasbih: 'تسبيح',
-  tahlil: 'تهليل',
-};
+import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
+import { useUi } from '../useUi';
 
 export const ADVANCE_DELAY_MS = 350;
+const TAHLIL_INDEX = AZKAR.findIndex((z) => z.id === 'z32');
 
 interface Props {
   initialKind: SessionKind;
@@ -39,9 +33,11 @@ interface Props {
 }
 
 export function AzkarScreen({ initialKind, initialEssential = false, onBack }: Props) {
-  const { summaryFor, tap, reset, settings } = useApp();
+  const { summaryFor, tap, reset, settings, extraToday, addExtra } = useApp();
+  const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
+  const [extraMode, setExtraMode] = useState(false);
   const summary = summaryFor(kind);
   const visible = visibleIndices(essentialOnly);
   const firstOpen = (k: SessionKind, onlyEssential: boolean) => {
@@ -53,15 +49,20 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const pal = PALETTES[kind];
+  const pal = sessionPalette(kind, tokens);
   const zikr = AZKAR[index];
+  const en = AZKAR_EN[zikr.id];
   const position = Math.max(0, visible.indexOf(index));
   const remaining = zikr.repeat - summary.counts[index];
   const progress = subsetProgress(summary, visible);
-  const title = kind === 'e' && zikr.title.e ? zikr.title.e : zikr.title.m;
+  const title = lang === 'en' ? (kind === 'e' && en?.title.e ? en.title.e : en?.title.m) : kind === 'e' && zikr.title.e ? zikr.title.e : zikr.title.m;
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
-  const kindLabel = zikr.repeat > 1 ? `${KIND_LABEL[zikr.kind]} · ${timesPhrase(zikr.repeat)}` : KIND_LABEL[zikr.kind];
-  const listName = essentialOnly ? 'الأذكار الأساسية' : kind === 'm' ? 'أذكار الصباح' : 'أذكار المساء';
+  const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}، ${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
+  const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];
+  const counterLabels = { tap: t.azkar.tap, done: t.azkar.doneTap, tapA11y: t.azkar.tapA11y, doneA11y: t.azkar.doneTapA11y, num: (n: number) => f.num(n) };
+  // Reading side: "back/previous" points to the start edge.
+  const startDir = rtl ? 'right' : 'left';
+  const endDir = rtl ? 'left' : 'right';
 
   const goToPosition = (pos: number) => setIndex(visible[Math.max(0, Math.min(visible.length - 1, pos))]);
 
@@ -79,32 +80,35 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
 
   const switchKind = (k: SessionKind) => {
     setKind(k);
+    setExtraMode(false);
     setIndex(firstOpen(k, essentialOnly));
   };
 
   const toggleEssential = () => {
     const next = !essentialOnly;
     setEssentialOnly(next);
+    setExtraMode(false);
     setIndex(firstOpen(kind, next));
   };
 
   const restart = () => {
     reset(kind);
+    setExtraMode(false);
     setIndex(visible[0]);
   };
 
   return (
     <View style={[styles.screen, { backgroundColor: pal.bg }]} testID="azkar-screen">
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="رجوع" onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
-          <Chevron direction="right" color={pal.ink} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
+          <Chevron direction={startDir} color={pal.ink} />
         </Pressable>
         <Segmented
           testID="kind"
-          label="اختيار الأذكار"
+          label={t.azkar.chooser}
           value={kind}
           onChange={switchKind}
-          options={[{ value: 'm', label: 'الصباح' }, { value: 'e', label: 'المساء' }]}
+          options={[{ value: 'm', label: t.sessions.m }, { value: 'e', label: t.sessions.e }]}
           colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
           compact
         />
@@ -112,28 +116,20 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           testID="essential-filter"
           accessibilityRole="switch"
           accessibilityState={{ checked: essentialOnly }}
-          accessibilityLabel="الأذكار الأساسية فقط"
+          accessibilityLabel={t.azkar.essentialA11y}
           onPress={toggleEssential}
           style={[styles.filter, essentialOnly ? styles.filterOn : { backgroundColor: pal.card, borderColor: pal.track }]}
         >
-          <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" />
-          <Text style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>
-            {essentialOnly ? 'الأساسية' : 'مستعجل؟'}
-          </Text>
+          <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
+          <Text style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        <Pressable
-          testID="reset"
-          accessibilityRole="button"
-          accessibilityLabel="إعادة البدء"
-          onPress={restart}
-          style={[styles.iconBtn, { backgroundColor: pal.card }]}
-        >
+        <Pressable testID="reset" accessibilityRole="button" accessibilityLabel={t.azkar.reset} onPress={restart} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
           <Text style={[styles.resetText, { color: pal.ink }]}>↺</Text>
         </Pressable>
       </View>
 
       <Text testID="progress-label" style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
-        {`الذكر ${toArabicDigits(position + 1)} من ${toArabicDigits(visible.length)} · أُنجز ${toArabicDigits(progress.done)}`}
+        {t.azkar.position(position + 1, visible.length, progress.done)}
       </Text>
       <MedallionBoard
         testID="mosaic"
@@ -145,59 +141,86 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
         gap={essentialOnly ? 6 : 2}
         currentIndex={index}
         indices={visible}
+        essentialHint={t.azkar.essentialHint}
+        a11yLabel={(d, n) => t.home.doneOf(d, n)}
       />
 
-      {progress.complete ? (
-        <View testID="done-view" style={[styles.card, styles.done, { backgroundColor: pal.card }]}>
-          <MedallionBoard lit={summary.lit} kind={kind} palette={pal} columns={8} size={32} gap={4} indices={visible} />
-          <Text style={[styles.doneTitle, { color: pal.ink }]}>تقبّل الله منك</Text>
-          <Text style={[styles.doneText, { color: pal.muted }]}>
-            {`أتممت ${listName}: ${toArabicDigits(visible.length)} ذكرًا.`}
+      {progress.complete && extraMode ? (
+        <View testID="extra-view" style={[styles.card, styles.center, { backgroundColor: pal.card }]}>
+          <Text style={[styles.doneTitle, { color: pal.ink, fontSize: 22 }]}>{t.azkar.extraTitle}</Text>
+          <Text style={[styles.zikrText, styles.centerText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
+            {AZKAR[TAHLIL_INDEX].text.m}
           </Text>
-          <View style={styles.doneActions}>
-            {essentialOnly ? (
-              <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.primary, { backgroundColor: pal.accent }]}>
-                <Text style={[styles.primaryText, { color: pal.onAccent }]}>أكمل باقي الأذكار</Text>
-              </Pressable>
-            ) : null}
-            <Pressable testID="restart" accessibilityRole="button" onPress={restart} style={[styles.primary, { backgroundColor: essentialOnly ? pal.track : pal.accent }]}>
-              <Text style={[styles.primaryText, { color: essentialOnly ? pal.ink : pal.onAccent }]}>ابدأ من جديد</Text>
+          <TapCounter
+            testID="extra-counter"
+            open
+            remaining={extraToday}
+            total={0}
+            palette={pal}
+            onPress={addExtra}
+            size={104}
+            labels={{ ...counterLabels, tap: t.azkar.extraTap, tapA11y: () => t.azkar.extraA11y(extraToday) }}
+          />
+          <Text testID="extra-count" style={[styles.small, { color: pal.muted }]}>{t.azkar.extraCount(extraToday)}</Text>
+        </View>
+      ) : progress.complete ? (
+        <ScrollView testID="done-view" style={[styles.card, { backgroundColor: pal.card }]} contentContainerStyle={styles.done}>
+          <MedallionBoard lit={summary.lit} kind={kind} palette={pal} columns={8} size={32} gap={4} indices={visible} sparkle a11yLabel={(d, n) => t.home.doneOf(d, n)} />
+          <Text style={[styles.doneTitle, { color: pal.ink }]}>{t.azkar.completeTitle}</Text>
+          <Text style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(listName, visible.length)}</Text>
+          {essentialOnly ? (
+            <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.secondary, { borderColor: pal.accent }]}>
+              <Text style={[styles.secondaryText, { color: pal.accent }]}>{t.azkar.continueAll}</Text>
+            </Pressable>
+          ) : null}
+          <View testID="more-good" style={[styles.more, { backgroundColor: pal.chip }]}>
+            <Text style={[styles.moreTitle, { color: pal.chipInk }]}>{t.azkar.moreTitle}</Text>
+            <Text style={[styles.moreHadith, { color: pal.ink }]}>{t.azkar.moreHadith}</Text>
+            <Text style={[styles.virtueSource, { color: pal.muted }]}>{t.azkar.moreSource}</Text>
+            <Pressable testID="more-tahlil" accessibilityRole="button" onPress={() => setExtraMode(true)} style={[styles.primary, { backgroundColor: pal.accent }]}>
+              <Text style={[styles.primaryText, { color: pal.onAccent }]}>{t.azkar.moreButton}</Text>
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
       ) : (
         <>
           <View style={[styles.card, { backgroundColor: pal.card }]}>
             <View style={styles.cardHead}>
               <View style={styles.cardTitleRow}>
-                <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} kind={kind} lit={remaining === 0} palette={pal} size={44} />
+                <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} hint={t.azkar.essentialHint} kind={kind} lit={remaining === 0} palette={pal} size={44} sparkleOffset={0.75} />
                 <View style={styles.titleCol}>
                   <Text testID="zikr-title" style={[styles.title, { color: pal.ink }]}>{title}</Text>
-                  <Text testID="reward-name" style={[styles.small, { color: pal.muted }]}>{ICON_NAMES[zikr.icon]}</Text>
+                  <Text testID="reward-name" style={[styles.small, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
                 </View>
               </View>
-              <Text style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
+              <Text testID="kind-chip" style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
             </View>
             <ScrollView style={styles.textScroll} contentContainerStyle={styles.textPad}>
               <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                 {text}
               </Text>
+              {lang === 'en' && en ? (
+                <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
+                  <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
+                  <Text style={[styles.virtueText, { color: pal.ink }]}>{en.meaning}</Text>
+                </View>
+              ) : null}
               <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
-                <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>الثواب</Text>
-                <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{zikr.virtue.text}</Text>
-                <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{zikr.virtue.source}</Text>
+                <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.reward}</Text>
+                <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{lang === 'en' && en ? en.virtue : zikr.virtue.text}</Text>
+                <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{lang === 'en' && en ? en.source : zikr.virtue.source}</Text>
               </View>
             </ScrollView>
           </View>
 
           <View style={styles.controls}>
-            {/* RTL: "previous" sits on the right and points right, "next" on the left points left. */}
-            <Pressable testID="prev" accessibilityRole="button" accessibilityLabel="الذكر السابق" onPress={() => goToPosition(position - 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
-              <Chevron testID="prev-icon" direction="right" color={pal.ink} />
+            {/* "Previous" sits on the start side and points to it; "next" on the end side. */}
+            <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => goToPosition(position - 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
+              <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
             </Pressable>
-            <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} />
-            <Pressable testID="next" accessibilityRole="button" accessibilityLabel="الذكر التالي" onPress={() => goToPosition(position + 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
-              <Chevron testID="next-icon" direction="left" color={pal.ink} />
+            <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} />
+            <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => goToPosition(position + 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
+              <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
             </Pressable>
           </View>
         </>
@@ -216,7 +239,9 @@ const styles = StyleSheet.create({
   filterOn: { backgroundColor: '#123A8C', borderColor: '#5AA2FF' },
   filterText: { fontFamily: FONTS.semibold, fontSize: 13 },
   small: { fontFamily: FONTS.regular, fontSize: 13 },
-  card: { flex: 1, marginHorizontal: 14, marginTop: 8, borderRadius: 20, overflow: 'hidden' },
+  card: { flex: 1, marginHorizontal: 14, marginTop: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
+  centerText: { textAlign: 'center' },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 12, gap: 8 },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   titleCol: { flexShrink: 1, gap: 2 },
@@ -231,10 +256,14 @@ const styles = StyleSheet.create({
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 },
   navBtn: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  done: { alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24, marginBottom: 24 },
-  doneTitle: { fontFamily: FONTS.bold, fontSize: 26 },
+  done: { alignItems: 'center', gap: 14, padding: 20 },
+  doneTitle: { fontFamily: FONTS.bold, fontSize: 26, textAlign: 'center' },
   doneText: { fontFamily: FONTS.regular, fontSize: 15, textAlign: 'center' },
-  doneActions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' },
-  primary: { minHeight: 48, paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
+  more: { alignSelf: 'stretch', borderRadius: 18, padding: 16, gap: 8 },
+  moreTitle: { fontFamily: FONTS.bold, fontSize: 16 },
+  moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
+  primary: { minHeight: 48, paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   primaryText: { fontFamily: FONTS.semibold, fontSize: 15 },
+  secondary: { minHeight: 44, paddingHorizontal: 18, borderRadius: RADIUS.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { fontFamily: FONTS.semibold, fontSize: 14 },
 });

@@ -16,7 +16,7 @@ describe('AzkarScreen', () => {
     expect(await screen.findByTestId('azkar-screen')).toBeTruthy();
     expect(titleOf()).toBe('أول سورة البقرة');
     expect(remainingText()).toBe('١');
-    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢ · أُنجز ٠');
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢، أُنجز ٠');
   });
 
   it('lights the medallion when the count is done, then moves to the next zikr', async () => {
@@ -30,7 +30,7 @@ describe('AzkarScreen', () => {
 
     await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS));
     expect(titleOf()).toBe('آية الكرسي');
-    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٢ من ٣٢ · أُنجز ١');
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٢ من ٣٢، أُنجز ١');
 
     // Progress was persisted to the morning bucket of today.
     const saved = services.saveProgress.mock.calls.at(-1)![0];
@@ -100,8 +100,34 @@ describe('AzkarScreen', () => {
     });
     expect(await screen.findByTestId('done-view')).toBeTruthy();
     expect(screen.getByText('تقبّل الله منك')).toBeTruthy();
+    // No "start over" button; instead an encouragement to do more.
+    expect(screen.queryByTestId('restart')).toBeNull();
+    expect(screen.getByTestId('more-good')).toBeTruthy();
+    expect(screen.getByText(/لم يأتِ أحد بأفضل مما جاء به/)).toBeTruthy();
+    expect(screen.getByText('متفق عليه')).toBeTruthy();
+  });
 
-    await fireEvent.press(screen.getByTestId('restart'));
+  it('opens an open-ended tahlil counter from the completion card and records extras', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+      progress: progressWith({ 'm:2026-11-19': fullBucket() }),
+    });
+    await fireEvent.press(await screen.findByTestId('more-tahlil'));
+    expect(screen.getByTestId('extra-view')).toBeTruthy();
+    expect(screen.getByText(/لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('extra-counter'));
+    await fireEvent.press(screen.getByTestId('extra-counter'));
+    expect(screen.getByTestId('extra-count').props.children).toBe('زدت ٢ اليوم');
+    await act(async () => undefined);
+    const day = (await services.stats.load('2026-11-19', '2026-11-19')).extras['2026-11-19'];
+    expect(day).toBe(2);
+  });
+
+  it('can still start over from the toolbar after finishing', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+      progress: progressWith({ 'm:2026-11-19': fullBucket() }),
+    });
+    await screen.findByTestId('done-view');
+    await fireEvent.press(screen.getByTestId('reset'));
     expect(screen.queryByTestId('done-view')).toBeNull();
     expect(titleOf()).toBe('أول سورة البقرة');
     expect(medalLit(0)).toBe(false);
@@ -165,14 +191,14 @@ describe('AzkarScreen', () => {
       await screen.findByTestId('azkar-screen');
       await fireEvent.press(screen.getByTestId('essential-filter'));
       expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
-      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥ · أُنجز ٠');
+      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
       expect(screen.getAllByTestId(/^medal-\d+$/)).toHaveLength(15);
       expect(screen.queryByTestId('medal-8')).toBeNull();
 
       for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('next'));
       expect(titleOf()).toBe('حسبي الله'); // skips the non-essential azkar
       await fireEvent.press(screen.getByTestId('next'));
-      expect(titleOf()).toBe('بسم الله الذي لا يضر');
+      expect(titleOf()).toBe('بسم الله');
     });
 
     it('auto-advances to the next essential after finishing one', async () => {
@@ -195,14 +221,14 @@ describe('AzkarScreen', () => {
       await fireEvent.press(screen.getByTestId('continue-all'));
       expect(screen.queryByTestId('done-view')).toBeNull();
       expect(titleOf()).toBe('أصبحنا وأصبح الملك لله'); // first unfinished of the full list
-      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٧ من ٣٢ · أُنجز ١٥');
+      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٧ من ٣٢، أُنجز ١٥');
     });
 
     it('turns off and returns to the full list', async () => {
       await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />);
       await screen.findByTestId('azkar-screen');
       await fireEvent.press(screen.getByTestId('essential-filter'));
-      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢ · أُنجز ٠');
+      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢، أُنجز ٠');
     });
   });
 });

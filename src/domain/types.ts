@@ -47,7 +47,10 @@ export type DayTimes = Record<TimeId, Date>;
 
 export type AlertMode = 'adhan' | 'notify' | 'silent';
 
-export type MuezzinId = 'mulla' | 'surayhi' | 'abdulbasit' | 'tobar' | 'added' | 'chime';
+export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';
+
+export type Lang = 'ar' | 'en';
+export type Appearance = 'light' | 'dark';
 
 export interface Coordinates {
   readonly latitude: number;
@@ -83,8 +86,12 @@ export interface Settings {
   readonly fontSize: number;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
-  /** Use the Fajr recording (with "الصلاة خير من النوم") when the muezzin has one. */
-  readonly fajrVariant: boolean;
+  /** Interface language; Arabic is right-to-left, English left-to-right. */
+  readonly language: Lang;
+  /** Light or dark appearance for the whole app. */
+  readonly appearance: Appearance;
+  /** Colour theme id (see ui/themes). */
+  readonly themeId: string;
   /** Home-screen widget look. */
   readonly widgetTheme: WidgetTheme;
 }

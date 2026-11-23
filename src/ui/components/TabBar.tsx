@@ -1,0 +1,91 @@
+/**
+ * Bottom navigation: icon + label per tab, and a soft pill that glides to the
+ * selected tab (native-driver spring). Follows the theme and dark mode.
+ */
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FONTS, type Tokens } from '../theme';
+import { Icon, type IconName } from './Icon';
+
+export interface TabItem<K extends string> {
+  key: K;
+  label: string;
+  icon: IconName;
+}
+
+interface Props<K extends string> {
+  items: readonly TabItem<K>[];
+  active: K;
+  onChange: (key: K) => void;
+  tokens: Tokens;
+  rtl: boolean;
+  bottomInset: number;
+}
+
+const PILL_W = 56;
+const PILL_H = 32;
+
+export function TabBar<K extends string>({ items, active, onChange, tokens, rtl, bottomInset }: Props<K>) {
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, items.findIndex((i) => i.key === active));
+  const tabW = width / Math.max(1, items.length);
+  const x = useRef(new Animated.Value(0)).current;
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (!tabW) return;
+    const target = (rtl ? -1 : 1) * (index * tabW + (tabW - PILL_W) / 2);
+    if (first.current) {
+      x.setValue(target);
+      first.current = false;
+      return;
+    }
+    Animated.spring(x, { toValue: target, useNativeDriver: true, damping: 18, stiffness: 180, mass: 0.8 }).start();
+  }, [index, tabW, rtl, x]);
+
+  return (
+    <View
+      accessibilityRole="tablist"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.bar, { backgroundColor: tokens.card, borderTopColor: tokens.line, paddingBottom: Math.max(bottomInset, 8) }]}
+    >
+      {tabW ? (
+        <Animated.View
+          testID="tab-pill"
+          pointerEvents="none"
+          style={[styles.pill, { backgroundColor: tokens.tabActiveBg, transform: [{ translateX: x }] }]}
+        />
+      ) : null}
+      {items.map((item) => {
+        const selected = item.key === active;
+        return (
+          <Pressable
+            key={item.key}
+            testID={`tab-${item.key}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            accessibilityLabel={item.label}
+            onPress={() => onChange(item.key)}
+            style={styles.tab}
+          >
+            <View style={styles.iconBox}>
+              <Icon name={item.icon} size={22} color={selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 1.9} />
+            </View>
+            <Text numberOfLines={1} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
+              {item.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
+  pill: { position: 'absolute', top: 8, start: 0, width: PILL_W, height: PILL_H, borderRadius: PILL_H / 2 },
+  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
+  iconBox: { height: PILL_H, alignItems: 'center', justifyContent: 'center' },
+  label: { fontFamily: FONTS.medium, fontSize: 12 },
+  labelOn: { fontFamily: FONTS.bold },
+});

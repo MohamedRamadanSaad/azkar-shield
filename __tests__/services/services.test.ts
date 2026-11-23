@@ -62,7 +62,7 @@ describe('notifications service', () => {
   it('routes adhan to the chosen muezzin channel and sound', () => {
     expect(channelFor(planned('adhan', 'asr'), DEFAULT_SETTINGS)).toBe('adhan_mulla');
     expect(channelFor(planned('adhan', 'asr'), tobar)).toBe('adhan_tobar');
-    expect(channelFor(planned('notify', 'asr'), tobar)).toBe(CHANNELS.prayer);
+    expect(channelFor(planned('notify', 'asr'), tobar)).toBe('adhan_tobar_short');
     expect(channelFor(planned('azkar-m'), tobar)).toBe(CHANNELS.azkar);
     const req = toRequest(planned('adhan', 'asr'), tobar, 'android');
     expect(req.content.sound).toBe('adhan_tobar.mp3');
@@ -73,8 +73,11 @@ describe('notifications service', () => {
   it('uses the Fajr recording for Fajr, and the 30 s clip on iOS', () => {
     expect(toRequest(planned('adhan', 'fajr'), tobar, 'android').content.sound).toBe('adhan_tobar_fajr.mp3');
     expect(toRequest(planned('adhan', 'fajr'), tobar, 'ios').content.sound).toBe('adhan_tobar_fajr_ios.wav');
-    expect(toRequest(planned('adhan', 'fajr'), { ...tobar, fajrVariant: false }, 'android').content.sound).toBe('adhan_tobar.mp3');
-    expect(toRequest(planned('notify', 'fajr'), tobar, 'android').content.sound).toBe('default');
+    expect(toRequest(planned('adhan', 'maghrib'), tobar, 'android').content.sound).toBe('adhan_tobar.mp3');
+    // "Takbir" alert: the opening takbeers of the chosen voice.
+    expect(toRequest(planned('notify', 'fajr'), tobar, 'android').content.sound).toBe('adhan_tobar_short.mp3');
+    expect(toRequest(planned('notify', 'fajr'), tobar, 'ios').content.sound).toBe('adhan_tobar_short_ios.wav');
+    expect(toRequest(planned('azkar-m'), tobar, 'android').content.sound).toBe('default');
   });
 
   it('schedules prayer alerts as alarm-clock alarms on Android so they are never deferred', () => {

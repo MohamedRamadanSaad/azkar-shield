@@ -6,12 +6,12 @@ import {
   IBMPlexSansArabic_700Bold,
   useFonts as usePlexFonts,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import type { Settings } from './src/domain/types';
 import { playPreview, stopPreview } from './src/services/adhanPreview';
+import { deviceHeading } from './src/services/heading';
 import { getDeviceLocation } from './src/services/location';
 import {
   askExactAlarms,
@@ -21,6 +21,7 @@ import {
   exactAlarmsAllowed,
   reschedule,
 } from './src/services/notifications';
+import { sqliteStatsStore } from './src/services/statsDb';
 import { updateWidgets } from './src/services/widgetSync';
 import { AppProvider, type AppServices } from './src/state/AppState';
 import { AppShell } from './src/ui/AppShell';
@@ -48,6 +49,7 @@ export default function App() {
         if (await ensurePermission()) await reschedule(settings, now);
       },
       updateWidgets,
+      stats: sqliteStatsStore(),
     }),
     [],
   );
@@ -63,12 +65,12 @@ export default function App() {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <AppProvider services={services}>
-        <StatusBar style="dark" />
         <AppShell
           onRequestLocation={getDeviceLocation}
           exactAlarms={EXACT_ALARMS}
           onPreviewAdhan={(id) => { playPreview(id).catch(() => undefined); }}
           onStopPreview={stopPreview}
+          heading={deviceHeading}
         />
       </AppProvider>
     </SafeAreaProvider>

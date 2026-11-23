@@ -4,6 +4,7 @@
  * Services are injectable so screens can be tested without native modules.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { AppState as RNAppState } from 'react-native';
 import { AZKAR } from '../data/azkar';
 import { EMPTY_PROGRESS, createProgressReducer, summarize, type SessionSummary } from '../domain/progress';
 import { computeDayTimes } from '../domain/prayerTimes';
@@ -12,6 +13,8 @@ import { DEFAULT_SETTINGS } from '../domain/settings';
 import { buildSnapshot, type Snapshot } from '../domain/snapshot';
 import type { ProgressState, Settings, SessionKey, SessionKind } from '../domain/types';
 import * as storage from '../services/storage';
+import { recordsFromProgress, dayKey, type SessionRecord } from '../domain/stats';
+import { memoryStatsStore, type StatsStore } from '../services/statsDb';
 
 export interface AppServices {
   loadProgress: () => Promise<ProgressState>;
@@ -20,6 +23,8 @@ export interface AppServices {
   saveSettings: (s: Settings) => Promise<void>;
   reschedule: (s: Settings, now: Date) => Promise<unknown>;
   updateWidgets: (snapshot: Snapshot) => Promise<void>;
+  /** Statistics database (SQLite in the app, in-memory in tests). */
+  stats: StatsStore;
 }
 
 const noop = async () => undefined;
@@ -31,6 +36,7 @@ export const defaultServices: AppServices = {
   saveSettings: storage.saveSettings,
   reschedule: noop,
   updateWidgets: noop,
+  stats: memoryStatsStore(),
 };
 
 interface AppContextValue {
@@ -47,6 +53,12 @@ interface AppContextValue {
   undo: (kind: SessionKind, index: number) => void;
   reset: (kind: SessionKind) => void;
   updateSettings: (change: (s: Settings) => Settings) => void;
+  stats: StatsStore;
+  /** Bumps whenever stats were written, so the stats screen can reload. */
+  statsVersion: number;
+  /** Extra tahlil said today after finishing. */
+  extraToday: number;
+  addExtra: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -58,11 +70,11 @@ export interface AppProviderProps {
   services?: Partial<AppServices>;
   /** Clock source; tests pass a fixed time. */
   clock?: () => Date;
-  /** How often the clock re-renders the UI (ms). */
+  /** How often the clock re-renders the UI (ms). Aligned to the minute when it is a whole minute. */
   tickMs?: number;
 }
 
-export function AppProvider({ children, services, clock = () => new Date(), tickMs = 30000 }: AppProviderProps) {
+export function AppProvider({ children, services, clock = () => new Date(), tickMs = 60000 }: AppProviderProps) {
   const svc = useMemo(() => ({ ...defaultServices, ...services }), [services]);
   const clockRef = useRef(clock);
   clockRef.current = clock;
@@ -71,6 +83,9 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   const [now, setNow] = useState(() => clock());
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [progress, dispatch] = useReducer(progressReducer, EMPTY_PROGRESS);
+  const [statsVersion, setStatsVersion] = useState(0);
+  const [extraToday, setExtraToday] = useState(0);
+  const records = useRef<SessionRecord[]>([]);
 
   // Hydrate once.
   useEffect(() => {
@@ -81,6 +96,10 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       setSettings(s);
       dispatch({ type: 'hydrate', state: p });
       dispatch({ type: 'prune', keep: recentKeys(clockRef.current()) });
+      const today = dayKey(clockRef.current());
+      const saved = await svc.stats.load(today, today).catch(() => null);
+      if (!alive) return;
+      if (saved) setExtraToday(saved.extras[today] ?? 0);
       setReady(true);
     })();
     return () => {
@@ -88,10 +107,32 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
     };
   }, [svc]);
 
-  // Clock tick.
+  // Clock tick: once a minute, on the minute, and only while the app is in the
+  // foreground (no wake-ups in the background; the OS alarms handle the adhan).
   useEffect(() => {
-    const id = setInterval(() => setNow(clockRef.current()), tickMs);
-    return () => clearInterval(id);
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const stop = () => {
+      if (timeout) clearTimeout(timeout);
+      if (interval) clearInterval(interval);
+      timeout = interval = null;
+    };
+    const start = () => {
+      stop();
+      const t = clockRef.current();
+      setNow(t);
+      const toBoundary = tickMs % 60000 === 0 ? 60000 - (t.getSeconds() * 1000 + t.getMilliseconds()) : tickMs;
+      timeout = setTimeout(() => {
+        setNow(clockRef.current());
+        interval = setInterval(() => setNow(clockRef.current()), tickMs);
+      }, toBoundary);
+    };
+    start();
+    const sub = RNAppState.addEventListener?.('change', (state) => (state === 'active' ? start() : stop()));
+    return () => {
+      stop();
+      sub?.remove();
+    };
   }, [tickMs]);
 
   const snapshot = useMemo(() => buildSnapshot(now, settings, progress), [now, settings, progress]);
@@ -100,6 +141,23 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   useEffect(() => {
     if (!ready) return;
     svc.saveProgress(progress).catch(() => undefined);
+  }, [ready, progress, svc]);
+
+  // Statistics: derive session rows from progress and write them (batched).
+  useEffect(() => {
+    if (!ready) return undefined;
+    const id = setTimeout(() => {
+      const next = recordsFromProgress(progress, clockRef.current().getTime(), records.current);
+      const changed = next.filter((r) => {
+        const p = records.current.find((x) => x.day === r.day && x.kind === r.kind);
+        return !p || p.done !== r.done || p.taps !== r.taps || p.completedAt !== r.completedAt;
+      });
+      records.current = next;
+      if (changed.length) {
+        svc.stats.saveSessions(changed).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined);
+      }
+    }, 800);
+    return () => clearTimeout(id);
   }, [ready, progress, svc]);
 
   useEffect(() => {
@@ -138,8 +196,15 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       undo: (kind, index) => dispatch({ type: 'undo', key: bucketFor(kind), index }),
       reset: (kind) => dispatch({ type: 'reset', key: bucketFor(kind) }),
       updateSettings: (change) => setSettings((s) => change(s)),
+      stats: svc.stats,
+      statsVersion,
+      extraToday,
+      addExtra: () => {
+        setExtraToday((n) => n + 1);
+        svc.stats.addExtra(dayKey(clockRef.current()), 1).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined);
+      },
     }),
-    [ready, now, settings, snapshot, bucketFor, progress],
+    [ready, now, settings, snapshot, bucketFor, progress, svc, statsVersion, extraToday],
   );
 
   // Children mount only after hydration, so nobody taps into an empty, unsaved state.

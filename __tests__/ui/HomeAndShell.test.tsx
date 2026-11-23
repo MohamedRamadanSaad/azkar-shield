@@ -21,7 +21,7 @@ describe('HomeScreen', () => {
 
   it('shows the place and the calculation method in the header', async () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(13) });
-    expect(await screen.findByText('الرياض · أم القرى')).toBeTruthy();
+    expect(await screen.findByText('الرياض، أم القرى')).toBeTruthy();
   });
 
   it('shows the morning shield during the day and the evening shield after Maghrib', async () => {
@@ -58,18 +58,37 @@ describe('AppShell', () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('open-essentials'));
     expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
-    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥ · أُنجز ٠');
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
   });
 
-  it('navigates between the three screens from the tab bar', async () => {
+  it('navigates between the five tabs and opens settings from the header', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     expect(await screen.findByTestId('home-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-azkar'));
     expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('tab-settings'));
+    expect(screen.getByTestId('tab-azkar').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('tab-stats'));
+    expect(screen.getByTestId('stats-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-qibla'));
+    expect(screen.getByTestId('qibla-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-calendar'));
+    expect(screen.getByTestId('calendar-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('open-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
+    expect(screen.getByText('الإعدادات')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
     expect(screen.getByTestId('home-screen')).toBeTruthy();
+  });
+
+  it('switches the whole app to English (left to right) and to dark mode from the header', async () => {
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-screen');
+    await fireEvent.press(screen.getByTestId('toggle-language'));
+    expect(await screen.findByText('Muslim Shield')).toBeTruthy();
+    expect(screen.getByText('Next prayer')).toBeTruthy();
+    expect(screen.getByTestId('tab-qibla').props.accessibilityLabel).toBe('Qibla');
+    await fireEvent.press(screen.getByTestId('toggle-dark'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en', appearance: 'dark' })));
   });
 });
 
