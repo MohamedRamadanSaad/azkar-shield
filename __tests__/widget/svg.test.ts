@@ -18,9 +18,11 @@ describe('shieldSvg', () => {
 
   it('writes the given (localized) label in white bold with a dark halo', () => {
     const svg = shieldSvg(44, 120, 'dark', '٤٤٪');
-    expect(svg).toContain('fill="#FFFFFF" stroke="#2E2106"');
+    expect(svg).toContain(`fill="#FFFFFF">٤٤٪<`);
+    expect(svg).toContain(`fill="#2E2106" stroke="#2E2106"`);
     expect(svg.match(/>٤٤٪</g)).toHaveLength(2); // halo + face
-    expect(svg).toContain('font-weight="700"');
+    expect(svg).toContain('font-weight="900"');
+    expect(svg).toContain('stroke-width="5"');
   });
 
   it('fills like water: two waves with a crest, flat when empty or full', () => {

@@ -1,6 +1,6 @@
 /**
  * Small on-device database for statistics (expo-sqlite). Two tables:
- *   sessions(day, kind, done, total, essential_done, taps, completed_at)
+ *   sessions(day, kind, done, total, essential_done, taps, completed_at, done_mask)
  *   extras(day, count)
  * Writes are batched by the caller; nothing leaves the device.
  */
@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   essential_done INTEGER NOT NULL,
   taps INTEGER NOT NULL,
   completed_at INTEGER,
+  done_mask TEXT,
   PRIMARY KEY (day, kind)
 );
 CREATE TABLE IF NOT EXISTS extras (
@@ -29,7 +30,10 @@ CREATE TABLE IF NOT EXISTS extras (
   count INTEGER NOT NULL
 );`;
 
-type Row = { day: string; kind: 'm' | 'e'; done: number; total: number; essential_done: number; taps: number; completed_at: number | null };
+type Row = { day: string; kind: 'm' | 'e'; done: number; total: number; essential_done: number; taps: number; completed_at: number | null; done_mask: string | null };
+
+/** Columns added after the first release, applied to older databases. */
+const MIGRATIONS: { column: string; sql: string }[] = [{ column: 'done_mask', sql: 'ALTER TABLE sessions ADD COLUMN done_mask TEXT' }];
 
 /** SQLite-backed store. The database opens lazily on first use. */
 export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
@@ -42,6 +46,8 @@ export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
         const SQLite = require('expo-sqlite') as typeof import('expo-sqlite');
         const d = await SQLite.openDatabaseAsync(name);
         await d.execAsync(SCHEMA);
+        const cols = await d.getAllAsync<{ name: string }>('PRAGMA table_info(sessions)');
+        for (const m of MIGRATIONS) if (!cols.some((c) => c.name === m.column)) await d.execAsync(m.sql);
         return d;
       })();
     }
@@ -53,7 +59,7 @@ export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
       const rows = await d.getAllAsync<Row>('SELECT * FROM sessions WHERE day BETWEEN ? AND ? ORDER BY day, kind', [fromDay, toDay]);
       const extraRows = await d.getAllAsync<{ day: string; count: number }>('SELECT day, count FROM extras WHERE day BETWEEN ? AND ?', [fromDay, toDay]);
       return {
-        sessions: rows.map((r) => ({ day: r.day, kind: r.kind, done: r.done, total: r.total, essentialDone: r.essential_done, taps: r.taps, completedAt: r.completed_at })),
+        sessions: rows.map((r) => ({ day: r.day, kind: r.kind, done: r.done, total: r.total, essentialDone: r.essential_done, taps: r.taps, completedAt: r.completed_at, doneMask: r.done_mask ?? undefined })),
         extras: Object.fromEntries(extraRows.map((r) => [r.day, r.count])),
       };
     },
@@ -64,13 +70,14 @@ export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
         for (const r of records) {
           // Keep the first completion time once set.
           await d.runAsync(
-            `INSERT INTO sessions (day, kind, done, total, essential_done, taps, completed_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO sessions (day, kind, done, total, essential_done, taps, completed_at, done_mask)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(day, kind) DO UPDATE SET
                done = excluded.done, total = excluded.total, essential_done = excluded.essential_done,
+               done_mask = COALESCE(excluded.done_mask, sessions.done_mask),
                taps = MAX(sessions.taps, excluded.taps),
                completed_at = COALESCE(sessions.completed_at, excluded.completed_at)`,
-            [r.day, r.kind, r.done, r.total, r.essentialDone, r.taps, r.completedAt],
+            [r.day, r.kind, r.done, r.total, r.essentialDone, r.taps, r.completedAt, r.doneMask ?? null],
           );
         }
       });

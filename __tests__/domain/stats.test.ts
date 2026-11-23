@@ -1,5 +1,5 @@
 import { AZKAR } from '../../src/data/azkar';
-import { dayFill, monthGrid, monthSummary, recordsFromProgress, streaks, type SessionRecord } from '../../src/domain/stats';
+import { ESSENTIAL_COUNT, dayFill, monthComparison, monthGrid, monthSummary, mostMissed, previousMonth, recordsFromProgress, streaks, toWeeks, weekdayRates, yearHeatmap, type SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore, sqliteStatsStore } from '../../src/services/statsDb';
 
 const full = () => AZKAR.map((z) => z.repeat);
@@ -19,6 +19,7 @@ describe('records from progress', () => {
     const [r] = recordsFromProgress({ buckets: { 'm:2026-11-23': counts } }, 1000);
     expect(r).toMatchObject({ day: '2026-11-23', kind: 'm', done: 6, total: 32, essentialDone: 6, completedAt: null });
     expect(r.taps).toBe(1 + 1 + 1 + 3 + 3 + 3);
+    expect(r.doneMask).toBe('1'.repeat(6) + '0'.repeat(26));
     const [doneRec] = recordsFromProgress({ buckets: { 'e:2026-11-23': full() } }, 5000);
     expect(doneRec.completedAt).toBe(5000);
   });
@@ -114,7 +115,9 @@ describe('stats stores', () => {
       runAsync: jest.fn(async (sql: string, params: unknown[]) => void calls.push({ sql, params })),
       withTransactionAsync: jest.fn(async (fn: () => Promise<void>) => fn()),
       getAllAsync: jest.fn(async (sql: string) =>
-        sql.includes('FROM sessions')
+        sql.startsWith('PRAGMA')
+          ? [{ name: 'day' }, { name: 'kind' }, { name: 'completed_at' }]
+          : sql.includes('FROM sessions')
           ? [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essential_done: 15, taps: 96, completed_at: 7 }]
           : [{ day: '2026-11-23', count: 4 }],
       ),
@@ -124,13 +127,96 @@ describe('stats stores', () => {
     await store.saveSessions([rec('2026-11-23', 'm')]);
     await store.addExtra('2026-11-23', 1);
     const data = await store.load('2026-11-01', '2026-11-30');
-    expect(db.execAsync).toHaveBeenCalledTimes(1);
+    // schema once, then the done_mask column added to the older table
+    expect(db.execAsync).toHaveBeenCalledTimes(2);
+    expect(calls[1].sql).toBe('ALTER TABLE sessions ADD COLUMN done_mask TEXT');
     expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS sessions');
     expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS extras');
     expect(db.withTransactionAsync).toHaveBeenCalledTimes(1);
     const upsert = calls.find((c) => c.sql.includes('INSERT INTO sessions'))!;
     expect(upsert.sql).toContain('COALESCE(sessions.completed_at, excluded.completed_at)');
-    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt]);
+    expect(upsert.sql).toContain('COALESCE(excluded.done_mask, sessions.done_mask)');
+    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt, null]);
     expect(data).toEqual({ sessions: [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essentialDone: 15, taps: 96, completedAt: 7 }], extras: { '2026-11-23': 4 } });
+  });
+});
+
+const masked = (day: string, kind: 'm' | 'e', undone: number[], taps = 10): SessionRecord => ({
+  ...rec(day, kind, 32 - undone.length),
+  taps,
+  doneMask: AZKAR.map((_, i) => (undone.includes(i) ? '0' : '1')).join(''),
+});
+
+describe('extra statistics', () => {
+  it('finds the azkar most often left undone in started sessions', () => {
+    const sessions = [
+      masked('2026-11-20', 'm', [5, 9]),
+      masked('2026-11-21', 'm', [9]),
+      masked('2026-11-21', 'e', [9, 30]),
+      masked('2026-11-22', 'm', [0, 1, 2], 0), // never started: ignored
+      rec('2026-11-22', 'e', 10), // saved before masks: ignored
+      masked('2026-10-30', 'm', [3]), // out of range
+    ];
+    expect(mostMissed(sessions, '2026-11-01', '2026-11-30')).toEqual([
+      { index: 9, missed: 3, of: 3 },
+      { index: 5, missed: 1, of: 3 },
+      { index: 30, missed: 1, of: 3 },
+    ]);
+    expect(mostMissed(sessions, '2026-11-01', '2026-11-30', 1)).toHaveLength(1);
+    expect(mostMissed([masked('2026-11-20', 'm', [])], '2026-11-01', '2026-11-30')).toEqual([]);
+    expect(mostMissed([], '2026-11-01', '2026-11-30')).toEqual([]);
+  });
+
+  it('rates each weekday from the first recorded day and picks the best', () => {
+    // 2026-11-16 is a Monday. Mondays: both sessions; Tuesday: morning only.
+    const sessions = [rec('2026-11-16', 'm'), rec('2026-11-16', 'e'), rec('2026-11-17', 'm'), rec('2026-11-23', 'm'), rec('2026-11-23', 'e')];
+    const r = weekdayRates('2026-11-23', sessions)!;
+    expect(r.best).toEqual({ weekday: 1, rate: 100 });
+    expect(r.rates[2]).toEqual({ weekday: 2, rate: 50 });
+    expect(r.rates[5]).toEqual({ weekday: 5, rate: 0 });
+    expect(weekdayRates('2026-11-23', [])).toBeNull();
+    expect(weekdayRates('2026-11-23', [rec('2026-11-20', 'm', 4)])).toBeNull();
+  });
+
+  it('compares a month with the one before', () => {
+    expect(previousMonth(2026, 0)).toEqual({ y: 2025, m: 11 });
+    expect(previousMonth(2026, 10)).toEqual({ y: 2026, m: 9 });
+    const today = new Date(2026, 10, 2, 20);
+    // October: 31 days, 31 sessions done = 50%. November so far: 2 days, all 4 sessions = 100%.
+    const oct = Array.from({ length: 31 }, (_, i) => rec(`2026-10-${String(i + 1).padStart(2, '0')}`, 'm'));
+    const nov = [rec('2026-11-01', 'm'), rec('2026-11-01', 'e'), rec('2026-11-02', 'm'), rec('2026-11-02', 'e')];
+    expect(monthComparison(2026, 10, today, { sessions: [...oct, ...nov], extras: {} })).toEqual({ current: 100, previous: 50, delta: 50 });
+    expect(monthComparison(2026, 10, today, { sessions: nov, extras: {} })).toBeNull();
+  });
+
+  it('counts the days the essential azkar were all done', () => {
+    const today = new Date(2026, 10, 23, 20);
+    const sessions = [
+      { ...rec('2026-11-20', 'm', 20), essentialDone: ESSENTIAL_COUNT },
+      { ...rec('2026-11-20', 'e', 20), essentialDone: ESSENTIAL_COUNT },
+      { ...rec('2026-11-21', 'm', 10), essentialDone: ESSENTIAL_COUNT - 1 },
+      { ...rec('2026-11-22', 'e', 32) },
+    ];
+    expect(ESSENTIAL_COUNT).toBe(15);
+    expect(monthSummary(2026, 10, today, { sessions, extras: {} }).essentialDays).toBe(2);
+  });
+
+  it('lays out a year heatmap of Saturday-first weeks ending this week', () => {
+    const today = new Date(2026, 10, 23, 10); // Monday
+    const cols = yearHeatmap(today, [rec('2026-11-21', 'm'), rec('2026-11-21', 'e'), rec('2026-11-22', 'e')]);
+    expect(cols).toHaveLength(53);
+    expect(cols.every((c) => c.length === 7)).toBe(true);
+    const last = cols[52];
+    expect(last[0].day).toBe('2026-11-21'); // Saturday
+    expect(last[0].fill).toBe('full');
+    expect(last[1].fill).toBe('evening');
+    expect(last[2]).toEqual({ day: '2026-11-23', fill: 'none' });
+    expect(last[3].fill).toBeNull(); // tomorrow
+    expect(last[6].day).toBe('2026-11-27');
+    expect(cols[0][0].day).toBe('2025-11-22');
+  });
+
+  it('splits cells into weeks of seven', () => {
+    expect(toWeeks([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])).toEqual([[1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13, 14]]);
   });
 });

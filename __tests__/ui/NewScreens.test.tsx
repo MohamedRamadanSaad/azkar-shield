@@ -3,7 +3,8 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
-import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
+import { CalendarScreen, tooltipAnchor, weekRows } from '../../src/ui/screens/CalendarScreen';
+import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { renderWithApp } from '../helpers';
@@ -30,6 +31,42 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('tile-extras-value').props.children).toBe('٣٣');
     expect(screen.getByTestId('tile-completion-value').props.children).toBe('١١٪'); // 5 of 46 sessions
     expect(screen.getByText('٦:١٥ ص')).toBeTruthy();
+  });
+
+  it('shows essentials days, last-month comparison, best weekday, most missed and the year', async () => {
+    const mask = (undone: number[]) => Array.from({ length: 32 }, (_, i) => (undone.includes(i) ? '0' : '1')).join('');
+    const oct = Array.from({ length: 31 }, (_, i) => rec(`2026-10-${String(i + 1).padStart(2, '0')}`, 'm'));
+    const partial: SessionRecord = { day: '2026-11-23', kind: 'm', done: 30, total: 32, essentialDone: 15, taps: 90, completedAt: null, doneMask: mask([8, 31]) };
+    const half: SessionRecord = { day: '2026-11-19', kind: 'e', done: 31, total: 32, essentialDone: 14, taps: 40, completedAt: null, doneMask: mask([8]) };
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [...oct, ...sessions, partial, half], extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('tile-essentials-value').props.children).toBe('٤'));
+    // November: 5 of 46 sessions = 11%; October: 31 of 62 = 50%
+    expect(screen.getByTestId('stat-compare-text').props.children).toBe('أقل من أكتوبر بـ٣٩ نقطة');
+    expect(screen.getByTestId('stat-compare-delta').props.children).toBe('−٣٩');
+    expect(screen.getByTestId('stat-weekday-text').props.children).toMatch(/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)، /);
+    expect(screen.getByTestId('stat-weekday-bars')).toBeTruthy();
+    expect(screen.getByTestId('stat-missed-0')).toBeTruthy();
+    expect(screen.getByText('فاتك ٢ من ٢')).toBeTruthy();
+    expect(screen.getByText('فاتك ١ من ٢')).toBeTruthy();
+    expect(screen.getByTestId('stat-year-map').props.accessibilityLabel).toBe('آخر سنة: ٢ يومًا كاملًا و٣٢ يومًا بجلسة واحدة');
+  });
+
+  it('says so when there is nothing to compare or miss yet, in English too', async () => {
+    await renderWithApp(<StatsScreen />, { now: NOV23, settings: { ...DEFAULT_SETTINGS, language: 'en' } });
+    await screen.findByTestId('stats-screen');
+    expect(screen.getByTestId('stat-compare-text').props.children).toBe('No data for last month yet');
+    expect(screen.getByTestId('stat-weekday-text').props.children).toBe('Shows after your first full shield');
+    expect(screen.getByText('Nothing missed this month')).toBeTruthy();
+    expect(screen.queryByTestId('stat-compare-delta')).toBeNull();
+  });
+
+  it('lays each month out in full weeks of seven', async () => {
+    await renderWithApp(<StatsScreen />, { now: new Date(2027, 0, 10, 10) });
+    await screen.findByTestId('stats-screen');
+    for (let r = 0; screen.queryByTestId(`stats-week-${r}`); r += 1) {
+      expect((screen.getByTestId(`stats-week-${r}`).props.children as unknown[]).length).toBe(7);
+    }
+    expect(screen.getByTestId('stats-week-0')).toBeTruthy();
   });
 
   it('browses earlier months but not the future', async () => {
@@ -125,15 +162,41 @@ describe('CalendarScreen', () => {
     expect(screen.getAllByText('م').length).toBeGreaterThan(28);
   });
 
-  it('shows the selected day details and the next occasion', async () => {
+  it('opens a tooltip with the tapped day\'s occasions, and closes it again', async () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23 });
-    await screen.findByTestId('cal-details');
-    expect(screen.getByText('الاثنين، ١٣ جمادى الآخرة ١٤٤٨ هـ')).toBeTruthy();
+    const grid = await screen.findByTestId('cal-grid');
+    await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
+    expect(screen.queryByTestId('cal-tooltip')).toBeNull();
     await fireEvent.press(screen.getByTestId('cal-day-2026-11-26'));
+    expect(screen.getByTestId('cal-tooltip')).toBeTruthy();
     expect(screen.getByText('الخميس، ١٦ جمادى الآخرة ١٤٤٨ هـ')).toBeTruthy();
     expect(screen.getByText('صيام يوم الخميس')).toBeTruthy();
+    // another day moves it; the same day again closes it
+    await fireEvent.press(screen.getByTestId('cal-day-2026-11-23'));
+    expect(screen.getByText('الاثنين، ١٣ جمادى الآخرة ١٤٤٨ هـ')).toBeTruthy();
+    expect(screen.queryByText('الخميس، ١٦ جمادى الآخرة ١٤٤٨ هـ')).toBeNull();
+    await fireEvent.press(screen.getByTestId('cal-day-2026-11-23'));
+    expect(screen.queryByTestId('cal-tooltip')).toBeNull();
+    // tapping the bubble also closes it
+    await fireEvent.press(screen.getByTestId('cal-day-2026-11-27'));
+    expect(screen.getByText('لا مناسبات في هذا اليوم')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('cal-tooltip'));
+    expect(screen.queryByTestId('cal-tooltip')).toBeNull();
     expect(screen.getByTestId('cal-upcoming')).toBeTruthy();
     expect(screen.getAllByText('أول رمضان').length).toBeGreaterThan(0);
+  });
+
+  it('lays January 2027 out with Friday in every week and no empty first row', async () => {
+    await renderWithApp(<CalendarScreen />, { now: new Date(2027, 0, 10, 10) });
+    await fireEvent.press(await screen.findByTestId('calendar-lead-greg'));
+    const first = screen.getByTestId('cal-week-0');
+    const kids = first.props.children as { key: string }[];
+    expect(kids).toHaveLength(7);
+    // 1 Jan 2027 is a Friday: the last (7th) cell of the first week
+    expect(kids[6].key).toBe('2027-01-01');
+    for (let r = 0; screen.queryByTestId(`cal-week-${r}`); r += 1) {
+      expect((screen.getByTestId(`cal-week-${r}`).props.children as unknown[]).length).toBe(7);
+    }
   });
 
   it('moves between months and back to today', async () => {
@@ -153,5 +216,31 @@ describe('CalendarScreen', () => {
     expect(screen.getByTestId('cal-title').props.children).toBe('November 2026 AD');
     expect(screen.getByTestId('cal-subtitle').props.children).toBe('Jumada al-Ula – Jumada al-Akhirah 1448 AH');
     expect(screen.getAllByText('AH').length).toBeGreaterThan(28);
+  });
+});
+
+describe('calendar layout helpers', () => {
+  it('splits a month into full Saturday-first weeks', () => {
+    const jan = Array.from({ length: 31 }, (_, i) => new Date(2027, 0, i + 1, 12));
+    const rows = weekRows(jan);
+    expect(rows).toHaveLength(6);
+    expect(rows.every((w) => w.length === 7)).toBe(true);
+    expect(rows[0].slice(0, 6).every((d) => d === null)).toBe(true);
+    expect(rows[0][6]?.getDate()).toBe(1);
+    expect(rows[5][0]?.getDate()).toBe(30);
+  });
+
+  it('points the tooltip at the right column in RTL and LTR, above for the last rows', () => {
+    expect(tooltipAnchor(0, 0, 5, 350, true)).toEqual({ x: 325, y: 66, placement: 'below' });
+    expect(tooltipAnchor(0, 0, 5, 350, false)).toEqual({ x: 25, y: 66, placement: 'below' });
+    expect(tooltipAnchor(4, 6, 5, 350, true)).toEqual({ x: 25, y: 264, placement: 'above' });
+    expect(tooltipAnchor(3, 3, 5, 350, true).placement).toBe('above');
+  });
+
+  it('keeps the bubble inside its container', () => {
+    expect(clampBubble(10, 250, 350)).toBe(4);
+    expect(clampBubble(340, 250, 350)).toBe(96);
+    expect(clampBubble(175, 250, 350)).toBe(50);
+    expect(clampBubble(175, 400, 300)).toBe(4);
   });
 });

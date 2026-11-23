@@ -1,24 +1,45 @@
 /**
  * Hijri and Gregorian calendar. Either calendar can lead the grid; every day
- * shows both numbers with their era letter («هـ» / «م»), occasion dots, and a
- * details card for the selected day. Occasions are computed on the device from
+ * shows both numbers with their era letter («هـ» / «م») and occasion dots.
+ * Tapping a day opens a tooltip pointing at it with that day's occasions.
+ * The grid is built as explicit week rows (seven equal flex cells each), so
+ * every weekday column, Friday included, always fits on one line. Occasions are computed on the device from
  * the Umm al-Qura calendar.
  */
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { hijriMonthDays, shiftHijriMonth, toHijri } from '../../domain/hijri';
 import { eventsOn, nextOccasion, type EventKind } from '../../domain/islamicEvents';
-import { dayKey } from '../../domain/stats';
+import { dayKey, toWeeks } from '../../domain/stats';
 import { ERA, GREG_MONTHS, HIJRI_MONTHS, WEEKDAYS_SHORT } from '../../i18n/format';
 import { useApp } from '../../state/AppState';
 import { Chevron } from '../components/Chevron';
 import { Segmented } from '../components/Segmented';
+import { Tooltip, type TooltipPlacement } from '../components/Tooltip';
 import { FONTS, GOLD, MIN_TOUCH, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 
 type Lead = 'hijri' | 'greg';
 const SAT_FIRST = [6, 0, 1, 2, 3, 4, 5];
 const SAPPHIRE_DOT = '#2F7BFF';
+export const DAY_ROW_HEIGHT = 66;
+
+/** Pads the month with empty cells and splits it into Saturday-first weeks. */
+export function weekRows(days: Date[]): (Date | null)[][] {
+  const lead0 = (days[0].getDay() + 1) % 7; // Saturday = 0
+  const cells: (Date | null)[] = [...Array(lead0).fill(null), ...days];
+  while (cells.length % 7) cells.push(null);
+  return toWeeks(cells);
+}
+
+/** Where the tooltip for the day at (row, col) attaches, in physical pixels. */
+export function tooltipAnchor(row: number, col: number, rows: number, width: number, rtl: boolean, rowHeight = DAY_ROW_HEIGHT) {
+  const colW = width / 7;
+  const x = rtl ? width - (col + 0.5) * colW : (col + 0.5) * colW;
+  const placement: TooltipPlacement = row >= rows - 2 && rows > 2 ? 'above' : 'below';
+  const y = placement === 'below' ? (row + 1) * rowHeight : row * rowHeight;
+  return { x, y, placement };
+}
 
 export function eventColor(kind: EventKind, c: Tokens): string {
   return kind === 'occasion' ? GOLD.deep : kind === 'white' ? SAPPHIRE_DOT : c.accent;
@@ -39,11 +60,11 @@ export function CalendarScreen() {
   const [lead, setLead] = useState<Lead>('hijri');
   const [anchor, setAnchor] = useState(() => new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12));
   const [selected, setSelected] = useState(() => dayKey(now));
+  const [tipOpen, setTipOpen] = useState(false);
+  const [gridW, setGridW] = useState(0);
 
   const days = useMemo(() => monthDays(anchor, lead), [anchor, lead]);
-  const lead0 = (days[0].getDay() + 1) % 7; // Saturday = 0
-  const cells: (Date | null)[] = [...Array(lead0).fill(null), ...days];
-  while (cells.length % 7) cells.push(null);
+  const rows = useMemo(() => weekRows(days), [days]);
   const todayKey = dayKey(now);
   const showsToday = days.some((d) => dayKey(d) === todayKey);
   const era = ERA[lang];
@@ -65,14 +86,26 @@ export function CalendarScreen() {
   const shift = (d: 1 | -1) => {
     const next = lead === 'hijri' ? shiftHijriMonth(anchor, d) : new Date(anchor.getFullYear(), anchor.getMonth() + d, 1, 12);
     setAnchor(next);
+    setTipOpen(false);
+  };
+  const pick = (key: string) => {
+    setTipOpen((open) => !(open && key === selected));
+    setSelected(key);
   };
   const goToday = () => {
     setAnchor(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12));
     setSelected(todayKey);
+    setTipOpen(false);
   };
 
   const selDate = days.find((d) => dayKey(d) === selected) ?? null;
   const selEvents = selDate ? eventsOn(selDate) : [];
+  let tip: ReturnType<typeof tooltipAnchor> | null = null;
+  if (tipOpen && selDate && gridW > 0) {
+    const r = rows.findIndex((week) => week.some((d) => d && dayKey(d) === selected));
+    const col = rows[r].findIndex((d) => d && dayKey(d) === selected);
+    tip = tooltipAnchor(r, col, rows.length, gridW, rtl);
+  }
   const upcoming = useMemo(() => nextOccasion(now), [now]);
   const monthEvents = days.flatMap((d) => eventsOn(d).filter((e) => e.kind !== 'fast' || !['monday', 'thursday'].includes(e.id)).map((e) => ({ d, e })));
 
@@ -114,45 +147,73 @@ export function CalendarScreen() {
             <Text key={d} style={[styles.weekday, { color: c.muted }]}>{WEEKDAYS_SHORT[lang][d]}</Text>
           ))}
         </View>
-        <View style={styles.grid}>
-          {cells.map((d, i) => {
-            if (!d) return <View key={`pad-${i}`} style={styles.cell} />;
-            const key = dayKey(d);
-            const h = toHijri(d);
-            const evs = eventsOn(d);
-            const kinds = [...new Set(evs.map((e) => e.kind))].slice(0, 3);
-            const isToday = key === todayKey;
-            const isSel = key === selected;
-            const primary = lead === 'hijri' ? `${f.num(h.day)}` : `${f.num(d.getDate())}`;
-            const secondary = lead === 'hijri' ? `${f.num(d.getDate())}` : `${f.num(h.day)}`;
-            return (
-              <Pressable
-                key={key}
-                testID={`cal-day-${key}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSel }}
-                accessibilityLabel={`${f.weekday(d)} ${f.hijri(d)}، ${f.gregorianFull(d)}${evs.length ? `، ${evs.map((e) => e.name[lang]).join('، ')}` : ''}`}
-                onPress={() => setSelected(key)}
-                style={styles.cell}
-              >
-                <View style={[styles.day, { backgroundColor: isToday ? c.tabActiveBg : c.bg, borderColor: isSel ? c.accent : 'transparent' }]}>
-                  <View style={styles.numRow}>
-                    <Text style={[styles.primary, { color: c.ink }, isToday && styles.bold]}>{primary}</Text>
-                    <Text style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? era.hijri : era.greg}</Text>
-                  </View>
-                  <View style={styles.numRow}>
-                    <Text style={[styles.secondary, { color: c.muted }]}>{secondary}</Text>
-                    <Text style={[styles.eraSmall, { color: c.muted }]}>{lead === 'hijri' ? era.greg : era.hijri}</Text>
-                  </View>
-                  <View style={styles.dots}>
-                    {kinds.map((k) => (
-                      <View key={k} testID={`cal-dot-${key}-${k}`} style={[styles.dot, { backgroundColor: eventColor(k, c) }]} />
-                    ))}
-                  </View>
+        <View style={styles.grid} testID="cal-grid" onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
+          {rows.map((week, r) => (
+            <View key={`w-${r}`} style={styles.weekRow} testID={`cal-week-${r}`}>
+              {week.map((d, i) => {
+                if (!d) return <View key={`pad-${r}-${i}`} style={styles.cell} />;
+                const key = dayKey(d);
+                const h = toHijri(d);
+                const evs = eventsOn(d);
+                const kinds = [...new Set(evs.map((e) => e.kind))].slice(0, 3);
+                const isToday = key === todayKey;
+                const isSel = key === selected;
+                const primary = lead === 'hijri' ? `${f.num(h.day)}` : `${f.num(d.getDate())}`;
+                const secondary = lead === 'hijri' ? `${f.num(d.getDate())}` : `${f.num(h.day)}`;
+                return (
+                  <Pressable
+                    key={key}
+                    testID={`cal-day-${key}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSel }}
+                    accessibilityLabel={`${f.weekday(d)} ${f.hijri(d)}، ${f.gregorianFull(d)}${evs.length ? `، ${evs.map((e) => e.name[lang]).join('، ')}` : ''}`}
+                    onPress={() => pick(key)}
+                    style={styles.cell}
+                  >
+                    <View style={[styles.day, { backgroundColor: isToday ? c.tabActiveBg : c.bg, borderColor: isSel ? c.accent : 'transparent' }]}>
+                      <View style={styles.numRow}>
+                        <Text style={[styles.primary, { color: c.ink }, isToday && styles.bold]}>{primary}</Text>
+                        <Text style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? era.hijri : era.greg}</Text>
+                      </View>
+                      <View style={styles.numRow}>
+                        <Text style={[styles.secondary, { color: c.muted }]}>{secondary}</Text>
+                        <Text style={[styles.eraSmall, { color: c.muted }]}>{lead === 'hijri' ? era.greg : era.hijri}</Text>
+                      </View>
+                      <View style={styles.dots}>
+                        {kinds.map((k) => (
+                          <View key={k} testID={`cal-dot-${key}-${k}`} style={[styles.dot, { backgroundColor: eventColor(k, c) }]} />
+                        ))}
+                      </View>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+          {tip && selDate ? (
+            <Tooltip
+              testID="cal-tooltip"
+              accessibilityLabel={t.common.close}
+              anchorX={tip.x}
+              anchorY={tip.y}
+              placement={tip.placement}
+              containerWidth={gridW}
+              containerHeight={rows.length * DAY_ROW_HEIGHT}
+              background={c.card}
+              border={c.line}
+              onDismiss={() => setTipOpen(false)}
+            >
+              <Text style={[styles.detailTitle, { color: c.ink }]}>{`${f.weekday(selDate)}، ${f.hijri(selDate)}`}</Text>
+              <Text style={[styles.small, { color: c.muted }]}>{f.gregorianFull(selDate)}</Text>
+              {selEvents.length === 0 ? <Text style={[styles.small, { color: c.muted }]}>{t.calendar.noEvents}</Text> : null}
+              {selEvents.map((e) => (
+                <View key={e.id} style={styles.eventRow}>
+                  <View style={[styles.dot, { backgroundColor: eventColor(e.kind, c) }]} />
+                  <Text style={[styles.eventName, { color: c.ink }]}>{e.name[lang]}</Text>
                 </View>
-              </Pressable>
-            );
-          })}
+              ))}
+            </Tooltip>
+          ) : null}
         </View>
         <View style={styles.legend}>
           {(['occasion', 'fast', 'white'] as const).map((k) => (
@@ -163,20 +224,6 @@ export function CalendarScreen() {
           ))}
         </View>
       </View>
-
-      {selDate ? (
-        <View testID="cal-details" style={[softCard(c, 20), styles.details]}>
-          <Text style={[styles.detailTitle, { color: c.ink }]}>{`${f.weekday(selDate)}، ${f.hijri(selDate)}`}</Text>
-          <Text style={[styles.small, { color: c.muted }]}>{f.gregorianFull(selDate)}</Text>
-          {selEvents.length === 0 ? <Text style={[styles.small, { color: c.muted }]}>{t.calendar.noEvents}</Text> : null}
-          {selEvents.map((e) => (
-            <View key={e.id} style={styles.eventRow}>
-              <View style={[styles.dot, { backgroundColor: eventColor(e.kind, c) }]} />
-              <Text style={[styles.eventName, { color: c.ink }]}>{e.name[lang]}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
 
       {upcoming ? (
         <View testID="cal-upcoming" style={[softCard(c, 20), styles.upcoming, { backgroundColor: c.accentSoft }]}>
@@ -222,8 +269,9 @@ const styles = StyleSheet.create({
   todayText: { fontFamily: FONTS.semibold, fontSize: 13 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', fontFamily: FONTS.medium, fontSize: 11 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 66, padding: 2 },
+  grid: { position: 'relative' },
+  weekRow: { flexDirection: 'row', height: DAY_ROW_HEIGHT },
+  cell: { flex: 1, padding: 2 },
   day: { flex: 1, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: 1 },
   numRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
   primary: { fontFamily: FONTS.semibold, fontSize: 17 },
@@ -234,7 +282,6 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14, paddingTop: 2 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  details: { padding: 16, gap: 6 },
   detailTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   eventRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   eventName: { fontFamily: FONTS.medium, fontSize: 14 },

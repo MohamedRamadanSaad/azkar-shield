@@ -43,6 +43,21 @@ export function waveAmplitude(percent: number): number {
 
 export type ShieldTone = 'dark' | 'light';
 
+/**
+ * The percentage label: heavy (black weight) white digits over a thick dark
+ * outline, so the number reads as one chunky shape on gold or on empty shield.
+ * The app and the widget draw it from this one spec.
+ */
+export const SHIELD_LABEL = {
+  x: 60,
+  y: 79,
+  size: 32,
+  weight: '900',
+  family: 'sans-serif-black',
+  halo: { color: GOLD.ink, opacity: 0.85, width: 5 },
+  fill: '#FFFFFF',
+} as const;
+
 /** Static SVG markup (widgets and anywhere a string is needed). */
 export function shieldSvg(percent: number, size = 120, tone: ShieldTone = 'dark', label?: string): string {
   const p = Math.round(Math.max(0, Math.min(100, percent)));
@@ -67,8 +82,8 @@ export function shieldSvg(percent: number, size = 120, tone: ShieldTone = 'dark'
       : '') +
     `<path d="${SHIELD_PATH}" fill="none" stroke="${rim}" stroke-width="3.5"/>` +
     `<path d="M60 15 L99 28 V58 C99 86 81 106 60 117" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.5"/>` +
-    `<text x="60" y="77" text-anchor="middle" font-size="27" font-weight="700" fill="#000000" fill-opacity="0.35">${text}</text>` +
-    `<text x="60" y="76" text-anchor="middle" font-size="27" font-weight="700" fill="#FFFFFF" stroke="${GOLD.ink}" stroke-opacity="0.55" stroke-width="0.6">${text}</text>` +
+    `<text x="${SHIELD_LABEL.x}" y="${SHIELD_LABEL.y}" text-anchor="middle" font-family="${SHIELD_LABEL.family}" font-size="${SHIELD_LABEL.size}" font-weight="${SHIELD_LABEL.weight}" fill="${SHIELD_LABEL.halo.color}" stroke="${SHIELD_LABEL.halo.color}" stroke-opacity="${SHIELD_LABEL.halo.opacity}" stroke-width="${SHIELD_LABEL.halo.width}" stroke-linejoin="round">${text}</text>` +
+    `<text x="${SHIELD_LABEL.x}" y="${SHIELD_LABEL.y}" text-anchor="middle" font-family="${SHIELD_LABEL.family}" font-size="${SHIELD_LABEL.size}" font-weight="${SHIELD_LABEL.weight}" fill="${SHIELD_LABEL.fill}">${text}</text>` +
     `</svg>`
   );
 }

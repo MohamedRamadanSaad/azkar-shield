@@ -6,7 +6,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
-import { GOLD, SHIELD_PATH, WATER, fillLevel, waveAmplitude, wavePath } from '../../art/shield';
+import { GOLD, SHIELD_LABEL, SHIELD_PATH, WATER, fillLevel, waveAmplitude, wavePath } from '../../art/shield';
+import { FONTS } from '../theme';
 
 interface Props {
   percent: number;
@@ -86,10 +87,31 @@ export function Shield({ percent, size = 120, idPrefix = 'shield', label, a11yLa
       ) : null}
       <Path d={SHIELD_PATH} fill="none" stroke={tone === 'light' ? GOLD.deep : GOLD.base} strokeWidth={3.5} />
       <Path d="M60 15 L99 28 V58 C99 86 81 106 60 117" fill="none" stroke="#FFFFFF" strokeOpacity={0.28} strokeWidth={1.5} />
-      <SvgText x={60} y={77} textAnchor="middle" fontSize={27} fontWeight="700" fill="#000000" fillOpacity={0.35}>
+      <SvgText
+        x={SHIELD_LABEL.x}
+        y={SHIELD_LABEL.y}
+        textAnchor="middle"
+        fontFamily={FONTS.bold}
+        fontSize={SHIELD_LABEL.size}
+        fontWeight={SHIELD_LABEL.weight}
+        fill={SHIELD_LABEL.halo.color}
+        stroke={SHIELD_LABEL.halo.color}
+        strokeOpacity={SHIELD_LABEL.halo.opacity}
+        strokeWidth={SHIELD_LABEL.halo.width}
+        strokeLinejoin="round"
+      >
         {label}
       </SvgText>
-      <SvgText testID={`${testID}-label`} x={60} y={76} textAnchor="middle" fontSize={27} fontWeight="700" fill="#FFFFFF" stroke={GOLD.ink} strokeOpacity={0.55} strokeWidth={0.6}>
+      <SvgText
+        testID={`${testID}-label`}
+        x={SHIELD_LABEL.x}
+        y={SHIELD_LABEL.y}
+        textAnchor="middle"
+        fontFamily={FONTS.bold}
+        fontSize={SHIELD_LABEL.size}
+        fontWeight={SHIELD_LABEL.weight}
+        fill={SHIELD_LABEL.fill}
+      >
         {label}
       </SvgText>
     </Svg>

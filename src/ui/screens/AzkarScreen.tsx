@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { AZKAR_EN } from '../../data/azkarEn';
+import { zikrTitle } from '../../i18n/zikr';
 import { visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
@@ -55,7 +56,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
   const position = Math.max(0, visible.indexOf(index));
   const remaining = zikr.repeat - summary.counts[index];
   const progress = subsetProgress(summary, visible);
-  const title = lang === 'en' ? (kind === 'e' && en?.title.e ? en.title.e : en?.title.m) : kind === 'e' && zikr.title.e ? zikr.title.e : zikr.title.m;
+  const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}، ${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];

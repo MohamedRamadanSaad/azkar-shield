@@ -16,6 +16,8 @@ export interface SessionRecord {
   readonly taps: number;
   /** Epoch ms when the session was first completed; null while incomplete. */
   readonly completedAt: number | null;
+  /** One char per dhikr in AZKAR order: '1' done, '0' not. Missing on rows saved before it existed. */
+  readonly doneMask?: string;
 }
 
 export interface StatsData {
@@ -25,6 +27,7 @@ export interface StatsData {
 }
 
 const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >= 0);
+export const ESSENTIAL_COUNT = ESSENTIALS.length;
 
 /** Session records for every bucket in the progress state. `previous` keeps completion times. */
 export function recordsFromProgress(progress: ProgressState, nowMs: number, previous: readonly SessionRecord[] = []): SessionRecord[] {
@@ -36,6 +39,7 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
     const taps = counts.reduce((a, b) => a + (b ?? 0), 0);
     const prev = previous.find((r) => r.day === day && r.kind === kind);
     const complete = done === AZKAR.length;
+    const doneMask = AZKAR.map((z, i) => ((counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
     out.push({
       day,
       kind,
@@ -44,6 +48,7 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
       essentialDone,
       taps,
       completedAt: complete ? (prev?.completedAt ?? nowMs) : null,
+      doneMask,
     });
   }
   return out.sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : a.day.localeCompare(b.day)));
@@ -116,6 +121,8 @@ export interface MonthSummary {
   readonly extras: number;
   /** Average clock time the morning azkar were finished, in minutes after midnight. */
   readonly avgMorningFinish: number | null;
+  /** Days on which at least one session had all the essential azkar done. */
+  readonly essentialDays: number;
 }
 
 export function monthSummary(year: number, month0: number, today: Date, data: StatsData): MonthSummary {
@@ -143,8 +150,16 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
     completion: elapsed ? Math.round(((doneM.length + doneE.length) / (elapsed * 2)) * 100) : 0,
     taps: inMonth.reduce((a, s) => a + s.taps, 0),
     extras,
+    essentialDays: new Set(inMonth.filter((s) => s.essentialDone >= ESSENTIAL_COUNT).map((s) => s.day)).size,
     avgMorningFinish: finishes.length ? Math.round(finishes.reduce((a, b) => a + b, 0) / finishes.length) : null,
   };
+}
+
+/** Splits padded cells into rows of seven (a calendar laid out week by week). */
+export function toWeeks<T>(cells: readonly T[]): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+  return rows;
 }
 
 /** Month grid cells (Saturday-first weeks), null for padding. */
@@ -156,4 +171,97 @@ export function monthGrid(year: number, month0: number): (Date | null)[] {
   for (let d = 1; d <= days; d += 1) cells.push(new Date(year, month0, d, 12));
   while (cells.length % 7) cells.push(null);
   return cells;
+}
+
+/** The previous calendar month of (year, month0). */
+export function previousMonth(year: number, month0: number): { y: number; m: number } {
+  return month0 === 0 ? { y: year - 1, m: 11 } : { y: year, m: month0 - 1 };
+}
+
+/** Completion of a month against the one before it, in percentage points. Null when there is nothing to compare. */
+export function monthComparison(year: number, month0: number, today: Date, data: StatsData): { current: number; previous: number; delta: number } | null {
+  const cur = monthSummary(year, month0, today, data);
+  const p = previousMonth(year, month0);
+  const prev = monthSummary(p.y, p.m, today, data);
+  const prefix = `${p.y}-${pad(p.m + 1)}-`;
+  if (!cur.elapsed || !data.sessions.some((s) => s.day.startsWith(prefix))) return null;
+  return { current: cur.completion, previous: prev.completion, delta: cur.completion - prev.completion };
+}
+
+export interface MissedZikr {
+  /** Index in AZKAR. */
+  readonly index: number;
+  readonly missed: number;
+  /** Started sessions this was measured over. */
+  readonly of: number;
+}
+
+/**
+ * The azkar most often left undone in started sessions (taps > 0) between two
+ * days, most missed first. Sessions saved before per-dhikr tracking are skipped.
+ */
+export function mostMissed(sessions: readonly SessionRecord[], fromDay: string, toDay: string, limit = 3): MissedZikr[] {
+  const started = sessions.filter((s) => s.day >= fromDay && s.day <= toDay && s.taps > 0 && s.doneMask && s.doneMask.length === AZKAR.length);
+  if (!started.length) return [];
+  const missed = AZKAR.map((_, i) => started.filter((s) => s.doneMask![i] === '0').length);
+  return missed
+    .map((n, index) => ({ index, missed: n, of: started.length }))
+    .filter((m) => m.missed > 0)
+    .sort((a, b) => b.missed - a.missed || a.index - b.index)
+    .slice(0, limit);
+}
+
+export interface WeekdayRate {
+  /** 0 = Sunday … 6 = Saturday (Date#getDay). */
+  readonly weekday: number;
+  /** Completed sessions over possible sessions for that weekday (0–100). */
+  readonly rate: number;
+}
+
+/**
+ * Completion rate per weekday from the first recorded day up to today, and the
+ * best of them. Null until something has been completed.
+ */
+export function weekdayRates(today: string, sessions: readonly SessionRecord[]): { rates: WeekdayRate[]; best: WeekdayRate } | null {
+  const days = sessions.map((s) => s.day).sort();
+  if (!days.length || !sessions.some((s) => s.done >= s.total)) return null;
+  const seen = Array(7).fill(0);
+  const done = Array(7).fill(0);
+  for (let d = days[0]; d <= today; d = shift(d, 1)) {
+    const [y, m, dd] = d.split('-').map(Number);
+    const wd = new Date(y, m - 1, dd, 12).getDay();
+    seen[wd] += 2;
+    done[wd] += sessions.filter((s) => s.day === d && s.done >= s.total).length;
+  }
+  const rates = seen.map((n, weekday) => ({ weekday, rate: n ? Math.round((done[weekday] / n) * 100) : 0 }));
+  const best = rates.reduce((a, b) => (b.rate > a.rate ? b : a));
+  return { rates, best };
+}
+
+/** One square of the year heatmap. `fill` is null for days after today. */
+export interface HeatCell {
+  readonly day: string;
+  readonly fill: DayFill | null;
+}
+
+/**
+ * The last `weeks` weeks as Saturday-first columns ending with the current
+ * week: columns[0] is the oldest week, each column holds Saturday..Friday.
+ */
+export function yearHeatmap(today: Date, sessions: readonly SessionRecord[], weeks = 53): HeatCell[][] {
+  const todayKey = dayKey(today);
+  const sinceSat = (today.getDay() + 1) % 7;
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - sinceSat - (weeks - 1) * 7, 12);
+  const byDay = new Map<string, SessionRecord[]>();
+  for (const s of sessions) byDay.set(s.day, [...(byDay.get(s.day) ?? []), s]);
+  const cols: HeatCell[][] = [];
+  for (let w = 0; w < weeks; w += 1) {
+    const col: HeatCell[] = [];
+    for (let d = 0; d < 7; d += 1) {
+      const key = dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d, 12));
+      col.push({ day: key, fill: key > todayKey ? null : dayFill(key, byDay.get(key) ?? []) });
+    }
+    cols.push(col);
+  }
+  return cols;
 }
