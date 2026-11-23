@@ -4,8 +4,8 @@
  * pointer at the top is where the phone faces. The sensor runs only while this
  * screen is open and the app is in the foreground.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, AppState, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { compassPoint, distanceToKaabaKm, isAligned, normalize, qiblaBearing, relativeQibla, smoothHeading } from '../../domain/qibla';
 import type { DeviceLocation } from '../../domain/types';
@@ -23,6 +23,11 @@ interface Props {
 const DIAL = 280;
 const R = DIAL / 2;
 
+/** Changes smaller than this are sensor noise; skipping them keeps the dial still when the phone is. */
+const JITTER_DEG = 0.3;
+/** About one sensor interval: each glide ends as the next reading arrives. */
+const GLIDE_MS = 120;
+
 export function QiblaScreen({ heading }: Props) {
   const { settings } = useApp();
   const { t, f, tokens: c } = useUi();
@@ -33,6 +38,7 @@ export function QiblaScreen({ heading }: Props) {
   const rotation = useRef(new Animated.Value(0)).current;
   const smooth = useRef<number | null>(null);
   const unwrapped = useRef(0);
+  const shown = useRef(0);
 
   useEffect(() => {
     if (!heading) return undefined;
@@ -45,7 +51,16 @@ export function QiblaScreen({ heading }: Props) {
       // Unwrap so the dial turns the short way across north.
       unwrapped.current += prev === null ? next : relativeQibla(prev, next);
       smooth.current = next;
-      rotation.setValue(-unwrapped.current);
+      // Glide to the new angle on the UI thread between sensor samples, so the
+      // dial moves continuously instead of jumping sample to sample. Moves
+      // smaller than the noise floor are left out so a still phone stays still.
+      if (prev === null) {
+        rotation.setValue(-unwrapped.current);
+        shown.current = unwrapped.current;
+      } else if (Math.abs(unwrapped.current - shown.current) >= JITTER_DEG) {
+        shown.current = unwrapped.current;
+        Animated.timing(rotation, { toValue: -unwrapped.current, duration: GLIDE_MS, easing: Easing.linear, useNativeDriver: true }).start();
+      }
       setReading((old) => {
         const rounded = Math.round(next);
         if (old && old.heading === rounded && old.accuracy === r.accuracy && old.magnetic === (r.trueHeading === null)) return old;
@@ -121,8 +136,14 @@ function Stat({ label, value, color: c, big = false, testID }: { label: string; 
   );
 }
 
-/** Compass face: ticks every 5°, numbers every 30°, cardinal letters and the Kaaba at the Qibla bearing. */
-function Dial({ bearing, ink, muted, ring, accent }: { bearing: number; ink: string; muted: string; ring: string; accent: string }) {
+/**
+ * Compass face: ticks every 5°, numbers every 30°, cardinal letters and the
+ * Kaaba at the Qibla bearing. Memoised: it only redraws when its colours or the
+ * bearing change, never on heading updates (the rotation is a native transform).
+ */
+const Dial = memo(DialFace);
+
+function DialFace({ bearing, ink, muted, ring, accent }: { bearing: number; ink: string; muted: string; ring: string; accent: string }) {
   const ticks = [];
   for (let a = 0; a < 360; a += 5) {
     const long = a % 30 === 0;

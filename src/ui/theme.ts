@@ -111,6 +111,17 @@ export function sessionPalette(kind: SessionKind, tokens: Tokens): Palette {
 /** Kept for components that render on the dark showcase (home shield card, widgets). */
 export const SHOWCASE: Palette = NIGHT;
 
+/**
+ * Blend two `#RRGGBB` colours: `t` = 0 gives `a`, 1 gives `b`. Used for quiet
+ * in-between tones (outlines, faded text) that follow every theme.
+ */
+export function mix(a: string, b: string, t: number): string {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  let out = '#';
+  for (let i = 0; i < 3; i += 1) out += Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0');
+  return out.toUpperCase();
+}
+
 export const RADIUS = { card: 24, control: 14, pill: 999 } as const;
 export const MIN_TOUCH = 44;
 

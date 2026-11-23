@@ -6,7 +6,9 @@ import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen, tooltipAnchor, weekRows } from '../../src/ui/screens/CalendarScreen';
 import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
-import { StatsScreen } from '../../src/ui/screens/StatsScreen';
+import { dayLook, statValue, StatsScreen } from '../../src/ui/screens/StatsScreen';
+import { tokensFor } from '../../src/ui/theme';
+import { THEMES } from '../../src/ui/themes';
 import { renderWithApp } from '../helpers';
 
 const NOV23 = new Date(2026, 10, 23, 10, 0);
@@ -33,8 +35,10 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('tile-full-value').props.children).toBe('٢');
     expect(screen.getByTestId('tile-morning-value').props.children).toBe('٣');
     expect(screen.getByTestId('tile-extras-value').props.children).toBe('٣٣');
-    // today (23rd) has no record yet: 0%
-    expect(screen.getByTestId('tile-today-value').props.children).toBe('٠٪');
+    // today (23rd) has no record yet: 0% is a dash (the Arabic «٠» reads like a dot), spoken as "none yet"
+    expect(screen.getByTestId('tile-today-value').props.children).toBe('—');
+    expect(screen.getByTestId('tile-today').props.accessibilityLabel).toBe('إنجاز اليوم، لا شيء بعد');
+    expect(screen.getByTestId('tile-full').props.accessibilityLabel).toBe('أيام كاملة، ٢');
     expect(screen.getByText('٦:١٥ ص')).toBeTruthy();
   });
 
@@ -94,6 +98,92 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('stats-month').props.children).toBe('نوفمبر ٢٠٢٦');
     await fireEvent.press(screen.getByTestId('stats-prev'));
     expect(screen.getByTestId('stats-month').props.children).toBe('أكتوبر ٢٠٢٦');
+  });
+});
+
+describe('stats day cell legibility', () => {
+  const sessions = [rec('2026-11-20', 'm'), rec('2026-11-21', 'm'), rec('2026-11-21', 'e'), rec('2026-11-22', 'e')];
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const fills = ['none', 'morning', 'evening', 'full'] as const;
+
+  it('keeps every day number at WCAG AA contrast on both halves, in every theme and mode', () => {
+    for (const theme of THEMES) {
+      for (const mode of ['light', 'dark'] as const) {
+        const c = tokensFor(theme.id, mode);
+        for (const fill of fills) {
+          for (const today of [false, true]) {
+            const look = dayLook(fill, { today, future: false }, c);
+            expect(contrast(look.top, look.topBg)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(look.bottom, look.bottomBg)).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+        // the missed-day outline meets the 3:1 non-text minimum
+        expect(contrast(dayLook('none', { today: false, future: false }, c).outline as string, c.card)).toBeGreaterThanOrEqual(3);
+        // future days are inactive: faded, but still readable (3:1)
+        const future = dayLook('none', { today: false, future: true }, c);
+        expect(contrast(future.top, c.card)).toBeGreaterThanOrEqual(3);
+        expect(contrast(future.top, c.card)).toBeLessThan(contrast(c.ink, c.card));
+      }
+    }
+  });
+
+  it('writes the number white on the night half and dark on the gold half', () => {
+    const light = tokensFor('emerald', 'light');
+    expect(dayLook('evening', { today: true, future: false }, light)).toMatchObject({ top: '#FFFFFF', topBg: '#1E2330', bottom: light.ink, bottomBg: light.card });
+    expect(dayLook('full', { today: false, future: false }, light)).toMatchObject({ top: '#FFFFFF', bottom: '#2E2106', outline: null });
+    expect(dayLook('morning', { today: false, future: false }, light)).toMatchObject({ top: light.ink, bottom: '#2E2106' });
+    const dark = tokensFor('emerald', 'dark');
+    expect(dayLook('evening', { today: false, future: false }, dark)).toMatchObject({ top: '#141B2B', topBg: '#C9D2E3', bottom: dark.ink });
+  });
+
+  it('tells missed, future and today apart', () => {
+    const c = tokensFor('emerald', 'light');
+    const missed = dayLook('none', { today: false, future: false }, c);
+    const future = dayLook('none', { today: false, future: true }, c);
+    const todayNone = dayLook('none', { today: true, future: false }, c);
+    expect(missed.outline).not.toBeNull();
+    expect(missed.outline).not.toBe(c.line);
+    expect(future.outline).toBeNull();
+    expect(future.top).not.toBe(missed.top);
+    expect(todayNone.outline).toBeNull();
+  });
+
+  it('renders the split number with a colour per half on the screen', async () => {
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [...sessions, rec('2026-11-23', 'e')], extras: {} } });
+    // today, evening done: white digits over the night half
+    await waitFor(() => expect(screen.getByTestId('stat-day-2026-11-23-num-top')).toBeTruthy());
+    expect(screen.getByTestId('stat-day-2026-11-23-num-top').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#FFFFFF' })]));
+    expect(screen.getByTestId('stat-day-2026-11-23').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ borderColor: '#0B6E4F' })]));
+    // full day: white top, gold ink bottom
+    expect(screen.getByTestId('stat-day-2026-11-21-num-top').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#FFFFFF' })]));
+    expect(screen.getByTestId('stat-day-2026-11-21-num-bottom').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#2E2106' })]));
+    // missed day: one number, outlined cup; future day: one faded number, no outline
+    expect(screen.getByTestId('stat-day-2026-11-19-num')).toBeTruthy();
+    expect(screen.getByTestId('stat-day-2026-11-19-fill-outline')).toBeTruthy();
+    expect(screen.getByTestId('stat-day-2026-11-25-num')).toBeTruthy();
+    expect(screen.queryByTestId('stat-day-2026-11-25-fill-outline')).toBeNull();
+    expect(screen.queryByTestId('stat-day-2026-11-21-fill-outline')).toBeNull();
+  });
+
+  it('shows zero as a dash everywhere, and hides the comparison badge when nothing changed', async () => {
+    expect(statValue(0, String)).toBe('—');
+    expect(statValue(7, String)).toBe('7');
+    await renderWithApp(<StatsScreen />, { now: NOV23 });
+    await screen.findByTestId('stats-screen');
+    for (const id of ['streak-value', 'tile-today-value', 'tile-full-value', 'tile-taps-value', 'tile-essentials-value']) {
+      expect(screen.getByTestId(id).props.children).toBe('—');
+    }
+    expect(screen.getByTestId('streak-best').props.children).toBe('ابدأ سلسلتك اليوم');
   });
 });
 
