@@ -61,6 +61,9 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const session = activeSession(now, today);
   const summary = summarize(progress, session.key, AZKAR);
   const upcoming = nextPrayer(now, settings.location, settings.offsets, settings.method);
+  // The list always marks the next prayer. Once Isha has passed the next one
+  // is tomorrow's Fajr, so the list moves on to tomorrow's times.
+  const listTimes = upcoming.at.getDate() === now.getDate() ? today : computeDayTimes(upcoming.at, settings.location, settings.offsets, settings.method);
   return {
     lang,
     session,
@@ -79,8 +82,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     prayers: PRAYER_IDS.map((id) => ({
       id,
       name: t.prayers[id],
-      time: f.clock(today[id]),
-      isNext: id === upcoming.id && upcoming.at.getDate() === now.getDate(),
+      time: f.clock(listTimes[id]),
+      isNext: id === upcoming.id,
     })),
     title: sessionTitle(session.kind, lang),
     cheer: cheerFor(summary, lang),

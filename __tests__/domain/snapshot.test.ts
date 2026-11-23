@@ -22,8 +22,20 @@ describe('buildSnapshot', () => {
     expect(s.session.key).toBe('e:2026-11-19');
     expect(s.title).toBe('درع المساء');
     expect(s.next.id).toBe('fajr');
-    // Tomorrow's Fajr is not highlighted in today's list.
-    expect(s.prayers.some((p) => p.isNext)).toBe(false);
+    // After Isha the list moves to tomorrow and marks its Fajr.
+    expect(s.prayers.map((p) => p.isNext)).toEqual([true, false, false, false, false]);
+    expect(s.prayers[0].time).toBe(s.next.time);
+  });
+
+  it('always marks exactly one prayer, the next one, around the whole day', () => {
+    for (let minute = 0; minute < 24 * 60; minute += 7) {
+      const now = new Date(2026, 10, 19, 0, minute);
+      const s = buildSnapshot(now, DEFAULT_SETTINGS, EMPTY_PROGRESS);
+      const marked = s.prayers.filter((p) => p.isNext);
+      expect(marked).toHaveLength(1);
+      expect(marked[0].id).toBe(s.next.id);
+      expect(marked[0].time).toBe(s.next.time);
+    }
   });
 
   it('lights the cells that are done in the active session only', () => {
