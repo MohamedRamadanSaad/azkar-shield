@@ -32,10 +32,12 @@ export function weekRows(days: Date[]): (Date | null)[][] {
   return toWeeks(cells);
 }
 
-/** Where the tooltip for the day at (row, col) attaches, in physical pixels. */
-export function tooltipAnchor(row: number, col: number, rows: number, width: number, rtl: boolean, rowHeight = DAY_ROW_HEIGHT) {
-  const colW = width / 7;
-  const x = rtl ? width - (col + 0.5) * colW : (col + 0.5) * colW;
+/**
+ * Where the tooltip for the day at (row, col) attaches. x is measured from the
+ * grid's start edge, the same way the week row lays its days out.
+ */
+export function tooltipAnchor(row: number, col: number, rows: number, width: number, rowHeight = DAY_ROW_HEIGHT) {
+  const x = (col + 0.5) * (width / 7);
   const placement: TooltipPlacement = row >= rows - 2 && rows > 2 ? 'above' : 'below';
   const y = placement === 'below' ? (row + 1) * rowHeight : row * rowHeight;
   return { x, y, placement };
@@ -104,7 +106,7 @@ export function CalendarScreen() {
   if (tipOpen && selDate && gridW > 0) {
     const r = rows.findIndex((week) => week.some((d) => d && dayKey(d) === selected));
     const col = rows[r].findIndex((d) => d && dayKey(d) === selected);
-    tip = tooltipAnchor(r, col, rows.length, gridW, rtl);
+    tip = tooltipAnchor(r, col, rows.length, gridW);
   }
   const upcoming = useMemo(() => nextOccasion(now), [now]);
   const monthEvents = days.flatMap((d) => eventsOn(d).filter((e) => e.kind !== 'fast' || !['monday', 'thursday'].includes(e.id)).map((e) => ({ d, e })));
@@ -203,8 +205,10 @@ export function CalendarScreen() {
               border={c.line}
               onDismiss={() => setTipOpen(false)}
             >
-              <Text style={[styles.detailTitle, { color: c.ink }]}>{`${f.weekday(selDate)}، ${f.hijri(selDate)}`}</Text>
-              <Text style={[styles.small, { color: c.muted }]}>{f.gregorianFull(selDate)}</Text>
+              <Text testID="cal-tooltip-title" style={[styles.detailTitle, { color: c.ink }]}>
+                {`${f.weekday(selDate)}${t.common.comma}${lead === 'hijri' ? f.hijri(selDate) : f.gregorianFull(selDate)}`}
+              </Text>
+              <Text testID="cal-tooltip-sub" style={[styles.small, { color: c.muted }]}>{lead === 'hijri' ? f.gregorianFull(selDate) : f.hijri(selDate)}</Text>
               {selEvents.length === 0 ? <Text style={[styles.small, { color: c.muted }]}>{t.calendar.noEvents}</Text> : null}
               {selEvents.map((e) => (
                 <View key={e.id} style={styles.eventRow}>

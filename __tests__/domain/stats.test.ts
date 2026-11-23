@@ -1,5 +1,5 @@
 import { AZKAR } from '../../src/data/azkar';
-import { ESSENTIAL_COUNT, dayFill, monthComparison, monthGrid, monthSummary, mostMissed, previousMonth, recordsFromProgress, streaks, toWeeks, weekdayRates, yearHeatmap, type SessionRecord } from '../../src/domain/stats';
+import { ESSENTIAL_COUNT, dayFill, dayProgress, monthComparison, monthGrid, monthSummary, mostMissed, previousMonth, recordsFromProgress, streaks, toWeeks, weekdayRates, yearHeatmap, type SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore, sqliteStatsStore } from '../../src/services/statsDb';
 
 const full = () => AZKAR.map((z) => z.repeat);
@@ -218,5 +218,15 @@ describe('extra statistics', () => {
 
   it('splits cells into weeks of seven', () => {
     expect(toWeeks([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])).toEqual([[1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13, 14]]);
+  });
+});
+
+describe('day progress', () => {
+  it('counts each session as half the day, in proportion to the azkar done', () => {
+    expect(dayProgress('2026-11-23', [])).toBe(0);
+    expect(dayProgress('2026-11-23', [rec('2026-11-23', 'm')])).toBe(50);
+    expect(dayProgress('2026-11-23', [rec('2026-11-23', 'm'), rec('2026-11-23', 'e')])).toBe(100);
+    expect(dayProgress('2026-11-23', [rec('2026-11-23', 'm'), rec('2026-11-23', 'e', 16)])).toBe(75);
+    expect(dayProgress('2026-11-23', [rec('2026-11-22', 'm')])).toBe(0);
   });
 });

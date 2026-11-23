@@ -24,7 +24,7 @@ const ar = {
     last: 'بقي ذكر واحد فقط',
     done: 'اكتمل درعك، حفظك الله',
   },
-  common: { back: 'رجوع', close: 'إغلاق', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
+  common: { comma: '، ', back: 'رجوع', close: 'إغلاق', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
   topBar: { language: 'English', languageLabel: 'تغيير اللغة إلى الإنجليزية', dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات' },
   home: {
     nextPrayer: 'الصلاة القادمة',
@@ -113,6 +113,8 @@ const ar = {
   stats: {
     month: 'هذا الشهر',
     legendMorning: 'الصباح',
+    legendEvening: 'المساء',
+    today: 'إنجاز اليوم',
     legendFull: 'الصباح والمساء',
     legendNone: 'لم يكتمل',
     streak: 'أيام متتالية',
@@ -204,7 +206,7 @@ const en: Strings = {
     last: 'Just one dhikr left',
     done: 'Your shield is complete. May Allah protect you',
   },
-  common: { back: 'Back', close: 'Close', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
+  common: { comma: ', ', back: 'Back', close: 'Close', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
   topBar: { language: 'عربي', languageLabel: 'Switch language to Arabic', dark: 'Dark mode', light: 'Light mode', settings: 'Settings' },
   home: {
     nextPrayer: 'Next prayer',
@@ -293,6 +295,8 @@ const en: Strings = {
   stats: {
     month: 'This month',
     legendMorning: 'Morning',
+    legendEvening: 'Evening',
+    today: "Today's progress",
     legendFull: 'Morning and evening',
     legendNone: 'Not completed',
     streak: 'Day streak',

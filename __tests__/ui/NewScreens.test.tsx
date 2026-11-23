@@ -17,9 +17,13 @@ describe('StatsScreen', () => {
 
   it('fills each day like the shield: half for the morning, full for both', async () => {
     await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions, extras: { '2026-11-22': 33 } } });
-    await waitFor(() => expect(screen.getByTestId('stat-day-2026-11-20-fill').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ height: '50%' })])));
-    expect(screen.getByTestId('stat-day-2026-11-21-fill').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ height: '100%' })]));
-    expect(screen.queryByTestId('stat-day-2026-11-19-fill')).toBeNull();
+    // morning only: the gold bottom half; both: gold bottom and night top
+    await waitFor(() => expect(screen.getByTestId('stat-day-2026-11-20-fill-morning')).toBeTruthy());
+    expect(screen.queryByTestId('stat-day-2026-11-20-fill-evening')).toBeNull();
+    expect(screen.getByTestId('stat-day-2026-11-20-fill-morning').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#E9C35A' })]));
+    expect(screen.getByTestId('stat-day-2026-11-21-fill-morning')).toBeTruthy();
+    expect(screen.getByTestId('stat-day-2026-11-21-fill-evening').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#1E2330' })]));
+    expect(screen.queryByTestId('stat-day-2026-11-19-fill-morning')).toBeNull();
     expect(screen.getByTestId('stat-day-2026-11-21').props.accessibilityLabel).toBe('السبت، ٢١ نوفمبر، الصباح والمساء');
   });
 
@@ -29,7 +33,8 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('tile-full-value').props.children).toBe('٢');
     expect(screen.getByTestId('tile-morning-value').props.children).toBe('٣');
     expect(screen.getByTestId('tile-extras-value').props.children).toBe('٣٣');
-    expect(screen.getByTestId('tile-completion-value').props.children).toBe('١١٪'); // 5 of 46 sessions
+    // today (23rd) has no record yet: 0%
+    expect(screen.getByTestId('tile-today-value').props.children).toBe('٠٪');
     expect(screen.getByText('٦:١٥ ص')).toBeTruthy();
   });
 
@@ -67,6 +72,18 @@ describe('StatsScreen', () => {
       expect((screen.getByTestId(`stats-week-${r}`).props.children as unknown[]).length).toBe(7);
     }
     expect(screen.getByTestId('stats-week-0')).toBeTruthy();
+  });
+
+  it('shows today as half done once the morning azkar are finished', async () => {
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [...sessions, rec('2026-11-23', 'm')], extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('tile-today-value').props.children).toBe('٥٠٪'));
+    expect(screen.getByText('إنجاز اليوم')).toBeTruthy();
+  });
+
+  it('draws the evening in moon silver in dark mode', async () => {
+    await renderWithApp(<StatsScreen />, { now: NOV23, settings: { ...DEFAULT_SETTINGS, appearance: 'dark' }, stats: { sessions, extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('stat-day-2026-11-21-fill-evening')).toBeTruthy());
+    expect(screen.getByTestId('stat-day-2026-11-21-fill-evening').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ backgroundColor: '#C9D2E3' })]));
   });
 
   it('browses earlier months but not the future', async () => {
@@ -186,6 +203,20 @@ describe('CalendarScreen', () => {
     expect(screen.getAllByText('أول رمضان').length).toBeGreaterThan(0);
   });
 
+  it('leads the tooltip with whichever calendar leads the grid, even while it is open', async () => {
+    await renderWithApp(<CalendarScreen />, { now: NOV23 });
+    const grid = await screen.findByTestId('cal-grid');
+    await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
+    await fireEvent.press(screen.getByTestId('cal-day-2026-11-28'));
+    expect(screen.getByTestId('cal-tooltip-title').props.children).toBe('السبت، ١٨ جمادى الآخرة ١٤٤٨ هـ');
+    expect(screen.getByTestId('cal-tooltip-sub').props.children).toBe('٢٨ نوفمبر ٢٠٢٦ م');
+    await fireEvent.press(screen.getByTestId('calendar-lead-greg'));
+    expect(screen.getByTestId('cal-tooltip-title').props.children).toBe('السبت، ٢٨ نوفمبر ٢٠٢٦ م');
+    expect(screen.getByTestId('cal-tooltip-sub').props.children).toBe('١٨ جمادى الآخرة ١٤٤٨ هـ');
+    const arrow = screen.getByTestId('cal-tooltip-arrow');
+    expect(arrow.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ start: expect.any(Number) })]));
+  });
+
   it('lays January 2027 out with Friday in every week and no empty first row', async () => {
     await renderWithApp(<CalendarScreen />, { now: new Date(2027, 0, 10, 10) });
     await fireEvent.press(await screen.findByTestId('calendar-lead-greg'));
@@ -230,11 +261,11 @@ describe('calendar layout helpers', () => {
     expect(rows[5][0]?.getDate()).toBe(30);
   });
 
-  it('points the tooltip at the right column in RTL and LTR, above for the last rows', () => {
-    expect(tooltipAnchor(0, 0, 5, 350, true)).toEqual({ x: 325, y: 66, placement: 'below' });
-    expect(tooltipAnchor(0, 0, 5, 350, false)).toEqual({ x: 25, y: 66, placement: 'below' });
-    expect(tooltipAnchor(4, 6, 5, 350, true)).toEqual({ x: 25, y: 264, placement: 'above' });
-    expect(tooltipAnchor(3, 3, 5, 350, true).placement).toBe('above');
+  it('points the tooltip at the tapped column from the start edge, above for the last rows', () => {
+    // x runs from the start edge (Saturday's side) in both languages
+    expect(tooltipAnchor(0, 0, 5, 350)).toEqual({ x: 25, y: 66, placement: 'below' });
+    expect(tooltipAnchor(4, 6, 5, 350)).toEqual({ x: 325, y: 264, placement: 'above' });
+    expect(tooltipAnchor(3, 3, 5, 350).placement).toBe('above');
   });
 
   it('keeps the bubble inside its container', () => {

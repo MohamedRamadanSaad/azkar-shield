@@ -2,8 +2,10 @@
  * A floating bubble with a small arrow that points at an anchor inside its
  * container. The caller says where the anchor is (its centre x and the y edge
  * to attach to) and the bubble clamps itself so it never leaves the container.
- * Physical `left` is used on purpose: the caller already computed physical
- * coordinates, so the layout direction (RTL or LTR) must not flip them.
+ * Positions are logical: `anchorX` is measured from the container's start
+ * edge (right in Arabic, left in English) and placed with `start`, so the
+ * bubble lands on the same day whichever way the layout runs. The arrow lives
+ * inside the bubble so it shares the bubble's surface and shadow.
  */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
@@ -20,6 +22,7 @@ export function clampBubble(anchorX: number, width: number, containerWidth: numb
 }
 
 type Props = {
+  /** Centre of the anchor, measured from the container's start edge. */
   anchorX: number;
   /** Y of the anchor edge: the bottom of the anchor for 'below', its top for 'above'. */
   anchorY: number;
@@ -43,25 +46,16 @@ export function Tooltip({ anchorX, anchorY, containerWidth, containerHeight, pla
   }, [anchorX, anchorY, appear]);
 
   const w = Math.min(width, containerWidth - EDGE * 2);
-  const left = clampBubble(anchorX, w, containerWidth);
-  const arrowLeft = Math.max(12, Math.min(w - 12, anchorX - left)) - ARROW;
+  const start = clampBubble(anchorX, w, containerWidth);
+  const arrowStart = Math.max(16, Math.min(w - 16, anchorX - start)) - ARROW;
   const vertical = placement === 'below' ? { top: anchorY + ARROW } : { bottom: containerHeight - anchorY + ARROW };
   const shift = appear.interpolate({ inputRange: [0, 1], outputRange: [placement === 'below' ? -6 : 6, 0] });
 
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[styles.wrap, vertical, { left, width: w, opacity: appear, transform: [{ translateY: shift }] }]}
+      style={[styles.wrap, vertical, { start, width: w, opacity: appear, transform: [{ translateY: shift }] }]}
     >
-      <View
-        style={[
-          styles.arrow,
-          placement === 'below'
-            ? { top: -ARROW, borderBottomColor: background, borderBottomWidth: ARROW }
-            : { bottom: -ARROW, borderTopColor: background, borderTopWidth: ARROW },
-          { left: arrowLeft },
-        ]}
-      />
       <Pressable
         testID={testID}
         accessibilityRole="button"
@@ -69,6 +63,16 @@ export function Tooltip({ anchorX, anchorY, containerWidth, containerHeight, pla
         onPress={onDismiss}
         style={[styles.bubble, { backgroundColor: background, borderColor: border }]}
       >
+        <View
+          testID={testID ? `${testID}-arrow` : undefined}
+          style={[
+            styles.arrow,
+            placement === 'below'
+              ? { top: -ARROW, borderBottomColor: background, borderBottomWidth: ARROW }
+              : { bottom: -ARROW, borderTopColor: background, borderTopWidth: ARROW },
+            { start: arrowStart },
+          ]}
+        />
         {children}
       </Pressable>
     </Animated.View>
@@ -76,7 +80,7 @@ export function Tooltip({ anchorX, anchorY, containerWidth, containerHeight, pla
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', zIndex: 20, elevation: 12 },
+  wrap: { position: 'absolute', zIndex: 20 },
   bubble: {
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
@@ -97,7 +101,5 @@ const styles = StyleSheet.create({
     borderRightWidth: ARROW,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    zIndex: 21,
-    elevation: 13,
   },
 });

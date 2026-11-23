@@ -47,7 +47,18 @@ export interface Tokens extends Palette {
   shadow: string;
   /** Background behind the shield/medallion showcase. */
   showcase: string;
+  /**
+   * Colours that stand for each session in the stats: morning is gold like the
+   * shield, evening is night black, which turns moon silver in dark mode so it
+   * still shows on a dark background. `on*` is text drawn over that colour.
+   */
+  sessionFill: { m: string; e: string; onM: string; onE: string };
 }
+
+export const SESSION_FILL = {
+  light: { m: '#E9C35A', e: '#1E2330', onM: '#2E2106', onE: '#FFFFFF' },
+  dark: { m: '#E9C35A', e: '#C9D2E3', onM: '#2E2106', onE: '#141B2B' },
+} as const;
 
 const MEDAL_OFF_LIGHT = { fill: '#E6ECE9', stroke: '#C3CEC9', ink: '#6F8079' };
 const MEDAL_OFF_DARK = { fill: 'rgba(255,255,255,0.06)', stroke: 'rgba(255,255,255,0.24)', ink: 'rgba(255,255,255,0.5)' };
@@ -74,6 +85,7 @@ export function tokensFor(themeId: string, mode: Appearance): Tokens {
     medalOff: dark ? MEDAL_OFF_DARK : MEDAL_OFF_LIGHT,
     shadow: dark ? '#000000' : '#0B1F17',
     showcase: '#141B2B',
+    sessionFill: SESSION_FILL[mode],
   };
 }
 

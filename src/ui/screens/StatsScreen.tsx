@@ -6,10 +6,11 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { G, Rect } from 'react-native-svg';
 import {
   dayFill,
   dayKey,
+  dayProgress,
   monthComparison,
   monthGrid,
   monthSummary,
@@ -29,7 +30,7 @@ import { useApp } from '../../state/AppState';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { Sapphire } from '../components/Sapphire';
-import { FONTS, GOLD, MIN_TOUCH, NIGHT, softCard, type Tokens } from '../theme';
+import { FONTS, GOLD, MIN_TOUCH, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 
 const EMPTY: StatsData = { sessions: [], extras: {} };
@@ -123,13 +124,14 @@ export function StatsScreen() {
         </View>
         <View style={styles.legend}>
           <Legend tokens={c} fill="morning" label={t.stats.legendMorning} />
+          <Legend tokens={c} fill="evening" label={t.stats.legendEvening} />
           <Legend tokens={c} fill="full" label={t.stats.legendFull} />
           <Legend tokens={c} fill="none" label={t.stats.legendNone} />
         </View>
       </View>
 
       <View style={styles.tiles}>
-        <Tile tokens={c} icon="check" label={t.stats.completion} value={f.percent(summary.completion)} testID="tile-completion" />
+        <Tile tokens={c} icon="check" label={t.stats.today} value={f.percent(dayProgress(today, data.sessions))} testID="tile-today" />
         <Tile tokens={c} icon="calendar" label={t.stats.fullDays} value={f.num(summary.fullDays)} testID="tile-full" />
         <Tile tokens={c} icon="sun" label={t.stats.morningDays} value={f.num(summary.morningDays)} testID="tile-morning" />
         <Tile tokens={c} icon="moon" label={t.stats.eveningDays} value={f.num(summary.eveningDays)} testID="tile-evening" />
@@ -220,11 +222,9 @@ function WeekdayBars({ rates, best, tokens: c, lang, pct }: { rates: { weekday: 
   );
 }
 
-function heatColor(fill: DayFill | null, c: Tokens): { color: string; opacity: number } {
-  if (fill === null) return { color: c.line, opacity: 0 };
-  if (fill === 'none') return { color: c.line, opacity: 0.9 };
-  if (fill === 'full') return { color: c.accent, opacity: 1 };
-  return { color: fill === 'evening' ? NIGHT.accent : c.accent, opacity: 0.45 };
+/** Empty squares in the heatmap and the calendar (future days are not drawn). */
+function emptyColor(c: Tokens) {
+  return c.line;
 }
 
 const HEAT_GAP = 2;
@@ -245,9 +245,19 @@ function YearHeatmap({ cols, tokens: c, rtl, title, less, more, a11y }: { cols: 
           <Svg width={w} height={h}>
             {cols.map((col, ci) =>
               col.map((d, ri) => {
+                if (d.fill === null) return null;
                 const x = (rtl ? cols.length - 1 - ci : ci) * (cell + HEAT_GAP);
-                const { color, opacity } = heatColor(d.fill, c);
-                return <Rect key={d.day} x={x} y={ri * (cell + HEAT_GAP)} width={cell} height={cell} rx={Math.min(2, cell / 3)} fill={color} fillOpacity={opacity} />;
+                const y = ri * (cell + HEAT_GAP);
+                const half = cell / 2;
+                const m = d.fill === 'morning' || d.fill === 'full';
+                const e = d.fill === 'evening' || d.fill === 'full';
+                return (
+                  <G key={d.day}>
+                    <Rect x={x} y={y} width={cell} height={cell} fill={emptyColor(c)} />
+                    {e ? <Rect x={x} y={y} width={cell} height={half} fill={c.sessionFill.e} /> : null}
+                    {m ? <Rect x={x} y={y + half} width={cell} height={half} fill={c.sessionFill.m} /> : null}
+                  </G>
+                );
               }),
             )}
           </Svg>
@@ -255,42 +265,55 @@ function YearHeatmap({ cols, tokens: c, rtl, title, less, more, a11y }: { cols: 
       </View>
       <View style={styles.heatLegend}>
         <Text style={[styles.legendText, { color: c.muted }]}>{less}</Text>
-        {(['none', 'morning', 'full'] as const).map((k) => {
-          const { color, opacity } = heatColor(k, c);
-          return <View key={k} style={[styles.heatSwatch, { backgroundColor: color, opacity }]} />;
-        })}
+        {(['none', 'morning', 'evening', 'full'] as const).map((k) => (
+          <View key={k} style={styles.heatSwatch}>
+            <FillLayers fill={k} tokens={c} />
+          </View>
+        ))}
         <Text style={[styles.legendText, { color: c.muted }]}>{more}</Text>
       </View>
     </View>
   );
 }
 
-function fillColor(fill: DayFill, c: Tokens) {
-  return fill === 'evening' ? NIGHT.accent : c.accent;
+/**
+ * The two halves of a day: the morning fills the bottom half in gold, the
+ * evening the top half in night black (moon silver in dark mode).
+ */
+function FillLayers({ fill, tokens: c, testID }: { fill: DayFill; tokens: Tokens; testID?: string }) {
+  const m = fill === 'morning' || fill === 'full';
+  const e = fill === 'evening' || fill === 'full';
+  return (
+    <>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: emptyColor(c) }]} />
+      {e ? <View testID={testID ? `${testID}-evening` : undefined} style={[styles.half, styles.top, { backgroundColor: c.sessionFill.e }]} /> : null}
+      {m ? <View testID={testID ? `${testID}-morning` : undefined} style={[styles.half, styles.bottom, { backgroundColor: c.sessionFill.m }]} /> : null}
+    </>
+  );
 }
 
-/** A day that fills from the bottom like the shield: half for one session, full for both. */
+/** A day cell: gold bottom half for the morning, dark top half for the evening. */
 function DayCell({ label, fill, today, future, tokens: c, a11y, testID }: { label: string; fill: DayFill; today: boolean; future: boolean; tokens: Tokens; a11y: string; testID: string }) {
-  const level = fill === 'full' ? 1 : fill === 'none' ? 0 : 0.5;
+  const ink = fill === 'full' ? c.sessionFill.onE : c.ink;
+  const halo = fill === 'full' ? c.sessionFill.e : c.bg;
   return (
     <View
       testID={testID}
       accessible
       accessibilityLabel={a11y}
-      style={[styles.day, { backgroundColor: c.bg, borderColor: today ? c.accent : 'transparent', opacity: future ? 0.4 : 1 }]}
+      style={[styles.day, { borderColor: today ? c.accent : 'transparent', opacity: future ? 0.4 : 1 }]}
     >
-      {level > 0 ? <View testID={`${testID}-fill`} style={[styles.dayFill, { height: `${level * 100}%`, backgroundColor: fillColor(fill, c) }]} /> : null}
-      <Text style={[styles.dayText, { color: level === 1 ? c.onAccent : c.ink }, today && styles.bold]}>{label}</Text>
+      {future ? <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]} /> : <FillLayers fill={fill} tokens={c} testID={`${testID}-fill`} />}
+      <Text style={[styles.dayText, { color: ink, textShadowColor: halo }, today && styles.bold]}>{label}</Text>
     </View>
   );
 }
 
 function Legend({ tokens: c, fill, label }: { tokens: Tokens; fill: DayFill; label: string }) {
-  const level = fill === 'full' ? 1 : fill === 'none' ? 0 : 0.5;
   return (
     <View style={styles.legendItem}>
-      <View style={[styles.legendBox, { backgroundColor: c.bg }]}>
-        {level > 0 ? <View style={[styles.dayFill, { height: `${level * 100}%`, backgroundColor: fillColor(fill, c) }]} /> : null}
+      <View style={styles.legendBox}>
+        <FillLayers fill={fill} tokens={c} />
       </View>
       <Text style={[styles.legendText, { color: c.muted }]}>{label}</Text>
     </View>
@@ -327,8 +350,10 @@ const styles = StyleSheet.create({
   weekRow: { flexDirection: 'row' },
   cell: { flex: 1, aspectRatio: 1, padding: 3 },
   day: { flex: 1, borderRadius: 10, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  dayFill: { position: 'absolute', start: 0, end: 0, bottom: 0 },
-  dayText: { fontFamily: FONTS.medium, fontSize: 13 },
+  half: { position: 'absolute', start: 0, end: 0, height: '50%' },
+  top: { top: 0 },
+  bottom: { bottom: 0 },
+  dayText: { fontFamily: FONTS.medium, fontSize: 13, textShadowRadius: 4, textShadowOffset: { width: 0, height: 0 } },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center', paddingTop: 4 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendBox: { width: 16, height: 16, borderRadius: 4, overflow: 'hidden' },
@@ -350,5 +375,5 @@ const styles = StyleSheet.create({
   barFill: { width: '100%', borderRadius: 8 },
   barLabel: { fontFamily: FONTS.medium, fontSize: 11 },
   heatLegend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
-  heatSwatch: { width: 10, height: 10, borderRadius: 2 },
+  heatSwatch: { width: 10, height: 10, borderRadius: 2, overflow: 'hidden' },
 });

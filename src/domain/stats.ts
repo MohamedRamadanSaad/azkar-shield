@@ -68,6 +68,19 @@ export function dayFill(day: string, sessions: readonly SessionRecord[]): DayFil
   return 'none';
 }
 
+/**
+ * How much of a day's azkar is done (0–100): each session is half the day, and
+ * a session counts in proportion to the azkar finished in it. Finishing the
+ * morning alone makes the day 50%.
+ */
+export function dayProgress(day: string, sessions: readonly SessionRecord[]): number {
+  const part = (kind: SessionKind) => {
+    const s = sessions.find((r) => r.day === day && r.kind === kind);
+    return s && s.total ? Math.min(1, s.done / s.total) : 0;
+  };
+  return Math.round(((part('m') + part('e')) / 2) * 100);
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
