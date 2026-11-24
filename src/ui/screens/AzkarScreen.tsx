@@ -15,6 +15,7 @@ import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
 import { Chevron } from '../components/Chevron';
+import { Fireworks } from '../components/Fireworks';
 import { Medallion } from '../components/Medallion';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { Sapphire } from '../components/Sapphire';
@@ -165,24 +166,27 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           <Text testID="extra-count" style={[styles.small, { color: pal.muted }]}>{t.azkar.extraCount(extraToday)}</Text>
         </View>
       ) : progress.complete ? (
-        <ScrollView testID="done-view" style={[styles.card, { backgroundColor: pal.card }]} contentContainerStyle={styles.done}>
-          <MedallionBoard lit={summary.lit} kind={kind} palette={pal} columns={8} size={32} gap={4} indices={visible} sparkle a11yLabel={(d, n) => t.home.doneOf(d, n)} />
-          <Text style={[styles.doneTitle, { color: pal.ink }]}>{t.azkar.completeTitle}</Text>
-          <Text style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(listName, visible.length)}</Text>
-          {essentialOnly ? (
-            <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.secondary, { borderColor: pal.accent }]}>
-              <Text style={[styles.secondaryText, { color: pal.accent }]}>{t.azkar.continueAll}</Text>
-            </Pressable>
-          ) : null}
-          <View testID="more-good" style={[styles.more, { backgroundColor: pal.chip }]}>
-            <Text style={[styles.moreTitle, { color: pal.chipInk }]}>{t.azkar.moreTitle}</Text>
-            <Text style={[styles.moreHadith, { color: pal.ink }]}>{t.azkar.moreHadith}</Text>
-            <Text style={[styles.virtueSource, { color: pal.muted }]}>{t.azkar.moreSource}</Text>
-            <Pressable testID="more-tahlil" accessibilityRole="button" onPress={() => setExtraMode(true)} style={[styles.primary, { backgroundColor: pal.accent }]}>
-              <Text style={[styles.primaryText, { color: pal.onAccent }]}>{t.azkar.moreButton}</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
+        <View style={styles.celebrate}>
+          <ScrollView testID="done-view" style={[styles.card, { backgroundColor: pal.card }]} contentContainerStyle={styles.done}>
+            <MedallionBoard lit={summary.lit} kind={kind} palette={pal} columns={8} size={32} gap={4} indices={visible} sparkle a11yLabel={(d, n) => t.home.doneOf(d, n)} />
+            <Text style={[styles.doneTitle, { color: pal.ink }]}>{t.azkar.completeTitle}</Text>
+            <Text style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(listName, visible.length)}</Text>
+            {essentialOnly ? (
+              <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.secondary, { borderColor: pal.accent }]}>
+                <Text style={[styles.secondaryText, { color: pal.accent }]}>{t.azkar.continueAll}</Text>
+              </Pressable>
+            ) : null}
+            <View testID="more-good" style={[styles.more, { backgroundColor: pal.chip }]}>
+              <Text style={[styles.moreTitle, { color: pal.chipInk }]}>{t.azkar.moreTitle}</Text>
+              <Text style={[styles.moreHadith, { color: pal.ink }]}>{t.azkar.moreHadith}</Text>
+              <Text style={[styles.virtueSource, { color: pal.muted }]}>{t.azkar.moreSource}</Text>
+              <Pressable testID="more-tahlil" accessibilityRole="button" onPress={() => setExtraMode(true)} style={[styles.primary, { backgroundColor: pal.accent }]}>
+                <Text style={[styles.primaryText, { color: pal.onAccent }]}>{t.azkar.moreButton}</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+          <Fireworks />
+        </View>
       ) : (
         <>
           <View style={[styles.card, { backgroundColor: pal.card }]}>
@@ -231,6 +235,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
 }
 
 const styles = StyleSheet.create({
+  celebrate: { flex: 1 },
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, gap: 6 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },

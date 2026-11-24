@@ -136,3 +136,24 @@ describe('reset rule, end to end', () => {
     expect(screen.getByLabelText('الدرع مكتمل بنسبة ٠ بالمئة')).toBeTruthy();
   });
 });
+
+describe('settings icon', () => {
+  it('is a gear with eight identical teeth around the centre', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { ICONS } = require('../../src/ui/components/Icon');
+    const outline = (ICONS.settings as string).split('Z')[0];
+    const pts = [...outline.matchAll(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g)].map((m) => [Number(m[1]) - 12, Number(m[2]) - 12]);
+    expect(pts).toHaveLength(32);
+    const rotate = ([x, y]: number[], deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    };
+    // every point, turned by one tooth (45°), lands on the matching point of the next tooth
+    pts.forEach((p, i) => {
+      const [x, y] = rotate(p, 45);
+      const q = pts[(i + 4) % 32];
+      expect(Math.abs(x - q[0])).toBeLessThan(0.02);
+      expect(Math.abs(y - q[1])).toBeLessThan(0.02);
+    });
+  });
+});

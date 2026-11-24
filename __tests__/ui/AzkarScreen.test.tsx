@@ -99,6 +99,7 @@ describe('AzkarScreen', () => {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
     });
     expect(await screen.findByTestId('done-view')).toBeTruthy();
+    expect(screen.getByTestId('fireworks')).toBeTruthy();
     expect(screen.getByText('تقبّل الله منك')).toBeTruthy();
     // No "start over" button; instead an encouragement to do more.
     expect(screen.queryByTestId('restart')).toBeNull();
