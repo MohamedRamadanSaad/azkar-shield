@@ -15,15 +15,19 @@ describe('dateKey / sessionKey', () => {
   });
 });
 
-describe('activeSession — the shield resets at Fajr and Maghrib', () => {
-  it('shows the morning shield from Fajr until Maghrib', () => {
-    expect(active(at(19, 4, 51))).toMatchObject({ kind: 'm', key: 'm:2026-11-19', endsAt: 'maghrib' });
+describe('activeSession — the shield resets at Fajr and Asr', () => {
+  it('shows the morning shield from Fajr until Asr', () => {
+    expect(active(at(19, 4, 51))).toMatchObject({ kind: 'm', key: 'm:2026-11-19', endsAt: 'asr' });
     expect(active(at(19, 12))).toMatchObject({ kind: 'm', key: 'm:2026-11-19' });
-    expect(active(at(19, 17, 4))).toMatchObject({ kind: 'm', key: 'm:2026-11-19' });
+    expect(active(at(19, 14, 43))).toMatchObject({ kind: 'm', key: 'm:2026-11-19' });
   });
 
-  it('switches to the evening shield exactly at Maghrib', () => {
-    expect(active(at(19, 17, 5))).toMatchObject({ kind: 'e', key: 'e:2026-11-19', endsAt: 'fajr' });
+  it('switches to the evening shield exactly at Asr, as the azkar screen does', () => {
+    const asr = timesOf(at(19, 12)).asr;
+    expect(active(asr)).toMatchObject({ kind: 'e', key: 'e:2026-11-19', endsAt: 'fajr' });
+    expect(active(new Date(asr.getTime() - 1))).toMatchObject({ kind: 'm' });
+    expect(suggestedKind(asr, timesOf(asr))).toBe('e');
+    expect(active(at(19, 17, 5))).toMatchObject({ kind: 'e', key: 'e:2026-11-19' });
     expect(active(at(19, 23, 30))).toMatchObject({ kind: 'e', key: 'e:2026-11-19' });
   });
 
@@ -39,11 +43,11 @@ describe('activeSession — the shield resets at Fajr and Maghrib', () => {
 });
 
 describe('bucketForTap — azkar said before the prayer still count', () => {
-  it('counts evening azkar said after Asr for the coming evening (stays lit at Maghrib)', () => {
-    const afterAsr = at(19, 15, 30);
-    expect(tap('e', afterAsr)).toBe('e:2026-11-19');
-    // At Maghrib the active shield is that same bucket.
-    expect(active(at(19, 17, 5)).key).toBe(tap('e', afterAsr));
+  it('counts evening azkar said before Asr for the coming evening (already lit at Asr)', () => {
+    const early = at(19, 13, 30);
+    expect(tap('e', early)).toBe('e:2026-11-19');
+    // At Asr the active shield is that same bucket.
+    expect(active(timesOf(at(19, 12)).asr).key).toBe(tap('e', early));
   });
 
   it('counts morning azkar said after midnight for the coming morning (stays lit at Fajr)', () => {

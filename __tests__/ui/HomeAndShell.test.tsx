@@ -96,13 +96,13 @@ describe('reset rule, end to end', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it('evening azkar said after Asr stay lit when the shield resets at Maghrib', async () => {
-    let now = at(15, 30);
+  it('evening azkar said before Asr stay lit when the shield turns to the evening at Asr', async () => {
+    let now = at(13, 30);
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { now: () => now, tickMs: 1000 });
     await screen.findByTestId('home-screen');
     expect(screen.getByText('درع الصباح')).toBeTruthy();
 
-    // Say the first evening zikr before Maghrib.
+    // Say the first evening zikr before Asr.
     await fireEvent.press(screen.getByTestId('open-evening'));
     await fireEvent.press(screen.getByTestId('tap-counter'));
     await fireEvent.press(screen.getByTestId('tab-home'));
@@ -110,8 +110,8 @@ describe('reset rule, end to end', () => {
     // Morning shield is still showing, untouched.
     expect(screen.getByLabelText('الدرع مكتمل بنسبة ٠ بالمئة')).toBeTruthy();
 
-    // Maghrib comes: the shield switches to the evening and keeps that zikr lit.
-    now = at(17, 6);
+    // Asr comes: the shield switches to the evening and keeps that zikr lit.
+    now = at(14, 45);
     await act(() => jest.advanceTimersByTime(1000));
     expect(screen.getByText('درع المساء')).toBeTruthy();
     expect(screen.getByLabelText('الدرع مكتمل بنسبة ٣ بالمئة')).toBeTruthy();
@@ -123,7 +123,7 @@ describe('reset rule, end to end', () => {
     expect(lastWidget.summary.doneCount).toBe(1);
   });
 
-  it('morning progress disappears at Maghrib if no evening azkar were said', async () => {
+  it('morning progress disappears at Asr if no evening azkar were said', async () => {
     let now = at(10);
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, {
       now: () => now,
@@ -131,7 +131,10 @@ describe('reset rule, end to end', () => {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
     });
     expect(await screen.findByLabelText('الدرع مكتمل بنسبة ١٠٠ بالمئة')).toBeTruthy();
-    now = at(17, 6);
+    now = at(14, 43);
+    await act(() => jest.advanceTimersByTime(1000));
+    expect(screen.getByLabelText('الدرع مكتمل بنسبة ١٠٠ بالمئة')).toBeTruthy();
+    now = at(14, 45);
     await act(() => jest.advanceTimersByTime(1000));
     expect(screen.getByLabelText('الدرع مكتمل بنسبة ٠ بالمئة')).toBeTruthy();
   });

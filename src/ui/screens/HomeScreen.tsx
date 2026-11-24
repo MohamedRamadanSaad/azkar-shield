@@ -117,7 +117,7 @@ export function HomeScreen({ onOpenAzkar }: Props) {
 function AzkarCard({ kind, ui, done, total, onPress, testID }: { kind: SessionKind; ui: Ui; done: number; total: number; onPress: () => void; testID: string }) {
   const { t, tokens } = ui;
   const morning = kind === 'm';
-  const look = morning ? morningLook(tokens) : EVENING_LOOK;
+  const look = morning ? morningLook(tokens) : eveningLook(tokens);
   const pct = total ? Math.round((done / total) * 100) : 0;
   return (
     <Pressable
@@ -142,7 +142,12 @@ function AzkarCard({ kind, ui, done, total, onPress, testID }: { kind: SessionKi
 function morningLook(c: Tokens) {
   return { bg: c.mode === 'dark' ? c.cardAlt : '#FFF8E6', badge: '#FFE7A8', icon: '#C77B0A', ink: c.ink, muted: c.muted, track: c.mode === 'dark' ? c.line : '#F3E3B8', fill: GOLD.deep };
 }
-const EVENING_LOOK = { bg: NIGHT.card, badge: '#24324B', icon: '#F0C873', ink: NIGHT.ink, muted: NIGHT.muted, track: NIGHT.track, fill: NIGHT.accent };
+/** The evening card follows the appearance too: night navy in dark mode, a soft moonlit card in light mode. */
+function eveningLook(c: Tokens) {
+  return c.mode === 'dark'
+    ? { bg: NIGHT.card, badge: '#24324B', icon: '#F0C873', ink: NIGHT.ink, muted: NIGHT.muted, track: NIGHT.track, fill: NIGHT.accent }
+    : { bg: '#EEF0F7', badge: '#DCE0EE', icon: c.sessionFill.e, ink: c.ink, muted: c.muted, track: '#D7DBE8', fill: c.sessionFill.e };
+}
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingTop: 8, paddingBottom: 32, gap: 16 },

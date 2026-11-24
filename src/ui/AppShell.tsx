@@ -53,8 +53,8 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
 
   return (
     <SparkleProvider>
-      <View style={[styles.root, { paddingTop: insets.top, backgroundColor: route.name === 'azkar' && route.kind === 'e' ? '#0E1626' : tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
-        <StatusBar style={tokens.mode === 'dark' || (route.name === 'azkar' && route.kind === 'e') ? 'light' : 'dark'} />
+      <View style={[styles.root, { paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
+        <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
         {route.name !== 'azkar' ? (
           <TopBar
             title={title}

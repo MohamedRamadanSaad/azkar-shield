@@ -103,9 +103,19 @@ export const NIGHT: Palette = {
   medalOff: MEDAL_OFF_DARK,
 };
 
-/** Palette for an azkar session: evening is always night; morning follows the theme. */
+/**
+ * Palette for an azkar session. Surfaces always follow the app's appearance
+ * (the dark-mode switch changes every screen, the tab bar included); the
+ * evening only swaps the accent to its gold so the session is still
+ * recognisable. The light gold is deep enough for gold text on white.
+ */
+export const EVENING_ACCENT = {
+  light: { accent: '#B7801A', onAccent: '#1A1205', chip: '#F7EDD5', chipInk: '#7A5410' },
+  dark: { accent: '#E0A93B', onAccent: '#1A1205', chip: '#3A3220', chipInk: '#F0C873' },
+} as const;
+
 export function sessionPalette(kind: SessionKind, tokens: Tokens): Palette {
-  return kind === 'e' ? NIGHT : tokens;
+  return kind === 'e' ? { ...tokens, ...EVENING_ACCENT[tokens.mode] } : tokens;
 }
 
 /** Kept for components that render on the dark showcase (home shield card, widgets). */

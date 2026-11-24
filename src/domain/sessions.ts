@@ -2,10 +2,12 @@
  * Session rules — when the shield resets and which session a zikr counts for.
  *
  * Display (what the shield/widget shows):
- *   - From Fajr until Maghrib  → today's morning shield.
- *   - From Maghrib until the next Fajr → today's evening shield
- *     (after midnight it is still the previous day's evening).
- *   So the shield "resets" at Fajr and at Maghrib.
+ *   - From Fajr until Asr  → today's morning shield.
+ *   - From Asr until the next Fajr → today's evening shield, since the evening
+ *     azkar are said from Asr (after midnight it is still the previous day's
+ *     evening).
+ *   So the shield "resets" at Fajr and at Asr, the same moments the azkar
+ *   screen suggests switching (see suggestedKind).
  *
  * Counting (where a tap is recorded):
  *   - Morning azkar count for the morning of the current calendar day. So azkar
@@ -13,7 +15,8 @@
  *     active at Fajr: they stay lit after the reset.
  *   - Evening azkar count for the evening of the current calendar day, except
  *     before Fajr (late night), where they still belong to the previous evening.
- *     So evening azkar said after Asr and before Maghrib stay lit at Maghrib.
+ *     So evening azkar said early (before Asr) are already lit when the
+ *     evening shield appears.
  */
 import { addDays } from './prayerTimes';
 import type { DayTimes, SessionKey, SessionKind } from './types';
@@ -34,7 +37,7 @@ export interface ActiveSession {
   readonly kind: SessionKind;
   readonly key: SessionKey;
   /** When this session's shield resets. */
-  readonly endsAt: 'fajr' | 'maghrib';
+  readonly endsAt: 'fajr' | 'asr';
 }
 
 /** The session the shield shows at `now`. `today` must be the times of `now`'s calendar day. */
@@ -43,8 +46,8 @@ export function activeSession(now: Date, today: DayTimes): ActiveSession {
   if (t < today.fajr.getTime()) {
     return { kind: 'e', key: sessionKey('e', addDays(now, -1)), endsAt: 'fajr' };
   }
-  if (t < today.maghrib.getTime()) {
-    return { kind: 'm', key: sessionKey('m', now), endsAt: 'maghrib' };
+  if (t < today.asr.getTime()) {
+    return { kind: 'm', key: sessionKey('m', now), endsAt: 'asr' };
   }
   return { kind: 'e', key: sessionKey('e', now), endsAt: 'fajr' };
 }
