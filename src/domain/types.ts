@@ -94,6 +94,8 @@ export interface Settings {
   readonly themeId: string;
   /** Home-screen widget look. */
   readonly widgetTheme: WidgetTheme;
+  /** Vibrate at prayer times (with the alert, and on its own when the phone is muted). */
+  readonly vibrate: boolean;
 }
 
 export type WidgetTheme = 'dark' | 'light';

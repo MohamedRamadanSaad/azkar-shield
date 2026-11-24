@@ -24,7 +24,8 @@ describe('AzkarScreen', () => {
     await screen.findByTestId('azkar-screen');
 
     await fireEvent.press(screen.getByTestId('tap-counter'));
-    expect(remainingText()).toBe('✓');
+    expect(screen.queryByTestId('remaining')).toBeNull();
+    expect(screen.getByTestId('done-check')).toBeTruthy();
     expect(screen.getByTestId('current-medal').props.accessibilityState.checked).toBe(true);
     expect(medalLit(0)).toBe(true);
 

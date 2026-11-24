@@ -1,6 +1,10 @@
-/** Big round counter button with a progress ring. */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+/**
+ * Big round counter button with a progress ring. When the count is done, a
+ * drawn check (rounded strokes, not a font glyph) pops in on a soft disc.
+ */
+import { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { FONTS, type Palette } from '../theme';
 
 interface Props {
@@ -22,6 +26,14 @@ const CIRC = 2 * Math.PI * R;
 export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, testID = 'tap-counter' }: Props) {
   const done = !open && remaining === 0;
   const offset = open ? CIRC : CIRC * (total === 0 ? 0 : remaining / total);
+  const pop = useRef(new Animated.Value(done ? 1 : 0)).current;
+  useEffect(() => {
+    if (done) {
+      pop.setValue(0.4);
+      Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 12 }).start();
+    }
+  }, [done, pop]);
+  const mark = Math.round(size * 0.34);
   return (
     <Pressable
       testID={testID}
@@ -50,9 +62,18 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
         />
       </Svg>
       <View style={styles.center}>
-        <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.36) }]}>
-          {done ? '✓' : labels.num(remaining)}
-        </Text>
+        {done ? (
+          <Animated.View testID="done-check" style={{ transform: [{ scale: pop }] }}>
+            <Svg width={mark} height={mark} viewBox="0 0 24 24">
+              <Circle cx={12} cy={12} r={11} fill={palette.onAccent} fillOpacity={0.16} />
+              <Path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke={palette.onAccent} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          </Animated.View>
+        ) : (
+          <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.36) }]}>
+            {labels.num(remaining)}
+          </Text>
+        )}
         <Text style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : labels.tap}</Text>
       </View>
     </Pressable>
@@ -62,7 +83,7 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
 const styles = StyleSheet.create({
   button: { alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.96 }] },
-  center: { alignItems: 'center' },
+  center: { alignItems: 'center', gap: 2 },
   count: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 40 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
 });

@@ -33,6 +33,15 @@ describe('SettingsScreen', () => {
     ));
   });
 
+  it('turns vibration at prayer time off and on (on by default)', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('vibrate').props.value).toBe(true);
+    expect(screen.getByText('ويهتز أيضًا لو الهاتف على الوضع الصامت')).toBeTruthy();
+    await fireEvent(screen.getByTestId('vibrate'), 'valueChange', false);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibrate: false })));
+  });
+
   it('updates the location from the device', async () => {
     const onRequestLocation = jest.fn(async () => ({ latitude: 21.42, longitude: 39.82, label: 'مكة' }));
     await renderWithApp(<SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);

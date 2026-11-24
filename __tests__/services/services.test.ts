@@ -116,13 +116,14 @@ describe('notifications service', () => {
     expect(cancelOrder).toBeLessThan(firstSchedule);
   });
 
-  it('creates one Android channel per adhan sound, plus prayer and azkar', async () => {
+  it('creates two Android channels per adhan sound (with and without vibration), plus prayer and azkar', async () => {
     const api = fakeApi();
     await ensureChannels(api as never, 'ios');
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length + 2);
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3' }));
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 2);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: true }));
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr_still', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: false }));
   });
 
   it('asks for permission only when needed and possible', async () => {
@@ -137,5 +138,39 @@ describe('notifications service', () => {
     const blocked = fakeApi(false, false);
     expect(await ensurePermission(blocked as never)).toBe(false);
     expect(blocked.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('vibration at prayer time', () => {
+  const tobar = { ...DEFAULT_SETTINGS, muezzin: 'tobar' as const };
+  const planned = (kind: PlannedNotification['kind'], prayer?: PlannedNotification['prayer']): PlannedNotification => ({
+    id: `2026-11-19:${prayer ?? kind}`,
+    at: new Date(2026, 10, 19, 14, 44),
+    kind,
+    prayer,
+    title: 't',
+    body: 'b',
+  });
+
+  it('uses vibrating channels by default and still ones when vibration is off', () => {
+    expect(toRequest(planned('adhan', 'maghrib'), tobar, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar' });
+    expect(toRequest(planned('adhan', 'maghrib'), { ...tobar, vibrate: false }, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_still' });
+    expect(toRequest(planned('notify', 'fajr'), { ...tobar, vibrate: false }, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short_still' });
+  });
+
+  it('hands every prayer alert time to the muted-phone vibrator, and nothing when off', async () => {
+    const api = fakeApi();
+    const sink = { schedule: jest.fn() };
+    const now = new Date(2026, 10, 19, 1);
+    await reschedule({ ...tobar, morningReminder: true }, now, api as never, 'android', sink);
+    const times: number[] = sink.schedule.mock.calls[0][0];
+    expect(times.length).toBeGreaterThan(0);
+    const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ content: { data: { prayer: string | null } } }][];
+    const prayerCalls = calls.filter((c) => c[0].content.data.prayer);
+    expect(times).toHaveLength(prayerCalls.length);
+    await reschedule({ ...tobar, vibrate: false }, now, api as never, 'android', sink);
+    expect(sink.schedule).toHaveBeenLastCalledWith([]);
+    await reschedule(tobar, now, api as never, 'ios', sink);
+    expect(sink.schedule).toHaveBeenCalledTimes(2);
   });
 });

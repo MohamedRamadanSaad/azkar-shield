@@ -2,15 +2,31 @@
  * Turns the pure notification plan into OS notifications.
  * Android: one channel per adhan sound (channel sounds cannot change after
  * creation), plus "prayer" (default sound) and "azkar" reminders.
+ * Each sound channel exists twice, with and without vibration, because a
+ * channel's vibration cannot change after creation either.
  * iOS: the custom sound must be at most 30 seconds, so a 30 s clip is used.
+ *
+ * Android also mutes notification vibration when the ringer is muted, so the
+ * prayer times are handed to a small native helper that vibrates like an
+ * alarm at those moments, only while muted (modules/prayer-vibration).
  */
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { planNotifications, type PlannedNotification } from '../domain/notificationPlan';
 import type { Settings } from '../domain/types';
+import { prayerVibration } from '../../modules/prayer-vibration';
 
 export const CHANNELS = { prayer: 'prayer', azkar: 'azkar' } as const;
+
+/** Suffix of the sound channels that do not vibrate. */
+export const STILL = '_still';
+export const VIBRATION_PATTERN = [0, 500, 300, 500];
+
+/** Sink for the muted-phone vibration times (the native helper; a fake in tests). */
+export interface VibrationSink {
+  schedule(times: number[]): void;
+}
 
 type NotificationsApi = Pick<
   typeof Notifications,
@@ -49,7 +65,14 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
       name: `الأذان — ${adhanChannelId(file)}`,
       importance: Notifications.AndroidImportance.MAX,
       sound: file,
-      vibrationPattern: [0, 250, 250, 250],
+      enableVibrate: true,
+      vibrationPattern: VIBRATION_PATTERN,
+    });
+    await api.setNotificationChannelAsync(adhanChannelId(file) + STILL, {
+      name: `الأذان بلا اهتزاز — ${adhanChannelId(file)}`,
+      importance: Notifications.AndroidImportance.MAX,
+      sound: file,
+      enableVibrate: false,
     });
   }
   await api.setNotificationChannelAsync(CHANNELS.prayer, {
@@ -71,9 +94,15 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
 }
 
 export function channelFor(p: PlannedNotification, settings: Settings): string {
-  if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, 'adhan');
-  if (p.kind === 'notify') return soundBase(settings.muezzin, p.prayer, 'short');
+  const still = settings.vibrate === false ? STILL : '';
+  if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, 'adhan') + still;
+  if (p.kind === 'notify') return soundBase(settings.muezzin, p.prayer, 'short') + still;
   return CHANNELS.azkar;
+}
+
+/** The moments the phone should vibrate if muted: every prayer alert, when vibration is on. */
+export function vibrationTimes(plan: readonly PlannedNotification[], settings: Settings): number[] {
+  return settings.vibrate === false ? [] : plan.filter(isPrayerAlert).map((p) => p.at.getTime());
 }
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string {
@@ -89,6 +118,7 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       title: p.title,
       body: p.body,
       sound: soundFor(p, settings, os),
+      ...(isPrayerAlert(p) && settings.vibrate !== false ? { vibrate: VIBRATION_PATTERN } : {}),
       data: { kind: p.kind, prayer: p.prayer ?? null },
     },
     trigger: {
@@ -134,11 +164,13 @@ export async function reschedule(
   now: Date = new Date(),
   api: NotificationsApi = Notifications,
   os: OS = Platform.OS,
+  vibration: VibrationSink = prayerVibration,
 ): Promise<number> {
   const plan = planNotifications(now, settings);
   await api.cancelAllScheduledNotificationsAsync();
   for (const p of plan) {
     await api.scheduleNotificationAsync(toRequest(p, settings, os));
   }
+  if (os === 'android') vibration.schedule(vibrationTimes(plan, settings));
   return plan.length;
 }

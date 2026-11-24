@@ -181,6 +181,19 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             />
           </View>
         ))}
+        <View style={[row, styles.topDivider, { borderTopColor: c.line }]}>
+          <View style={styles.grow}>
+            <Text style={title}>{t.settings.vibrate}</Text>
+            <Text style={hint}>{t.settings.vibrateHint}</Text>
+          </View>
+          <Switch
+            testID="vibrate"
+            accessibilityLabel={t.settings.vibrate}
+            value={settings.vibrate}
+            onValueChange={(v) => updateSettings((s) => ({ ...s, vibrate: v }))}
+            trackColor={{ true: c.accent, false: c.line }}
+          />
+        </View>
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
 
@@ -349,6 +362,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: FONTS.semibold, fontSize: 15 },
   rowHint: { fontFamily: FONTS.regular, fontSize: 12 },
   grow: { flex: 1, gap: 2 },
+  topDivider: { borderTopWidth: StyleSheet.hairlineWidth },
   value: { fontFamily: FONTS.semibold, fontSize: 14 },
   error: { fontFamily: FONTS.regular, fontSize: 12, color: '#B3261E' },
   linkBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },

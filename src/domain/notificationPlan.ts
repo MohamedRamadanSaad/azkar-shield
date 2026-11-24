@@ -4,8 +4,14 @@
  *
  * iOS keeps at most 64 pending local notifications, so the plan is capped and the
  * app re-plans every time it opens (and whenever settings change).
+ *
+ * Texts are short on purpose: a heads-up banner over another app shows only
+ * one line of title and one of body, so nothing may need truncating.
  */
+/** Longest title or body that still fits one line of a heads-up banner on a narrow phone. */
+export const BANNER_LINE_MAX = 24;
 import { locationLabel } from '../data/places';
+import { fmt } from '../i18n/format';
 import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { dateKey } from './sessions';
@@ -29,6 +35,7 @@ export interface PlannedNotification {
 export function planNotifications(now: Date, settings: Settings, days = 10): PlannedNotification[] {
   const plan: PlannedNotification[] = [];
   const t = strings(settings.language ?? 'ar');
+  const f = fmt(settings.language ?? 'ar');
   const place = locationLabel(settings.location, settings.language ?? 'ar');
   for (let i = 0; i < days; i++) {
     const day = addDays(now, i);
@@ -44,7 +51,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         kind: mode,
         prayer: id,
         title: t.notif.prayerTitle(t.prayers[id]),
-        body: place,
+        body: t.notif.prayerBody(place, f.clock(times[id])),
       });
     }
 

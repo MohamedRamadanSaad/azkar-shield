@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   location: RIYADH,
   method: 'ummalqura',
   fontSize: DEFAULT_FONT_SIZE,
+  vibrate: true,
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
   language: 'ar',
@@ -62,6 +63,7 @@ export function mergeSettings(raw: unknown): Settings {
     offsets,
     morningReminder: typeof s.morningReminder === 'boolean' ? s.morningReminder : true,
     eveningReminder: typeof s.eveningReminder === 'boolean' ? s.eveningReminder : true,
+    vibrate: typeof s.vibrate === 'boolean' ? s.vibrate : true,
     reminderOffsetMin: clamp(s.reminderOffsetMin, 0, 120, 15),
     location: validLoc
       ? {

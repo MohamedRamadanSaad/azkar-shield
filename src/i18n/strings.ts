@@ -78,6 +78,8 @@ const ar = {
     modes: { adhan: 'أذان', notify: 'تكبير', silent: 'صامت' } as Record<AlertMode, string>,
     modeA11y: (name: string) => `نوع تنبيه ${name}`,
     notifyHint: '«تكبير» يشغّل أول تكبيرتين من الأذان بصوت المؤذن المختار',
+    vibrate: 'الاهتزاز عند دخول الوقت',
+    vibrateHint: 'ويهتز أيضًا لو الهاتف على الوضع الصامت',
     muezzin: 'صوت الأذان',
     preview: 'استماع',
     stop: 'إيقاف',
@@ -180,11 +182,13 @@ const ar = {
   },
   places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر' } },
   notif: {
-    prayerTitle: (name: string) => `حان الآن وقت صلاة ${name}`,
+    // Kept short: a heads-up banner shows one line of title and one of body.
+    prayerTitle: (name: string) => `حان وقت صلاة ${name}`,
+    prayerBody: (place: string, time: string) => `${place}، ${time}`,
     morningTitle: 'أذكار الصباح',
-    morningBody: 'املأ درع الصباح قبل أن تبدأ يومك',
+    morningBody: 'املأ درع الصباح',
     eveningTitle: 'أذكار المساء',
-    eveningBody: 'ما تقوله الآن يُحسب لدرع المساء',
+    eveningBody: 'املأ درع المساء',
   },
 };
 
@@ -262,6 +266,8 @@ const en: Strings = {
     modes: { adhan: 'Adhan', notify: 'Takbir', silent: 'Silent' },
     modeA11y: (name) => `Alert type for ${name}`,
     notifyHint: '"Takbir" plays the opening takbeers of the adhan in the chosen voice',
+    vibrate: 'Vibrate at prayer time',
+    vibrateHint: 'Also vibrates when the phone is muted',
     muezzin: 'Adhan voice',
     preview: 'Listen',
     stop: 'Stop',
@@ -364,11 +370,12 @@ const en: Strings = {
   },
   places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities' } },
   notif: {
-    prayerTitle: (name) => `It is time for ${name}`,
+    prayerTitle: (name) => `Time for ${name}`,
+    prayerBody: (place, time) => `${place}, ${time}`,
     morningTitle: 'Morning azkar',
-    morningBody: 'Fill your morning shield before your day starts',
+    morningBody: 'Fill your morning shield',
     eveningTitle: 'Evening azkar',
-    eveningBody: 'What you say now counts toward your evening shield',
+    eveningBody: 'Fill your evening shield',
   },
 };
 

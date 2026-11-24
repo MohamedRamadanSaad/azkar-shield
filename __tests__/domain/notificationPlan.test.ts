@@ -1,6 +1,7 @@
-import { MAX_SCHEDULED, planNotifications } from '../../src/domain/notificationPlan';
+import { BANNER_LINE_MAX, MAX_SCHEDULED, planNotifications } from '../../src/domain/notificationPlan';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS, withAlert } from '../../src/domain/settings';
+import { PLACES } from '../../src/data/places';
 import type { Settings } from '../../src/domain/types';
 
 const NOW = new Date(2026, 10, 19, 13, 0); // after Dhuhr, before Asr
@@ -65,10 +66,26 @@ describe('planNotifications', () => {
 
   it('writes Arabic titles with the prayer name', () => {
     const plan = planNotifications(NOW, DEFAULT_SETTINGS, 1);
-    expect(plan[0].title).toBe('حان الآن وقت صلاة العصر');
+    expect(plan[0].title).toBe('حان وقت صلاة العصر');
+    expect(plan[0].body).toMatch(/^الرياض، \d|^الرياض، [٠-٩]/);
   });
 
   it('caps a long horizon at the maximum', () => {
     expect(planNotifications(NOW, DEFAULT_SETTINGS, 30)).toHaveLength(MAX_SCHEDULED);
+  });
+});
+
+describe('banner texts fit one line', () => {
+  it('keeps every title and body short in both languages, for every place in the list', () => {
+    for (const language of ['ar', 'en'] as const) {
+      for (const place of PLACES) {
+        const location = { latitude: place.latitude, longitude: place.longitude, label: place.name, placeId: place.id };
+        const plan = planNotifications(new Date(2026, 10, 19, 1), { ...DEFAULT_SETTINGS, language, location, morningReminder: true, eveningReminder: true }, 1);
+        for (const p of plan) {
+          expect([language, place.id, p.title, p.title.length <= BANNER_LINE_MAX]).toEqual([language, place.id, p.title, true]);
+          expect([language, place.id, p.body, p.body.length <= BANNER_LINE_MAX]).toEqual([language, place.id, p.body, true]);
+        }
+      }
+    }
   });
 });
