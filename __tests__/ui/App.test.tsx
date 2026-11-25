@@ -8,7 +8,11 @@ jest.mock('../../src/services/notifications', () => ({
   ensureChannels: jest.fn(async () => undefined),
   ensurePermission: jest.fn(async () => false),
   reschedule: jest.fn(async () => 0),
+  exactAlarmsAllowed: jest.fn(async () => true),
+  askExactAlarms: jest.fn(async () => true),
+  notificationOpens: () => ({ subscribe: () => () => undefined }),
 }));
+jest.mock('../../src/services/hijriSync', () => ({ refreshHijri: jest.fn(async () => false) }));
 
 jest.mock('../../src/services/adhanPreview', () => ({ playPreview: jest.fn(async () => undefined), stopPreview: jest.fn() }));
 
