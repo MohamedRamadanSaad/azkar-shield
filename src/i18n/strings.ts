@@ -207,7 +207,8 @@ const ar = {
     monthEvents: 'مناسبات الشهر',
     noEvents: 'لا مناسبات في هذا اليوم',
     legend: { occasion: 'مناسبة', fast: 'صيام مستحب', white: 'أيام البيض' } as Record<'occasion' | 'fast' | 'white', string>,
-    note: 'التواريخ حسب تقويم أم القرى، وقد تختلف أيام الرؤية المعلنة بيوم.',
+    note: 'التواريخ حسب تقويم أم القرى، وتتعدّل بداية الشهر تلقائيًا عند إعلان رؤية الهلال.',
+    noteSighted: 'بداية هذا الشهر حسب رؤية الهلال المعلنة.',
   },
   places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر' } },
   notif: {
@@ -424,7 +425,8 @@ const en: Strings = {
     monthEvents: 'This month',
     noEvents: 'Nothing special on this day',
     legend: { occasion: 'Occasion', fast: 'Recommended fast', white: 'White days' },
-    note: 'Dates follow the Umm al-Qura calendar; announced moon sightings can differ by a day.',
+    note: 'Dates follow the Umm al-Qura calendar; a month start is updated automatically when a moon sighting is announced.',
+    noteSighted: 'This month starts as announced by the moon sighting.',
   },
   places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities' } },
   notif: {

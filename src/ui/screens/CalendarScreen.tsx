@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { hijriMonthDays, shiftHijriMonth, toHijri } from '../../domain/hijri';
+import { getHijriMonthStarts, hijriMonthDays, monthKey, shiftHijriMonth, toHijri } from '../../domain/hijri';
 import { eventsOn, nextOccasion, type EventKind } from '../../domain/islamicEvents';
 import { dayKey, toWeeks } from '../../domain/stats';
 import { ERA, GREG_MONTHS, HIJRI_MONTHS, WEEKDAYS_SHORT } from '../../i18n/format';
@@ -75,6 +75,9 @@ export function CalendarScreen() {
   const last = days[days.length - 1];
   const hFirst = toHijri(first);
   const hLast = toHijri(last);
+  // Months on screen whose start follows an announced sighting rather than the computed calendar.
+  const starts = getHijriMonthStarts();
+  const sighted = [hFirst, hLast].some((h) => starts[monthKey(h.year, h.month)] !== undefined);
   const title = lead === 'hijri' ? `${HIJRI_MONTHS[lang][hFirst.month - 1]} ${f.num(hFirst.year)} ${era.hijri}` : `${GREG_MONTHS[lang][first.getMonth()]} ${f.num(first.getFullYear())} ${era.greg}`;
   const subtitle =
     lead === 'hijri'
@@ -253,7 +256,7 @@ export function CalendarScreen() {
         </View>
       ) : null}
 
-      <Text style={[styles.note, { color: c.muted }]}>{t.calendar.note}</Text>
+      <Text testID="calendar-note" style={[styles.note, { color: c.muted }]}>{sighted ? t.calendar.noteSighted : t.calendar.note}</Text>
     </ScrollView>
   );
 }

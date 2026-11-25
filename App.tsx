@@ -6,12 +6,13 @@ import {
   IBMPlexSansArabic_700Bold,
   useFonts as usePlexFonts,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
-import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, AppState as RNAppState, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import type { Settings } from './src/domain/types';
 import { playPreview, stopPreview } from './src/services/adhanPreview';
 import { deviceHeading } from './src/services/heading';
+import { refreshHijri } from './src/services/hijriSync';
 import { getDeviceLocation } from './src/services/location';
 import {
   askExactAlarms,
@@ -43,6 +44,18 @@ export default function App() {
 
   useEffect(() => {
     ensureChannels().catch(() => undefined);
+  }, []);
+
+  // Moon-sighting adjustments for the Hijri calendar: now, and whenever the app comes back.
+  const [, setHijriVersion] = useState(0);
+  useEffect(() => {
+    const check = () =>
+      refreshHijri(new Date())
+        .then((changed) => changed && setHijriVersion((v) => v + 1))
+        .catch(() => undefined);
+    check();
+    const sub = RNAppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => sub.remove();
   }, []);
 
   const services = useMemo<Partial<AppServices>>(

@@ -1,12 +1,15 @@
 /**
  * Headless handler: Android calls it when a widget is added, resized or needs
- * a periodic refresh (hourly), and right after each prayer time (scheduled by the countdown overlay). It reads the
- * saved progress and settings, so the shield resets at Fajr and Maghrib even
- * when the app is closed.
+ * a periodic refresh (hourly), and at each moment the picture changes (next
+ * prayer, azkar alert; scheduled by the native overlay). It reads the saved
+ * progress, settings and confirmed Hijri month starts, so the shield turns at
+ * Fajr and Asr even when the app is closed. The hourly refresh also checks for
+ * a newly announced moon sighting (services/hijriSync).
  */
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { buildSnapshot, type Snapshot } from '../domain/snapshot';
+import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
 import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES } from './ShieldWidgets';
 
@@ -17,7 +20,7 @@ export function renderWidgetFor(name: string, snapshot: Snapshot): React.JSX.Ele
 }
 
 export async function currentSnapshot(now: Date = new Date()): Promise<Snapshot> {
-  const [settings, progress] = await Promise.all([loadSettings(), loadProgress()]);
+  const [settings, progress] = await Promise.all([loadSettings(), loadProgress(), loadHijriStarts()]);
   return buildSnapshot(now, settings, progress);
 }
 
@@ -27,6 +30,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
     case 'WIDGET_UPDATE':
     case 'WIDGET_RESIZED':
     case 'WIDGET_CLICK': {
+      if (props.widgetAction === 'WIDGET_UPDATE') await refreshHijri(new Date()).catch(() => false);
       const snapshot = await currentSnapshot();
       props.renderWidget(renderWidgetFor(props.widgetInfo.widgetName, snapshot));
       break;

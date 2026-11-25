@@ -365,3 +365,20 @@ describe('calendar layout helpers', () => {
     expect(clampBubble(175, 400, 300)).toBe(4);
   });
 });
+
+describe('calendar and moon sighting', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { setHijriMonthStarts } = require('../../src/domain/hijri');
+  afterEach(() => setHijriMonthStarts({}));
+
+  it('says when the month on screen follows an announced sighting', async () => {
+    setHijriMonthStarts({ '1448-09': '2027-02-07' });
+    await renderWithApp(<CalendarScreen />, { now: new Date(2027, 1, 10, 10) });
+    expect((await screen.findByTestId('calendar-note')).props.children).toBe('بداية هذا الشهر حسب رؤية الهلال المعلنة.');
+  });
+
+  it('otherwise explains that starts update automatically', async () => {
+    await renderWithApp(<CalendarScreen />, { now: NOV23 });
+    expect((await screen.findByTestId('calendar-note')).props.children).toMatch(/تلقائيًا/);
+  });
+});
