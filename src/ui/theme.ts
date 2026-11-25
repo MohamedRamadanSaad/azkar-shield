@@ -153,8 +153,14 @@ export const INK = { white: '#FFFFFF', black: '#121212' } as const;
  * Text colour for a coloured fill: white or near-black, whichever has the
  * higher contrast. Every theme's `onAccent` is exactly this value.
  */
+/**
+ * Text colour for a coloured surface. The owner's rule: white on any dark or
+ * mid-tone colour; near-black only on light colours. White is used whenever it
+ * reaches 3:1 (the level for large/bold text and UI); otherwise near-black.
+ */
+export const WHITE_TEXT_MIN = 3;
 export function readableOn(bg: string): string {
-  return contrastRatio(INK.white, bg) >= contrastRatio(INK.black, bg) ? INK.white : INK.black;
+  return contrastRatio(INK.white, bg) >= WHITE_TEXT_MIN ? INK.white : INK.black;
 }
 
 export const RADIUS = { card: 24, control: 14, pill: 999 } as const;

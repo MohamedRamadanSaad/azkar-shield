@@ -61,7 +61,7 @@ export const THEMES: readonly AppTheme[] = [
     id: 'emerald',
     nameAr: 'زمرّد',
     nameEn: 'Emerald',
-    swatch: ['#0B6E4F', '#977BD9', '#EEF5F1'],
+    swatch: ['#0B6E4F', '#9D84DC', '#EEF5F1'],
     light: {
       bg: '#F4F8F5',
       card: '#FFFFFF',
@@ -89,7 +89,8 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#1A3A2E',
     },
     evening: {
-      light: { accent: '#977BD9', onAccent: '#121212', accentSoft: '#F2EFFB', chip: '#E9E2F8', chipInk: '#573B9A' },
+      // A lighter lavender (owner's choice); white text, like every mid/dark colour (see readableOn).
+      light: { accent: '#9D84DC', onAccent: '#FFFFFF', accentSoft: '#F2EFFB', chip: '#E9E2F8', chipInk: '#573B9A' },
       dark: { accent: '#C2ADF2', onAccent: '#121212', accentSoft: '#221C31', chip: '#2B223F', chipInk: '#CCBCF3' },
     },
   },
@@ -126,7 +127,7 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#2F274C',
     },
     evening: {
-      light: { accent: '#CB6C9F', onAccent: '#121212', accentSoft: '#FBEFF5', chip: '#F8E2EE', chipInk: '#80315B' },
+      light: { accent: '#CB6C9F', onAccent: '#FFFFFF', accentSoft: '#FBEFF5', chip: '#F8E2EE', chipInk: '#80315B' },
       dark: { accent: '#E89FC6', onAccent: '#121212', accentSoft: '#311C27', chip: '#3F2231', chipInk: '#F1B1D4' },
     },
   },
@@ -135,7 +136,7 @@ export const THEMES: readonly AppTheme[] = [
     id: 'purple',
     nameAr: 'بنفسجي',
     nameEn: 'Purple',
-    swatch: ['#652A92', '#9180E1', '#F2EAF6'],
+    swatch: ['#652A92', '#9684E2', '#F2EAF6'],
     light: {
       bg: '#F9F5FB',
       card: '#FFFFFF',
@@ -163,7 +164,8 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#35244C',
     },
     evening: {
-      light: { accent: '#9180E1', onAccent: '#121212', accentSoft: '#F1EFFB', chip: '#E6E2F8', chipInk: '#4E3DA1' },
+      // A lighter lavender (owner's choice); white text, like every mid/dark colour (see readableOn).
+      light: { accent: '#9684E2', onAccent: '#FFFFFF', accentSoft: '#F1EFFB', chip: '#E6E2F8', chipInk: '#4E3DA1' },
       dark: { accent: '#BEB4F4', onAccent: '#121212', accentSoft: '#1F1C31', chip: '#27223F', chipInk: '#C6BEF3' },
     },
   },
@@ -200,7 +202,7 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#193C40',
     },
     evening: {
-      light: { accent: '#D46F5F', onAccent: '#121212', accentSoft: '#FBF1EF', chip: '#F8E5E2', chipInk: '#7C3A2F' },
+      light: { accent: '#D46F5F', onAccent: '#FFFFFF', accentSoft: '#FBF1EF', chip: '#F8E5E2', chipInk: '#7C3A2F' },
       dark: { accent: '#EEA094', onAccent: '#121212', accentSoft: '#311F1C', chip: '#3F2622', chipInk: '#F0B6AC' },
     },
   },
@@ -237,7 +239,7 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#1E2F50',
     },
     evening: {
-      light: { accent: '#4992C5', onAccent: '#121212', accentSoft: '#EFF6FB', chip: '#E2EFF8', chipInk: '#2A516D' },
+      light: { accent: '#4992C5', onAccent: '#FFFFFF', accentSoft: '#EFF6FB', chip: '#E2EFF8', chipInk: '#2A516D' },
       dark: { accent: '#7FBBE7', onAccent: '#121212', accentSoft: '#1C2831', chip: '#22333F', chipInk: '#98CAED' },
     },
   },
@@ -274,7 +276,7 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#3F2536',
     },
     evening: {
-      light: { accent: '#D46A85', onAccent: '#121212', accentSoft: '#FBEFF2', chip: '#F8E2E8', chipInk: '#833246' },
+      light: { accent: '#D46A85', onAccent: '#FFFFFF', accentSoft: '#FBEFF2', chip: '#F8E2E8', chipInk: '#833246' },
       dark: { accent: '#EF9EB2', onAccent: '#121212', accentSoft: '#311C21', chip: '#3F2229', chipInk: '#F1B2C2' },
     },
   },
@@ -311,7 +313,7 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#2F381C',
     },
     evening: {
-      light: { accent: '#35999E', onAccent: '#121212', accentSoft: '#EFFAFB', chip: '#E2F7F8', chipInk: '#215457' },
+      light: { accent: '#35999E', onAccent: '#FFFFFF', accentSoft: '#EFFAFB', chip: '#E2F7F8', chipInk: '#215457' },
       dark: { accent: '#4FC6CC', onAccent: '#121212', accentSoft: '#1C3031', chip: '#223E3F', chipInk: '#8FD9DC' },
     },
   },
@@ -348,7 +350,7 @@ export const THEMES: readonly AppTheme[] = [
       highlightRow: '#43291C',
     },
     evening: {
-      light: { accent: '#569877', onAccent: '#121212', accentSoft: '#EFFBF5', chip: '#E2F8ED', chipInk: '#21573C' },
+      light: { accent: '#569877', onAccent: '#FFFFFF', accentSoft: '#EFFBF5', chip: '#E2F8ED', chipInk: '#21573C' },
       dark: { accent: '#81C2A2', onAccent: '#121212', accentSoft: '#1C3126', chip: '#223F30', chipInk: '#9FD8BA' },
     },
   },

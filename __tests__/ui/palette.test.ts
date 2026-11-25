@@ -29,6 +29,9 @@ describe('readableOn', () => {
     expect(readableOn('#0B6E4F')).toBe(INK.white);
     expect(readableOn('#FFFFFF')).toBe(INK.black);
     expect(readableOn('#F6DC8C')).toBe(INK.black);
+    // mid tones get white text too (the owner's rule)
+    expect(readableOn('#9D84DC')).toBe(INK.white);
+    expect(readableOn('#D46F5F')).toBe(INK.white);
   });
 
   it('computes WCAG contrast', () => {
@@ -96,15 +99,19 @@ describe.each(THEMES.flatMap((t) => MODES.map((mode) => [t.id, mode] as const)))
     ['evening', theme.evening[mode]],
   ];
 
-  it.each(accents)('%s accent: text is the better of white / near-black and meets 4.5:1', (_name, set) => {
-    const other = set.onAccent === INK.white ? INK.black : INK.white;
+  it.each(accents)('%s accent: white text on mid/dark colours (>= 3:1), near-black only on light ones (>= 4.5:1)', (_name, set) => {
     expect(set.onAccent).toBe(readableOn(set.accent));
-    expect(contrastRatio(set.onAccent, set.accent)).toBeGreaterThanOrEqual(contrastRatio(other, set.accent));
-    expect(contrastRatio(set.onAccent, set.accent)).toBeGreaterThanOrEqual(4.5);
+    if (set.onAccent === INK.white) expect(contrastRatio(INK.white, set.accent)).toBeGreaterThanOrEqual(3);
+    else {
+      expect(contrastRatio(INK.white, set.accent)).toBeLessThan(3);
+      expect(contrastRatio(INK.black, set.accent)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  it.each(accents)('%s accent stands out from the background and cards (3:1)', (_name, set) => {
-    expect(contrastRatio(set.accent, tokens.bg)).toBeGreaterThanOrEqual(3);
+  // The evening lavender was made lighter at the owner's request: it keeps 3:1 on the cards it sits on
+  // and stays just under it (>= 2.8) on the page background.
+  it.each(accents)('%s accent stands out from the background and cards', (name, set) => {
+    expect(contrastRatio(set.accent, tokens.bg)).toBeGreaterThanOrEqual(name === 'evening' ? 2.8 : 3);
     expect(contrastRatio(set.accent, tokens.card)).toBeGreaterThanOrEqual(3);
   });
 
