@@ -45,19 +45,34 @@ describe('widget layouts', () => {
     expect(svgs(tree)[0]).toContain('>٢٥٪<');
   });
 
-  it('wide 4x2 widget: dates beside the shield, place above the next prayer, a live countdown in the middle', () => {
+  it('wide 4x2 widget: next prayer with its countdown under it, the sky in the middle, dates beside the shield', () => {
     const snap = snapshotAt(9, 8);
     const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
     expect(tree.props.clickAction).toBe('OPEN_APP');
     const top = kids(tree)[0];
-    // Drawn left to right; Arabic order is [next prayer] [countdown] [dates + shield].
-    const [nextBlock, slot, dates] = kids(top);
+    // Drawn left to right; Arabic order is [next prayer + countdown] [sky] [dates + shield].
+    const [nextBlock, sky, dates] = kids(top);
     expect(texts(nextBlock)).toEqual(['الرياض', `الظهر ${snap.next.time}`]);
+    const [slot] = slots(nextBlock);
     expect((slot.props.clickActionData as { countdownTo: number }).countdownTo).toBe(snap.next.atMs);
+    expect(sky.type).toBe('SvgWidget');
+    expect(sky.props.svgString as string).toContain('stroke-dasharray="3 4"'); // the arch
     expect(texts(dates)).toEqual(['الخميس، ١٩ نوفمبر', snap.dates.hijri]);
     expect(flatten(dates).map((n) => n.type)).toContain('SvgWidget');
     const nextLine = flatten(nextBlock).find((n) => n.props.text === `الظهر ${snap.next.time}`)!;
-    expect(nextLine.props).toMatchObject({ color: '#FFFFFF', fontWeight: 'bold', fontSize: 17 });
+    expect(nextLine.props).toMatchObject({ color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 });
+  });
+
+  it('draws a rayed sun by day and the moon by night in the widget sky', () => {
+    const day = buildSnapshot(new Date(2026, 10, 19, 10), QUIET, EMPTY_PROGRESS);
+    const daySky = svgs(buildWidgetTree(<TimesWidget snapshot={day} />)).find((x) => x.includes('stroke-dasharray="3 4"'))!;
+    expect(daySky.split('stroke-linecap="round"/>').length - 1).toBeGreaterThanOrEqual(8); // eight rays
+    const night = buildSnapshot(new Date(2026, 10, 24, 23, 30), QUIET, EMPTY_PROGRESS);
+    expect(night.sky.moon).not.toBeNull();
+    const nightSky = svgs(buildWidgetTree(<TimesWidget snapshot={night} />)).find((x) => x.includes('stroke-dasharray="3 4"'))!;
+    expect(nightSky).toContain('#E8EDF7');
+    // the sky asks for a redraw within half an hour
+    expect(day.refreshAtMs - new Date(2026, 10, 19, 10).getTime()).toBeLessThanOrEqual(30 * 60000);
   });
 
   it('wide widget shows the medallions with gems, ordered right to left', () => {
@@ -97,7 +112,7 @@ describe('widget layouts', () => {
     const snap = snapshotAt(9);
     const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
     expect(slot.props.clickAction).toBe('OPEN_APP');
-    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 21, refreshAt: snap.refreshAtMs + 1500 });
+    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 16, refreshAt: snap.refreshAtMs + 1500 });
   });
 
   it('English widgets read left to right', () => {

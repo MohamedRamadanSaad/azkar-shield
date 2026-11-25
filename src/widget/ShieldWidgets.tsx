@@ -22,6 +22,7 @@ import type { ReactElement } from 'react';
 import { FlexWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import type { Snapshot } from '../domain/snapshot';
 import type { WidgetTheme } from '../domain/types';
+import { skySvg } from '../art/sky';
 import { boardSvg, shieldSvg } from './svg';
 
 export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard' } as const;
@@ -69,6 +70,8 @@ const paletteOf = (s: Snapshot): WidgetPalette => PALETTES[s.theme] ?? PALETTES.
 export const AMBER = '#F2994A';
 /** Root click data: open the app, and redraw at the next change. */
 const rootData = (s: Snapshot) => ({ refreshAt: s.refreshAtMs + 1500 });
+/** The sky picture in the times widget, the app's 150×62 drawing scaled down. */
+const SKY_WIDGET = { w: 92, h: 38 } as const;
 const FONT = 'IBMPlexSansArabic';
 const CLEAR: ColorProp = '#00000000';
 
@@ -201,18 +204,19 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
       ])}
     </FlexWidget>
   );
+  // Next prayer with its countdown right under it, so the middle is free for the sky.
   const nextBlock = (
     <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
-      <TextWidget text={snapshot.place} style={{ fontSize: 13, color: C.muted, fontFamily: FONT }} />
-      <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 17, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
+      <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      <CountdownSlot snapshot={snapshot} width={84} height={22} size={16} />
     </FlexWidget>
   );
+  const sky = <SvgWidget key="sky" svg={skySvg(snapshot.sky, C.text)} style={{ width: SKY_WIDGET.w, height: SKY_WIDGET.h }} />;
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'column', justifyContent: 'space-between' }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center', justifyContent: 'space-between' }}>
-        {rtl
-          ? [nextBlock, <CountdownSlot key="cd" snapshot={snapshot} width={96} height={30} size={21} />, datesAndShield]
-          : [datesAndShield, <CountdownSlot key="cd" snapshot={snapshot} width={96} height={30} size={21} />, nextBlock]}
+        {rtl ? [nextBlock, sky, datesAndShield] : [datesAndShield, sky, nextBlock]}
       </FlexWidget>
       <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 4 }}>
         <SvgWidget svg={boardSvg(snapshot.cells, snapshot.session.kind, 16, 17, 3, snapshot.theme, rtl)} style={{ width: 16 * 17 + 15 * 3, height: 6 + 2 * 17 + 3 }} />

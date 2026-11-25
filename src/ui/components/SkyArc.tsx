@@ -8,7 +8,7 @@
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import type { SkyState } from '../../domain/sky';
 import { GOLD } from '../theme';
-import { BASE, SKY_COLORS, SKY_H, SKY_W, archPath, archPoint, moonLitPath } from '../../art/sky';
+import { BASE, SKY_COLORS, SKY_H, SKY_W, SUN_GOLD, archPath, archPoint, moonLitPath } from '../../art/sky';
 
 const MOON_SILVER = SKY_COLORS.moon;
 
@@ -50,14 +50,29 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label }: Props) {
 
       {sky.sun && at ? (
         <G testID="sky-sun">
-          <Circle cx={at.x} cy={at.y} r={11} fill={GOLD.light} opacity={0.25} />
-          <Circle cx={at.x} cy={at.y} r={6.5} fill={GOLD.light} />
+          <Circle cx={at.x} cy={at.y} r={11.2} fill={SUN_GOLD} opacity={0.18} />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const a = (i * Math.PI) / 4;
+            return (
+              <Line
+                key={i}
+                x1={at.x + Math.cos(a) * 7.4}
+                y1={at.y + Math.sin(a) * 7.4}
+                x2={at.x + Math.cos(a) * 9.8}
+                y2={at.y + Math.sin(a) * 9.8}
+                stroke={SUN_GOLD}
+                strokeWidth={1.6}
+                strokeLinecap="round"
+              />
+            );
+          })}
+          <Circle cx={at.x} cy={at.y} r={5.2} fill={SUN_GOLD} />
         </G>
       ) : null}
 
       {sky.moon && at ? (
         <G testID="sky-moon">
-          <Circle cx={at.x} cy={at.y} r={10} fill={MOON_SILVER} opacity={0.18} />
+          <Circle cx={at.x} cy={at.y} r={10.5} fill={MOON_SILVER} opacity={0.16} />
           <Circle cx={at.x} cy={at.y} r={6.5} fill={MOON_SILVER} opacity={0.22} />
           <Path d={moonLitPath(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing)} fill={MOON_SILVER} />
         </G>

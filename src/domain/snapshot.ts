@@ -9,6 +9,7 @@ import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
 import { strings, type Strings } from '../i18n/strings';
 import { azkarAlert, type AzkarAlertLevel } from './azkarTime';
+import { skyState, type SkyState } from './sky';
 import { PRAYER_IDS, addDays, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
 import { activeSession, type ActiveSession } from './sessions';
@@ -20,6 +21,8 @@ export interface PrayerRow {
   readonly time: string;
   readonly isNext: boolean;
 }
+
+export const SKY_REFRESH_MS = 30 * 60000;
 
 export interface Snapshot {
   readonly lang: Lang;
@@ -41,8 +44,10 @@ export interface Snapshot {
   readonly sunrise: { name: string; time: string; atMs: number; showInWidget: boolean };
   /** Whether to flag the active session's azkar (see domain/azkarTime). */
   readonly azkarAlert: { level: AzkarAlertLevel; endsAtMs: number | null; endsLabel: string };
-  /** Next moment the widget picture changes on its own (next prayer, or the azkar alert). */
+  /** Next moment the widget picture changes on its own (next prayer, the azkar alert, or the sky moving on). */
   readonly refreshAtMs: number;
+  /** Sun or moon on their arc, for the sky picture. */
+  readonly sky: SkyState;
 }
 
 export function sessionTitle(kind: SessionKind, lang: Lang = 'ar'): string {
@@ -77,7 +82,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       ? computeDayTimes(addDays(now, -1), settings.location, settings.offsets, settings.method)
       : today;
   const alert = azkarAlert(now, session.kind, sessionTimes, settings, summary.complete);
-  const refreshAtMs = Math.min(upcoming.at.getTime(), alert.changesAt?.getTime() ?? Infinity);
+  // The sky moves slowly; a redraw every half hour keeps the sun and moon in place (a cheap, non-waking update).
+  const refreshAtMs = Math.min(upcoming.at.getTime(), alert.changesAt?.getTime() ?? Infinity, now.getTime() + SKY_REFRESH_MS);
   return {
     lang,
     session,
@@ -110,5 +116,6 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       endsLabel: alert.endsAt ? t.azkar.untilEnd(session.kind) : '',
     },
     refreshAtMs,
+    sky: skyState(now, settings.location, today),
   };
 }
