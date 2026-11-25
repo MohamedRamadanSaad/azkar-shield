@@ -17,7 +17,14 @@ import { planNotifications, type PlannedNotification } from '../domain/notificat
 import type { Settings } from '../domain/types';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
-export const CHANNELS = { prayer: 'prayer', azkar: 'azkar' } as const;
+export const CHANNELS = {
+  prayer: 'prayer',
+  /** Azkar reminders, with and without vibration (channel settings are fixed once created). */
+  azkar: 'azkar_v2',
+  azkarStill: 'azkar_still',
+  /** Sunrise as a silent vibration. */
+  vibrateOnly: 'vibrate_only',
+} as const;
 
 /** Suffix of the sound channels that do not vibrate. */
 export const STILL = '_still';
@@ -81,7 +88,21 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
   });
   await api.setNotificationChannelAsync(CHANNELS.azkar, {
     name: 'تذكير الأذكار',
-    importance: Notifications.AndroidImportance.DEFAULT,
+    importance: Notifications.AndroidImportance.HIGH,
+    enableVibrate: true,
+    vibrationPattern: VIBRATION_PATTERN,
+  });
+  await api.setNotificationChannelAsync(CHANNELS.azkarStill, {
+    name: 'تذكير الأذكار بلا اهتزاز',
+    importance: Notifications.AndroidImportance.HIGH,
+    enableVibrate: false,
+  });
+  await api.setNotificationChannelAsync(CHANNELS.vibrateOnly, {
+    name: 'اهتزاز فقط',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: null,
+    enableVibrate: true,
+    vibrationPattern: VIBRATION_PATTERN,
   });
 }
 
@@ -93,21 +114,36 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
   return asked.granted;
 }
 
+/** Whether this notification should vibrate, per the three vibration settings. */
+export function vibrates(p: PlannedNotification, settings: Settings): boolean {
+  if (p.kind === 'sunrise-vibrate') return true;
+  if (isPrayerAlert(p)) return settings.vibration.adhan;
+  return settings.vibration.notifications;
+}
+
 export function channelFor(p: PlannedNotification, settings: Settings): string {
-  const still = settings.vibrate === false ? STILL : '';
+  const still = vibrates(p, settings) ? '' : STILL;
   if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, 'adhan') + still;
   if (p.kind === 'notify') return soundBase(settings.muezzin, p.prayer, 'short') + still;
-  return CHANNELS.azkar;
+  if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + still;
+  if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
+  return still ? CHANNELS.azkarStill : CHANNELS.azkar;
 }
 
-/** The moments the phone should vibrate if muted: every prayer alert, when vibration is on. */
+/**
+ * The moments the phone should vibrate if muted: prayer alerts when "vibrate
+ * at adhan" is on, and sunrise when it was chosen as a vibration.
+ */
 export function vibrationTimes(plan: readonly PlannedNotification[], settings: Settings): number[] {
-  return settings.vibrate === false ? [] : plan.filter(isPrayerAlert).map((p) => p.at.getTime());
+  return plan
+    .filter((p) => p.kind === 'sunrise-vibrate' || (isPrayerAlert(p) && settings.vibration.adhan))
+    .map((p) => p.at.getTime());
 }
 
-export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string {
-  if (p.kind !== 'adhan' && p.kind !== 'notify') return 'default';
-  const base = soundBase(settings.muezzin, p.prayer, p.kind === 'notify' ? 'short' : 'adhan');
+export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
+  if (p.kind === 'sunrise-vibrate') return false;
+  if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
+  const base = soundBase(settings.muezzin, p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
   return os === 'ios' ? iosSoundFile(base) : androidSoundFile(base);
 }
 
@@ -118,7 +154,7 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       title: p.title,
       body: p.body,
       sound: soundFor(p, settings, os),
-      ...(isPrayerAlert(p) && settings.vibrate !== false ? { vibrate: VIBRATION_PATTERN } : {}),
+      ...(vibrates(p, settings) ? { vibrate: VIBRATION_PATTERN } : {}),
       data: { kind: p.kind, prayer: p.prayer ?? null },
     },
     trigger: {
@@ -127,7 +163,7 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       channelId: channelFor(p, settings),
       // Prayer alerts use AlarmManager.setAlarmClock(): Android (and Samsung's
       // battery saver) never defers these, unlike ordinary exact alarms.
-      ...(os === 'android' && isPrayerAlert(p) ? { delivery: 'alarmClock' as const } : {}),
+      ...(os === 'android' && (isPrayerAlert(p) || p.kind.startsWith('sunrise')) ? { delivery: 'alarmClock' as const } : {}),
     },
   };
 }

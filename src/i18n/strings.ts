@@ -3,7 +3,7 @@
  * titles, rewards and meanings have English versions in data/azkarEn.ts.
  * Rule: no « · » separators in Arabic (the dot reads like the digit «٠»).
  */
-import type { AlertMode, CalcMethod, IconKey, Lang, PrayerId, SessionKind, TimeId, ZikrKind } from '../domain/types';
+import type { AlertMode, CalcMethod, IconKey, Lang, PrayerId, ReminderAnchor, SessionKind, SunriseAlert, TimeId, ZikrKind } from '../domain/types';
 import { fmt } from './format';
 
 const ar = {
@@ -55,6 +55,8 @@ const ar = {
     essentialHint: 'ذكر أساسي',
     completeTitle: 'تقبّل الله منك',
     completeText: (list: string, n: number) => `أتممت ${list}: ${fmt('ar').num(n)} ذكرًا.`,
+    untilEnd: (kind: SessionKind): string => (kind === 'm' ? 'حتى الشروق' : 'حتى المغرب'),
+    pending: (kind: SessionKind): string => (kind === 'm' ? 'لم تقرأ أذكار الصباح بعد' : 'لم تقرأ أذكار المساء بعد'),
     continueAll: 'أكمل باقي الأذكار',
     moreTitle: 'زِد في الخير',
     moreHadith:
@@ -78,18 +80,33 @@ const ar = {
     modes: { adhan: 'أذان', notify: 'تكبير', silent: 'صامت' } as Record<AlertMode, string>,
     modeA11y: (name: string) => `نوع تنبيه ${name}`,
     notifyHint: '«تكبير» يشغّل أول تكبيرتين من الأذان بصوت المؤذن المختار',
-    vibrate: 'الاهتزاز عند دخول الوقت',
-    vibrateHint: 'ويهتز أيضًا لو الهاتف على الوضع الصامت',
+    vibration: 'الاهتزاز',
+    vibrateAdhan: 'عند دخول وقت الصلاة',
+    vibrateAdhanHint: 'ويهتز أيضًا لو الهاتف على الوضع الصامت',
+    vibrateNotifications: 'مع التنبيهات',
+    vibrateNotificationsHint: 'تذكير الأذكار وتكبير الشروق',
+    vibrateZikr: 'عند إتمام كل ذكر',
+    vibrateZikrHint: 'نقرة خفيفة حين يكتمل العدد',
+    sunrise: 'الشروق',
+    sunriseModes: { notify: 'تكبير', vibrate: 'اهتزاز', silent: 'صامت' } as Record<SunriseAlert, string>,
+    sunriseInWidget: 'إظهار الشروق في الودجت',
+    azkarSettings: 'إعدادات الأذكار',
+    azkarSettingsHint: 'مواعيد التذكير وتنبيه الودجت',
+    anchors: { after: 'بعد', before: 'قبل' } as Record<ReminderAnchor, string>,
+    reminderWhen: (kind: SessionKind, anchor: ReminderAnchor, n: number) => {
+      const edge = anchor === 'after' ? (kind === 'm' ? 'الفجر' : 'العصر') : kind === 'm' ? 'الشروق' : 'المغرب';
+      return n === 0 ? (anchor === 'after' ? `مع ${edge}` : `عند ${edge}`) : `${anchor === 'after' ? 'بعد' : 'قبل'} ${edge} بـ${fmt('ar').num(n)} دقيقة`;
+    },
+    fewerMinutes: 'دقائق أقل',
+    moreMinutes: 'دقائق أكثر',
+    azkarAlert: 'تنبيه الأذكار في الودجت',
+    azkarAlertHint: 'علامة «!» حتى تتمها، ومصباح هادئ وعدّ تنازلي حين يقترب آخر الوقت (مع «قبل»)',
     muezzin: 'صوت الأذان',
     preview: 'استماع',
     stop: 'إيقاف',
     previewA11y: (name: string) => `استماع ${name}`,
     stopA11y: (name: string) => `إيقاف ${name}`,
     reminders: 'تذكير الأذكار',
-    morningReminder: 'تذكير أذكار الصباح',
-    eveningReminder: 'تذكير أذكار المساء',
-    afterFajr: (n: number) => `بعد الفجر بـ ${fmt('ar').num(n)} دقيقة`,
-    afterAsr: (n: number) => `بعد العصر بـ ${fmt('ar').num(n)} دقيقة`,
     location: 'الموقع',
     choose: 'اختيار',
     gps: 'GPS',
@@ -185,6 +202,7 @@ const ar = {
     // Kept short: a heads-up banner shows one line of title and one of body.
     prayerTitle: (name: string) => `حان وقت صلاة ${name}`,
     prayerBody: (place: string, time: string) => `${place}، ${time}`,
+    sunriseTitle: 'حان وقت الشروق',
     morningTitle: 'أذكار الصباح',
     morningBody: 'املأ درع الصباح',
     eveningTitle: 'أذكار المساء',
@@ -243,6 +261,8 @@ const en: Strings = {
     essentialHint: 'Essential dhikr',
     completeTitle: 'May Allah accept it from you',
     completeText: (list, n) => `You completed ${list}: ${n} azkar.`,
+    untilEnd: (kind) => (kind === 'm' ? 'until sunrise' : 'until Maghrib'),
+    pending: (kind) => (kind === 'm' ? 'Morning azkar not read yet' : 'Evening azkar not read yet'),
     continueAll: 'Continue with the rest',
     moreTitle: 'Do more good',
     moreHadith:
@@ -266,18 +286,33 @@ const en: Strings = {
     modes: { adhan: 'Adhan', notify: 'Takbir', silent: 'Silent' },
     modeA11y: (name) => `Alert type for ${name}`,
     notifyHint: '"Takbir" plays the opening takbeers of the adhan in the chosen voice',
-    vibrate: 'Vibrate at prayer time',
-    vibrateHint: 'Also vibrates when the phone is muted',
+    vibration: 'Vibration',
+    vibrateAdhan: 'At prayer time',
+    vibrateAdhanHint: 'Also vibrates when the phone is muted',
+    vibrateNotifications: 'With notifications',
+    vibrateNotificationsHint: 'Azkar reminders and the sunrise takbir',
+    vibrateZikr: 'When a dhikr is complete',
+    vibrateZikrHint: 'A light tap when the count is reached',
+    sunrise: 'Sunrise',
+    sunriseModes: { notify: 'Takbir', vibrate: 'Vibrate', silent: 'Silent' },
+    sunriseInWidget: 'Show sunrise on the widget',
+    azkarSettings: 'Azkar settings',
+    azkarSettingsHint: 'Reminder times and the widget alert',
+    anchors: { after: 'After', before: 'Before' },
+    reminderWhen: (kind, anchor, n) => {
+      const edge = anchor === 'after' ? (kind === 'm' ? 'Fajr' : 'Asr') : kind === 'm' ? 'sunrise' : 'Maghrib';
+      return n === 0 ? `At ${edge}` : `${n} min ${anchor} ${edge}`;
+    },
+    fewerMinutes: 'Fewer minutes',
+    moreMinutes: 'More minutes',
+    azkarAlert: 'Azkar alert on the widget',
+    azkarAlertHint: 'A "!" until you finish, and a calm lamp with a countdown near the end of the time (with "Before")',
     muezzin: 'Adhan voice',
     preview: 'Listen',
     stop: 'Stop',
     previewA11y: (name) => `Listen to ${name}`,
     stopA11y: (name) => `Stop ${name}`,
     reminders: 'Azkar reminders',
-    morningReminder: 'Morning azkar reminder',
-    eveningReminder: 'Evening azkar reminder',
-    afterFajr: (n) => `${n} min after Fajr`,
-    afterAsr: (n) => `${n} min after Asr`,
     location: 'Location',
     choose: 'Choose',
     gps: 'GPS',
@@ -372,6 +407,7 @@ const en: Strings = {
   notif: {
     prayerTitle: (name) => `Time for ${name}`,
     prayerBody: (place, time) => `${place}, ${time}`,
+    sunriseTitle: 'Sunrise',
     morningTitle: 'Morning azkar',
     morningBody: 'Fill your morning shield',
     eveningTitle: 'Evening azkar',

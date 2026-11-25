@@ -8,18 +8,20 @@
  * Texts are short on purpose: a heads-up banner over another app shows only
  * one line of title and one of body, so nothing may need truncating.
  */
-/** Longest title or body that still fits one line of a heads-up banner on a narrow phone. */
-export const BANNER_LINE_MAX = 24;
 import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
 import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
+import { reminderAt } from './azkarTime';
 import { dateKey } from './sessions';
 import type { PrayerId, Settings } from './types';
 
+/** Longest title or body that still fits one line of a heads-up banner on a narrow phone. */
+export const BANNER_LINE_MAX = 24;
 export const MAX_SCHEDULED = 60;
 
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e';
+/** sunrise-notify: the short takbir; sunrise-vibrate: a silent vibration. */
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -55,23 +57,25 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
       });
     }
 
-    const offset = settings.reminderOffsetMin * 60000;
-    if (settings.morningReminder) {
+    if (settings.sunrise.alert !== 'silent') {
       plan.push({
-        id: `${dk}:azkar-m`,
-        at: new Date(times.fajr.getTime() + offset),
-        kind: 'azkar-m',
-        title: t.notif.morningTitle,
-        body: t.notif.morningBody,
+        id: `${dk}:sunrise`,
+        at: times.sunrise,
+        kind: settings.sunrise.alert === 'notify' ? 'sunrise-notify' : 'sunrise-vibrate',
+        title: t.notif.sunriseTitle,
+        body: t.notif.prayerBody(place, f.clock(times.sunrise)),
       });
     }
-    if (settings.eveningReminder) {
+
+    for (const kind of ['m', 'e'] as const) {
+      const r = settings.reminders[kind];
+      if (!r.on) continue;
       plan.push({
-        id: `${dk}:azkar-e`,
-        at: new Date(times.asr.getTime() + offset),
-        kind: 'azkar-e',
-        title: t.notif.eveningTitle,
-        body: t.notif.eveningBody,
+        id: `${dk}:azkar-${kind}`,
+        at: reminderAt(kind, times, r),
+        kind: kind === 'm' ? 'azkar-m' : 'azkar-e',
+        title: kind === 'm' ? t.notif.morningTitle : t.notif.eveningTitle,
+        body: kind === 'm' ? t.notif.morningBody : t.notif.eveningBody,
       });
     }
   }

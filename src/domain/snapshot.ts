@@ -8,7 +8,8 @@ import { AZKAR } from '../data/azkar';
 import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
 import { strings, type Strings } from '../i18n/strings';
-import { PRAYER_IDS, computeDayTimes, nextPrayer } from './prayerTimes';
+import { azkarAlert, type AzkarAlertLevel } from './azkarTime';
+import { PRAYER_IDS, addDays, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
 import { activeSession, type ActiveSession } from './sessions';
 import type { IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
@@ -36,6 +37,12 @@ export interface Snapshot {
   /** "٣٢/٣٢" style count for compact places. */
   readonly count: string;
   readonly percentLabel: string;
+  /** Sunrise of the listed day; not a prayer, never "next". */
+  readonly sunrise: { name: string; time: string; atMs: number; showInWidget: boolean };
+  /** Whether to flag the active session's azkar (see domain/azkarTime). */
+  readonly azkarAlert: { level: AzkarAlertLevel; endsAtMs: number | null; endsLabel: string };
+  /** Next moment the widget picture changes on its own (next prayer, or the azkar alert). */
+  readonly refreshAtMs: number;
 }
 
 export function sessionTitle(kind: SessionKind, lang: Lang = 'ar'): string {
@@ -64,6 +71,13 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   // The list always marks the next prayer. Once Isha has passed the next one
   // is tomorrow's Fajr, so the list moves on to tomorrow's times.
   const listTimes = upcoming.at.getDate() === now.getDate() ? today : computeDayTimes(upcoming.at, settings.location, settings.offsets, settings.method);
+  // After midnight the evening shield still belongs to yesterday's evening.
+  const sessionTimes =
+    session.kind === 'e' && now.getTime() < today.fajr.getTime()
+      ? computeDayTimes(addDays(now, -1), settings.location, settings.offsets, settings.method)
+      : today;
+  const alert = azkarAlert(now, session.kind, sessionTimes, settings, summary.complete);
+  const refreshAtMs = Math.min(upcoming.at.getTime(), alert.changesAt?.getTime() ?? Infinity);
   return {
     lang,
     session,
@@ -89,5 +103,12 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     cheer: cheerFor(summary, lang),
     count: `${f.num(summary.doneCount)}/${f.num(summary.total)}`,
     percentLabel: f.percent(summary.percent),
+    sunrise: { name: t.prayers.sunrise, time: f.clock(listTimes.sunrise), atMs: listTimes.sunrise.getTime(), showInWidget: settings.sunrise.showInWidget },
+    azkarAlert: {
+      level: alert.level,
+      endsAtMs: alert.endsAt?.getTime() ?? null,
+      endsLabel: alert.endsAt ? t.azkar.untilEnd(session.kind) : '',
+    },
+    refreshAtMs,
   };
 }

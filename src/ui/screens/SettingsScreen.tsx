@@ -3,15 +3,17 @@
  * adhan voice, reminders, location and calculation, minute adjustments,
  * widget look and reading size.
  */
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Fragment, useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { PRAYER_IDS } from '../../domain/prayerTimes';
 import { withAlert, withOffset } from '../../domain/settings';
-import type { AlertMode, Appearance, CalcMethod, DeviceLocation, Lang, MuezzinId, WidgetTheme } from '../../domain/types';
+import type { AlertMode, Appearance, CalcMethod, DeviceLocation, Lang, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { PlacePicker } from '../components/PlacePicker';
+import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
 import { THEMES } from '../themes';
 import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
@@ -165,8 +167,9 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
 
       <Text style={h2}>{t.settings.alerts}</Text>
       <View style={card}>
-        {PRAYER_IDS.map((id, i) => (
-          <View key={id} style={[row, i < PRAYER_IDS.length - 1 && divider]}>
+        {PRAYER_IDS.map((id) => (
+          <Fragment key={id}>
+          <View style={[row, divider]}>
             <View>
               <Text style={title}>{t.prayers[id]}</Text>
               <Text style={hint}>{timeOf(id)}</Text>
@@ -180,22 +183,56 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
               colors={seg}
             />
           </View>
+          {id === 'fajr' ? (
+            // Sunrise is not a prayer: no adhan, only a takbir, a vibration or nothing.
+            <View style={[row, divider]} testID="sunrise-row">
+              <View>
+                <Text style={title}>{t.settings.sunrise}</Text>
+                <Text style={hint}>{snapshot.sunrise.time}</Text>
+              </View>
+              <Segmented
+                testID="alert-sunrise"
+                label={t.settings.modeA11y(t.settings.sunrise)}
+                value={settings.sunrise.alert}
+                onChange={(alert: SunriseAlert) => updateSettings((s) => ({ ...s, sunrise: { ...s.sunrise, alert } }))}
+                options={(['notify', 'vibrate', 'silent'] as const).map((m) => ({ value: m, label: t.settings.sunriseModes[m] }))}
+                colors={seg}
+              />
+            </View>
+          ) : null}
+          </Fragment>
         ))}
-        <View style={[row, styles.topDivider, { borderTopColor: c.line }]}>
-          <View style={styles.grow}>
-            <Text style={title}>{t.settings.vibrate}</Text>
-            <Text style={hint}>{t.settings.vibrateHint}</Text>
-          </View>
-          <Switch
-            testID="vibrate"
-            accessibilityLabel={t.settings.vibrate}
-            value={settings.vibrate}
-            onValueChange={(v) => updateSettings((s) => ({ ...s, vibrate: v }))}
-            trackColor={{ true: c.accent, false: c.line }}
-          />
-        </View>
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
+
+      <SectionTitle tokens={c}>{t.settings.vibration}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateAdhan}
+          hint={t.settings.vibrateAdhanHint}
+          value={settings.vibration.adhan}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, adhan: v } }))}
+          testID="vibrate-adhan"
+        />
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateNotifications}
+          hint={t.settings.vibrateNotificationsHint}
+          value={settings.vibration.notifications}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, notifications: v } }))}
+          testID="vibrate-notifications"
+        />
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateZikr}
+          hint={t.settings.vibrateZikrHint}
+          value={settings.vibration.zikrDone}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, zikrDone: v } }))}
+          testID="vibrate-zikr"
+          last
+        />
+      </SettingsCard>
 
       <Text style={h2}>{t.settings.muezzin}</Text>
       <View style={card}>
@@ -232,35 +269,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
         })}
       </View>
 
-      <Text style={h2}>{t.settings.reminders}</Text>
-      <View style={card}>
-        <View style={[row, divider]}>
-          <View>
-            <Text style={title}>{t.azkarTitle.m}</Text>
-            <Text style={hint}>{t.settings.afterFajr(settings.reminderOffsetMin)}</Text>
-          </View>
-          <Switch
-            testID="morning-reminder"
-            accessibilityLabel={t.settings.morningReminder}
-            value={settings.morningReminder}
-            onValueChange={(v) => updateSettings((s) => ({ ...s, morningReminder: v }))}
-            trackColor={{ true: c.accent, false: c.line }}
-          />
-        </View>
-        <View style={row}>
-          <View>
-            <Text style={title}>{t.azkarTitle.e}</Text>
-            <Text style={hint}>{t.settings.afterAsr(settings.reminderOffsetMin)}</Text>
-          </View>
-          <Switch
-            testID="evening-reminder"
-            accessibilityLabel={t.settings.eveningReminder}
-            value={settings.eveningReminder}
-            onValueChange={(v) => updateSettings((s) => ({ ...s, eveningReminder: v }))}
-            trackColor={{ true: c.accent, false: c.line }}
-          />
-        </View>
-      </View>
+      <AzkarSettingsPanel />
 
       <Text style={h2}>{t.settings.location}</Text>
       <View style={card}>
@@ -345,6 +354,14 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             colors={seg}
           />
         </View>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.sunriseInWidget}
+          value={settings.sunrise.showInWidget}
+          onChange={(v) => updateSettings((s) => ({ ...s, sunrise: { ...s.sunrise, showInWidget: v } }))}
+          testID="sunrise-in-widget"
+          last
+        />
       </View>
 
       <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />

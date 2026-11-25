@@ -24,22 +24,37 @@ describe('SettingsScreen', () => {
     expect(services.reschedule).toHaveBeenCalledTimes(1);
   });
 
-  it('toggles the azkar reminders', async () => {
+  it('sets each azkar reminder: on/off, after the start or before the end, and the minutes', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    await fireEvent(screen.getByTestId('morning-reminder'), 'valueChange', false);
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(
-      expect.objectContaining({ morningReminder: false, eveningReminder: true }),
-    ));
+    expect(screen.getByTestId('reminder-e-when').props.children).toBe('بعد العصر بـ١٥ دقيقة');
+    await fireEvent.press(screen.getByTestId('reminder-e-anchor-before'));
+    await fireEvent.press(screen.getByTestId('reminder-e-minutes-up'));
+    await waitFor(() => expect(screen.getByTestId('reminder-e-when').props.children).toBe('قبل المغرب بـ٢٠ دقيقة'));
+    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ e: { on: true, anchor: 'before', minutes: 20 } }) }));
+    await fireEvent(screen.getByTestId('reminder-m-on'), 'valueChange', false);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ m: expect.objectContaining({ on: false }) }) })));
+    expect(screen.queryByTestId('reminder-m-anchor')).toBeNull();
   });
 
-  it('turns vibration at prayer time off and on (on by default)', async () => {
+  it('sets the sunrise alert (no adhan) and whether the widget shows it', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('vibrate').props.value).toBe(true);
+    expect(screen.queryByTestId('alert-sunrise-adhan')).toBeNull();
+    await fireEvent.press(screen.getByTestId('alert-sunrise-vibrate'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ sunrise: { alert: 'vibrate', showInWidget: false } })));
+    expect(screen.getByTestId('sunrise-in-widget').props.value).toBe(false);
+    await fireEvent(screen.getByTestId('sunrise-in-widget'), 'valueChange', true);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ sunrise: { alert: 'vibrate', showInWidget: true } })));
+  });
+
+  it('has three separate vibration switches, all on by default', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    for (const id of ['vibrate-adhan', 'vibrate-notifications', 'vibrate-zikr']) expect(screen.getByTestId(id).props.value).toBe(true);
     expect(screen.getByText('ويهتز أيضًا لو الهاتف على الوضع الصامت')).toBeTruthy();
-    await fireEvent(screen.getByTestId('vibrate'), 'valueChange', false);
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibrate: false })));
+    await fireEvent(screen.getByTestId('vibrate-notifications'), 'valueChange', false);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibration: { adhan: true, notifications: false, zikrDone: true } })));
   });
 
   it('updates the location from the device', async () => {
@@ -130,7 +145,7 @@ describe('SettingsScreen', () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
     expect(screen.getByTestId('alert-fajr-notify')).toBeTruthy();
-    expect(screen.getAllByText('تكبير').length).toBe(5);
+    expect(screen.getAllByText('تكبير').length).toBe(6); // five prayers + sunrise
     expect(screen.getByText(/أول تكبيرتين/)).toBeTruthy();
   });
 

@@ -46,7 +46,8 @@ describe('planNotifications', () => {
   });
 
   it('omits reminders that are turned off', () => {
-    const settings = { ...DEFAULT_SETTINGS, morningReminder: false, eveningReminder: false };
+    const off = { on: false, anchor: 'after' as const, minutes: 15 };
+    const settings = { ...DEFAULT_SETTINGS, reminders: { m: off, e: off } };
     const plan = planNotifications(NOW, settings, 3);
     expect(plan.some((p) => p.kind === 'azkar-m' || p.kind === 'azkar-e')).toBe(false);
   });
@@ -80,12 +81,38 @@ describe('banner texts fit one line', () => {
     for (const language of ['ar', 'en'] as const) {
       for (const place of PLACES) {
         const location = { latitude: place.latitude, longitude: place.longitude, label: place.name, placeId: place.id };
-        const plan = planNotifications(new Date(2026, 10, 19, 1), { ...DEFAULT_SETTINGS, language, location, morningReminder: true, eveningReminder: true }, 1);
+        const plan = planNotifications(new Date(2026, 10, 19, 1), { ...DEFAULT_SETTINGS, language, location, sunrise: { alert: 'notify' as const, showInWidget: false } }, 1);
         for (const p of plan) {
           expect([language, place.id, p.title, p.title.length <= BANNER_LINE_MAX]).toEqual([language, place.id, p.title, true]);
           expect([language, place.id, p.body, p.body.length <= BANNER_LINE_MAX]).toEqual([language, place.id, p.body, true]);
         }
       }
     }
+  });
+});
+
+describe('reminders before the end, and sunrise', () => {
+  it('places "before" reminders ahead of sunrise and Maghrib, clamped inside the azkar time', () => {
+    const times = computeDayTimes(NOW, DEFAULT_SETTINGS.location);
+    const settings = { ...DEFAULT_SETTINGS, reminders: { m: { on: true, anchor: 'before' as const, minutes: 20 }, e: { on: true, anchor: 'before' as const, minutes: 20 } } };
+    const plan = planNotifications(new Date(2026, 10, 19, 0, 30), settings, 1);
+    expect(plan.find((p) => p.kind === 'azkar-m')!.at.getTime()).toBe(times.sunrise.getTime() - 20 * 60000);
+    expect(plan.find((p) => p.kind === 'azkar-e')!.at.getTime()).toBe(times.maghrib.getTime() - 20 * 60000);
+    // 120 minutes before sunrise is before Fajr: it stays at Fajr
+    const early = planNotifications(new Date(2026, 10, 19, 0, 30), { ...settings, reminders: { ...settings.reminders, m: { on: true, anchor: 'before', minutes: 120 } } }, 1);
+    expect(early.find((p) => p.kind === 'azkar-m')!.at.getTime()).toBe(times.fajr.getTime());
+  });
+
+  it('plans sunrise only when asked, as a takbir or a silent vibration, never as a prayer', () => {
+    const times = computeDayTimes(NOW, DEFAULT_SETTINGS.location);
+    const at = new Date(2026, 10, 19, 0, 30);
+    expect(planNotifications(at, DEFAULT_SETTINGS, 1).some((p) => p.kind.startsWith('sunrise'))).toBe(false);
+    const takbir = planNotifications(at, { ...DEFAULT_SETTINGS, sunrise: { alert: 'notify', showInWidget: false } }, 1).find((p) => p.id.endsWith(':sunrise'))!;
+    expect(takbir.kind).toBe('sunrise-notify');
+    expect(takbir.at.getTime()).toBe(times.sunrise.getTime());
+    expect(takbir.prayer).toBeUndefined();
+    expect(takbir.title).toBe('حان وقت الشروق');
+    const vib = planNotifications(at, { ...DEFAULT_SETTINGS, sunrise: { alert: 'vibrate', showInWidget: false } }, 1).find((p) => p.id.endsWith(':sunrise'))!;
+    expect(vib.kind).toBe('sunrise-vibrate');
   });
 });

@@ -46,6 +46,27 @@ export type TimeId = PrayerId | 'sunrise';
 export type DayTimes = Record<TimeId, Date>;
 
 export type AlertMode = 'adhan' | 'notify' | 'silent';
+/** Sunrise is not a prayer: no adhan, but a takbir, a vibration, or nothing. */
+export type SunriseAlert = 'notify' | 'vibrate' | 'silent';
+
+/** When an azkar reminder fires: after Fajr/Asr, or before sunrise/Maghrib (the end of the time). */
+export type ReminderAnchor = 'after' | 'before';
+
+export interface AzkarReminder {
+  readonly on: boolean;
+  readonly anchor: ReminderAnchor;
+  /** Minutes after the start (Fajr/Asr) or before the end (sunrise/Maghrib). */
+  readonly minutes: number;
+}
+
+export interface VibrationSettings {
+  /** Vibrate at prayer times, also when the phone is muted. */
+  readonly adhan: boolean;
+  /** Vibrate with the azkar reminders and the sunrise takbir. */
+  readonly notifications: boolean;
+  /** A short tap when a dhikr's count is complete. */
+  readonly zikrDone: boolean;
+}
 
 export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';
 
@@ -74,10 +95,11 @@ export interface Settings {
   /** Bumped when a default changes, so old stored defaults can be migrated. */
   readonly settingsVersion: number;
   readonly alerts: Record<PrayerId, AlertMode>;
-  readonly morningReminder: boolean;
-  readonly eveningReminder: boolean;
-  /** Minutes after Fajr / Asr for the azkar reminder. */
-  readonly reminderOffsetMin: number;
+  /** Azkar reminders per session: morning (Fajr → sunrise) and evening (Asr → Maghrib). */
+  readonly reminders: Record<SessionKind, AzkarReminder>;
+  /** Show on the widget (and in the app) that the azkar time has come and they are not done yet. */
+  readonly azkarAlertInWidget: boolean;
+  readonly sunrise: { readonly alert: SunriseAlert; readonly showInWidget: boolean };
   /** Manual per-prayer adjustment in minutes (can be negative). */
   readonly offsets: Record<PrayerId, number>;
   readonly location: AppLocation;
@@ -94,8 +116,7 @@ export interface Settings {
   readonly themeId: string;
   /** Home-screen widget look. */
   readonly widgetTheme: WidgetTheme;
-  /** Vibrate at prayer times (with the alert, and on its own when the phone is muted). */
-  readonly vibrate: boolean;
+  readonly vibration: VibrationSettings;
 }
 
 export type WidgetTheme = 'dark' | 'light';

@@ -1,6 +1,6 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, Appearance, CalcMethod, Lang, MuezzinId, PrayerId, Settings, WidgetTheme } from './types';
+import type { AlertMode, Appearance, AzkarReminder, CalcMethod, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
 import { PRAYER_IDS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
@@ -8,7 +8,9 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 export const SETTINGS_METHODS: readonly CalcMethod[] = ['ummalqura', 'egyptian'];
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 3;
+export const SETTINGS_VERSION = 4;
+export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
+export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en'];
 export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
 export const DEFAULT_THEME_ID = 'emerald';
@@ -21,14 +23,17 @@ const V1_DEFAULT_FONT_SIZE = 22;
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
   alerts: { fajr: 'adhan', dhuhr: 'adhan', asr: 'adhan', maghrib: 'adhan', isha: 'adhan' },
-  morningReminder: true,
-  eveningReminder: true,
-  reminderOffsetMin: 15,
+  reminders: {
+    m: { on: true, anchor: 'after', minutes: 15 },
+    e: { on: true, anchor: 'after', minutes: 15 },
+  },
+  azkarAlertInWidget: true,
+  sunrise: { alert: 'silent', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
   method: 'ummalqura',
   fontSize: DEFAULT_FONT_SIZE,
-  vibrate: true,
+  vibration: { adhan: true, notifications: true, zikrDone: true },
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
   language: 'ar',
@@ -61,10 +66,13 @@ export function mergeSettings(raw: unknown): Settings {
     settingsVersion: SETTINGS_VERSION,
     alerts,
     offsets,
-    morningReminder: typeof s.morningReminder === 'boolean' ? s.morningReminder : true,
-    eveningReminder: typeof s.eveningReminder === 'boolean' ? s.eveningReminder : true,
-    vibrate: typeof s.vibrate === 'boolean' ? s.vibrate : true,
-    reminderOffsetMin: clamp(s.reminderOffsetMin, 0, 120, 15),
+    reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
+    azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
+    sunrise: {
+      alert: s.sunrise?.alert && SUNRISE_ALERTS.includes(s.sunrise.alert) ? s.sunrise.alert : 'silent',
+      showInWidget: s.sunrise?.showInWidget === true,
+    },
+    vibration: mergeVibration(raw),
     location: validLoc
       ? {
           latitude: loc.latitude,
@@ -80,6 +88,40 @@ export function mergeSettings(raw: unknown): Settings {
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',
     appearance: s.appearance && APPEARANCES.includes(s.appearance) ? s.appearance : 'light',
     themeId: typeof s.themeId === 'string' && /^[a-z-]{2,32}$/.test(s.themeId) ? s.themeId : DEFAULT_THEME_ID,
+  };
+}
+
+/** Settings before v4 had one switch per reminder and one shared "minutes after". */
+type LegacyFields = { morningReminder?: unknown; eveningReminder?: unknown; reminderOffsetMin?: unknown; vibrate?: unknown };
+
+function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {
+  const s = (raw ?? {}) as Partial<Settings> & LegacyFields;
+  const r = s.reminders?.[kind];
+  const fallback = DEFAULT_SETTINGS.reminders[kind];
+  if (r && typeof r === 'object') {
+    return {
+      on: typeof r.on === 'boolean' ? r.on : fallback.on,
+      anchor: r.anchor === 'before' || r.anchor === 'after' ? r.anchor : fallback.anchor,
+      minutes: clamp(r.minutes, REMINDER_MINUTES.min, REMINDER_MINUTES.max, fallback.minutes),
+    };
+  }
+  const legacyOn = kind === 'm' ? s.morningReminder : s.eveningReminder;
+  return {
+    on: typeof legacyOn === 'boolean' ? legacyOn : fallback.on,
+    anchor: 'after',
+    minutes: clamp(s.reminderOffsetMin, REMINDER_MINUTES.min, REMINDER_MINUTES.max, fallback.minutes),
+  };
+}
+
+function mergeVibration(raw: unknown): Settings['vibration'] {
+  const s = (raw ?? {}) as Partial<Settings> & LegacyFields;
+  const v = s.vibration;
+  const bool = (x: unknown, d: boolean) => (typeof x === 'boolean' ? x : d);
+  const legacy = bool(s.vibrate, true);
+  return {
+    adhan: bool(v?.adhan, legacy),
+    notifications: bool(v?.notifications, true),
+    zikrDone: bool(v?.zikrDone, true),
   };
 }
 

@@ -89,8 +89,28 @@ describe('settings', () => {
     expect(merged.offsets.isha).toBe(-4);
     expect(merged.location.label).toBe('مكة');
     expect(merged.fontSize).toBe(34);
-    expect(merged.morningReminder).toBe(false);
-    expect(merged.eveningReminder).toBe(true);
+    // a v3 "morningReminder: false" becomes the new per-session reminder
+    expect(merged.reminders.m).toEqual({ on: false, anchor: 'after', minutes: 15 });
+    expect(merged.reminders.e).toEqual({ on: true, anchor: 'after', minutes: 15 });
+  });
+
+  it('migrates v3 reminders and vibration and validates the new v4 fields', () => {
+    const v3 = mergeSettings({ settingsVersion: 3, morningReminder: true, eveningReminder: false, reminderOffsetMin: 30, vibrate: false });
+    expect(v3.reminders).toEqual({ m: { on: true, anchor: 'after', minutes: 30 }, e: { on: false, anchor: 'after', minutes: 30 } });
+    expect(v3.vibration).toEqual({ adhan: false, notifications: true, zikrDone: true });
+    expect(v3.sunrise).toEqual({ alert: 'silent', showInWidget: false });
+    expect(v3.azkarAlertInWidget).toBe(true);
+    const v4 = mergeSettings({
+      reminders: { m: { on: true, anchor: 'before', minutes: 500 }, e: { on: 'x', anchor: 'sideways', minutes: 20 } },
+      sunrise: { alert: 'adhan', showInWidget: true },
+      vibration: { adhan: true, notifications: false, zikrDone: 'no' },
+      azkarAlertInWidget: false,
+    });
+    expect(v4.reminders.m).toEqual({ on: true, anchor: 'before', minutes: 120 });
+    expect(v4.reminders.e).toEqual({ on: true, anchor: 'after', minutes: 20 });
+    expect(v4.sunrise).toEqual({ alert: 'silent', showInWidget: true }); // sunrise never gets an adhan
+    expect(v4.vibration).toEqual({ adhan: true, notifications: false, zikrDone: true });
+    expect(v4.azkarAlertInWidget).toBe(false);
   });
 
   it('moves the old default reading size (22) to the new compact default', () => {
@@ -98,7 +118,7 @@ describe('settings', () => {
     expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
     expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
     expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(3);
+    expect(mergeSettings({}).settingsVersion).toBe(4);
   });
 
   it('rejects impossible coordinates', () => {

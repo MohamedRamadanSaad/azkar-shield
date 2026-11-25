@@ -121,7 +121,7 @@ describe('notifications service', () => {
     await ensureChannels(api as never, 'ios');
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 2);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 4);
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: true }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr_still', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: false }));
   });
@@ -154,23 +154,56 @@ describe('vibration at prayer time', () => {
 
   it('uses vibrating channels by default and still ones when vibration is off', () => {
     expect(toRequest(planned('adhan', 'maghrib'), tobar, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar' });
-    expect(toRequest(planned('adhan', 'maghrib'), { ...tobar, vibrate: false }, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_still' });
-    expect(toRequest(planned('notify', 'fajr'), { ...tobar, vibrate: false }, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short_still' });
+    const noAdhanVib = { ...tobar, vibration: { ...tobar.vibration, adhan: false } };
+    expect(toRequest(planned('adhan', 'maghrib'), noAdhanVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_still' });
+    expect(toRequest(planned('notify', 'fajr'), noAdhanVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short_still' });
+    // reminders follow "with notifications", not "at prayer time"
+    expect(toRequest(planned('azkar-m'), noAdhanVib, 'android').trigger).toMatchObject({ channelId: 'azkar_v2' });
+    const noNotifVib = { ...tobar, vibration: { ...tobar.vibration, notifications: false } };
+    expect(toRequest(planned('azkar-m'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'azkar_still' });
+    expect(toRequest(planned('sunrise-notify'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short_still' });
+    expect(toRequest(planned('adhan', 'maghrib'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar' });
   });
 
   it('hands every prayer alert time to the muted-phone vibrator, and nothing when off', async () => {
     const api = fakeApi();
     const sink = { schedule: jest.fn() };
     const now = new Date(2026, 10, 19, 1);
-    await reschedule({ ...tobar, morningReminder: true }, now, api as never, 'android', sink);
+    await reschedule(tobar, now, api as never, 'android', sink);
     const times: number[] = sink.schedule.mock.calls[0][0];
     expect(times.length).toBeGreaterThan(0);
     const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ content: { data: { prayer: string | null } } }][];
     const prayerCalls = calls.filter((c) => c[0].content.data.prayer);
     expect(times).toHaveLength(prayerCalls.length);
-    await reschedule({ ...tobar, vibrate: false }, now, api as never, 'android', sink);
+    await reschedule({ ...tobar, vibration: { ...tobar.vibration, adhan: false } }, now, api as never, 'android', sink);
     expect(sink.schedule).toHaveBeenLastCalledWith([]);
+    // a sunrise chosen as "vibrate" still vibrates when muted
+    await reschedule({ ...tobar, vibration: { ...tobar.vibration, adhan: false }, sunrise: { alert: 'vibrate', showInWidget: false } }, now, api as never, 'android', sink);
+    expect(sink.schedule.mock.calls.at(-1)![0]).toHaveLength(8); // one sunrise per planned day
     await reschedule(tobar, now, api as never, 'ios', sink);
-    expect(sink.schedule).toHaveBeenCalledTimes(2);
+    expect(sink.schedule).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('sunrise notifications', () => {
+  const tobar = { ...DEFAULT_SETTINGS, muezzin: 'tobar' as const };
+  const sunrise = (kind: 'sunrise-notify' | 'sunrise-vibrate'): PlannedNotification => ({ id: '2026-11-19:sunrise', at: new Date(2026, 10, 19, 6, 5), kind, title: 't', body: 'b' });
+
+  it('uses the takbir for "notify" and a soundless vibrating channel for "vibrate"', () => {
+    const takbir = toRequest(sunrise('sunrise-notify'), tobar, 'android');
+    expect(takbir.content.sound).toBe('adhan_tobar_short.mp3');
+    expect(takbir.trigger).toMatchObject({ channelId: 'adhan_tobar_short', delivery: 'alarmClock' });
+    const vib = toRequest(sunrise('sunrise-vibrate'), tobar, 'android');
+    expect(vib.content.sound).toBe(false);
+    expect(vib.content.vibrate).toBeTruthy();
+    expect(vib.trigger).toMatchObject({ channelId: 'vibrate_only' });
+  });
+
+  it('creates the azkar channels with and without vibration, and the vibrate-only channel', async () => {
+    const api = fakeApi();
+    await ensureChannels(api as never, 'android');
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('azkar_v2', expect.objectContaining({ enableVibrate: true }));
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('azkar_still', expect.objectContaining({ enableVibrate: false }));
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('vibrate_only', expect.objectContaining({ sound: null, enableVibrate: true }));
   });
 });
