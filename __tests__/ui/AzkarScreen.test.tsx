@@ -226,6 +226,17 @@ describe('AzkarScreen', () => {
       expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٧ من ٣٢، أُنجز ١٥');
     });
 
+    it('shows the final end screen in hurry mode once every dhikr is done (nothing left to continue)', async () => {
+      const counts = AZKAR.map((z) => z.repeat);
+      await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />, {
+        progress: progressWith({ 'm:2026-11-19': counts }),
+      });
+      expect(await screen.findByTestId('done-view')).toBeTruthy();
+      expect(screen.queryByTestId('continue-all')).toBeNull();
+      expect(screen.getByTestId('done-text').props.children).toBe('أتممت أذكار الصباح: ٣٢ ذكرًا.');
+      expect(screen.getByTestId('more-good')).toBeTruthy();
+    });
+
     it('turns off and returns to the full list', async () => {
       await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />);
       await screen.findByTestId('azkar-screen');

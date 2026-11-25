@@ -61,6 +61,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}، ${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];
+  // When every dhikr of the session is done, the end screen is the final one
+  // whatever the filter: no "continue with the rest", nothing is left.
+  const allDone = summary.lit.length > 0 && summary.lit.every(Boolean);
+  const doneIndices = allDone ? visibleIndices(false) : visible;
+  const doneName = allDone ? t.azkarTitle[kind] : listName;
   const counterLabels = { tap: t.azkar.tap, done: t.azkar.doneTap, tapA11y: t.azkar.tapA11y, doneA11y: t.azkar.doneTapA11y, num: (n: number) => f.num(n) };
   // Reading side: "back/previous" points to the start edge.
   const startDir = rtl ? 'right' : 'left';
@@ -168,10 +173,21 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
       ) : progress.complete ? (
         <View style={styles.celebrate}>
           <ScrollView testID="done-view" style={[styles.card, { backgroundColor: pal.card }]} contentContainerStyle={styles.done}>
-            <MedallionBoard lit={summary.lit} kind={kind} palette={pal} columns={8} size={32} gap={4} indices={visible} sparkle a11yLabel={(d, n) => t.home.doneOf(d, n)} />
+            <MedallionBoard
+              testID="done-board"
+              lit={summary.lit}
+              kind={kind}
+              palette={pal}
+              columns={8}
+              size={allDone && essentialOnly ? 26 : 32}
+              gap={4}
+              indices={doneIndices}
+              sparkle
+              a11yLabel={(d, n) => t.home.doneOf(d, n)}
+            />
             <Text style={[styles.doneTitle, { color: pal.ink }]}>{t.azkar.completeTitle}</Text>
-            <Text style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(listName, visible.length)}</Text>
-            {essentialOnly ? (
+            <Text testID="done-text" style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(doneName, doneIndices.length)}</Text>
+            {essentialOnly && !allDone ? (
               <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.secondary, { borderColor: pal.accent }]}>
                 <Text style={[styles.secondaryText, { color: pal.accent }]}>{t.azkar.continueAll}</Text>
               </Pressable>
