@@ -34,6 +34,18 @@ const ar = {
     quickSub: (done: number, total: number) => `${fmt('ar').outOf(done, total)}، الأهم في دقائق`,
     cardSub: (done: number, total: number) => `تم ${fmt('ar').outOf(done, total)}`,
     prayerTimes: 'مواقيت اليوم',
+    skyA11y: (phase: string, sunShare: number | null, moonUp: boolean): string =>
+      phase === 'day' && sunShare !== null
+        ? `الشمس في السماء، مضى ${fmt('ar').percent(Math.round(sunShare * 100))} من النهار`
+        : phase === 'dawn'
+          ? 'وقت الفجر، الشمس لم تشرق بعد'
+          : phase === 'dusk'
+            ? 'غربت الشمس'
+            : moonUp
+              ? 'الليل، والقمر ظاهر'
+              : 'الليل',
+    // «بعد ١٨ دقيقة» → «باقي ١٨ دقيقة حتى المغرب»
+    alertLeft: (left: string, until: string) => `${String(left).replace(/^بعد /, 'باقي ')} ${until}`,
     shieldPercentA11y: (pct: number) => `الدرع مكتمل بنسبة ${fmt('ar').num(pct)} بالمئة`,
   },
   azkar: {
@@ -239,6 +251,17 @@ const en: Strings = {
     quickTitle: 'In a hurry? Essential azkar',
     quickSub: (done, total) => `${done} of ${total}, the most important in minutes`,
     cardSub: (done, total) => `${done} of ${total} done`,
+    skyA11y: (phase, sunShare, moonUp) =>
+      phase === 'day' && sunShare !== null
+        ? `Sun in the sky, ${Math.round(sunShare * 100)}% of daylight gone`
+        : phase === 'dawn'
+          ? 'Dawn, before sunrise'
+          : phase === 'dusk'
+            ? 'After sunset'
+            : moonUp
+              ? 'Night, the moon is up'
+              : 'Night',
+    alertLeft: (left, until) => `${String(left).replace(/^in /, '')} left ${until}`,
     prayerTimes: "Today's prayer times",
     shieldPercentA11y: (pct) => `Shield ${pct}% full`,
   },

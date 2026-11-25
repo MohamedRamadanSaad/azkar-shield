@@ -120,3 +120,21 @@ describe('azkar time and its alert', () => {
     expect(later.sunrise.showInWidget).toBe(false);
   });
 });
+
+describe('sky drawing geometry', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { archPoint, moonLitPath, BASE } = require('../../src/art/sky');
+  it('starts and ends the arch on the horizon and peaks in the middle', () => {
+    expect(archPoint(0).y).toBeCloseTo(BASE);
+    expect(archPoint(1).y).toBeCloseTo(BASE);
+    expect(archPoint(0.5).y).toBeLessThan(archPoint(0.25).y);
+    expect(archPoint(0.25).y).toBeCloseTo(archPoint(0.75).y);
+  });
+  it('draws a crescent with the terminator curving back, a gibbous with it bulging past the centre', () => {
+    // waxing: limb on the right (sweep 1); crescent terminator sweep 0, gibbous sweep 1
+    expect(moonLitPath(10, 10, 5, 0.2, true)).toMatch(/A5 5 0 0 1 .* A3[.0-9]* 5 0 0 0 /);
+    expect(moonLitPath(10, 10, 5, 0.8, true)).toMatch(/A5 5 0 0 1 .* A3[.0-9]* 5 0 0 1 /);
+    // waning mirrors it
+    expect(moonLitPath(10, 10, 5, 0.2, false)).toMatch(/A5 5 0 0 0 .* A3[.0-9]* 5 0 0 1 /);
+  });
+});

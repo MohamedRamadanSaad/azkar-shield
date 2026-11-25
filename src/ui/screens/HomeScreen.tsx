@@ -1,10 +1,15 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
+import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ESSENTIAL_INDICES } from '../../domain/essentials';
+import { computeDayTimes } from '../../domain/prayerTimes';
+import { skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { Icon } from '../components/Icon';
+import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { Sapphire } from '../components/Sapphire';
@@ -24,6 +29,12 @@ export function HomeScreen({ onOpenAzkar }: Props) {
   const evening = summaryFor('e');
   const quick = subsetProgress(summaryFor(snapshot.session.kind), ESSENTIAL_INDICES);
   const countdown = useCountdown(snapshot.next.atMs, clock, f);
+  const alert = snapshot.azkarAlert;
+  const alertLeft = useCountdown(alert.endsAtMs ?? snapshot.next.atMs, clock, f);
+  const sky = useMemo(() => {
+    const times = computeDayTimes(now, settings.location, settings.offsets, settings.method);
+    return skyState(now, settings.location, times);
+  }, [now, settings.location, settings.offsets, settings.method]);
   const s = styles;
 
   return (
@@ -37,7 +48,10 @@ export function HomeScreen({ onOpenAzkar }: Props) {
       </View>
 
       <View style={[s.nextCard, { backgroundColor: c.accent }]} accessible accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}، ${countdown.phrase}`}>
-        <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
+        <View style={[s.rowBetween, s.skyRow]}>
+          <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
+          <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
+        </View>
         <View style={s.rowBetween}>
           <Text testID="next-name" style={[s.nextName, { color: c.onAccent }]}>{snapshot.next.name}</Text>
           <Text style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
@@ -59,8 +73,30 @@ export function HomeScreen({ onOpenAzkar }: Props) {
             <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
             <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
           </View>
-        ))}
+        )).flatMap((row, i) =>
+          snapshot.prayers[i].id === 'fajr'
+            ? [
+                row,
+                // Sunrise sits between Fajr and Dhuhr, quieter: it is not a prayer.
+                <View key="sunrise" testID="prayer-row-sunrise" style={[s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+                  <View style={s.sunriseName}>
+                    <Icon name="sun" size={16} color={c.muted} />
+                    <Text style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
+                  </View>
+                  <Text style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
+                </View>,
+              ]
+            : [row],
+        )}
       </View>
+
+      <AzkarAlertBanner
+        level={alert.level}
+        title={t.azkar.pending(snapshot.session.kind)}
+        detail={alert.level === 'urgent' ? t.home.alertLeft(alertLeft.phrase, alert.endsLabel) : undefined}
+        dark={c.mode === 'dark'}
+        onPress={() => onOpenAzkar(snapshot.session.kind)}
+      />
 
       <Pressable
         testID="shield-card"
@@ -156,6 +192,10 @@ const styles = StyleSheet.create({
   muted: { fontFamily: FONTS.regular, fontSize: 13, flexShrink: 1 },
   hijri: { fontFamily: FONTS.bold, fontSize: 24 },
   nextCard: { borderRadius: RADIUS.card, padding: 20, gap: 8 },
+  skyRow: { alignItems: 'flex-start', marginBottom: -12 },
+  sunriseRow: { minHeight: 44 },
+  sunriseName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  sunriseText: { fontSize: 15 },
   nextLabel: { fontFamily: FONTS.regular, fontSize: 14, opacity: 0.9 },
   liveClock: { fontFamily: FONTS.bold, fontSize: 24, fontVariant: ['tabular-nums'] },
   nextName: { fontFamily: FONTS.bold, fontSize: 34 },

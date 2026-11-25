@@ -170,3 +170,56 @@ describe('settings icon', () => {
     });
   });
 });
+
+describe('HomeScreen sky, sunrise and azkar alert', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { computeDayTimes } = require('../../src/domain/prayerTimes');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DEFAULT_SETTINGS } = require('../../src/domain/settings');
+  const times = computeDayTimes(new Date(2026, 10, 19, 12), DEFAULT_SETTINGS.location);
+
+  it('draws the sun by day and the moon or stars by night', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(2026, 10, 19, 10) });
+    expect(await screen.findByTestId('sky-sun')).toBeTruthy();
+    expect(screen.queryByTestId('sky-moon')).toBeNull();
+    expect(screen.getByTestId('sky-arc').props.accessibilityLabel).toMatch(/^الشمس في السماء/);
+  });
+
+  it('shows the full moon at night', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(2026, 10, 24, 23, 30) });
+    expect(await screen.findByTestId('sky-moon')).toBeTruthy();
+    expect(screen.queryByTestId('sky-sun')).toBeNull();
+  });
+
+  it('lists sunrise after Fajr, quietly, never as the next prayer', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.fajr.getTime() + 60000) });
+    const sunrise = await screen.findByTestId('prayer-row-sunrise');
+    expect(sunrise).toBeTruthy();
+    expect(screen.getByTestId('prayer-row-dhuhr').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('breathes the amber lamp with a countdown before Maghrib when the reminder is "before"', async () => {
+    const settings = { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, e: { on: true, anchor: 'before', minutes: 20 } } };
+    const onOpenAzkar = jest.fn();
+    await renderWithApp(<HomeScreen onOpenAzkar={onOpenAzkar} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings });
+    expect(await screen.findByTestId('azkar-alert-banner-lamp')).toBeTruthy();
+    expect(screen.getByTestId('azkar-alert-banner-detail').props.children).toBe('باقي ١٠ دقائق حتى المغرب');
+    await fireEvent.press(screen.getByTestId('azkar-alert-banner'));
+    expect(onOpenAzkar).toHaveBeenCalledWith('e');
+  });
+
+  it('shows "!" once the "after" reminder time has come, and nothing when the azkar are done', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
+    expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();
+    expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
+  });
+
+  it('shows nothing when the evening azkar are complete', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, {
+      now: new Date(times.asr.getTime() + 30 * 60000),
+      progress: progressWith({ 'e:2026-11-19': fullBucket() }),
+    });
+    await screen.findByTestId('home-screen');
+    expect(screen.queryByTestId('azkar-alert-banner')).toBeNull();
+  });
+});
