@@ -6,6 +6,8 @@ import { ANDROID_SOUND_FILES } from '../../src/data/muezzins';
 import {
   CHANNELS,
   adhanChannelId,
+  azkarKindOf,
+  notificationOpens,
   channelFor,
   ensureChannels,
   ensurePermission,
@@ -205,5 +207,39 @@ describe('sunrise notifications', () => {
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('azkar_v2', expect.objectContaining({ enableVibrate: true }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('azkar_still', expect.objectContaining({ enableVibrate: false }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('vibrate_only', expect.objectContaining({ sound: null, enableVibrate: true }));
+  });
+});
+
+describe('tapping an azkar reminder', () => {
+  it('maps the notification to the right session', () => {
+    expect(azkarKindOf({ kind: 'azkar-m', prayer: null })).toBe('m');
+    expect(azkarKindOf({ kind: 'azkar-e' })).toBe('e');
+    expect(azkarKindOf({ kind: 'adhan', prayer: 'asr' })).toBeNull();
+    expect(azkarKindOf(null)).toBeNull();
+  });
+
+  it('opens the session from a cold start and from later taps, until unsubscribed', async () => {
+    let listener: ((r: unknown) => void) | null = null;
+    const response = (kind: string) => ({ notification: { request: { content: { data: { kind } } } } });
+    const remove = jest.fn();
+    const api = {
+      getLastNotificationResponseAsync: jest.fn(async () => response('azkar-e')),
+      clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+      addNotificationResponseReceivedListener: jest.fn((cb: (r: unknown) => void) => {
+        listener = cb;
+        return { remove };
+      }),
+    };
+    const opened: string[] = [];
+    const stop = notificationOpens(api as never).subscribe((k) => opened.push(k));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(opened).toEqual(['e']);
+    expect(api.clearLastNotificationResponseAsync).toHaveBeenCalled();
+    listener!(response('azkar-m'));
+    listener!(response('adhan'));
+    expect(opened).toEqual(['e', 'm']);
+    stop();
+    expect(remove).toHaveBeenCalled();
   });
 });

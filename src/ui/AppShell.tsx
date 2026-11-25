@@ -4,11 +4,12 @@
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import type { HeadingSource } from '../services/heading';
+import type { AzkarOpenSource } from '../services/notifications';
 import { useApp } from '../state/AppState';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -30,14 +31,17 @@ interface Props {
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
   heading?: HeadingSource;
+  /** Tapped azkar reminders open the matching session. */
+  azkarOpens?: AzkarOpenSource;
 }
 
-export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading }: Props) {
+export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, azkarOpens }: Props) {
   const { snapshot, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
+  useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
 
   const tabs: TabItem<TabKey>[] = [
     { key: 'home', label: t.tabs.home, icon: 'home' },

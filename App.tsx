@@ -19,6 +19,7 @@ import {
   ensureChannels,
   ensurePermission,
   exactAlarmsAllowed,
+  notificationOpens,
   reschedule,
 } from './src/services/notifications';
 import { sqliteStatsStore } from './src/services/statsDb';
@@ -29,6 +30,7 @@ import { AppShell } from './src/ui/AppShell';
 configureNotificationHandler();
 
 const EXACT_ALARMS = { check: () => exactAlarmsAllowed(), request: () => askExactAlarms() };
+const AZKAR_OPENS = notificationOpens();
 
 export default function App() {
   const [plexLoaded] = usePlexFonts({
@@ -71,6 +73,7 @@ export default function App() {
           onPreviewAdhan={(id) => { playPreview(id).catch(() => undefined); }}
           onStopPreview={stopPreview}
           heading={deviceHeading}
+          azkarOpens={AZKAR_OPENS}
         />
       </AppProvider>
     </SafeAreaProvider>

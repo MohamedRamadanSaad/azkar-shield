@@ -14,7 +14,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { planNotifications, type PlannedNotification } from '../domain/notificationPlan';
-import type { Settings } from '../domain/types';
+import type { SessionKind, Settings } from '../domain/types';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
 export const CHANNELS = {
@@ -209,4 +209,43 @@ export async function reschedule(
   }
   if (os === 'android') vibration.schedule(vibrationTimes(plan, settings));
   return plan.length;
+}
+
+/** Which azkar a tapped notification asks to open, if any. */
+export function azkarKindOf(data: unknown): SessionKind | null {
+  const kind = (data as { kind?: unknown } | null)?.kind;
+  return kind === 'azkar-m' ? 'm' : kind === 'azkar-e' ? 'e' : null;
+}
+
+/** Source of "open these azkar" requests from tapped notifications (cold start included). */
+export interface AzkarOpenSource {
+  subscribe(onOpen: (kind: SessionKind) => void): () => void;
+}
+
+type ResponseApi = Pick<typeof Notifications, 'addNotificationResponseReceivedListener' | 'getLastNotificationResponseAsync' | 'clearLastNotificationResponseAsync'>;
+
+export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSource {
+  return {
+    subscribe(onOpen) {
+      let alive = true;
+      const handle = (data: unknown) => {
+        const kind = azkarKindOf(data);
+        if (alive && kind) onOpen(kind);
+      };
+      // The app may have been started by the tap itself.
+      api
+        .getLastNotificationResponseAsync()
+        .then((r) => {
+          if (!r) return;
+          handle(r.notification.request.content.data);
+          return api.clearLastNotificationResponseAsync?.();
+        })
+        .catch(() => undefined);
+      const sub = api.addNotificationResponseReceivedListener((r) => handle(r.notification.request.content.data));
+      return () => {
+        alive = false;
+        sub.remove();
+      };
+    },
+  };
 }
