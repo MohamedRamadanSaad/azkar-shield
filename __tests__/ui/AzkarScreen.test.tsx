@@ -1,7 +1,14 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import * as Haptics from 'expo-haptics';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
+
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: 'success' },
+}));
 
 const titleOf = () => screen.getByTestId('zikr-title').props.children;
 const remainingText = () => screen.getByTestId('remaining').props.children;
@@ -246,3 +253,42 @@ describe('AzkarScreen', () => {
   });
 });
 
+describe('AzkarScreen toolbar and settings sheet', () => {
+  beforeEach(() => jest.mocked(Haptics.notificationAsync).mockClear());
+
+  it('switches dark mode from the azkar screen itself', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('toggle-dark'));
+    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark' }));
+  });
+
+  it('opens the azkar settings sheet with the reminders, the widget alert and the dhikr vibration', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('open-azkar-settings'));
+    expect(screen.getByTestId('azkar-settings')).toBeTruthy();
+    expect(screen.getByTestId('reminder-m')).toBeTruthy();
+    expect(screen.getByTestId('azkar-alert')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('reminder-m-anchor-before'));
+    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ m: { on: true, anchor: 'before', minutes: 15 } }) }));
+    await fireEvent(screen.getByTestId('vibrate-zikr-sheet'), 'valueChange', false);
+    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibration: expect.objectContaining({ zikrDone: false }) }));
+    await fireEvent.press(screen.getByTestId('close-azkar-settings'));
+  });
+
+  it('taps lightly when a dhikr count completes, only if that vibration is on', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('tap-counter')); // the first dhikr is said once
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays still when the dhikr vibration is off', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+      settings: { ...DEFAULT_SETTINGS, vibration: { ...DEFAULT_SETTINGS.vibration, zikrDone: false } },
+    });
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+});

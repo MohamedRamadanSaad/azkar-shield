@@ -5,7 +5,8 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../data/azkar';
 import { AZKAR_EN } from '../../data/azkarEn';
 import { zikrTitle } from '../../i18n/zikr';
@@ -14,7 +15,10 @@ import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
+import { zikrDoneHaptic } from '../../services/haptics';
+import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { Chevron } from '../components/Chevron';
+import { IconButton } from '../components/IconButton';
 import { Fireworks } from '../components/Fireworks';
 import { Medallion } from '../components/Medallion';
 import { MedallionBoard } from '../components/MedallionBoard';
@@ -35,7 +39,9 @@ interface Props {
 }
 
 export function AzkarScreen({ initialKind, initialEssential = false, onBack }: Props) {
-  const { summaryFor, tap, reset, settings, extraToday, addExtra } = useApp();
+  const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra } = useApp();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const insets = useSafeAreaInsets();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
@@ -79,6 +85,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
       return;
     }
     tap(kind, index);
+    if (remaining === 1 && settings.vibration.zikrDone) zikrDoneHaptic();
     if (remaining === 1 && position < visible.length - 1) {
       const target = visible[position + 1];
       timer.current = setTimeout(() => setIndex(target), ADVANCE_DELAY_MS);
@@ -106,6 +113,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
 
   return (
     <View style={[styles.screen, { backgroundColor: pal.bg }]} testID="azkar-screen">
+      {/* Row 1: navigation and app controls. Row 2: the list filter, where you are, and restart. */}
       <View style={styles.topBar}>
         <Pressable accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
           <Chevron direction={startDir} color={pal.ink} />
@@ -119,6 +127,18 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
           compact
         />
+        <View style={styles.spacer} />
+        <IconButton
+          testID="toggle-dark"
+          icon={tokens.mode === 'dark' ? 'sun' : 'moon'}
+          label={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
+          onPress={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
+          background={pal.card}
+          color={pal.ink}
+        />
+        <IconButton testID="open-azkar-settings" icon="settings" label={t.settings.azkarSettings} onPress={() => setSettingsOpen(true)} background={pal.card} color={pal.ink} />
+      </View>
+      <View style={styles.subBar}>
         <Pressable
           testID="essential-filter"
           accessibilityRole="switch"
@@ -130,14 +150,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
           <Text style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        <Pressable testID="reset" accessibilityRole="button" accessibilityLabel={t.azkar.reset} onPress={restart} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
-          <Text style={[styles.resetText, { color: pal.ink }]}>↺</Text>
-        </Pressable>
+        <Text testID="progress-label" numberOfLines={1} style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
+          {t.azkar.position(position + 1, visible.length, progress.done)}
+        </Text>
+        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={restart} background={pal.card} color={pal.ink} />
       </View>
-
-      <Text testID="progress-label" style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
-        {t.azkar.position(position + 1, visible.length, progress.done)}
-      </Text>
       <MedallionBoard
         testID="mosaic"
         lit={summary.lit}
@@ -246,6 +263,17 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           </View>
         </>
       )}
+      <Modal visible={settingsOpen} animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
+        <View testID="azkar-settings" style={[styles.sheet, { backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+          <View style={styles.sheetHead}>
+            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: tokens.ink }]}>{t.settings.azkarSettings}</Text>
+            <IconButton testID="close-azkar-settings" icon="close" label={t.common.close} onPress={() => setSettingsOpen(false)} background={tokens.card} color={tokens.ink} />
+          </View>
+          <ScrollView contentContainerStyle={styles.sheetBody}>
+            <AzkarSettingsPanel showZikrVibration />
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -253,10 +281,15 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
   screen: { flex: 1, paddingTop: 8 },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, gap: 6 },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
+  subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 8 },
+  spacer: { flex: 1 },
+  sheet: { flex: 1 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6 },
+  sheetTitle: { fontFamily: FONTS.bold, fontSize: 22 },
+  sheetBody: { padding: 16, paddingTop: 4, paddingBottom: 40 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
-  resetText: { fontSize: 20, fontFamily: FONTS.bold },
-  progressLabel: { textAlign: 'center', paddingTop: 8, paddingBottom: 2 },
+  progressLabel: { flex: 1, textAlign: 'center' },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1 },
   filterOn: { backgroundColor: '#123A8C', borderColor: '#5AA2FF' },
   filterText: { fontFamily: FONTS.semibold, fontSize: 13 },
