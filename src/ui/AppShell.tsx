@@ -5,7 +5,7 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import type { HeadingSource } from '../services/heading';
@@ -24,7 +24,7 @@ import { StatsScreen } from './screens/StatsScreen';
 import { useUi } from './useUi';
 
 export type TabKey = 'home' | 'azkar' | 'stats' | 'qibla' | 'calendar';
-export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'stats' } | { name: 'qibla' } | { name: 'calendar' } | { name: 'settings' };
+export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'stats' } | { name: 'qibla' } | { name: 'calendar' } | { name: 'settings'; back?: Route };
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -44,6 +44,16 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
   useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
+  // Android back from settings opened elsewhere returns there.
+  useEffect(() => {
+    if (route.name !== 'settings' || !route.back) return undefined;
+    const back = route.back;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setRoute(back);
+      return true;
+    });
+    return () => sub.remove();
+  }, [route]);
 
   const tabs: TabItem<TabKey>[] = [
     { key: 'home', label: t.tabs.home, icon: 'home' },
@@ -72,12 +82,21 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
             onOpenSettings={route.name === 'settings' ? undefined : () => setRoute({ name: 'settings' })}
             settingsA11y={t.topBar.settings}
+            onBack={route.name === 'settings' && route.back ? () => setRoute(route.back!) : undefined}
+            backA11y={t.common.back}
+            rtl={rtl}
           />
         ) : null}
         <View style={styles.body}>
           {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} />}
           {route.name === 'azkar' && (
-            <AzkarScreen key={`${route.kind}-${route.essential ? 'e' : 'a'}`} initialKind={route.kind} initialEssential={route.essential} onBack={() => setRoute({ name: 'home' })} />
+            <AzkarScreen
+              key={`${route.kind}-${route.essential ? 'e' : 'a'}`}
+              initialKind={route.kind}
+              initialEssential={route.essential}
+              onBack={() => setRoute({ name: 'home' })}
+              onOpenSettings={(kind) => setRoute({ name: 'settings', back: { name: 'azkar', kind, essential: route.essential } })}
+            />
           )}
           {route.name === 'stats' && <StatsScreen />}
           {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}

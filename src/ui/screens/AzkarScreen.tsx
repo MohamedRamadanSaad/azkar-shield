@@ -5,8 +5,7 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { AZKAR_EN } from '../../data/azkarEn';
 import { zikrTitle } from '../../i18n/zikr';
@@ -16,7 +15,6 @@ import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
 import { zikrDoneHaptic } from '../../services/haptics';
-import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { Chevron } from '../components/Chevron';
 import { IconButton } from '../components/IconButton';
 import { Fireworks } from '../components/Fireworks';
@@ -36,12 +34,12 @@ interface Props {
   /** Open with the essentials filter on. */
   initialEssential?: boolean;
   onBack: () => void;
+  /** Opens the full settings (from the top), returning here afterwards. */
+  onOpenSettings?: (kind: SessionKind) => void;
 }
 
-export function AzkarScreen({ initialKind, initialEssential = false, onBack }: Props) {
+export function AzkarScreen({ initialKind, initialEssential = false, onBack, onOpenSettings }: Props) {
   const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra } = useApp();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const insets = useSafeAreaInsets();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
@@ -136,7 +134,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           background={pal.card}
           color={pal.ink}
         />
-        <IconButton testID="open-azkar-settings" icon="settings" label={t.settings.azkarSettings} onPress={() => setSettingsOpen(true)} background={pal.card} color={pal.ink} />
+        {onOpenSettings ? (
+          <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={pal.ink} />
+        ) : null}
       </View>
       <View style={styles.subBar}>
         <Pressable
@@ -263,17 +263,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack }: P
           </View>
         </>
       )}
-      <Modal visible={settingsOpen} animationType="slide" onRequestClose={() => setSettingsOpen(false)}>
-        <View testID="azkar-settings" style={[styles.sheet, { backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr', paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-          <View style={styles.sheetHead}>
-            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: tokens.ink }]}>{t.settings.azkarSettings}</Text>
-            <IconButton testID="close-azkar-settings" icon="close" label={t.common.close} onPress={() => setSettingsOpen(false)} background={tokens.card} color={tokens.ink} />
-          </View>
-          <ScrollView contentContainerStyle={styles.sheetBody}>
-            <AzkarSettingsPanel showZikrVibration />
-          </ScrollView>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -284,10 +273,6 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 8 },
   spacer: { flex: 1 },
-  sheet: { flex: 1 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 6 },
-  sheetTitle: { fontFamily: FONTS.bold, fontSize: 22 },
-  sheetBody: { padding: 16, paddingTop: 4, paddingBottom: 40 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   progressLabel: { flex: 1, textAlign: 'center' },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1 },

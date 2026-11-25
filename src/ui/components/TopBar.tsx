@@ -4,6 +4,7 @@
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
+import { Chevron } from './Chevron';
 import { Icon } from './Icon';
 
 interface Props {
@@ -16,6 +17,10 @@ interface Props {
   onToggleDark: () => void;
   onOpenSettings?: () => void;
   settingsA11y?: string;
+  /** Shown when the screen was opened from another one (e.g. settings from the azkar). */
+  onBack?: () => void;
+  backA11y?: string;
+  rtl?: boolean;
 }
 
 export function TopBar(p: Props) {
@@ -23,9 +28,16 @@ export function TopBar(p: Props) {
   const btn = [styles.btn, { backgroundColor: t.card }];
   return (
     <View style={styles.row}>
-      <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: t.ink }]}>
-        {p.title}
-      </Text>
+      <View style={styles.titleRow}>
+        {p.onBack ? (
+          <Pressable testID="top-back" accessibilityRole="button" accessibilityLabel={p.backA11y} onPress={p.onBack} style={[btn, styles.square]}>
+            <Chevron direction={p.rtl ? 'right' : 'left'} color={t.ink} />
+          </Pressable>
+        ) : null}
+        <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: t.ink }]}>
+          {p.title}
+        </Text>
+      </View>
       <View style={styles.actions}>
         <Pressable testID="toggle-language" accessibilityRole="button" accessibilityLabel={p.languageA11y} onPress={p.onToggleLanguage} style={btn}>
           <Icon name="globe" size={18} color={t.ink} />
@@ -46,6 +58,7 @@ export function TopBar(p: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   title: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24 },
   actions: { flexDirection: 'row', gap: 8 },
   btn: { minHeight: MIN_TOUCH, borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },

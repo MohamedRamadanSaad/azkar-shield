@@ -263,17 +263,11 @@ describe('AzkarScreen toolbar and settings sheet', () => {
     expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark' }));
   });
 
-  it('opens the azkar settings sheet with the reminders, the widget alert and the dhikr vibration', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+  it('asks to open the full settings, telling which azkar to come back to', async () => {
+    const onOpenSettings = jest.fn();
+    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} onOpenSettings={onOpenSettings} />);
     await fireEvent.press(await screen.findByTestId('open-azkar-settings'));
-    expect(screen.getByTestId('azkar-settings')).toBeTruthy();
-    expect(screen.getByTestId('reminder-m')).toBeTruthy();
-    expect(screen.getByTestId('azkar-alert')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('reminder-m-anchor-before'));
-    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ m: { on: true, anchor: 'before', minutes: 15 } }) }));
-    await fireEvent(screen.getByTestId('vibrate-zikr-sheet'), 'valueChange', false);
-    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibration: expect.objectContaining({ zikrDone: false }) }));
-    await fireEvent.press(screen.getByTestId('close-azkar-settings'));
+    expect(onOpenSettings).toHaveBeenCalledWith('e');
   });
 
   it('taps lightly when a dhikr count completes, only if that vibration is on', async () => {

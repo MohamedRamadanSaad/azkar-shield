@@ -61,6 +61,20 @@ describe('AppShell', () => {
     expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
   });
 
+  it('opens the full settings from the azkar, from the top, and comes back to the same azkar', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('tab-azkar'));
+    await fireEvent.press(screen.getByTestId('kind-e'));
+    await fireEvent.press(screen.getByTestId('open-azkar-settings'));
+    expect(screen.getByTestId('settings-screen')).toBeTruthy();
+    // the whole settings, starting with the general section
+    expect(screen.getByTestId('theme-emerald')).toBeTruthy();
+    expect(screen.getByTestId('reminder-e')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('top-back'));
+    expect(screen.getByTestId('azkar-screen')).toBeTruthy();
+    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
+  });
+
   it('opens the evening azkar when its reminder is tapped', async () => {
     let open: ((k: 'm' | 'e') => void) | null = null;
     const azkarOpens = { subscribe: (cb: (k: 'm' | 'e') => void) => ((open = cb), () => undefined) };
