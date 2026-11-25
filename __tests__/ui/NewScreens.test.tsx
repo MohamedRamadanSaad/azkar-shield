@@ -382,3 +382,70 @@ describe('calendar and moon sighting', () => {
     expect((await screen.findByTestId('calendar-note')).props.children).toMatch(/تلقائيًا/);
   });
 });
+
+describe('Qibla level and map', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { levelBubble, LEVEL_OK } = require('../../src/domain/qibla');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { fitFrame, project, greatCircle, KAABA_POINT } = require('../../src/domain/qiblaMap');
+
+  const fakeTilt = () => {
+    let cb: ((r: { x: number; y: number }) => void) | null = null;
+    const stop = jest.fn();
+    return { emit: (x: number, y: number) => cb?.({ x, y }), stop, source: { watch: (f: (r: { x: number; y: number }) => void) => ((cb = f), stop) } };
+  };
+
+  it('floats the bubble to the raised side, inside its ring, and calls a flat phone level', () => {
+    const flat = levelBubble(0, 0, 20);
+    expect([Math.abs(flat.dx), Math.abs(flat.dy), flat.level]).toEqual([0, 0, true]);
+    const right = levelBubble(0.13, 0, 20);
+    expect(right.dx).toBeCloseTo(10);
+    expect(right.level).toBe(false);
+    const far = levelBubble(0.9, 0.9, 20);
+    expect(Math.hypot(far.dx, far.dy)).toBeCloseTo(20);
+    expect(levelBubble(LEVEL_OK * 0.9, 0, 20).level).toBe(true);
+  });
+
+  it('shows the level over the dial and turns it green when flat; stops the sensor on leave', async () => {
+    const tilt = fakeTilt();
+    const { unmount } = await renderWithApp(<QiblaScreen heading={fakeHeading().source} tilt={tilt.source} onRequestLocation={jest.fn()} />);
+    await act(async () => tilt.emit(0.2, 0.1));
+    expect(screen.getByTestId('qibla-level').props.accessibilityLabel).toBe('أمِل الجوال حتى تتوسط الفقاعة');
+    await act(async () => tilt.emit(0.01, 0));
+    expect(screen.getByTestId('qibla-level').props.accessibilityLabel).toBe('الجوال مستوٍ');
+    await act(async () => {
+      await unmount();
+    });
+    expect(tilt.stop).toHaveBeenCalled();
+  });
+
+  it('fits you and Makkah on the map, and follows the shortest path', () => {
+    const riyadh = { latitude: 24.7136, longitude: 46.6753 };
+    const f = fitFrame(riyadh, KAABA_POINT, 360, 420);
+    for (const p of [riyadh, KAABA_POINT]) {
+      const q = project(f, p);
+      expect(q.x).toBeGreaterThan(360 * 0.25);
+      expect(q.x).toBeLessThan(360 * 0.75);
+    }
+    expect(project(f, KAABA_POINT).x).toBeLessThan(project(f, riyadh).x); // Makkah is west
+    const path = greatCircle({ latitude: 37.39, longitude: -5.98 }, KAABA_POINT, 10);
+    expect(path[0].latitude).toBeCloseTo(37.39);
+    expect(path[10].longitude).toBeCloseTo(KAABA_POINT.longitude);
+    // From Seville the great circle bows north of the straight line between them.
+    expect(path[5].latitude).toBeGreaterThan((37.39 + KAABA_POINT.latitude) / 2);
+  });
+
+  it('switches to the map: you, Makkah, the route and the heading cone', async () => {
+    await renderWithApp(<QiblaScreen heading={fakeHeading().source} onRequestLocation={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('qibla-view-map'));
+    const map = screen.getByTestId('qibla-map');
+    await act(async () => map.props.onLayout({ nativeEvent: { layout: { width: 360, height: 420 } } }));
+    expect(screen.getByTestId('qibla-you')).toBeTruthy();
+    expect(screen.getByTestId('qibla-makkah')).toBeTruthy();
+    expect(screen.getByTestId('qibla-cone')).toBeTruthy();
+    expect(map.props.accessibilityLabel).toMatch(/^خريطة: المسافة إلى مكة/);
+    expect(screen.getByTestId('qibla-map-footer').props.children).toMatch(/٢٤٤° من الشمال الحقيقي$/);
+    await fireEvent.press(screen.getByTestId('qibla-view-compass'));
+    expect(screen.getByTestId('qibla-dial')).toBeTruthy();
+  });
+});

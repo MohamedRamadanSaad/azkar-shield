@@ -1,24 +1,36 @@
 /**
- * Qibla compass. The dial turns with the phone so that north on the dial
- * points to true north; the Kaaba marker sits at the Qibla bearing; the fixed
- * pointer at the top is where the phone faces. The sensor runs only while this
- * screen is open and the app is in the foreground.
+ * Qibla, in two views:
+ *   Compass: the dial turns with the phone so that north on the dial points to
+ *     true north; the Kaaba sits at the Qibla bearing; the fixed pointer at the
+ *     top is where the phone faces. A spirit level in the middle shows whether
+ *     the phone is flat (a tilted phone reads the compass wrong).
+ *   Map: where you are relative to Makkah, with the great-circle line the
+ *     bearing follows, and a blue dot whose cone turns with the phone.
+ * Sensors run only while this screen is open and the app is in the foreground.
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
-import { compassPoint, distanceToKaabaKm, isAligned, normalize, qiblaBearing, relativeQibla, smoothHeading } from '../../domain/qibla';
-import type { DeviceLocation } from '../../domain/types';
+import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { WORLD_RINGS, WORLD_SCALE } from '../../data/world';
+import { compassPoint, distanceToKaabaKm, isAligned, levelBubble, normalize, qiblaBearing, relativeQibla, smoothHeading } from '../../domain/qibla';
+import { KAABA_POINT, fitFrame, greatCircle, project, ringsPath } from '../../domain/qiblaMap';
+import type { Coordinates, DeviceLocation } from '../../domain/types';
 import type { HeadingReading, HeadingSource } from '../../services/heading';
+import type { TiltSource } from '../../services/tilt';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
-import { FONTS, GOLD, softCard } from '../theme';
+import { KaabaMark } from '../components/KaabaMark';
+import { Segmented } from '../components/Segmented';
+import { FONTS, GOLD, softCard, type Tokens } from '../theme';
 import { locationLabel, useUi } from '../useUi';
 
 interface Props {
   heading?: HeadingSource;
+  tilt?: TiltSource;
   onRequestLocation: () => Promise<DeviceLocation | null>;
 }
+
+type View_ = 'compass' | 'map';
 
 const DIAL = 280;
 const R = DIAL / 2;
@@ -28,9 +40,10 @@ const JITTER_DEG = 0.3;
 /** About one sensor interval: each glide ends as the next reading arrives. */
 const GLIDE_MS = 120;
 
-export function QiblaScreen({ heading }: Props) {
+export function QiblaScreen({ heading, tilt }: Props) {
   const { settings } = useApp();
   const { t, f, tokens: c } = useUi();
+  const [view, setView] = useState<View_>('compass');
   const bearing = useMemo(() => qiblaBearing(settings.location), [settings.location]);
   const km = useMemo(() => Math.round(distanceToKaabaKm(settings.location)), [settings.location]);
   const [reading, setReading] = useState<{ heading: number; magnetic: boolean; accuracy: number } | null>(null);
@@ -98,6 +111,30 @@ export function QiblaScreen({ heading }: Props) {
 
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]} testID="qibla-screen">
+      <View style={styles.viewToggle}>
+        <Segmented
+          testID="qibla-view"
+          label={t.qibla.viewsA11y}
+          value={view}
+          onChange={setView}
+          options={[{ value: 'compass', label: t.qibla.views.compass }, { value: 'map', label: t.qibla.views.map }]}
+          colors={{ track: c.card, active: c.accent, activeInk: c.onAccent, ink: c.muted }}
+          compact
+        />
+      </View>
+      {view === 'map' ? (
+        <QiblaMap
+          from={settings.location}
+          tokens={c}
+          cone={rotation}
+          label={t.qibla.mapA11y(f.num(km.toLocaleString('en-US')), f.num(Math.round(bearing)))}
+          youLabel={t.qibla.you}
+          makkahLabel={t.qibla.makkah}
+          footer={`${t.qibla.distance(f.num(km.toLocaleString('en-US')))}، ${f.num(Math.round(bearing))}° ${t.qibla.trueNorth}`}
+          note={t.qibla.mapNote}
+        />
+      ) : (
+      <>
       <View style={styles.stats}>
         <Stat label={t.qibla.heading} value={reading ? `${f.num(reading.heading)}°` : '—'} color={c} testID="qibla-heading" />
         <Stat label={t.qibla.kaaba} value={`${f.num(Math.round(bearing))}°`} color={c} big testID="qibla-bearing" />
@@ -109,6 +146,7 @@ export function QiblaScreen({ heading }: Props) {
         <Animated.View testID="qibla-dial" style={{ width: DIAL, height: DIAL, transform: [{ rotate: spin }] }}>
           <Dial bearing={bearing} ink={c.ink} muted={c.muted} ring={c.card} accent={aligned ? GOLD.base : c.accent} />
         </Animated.View>
+        <Level tilt={tilt} tokens={c} okLabel={t.qibla.levelOk} tiltLabel={t.qibla.levelTilt} />
       </View>
 
       <View style={[softCard(c, 20), styles.info, aligned && { backgroundColor: c.highlightRow }]}>
@@ -122,6 +160,117 @@ export function QiblaScreen({ heading }: Props) {
         {reading && reading.accuracy < 2 ? <Text testID="qibla-calibrate" style={[styles.hint, { color: c.accent }]}>{t.qibla.calibrate}</Text> : null}
         {reading?.magnetic ? <Text testID="qibla-magnetic" style={[styles.hint, { color: c.muted }]}>{t.qibla.magnetic}</Text> : null}
         <Text style={[styles.hint, { color: c.muted }]}>{t.qibla.flat}</Text>
+      </View>
+      </>
+      )}
+    </View>
+  );
+}
+
+const LEVEL_R = 34;
+
+/**
+ * Spirit level over the dial's centre: a crosshair in a ring and a bubble that
+ * floats to the raised side; ring and bubble turn green when the phone is flat.
+ * Glides between readings on the native driver.
+ */
+function Level({ tilt, tokens: c, okLabel, tiltLabel }: { tilt?: TiltSource; tokens: Tokens; okLabel: string; tiltLabel: string }) {
+  const pos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const [level, setLevel] = useState(false);
+  useEffect(() => {
+    if (!tilt) return undefined;
+    let stop: (() => void) | null = tilt.watch(({ x, y }) => {
+      const b = levelBubble(x, y, LEVEL_R - 9);
+      Animated.timing(pos, { toValue: { x: b.dx, y: b.dy }, duration: 90, easing: Easing.linear, useNativeDriver: true }).start();
+      setLevel((old) => (old === b.level ? old : b.level));
+    });
+    const sub = AppState.addEventListener?.('change', (st) => {
+      if (st !== 'active' && stop) {
+        stop();
+        stop = null;
+      }
+    });
+    return () => {
+      stop?.();
+      sub?.remove();
+    };
+  }, [tilt, pos]);
+  if (!tilt) return null;
+  const ok = '#2E9E6A';
+  const ring = level ? ok : c.muted;
+  return (
+    <View pointerEvents="none" style={styles.level} testID="qibla-level" accessible accessibilityLabel={level ? okLabel : tiltLabel} accessibilityState={{ checked: level }}>
+      <Svg width={LEVEL_R * 2} height={LEVEL_R * 2} style={StyleSheet.absoluteFill}>
+        <Circle cx={LEVEL_R} cy={LEVEL_R} r={LEVEL_R - 2} fill={c.card} fillOpacity={0.9} stroke={ring} strokeWidth={1.5} />
+        <Line x1={LEVEL_R} y1={8} x2={LEVEL_R} y2={LEVEL_R * 2 - 8} stroke={ring} strokeWidth={1.2} />
+        <Line x1={8} y1={LEVEL_R} x2={LEVEL_R * 2 - 8} y2={LEVEL_R} stroke={ring} strokeWidth={1.2} />
+        <Circle cx={LEVEL_R} cy={LEVEL_R} r={9} fill="none" stroke={ring} strokeOpacity={0.6} strokeWidth={1} />
+      </Svg>
+      <Animated.View style={[styles.bubble, { backgroundColor: level ? ok : GOLD.base, transform: pos.getTranslateTransform() }]} />
+    </View>
+  );
+}
+
+const MAP_H = 420;
+const CONE = 110;
+
+/**
+ * Where you are relative to Makkah: land and borders (Natural Earth, offline),
+ * the great-circle line to the Kaaba, our Kaaba mark, and a blue location dot
+ * with a heading cone that turns with the phone, map north up.
+ */
+function QiblaMap({ from, tokens: c, cone, label, youLabel, makkahLabel, footer, note }: { from: Coordinates; tokens: Tokens; cone: Animated.Value; label: string; youLabel: string; makkahLabel: string; footer: string; note: string }) {
+  const [w, setW] = useState(0);
+  const dark = c.mode === 'dark';
+  const colors = dark ? { sea: '#0F1D29', land: '#1D2934', border: '#34495C', label: '#E6ECF2' } : { sea: '#DCEBF2', land: '#F7F4EC', border: '#C9C2B2', label: '#2A3440' };
+  const frame = useMemo(() => (w ? fitFrame(from, KAABA_POINT, w, MAP_H) : null), [w, from]);
+  const land = useMemo(() => (frame ? ringsPath(frame, WORLD_RINGS, WORLD_SCALE) : ''), [frame]);
+  const route = useMemo(
+    () => (frame ? greatCircle(from, KAABA_POINT).map((p, i) => { const q = project(frame, p); return `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }).join('') : ''),
+    [frame, from],
+  );
+  const you = frame ? project(frame, from) : null;
+  const makkah = frame ? project(frame, KAABA_POINT) : null;
+  // The cone points where the phone faces: the dial's rotation reversed.
+  const spin = cone.interpolate({ inputRange: [-360, 360], outputRange: ['360deg', '-360deg'], extrapolate: 'extend' });
+  return (
+    <View style={styles.mapWrap}>
+      <View testID="qibla-map" accessible accessibilityLabel={label} style={[styles.map, { backgroundColor: colors.sea }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {frame && you && makkah ? (
+          <>
+            <Svg width={frame.width} height={MAP_H}>
+              <Rect width={frame.width} height={MAP_H} fill={colors.sea} />
+              <Path d={land} fill={colors.land} stroke={colors.border} strokeWidth={0.8} strokeLinejoin="round" />
+              <Path d={route} stroke={GOLD.deep} strokeWidth={2.6} strokeDasharray="7 6" strokeLinecap="round" fill="none" />
+              <SvgText x={makkah.x} y={makkah.y + 26} fill={colors.label} fontSize={13} fontWeight="700" textAnchor="middle">
+                {makkahLabel}
+              </SvgText>
+              <SvgText x={you.x} y={you.y + 26} fill={colors.label} fontSize={12} textAnchor="middle">
+                {youLabel}
+              </SvgText>
+            </Svg>
+            <Animated.View pointerEvents="none" testID="qibla-cone" style={[styles.cone, { left: you.x - CONE / 2, top: you.y - CONE / 2, transform: [{ rotate: spin }] }]}>
+              <Svg width={CONE} height={CONE}>
+                <Defs>
+                  <RadialGradient id="cone" cx="50%" cy="50%" r="50%">
+                    <Stop offset="0" stopColor="#2F7BFF" stopOpacity={0.55} />
+                    <Stop offset="1" stopColor="#2F7BFF" stopOpacity={0} />
+                  </RadialGradient>
+                </Defs>
+                {/* a 60° fan pointing up (north on the map when the phone faces north) */}
+                <Path d={`M${CONE / 2} ${CONE / 2} L${CONE / 2 - 27.5} ${CONE / 2 - 47.6} A55 55 0 0 1 ${CONE / 2 + 27.5} ${CONE / 2 - 47.6} Z`} fill="url(#cone)" />
+              </Svg>
+            </Animated.View>
+            <View pointerEvents="none" style={[styles.dot, { left: you.x - 9, top: you.y - 9 }]} testID="qibla-you" />
+            <View pointerEvents="none" style={[styles.kaaba, { left: makkah.x - 14, top: makkah.y - 14 }]}>
+              <KaabaMark size={28} testID="qibla-makkah" />
+            </View>
+          </>
+        ) : null}
+      </View>
+      <View style={[softCard(c, 20), styles.info]}>
+        <Text testID="qibla-map-footer" style={[styles.guidance, { color: c.ink }]}>{footer}</Text>
+        <Text style={[styles.hint, { color: c.muted }]}>{note}</Text>
       </View>
     </View>
   );
@@ -169,18 +318,29 @@ function DialFace({ bearing, ink, muted, ring, accent }: { bearing: number; ink:
       {cardinals}
       <G transform={`rotate(${b} ${R} ${R})`}>
         <Line x1={R} y1={R} x2={R} y2={60} stroke={accent} strokeWidth={3} strokeLinecap="round" />
-        <G transform={`translate(${R - 13} 2)`}>
-          <Path d="M2 8 13 3l11 5v12l-11 5L2 20z" fill="#1B1B1B" stroke={GOLD.base} strokeWidth={1.5} strokeLinejoin="round" />
-          <Path d="M2 11l11 5 11-5" fill="none" stroke={GOLD.base} strokeWidth={1.5} />
+        {/* Our Kaaba mark (same drawing as KaabaMark), upright at the bearing. */}
+        <G transform={`translate(${R - 13} 1) scale(1.08)`}>
+          <Rect x={1.5} y={2.5} width={21} height={19} rx={3.5} fill="#FFFFFF" opacity={0.85} />
+          <Rect x={3} y={4} width={18} height={16} rx={2.2} fill="#151515" />
+          <Rect x={3} y={7.2} width={18} height={2.6} fill={GOLD.base} />
+          <Path d="M13.6 20v-6.2a1.9 1.9 0 0 1 3.8 0V20z" fill={GOLD.base} />
         </G>
       </G>
-      <Circle cx={R} cy={R} r={6} fill={accent} />
     </Svg>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, paddingTop: 4, gap: 14 },
+  viewToggle: { alignItems: 'center' },
+  level: { position: 'absolute', width: LEVEL_R * 2, height: LEVEL_R * 2, top: 14 + DIAL / 2 - LEVEL_R, alignItems: 'center', justifyContent: 'center' },
+  bubble: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: '#FFFFFF' },
+  mapWrap: { flex: 1, gap: 12 },
+  // The map is a picture: positions are physical, so it always lays out left to right.
+  map: { height: MAP_H, borderRadius: 20, overflow: 'hidden', direction: 'ltr' },
+  cone: { position: 'absolute', width: CONE, height: CONE },
+  dot: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: '#2F7BFF', borderWidth: 3, borderColor: '#FFFFFF' },
+  kaaba: { position: 'absolute', width: 28, height: 28 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   stat: { alignItems: 'center', minWidth: 80 },
   statLabel: { fontFamily: FONTS.regular, fontSize: 13 },

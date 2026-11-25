@@ -13,6 +13,7 @@ import type { Settings } from './src/domain/types';
 import { playPreview, stopPreview } from './src/services/adhanPreview';
 import { deviceHeading } from './src/services/heading';
 import { refreshHijri } from './src/services/hijriSync';
+import { deviceTilt } from './src/services/tilt';
 import { getDeviceLocation } from './src/services/location';
 import {
   askExactAlarms,
@@ -86,6 +87,7 @@ export default function App() {
           onPreviewAdhan={(id) => { playPreview(id).catch(() => undefined); }}
           onStopPreview={stopPreview}
           heading={deviceHeading}
+          tilt={deviceTilt}
           azkarOpens={AZKAR_OPENS}
         />
       </AppProvider>

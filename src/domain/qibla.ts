@@ -68,3 +68,23 @@ export function smoothHeading(previous: number | null, next: number, factor = 0.
   const diff = relativeQibla(previous, next);
   return normalize(previous + diff * factor);
 }
+
+/** Tilt (in g) at which the level bubble reaches the edge of its ring: about 15°. */
+const LEVEL_FULL = 0.26;
+/** Within about 2° the phone counts as level. */
+export const LEVEL_OK = Math.sin((2 * Math.PI) / 180);
+
+/**
+ * Where the level bubble sits for an accelerometer reading (g units, flat ≈ 0,0):
+ * it floats toward the raised side, as in a spirit level, and stays inside its ring.
+ */
+export function levelBubble(x: number, y: number, radius: number): { dx: number; dy: number; level: boolean } {
+  let dx = (x / LEVEL_FULL) * radius;
+  let dy = (-y / LEVEL_FULL) * radius;
+  const r = Math.hypot(dx, dy);
+  if (r > radius) {
+    dx = (dx / r) * radius;
+    dy = (dy / r) * radius;
+  }
+  return { dx, dy, level: Math.hypot(x, y) < LEVEL_OK };
+}

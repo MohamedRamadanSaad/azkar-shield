@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import type { HeadingSource } from '../services/heading';
 import type { AzkarOpenSource } from '../services/notifications';
+import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -31,11 +32,12 @@ interface Props {
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
   heading?: HeadingSource;
+  tilt?: TiltSource;
   /** Tapped azkar reminders open the matching session. */
   azkarOpens?: AzkarOpenSource;
 }
 
-export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, azkarOpens }: Props) {
+export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens }: Props) {
   const { snapshot, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -78,7 +80,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             <AzkarScreen key={`${route.kind}-${route.essential ? 'e' : 'a'}`} initialKind={route.kind} initialEssential={route.essential} onBack={() => setRoute({ name: 'home' })} />
           )}
           {route.name === 'stats' && <StatsScreen />}
-          {route.name === 'qibla' && <QiblaScreen heading={heading} onRequestLocation={onRequestLocation} />}
+          {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
           {route.name === 'calendar' && <CalendarScreen />}
           {route.name === 'settings' && (
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
