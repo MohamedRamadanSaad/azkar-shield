@@ -23,9 +23,11 @@ const flatten = (n: Node): Node[] => [n, ...(n.children ?? []).flatMap(flatten)]
 const texts = (tree: Node) => flatten(tree).filter((n) => n.type === 'TextWidget').map((n) => n.props.text);
 const svgs = (tree: Node) => flatten(tree).filter((n) => n.type === 'SvgWidget').map((n) => n.props.svgString as string);
 
-const snapshotAt = (h: number, done = 0) => {
+/** Layout tests use settings without the azkar alert; the alert has its own tests below. */
+const QUIET = { ...DEFAULT_SETTINGS, azkarAlertInWidget: false };
+const snapshotAt = (h: number, done = 0, settings = QUIET) => {
   const counts = AZKAR.map((z, i) => (i < done ? z.repeat : 0));
-  return buildSnapshot(new Date(2026, 10, 19, h), DEFAULT_SETTINGS, { buckets: { 'm:2026-11-19': counts } });
+  return buildSnapshot(new Date(2026, 10, 19, h), settings, { buckets: { 'm:2026-11-19': counts } });
 };
 
 const slots = (tree: Node) => flatten(tree).filter((n) => (n.props.clickActionData as { countdownTo?: number } | undefined)?.countdownTo !== undefined);
@@ -95,11 +97,11 @@ describe('widget layouts', () => {
     const snap = snapshotAt(9);
     const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
     expect(slot.props.clickAction).toBe('OPEN_APP');
-    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 21 });
+    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 21, refreshAt: snap.refreshAtMs + 1500 });
   });
 
   it('English widgets read left to right', () => {
-    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...DEFAULT_SETTINGS, language: 'en' }, EMPTY_PROGRESS);
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, language: 'en' }, EMPTY_PROGRESS);
     const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
     const names = texts(panelOf(tree)).filter((x) => ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].includes(x as string));
     expect(names).toEqual(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']);
@@ -107,7 +109,7 @@ describe('widget layouts', () => {
   });
 
   it('draws a light theme with dark ink and a green pill', () => {
-    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...DEFAULT_SETTINGS, widgetTheme: 'light' }, EMPTY_PROGRESS);
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, widgetTheme: 'light' }, EMPTY_PROGRESS);
     for (const W of [TimesWidget, BoardWidget, ShieldWidget]) {
       const tree: Node = buildWidgetTree(<W snapshot={snap} />);
       // Only the pill's own text is white (on green).
@@ -161,5 +163,50 @@ describe('updateWidgets', () => {
   it('does nothing on iOS', async () => {
     await updateWidgets(buildSnapshot(new Date(2026, 10, 19, 9), DEFAULT_SETTINGS, EMPTY_PROGRESS), 'ios');
     expect(requestWidgetUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe('widget azkar alert, sunrise and refresh', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { computeDayTimes } = require('../../src/domain/prayerTimes');
+  const times = computeDayTimes(new Date(2026, 10, 19, 12), DEFAULT_SETTINGS.location);
+  const before = { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, e: { on: true, anchor: 'before' as const, minutes: 20 } } };
+  const pulses = (tree: Node) => flatten(tree).filter((n) => (n.props.clickActionData as { pulse?: boolean } | undefined)?.pulse);
+
+  it('shows "!" by the shield on every widget once the azkar are due', () => {
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    expect(snap.azkarAlert.level).toBe('due');
+    for (const W of [ShieldWidget, TimesWidget, BoardWidget]) expect(texts(buildWidgetTree(<W snapshot={snap} />))).toContain('!');
+  });
+
+  it('breathes a lamp and counts to Maghrib in amber when the time is running out', () => {
+    const snap = buildSnapshot(new Date(times.maghrib.getTime() - 10 * 60000), before, EMPTY_PROGRESS);
+    expect(snap.azkarAlert.level).toBe('urgent');
+    for (const W of [ShieldWidget, TimesWidget, BoardWidget]) {
+      const tree: Node = buildWidgetTree(<W snapshot={snap} />);
+      expect(pulses(tree)).toHaveLength(1);
+      expect(texts(tree)).not.toContain('!');
+    }
+    const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
+    expect(slot.props.clickActionData).toMatchObject({ countdownTo: times.maghrib.getTime(), color: '#F2994A' });
+  });
+
+  it('asks every widget to redraw when the alert starts, not only at the next prayer', () => {
+    const snap = buildSnapshot(new Date(times.maghrib.getTime() - 30 * 60000), before, EMPTY_PROGRESS);
+    expect(snap.azkarAlert.level).toBe('none');
+    for (const W of [ShieldWidget, TimesWidget, BoardWidget]) {
+      const tree: Node = buildWidgetTree(<W snapshot={snap} />);
+      expect((tree.props.clickActionData as { refreshAt: number }).refreshAt).toBe(times.maghrib.getTime() - 20 * 60000 + 1500);
+    }
+  });
+
+  it('adds sunrise after Fajr in the times panel only when chosen, never highlighted', () => {
+    const off = buildSnapshot(new Date(2026, 10, 19, 9), QUIET, EMPTY_PROGRESS);
+    expect(texts(buildWidgetTree(<TimesWidget snapshot={off} />))).not.toContain('الشروق');
+    const on = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, sunrise: { alert: 'silent', showInWidget: true } }, EMPTY_PROGRESS);
+    const panel = texts(panelOf(buildWidgetTree(<TimesWidget snapshot={on} />)));
+    const names = panel.filter((x) => [...PRAYERS_AR, 'الشروق'].includes(x as string));
+    // Arabic panel reads right to left, so the tree holds Isha first.
+    expect(names).toEqual(['العشاء', 'المغرب', 'العصر', 'الظهر', 'الشروق', 'الفجر']);
   });
 });
