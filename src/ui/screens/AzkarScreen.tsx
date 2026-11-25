@@ -206,7 +206,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
             <Text testID="done-text" style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(doneName, doneIndices.length)}</Text>
             {essentialOnly && !allDone ? (
               <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.secondary, { borderColor: pal.accent }]}>
-                <Text style={[styles.secondaryText, { color: pal.accent }]}>{t.azkar.continueAll}</Text>
+                <Text style={[styles.secondaryText, { color: pal.chipInk }]}>{t.azkar.continueAll}</Text>
               </Pressable>
             ) : null}
             <View testID="more-good" style={[styles.more, { backgroundColor: pal.chip }]}>

@@ -4,7 +4,7 @@
  * Gold (the shield) and sapphire (the gems) are brand colours and never change.
  */
 import type { Appearance, SessionKind } from '../domain/types';
-import { themeColors } from './themes';
+import { themeById, type AccentSet } from './themes';
 
 export const FONTS = {
   regular: 'IBMPlexSansArabic_400Regular',
@@ -53,6 +53,8 @@ export interface Tokens extends Palette {
    * still shows on a dark background. `on*` is text drawn over that colour.
    */
   sessionFill: { m: string; e: string; onM: string; onE: string };
+  /** The theme's second colour for this appearance, used by the evening azkar. */
+  evening: AccentSet;
 }
 
 export const SESSION_FILL = {
@@ -64,8 +66,9 @@ const MEDAL_OFF_LIGHT = { fill: '#E6ECE9', stroke: '#C3CEC9', ink: '#6F8079' };
 const MEDAL_OFF_DARK = { fill: 'rgba(255,255,255,0.06)', stroke: 'rgba(255,255,255,0.24)', ink: 'rgba(255,255,255,0.5)' };
 
 export function tokensFor(themeId: string, mode: Appearance): Tokens {
-  const c = themeColors(themeId, mode);
+  const theme = themeById(themeId);
   const dark = mode === 'dark';
+  const c = dark ? theme.dark : theme.light;
   return {
     mode,
     bg: c.bg,
@@ -86,6 +89,7 @@ export function tokensFor(themeId: string, mode: Appearance): Tokens {
     shadow: dark ? '#000000' : '#0B1F17',
     showcase: '#141B2B',
     sessionFill: SESSION_FILL[mode],
+    evening: theme.evening[mode],
   };
 }
 
@@ -106,16 +110,11 @@ export const NIGHT: Palette = {
 /**
  * Palette for an azkar session. Surfaces always follow the app's appearance
  * (the dark-mode switch changes every screen, the tab bar included); the
- * evening only swaps the accent to its gold so the session is still
- * recognisable. The light gold is deep enough for gold text on white.
+ * evening swaps the accent for the theme's second colour (lavender in the
+ * default emerald theme) so the session is still recognisable.
  */
-export const EVENING_ACCENT = {
-  light: { accent: '#B7801A', onAccent: '#1A1205', chip: '#F7EDD5', chipInk: '#7A5410' },
-  dark: { accent: '#E0A93B', onAccent: '#1A1205', chip: '#3A3220', chipInk: '#F0C873' },
-} as const;
-
 export function sessionPalette(kind: SessionKind, tokens: Tokens): Palette {
-  return kind === 'e' ? { ...tokens, ...EVENING_ACCENT[tokens.mode] } : tokens;
+  return kind === 'e' ? { ...tokens, ...tokens.evening } : tokens;
 }
 
 /** Kept for components that render on the dark showcase (home shield card, widgets). */
@@ -130,6 +129,32 @@ export function mix(a: string, b: string, t: number): string {
   let out = '#';
   for (let i = 0; i < 3; i += 1) out += Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0');
   return out.toUpperCase();
+}
+
+/** WCAG 2.x relative luminance of a `#RRGGBB` colour (0 = black, 1 = white). */
+export function luminance(hex: string): number {
+  const lin = (i: number) => {
+    const v = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(0) + 0.7152 * lin(1) + 0.0722 * lin(2);
+}
+
+/** WCAG contrast ratio between two `#RRGGBB` colours, from 1 to 21. */
+export function contrastRatio(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** The two inks allowed on a coloured button: plain white and near-black. */
+export const INK = { white: '#FFFFFF', black: '#121212' } as const;
+
+/**
+ * Text colour for a coloured fill: white or near-black, whichever has the
+ * higher contrast. Every theme's `onAccent` is exactly this value.
+ */
+export function readableOn(bg: string): string {
+  return contrastRatio(INK.white, bg) >= contrastRatio(INK.black, bg) ? INK.white : INK.black;
 }
 
 export const RADIUS = { card: 24, control: 14, pill: 999 } as const;

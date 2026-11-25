@@ -91,8 +91,8 @@ describe('places in both languages', () => {
 });
 
 describe('themes', () => {
-  it('has six themes, each with three swatches and light and dark colours', () => {
-    expect(THEMES).toHaveLength(6);
+  it('has eight themes, each with three swatches and light and dark colours', () => {
+    expect(THEMES).toHaveLength(8);
     expect(THEMES[0].id).toBe('emerald');
     for (const t of THEMES) {
       expect(t.swatch).toHaveLength(3);
