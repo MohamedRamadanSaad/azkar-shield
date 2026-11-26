@@ -88,7 +88,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           />
         ) : null}
         <View style={styles.body}>
-          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} />}
+          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} exactAlarms={exactAlarms} />}
           {route.name === 'azkar' && (
             <AzkarScreen
               key={`${route.kind}-${route.essential ? 'e' : 'a'}`}

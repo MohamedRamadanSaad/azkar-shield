@@ -8,10 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.example.azkarshield"
+      "bundleIdentifier": "com.mramadan.muslimshield"
     },
     "android": {
-      "package": "com.example.azkarshield",
+      "package": "com.mramadan.muslimshield",
       "adaptiveIcon": {
         "backgroundColor": "#0A6B4C",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -21,11 +21,14 @@
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.SCHEDULE_EXACT_ALARM",
-        "android.permission.USE_EXACT_ALARM",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.ACTIVITY_RECOGNITION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -127,7 +130,8 @@
         }
       ],
       "expo-audio",
-      "expo-sqlite"
+      "expo-sqlite",
+      "./plugins/withUploadSigning"
     ]
   }
 }

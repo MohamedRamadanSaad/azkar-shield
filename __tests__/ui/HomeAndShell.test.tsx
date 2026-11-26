@@ -254,3 +254,46 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     expect(screen.queryByTestId('azkar-alert-banner')).toBeNull();
   });
 });
+
+describe('exact-alarm warning on the home screen', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { AppState } = require('react-native');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { DEFAULT_SETTINGS: D } = require('../../src/domain/settings');
+
+  it('asks for "Alarms & reminders" when the adhan could be late, and re-plans once allowed', async () => {
+    const exactAlarms = { check: jest.fn(async () => false), request: jest.fn(async () => true) };
+    const { services } = await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} exactAlarms={exactAlarms} />, { now: at(13) });
+    expect(await screen.findByTestId('home-exact-alarm')).toBeTruthy();
+    services.reschedule.mockClear();
+    await fireEvent.press(screen.getByTestId('home-exact-alarm-allow'));
+    await waitFor(() => expect(screen.queryByTestId('home-exact-alarm')).toBeNull());
+    await waitFor(() => expect(services.reschedule).toHaveBeenCalled());
+  });
+
+  it('re-checks when the user comes back from the system settings', async () => {
+    let granted = false;
+    const exactAlarms = { check: jest.fn(async () => granted), request: jest.fn(async () => false) };
+    const listeners: ((s: string) => void)[] = [];
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((...args: unknown[]) => {
+      listeners.push(args[1] as (s: string) => void);
+      return { remove: jest.fn() };
+    });
+    const { services } = await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} exactAlarms={exactAlarms} />, { now: at(13) });
+    expect(await screen.findByTestId('home-exact-alarm')).toBeTruthy();
+    services.reschedule.mockClear();
+    granted = true;
+    await act(async () => listeners.forEach((l) => l('active')));
+    await waitFor(() => expect(screen.queryByTestId('home-exact-alarm')).toBeNull());
+    await waitFor(() => expect(services.reschedule).toHaveBeenCalled());
+    spy.mockRestore();
+  });
+
+  it('stays hidden when every prayer is silent', async () => {
+    const exactAlarms = { check: jest.fn(async () => false), request: jest.fn() };
+    const alerts = Object.fromEntries(Object.keys(D.alerts).map((k) => [k, 'silent']));
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} exactAlarms={exactAlarms} />, { now: at(13), settings: { ...D, alerts } });
+    await screen.findByTestId('home-screen');
+    expect(screen.queryByTestId('home-exact-alarm')).toBeNull();
+  });
+});

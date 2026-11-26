@@ -1,0 +1,60 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { addUploadSigning } = require('../../plugins/withUploadSigning');
+const appConfig = require('../../app.config');
+const app = require('../../app.json');
+
+const GRADLE = `android {
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // Caution!
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+}`;
+
+describe('Google Play build', () => {
+  it('signs release builds with the upload key only when CI provides it', () => {
+    const out = addUploadSigning(GRADLE);
+    expect(out).toContain('upload {');
+    expect(out).toContain('storeFile file(System.getenv("UPLOAD_STORE_FILE"))');
+    // Debug stays debug; release picks the upload key when present.
+    expect(out.match(/signingConfig signingConfigs\.debug\n/g)).toHaveLength(1);
+    expect(out).toContain('signingConfig System.getenv("UPLOAD_STORE_FILE") ? signingConfigs.upload : signingConfigs.debug');
+    expect(addUploadSigning(out)).toBe(out);
+    expect(() => addUploadSigning('android {}')).toThrow(/signingConfigs/);
+  });
+
+  it('gives every CI build a newer version code', () => {
+    const base = { ...app.expo };
+    const prev = process.env.APP_BUILD;
+    try {
+      process.env.APP_BUILD = '41';
+      const c = appConfig({ config: base });
+      expect(c.version).toBe('1.0.41');
+      expect(c.android.versionCode).toBe(41);
+      expect(c.android.package).toBe('com.mramadan.muslimshield');
+      delete process.env.APP_BUILD;
+      expect(appConfig({ config: base })).toBe(base);
+    } finally {
+      if (prev === undefined) delete process.env.APP_BUILD;
+      else process.env.APP_BUILD = prev;
+    }
+  });
+
+  it('asks for no permission Google Play restricts or the app does not use', () => {
+    const android = app.expo.android;
+    expect(android.permissions).not.toContain('android.permission.USE_EXACT_ALARM');
+    expect(android.permissions).toContain('android.permission.SCHEDULE_EXACT_ALARM');
+    expect(android.blockedPermissions).toEqual(expect.arrayContaining(['android.permission.USE_EXACT_ALARM', 'android.permission.ACTIVITY_RECOGNITION']));
+    expect(android.package.startsWith('com.example')).toBe(false);
+  });
+});

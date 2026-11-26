@@ -11,6 +11,7 @@ import { PRAYER_IDS } from '../../domain/prayerTimes';
 import { withAlert, withOffset } from '../../domain/settings';
 import type { AlertMode, Appearance, CalcMethod, DeviceLocation, Lang, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { PlacePicker } from '../components/PlacePicker';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
@@ -20,10 +21,7 @@ import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
 import { locationLabel, useUi } from '../useUi';
 
 /** Android exact-alarm permission: without it the adhan can ring minutes late. */
-export interface ExactAlarmControl {
-  check: () => Promise<boolean>;
-  request: () => Promise<boolean>;
-}
+export type { ExactAlarmControl } from '../components/ExactAlarmWarning';
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -39,24 +37,8 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [exactOk, setExactOk] = useState(true);
 
   useEffect(() => () => onStopPreview(), [onStopPreview]);
-  useEffect(() => {
-    let alive = true;
-    exactAlarms?.check().then((ok) => alive && setExactOk(ok)).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [exactAlarms]);
-
-  const allowExact = async () => {
-    if (!exactAlarms) return;
-    const ok = await exactAlarms.request();
-    setExactOk(ok);
-    // Re-plan so the pending alerts are rescheduled as exact alarms.
-    if (ok) updateSettings((s) => ({ ...s }));
-  };
 
   const togglePreview = (id: MuezzinId) => {
     if (playing === id) {
@@ -101,15 +83,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="settings-screen">
-      {exactOk ? null : (
-        <View style={styles.warn} testID="exact-alarm-warning">
-          <Text style={styles.warnTitle}>{t.settings.exactTitle}</Text>
-          <Text style={styles.warnText}>{t.settings.exactText}</Text>
-          <Pressable testID="exact-alarm-allow" accessibilityRole="button" onPress={allowExact} style={styles.warnBtn}>
-            <Text style={styles.warnBtnText}>{t.settings.exactAllow}</Text>
-          </Pressable>
-        </View>
-      )}
+      <ExactAlarmWarning control={exactAlarms} />
 
       <Text style={h2}>{t.settings.general}</Text>
       <View style={card}>
@@ -399,9 +373,4 @@ const styles = StyleSheet.create({
   swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' },
   themeName: { fontFamily: FONTS.medium, fontSize: 12 },
   hint: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20, paddingHorizontal: 4 },
-  warn: { backgroundColor: '#FFF4E0', borderColor: '#E7B65C', borderWidth: 1, borderRadius: 16, padding: 14, gap: 6, marginBottom: 6 },
-  warnTitle: { fontFamily: FONTS.bold, fontSize: 15, color: '#7A4B00' },
-  warnText: { fontFamily: FONTS.regular, fontSize: 13, color: '#7A4B00', lineHeight: 21 },
-  warnBtn: { minHeight: MIN_TOUCH, borderRadius: 12, backgroundColor: '#B9801A', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  warnBtnText: { fontFamily: FONTS.semibold, fontSize: 14, color: '#FFFFFF' },
 });

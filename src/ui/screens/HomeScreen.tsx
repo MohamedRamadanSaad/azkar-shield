@@ -8,6 +8,7 @@ import { subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
+import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FlashGlow } from '../components/FlashGlow';
 import { Icon } from '../components/Icon';
 import { SkyArc } from '../components/SkyArc';
@@ -21,9 +22,11 @@ import { flashOpacity, useBreath } from '../useBreath';
 
 interface Props {
   onOpenAzkar: (kind: SessionKind, essential?: boolean) => void;
+  /** Exact-alarm permission; the warning shows only when some prayer alerts. */
+  exactAlarms?: ExactAlarmControl;
 }
 
-export function HomeScreen({ onOpenAzkar }: Props) {
+export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, tokens: c } = ui;
@@ -48,6 +51,7 @@ export function HomeScreen({ onOpenAzkar }: Props) {
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={s.content} testID="home-screen">
+      {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
       <View style={s.header}>
         <View style={s.rowBetween}>
           <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>

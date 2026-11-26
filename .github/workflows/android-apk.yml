@@ -1,7 +1,10 @@
 name: Android APK
 
 # On every push to main: type-check, run the test suite, build a release APK
-# and publish it as a GitHub release (download it from the Releases page).
+# (to install directly) and an Android App Bundle (for Google Play), and
+# publish both as a GitHub release (download them from the Releases page).
+# The bundle is debug-signed here; it is re-signed with the Play upload key
+# before uploading, and the key never enters the repository.
 # The APK goes to Releases, not workflow artifacts, so it does not use the
 # account's artifact storage quota.
 on:
@@ -32,7 +35,10 @@ jobs:
   apk:
     needs: test
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      # Version code and name for this build (see app.config.js).
+      APP_BUILD: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,13 +56,18 @@ jobs:
       - name: Build release APK (arm64 + armv7)
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
-      - name: Name the APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "azkar-shield-1.0.${{ github.run_number }}.apk"
+      - name: Build release bundle for Google Play (all ABIs)
+        working-directory: android
+        run: ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
+      - name: Name the APK and bundle
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "azkar-shield-1.0.${{ github.run_number }}.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "muslim-shield-1.0.${{ github.run_number }}.aab"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" azkar-shield-*.apk \
+          gh release create "v1.0.${{ github.run_number }}" azkar-shield-*.apk muslim-shield-*.aab \
             --title "درع المسلم 1.0.${{ github.run_number }}" \
-            --notes "نسخة أندرويد مبنية من ${{ github.sha }}. موقّعة بمفتاح تطوير، للتثبيت المباشر على الجهاز." \
+            --notes "نسخة أندرويد مبنية من ${{ github.sha }}. ملف APK للتثبيت المباشر، وملف AAB لمتجر Google Play (يُعاد توقيعه بمفتاح الرفع قبل الرفع)." \
             --target "${{ github.sha }}"

@@ -235,7 +235,7 @@ describe('SettingsScreen', () => {
     );
     expect(await screen.findByTestId('exact-alarm-warning')).toBeTruthy();
     services.reschedule.mockClear();
-    await fireEvent.press(screen.getByTestId('exact-alarm-allow'));
+    await fireEvent.press(screen.getByTestId('exact-alarm-warning-allow'));
     await waitFor(() => expect(screen.queryByTestId('exact-alarm-warning')).toBeNull());
     expect(exactAlarms.request).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(services.reschedule).toHaveBeenCalled());

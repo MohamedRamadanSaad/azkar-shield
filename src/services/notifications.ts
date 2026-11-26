@@ -174,8 +174,9 @@ export function isPrayerAlert(p: PlannedNotification): boolean {
 
 /**
  * Without the exact-alarm permission Android delivers alerts "around" the time,
- * often minutes late. Android 13+ grants it through USE_EXACT_ALARM; on 12 the
- * user allows it in settings.
+ * often minutes late. The user allows it under "Alarms & reminders" (Android 14
+ * denies it by default to new installs); the home screen and settings ask.
+ * USE_EXACT_ALARM is not used: Google Play keeps it for alarm-clock apps.
  */
 export async function exactAlarmsAllowed(api: ExactAlarmApi = Notifications): Promise<boolean> {
   try {
