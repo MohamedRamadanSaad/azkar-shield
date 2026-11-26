@@ -310,3 +310,16 @@ describe('basmala before a surah', () => {
     expect(String(screen.getByTestId('zikr-text').props.children).startsWith('قُلْ هُوَ')).toBe(true);
   });
 });
+
+describe('swipeable zikr card', () => {
+  it('makes the zikr card draggable and keeps the arrows working', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    const card = await screen.findByTestId('zikr-card');
+    expect(card.props.onResponderMove).toEqual(expect.any(Function));
+    const first = screen.getByTestId('zikr-title').props.children;
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(screen.getByTestId('zikr-title').props.children).not.toBe(first);
+    await fireEvent.press(screen.getByTestId('prev'));
+    expect(screen.getByTestId('zikr-title').props.children).toBe(first);
+  });
+});

@@ -5,7 +5,7 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { AZKAR_EN } from '../../data/azkarEn';
 import { zikrTitle } from '../../i18n/zikr';
@@ -26,6 +26,7 @@ import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
 import { useUi } from '../useUi';
+import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
 
 export const ADVANCE_DELAY_MS = 350;
 const TAHLIL_INDEX = AZKAR.findIndex((z) => z.id === 'z32');
@@ -78,17 +79,29 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const endDir = rtl ? 'left' : 'right';
 
   const goToPosition = (pos: number) => setIndex(visible[Math.max(0, Math.min(visible.length - 1, pos))]);
+  // Swipe, the arrows and the auto-advance all move the same way: the next
+  // card glides in from the end side, the previous one from the start side.
+  const canGo = (intent: SwipeIntent) => (intent === 'next' ? position < visible.length - 1 : position > 0);
+  const swipe = useSwipeCards({ rtl, canGo, onSwipe: (intent) => goToPosition(position + (intent === 'next' ? 1 : -1)) });
+  const step = (intent: SwipeIntent) => {
+    if (!canGo(intent)) return;
+    goToPosition(position + (intent === 'next' ? 1 : -1));
+    swipe.enter(intent);
+  };
 
   const onTap = () => {
     if (remaining === 0) {
-      goToPosition(position + 1);
+      step('next');
       return;
     }
     tap(kind, index);
     if (remaining === 1 && settings.vibration.zikrDone) zikrDoneHaptic();
     if (remaining === 1 && position < visible.length - 1) {
       const target = visible[position + 1];
-      timer.current = setTimeout(() => setIndex(target), ADVANCE_DELAY_MS);
+      timer.current = setTimeout(() => {
+        setIndex(target);
+        swipe.enter('next');
+      }, ADVANCE_DELAY_MS);
     }
   };
 
@@ -224,7 +237,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         </View>
       ) : (
         <>
-          <View style={[styles.card, { backgroundColor: pal.card }]}>
+          <Animated.View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }, swipe.style]}>
             <View style={styles.cardHead}>
               <View style={styles.cardTitleRow}>
                 <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} hint={t.azkar.essentialHint} kind={kind} lit={remaining === 0} palette={pal} size={44} sparkleOffset={0.75} />
@@ -256,15 +269,15 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                 <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{lang === 'en' && en ? en.source : zikr.virtue.source}</Text>
               </View>
             </ScrollView>
-          </View>
+          </Animated.View>
 
           <View style={styles.controls}>
             {/* "Previous" sits on the start side and points to it; "next" on the end side. */}
-            <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => goToPosition(position - 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
+            <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
               <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
             </Pressable>
             <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} />
-            <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => goToPosition(position + 1)} style={[styles.navBtn, { backgroundColor: pal.card }]}>
+            <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
               <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
             </Pressable>
           </View>
