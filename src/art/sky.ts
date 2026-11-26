@@ -42,6 +42,24 @@ export function moonLitPath(cx: number, cy: number, r: number, fraction: number,
 
 export const SUN_GOLD = '#F6D27A';
 
+/**
+ * Dawn/dusk light, feathered: an ellipse sitting on the horizon whose radial
+ * gradient reaches zero exactly at its own edge, placed so the whole ellipse
+ * stays inside the drawing (no edge is ever cut), and clipped at the horizon
+ * so nothing glows below the ground. The result has no visible boundary.
+ */
+export const GLOW = { rx: 44, ry: 30 } as const;
+export const GLOW_STOPS = [
+  { offset: 0, opacity: 0.7 },
+  { offset: 0.45, opacity: 0.3 },
+  { offset: 0.8, opacity: 0.06 },
+  { offset: 1, opacity: 0 },
+] as const;
+/** Centre of the glow for dawn (east, left) or dusk (west, right), fully inside the drawing. */
+export function glowCenter(side: 'dawn' | 'dusk'): { cx: number; cy: number } {
+  return { cx: side === 'dawn' ? GLOW.rx : SKY_W - GLOW.rx, cy: BASE };
+}
+
 /** A friendly sun: a disc with eight short round-capped rays. */
 export function sunIcon(cx: number, cy: number, r: number, color = SUN_GOLD): string {
   let rays = '';
@@ -86,19 +104,23 @@ export function skySvg(
 ): string {
   const body = sky.sun ?? sky.moon;
   const at = body ? archPoint(body.progress) : null;
-  const glow = (x: number, o: number) =>
-    `<ellipse cx="${x}" cy="${BASE}" rx="64" ry="26" fill="url(#g)" opacity="${o.toFixed(2)}"/>`;
+  const glow = (side: 'dawn' | 'dusk', o: number) => {
+    const { cx, cy } = glowCenter(side);
+    return `<ellipse cx="${cx}" cy="${cy}" rx="${GLOW.rx}" ry="${GLOW.ry}" fill="url(#g)" clip-path="url(#above)" opacity="${o.toFixed(2)}"/>`;
+  };
+  const stops = GLOW_STOPS.map((g) => `<stop offset="${g.offset}" stop-color="${SUN_GOLD}" stop-opacity="${g.opacity}"/>`).join('');
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${SKY_W} ${SKY_H}">`;
-  s += `<defs><radialGradient id="g" cx="50%" cy="100%" r="50%"><stop offset="0" stop-color="${SUN_GOLD}" stop-opacity="0.8"/><stop offset="1" stop-color="${SUN_GOLD}" stop-opacity="0"/></radialGradient></defs>`;
+  s += `<defs><radialGradient id="g" cx="50%" cy="50%" r="50%">${stops}</radialGradient><clipPath id="above"><rect x="0" y="0" width="${SKY_W}" height="${BASE}"/></clipPath><linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${ink}" stop-opacity="0"/><stop offset="0.12" stop-color="${ink}" stop-opacity="0.55"/><stop offset="0.88" stop-color="${ink}" stop-opacity="0.55"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient></defs>`;
   if (!sky.sun) {
     const o = 0.55 * (1 - Math.max(sky.dawn, sky.dusk));
     for (const [x, y, r] of STAR_POINTS) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}" opacity="${o.toFixed(2)}"/>`;
   }
-  if (sky.dawn > 0) s += glow(archPoint(0).x, sky.dawn);
-  if (sky.dusk > 0) s += glow(archPoint(1).x, sky.dusk);
+  if (sky.dawn > 0) s += glow('dawn', sky.dawn);
+  if (sky.dusk > 0) s += glow('dusk', sky.dusk);
   s += `<path d="${archPath()}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
   if (body) s += `<path d="${archPath(0, body.progress)}" stroke="${sky.sun ? SUN_GOLD : SKY_COLORS.moon}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
-  s += `<line x1="0" y1="${BASE}" x2="${SKY_W}" y2="${BASE}" stroke="${ink}" stroke-opacity="0.55" stroke-width="1.2"/>`;
+  // The horizon fades out at both ends too, so no edge of the drawing shows.
+  s += `<rect x="0" y="${BASE - 0.6}" width="${SKY_W}" height="1.2" fill="url(#h)"/>`;
   if (sky.sun && at) s += sunIcon(at.x, at.y, 5.2);
   if (sky.moon && at) s += moonIcon(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing);
   return `${s}</svg>`;

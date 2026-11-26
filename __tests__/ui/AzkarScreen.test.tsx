@@ -286,3 +286,27 @@ describe('AzkarScreen toolbar and settings sheet', () => {
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 });
+
+describe('basmala before a surah', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { BASMALA, splitBasmala } = require('../../src/domain/basmala');
+
+  it('splits the basmala off the start of a surah, and leaves other texts alone', () => {
+    const ikhlas = AZKAR.find((z) => z.text.m.includes('قُلْ هُوَ اللَّهُ أَحَدٌ'))!;
+    const parts = splitBasmala(ikhlas.text.m);
+    expect(parts.basmala).toBe(BASMALA);
+    expect(parts.rest.startsWith('قُلْ هُوَ اللَّهُ أَحَدٌ')).toBe(true);
+    expect(splitBasmala('أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ')).toEqual({ basmala: null, rest: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ' });
+    expect(splitBasmala(BASMALA).basmala).toBeNull();
+  });
+
+  it('shows the basmala on its own centred line above the surah', async () => {
+    const index = AZKAR.findIndex((z) => z.text.m.includes('قُلْ هُوَ اللَّهُ أَحَدٌ'));
+    const counts = AZKAR.map((z, i) => (i < index ? z.repeat : 0));
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    const basmala = await screen.findByTestId('basmala');
+    expect(basmala.props.children).toBe(BASMALA);
+    expect(basmala.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ textAlign: 'center' })]));
+    expect(String(screen.getByTestId('zikr-text').props.children).startsWith('قُلْ هُوَ')).toBe(true);
+  });
+});

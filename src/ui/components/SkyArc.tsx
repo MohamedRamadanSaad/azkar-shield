@@ -5,10 +5,10 @@
  * its real phase when it is up. The sky is drawn as seen facing south, so
  * bodies rise on the left and set on the right in either language.
  */
-import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { SkyState } from '../../domain/sky';
 import { GOLD } from '../theme';
-import { BASE, SKY_COLORS, SKY_H, SKY_W, SUN_GOLD, archPath, archPoint, moonLitPath } from '../../art/sky';
+import { BASE, GLOW, GLOW_STOPS, SKY_COLORS, SKY_H, SKY_W, SUN_GOLD, archPath, archPoint, glowCenter, moonLitPath } from '../../art/sky';
 
 const MOON_SILVER = SKY_COLORS.moon;
 
@@ -30,10 +30,22 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label }: Props) {
   return (
     <Svg width={SKY_W} height={SKY_H} viewBox={`0 0 ${SKY_W} ${SKY_H}`} testID={testID} accessible accessibilityLabel={label}>
       <Defs>
-        <RadialGradient id="glow" cx="50%" cy="100%" rx="50%" ry="100%">
-          <Stop offset="0" stopColor={GOLD.light} stopOpacity={0.8} />
-          <Stop offset="1" stopColor={GOLD.light} stopOpacity={0} />
+        {/* Feathered glow: fades to nothing at its own edge (see art/sky GLOW). */}
+        <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
+          {GLOW_STOPS.map((g) => (
+            <Stop key={g.offset} offset={g.offset} stopColor={SUN_GOLD} stopOpacity={g.opacity} />
+          ))}
         </RadialGradient>
+        <ClipPath id="above">
+          <Rect x={0} y={0} width={SKY_W} height={BASE} />
+        </ClipPath>
+        {/* The horizon fades out at both ends, so no edge of the drawing shows. */}
+        <LinearGradient id="horizon" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset={0} stopColor={ink} stopOpacity={0} />
+          <Stop offset={0.12} stopColor={ink} stopOpacity={0.55} />
+          <Stop offset={0.88} stopColor={ink} stopOpacity={0.55} />
+          <Stop offset={1} stopColor={ink} stopOpacity={0} />
+        </LinearGradient>
       </Defs>
 
       {night && !sky.sun
@@ -41,12 +53,12 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label }: Props) {
         : null}
 
       {/* Light at the horizon where the sun is about to rise, or has just set. */}
-      {sky.dawn > 0 ? <Ellipse testID="sky-dawn" cx={archPoint(0).x} cy={BASE} rx={64} ry={26} fill="url(#glow)" opacity={sky.dawn} /> : null}
-      {sky.dusk > 0 ? <Ellipse testID="sky-dusk" cx={archPoint(1).x} cy={BASE} rx={64} ry={26} fill="url(#glow)" opacity={sky.dusk} /> : null}
+      {sky.dawn > 0 ? <Ellipse testID="sky-dawn" {...glowCenter('dawn')} rx={GLOW.rx} ry={GLOW.ry} fill="url(#glow)" clipPath="url(#above)" opacity={sky.dawn} /> : null}
+      {sky.dusk > 0 ? <Ellipse testID="sky-dusk" {...glowCenter('dusk')} rx={GLOW.rx} ry={GLOW.ry} fill="url(#glow)" clipPath="url(#above)" opacity={sky.dusk} /> : null}
 
       <Path d={archPath()} stroke={ink} strokeOpacity={0.35} strokeWidth={1.2} strokeDasharray="3 4" fill="none" />
       {body ? <Path d={archPath(0, body.progress)} stroke={sky.sun ? GOLD.light : MOON_SILVER} strokeOpacity={0.9} strokeWidth={1.8} strokeLinecap="round" fill="none" /> : null}
-      <Line x1={0} y1={BASE} x2={SKY_W} y2={BASE} stroke={ink} strokeOpacity={0.55} strokeWidth={1.2} />
+      <Rect testID="sky-horizon" x={0} y={BASE - 0.6} width={SKY_W} height={1.2} fill="url(#horizon)" />
 
       {sky.sun && at ? (
         <G testID="sky-sun">

@@ -14,6 +14,7 @@ import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
+import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { IconButton } from '../components/IconButton';
@@ -63,6 +64,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const progress = subsetProgress(summary, visible);
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
+  const surah = splitBasmala(text);
   const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}، ${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];
   // When every dhikr of the session is done, the end screen is the final one
@@ -234,8 +236,13 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               <Text testID="kind-chip" style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
             </View>
             <ScrollView style={styles.textScroll} contentContainerStyle={styles.textPad}>
+              {surah.basmala ? (
+                <Text testID="basmala" style={[styles.zikrText, styles.basmala, { color: pal.chipInk, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
+                  {surah.basmala}
+                </Text>
+              ) : null}
               <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
-                {text}
+                {surah.rest}
               </Text>
               {lang === 'en' && en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
@@ -290,6 +297,7 @@ const styles = StyleSheet.create({
   textScroll: { flex: 1 },
   textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
+  basmala: { textAlign: 'center', marginBottom: 6 },
   virtue: { borderRadius: 16, padding: 14, gap: 4 },
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },

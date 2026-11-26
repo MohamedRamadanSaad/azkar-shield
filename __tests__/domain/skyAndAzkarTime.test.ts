@@ -138,3 +138,22 @@ describe('sky drawing geometry', () => {
     expect(moonLitPath(10, 10, 5, 0.2, false)).toMatch(/A5 5 0 0 0 .* A3[.0-9]* 5 0 0 1 /);
   });
 });
+
+describe('feathered dawn and dusk glow', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { GLOW, GLOW_STOPS, SKY_W, glowCenter, skySvg } = require('../../src/art/sky');
+  it('stays wholly inside the drawing and fades to nothing at its own edge', () => {
+    for (const side of ['dawn', 'dusk'] as const) {
+      const { cx } = glowCenter(side);
+      expect(cx - GLOW.rx).toBeGreaterThanOrEqual(0);
+      expect(cx + GLOW.rx).toBeLessThanOrEqual(SKY_W);
+    }
+    expect(GLOW_STOPS[GLOW_STOPS.length - 1]).toEqual({ offset: 1, opacity: 0 });
+  });
+  it('is clipped at the horizon, and the horizon itself fades out at both ends', () => {
+    const svg = skySvg({ phase: 'dawn', sun: null, moon: null, dawn: 1, dusk: 0 }, '#FFFFFF');
+    expect(svg).toContain('clip-path="url(#above)"');
+    expect(svg).toContain('fill="url(#h)"');
+    expect(svg).not.toContain('<line x1="0"');
+  });
+});
