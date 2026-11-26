@@ -54,7 +54,19 @@ describe('Google Play build', () => {
     const android = app.expo.android;
     expect(android.permissions).not.toContain('android.permission.USE_EXACT_ALARM');
     expect(android.permissions).toContain('android.permission.SCHEDULE_EXACT_ALARM');
-    expect(android.blockedPermissions).toEqual(expect.arrayContaining(['android.permission.USE_EXACT_ALARM', 'android.permission.ACTIVITY_RECOGNITION']));
+    expect(android.blockedPermissions).toEqual(
+      expect.arrayContaining([
+        'android.permission.USE_EXACT_ALARM',
+        'android.permission.ACTIVITY_RECOGNITION',
+        'android.permission.RECORD_AUDIO',
+        'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'com.google.android.gms.permission.AD_ID',
+      ]),
+    );
+    // The adhan preview plays in the foreground only: no microphone, no background media service.
+    const audio = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-audio');
+    expect(audio[1]).toMatchObject({ recordAudioAndroid: false, enableBackgroundPlayback: false });
     expect(android.package.startsWith('com.example')).toBe(false);
   });
 });
