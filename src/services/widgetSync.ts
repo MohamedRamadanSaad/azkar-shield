@@ -11,7 +11,7 @@ export async function updateWidgets(snapshot: Snapshot, os = Platform.OS): Promi
     Object.values(WIDGET_NAMES).map((widgetName) =>
       requestWidgetUpdate({
         widgetName,
-        renderWidget: () => renderWidgetFor(widgetName, snapshot),
+        renderWidget: (info) => renderWidgetFor(widgetName, snapshot, info),
       }).catch(() => undefined),
     ),
   );

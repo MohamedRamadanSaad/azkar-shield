@@ -72,6 +72,35 @@ export const AMBER = '#F2994A';
 const rootData = (s: Snapshot) => ({ refreshAt: s.refreshAtMs + 1500 });
 /** The sky picture in the times widget, the app's 150×62 drawing scaled down. */
 const SKY_WIDGET = { w: 92, h: 38 } as const;
+/** The sky in the big widget: a row of its own between the header and the times. */
+export const SKY_BOARD = { w: 132, h: 55 } as const;
+
+/** A placed widget's size in dp, as Android reports it. */
+export interface WidgetSize {
+  width: number;
+  height: number;
+}
+
+/** Height (dp) the big widget spends on everything but the medallions. */
+const BOARD_FIXED_H = 28 + 69 + (SKY_BOARD.h + 6) + (64 + 8) + 8;
+const BOARD_COLS = 8;
+const BOARD_ROWS = 4;
+const BOARD_GAP = 5;
+export const BOARD_CELL_MAX = 36;
+export const BOARD_CELL_MIN = 22;
+/** Cell size when the widget size is unknown (a typical 4x4 on a phone). */
+export const BOARD_CELL_DEFAULT = 32;
+
+/**
+ * Medallion size for the big widget: as large as fits the room left under the
+ * header, sky and times, so adding the sky never pushes the medallions out.
+ */
+export function boardCell(size?: WidgetSize): number {
+  if (!size || !(size.width > 0) || !(size.height > 0)) return BOARD_CELL_DEFAULT;
+  const byHeight = (size.height - BOARD_FIXED_H - 6 - (BOARD_ROWS - 1) * BOARD_GAP) / BOARD_ROWS;
+  const byWidth = (size.width - 28 - (BOARD_COLS - 1) * BOARD_GAP) / BOARD_COLS;
+  return Math.max(BOARD_CELL_MIN, Math.min(BOARD_CELL_MAX, Math.floor(Math.min(byHeight, byWidth))));
+}
 const FONT = 'IBMPlexSansArabic';
 const CLEAR: ColorProp = '#00000000';
 
@@ -226,9 +255,10 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
-/** Large 4x4: next prayer + countdown, shield, times panel, large medallions. Fills the whole widget. */
-export function BoardWidget({ snapshot }: { snapshot: Snapshot }) {
+/** Large 4x4: next prayer + countdown, shield, the sky, times panel, medallions sized to fit. */
+export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
+  const cell = boardCell(size);
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
   const nextBlock = (
@@ -255,9 +285,15 @@ export function BoardWidget({ snapshot }: { snapshot: Snapshot }) {
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center', justifyContent: 'space-between' }}>
         {rtl ? [shieldBlock, nextBlock] : [nextBlock, shieldBlock]}
       </FlexWidget>
+      <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 6 }}>
+        <SvgWidget svg={skySvg(snapshot.sky, C.text)} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+      </FlexWidget>
       <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={16} timeSize={17} />
       <FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
-        <SvgWidget svg={boardSvg(snapshot.cells, snapshot.session.kind, 8, 36, 5, snapshot.theme, rtl)} style={{ width: 8 * 36 + 7 * 5, height: 6 + 4 * 36 + 3 * 5 }} />
+        <SvgWidget
+          svg={boardSvg(snapshot.cells, snapshot.session.kind, BOARD_COLS, cell, BOARD_GAP, snapshot.theme, rtl)}
+          style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
+        />
       </FlexWidget>
     </FlexWidget>
   );

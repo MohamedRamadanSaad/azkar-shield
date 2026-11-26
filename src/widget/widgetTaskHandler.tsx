@@ -11,10 +11,10 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { buildSnapshot, type Snapshot } from '../domain/snapshot';
 import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
-import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES } from './ShieldWidgets';
+import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, type WidgetSize } from './ShieldWidgets';
 
-export function renderWidgetFor(name: string, snapshot: Snapshot): React.JSX.Element {
-  if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} />;
+export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
+  if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} />;
   return <ShieldWidget snapshot={snapshot} />;
 }
@@ -32,7 +32,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
     case 'WIDGET_CLICK': {
       if (props.widgetAction === 'WIDGET_UPDATE') await refreshHijri(new Date()).catch(() => false);
       const snapshot = await currentSnapshot();
-      props.renderWidget(renderWidgetFor(props.widgetInfo.widgetName, snapshot));
+      props.renderWidget(renderWidgetFor(props.widgetInfo.widgetName, snapshot, props.widgetInfo));
       break;
     }
     case 'WIDGET_DELETED':

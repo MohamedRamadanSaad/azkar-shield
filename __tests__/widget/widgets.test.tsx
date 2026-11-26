@@ -6,7 +6,8 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { buildSnapshot } from '../../src/domain/snapshot';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
-import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { skySvg } from '../../src/art/sky';
 import { currentSnapshot, renderWidgetFor, widgetTaskHandler } from '../../src/widget/widgetTaskHandler';
 
 // The library's internal tree builder turns widget JSX into the JSON that Android draws.
@@ -100,9 +101,12 @@ describe('widget layouts', () => {
     expect(t).toContain('درع الصباح');
     expect(t).toContain(`الظهر ${snap.next.time}`);
     expect(slots(tree)).toHaveLength(1);
-    const [shield, board] = svgs(tree);
+    const [shield, sky, board] = svgs(tree);
     expect(shield).toContain('>١٠٠٪<');
+    expect(sky).toBe(skySvg(snap.sky, '#FFFFFF'));
     expect(board.match(/fill="#E9C35A" fill-opacity="1"/g)).toHaveLength(32);
+    // The sky has a row of its own under the header.
+    expect(svgs(kids(tree)[1])).toEqual([sky]);
     // Next prayer block is drawn last (rightmost) in Arabic.
     const topRow = kids(tree)[0];
     expect(texts(kids(topRow)[1])).toContain(`الظهر ${snap.next.time}`);
@@ -223,5 +227,28 @@ describe('widget azkar alert, sunrise and refresh', () => {
     const names = panel.filter((x) => [...PRAYERS_AR, 'الشروق'].includes(x as string));
     // Arabic panel reads right to left, so the tree holds Isha first.
     expect(names).toEqual(['العشاء', 'المغرب', 'العصر', 'الظهر', 'الشروق', 'الفجر']);
+  });
+});
+
+describe('big widget medallions fit the room left by the sky', () => {
+  it('sizes the cells from the placed widget, within limits', () => {
+    expect(boardCell()).toBe(BOARD_CELL_DEFAULT);
+    expect(boardCell({ width: 0, height: 0 })).toBe(BOARD_CELL_DEFAULT);
+    expect(boardCell({ width: 400, height: 600 })).toBe(BOARD_CELL_MAX);
+    expect(boardCell({ width: 250, height: 250 })).toBe(BOARD_CELL_MIN);
+    const mid = boardCell({ width: 340, height: 380 });
+    expect(mid).toBeGreaterThan(BOARD_CELL_MIN);
+    expect(mid).toBeLessThan(BOARD_CELL_MAX);
+  });
+
+  it('draws the board at the fitted size, and passes the size from Android', () => {
+    const snap = snapshotAt(9, 32);
+    const size = { width: 340, height: 380 };
+    const cell = boardCell(size);
+    const tree: Node = buildWidgetTree(<BoardWidget snapshot={snap} size={size} />);
+    const board = svgs(tree)[2];
+    expect(board).toContain(`width="${8 * cell + 7 * 5}"`);
+    const el = renderWidgetFor(WIDGET_NAMES.board, snap, { width: 340, height: 380 });
+    expect(el.props.size).toEqual(size);
   });
 });
