@@ -132,3 +132,14 @@ describe('settings', () => {
     expect(DEFAULT_SETTINGS.alerts.isha).toBe('adhan');
   });
 });
+
+describe('tap-anywhere lock setting', () => {
+  it('starts locked, and keeps a stored choice', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { mergeSettings: merge, DEFAULT_SETTINGS: D } = require('../../src/domain/settings');
+    expect(D.tapAnywhere).toBe(false);
+    expect(merge({}).tapAnywhere).toBe(false);
+    expect(merge({ tapAnywhere: 'yes' }).tapAnywhere).toBe(false);
+    expect(merge({ tapAnywhere: true }).tapAnywhere).toBe(true);
+  });
+});

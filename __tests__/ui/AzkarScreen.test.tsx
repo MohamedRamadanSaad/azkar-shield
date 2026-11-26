@@ -323,3 +323,57 @@ describe('swipeable zikr card', () => {
     expect(screen.getByTestId('zikr-title').props.children).toBe(first);
   });
 });
+
+describe('tap-anywhere lock', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { shacklePath } = require('../../src/ui/components/LockToggle');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { LOCK_HINT_MS } = require('../../src/ui/screens/AzkarScreen');
+  // A repeated zikr, so a tap shows up as a lower count.
+  const repeated = AZKAR.findIndex((z) => z.repeat >= 3);
+  const openAtRepeated = () => {
+    const counts = AZKAR.map((z, i) => (i < repeated ? z.repeat : 0));
+    return renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+  };
+  const left = () => screen.getByTestId('remaining').props.children;
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('morphs the shackle: same commands, lifted and free on the left when open', () => {
+    const closed = shacklePath(0);
+    const open = shacklePath(1);
+    expect(closed).toBe('M8 11 V7.5 C8 5.29 9.79 3.5 12 3.5 C14.21 3.5 16 5.29 16 7.5 V11');
+    expect(open).toBe('M8 8 V5 C8 2.79 9.79 1 12 1 C14.21 1 16 2.79 16 5 V11');
+    expect(shacklePath(0.5).replace(/[\d.]+/g, '#')).toBe(closed.replace(/[\d.]+/g, '#'));
+    expect(shacklePath(0.5)).toBe('M8 9.5 V6.25 C8 4.04 9.79 2.25 12 2.25 C14.21 2.25 16 4.04 16 6.25 V11');
+  });
+
+  it('starts locked: tapping the card does not count, only the button does', async () => {
+    await openAtRepeated();
+    const lock = await screen.findByTestId('tap-lock');
+    expect(lock.props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId('tap-lock-shackle').props.d).toBe(shacklePath(0));
+    const before = left();
+    await fireEvent.press(screen.getByTestId('zikr-card-tap'));
+    expect(left()).toBe(before);
+  });
+
+  it('when open, a tap anywhere on the card counts like the button, and it is remembered', async () => {
+    const { services } = await openAtRepeated();
+    await fireEvent.press(await screen.findByTestId('tap-lock'));
+    expect(screen.getByTestId('tap-lock').props.accessibilityState.checked).toBe(true);
+    expect(services.saveSettings.mock.calls.at(-1)![0].tapAnywhere).toBe(true);
+    expect(screen.getByTestId('tap-lock-hint').props.children).toBe('اضغط في أي مكان على البطاقة للعدّ');
+    const before = left();
+    await fireEvent.press(screen.getByTestId('zikr-card-tap'));
+    expect(left()).not.toBe(before);
+    await act(() => jest.advanceTimersByTime(LOCK_HINT_MS));
+    expect(screen.queryByTestId('tap-lock-hint')).toBeNull();
+    // Closing it again stops the card from counting.
+    await fireEvent.press(screen.getByTestId('tap-lock'));
+    expect(screen.getByTestId('tap-lock-hint').props.children).toBe('البطاقة لا تعدّ، العدّ من الزر فقط');
+    const now = left();
+    await fireEvent.press(screen.getByTestId('zikr-card-tap'));
+    expect(left()).toBe(now);
+  });
+});

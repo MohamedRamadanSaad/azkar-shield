@@ -106,6 +106,8 @@ export interface Settings {
   /** Calculation method: Umm al-Qura (Saudi) or the Egyptian authority. */
   readonly method: CalcMethod;
   readonly fontSize: number;
+  /** Lock open: a tap anywhere on the zikr card counts, like the counter button. */
+  readonly tapAnywhere: boolean;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

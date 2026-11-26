@@ -18,6 +18,7 @@ import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { IconButton } from '../components/IconButton';
+import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
 import { Medallion } from '../components/Medallion';
 import { MedallionBoard } from '../components/MedallionBoard';
@@ -29,6 +30,7 @@ import { useUi } from '../useUi';
 import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
 
 export const ADVANCE_DELAY_MS = 350;
+export const LOCK_HINT_MS = 2200;
 const TAHLIL_INDEX = AZKAR.findIndex((z) => z.id === 'z32');
 
 interface Props {
@@ -55,7 +57,15 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   };
   const [index, setIndex] = useState(() => firstOpen(initialKind, initialEssential));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [lockHint, setLockHint] = useState<string | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+    },
+    [],
+  );
 
   const pal = sessionPalette(kind, tokens);
   const zikr = AZKAR[index];
@@ -103,6 +113,16 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         swipe.enter('next');
       }, ADVANCE_DELAY_MS);
     }
+  };
+
+  // Lock open: a tap anywhere on the card counts. A short hint says which way it went.
+  const tapAnywhere = settings.tapAnywhere;
+  const toggleLock = () => {
+    const next = !tapAnywhere;
+    updateSettings((s) => ({ ...s, tapAnywhere: next }));
+    setLockHint(next ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setLockHint(null), LOCK_HINT_MS);
   };
 
   const switchKind = (k: SessionKind) => {
@@ -238,6 +258,14 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
       ) : (
         <>
           <Animated.View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }, swipe.style]}>
+            <Pressable
+              testID="zikr-card-tap"
+              accessible={false}
+              disabled={!tapAnywhere}
+              onPress={onTap}
+              android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}
+              style={styles.cardTap}
+            >
             <View style={styles.cardHead}>
               <View style={styles.cardTitleRow}>
                 <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} hint={t.azkar.essentialHint} kind={kind} lit={remaining === 0} palette={pal} size={44} sparkleOffset={0.75} />
@@ -269,6 +297,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                 <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{lang === 'en' && en ? en.source : zikr.virtue.source}</Text>
               </View>
             </ScrollView>
+            </Pressable>
           </Animated.View>
 
           <View style={styles.controls}>
@@ -276,7 +305,17 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
             <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
               <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
             </Pressable>
-            <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} />
+            <View style={styles.counterWrap}>
+              {lockHint ? (
+                <Text testID="tap-lock-hint" numberOfLines={2} style={[styles.lockHint, { backgroundColor: pal.ink, color: pal.bg }]}>
+                  {lockHint}
+                </Text>
+              ) : null}
+              <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} />
+              <View style={styles.lockSlot}>
+                <LockToggle open={tapAnywhere} onToggle={toggleLock} palette={pal} size={LOCK_SIZE} label={t.azkar.tapAnywhere} hint={tapAnywhere ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff} />
+              </View>
+            </View>
             <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
               <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
             </Pressable>
@@ -287,8 +326,16 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   );
 }
 
+const LOCK_SIZE = 38;
+const COUNTER = 84;
+
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
+  cardTap: { flex: 1 },
+  counterWrap: { width: COUNTER, height: COUNTER },
+  // The lock hangs beside the counter on the end side, so the counter stays centred.
+  lockSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, end: -(LOCK_SIZE + 6) },
+  lockHint: { position: 'absolute', bottom: COUNTER + 8, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 8 },
