@@ -1,6 +1,6 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ESSENTIAL_INDICES } from '../../domain/essentials';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
@@ -8,6 +8,7 @@ import { subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
+import { FlashGlow } from '../components/FlashGlow';
 import { Icon } from '../components/Icon';
 import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
@@ -16,6 +17,7 @@ import { Sapphire } from '../components/Sapphire';
 import { Shield } from '../components/Shield';
 import { FONTS, GOLD, NIGHT, RADIUS, softCard, type Tokens } from '../theme';
 import { locationLabel, useUi, type Ui } from '../useUi';
+import { flashOpacity, useBreath } from '../useBreath';
 
 interface Props {
   onOpenAzkar: (kind: SessionKind, essential?: boolean) => void;
@@ -31,6 +33,13 @@ export function HomeScreen({ onOpenAzkar }: Props) {
   const countdown = useCountdown(snapshot.next.atMs, clock, f);
   const alert = snapshot.azkarAlert;
   const alertLeft = useCountdown(alert.endsAtMs ?? snapshot.next.atMs, clock, f);
+  // While the azkar time runs out, the closing time (Maghrib or sunrise), its
+  // countdown and the shield breathe in amber, like the widget.
+  const urgent = alert.level === 'urgent' && alert.endsAtMs !== null;
+  const breath = useBreath(urgent);
+  const nextFlashes = urgent && snapshot.next.id === alert.endsAt;
+  const nextOpacity = nextFlashes ? flashOpacity(breath) : 1;
+  const rowFlash = (id: string) => (urgent && id === alert.endsAt ? <FlashGlow testID={`prayer-row-${id}-flash`} breath={breath} variant="wash" radius={12} /> : null);
   const sky = useMemo(() => {
     const times = computeDayTimes(now, settings.location, settings.offsets, settings.method);
     return skyState(now, settings.location, times);
@@ -53,12 +62,12 @@ export function HomeScreen({ onOpenAzkar }: Props) {
           <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
         </View>
         <View style={s.rowBetween}>
-          <Text testID="next-name" style={[s.nextName, { color: c.onAccent }]}>{snapshot.next.name}</Text>
+          <Animated.Text testID="next-name" style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
           <Text style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
         </View>
         <View style={s.rowBetween}>
           <Text testID="next-countdown" style={[s.nextLabel, { color: c.onAccent }]}>{countdown.phrase}</Text>
-          <Text testID="next-clock" style={[s.liveClock, { color: c.onAccent }]}>{countdown.clock}</Text>
+          <Animated.Text testID="next-clock" style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
         </View>
       </View>
 
@@ -70,6 +79,7 @@ export function HomeScreen({ onOpenAzkar }: Props) {
             accessibilityState={{ selected: p.isNext }}
             style={[s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }]]}
           >
+            {rowFlash(p.id)}
             <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
             <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
           </View>
@@ -79,6 +89,7 @@ export function HomeScreen({ onOpenAzkar }: Props) {
                 row,
                 // Sunrise sits between Fajr and Dhuhr, quieter: it is not a prayer.
                 <View key="sunrise" testID="prayer-row-sunrise" style={[s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+                  {rowFlash('sunrise')}
                   <View style={s.sunriseName}>
                     <Icon name="sun" size={16} color={c.muted} />
                     <Text style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
@@ -105,6 +116,7 @@ export function HomeScreen({ onOpenAzkar }: Props) {
         onPress={() => onOpenAzkar(snapshot.session.kind)}
         style={[s.shieldCard, { backgroundColor: c.showcase }]}
       >
+        {urgent ? <FlashGlow testID="shield-flash" breath={breath} variant="ring" radius={RADIUS.card} /> : null}
         <View style={s.shieldRow}>
           <Shield percent={snapshot.summary.percent} label={snapshot.percentLabel} a11yLabel={t.home.shieldPercentA11y(snapshot.summary.percent)} size={96} idPrefix="home" />
           <View style={s.shieldInfo}>

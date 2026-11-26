@@ -222,6 +222,23 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     expect(onOpenAzkar).toHaveBeenCalledWith('e');
   });
 
+  it('flashes Maghrib, its countdown and the shield while the evening azkar time runs out', async () => {
+    const settings = { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, e: { on: true, anchor: 'before', minutes: 20 } } };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings });
+    expect(await screen.findByTestId('prayer-row-maghrib-flash')).toBeTruthy();
+    expect(screen.getByTestId('shield-flash')).toBeTruthy();
+    expect(screen.queryByTestId('prayer-row-sunrise-flash')).toBeNull();
+    // Name and clock are animated (their opacity follows the breath), not plain numbers.
+    expect(typeof screen.getByTestId('next-clock').props.style.opacity).not.toBe('undefined');
+  });
+
+  it('flashes nothing when the azkar are only due', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
+    await screen.findByTestId('azkar-alert-banner-bang');
+    expect(screen.queryByTestId('shield-flash')).toBeNull();
+    expect(screen.queryByTestId('prayer-row-maghrib-flash')).toBeNull();
+  });
+
   it('shows "!" once the "after" reminder time has come, and nothing when the azkar are done', async () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
     expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();

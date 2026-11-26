@@ -114,7 +114,7 @@ describe('azkar time and its alert', () => {
     expect(snap.azkarAlert.level).toBe('none');
     expect(snap.refreshAtMs).toBe(times.maghrib.getTime() - 20 * MIN);
     const later = buildSnapshot(at(times.maghrib.getTime() - 10 * MIN), s, { buckets: {} });
-    expect(later.azkarAlert).toEqual({ level: 'urgent', endsAtMs: times.maghrib.getTime(), endsLabel: 'حتى المغرب' });
+    expect(later.azkarAlert).toEqual({ level: 'urgent', endsAtMs: times.maghrib.getTime(), endsLabel: 'حتى المغرب', endsAt: 'maghrib' });
     expect(later.refreshAtMs).toBe(times.maghrib.getTime());
     expect(later.sunrise.name).toBe('الشروق');
     expect(later.sunrise.showInWidget).toBe(false);

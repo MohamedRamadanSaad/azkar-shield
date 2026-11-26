@@ -190,7 +190,7 @@ describe('widget azkar alert, sunrise and refresh', () => {
   const { computeDayTimes } = require('../../src/domain/prayerTimes');
   const times = computeDayTimes(new Date(2026, 10, 19, 12), DEFAULT_SETTINGS.location);
   const before = { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, e: { on: true, anchor: 'before' as const, minutes: 20 } } };
-  const pulses = (tree: Node) => flatten(tree).filter((n) => (n.props.clickActionData as { pulse?: boolean } | undefined)?.pulse);
+  const pulses = (tree: Node, kind: boolean | string = true) => flatten(tree).filter((n) => (n.props.clickActionData as { pulse?: boolean | string } | undefined)?.pulse === kind);
 
   it('shows "!" by the shield on every widget once the azkar are due', () => {
     const snap = buildSnapshot(new Date(2026, 10, 19, 9), DEFAULT_SETTINGS, EMPTY_PROGRESS);
@@ -207,7 +207,47 @@ describe('widget azkar alert, sunrise and refresh', () => {
       expect(texts(tree)).not.toContain('!');
     }
     const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
-    expect(slot.props.clickActionData).toMatchObject({ countdownTo: times.maghrib.getTime(), color: '#F2994A' });
+    expect(slot.props.clickActionData).toMatchObject({ countdownTo: times.maghrib.getTime(), color: '#F2994A', flash: true });
+  });
+
+  it('flashes the countdown, Maghrib and the shield while the evening azkar time runs out', () => {
+    const snap = buildSnapshot(new Date(times.maghrib.getTime() - 10 * 60000), before, EMPTY_PROGRESS);
+    expect(snap.azkarAlert.endsAt).toBe('maghrib');
+    expect(snap.next.id).toBe('maghrib');
+    for (const W of [ShieldWidget, TimesWidget, BoardWidget]) {
+      const tree: Node = buildWidgetTree(<W snapshot={snap} />);
+      const halos = pulses(tree, 'halo');
+      expect(halos).toHaveLength(1);
+      expect(svgs(halos[0])[0]).toContain('٠٪'); // the shield is inside the ring
+    }
+    for (const W of [TimesWidget, BoardWidget]) {
+      const glows = pulses(buildWidgetTree(<W snapshot={snap} />), 'glow');
+      // The "Maghrib <time>" line by the countdown, and Maghrib's column in the times panel.
+      expect(glows).toHaveLength(2);
+      for (const g of glows) expect(texts(g).join(' ')).toContain('المغرب');
+    }
+  });
+
+  it('flashes sunrise in the panel for the morning azkar, only when sunrise is shown', () => {
+    const morning = { ...before, reminders: { ...before.reminders, m: { on: true, anchor: 'before' as const, minutes: 20 } } };
+    const at = new Date(times.sunrise.getTime() - 10 * 60000);
+    const hidden = buildSnapshot(at, morning, EMPTY_PROGRESS);
+    expect(hidden.azkarAlert).toMatchObject({ level: 'urgent', endsAt: 'sunrise' });
+    expect(pulses(buildWidgetTree(<BoardWidget snapshot={hidden} />), 'glow')).toHaveLength(0);
+    const shown = buildSnapshot(at, { ...morning, sunrise: { alert: 'silent' as const, showInWidget: true } }, EMPTY_PROGRESS);
+    const glows = pulses(buildWidgetTree(<BoardWidget snapshot={shown} />), 'glow');
+    expect(glows).toHaveLength(1);
+    expect(texts(glows[0])).toContain('الشروق');
+  });
+
+  it('nothing flashes when the azkar are only due', () => {
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    for (const W of [ShieldWidget, TimesWidget, BoardWidget]) {
+      const tree: Node = buildWidgetTree(<W snapshot={snap} />);
+      expect(pulses(tree, 'glow')).toHaveLength(0);
+      expect(pulses(tree, 'halo')).toHaveLength(0);
+    }
+    expect(slots(buildWidgetTree(<TimesWidget snapshot={snap} />))[0].props.clickActionData).not.toHaveProperty('flash');
   });
 
   it('asks every widget to redraw when the alert starts, not only at the next prayer', () => {

@@ -109,14 +109,34 @@ function ordered(s: Snapshot, items: ReactElement[]): ReactElement[] {
   return s.lang === 'ar' ? [...items].reverse() : items;
 }
 
+/** While the azkar time is running out, the countdown, the closing time and the shield flash. */
+const urgentOf = (s: Snapshot) => s.azkarAlert.level === 'urgent' && s.azkarAlert.endsAtMs !== null;
+
+/**
+ * Native flash drawn by the launcher over a slot (a ViewFlipper crossfade, so
+ * it costs no wake-ups): 'glow' is a soft amber rounded frame for text, 'halo'
+ * an amber ring around the shield.
+ */
+export type FlashStyle = 'glow' | 'halo';
+
+/** Wraps a piece of the widget so it flashes while the azkar time runs out. */
+export function Flash({ snapshot, kind, on = true, padding = 0, children }: { snapshot: Snapshot; kind: FlashStyle; on?: boolean; padding?: number; children: ReactElement }) {
+  if (!on || !urgentOf(snapshot)) return children;
+  return (
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ pulse: kind }} accessibilityLabel={snapshot.azkarAlert.endsLabel} style={{ padding }}>
+      {children}
+    </FlexWidget>
+  );
+}
+
 /**
  * Reserved slot for the live countdown. The native Chronometer is drawn over
  * this area; tapping it opens the app like the rest of the widget.
  */
 export function CountdownSlot({ snapshot, width, height, size }: { snapshot: Snapshot; width: number; height: number; size: number }) {
   const C = paletteOf(snapshot);
-  // While the azkar time is running out, count to its end in amber instead.
-  const urgent = snapshot.azkarAlert.level === 'urgent' && snapshot.azkarAlert.endsAtMs !== null;
+  // While the azkar time is running out, count to its end in amber, flashing.
+  const urgent = urgentOf(snapshot);
   return (
     <FlexWidget
       clickAction="OPEN_APP"
@@ -124,6 +144,7 @@ export function CountdownSlot({ snapshot, width, height, size }: { snapshot: Sna
         countdownTo: urgent ? snapshot.azkarAlert.endsAtMs! : snapshot.next.atMs,
         color: urgent ? AMBER : C.countdown,
         size,
+        ...(urgent ? { flash: true } : {}),
         refreshAt: snapshot.refreshAtMs + 1500,
       }}
       accessibilityLabel={urgent ? snapshot.azkarAlert.endsLabel : snapshot.next.countdown}
@@ -174,8 +195,13 @@ export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize =
     <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop, backgroundColor: C.panel, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 4 }}>
       {cols.map((p) => {
         const quiet = p.id === 'sunrise';
+        const flashing = urgentOf(snapshot) && p.id === snapshot.azkarAlert.endsAt;
         return (
-          <FlexWidget key={p.id} style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}>
+          <FlexWidget
+            key={p.id}
+            {...(flashing ? { clickAction: 'OPEN_APP', clickActionData: { pulse: 'glow' }, accessibilityLabel: snapshot.azkarAlert.endsLabel } : {})}
+            style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}
+          >
             <TextWidget text={p.name} style={{ fontSize: nameSize - shrink, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
             <FlexWidget style={{ marginTop: 2, paddingHorizontal: 6 - shrink * 2, paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
               <TextWidget text={p.time} style={{ fontSize: timeSize - shrink, fontWeight: 'bold', color: p.isNext ? C.pillText : quiet ? C.muted : C.text, fontFamily: FONT }} />
@@ -203,7 +229,9 @@ export function ShieldWidget({ snapshot }: { snapshot: Snapshot }) {
   const C = paletteOf(snapshot);
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
-      <SvgWidget svg={shieldSvg(snapshot.summary.percent, 86, snapshot.theme, snapshot.percentLabel)} style={{ height: 96, width: 86 }} />
+      <Flash snapshot={snapshot} kind="halo" padding={3}>
+        <SvgWidget svg={shieldSvg(snapshot.summary.percent, 86, snapshot.theme, snapshot.percentLabel)} style={{ height: 96, width: 86 }} />
+      </Flash>
       <TextWidget text={snapshot.title} style={{ fontSize: 15, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
         {ordered(snapshot, [
@@ -224,7 +252,9 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
   const datesAndShield = (
     <FlexWidget key="dates" style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
-        <SvgWidget key="shield" svg={shieldSvg(snapshot.summary.percent, 44, snapshot.theme, snapshot.percentLabel)} style={{ height: 49, width: 44 }} />,
+        <Flash key="shield" snapshot={snapshot} kind="halo" padding={2}>
+          <SvgWidget svg={shieldSvg(snapshot.summary.percent, 44, snapshot.theme, snapshot.percentLabel)} style={{ height: 49, width: 44 }} />
+        </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
         <FlexWidget key="d" style={{ flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
           <TextWidget text={snapshot.dates.gregorian} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
@@ -237,7 +267,9 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
   const nextBlock = (
     <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
       <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
-      <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      </Flash>
       <CountdownSlot snapshot={snapshot} width={84} height={22} size={16} />
     </FlexWidget>
   );
@@ -264,7 +296,9 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const nextBlock = (
     <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: align }}>
       <TextWidget text={snapshot.place} style={{ fontSize: 13, color: C.muted, fontFamily: FONT }} />
-      <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 19, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 19, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      </Flash>
       <CountdownSlot snapshot={snapshot} width={120} height={32} size={24} />
     </FlexWidget>
   );
@@ -276,7 +310,9 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
           <TextWidget text={snapshot.count} style={{ fontSize: 13, color: C.accent, fontFamily: FONT }} />
         </FlexWidget>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={18} />, <FlexWidget key="gap" style={{ width: 6 }} />]),
-        <SvgWidget key="s" svg={shieldSvg(snapshot.summary.percent, 62, snapshot.theme, snapshot.percentLabel)} style={{ height: 69, width: 62 }} />,
+        <Flash key="s" snapshot={snapshot} kind="halo" padding={3}>
+          <SvgWidget svg={shieldSvg(snapshot.summary.percent, 62, snapshot.theme, snapshot.percentLabel)} style={{ height: 69, width: 62 }} />
+        </Flash>,
       ])}
     </FlexWidget>
   );

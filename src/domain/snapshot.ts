@@ -43,7 +43,12 @@ export interface Snapshot {
   /** Sunrise of the listed day; not a prayer, never "next". */
   readonly sunrise: { name: string; time: string; atMs: number; showInWidget: boolean };
   /** Whether to flag the active session's azkar (see domain/azkarTime). */
-  readonly azkarAlert: { level: AzkarAlertLevel; endsAtMs: number | null; endsLabel: string };
+  /**
+   * The azkar alert; `endsAt` names the time that closes the window (sunrise
+   * for the morning azkar, Maghrib for the evening), so it can flash with the
+   * countdown while time runs out.
+   */
+  readonly azkarAlert: { level: AzkarAlertLevel; endsAtMs: number | null; endsLabel: string; endsAt: 'sunrise' | 'maghrib' | null };
   /** Next moment the widget picture changes on its own (next prayer, the azkar alert, or the sky moving on). */
   readonly refreshAtMs: number;
   /** Sun or moon on their arc, for the sky picture. */
@@ -114,6 +119,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       level: alert.level,
       endsAtMs: alert.endsAt?.getTime() ?? null,
       endsLabel: alert.endsAt ? t.azkar.untilEnd(session.kind) : '',
+      endsAt: alert.endsAt ? (session.kind === 'm' ? 'sunrise' : 'maghrib') : null,
     },
     refreshAtMs,
     sky: skyState(now, settings.location, today),

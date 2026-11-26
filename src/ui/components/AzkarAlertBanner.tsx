@@ -5,13 +5,12 @@
  *            the azkar time. The breathing is slow and low-contrast so it
  *            draws the eye without being harsh, and it stops under reduced motion.
  */
-import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AzkarAlertLevel } from '../../domain/azkarTime';
 import { FONTS, RADIUS } from '../theme';
+import { flashOpacity, useBreath } from '../useBreath';
 
 export const AMBER = { lamp: '#F2994A', glow: '#F2994A', bg: '#FFF1E3', ink: '#7A3D07', darkBg: '#3A2614', darkInk: '#FFD3A8' } as const;
-const BREATH_MS = 1600;
 
 type Props = {
   level: AzkarAlertLevel;
@@ -24,26 +23,7 @@ type Props = {
 };
 
 export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID = 'azkar-alert-banner' }: Props) {
-  const breath = useRef(new Animated.Value(0)).current;
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    (AccessibilityInfo.isReduceMotionEnabled?.() ?? Promise.resolve(false)).then((r) => alive && setStill(r)).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (level !== 'urgent' || still) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(breath, { toValue: 1, duration: BREATH_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(breath, { toValue: 0, duration: BREATH_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [level, still, breath]);
+  const breath = useBreath(level === 'urgent');
 
   if (level === 'none') return null;
   const bg = dark ? AMBER.darkBg : AMBER.bg;
@@ -68,9 +48,9 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
       <View style={styles.texts}>
         <Text style={[styles.title, { color: ink }]}>{title}</Text>
         {detail ? (
-          <Text testID={`${testID}-detail`} style={[styles.detail, { color: ink }]}>
+          <Animated.Text testID={`${testID}-detail`} style={[styles.detail, { color: ink, opacity: level === 'urgent' ? flashOpacity(breath) : 1 }]}>
             {detail}
-          </Text>
+          </Animated.Text>
         ) : null}
       </View>
     </Pressable>
