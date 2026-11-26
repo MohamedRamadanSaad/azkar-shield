@@ -249,3 +249,18 @@ describe('SettingsScreen', () => {
     expect(screen.queryByTestId('exact-alarm-warning')).toBeNull();
   });
 });
+
+describe('privacy policy link', () => {
+  it('opens the public privacy policy', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Linking } = require('react-native');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { PRIVACY_POLICY_URL } = require('../../src/ui/screens/SettingsScreen');
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('privacy-policy'));
+    expect(open).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
+    expect(PRIVACY_POLICY_URL).toMatch(/^https:\/\/gist\.github\.com\/MohamedRamadanSaad\//);
+    open.mockRestore();
+  });
+});

@@ -143,6 +143,7 @@ const ar = {
     exactText: 'الجهاز مش سامح للتطبيق ينبّه في الدقيقة بالظبط. فعّل «المنبهات والتذكيرات» للتطبيق.',
     exactAllow: 'السماح الآن',
     note: 'تُحسب المواقيت على جهازك ولا يُرسل موقعك لأي مكان.',
+    privacy: 'سياسة الخصوصية',
   },
   stats: {
     month: 'هذا الشهر',
@@ -373,6 +374,7 @@ const en: Strings = {
     exactText: 'This phone does not let the app alert at the exact minute. Turn on "Alarms & reminders" for the app.',
     exactAllow: 'Allow now',
     note: 'Prayer times are calculated on your phone. Your location is never sent anywhere.',
+    privacy: 'Privacy policy',
   },
   stats: {
     month: 'This month',

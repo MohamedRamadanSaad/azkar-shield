@@ -4,7 +4,7 @@
  * widget look and reading size.
  */
 import { Fragment, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { PRAYER_IDS } from '../../domain/prayerTimes';
@@ -341,11 +341,19 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />
 
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.note}</Text>
+      <Pressable testID="privacy-policy" accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)} style={styles.privacyLink}>
+        <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.privacy}</Text>
+      </Pressable>
     </ScrollView>
   );
 }
 
+/** Public privacy policy (Arabic and English), also linked from the store listing. */
+export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca339557d5f8d63f6f490a996f904c54';
+
 const styles = StyleSheet.create({
+  privacyLink: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  privacyText: { fontFamily: FONTS.semibold, fontSize: 14, textDecorationLine: 'underline' },
   content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },
   h2: { fontFamily: FONTS.semibold, fontSize: 14, marginTop: 10 },
   card: { paddingHorizontal: 14, paddingVertical: 4 },
