@@ -110,6 +110,8 @@ export interface Settings {
   readonly fontSize: number;
   /** Lock open: a tap anywhere on the zikr card counts, like the counter button. */
   readonly tapAnywhere: boolean;
+  /** How the counter reads: down to zero (default) or up to the target. */
+  readonly countDirection: 'down' | 'up';
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

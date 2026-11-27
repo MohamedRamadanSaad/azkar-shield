@@ -17,14 +17,19 @@ interface Props {
   labels: { tap: string; done: string; tapA11y: (left: number) => string; doneA11y: string; num: (n: number) => string };
   /** Counts up without a target (extra dhikr). */
   open?: boolean;
+  /** Show how many are done (counting up to the target) instead of how many are left. */
+  countUp?: boolean;
+  /** "of 7", under the number while counting up. */
+  ofLabel?: (total: string) => string;
   testID?: string;
 }
 
 const R = 50;
 const CIRC = 2 * Math.PI * R;
 
-export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, testID = 'tap-counter' }: Props) {
+export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, testID = 'tap-counter' }: Props) {
   const done = !open && remaining === 0;
+  const up = countUp && !open;
   const offset = open ? CIRC : CIRC * (total === 0 ? 0 : remaining / total);
   const pop = useRef(new Animated.Value(done ? 1 : 0)).current;
   useEffect(() => {
@@ -71,10 +76,10 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
           </Animated.View>
         ) : (
           <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.36) }]}>
-            {labels.num(remaining)}
+            {labels.num(up ? total - remaining : remaining)}
           </Text>
         )}
-        <Text style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : labels.tap}</Text>
+        <Text style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>
       </View>
     </Pressable>
   );

@@ -420,3 +420,39 @@ describe('salawat alternative', () => {
     expect(screen.getByText(/كَمَا صَلَّيْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ/)).toBeTruthy();
   });
 });
+
+describe('count direction', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { arrowPath, barHeights } = require('../../src/ui/components/CountDirectionToggle');
+  const repeated = AZKAR.findIndex((z) => z.repeat >= 3);
+  const openAtRepeated = () => {
+    const counts = AZKAR.map((z, i) => (i < repeated ? z.repeat : 0));
+    return renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+  };
+
+  it('morphs the icon: bars step down then up, the arrow turns over', () => {
+    expect(barHeights(0)).toEqual([13, 9, 5]);
+    expect(barHeights(1)).toEqual([5, 9, 13]);
+    expect(arrowPath(0)).toBe('M20 5 V19 M17 15 L20 19 L23 15');
+    expect(arrowPath(1)).toBe('M20 19 V5 M17 9 L20 5 L23 9');
+  });
+
+  it('counts down by default, and counts up to the target once switched, remembering the choice', async () => {
+    const { services } = await openAtRepeated();
+    const total = AZKAR[repeated].repeat;
+    const btn = await screen.findByTestId('count-direction');
+    expect(btn.props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    const leftAfterOne = remainingText();
+    await fireEvent.press(btn);
+    expect(screen.getByTestId('count-direction').props.accessibilityState.checked).toBe(true);
+    expect(services.saveSettings.mock.calls.at(-1)![0].countDirection).toBe('up');
+    // Counting up: one done, out of the total.
+    expect(remainingText()).not.toBe(leftAfterOne);
+    expect(screen.getByText(new RegExp(`^من `))).toBeTruthy();
+    expect(screen.getByTestId('tap-lock-hint').props.children).toBe('عدّ تصاعدي: الرقم يزيد لحد العدد المطلوب');
+    await fireEvent.press(screen.getByTestId('count-direction'));
+    expect(remainingText()).toBe(leftAfterOne);
+    expect(total).toBeGreaterThan(1);
+  });
+});

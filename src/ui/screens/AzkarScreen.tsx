@@ -18,6 +18,7 @@ import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft } from '../components/AzkarTimeLeft';
+import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { IconButton } from '../components/IconButton';
 import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
@@ -125,6 +126,16 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
     const next = !tapAnywhere;
     updateSettings((s) => ({ ...s, tapAnywhere: next }));
     setLockHint(next ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setLockHint(null), LOCK_HINT_MS);
+  };
+
+  // Counter reads down to zero, or up to the target; same hint as the lock.
+  const countUp = settings.countDirection === 'up';
+  const toggleDirection = () => {
+    const next = countUp ? 'down' : 'up';
+    updateSettings((s) => ({ ...s, countDirection: next }));
+    setLockHint(next === 'up' ? t.azkar.countUp : t.azkar.countDown);
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setLockHint(null), LOCK_HINT_MS);
   };
@@ -324,7 +335,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                   {lockHint}
                 </Text>
               ) : null}
-              <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} />
+              <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
+              <View style={styles.directionSlot}>
+                <CountDirectionToggle direction={countUp ? 'up' : 'down'} onToggle={toggleDirection} palette={pal} size={LOCK_SIZE} label={t.azkar.countDirection} hint={countUp ? t.azkar.countUp : t.azkar.countDown} />
+              </View>
               <View style={styles.lockSlot}>
                 <LockToggle open={tapAnywhere} onToggle={toggleLock} palette={pal} size={LOCK_SIZE} label={t.azkar.tapAnywhere} hint={tapAnywhere ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff} />
               </View>
@@ -348,6 +362,8 @@ const styles = StyleSheet.create({
   counterWrap: { width: COUNTER, height: COUNTER },
   // The lock hangs beside the counter on the end side, so the counter stays centred.
   lockSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, end: -(LOCK_SIZE + 6) },
+  // The direction button mirrors the lock on the start side (right in Arabic).
+  directionSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, start: -(LOCK_SIZE + 6) },
   lockHint: { position: 'absolute', bottom: COUNTER + 8, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
