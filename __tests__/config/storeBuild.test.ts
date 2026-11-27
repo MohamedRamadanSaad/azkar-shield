@@ -50,6 +50,23 @@ describe('Google Play build', () => {
     }
   });
 
+  it('builds the one-off transfer update under the earlier package and scheme', () => {
+    const base = { ...app.expo };
+    const prev = process.env.LEGACY_TRANSFER;
+    try {
+      expect(base.scheme).toBe('muslimshield');
+      process.env.LEGACY_TRANSFER = '1';
+      const c = appConfig({ config: base });
+      expect(c.android.package).toBe('com.example.azkarshield');
+      expect(c.scheme).toBe('azkarshieldlegacy');
+      expect(c.name).toBe('درع المسلم (القديم)');
+      expect(base.android.package).toBe('com.mramadan.muslimshield');
+    } finally {
+      if (prev === undefined) delete process.env.LEGACY_TRANSFER;
+      else process.env.LEGACY_TRANSFER = prev;
+    }
+  });
+
   it('asks for no permission Google Play restricts or the app does not use', () => {
     const android = app.expo.android;
     expect(android.permissions).not.toContain('android.permission.USE_EXACT_ALARM');

@@ -21,6 +21,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { QiblaScreen } from './screens/QiblaScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
 import { StatsScreen } from './screens/StatsScreen';
+import { useTransferLinks } from './useDataTransfer';
 import { useUi } from './useUi';
 
 export type TabKey = 'home' | 'azkar' | 'stats' | 'qibla' | 'calendar';
@@ -42,6 +43,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const insets = useSafeAreaInsets();
+  useTransferLinks();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
   useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
   // Android back from settings opened elsewhere returns there.

@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "درع المسلم",
+    "scheme": "muslimshield",
     "slug": "azkar-shield",
     "version": "1.0.0",
     "orientation": "portrait",

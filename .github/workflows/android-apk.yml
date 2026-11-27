@@ -71,3 +71,41 @@ jobs:
             --title "درع المسلم 1.0.${{ github.run_number }}" \
             --notes "نسخة أندرويد مبنية من ${{ github.sha }}. ملف APK للتثبيت المباشر، وملف AAB لمتجر Google Play (يُعاد توقيعه بمفتاح الرفع قبل الرفع)." \
             --target "${{ github.sha }}"
+
+  # One-off update for the earlier test install (package com.example.azkarshield):
+  # the same app, debug-signed like those installs so it installs over them,
+  # with a Settings button that sends their data to the published app.
+  legacy-transfer:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      APP_BUILD: ${{ github.run_number }}
+      LEGACY_TRANSFER: '1'
+      EXPO_PUBLIC_LEGACY_TRANSFER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build the transfer APK (arm64 + armv7)
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk azkar-shield-legacy-transfer.apk
+          gh release create "legacy-transfer-${{ github.run_number }}" azkar-shield-legacy-transfer.apk \
+            --title "تحديث النسخة السابقة لنقل البيانات (${{ github.run_number }})" \
+            --notes "يُثبَّت فوق النسخة السابقة (com.example.azkarshield) لنقل بياناتها إلى التطبيق الجديد." \
+            --prerelease --target "${{ github.sha }}"
