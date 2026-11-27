@@ -49,7 +49,7 @@ describe('Settings transfer card', () => {
 });
 
 describe('import link', () => {
-  it('asks first, then replaces settings and statistics', async () => {
+  it('asks first, then adds the statistics and uses the earlier settings', async () => {
     const backup = makeBackup({ ...DEFAULT_SETTINGS, language: 'en' }, EMPTY_PROGRESS, { sessions: [session('2026-11-10', 'm'), session('2026-11-11', 'e')], extras: { '2026-11-10': 12 } }, 1);
     jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(importUrl(backup));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -57,7 +57,7 @@ describe('import link', () => {
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
     const [title, text, buttons] = alert.mock.calls[0];
     expect(title).toBe('نقل البيانات');
-    expect(text).toMatch(/هل تريد أن تحلّ محلّ بيانات هذا التطبيق؟/);
+    expect(text).toMatch(/دون حذف شيء منها/);
     expect(screen.getByTestId('lang').props.children).toBe(DEFAULT_SETTINGS.language);
 
     await act(async () => buttons!.find((b) => b.text === 'نقل')!.onPress!());

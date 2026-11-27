@@ -68,13 +68,16 @@ export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
       const d = await db();
       await d.withTransactionAsync(async () => {
         for (const r of records) {
-          // Keep the first completion time once set.
+          // A stored day never goes down: keep the most done, the most taps and
+          // the first completion time (a reset, a raised count or an import of
+          // older data must not erase what was already achieved).
           await d.runAsync(
             `INSERT INTO sessions (day, kind, done, total, essential_done, taps, completed_at, done_mask)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(day, kind) DO UPDATE SET
-               done = excluded.done, total = excluded.total, essential_done = excluded.essential_done,
-               done_mask = COALESCE(excluded.done_mask, sessions.done_mask),
+               done_mask = CASE WHEN excluded.done >= sessions.done THEN COALESCE(excluded.done_mask, sessions.done_mask) ELSE sessions.done_mask END,
+               done = MAX(sessions.done, excluded.done), total = excluded.total,
+               essential_done = MAX(sessions.essential_done, excluded.essential_done),
                taps = MAX(sessions.taps, excluded.taps),
                completed_at = COALESCE(sessions.completed_at, excluded.completed_at)`,
             [r.day, r.kind, r.done, r.total, r.essentialDone, r.taps, r.completedAt, r.doneMask ?? null],
@@ -107,7 +110,15 @@ export function memoryStatsStore(seed: Partial<StatsData> = {}): StatsStore & { 
       for (const r of records) {
         const key = `${r.day}:${r.kind}`;
         const prev = sessions.get(key);
-        sessions.set(key, { ...r, taps: Math.max(prev?.taps ?? 0, r.taps), completedAt: prev?.completedAt ?? r.completedAt });
+        const keepPrev = !!prev && prev.done > r.done;
+        sessions.set(key, {
+          ...r,
+          done: Math.max(prev?.done ?? 0, r.done),
+          essentialDone: Math.max(prev?.essentialDone ?? 0, r.essentialDone),
+          doneMask: keepPrev ? prev!.doneMask : (r.doneMask ?? prev?.doneMask),
+          taps: Math.max(prev?.taps ?? 0, r.taps),
+          completedAt: prev?.completedAt ?? r.completedAt,
+        });
       }
     },
     async addExtra(day, n) {

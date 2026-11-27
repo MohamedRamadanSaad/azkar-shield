@@ -54,14 +54,20 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
   return out.sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : a.day.localeCompare(b.day)));
 }
 
+/**
+ * A session counts as complete once it was finished, even if the required
+ * counts were later raised (a finished day stays finished).
+ */
+export const isComplete = (s: SessionRecord): boolean => s.completedAt !== null || s.done >= s.total;
+
 /** Fill of one calendar day: morning complete = half, both = full. */
 export type DayFill = 'none' | 'morning' | 'evening' | 'full';
 
 export function dayFill(day: string, sessions: readonly SessionRecord[]): DayFill {
   const m = sessions.find((s) => s.day === day && s.kind === 'm');
   const e = sessions.find((s) => s.day === day && s.kind === 'e');
-  const mDone = !!m && m.done >= m.total;
-  const eDone = !!e && e.done >= e.total;
+  const mDone = !!m && isComplete(m);
+  const eDone = !!e && isComplete(e);
   if (mDone && eDone) return 'full';
   if (mDone) return 'morning';
   if (eDone) return 'evening';
@@ -76,7 +82,7 @@ export function dayFill(day: string, sessions: readonly SessionRecord[]): DayFil
 export function dayProgress(day: string, sessions: readonly SessionRecord[]): number {
   const part = (kind: SessionKind) => {
     const s = sessions.find((r) => r.day === day && r.kind === kind);
-    return s && s.total ? Math.min(1, s.done / s.total) : 0;
+    return !s ? 0 : isComplete(s) ? 1 : s.total ? Math.min(1, s.done / s.total) : 0;
   };
   return Math.round(((part('m') + part('e')) / 2) * 100);
 }
@@ -145,8 +151,8 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
   const elapsed = isCurrent ? today.getDate() : isPast ? last : 0;
   const prefix = `${year}-${pad(month0 + 1)}-`;
   const inMonth = data.sessions.filter((s) => s.day.startsWith(prefix) && Number(s.day.slice(8)) <= Math.max(elapsed, 0));
-  const doneM = inMonth.filter((s) => s.kind === 'm' && s.done >= s.total);
-  const doneE = inMonth.filter((s) => s.kind === 'e' && s.done >= s.total);
+  const doneM = inMonth.filter((s) => s.kind === 'm' && isComplete(s));
+  const doneE = inMonth.filter((s) => s.kind === 'e' && isComplete(s));
   const fullDays = doneM.filter((m) => doneE.some((e) => e.day === m.day)).length;
   const finishes = doneM
     .map((s) => (s.completedAt ? new Date(s.completedAt) : null))
@@ -237,14 +243,14 @@ export interface WeekdayRate {
  */
 export function weekdayRates(today: string, sessions: readonly SessionRecord[]): { rates: WeekdayRate[]; best: WeekdayRate } | null {
   const days = sessions.map((s) => s.day).sort();
-  if (!days.length || !sessions.some((s) => s.done >= s.total)) return null;
+  if (!days.length || !sessions.some(isComplete)) return null;
   const seen = Array(7).fill(0);
   const done = Array(7).fill(0);
   for (let d = days[0]; d <= today; d = shift(d, 1)) {
     const [y, m, dd] = d.split('-').map(Number);
     const wd = new Date(y, m - 1, dd, 12).getDay();
     seen[wd] += 2;
-    done[wd] += sessions.filter((s) => s.day === d && s.done >= s.total).length;
+    done[wd] += sessions.filter((s) => s.day === d && isComplete(s)).length;
   }
   const rates = seen.map((n, weekday) => ({ weekday, rate: n ? Math.round((done[weekday] / n) * 100) : 0 }));
   const best = rates.reduce((a, b) => (b.rate > a.rate ? b : a));

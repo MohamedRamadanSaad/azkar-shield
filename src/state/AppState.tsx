@@ -213,7 +213,8 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
         return makeBackup(settings, progress, stats, clockRef.current().getTime());
       },
       importBackup: async (backup) => {
-        // Statistics first, so the screen reloads with them; taps keep the larger count.
+        // Added to this install's data, never replacing it: each day keeps the
+        // most done (see saveSessions) and each zikr the larger count.
         await svc.stats.saveSessions(backup.stats.sessions);
         const mine = await svc.stats.load('0000-01-01', '9999-12-31').catch(() => ({ sessions: [], extras: {} as Record<string, number> }));
         for (const [day, n] of Object.entries(backup.stats.extras)) {
@@ -222,7 +223,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
         }
         records.current = [];
         setSettings(backup.settings);
-        dispatch({ type: 'hydrate', state: backup.progress });
+        dispatch({ type: 'merge', state: backup.progress });
         dispatch({ type: 'prune', keep: recentKeys(clockRef.current()) });
         const today = dayKey(clockRef.current());
         setExtraToday(Math.max(backup.stats.extras[today] ?? 0, mine.extras[today] ?? 0));
