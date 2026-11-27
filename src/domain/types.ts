@@ -38,6 +38,8 @@ export interface Zikr {
   readonly title: Variant;
   readonly text: Variant;
   readonly virtue: Virtue;
+  /** Another wording shown under the text, e.g. the fuller Ibrahimi salah after the short one. */
+  readonly alternative?: { readonly label: string; readonly text: string };
 }
 
 export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';

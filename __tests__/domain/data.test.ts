@@ -21,8 +21,15 @@ describe('azkar data', () => {
     expect(byTitle['سورة الفلق']).toBe(3);
     expect(byTitle['سورة الناس']).toBe(3);
     expect(byTitle['حسبي الله']).toBe(7);
-    expect(byTitle['كلمات الله التامات']).toBe(7);
-    expect(byTitle['الصلاة الإبراهيمية']).toBe(10);
+    expect(byTitle['كلمات الله التامات']).toBe(3);
+    expect(byTitle['من غضبه وعقابه']).toBe(7);
+    expect(byTitle['من كل شيطان وهامة']).toBe(7);
+    expect(byTitle['اللهم بك أصبحنا']).toBe(3);
+    expect(byTitle['سيد الاستغفار']).toBe(1);
+    expect(byTitle['الإشهاد']).toBe(4);
+    expect(byTitle['بسم الله']).toBe(3);
+    expect(byTitle['الرضا']).toBe(3);
+    expect(byTitle['الصلاة على النبي ﷺ']).toBe(10);
     expect(byTitle['التسبيح']).toBe(100);
     expect(byTitle['التهليل']).toBe(100);
     for (const z of AZKAR) expect(z.repeat).toBeGreaterThanOrEqual(1);
@@ -89,7 +96,7 @@ describe('reward icons, virtues and essentials', () => {
   it('matches icons to the narrated rewards', () => {
     const iconOf = (title: string) => AZKAR.find((z) => z.title.m === title)!.icon;
     expect(iconOf('سيد الاستغفار')).toBe('gate');
-    expect(iconOf('الصلاة الإبراهيمية')).toBe('dome');
+    expect(iconOf('الصلاة على النبي ﷺ')).toBe('dome');
     expect(iconOf('التسبيح')).toBe('waves');
     expect(iconOf('عدد خلقه')).toBe('scale');
     expect(iconOf('خواتيم سورة البقرة')).toBe('treasure');
@@ -110,7 +117,7 @@ describe('reward icons, virtues and essentials', () => {
       'من غضبه وعقابه',
       'من كل شيطان وهامة',
       'عدد خلقه',
-      'الصلاة الإبراهيمية',
+      'الصلاة على النبي ﷺ',
       'التسبيح',
       'التهليل',
     ]);

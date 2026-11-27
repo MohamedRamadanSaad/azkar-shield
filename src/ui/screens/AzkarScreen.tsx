@@ -17,6 +17,7 @@ import { useApp } from '../../state/AppState';
 import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
+import { AzkarTimeLeft } from '../components/AzkarTimeLeft';
 import { IconButton } from '../components/IconButton';
 import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
@@ -43,7 +44,7 @@ interface Props {
 }
 
 export function AzkarScreen({ initialKind, initialEssential = false, onBack, onOpenSettings }: Props) {
-  const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra } = useApp();
+  const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
@@ -68,6 +69,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   );
 
   const pal = sessionPalette(kind, tokens);
+  // While this session's time is running out, the header counts down to its end.
+  const alert = snapshot.azkarAlert;
+  const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
   const zikr = AZKAR[index];
   const en = AZKAR_EN[zikr.id];
   const position = Math.max(0, visible.indexOf(index));
@@ -160,7 +164,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
           compact
         />
-        <View style={styles.spacer} />
+        <View style={styles.spacer}>
+          {timeLeft !== null ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
+        </View>
         <IconButton
           testID="toggle-dark"
           icon={tokens.mode === 'dark' ? 'sun' : 'moon'}
@@ -285,6 +291,13 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                 {surah.rest}
               </Text>
+              {zikr.alternative ? (
+                <View testID="zikr-alternative" style={styles.alternative}>
+                  <View style={[styles.altRule, { backgroundColor: pal.track }]} />
+                  <Text style={[styles.altLabel, { color: pal.chipInk }]}>{zikr.alternative.label}</Text>
+                  <Text style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>{zikr.alternative.text}</Text>
+                </View>
+              ) : null}
               {lang === 'en' && en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
                   <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
@@ -339,7 +352,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 8 },
-  spacer: { flex: 1 },
+  spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   progressLabel: { flex: 1, textAlign: 'center' },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1 },
@@ -358,6 +371,9 @@ const styles = StyleSheet.create({
   textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   basmala: { textAlign: 'center', marginBottom: 6 },
+  alternative: { marginTop: 14, gap: 8 },
+  altRule: { height: 1, width: 56, alignSelf: 'center', borderRadius: 1 },
+  altLabel: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
   virtue: { borderRadius: 16, padding: 14, gap: 4 },
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },

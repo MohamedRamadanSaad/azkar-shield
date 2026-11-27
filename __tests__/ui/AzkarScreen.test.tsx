@@ -377,3 +377,46 @@ describe('tap-anywhere lock', () => {
     expect(left()).toBe(now);
   });
 });
+
+describe('azkar header countdown', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { computeDayTimes } = require('../../src/domain/prayerTimes');
+  const times = computeDayTimes(new Date(2026, 10, 19, 12), DEFAULT_SETTINGS.location);
+  const before = (kind: 'm' | 'e') => ({ ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, [kind]: { on: true, anchor: 'before', minutes: 20 } } });
+
+  it('counts down to Maghrib in the evening header once the "before" reminder has started', async () => {
+    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings: before('e') });
+    const pill = await screen.findByTestId('azkar-time-left');
+    expect(pill.props.accessibilityLabel).toContain('حتى المغرب');
+    expect(String(screen.getByTestId('azkar-time-left-clock').props.children)).toMatch(/[٠-٩]/);
+  });
+
+  it('counts down to sunrise in the morning header', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: new Date(times.sunrise.getTime() - 10 * 60000), settings: before('m') });
+    expect((await screen.findByTestId('azkar-time-left')).props.accessibilityLabel).toContain('حتى الشروق');
+  });
+
+  it('stays hidden on the other session, and before the reminder starts', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings: before('e') });
+    await screen.findByTestId('zikr-title');
+    expect(screen.queryByTestId('azkar-time-left')).toBeNull();
+  });
+
+  it('is hidden when there is still time before the reminder', async () => {
+    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 60 * 60000), settings: before('e') });
+    await screen.findByTestId('zikr-title');
+    expect(screen.queryByTestId('azkar-time-left')).toBeNull();
+  });
+});
+
+describe('salawat alternative', () => {
+  it('shows the short salawat, then the Ibrahimi salah under a rule', async () => {
+    const index = AZKAR.findIndex((z) => z.kind === 'salawat');
+    const counts = AZKAR.map((z, i) => (i < index ? z.repeat : 0));
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    expect(String((await screen.findByTestId('zikr-text')).props.children)).toBe('اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ.');
+    expect(screen.getByTestId('zikr-alternative')).toBeTruthy();
+    expect(screen.getByText('أو الصلاة الإبراهيمية، وثوابها أكبر:')).toBeTruthy();
+    expect(screen.getByText(/كَمَا صَلَّيْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ/)).toBeTruthy();
+  });
+});
