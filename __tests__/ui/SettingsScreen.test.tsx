@@ -52,7 +52,7 @@ describe('SettingsScreen', () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
     for (const id of ['vibrate-adhan', 'vibrate-notifications', 'vibrate-zikr']) expect(screen.getByTestId(id).props.value).toBe(true);
-    expect(screen.getByText('ويهتز أيضًا لو الهاتف على الوضع الصامت')).toBeTruthy();
+    expect(screen.getByText('ويهتز الهاتف حتى في الوضع الصامت')).toBeTruthy();
     await fireEvent(screen.getByTestId('vibrate-notifications'), 'valueChange', false);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibration: { adhan: true, notifications: false, zikrDone: true } })));
   });

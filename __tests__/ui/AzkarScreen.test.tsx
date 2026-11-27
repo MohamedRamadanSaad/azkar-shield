@@ -450,7 +450,7 @@ describe('count direction', () => {
     // Counting up: one done, out of the total.
     expect(remainingText()).not.toBe(leftAfterOne);
     expect(screen.getByText(new RegExp(`^من `))).toBeTruthy();
-    expect(screen.getByTestId('tap-lock-hint').props.children).toBe('عدّ تصاعدي: الرقم يزيد لحد العدد المطلوب');
+    expect(screen.getByTestId('tap-lock-hint').props.children).toBe('عدّ تصاعدي: يزيد الرقم حتى العدد المطلوب');
     await fireEvent.press(screen.getByTestId('count-direction'));
     expect(remainingText()).toBe(leftAfterOne);
     expect(total).toBeGreaterThan(1);
