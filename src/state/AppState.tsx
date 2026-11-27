@@ -15,7 +15,6 @@ import type { ProgressState, Settings, SessionKey, SessionKind } from '../domain
 import * as storage from '../services/storage';
 import { recordsFromProgress, dayKey, type SessionRecord } from '../domain/stats';
 import { memoryStatsStore, type StatsStore } from '../services/statsDb';
-import { makeBackup, type Backup } from '../domain/backup';
 
 export interface AppServices {
   loadProgress: () => Promise<ProgressState>;
@@ -60,10 +59,6 @@ interface AppContextValue {
   /** Extra tahlil said today after finishing. */
   extraToday: number;
   addExtra: () => void;
-  /** Everything this install keeps: settings, progress and statistics. */
-  exportBackup: () => Promise<Backup>;
-  /** Replaces settings and progress with a backup's, and merges its statistics in. */
-  importBackup: (backup: Backup) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -207,27 +202,6 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       addExtra: () => {
         setExtraToday((n) => n + 1);
         svc.stats.addExtra(dayKey(clockRef.current()), 1).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined);
-      },
-      exportBackup: async () => {
-        const stats = await svc.stats.load('0000-01-01', '9999-12-31').catch(() => ({ sessions: [], extras: {} }));
-        return makeBackup(settings, progress, stats, clockRef.current().getTime());
-      },
-      importBackup: async (backup) => {
-        // Added to this install's data, never replacing it: each day keeps the
-        // most done (see saveSessions) and each zikr the larger count.
-        await svc.stats.saveSessions(backup.stats.sessions);
-        const mine = await svc.stats.load('0000-01-01', '9999-12-31').catch(() => ({ sessions: [], extras: {} as Record<string, number> }));
-        for (const [day, n] of Object.entries(backup.stats.extras)) {
-          const missing = n - (mine.extras[day] ?? 0);
-          if (missing > 0) await svc.stats.addExtra(day, missing);
-        }
-        records.current = [];
-        setSettings(backup.settings);
-        dispatch({ type: 'merge', state: backup.progress });
-        dispatch({ type: 'prune', keep: recentKeys(clockRef.current()) });
-        const today = dayKey(clockRef.current());
-        setExtraToday(Math.max(backup.stats.extras[today] ?? 0, mine.extras[today] ?? 0));
-        setStatsVersion((v) => v + 1);
       },
     }),
     [ready, now, settings, snapshot, bucketFor, progress, svc, statsVersion, extraToday],

@@ -14,7 +14,6 @@ import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { PlacePicker } from '../components/PlacePicker';
-import { TransferCard } from '../components/TransferCard';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
 import { THEMES } from '../themes';
@@ -340,8 +339,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       </View>
 
       <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />
-
-      <TransferCard />
 
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.note}</Text>
       <Pressable testID="privacy-policy" accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)} style={styles.privacyLink}>

@@ -8,9 +8,7 @@ export type ProgressAction =
   | { type: 'undo'; key: SessionKey; index: number }
   | { type: 'reset'; key: SessionKey }
   | { type: 'prune'; keep: ReadonlySet<SessionKey> }
-  | { type: 'hydrate'; state: ProgressState }
-  /** Adds another install's progress: each zikr keeps the larger count. */
-  | { type: 'merge'; state: ProgressState };
+  | { type: 'hydrate'; state: ProgressState };
 
 export function createProgressReducer(azkar: readonly Zikr[]) {
   const size = azkar.length;
@@ -53,15 +51,6 @@ export function createProgressReducer(azkar: readonly Zikr[]) {
       }
       case 'hydrate':
         return sanitizeProgress(action.state, azkar);
-      case 'merge': {
-        const other = sanitizeProgress(action.state, azkar).buckets;
-        const buckets = { ...state.buckets };
-        for (const [key, counts] of Object.entries(other)) {
-          const mine = buckets[key as SessionKey];
-          buckets[key as SessionKey] = mine ? counts.map((n, i) => Math.max(n, mine[i] ?? 0)) : counts;
-        }
-        return { buckets };
-      }
       default:
         return state;
     }
