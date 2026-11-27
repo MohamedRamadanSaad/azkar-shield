@@ -112,6 +112,8 @@ export interface Settings {
   readonly tapAnywhere: boolean;
   /** How the counter reads: down to zero (default) or up to the target. */
   readonly countDirection: 'down' | 'up';
+  /** The user's repeat counts, by zikr id; only the changed ones (see domain/azkarCounts). */
+  readonly counts: Readonly<Record<string, number>>;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

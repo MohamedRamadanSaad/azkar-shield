@@ -1,4 +1,5 @@
 /** Default settings and a defensive merge for stored settings. */
+import { cleanCounts } from './azkarCounts';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
 import type { AlertMode, Appearance, AzkarReminder, CalcMethod, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
 import { PRAYER_IDS } from './prayerTimes';
@@ -35,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: DEFAULT_FONT_SIZE,
   tapAnywhere: false,
   countDirection: 'down',
+  counts: {},
   vibration: { adhan: true, notifications: true, zikrDone: true },
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
@@ -87,6 +89,7 @@ export function mergeSettings(raw: unknown): Settings {
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
     countDirection: s.countDirection === 'up' ? 'up' : 'down',
+    counts: cleanCounts(s.counts),
     muezzin: migrateMuezzin(s.muezzin),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',

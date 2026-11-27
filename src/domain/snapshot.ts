@@ -4,7 +4,7 @@
  * widget task (which runs headless, without the app UI) and the app compute
  * exactly the same thing.
  */
-import { AZKAR } from '../data/azkar';
+import { azkarFor } from './azkarCounts';
 import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
 import { strings, type Strings } from '../i18n/strings';
@@ -76,7 +76,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const t = strings(lang);
   const today = computeDayTimes(now, settings.location, settings.offsets, settings.method);
   const session = activeSession(now, today);
-  const summary = summarize(progress, session.key, AZKAR);
+  const azkar = azkarFor(settings.counts);
+  const summary = summarize(progress, session.key, azkar);
   const upcoming = nextPrayer(now, settings.location, settings.offsets, settings.method);
   // The list always marks the next prayer. Once Isha has passed the next one
   // is tomorrow's Fajr, so the list moves on to tomorrow's times.
@@ -93,7 +94,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     lang,
     session,
     summary,
-    cells: AZKAR.map((z, i) => ({ icon: z.icon, lit: summary.lit[i], essential: z.essential })),
+    cells: azkar.map((z, i) => ({ icon: z.icon, lit: summary.lit[i], essential: z.essential })),
     next: {
       id: upcoming.id,
       name: t.prayers[upcoming.id],

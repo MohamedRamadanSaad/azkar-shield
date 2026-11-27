@@ -127,8 +127,14 @@ describe('sanitizeProgress / hydrate', () => {
     const clean = sanitizeProgress(raw, AZKAR);
     expect(Object.keys(clean.buckets)).toEqual(['m:2026-11-19']);
     const counts = clean.buckets['m:2026-11-19'];
-    expect(counts.slice(0, 4)).toEqual([1, 0, 0, 2]);
+    // Stored counts keep up to the largest allowed count (the user may raise a
+    // zikr's target); the summary reads anything above the target as done.
+    expect(counts.slice(0, 4)).toEqual([5, 0, 0, 2]);
     expect(counts).toHaveLength(32);
+    expect(sanitizeProgress({ buckets: { 'm:2026-11-19': [5000] } }, AZKAR).buckets['m:2026-11-19']![0]).toBe(1000);
+    const s = summarize(clean, 'm:2026-11-19', AZKAR);
+    expect(s.counts[0]).toBe(AZKAR[0].repeat);
+    expect(s.lit[0]).toBe(true);
   });
 
   it('returns empty progress for garbage input', () => {

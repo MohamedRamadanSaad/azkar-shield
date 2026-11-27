@@ -3,7 +3,7 @@
  * stores rows; every number on the stats screen is derived (and tested) here.
  */
 import { AZKAR } from '../data/azkar';
-import type { ProgressState, SessionKind } from './types';
+import type { ProgressState, SessionKind, Zikr } from './types';
 
 export interface SessionRecord {
   /** YYYY-MM-DD of the session (the bucket's date). */
@@ -30,16 +30,16 @@ const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >
 export const ESSENTIAL_COUNT = ESSENTIALS.length;
 
 /** Session records for every bucket in the progress state. `previous` keeps completion times. */
-export function recordsFromProgress(progress: ProgressState, nowMs: number, previous: readonly SessionRecord[] = []): SessionRecord[] {
+export function recordsFromProgress(progress: ProgressState, nowMs: number, previous: readonly SessionRecord[] = [], azkar: readonly Zikr[] = AZKAR): SessionRecord[] {
   const out: SessionRecord[] = [];
   for (const [key, counts] of Object.entries(progress.buckets)) {
     const [kind, day] = key.split(':') as [SessionKind, string];
-    const done = AZKAR.filter((z, i) => (counts[i] ?? 0) >= z.repeat).length;
-    const essentialDone = ESSENTIALS.filter((i) => (counts[i] ?? 0) >= AZKAR[i].repeat).length;
+    const done = azkar.filter((z, i) => (counts[i] ?? 0) >= z.repeat).length;
+    const essentialDone = ESSENTIALS.filter((i) => (counts[i] ?? 0) >= azkar[i].repeat).length;
     const taps = counts.reduce((a, b) => a + (b ?? 0), 0);
     const prev = previous.find((r) => r.day === day && r.kind === kind);
     const complete = done === AZKAR.length;
-    const doneMask = AZKAR.map((z, i) => ((counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
+    const doneMask = azkar.map((z, i) => ((counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
     out.push({
       day,
       kind,

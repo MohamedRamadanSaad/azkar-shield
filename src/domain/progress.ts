@@ -1,10 +1,12 @@
 /** Progress reducer and selectors. Pure and serialisable, so it is easy to persist and test. */
+import { MAX_REPEAT } from './azkarCounts';
 import type { Counts, ProgressState, SessionKey, Zikr } from './types';
 
 export const EMPTY_PROGRESS: ProgressState = { buckets: {} };
 
 export type ProgressAction =
-  | { type: 'tap'; key: SessionKey; index: number }
+  /** `max`: the zikr's current count when the user changed it. */
+  | { type: 'tap'; key: SessionKey; index: number; max?: number }
   | { type: 'undo'; key: SessionKey; index: number }
   | { type: 'reset'; key: SessionKey }
   | { type: 'prune'; keep: ReadonlySet<SessionKey> }
@@ -25,7 +27,7 @@ export function createProgressReducer(azkar: readonly Zikr[]) {
       case 'tap': {
         if (action.index < 0 || action.index >= size) return state;
         const counts = countsOf(state, action.key);
-        if (counts[action.index] >= azkar[action.index].repeat) return state;
+        if (counts[action.index] >= (action.max ?? azkar[action.index].repeat)) return state;
         counts[action.index] += 1;
         return { buckets: { ...state.buckets, [action.key]: counts } };
       }
@@ -66,7 +68,8 @@ export function sanitizeProgress(raw: unknown, azkar: readonly Zikr[]): Progress
     if (!/^[me]:\d{4}-\d{2}-\d{2}$/.test(key) || !Array.isArray(value)) continue;
     buckets[key as SessionKey] = azkar.map((z, i) => {
       const n = Number(value[i]);
-      return Number.isFinite(n) ? Math.max(0, Math.min(z.repeat, Math.floor(n))) : 0;
+      // Capped at the largest allowed count, not this zikr's: the user can raise it.
+      return Number.isFinite(n) ? Math.max(0, Math.min(Math.max(z.repeat, MAX_REPEAT), Math.floor(n))) : 0;
     });
   }
   return { buckets };
@@ -86,7 +89,8 @@ export interface SessionSummary {
 
 export function summarize(state: ProgressState, key: SessionKey, azkar: readonly Zikr[]): SessionSummary {
   const stored = state.buckets[key];
-  const counts = azkar.map((_, i) => stored?.[i] ?? 0);
+  // A count above the target (the target was lowered) reads as done.
+  const counts = azkar.map((z, i) => Math.min(z.repeat, stored?.[i] ?? 0));
   const lit = azkar.map((z, i) => counts[i] >= z.repeat);
   const doneCount = lit.filter(Boolean).length;
   const total = azkar.length;

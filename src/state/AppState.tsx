@@ -6,6 +6,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AppState as RNAppState } from 'react-native';
 import { AZKAR } from '../data/azkar';
+import { azkarFor } from '../domain/azkarCounts';
 import { EMPTY_PROGRESS, createProgressReducer, summarize, type SessionSummary } from '../domain/progress';
 import { computeDayTimes } from '../domain/prayerTimes';
 import { bucketForTap, recentKeys } from '../domain/sessions';
@@ -86,6 +87,8 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   const [statsVersion, setStatsVersion] = useState(0);
   const [extraToday, setExtraToday] = useState(0);
   const records = useRef<SessionRecord[]>([]);
+  const countsRef = useRef(settings.counts);
+  countsRef.current = settings.counts;
 
   // Hydrate once.
   useEffect(() => {
@@ -147,7 +150,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   useEffect(() => {
     if (!ready) return undefined;
     const id = setTimeout(() => {
-      const next = recordsFromProgress(progress, clockRef.current().getTime(), records.current);
+      const next = recordsFromProgress(progress, clockRef.current().getTime(), records.current, azkarFor(countsRef.current));
       const changed = next.filter((r) => {
         const p = records.current.find((x) => x.day === r.day && x.kind === r.kind);
         return !p || p.done !== r.done || p.taps !== r.taps || p.completedAt !== r.completedAt;
@@ -188,9 +191,9 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       settings,
       snapshot,
       bucketFor,
-      summaryFor: (kind) => summarize(progress, bucketFor(kind), AZKAR),
+      summaryFor: (kind) => summarize(progress, bucketFor(kind), azkarFor(settings.counts)),
       tap: (kind, index) => {
-        dispatch({ type: 'tap', key: bucketFor(kind), index });
+        dispatch({ type: 'tap', key: bucketFor(kind), index, max: azkarFor(settings.counts)[index]?.repeat });
         setNow(clockRef.current());
       },
       undo: (kind, index) => dispatch({ type: 'undo', key: bucketFor(kind), index }),

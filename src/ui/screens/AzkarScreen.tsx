@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
+import { azkarFor } from '../../domain/azkarCounts';
 import { AZKAR_EN } from '../../data/azkarEn';
 import { zikrTitle } from '../../i18n/zikr';
 import { visibleIndices } from '../../domain/essentials';
@@ -73,10 +74,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   // While this session's time is running out, the header counts down to its end.
   const alert = snapshot.azkarAlert;
   const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
-  const zikr = AZKAR[index];
+  const zikr = azkarFor(settings.counts)[index];
   const en = AZKAR_EN[zikr.id];
   const position = Math.max(0, visible.indexOf(index));
-  const remaining = zikr.repeat - summary.counts[index];
+  const remaining = Math.max(0, zikr.repeat - summary.counts[index]);
   const progress = subsetProgress(summary, visible);
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;

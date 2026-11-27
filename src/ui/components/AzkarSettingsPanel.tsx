@@ -1,13 +1,17 @@
 /**
  * Azkar reminder settings, shared by the settings screen and the sheet opened
  * from the azkar screen: per session, on/off, "after" the start (Fajr/Asr) or
- * "before" the end (sunrise/Maghrib), and the minutes; then the widget alert.
+ * "before" the end (sunrise/Maghrib), and the minutes; then the widget alert
+ * and the button that opens each zikr's count.
  */
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { REMINDER_MINUTES } from '../../domain/settings';
 import type { AzkarReminder, ReminderAnchor, SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { FONTS } from '../theme';
 import { useUi } from '../useUi';
+import { CountsEditor } from './CountsEditor';
 import { Segmented } from './Segmented';
 import { SectionTitle, SettingRow, SettingsCard, Stepper, SwitchRow } from './SettingsKit';
 
@@ -17,6 +21,8 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c } = useUi();
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };
+  const [editing, setEditing] = useState(false);
+  const changed = Object.keys(settings.counts).length;
 
   const setReminder = (kind: SessionKind, patch: Partial<AzkarReminder>) =>
     updateSettings((s) => ({ ...s, reminders: { ...s.reminders, [kind]: { ...s.reminders[kind], ...patch } } }));
@@ -89,10 +95,19 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
           />
         ) : null}
       </SettingsCard>
+      <SettingsCard tokens={c}>
+        <Pressable testID="counts-open" accessibilityRole="button" onPress={() => setEditing(true)}>
+          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : t.counts.hintNone} hintTestID="counts-open-hint" last>
+            <Text style={[styles.chevron, { color: c.accent }]}>{t.common.edit}</Text>
+          </SettingRow>
+        </Pressable>
+      </SettingsCard>
+      <CountsEditor visible={editing} onClose={() => setEditing(false)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
+  chevron: { fontFamily: FONTS.semibold, fontSize: 14 },
 });

@@ -24,7 +24,7 @@ const ar = {
     last: 'بقي ذكر واحد فقط',
     done: 'اكتمل درعك، حفظك الله',
   },
-  common: { comma: '، ', back: 'رجوع', close: 'إغلاق', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
+  common: { comma: '، ', back: 'رجوع', close: 'إغلاق', edit: 'تعديل', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
   topBar: { language: 'English', languageLabel: 'تغيير اللغة إلى الإنجليزية', dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات' },
   home: {
     nextPrayer: 'الصلاة القادمة',
@@ -86,6 +86,16 @@ const ar = {
     extraCount: (n: number) => `زدت ${fmt('ar').num(n)} اليوم`,
     extraTap: 'اضغط للزيادة',
     extraA11y: (n: number) => `زيادة، العدد ${fmt('ar').num(n)}`,
+  },
+  counts: {
+    open: 'تغيير عدد الذكر',
+    hintNone: 'كل الأذكار بأعدادها الأصلية',
+    hintSome: (n: string) => `أذكار بعدد مغيَّر: ${n}`,
+    title: 'عدد مرات كل ذكر',
+    note: 'اكتب العدد بجانب الذكر، من ١ إلى ١٠٠٠. يُحفظ مباشرة ويظهر في العدّاد والدرع والإحصائيات.',
+    original: (n: string) => `الأصلي: ${n}`,
+    reset: 'استعادة الأعداد الأصلية',
+    inputA11y: (title: string) => `عدد مرات ${title}`,
   },
   settings: {
     title: 'الإعدادات',
@@ -260,7 +270,7 @@ const en: Strings = {
     last: 'Just one dhikr left',
     done: 'Your shield is complete. May Allah protect you',
   },
-  common: { comma: ', ', back: 'Back', close: 'Close', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
+  common: { comma: ', ', back: 'Back', close: 'Close', edit: 'Edit', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
   topBar: { language: 'عربي', languageLabel: 'Switch language to Arabic', dark: 'Dark mode', light: 'Light mode', settings: 'Settings' },
   home: {
     nextPrayer: 'Next prayer',
@@ -321,6 +331,16 @@ const en: Strings = {
     extraCount: (n) => `${n} extra today`,
     extraTap: 'Tap to add',
     extraA11y: (n) => `Extra, count ${n}`,
+  },
+  counts: {
+    open: 'Change azkar counts',
+    hintNone: 'Every zikr at its original count',
+    hintSome: (n) => `Azkar with a changed count: ${n}`,
+    title: 'Times for each zikr',
+    note: 'Type the count beside each zikr, from 1 to 1000. It is saved at once and used by the counter, the shield and the statistics.',
+    original: (n) => `Original: ${n}`,
+    reset: 'Restore the original counts',
+    inputA11y: (title) => `Times for ${title}`,
   },
   settings: {
     title: 'Settings',
