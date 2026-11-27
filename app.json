@@ -126,9 +126,9 @@
               "label": "درع المسلم: اللوحة",
               "description": "الدرع والمواقيت وأوسمة الأذكار",
               "minWidth": "250dp",
-              "minHeight": "250dp",
+              "minHeight": "180dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 4,
+              "targetCellHeight": 3,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000
             }

@@ -105,11 +105,13 @@ describe('widget layouts', () => {
     expect(shield).toContain('>١٠٠٪<');
     expect(sky).toBe(skySvg(snap.sky, '#FFFFFF'));
     expect(board.match(/fill="#E9C35A" fill-opacity="1"/g)).toHaveLength(32);
-    // The sky has a row of its own under the header.
-    expect(svgs(kids(tree)[1])).toEqual([sky]);
-    // Next prayer block is drawn last (rightmost) in Arabic.
+    // The sky sits small in the middle of the header: shield, sky, next prayer (rightmost in Arabic).
     const topRow = kids(tree)[0];
-    expect(texts(kids(topRow)[1])).toContain(`الظهر ${snap.next.time}`);
+    expect(kids(topRow)).toHaveLength(3);
+    expect(svgs(kids(topRow)[1])).toEqual([sky]);
+    expect(texts(kids(topRow)[2])).toContain(`الظهر ${snap.next.time}`);
+    // No row of its own any more: header, times panel, board.
+    expect(kids(tree)).toHaveLength(3);
   });
 
   it('countdown slot carries the target, colour and size for the native chronometer', () => {
@@ -276,7 +278,7 @@ describe('big widget medallions fit the room left by the sky', () => {
     expect(boardCell({ width: 0, height: 0 })).toBe(BOARD_CELL_DEFAULT);
     expect(boardCell({ width: 400, height: 600 })).toBe(BOARD_CELL_MAX);
     expect(boardCell({ width: 250, height: 250 })).toBe(BOARD_CELL_MIN);
-    const mid = boardCell({ width: 340, height: 380 });
+    const mid = boardCell({ width: 320, height: 300 });
     expect(mid).toBeGreaterThan(BOARD_CELL_MIN);
     expect(mid).toBeLessThan(BOARD_CELL_MAX);
   });

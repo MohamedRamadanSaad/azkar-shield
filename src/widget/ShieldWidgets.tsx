@@ -72,8 +72,8 @@ export const AMBER = '#F2994A';
 const rootData = (s: Snapshot) => ({ refreshAt: s.refreshAtMs + 1500 });
 /** The sky picture in the times widget, the app's 150×62 drawing scaled down. */
 const SKY_WIDGET = { w: 92, h: 38 } as const;
-/** The sky in the big widget: a row of its own between the header and the times. */
-export const SKY_BOARD = { w: 132, h: 55 } as const;
+/** The sky in the big widget: small, centred in the header between the shield and the next prayer. */
+export const SKY_BOARD = { w: 68, h: 28 } as const;
 
 /** A placed widget's size in dp, as Android reports it. */
 export interface WidgetSize {
@@ -81,15 +81,15 @@ export interface WidgetSize {
   height: number;
 }
 
-/** Height (dp) the big widget spends on everything but the medallions. */
-const BOARD_FIXED_H = 28 + 69 + (SKY_BOARD.h + 6) + (64 + 8) + 8;
+/** Height (dp) the big widget spends on everything but the medallions: padding, header, times. */
+const BOARD_FIXED_H = 24 + 60 + (64 + 8) + 8;
 const BOARD_COLS = 8;
 const BOARD_ROWS = 4;
 const BOARD_GAP = 5;
-export const BOARD_CELL_MAX = 36;
+export const BOARD_CELL_MAX = 30;
 export const BOARD_CELL_MIN = 22;
 /** Cell size when the widget size is unknown (a typical 4x4 on a phone). */
-export const BOARD_CELL_DEFAULT = 32;
+export const BOARD_CELL_DEFAULT = 28;
 
 /**
  * Medallion size for the big widget: as large as fits the room left under the
@@ -295,34 +295,37 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const align = rtl ? 'flex-end' : 'flex-start';
   const nextBlock = (
     <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: align }}>
-      <TextWidget text={snapshot.place} style={{ fontSize: 13, color: C.muted, fontFamily: FONT }} />
+      <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
-        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 19, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
       </Flash>
-      <CountdownSlot snapshot={snapshot} width={120} height={32} size={24} />
+      <CountdownSlot snapshot={snapshot} width={92} height={24} size={18} />
     </FlexWidget>
   );
   const shieldBlock = (
     <FlexWidget key="shield" style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
         <FlexWidget key="t" style={{ flexDirection: 'column', alignItems: rtl ? 'flex-start' : 'flex-end', marginRight: rtl ? 0 : 8, marginLeft: rtl ? 8 : 0 }}>
-          <TextWidget text={snapshot.title} style={{ fontSize: 15, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.count} style={{ fontSize: 13, color: C.accent, fontFamily: FONT }} />
+          <TextWidget text={snapshot.title} style={{ fontSize: 13, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.count} style={{ fontSize: 12, color: C.accent, fontFamily: FONT }} />
         </FlexWidget>,
-        ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={18} />, <FlexWidget key="gap" style={{ width: 6 }} />]),
-        <Flash key="s" snapshot={snapshot} kind="halo" padding={3}>
-          <SvgWidget svg={shieldSvg(snapshot.summary.percent, 62, snapshot.theme, snapshot.percentLabel)} style={{ height: 69, width: 62 }} />
+        ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />, <FlexWidget key="gap" style={{ width: 4 }} />]),
+        <Flash key="s" snapshot={snapshot} kind="halo" padding={2}>
+          <SvgWidget svg={shieldSvg(snapshot.summary.percent, 50, snapshot.theme, snapshot.percentLabel)} style={{ height: 56, width: 50 }} />
         </Flash>,
       ])}
     </FlexWidget>
   );
+  // The sun or moon arc sits small in the middle of the header, so it costs no row.
+  const sky = (
+    <FlexWidget key="sky" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <SvgWidget svg={skySvg(snapshot.sky, C.text)} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+    </FlexWidget>
+  );
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), padding: 14, flexDirection: 'column', justifyContent: 'space-between' }}>
-      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center', justifyContent: 'space-between' }}>
-        {rtl ? [shieldBlock, nextBlock] : [nextBlock, shieldBlock]}
-      </FlexWidget>
-      <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 6 }}>
-        <SvgWidget svg={skySvg(snapshot.sky, C.text)} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
+      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
+        {rtl ? [shieldBlock, sky, nextBlock] : [nextBlock, sky, shieldBlock]}
       </FlexWidget>
       <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={16} timeSize={17} />
       <FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
