@@ -21,6 +21,7 @@ export const ICONS = {
   plus: 'M12 5v14M5 12h14',
   restart: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7',
   close: 'M6 6l12 12M18 6 6 18',
+  star: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
 } as const;
 
 export type IconName = keyof typeof ICONS;

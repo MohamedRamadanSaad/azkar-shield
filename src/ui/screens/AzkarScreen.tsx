@@ -26,6 +26,9 @@ import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
 import { Medallion } from '../components/Medallion';
 import { MedallionBoard } from '../components/MedallionBoard';
+import { ProgressDots } from '../components/ProgressDots';
+import { BottomSheet } from '../components/BottomSheet';
+import { Icon } from '../components/Icon';
 import { Sapphire } from '../components/Sapphire';
 import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
@@ -64,6 +67,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lockHint, setLockHint] = useState<string | null>(null);
+  const [virtueOpen, setVirtueOpen] = useState(false);
+  const [dotsW, setDotsW] = useState(220);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -79,7 +84,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   // with the back button, the session switch and two icons); larger system
   // text needs a wider phone. Otherwise the countdown gets its own row.
   const { width: screenW, height: screenH, fontScale } = useScreenSize();
-  // Short phones: smaller medals leave the card more room.
+  // Short phones: a smaller counter leaves the text more room.
   const shortScreen = screenH < 700;
   // A soft fade at the card's foot while more text lies below.
   const [moreBelow, setMoreBelow] = useState(false);
@@ -212,6 +217,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} />
         </View>
       ) : null}
+      {/* Row 2: the list filter, where you are, and restart. */}
       <View style={styles.subBar}>
         <Pressable
           testID="essential-filter"
@@ -222,29 +228,26 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           style={[styles.filter, essentialOnly ? styles.filterOn : { backgroundColor: pal.card, borderColor: pal.track }]}
         >
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
-          <Text style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
+          <Text numberOfLines={1} style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
         <Text testID="progress-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
           {t.azkar.position(position + 1, visible.length, progress.done)}
         </Text>
         <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={restart} background={pal.card} color={pal.ink} />
       </View>
-      {/* Once done, the card shows the medals itself: the strip would repeat them. */}
+      {/* A dot per dhikr in place of the medallion rows; once done, the card shows the medals itself. */}
       {progress.complete ? null : (
-        <MedallionBoard
-          testID="mosaic"
-          lit={summary.lit}
-          kind={kind}
-          palette={pal}
-          columns={essentialOnly ? 8 : 16}
-          size={essentialOnly ? (shortScreen ? 24 : 30) : shortScreen ? 16 : 19}
-          gap={essentialOnly ? 6 : 2}
-          available={screenW - 24}
-          currentIndex={index}
-          indices={visible}
-          essentialHint={t.azkar.essentialHint}
-          a11yLabel={(d, n) => t.home.doneOf(d, n)}
-        />
+        <View style={styles.dotsRow} onLayout={(e) => setDotsW(e.nativeEvent.layout.width - 28)}>
+          <ProgressDots
+            lit={summary.lit}
+            indices={visible}
+            currentIndex={index}
+            essential={(i) => AZKAR[i].essential}
+            palette={pal}
+            available={dotsW}
+            a11yLabel={t.home.doneOf(progress.done, visible.length)}
+          />
+        </View>
       )}
 
       {progress.complete && extraMode ? (
@@ -306,16 +309,18 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <Animated.View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }, swipe.style]}>
             <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
             <View style={styles.cardHead}>
-              <View style={styles.cardTitleRow}>
-                <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} hint={t.azkar.essentialHint} kind={kind} lit={remaining === 0} palette={pal} size={44} sparkleOffset={0.75} />
-                <View style={styles.titleCol}>
-                  <Text testID="zikr-title" style={[styles.title, { color: pal.ink }]}>{title}</Text>
-                  <Text testID="reward-name" style={[styles.small, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
+              <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} hint={t.azkar.essentialHint} kind={kind} lit={remaining === 0} palette={pal} size={40} sparkleOffset={0.75} />
+              <View style={styles.titleCol}>
+                <Text testID="zikr-title" style={[styles.title, { color: pal.ink }]}>{title}</Text>
+                <View style={styles.metaRow}>
+                  <Text testID="reward-name" numberOfLines={1} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
+                  <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
                 </View>
               </View>
-              <Text testID="kind-chip" style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
+              <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={shortScreen ? 60 : COUNTER} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
             </View>
             </Pressable>
+            <View style={styles.textScroll}>
             <ScrollView
               testID="zikr-scroll"
               style={styles.textScroll}
@@ -356,11 +361,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                   <Text style={[styles.virtueText, { color: pal.ink }]}>{en.meaning}</Text>
                 </View>
               ) : null}
-              <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
-                <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.reward}</Text>
-                <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
-                <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
-              </View>
             </Pressable>
             </ScrollView>
             {moreBelow ? (
@@ -374,31 +374,37 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                 <Rect width="100%" height={36} fill="url(#fade)" />
               </Svg>
             ) : null}
+            </View>
+            {lockHint ? (
+              <Text testID="tap-lock-hint" numberOfLines={2} style={[styles.lockHint, { backgroundColor: pal.ink, color: pal.bg }]}>
+                {lockHint}
+              </Text>
+            ) : null}
+            {/* The card's own toolbar. "Previous" sits on the start side and points to it; "next" on the end side. */}
+            <View style={[styles.controls, { borderTopColor: pal.track }]}>
+              <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
+                <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
+              </Pressable>
+              <Pressable testID="virtue-open" accessibilityRole="button" onPress={() => setVirtueOpen(true)} style={[styles.virtueBtn, { backgroundColor: pal.chip }]}>
+                {screenW >= 360 ? <Icon name="star" size={14} color={pal.chipInk} /> : null}
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.virtueBtnText, { color: pal.chipInk }]}>{t.azkar.reward}</Text>
+              </Pressable>
+              <View style={styles.spacer} />
+              <LockToggle open={tapAnywhere} onToggle={toggleLock} palette={pal} size={LOCK_SIZE} label={t.azkar.tapAnywhere} hint={tapAnywhere ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff} />
+              <CountDirectionToggle direction={countUp ? 'up' : 'down'} onToggle={toggleDirection} palette={pal} size={LOCK_SIZE} label={t.azkar.countDirection} hint={countUp ? t.azkar.countUp : t.azkar.countDown} />
+              <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.accent }]}>
+                <Chevron testID="next-icon" direction={endDir} color={pal.onAccent} />
+              </Pressable>
+            </View>
           </Animated.View>
 
-          <View style={styles.controls}>
-            {/* "Previous" sits on the start side and points to it; "next" on the end side. */}
-            <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
-              <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
-            </Pressable>
-            <View style={styles.counterWrap}>
-              {lockHint ? (
-                <Text testID="tap-lock-hint" numberOfLines={2} style={[styles.lockHint, { backgroundColor: pal.ink, color: pal.bg }]}>
-                  {lockHint}
-                </Text>
-              ) : null}
-              <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={84} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
-              <View style={styles.directionSlot}>
-                <CountDirectionToggle direction={countUp ? 'up' : 'down'} onToggle={toggleDirection} palette={pal} size={LOCK_SIZE} label={t.azkar.countDirection} hint={countUp ? t.azkar.countUp : t.azkar.countDown} />
-              </View>
-              <View style={styles.lockSlot}>
-                <LockToggle open={tapAnywhere} onToggle={toggleLock} palette={pal} size={LOCK_SIZE} label={t.azkar.tapAnywhere} hint={tapAnywhere ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff} />
-              </View>
+          <BottomSheet testID="virtue-sheet" visible={virtueOpen} onClose={() => setVirtueOpen(false)} background={pal.card} rtl={rtl}>
+            <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
+              <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.reward}</Text>
+              <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
+              <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
             </View>
-            <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
-              <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
-            </Pressable>
-          </View>
+          </BottomSheet>
         </>
       )}
     </View>
@@ -406,24 +412,19 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
 }
 
 const LOCK_SIZE = 38;
-const COUNTER = 84;
+const COUNTER = 68;
 
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
-  // The side toggles hang outside the counter; the margin keeps their room in the row so they never touch the arrows.
-  counterWrap: { width: COUNTER, height: COUNTER, marginHorizontal: LOCK_SIZE + 10 },
-  // The lock hangs beside the counter on the end side, so the counter stays centred.
-  lockSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, end: -(LOCK_SIZE + 6) },
-  // The direction button mirrors the lock on the start side (right in Arabic).
-  directionSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, start: -(LOCK_SIZE + 6) },
-  lockHint: { position: 'absolute', bottom: COUNTER + 8, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
+  lockHint: { position: 'absolute', bottom: 74, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
-  subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 8 },
+  subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
+  dotsRow: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2, alignItems: 'center' },
+  progressLabel: { flex: 1, textAlign: 'center' },
   spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   timeLeftRow: { paddingHorizontal: 16, paddingBottom: 4 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
-  progressLabel: { flex: 1, textAlign: 'center' },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1 },
   filterOn: { backgroundColor: '#123A8C', borderColor: '#5AA2FF' },
   filterText: { fontFamily: FONTS.semibold, fontSize: 13 },
@@ -431,10 +432,12 @@ const styles = StyleSheet.create({
   card: { flex: 1, marginHorizontal: 14, marginTop: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   centerText: { textAlign: 'center' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 12, gap: 8 },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  titleCol: { flexShrink: 1, gap: 2 },
-  title: { fontFamily: FONTS.bold, fontSize: 15 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 12, gap: 10 },
+  titleCol: { flex: 1, minWidth: 0, gap: 2 },
+  title: { fontFamily: FONTS.bold, fontSize: 16 },
+  meta: { fontFamily: FONTS.regular, fontSize: 12 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  shrink: { flexShrink: 1 },
   chip: { fontFamily: FONTS.semibold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, overflow: 'hidden' },
   textScroll: { flex: 1 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
@@ -449,8 +452,10 @@ const styles = StyleSheet.create({
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 },
-  navBtn: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  navBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  virtueBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, flexShrink: 1 },
+  virtueBtnText: { fontFamily: FONTS.bold, fontSize: 13, flexShrink: 1 },
   done: { alignItems: 'center', gap: 14, padding: 20 },
   doneTitle: { fontFamily: FONTS.bold, fontSize: 26, textAlign: 'center' },
   doneText: { fontFamily: FONTS.regular, fontSize: 15, textAlign: 'center' },
