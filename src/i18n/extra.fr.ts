@@ -56,4 +56,8 @@ export const PLACE_NAMES_FR: Readonly<Record<string, string>> = {
   'assiut': 'Assiout',
   'luxor': 'Louxor',
   'aswan': 'Assouan',
+  'hamburg': 'Hambourg',
+  'frankfurt': 'Francfort',
+  'bremen': 'Brême',
+  'hanover': 'Hanovre',
 };

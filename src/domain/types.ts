@@ -80,7 +80,22 @@ export interface Coordinates {
   readonly longitude: number;
 }
 
-export type CalcMethod = 'ummalqura' | 'egyptian';
+/** Fajr/Isha conventions; see METHODS in prayerTimes.ts for the angles of each. */
+export type CalcMethod =
+  | 'ummalqura'
+  | 'egyptian'
+  | 'mwl'
+  | 'uoif'
+  | 'france15'
+  | 'paris18'
+  | 'turkey'
+  | 'karachi'
+  | 'isna'
+  | 'dubai'
+  | 'kuwait'
+  | 'qatar'
+  | 'singapore'
+  | 'moonsighting';
 
 export interface AppLocation extends Coordinates {
   readonly label: string;

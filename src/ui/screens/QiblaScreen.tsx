@@ -40,6 +40,50 @@ const JITTER_DEG = 0.3;
 /** About one sensor interval: each glide ends as the next reading arrives. */
 const GLIDE_MS = 120;
 
+/**
+ * The phone's heading, unwrapped (it keeps counting past 360 so turns take the
+ * short way across north), handed to whatever is on screen and turning.
+ */
+interface HeadingFeed {
+  current(): number | null;
+  subscribe(fn: (deg: number, glide: boolean) => void): () => void;
+}
+
+function createFeed(): HeadingFeed & { emit(deg: number, glide: boolean): void } {
+  let last: number | null = null;
+  const fns = new Set<(deg: number, glide: boolean) => void>();
+  return {
+    current: () => last,
+    subscribe(fn) {
+      fns.add(fn);
+      return () => fns.delete(fn);
+    },
+    emit(deg, glide) {
+      last = deg;
+      fns.forEach((fn) => fn(deg, glide));
+    },
+  };
+}
+
+/**
+ * A rotation that follows the heading (sign -1 turns against the phone, like a
+ * compass dial). Each turning view owns its value, made when the view mounts:
+ * on Android a view mounted after a value is already driven natively is never
+ * connected to it and stays still — this is why the map cone was frozen.
+ */
+function useHeadingSpin(feed: HeadingFeed, sign: 1 | -1) {
+  const value = useRef(new Animated.Value(sign * (feed.current() ?? 0))).current;
+  useEffect(
+    () =>
+      feed.subscribe((deg, glide) => {
+        if (glide) Animated.timing(value, { toValue: sign * deg, duration: GLIDE_MS, easing: Easing.linear, useNativeDriver: true }).start();
+        else value.setValue(sign * deg);
+      }),
+    [feed, value, sign],
+  );
+  return useMemo(() => value.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'], extrapolate: 'extend' }), [value]);
+}
+
 export function QiblaScreen({ heading, tilt }: Props) {
   const { settings } = useApp();
   const { t, f, tokens: c } = useUi();
@@ -48,7 +92,7 @@ export function QiblaScreen({ heading, tilt }: Props) {
   const km = useMemo(() => Math.round(distanceToKaabaKm(settings.location)), [settings.location]);
   const [reading, setReading] = useState<{ heading: number; magnetic: boolean; accuracy: number } | null>(null);
   const [failed, setFailed] = useState(false);
-  const rotation = useRef(new Animated.Value(0)).current;
+  const feed = useRef(createFeed()).current;
   const smooth = useRef<number | null>(null);
   const unwrapped = useRef(0);
   const shown = useRef(0);
@@ -68,11 +112,11 @@ export function QiblaScreen({ heading, tilt }: Props) {
       // dial moves continuously instead of jumping sample to sample. Moves
       // smaller than the noise floor are left out so a still phone stays still.
       if (prev === null) {
-        rotation.setValue(-unwrapped.current);
         shown.current = unwrapped.current;
+        feed.emit(unwrapped.current, false);
       } else if (Math.abs(unwrapped.current - shown.current) >= JITTER_DEG) {
         shown.current = unwrapped.current;
-        Animated.timing(rotation, { toValue: -unwrapped.current, duration: GLIDE_MS, easing: Easing.linear, useNativeDriver: true }).start();
+        feed.emit(unwrapped.current, true);
       }
       setReading((old) => {
         const rounded = Math.round(next);
@@ -102,12 +146,11 @@ export function QiblaScreen({ heading, tilt }: Props) {
       stop?.();
       sub?.remove();
     };
-  }, [heading, rotation]);
+  }, [heading, feed]);
 
   const rel = reading ? relativeQibla(reading.heading, bearing) : 0;
   const aligned = reading ? isAligned(reading.heading, bearing) : false;
   const guidance = !reading ? (failed || !heading ? t.qibla.noSensor : t.qibla.starting) : aligned ? t.qibla.aligned : rel > 0 ? t.qibla.turnRight(f.num(Math.round(rel))) : t.qibla.turnLeft(f.num(Math.round(-rel)));
-  const spin = rotation.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'], extrapolate: 'extend' });
 
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]} testID="qibla-screen">
@@ -126,7 +169,7 @@ export function QiblaScreen({ heading, tilt }: Props) {
         <QiblaMapView
           from={settings.location}
           tokens={c}
-          cone={rotation}
+          feed={feed}
           label={t.qibla.mapA11y(f.num(km.toLocaleString('en-US')), f.num(Math.round(bearing)))}
           youLabel={t.qibla.you}
           makkahLabel={t.qibla.makkah}
@@ -143,9 +186,7 @@ export function QiblaScreen({ heading, tilt }: Props) {
 
       <View style={styles.dialWrap}>
         <View style={[styles.pointer, { backgroundColor: aligned ? GOLD.base : c.ink }]} />
-        <Animated.View testID="qibla-dial" style={{ width: DIAL, height: DIAL, transform: [{ rotate: spin }] }}>
-          <Dial bearing={bearing} ink={c.ink} muted={c.muted} ring={c.card} accent={aligned ? GOLD.base : c.accent} />
-        </Animated.View>
+        <TurningDial feed={feed} bearing={bearing} ink={c.ink} muted={c.muted} ring={c.card} accent={aligned ? GOLD.base : c.accent} />
         <Level tilt={tilt} tokens={c} okLabel={t.qibla.levelOk} tiltLabel={t.qibla.levelTilt} />
       </View>
 
@@ -219,7 +260,7 @@ const CONE = 110;
  * the great-circle line to the Kaaba, our Kaaba mark, and a blue location dot
  * with a heading cone that turns with the phone, map north up.
  */
-function QiblaMap({ from, tokens: c, cone, label, youLabel, makkahLabel, footer, note }: { from: Coordinates; tokens: Tokens; cone: Animated.Value; label: string; youLabel: string; makkahLabel: string; footer: string; note: string }) {
+function QiblaMap({ from, tokens: c, feed, label, youLabel, makkahLabel, footer, note }: { from: Coordinates; tokens: Tokens; feed: HeadingFeed; label: string; youLabel: string; makkahLabel: string; footer: string; note: string }) {
   const [w, setW] = useState(0);
   const dark = c.mode === 'dark';
   const colors = dark ? { sea: '#0F1D29', land: '#1D2934', border: '#34495C', label: '#E6ECF2' } : { sea: '#DCEBF2', land: '#F7F4EC', border: '#C9C2B2', label: '#2A3440' };
@@ -231,8 +272,8 @@ function QiblaMap({ from, tokens: c, cone, label, youLabel, makkahLabel, footer,
   );
   const you = frame ? project(frame, from) : null;
   const makkah = frame ? project(frame, KAABA_POINT) : null;
-  // The cone points where the phone faces: the dial's rotation reversed.
-  const spin = cone.interpolate({ inputRange: [-360, 360], outputRange: ['360deg', '-360deg'], extrapolate: 'extend' });
+  // The cone points where the phone faces.
+  const spin = useHeadingSpin(feed, 1);
   return (
     <View style={styles.mapWrap}>
       <View testID="qibla-map" accessible accessibilityLabel={label} style={[styles.map, { backgroundColor: colors.sea }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
@@ -298,6 +339,16 @@ const QiblaMapView = memo(QiblaMap);
  * bearing change, never on heading updates (the rotation is a native transform).
  */
 const Dial = memo(DialFace);
+
+/** The dial, turned against the phone so its north stays on true north. */
+const TurningDial = memo(function TurningDial({ feed, ...face }: { feed: HeadingFeed; bearing: number; ink: string; muted: string; ring: string; accent: string }) {
+  const spin = useHeadingSpin(feed, -1);
+  return (
+    <Animated.View testID="qibla-dial" style={{ width: DIAL, height: DIAL, transform: [{ rotate: spin }] }}>
+      <Dial {...face} />
+    </Animated.View>
+  );
+});
 
 function DialFace({ bearing, ink, muted, ring, accent }: { bearing: number; ink: string; muted: string; ring: string; accent: string }) {
   const ticks = [];

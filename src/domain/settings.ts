@@ -1,12 +1,11 @@
 /** Default settings and a defensive merge for stored settings. */
 import { cleanCounts } from './azkarCounts';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, Appearance, AzkarReminder, CalcMethod, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
-import { PRAYER_IDS } from './prayerTimes';
+import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
+import { isCalcMethod, PRAYER_IDS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
 
-export const SETTINGS_METHODS: readonly CalcMethod[] = ['ummalqura', 'egyptian'];
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
 export const SETTINGS_VERSION = 5;
@@ -85,7 +84,7 @@ export function mergeSettings(raw: unknown): Settings {
           ...(typeof loc.placeId === 'string' ? { placeId: loc.placeId } : {}),
         }
       : DEFAULT_SETTINGS.location,
-    method: s.method && SETTINGS_METHODS.includes(s.method) ? s.method : 'ummalqura',
+    method: isCalcMethod(s.method) ? s.method : 'ummalqura',
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
     countDirection: s.countDirection === 'up' ? 'up' : 'down',

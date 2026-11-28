@@ -18,7 +18,7 @@ export interface Place {
   readonly method: CalcMethod;
 }
 
-export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt';
+export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt' | 'france' | 'germany';
 
 const EN: Record<string, string> = {
   'riyadh': 'Riyadh (city centre)',
@@ -81,10 +81,45 @@ const EN: Record<string, string> = {
   'sohag': 'Sohag',
   'luxor': 'Luxor',
   'aswan': 'Aswan',
+  'paris': 'Paris',
+  'marseille': 'Marseille',
+  'lyon': 'Lyon',
+  'toulouse': 'Toulouse',
+  'nice': 'Nice',
+  'nantes': 'Nantes',
+  'strasbourg': 'Strasbourg',
+  'montpellier': 'Montpellier',
+  'bordeaux': 'Bordeaux',
+  'lille': 'Lille',
+  'rennes': 'Rennes',
+  'saint-denis': 'Saint-Denis',
+  'grenoble': 'Grenoble',
+  'mulhouse': 'Mulhouse',
+  'berlin': 'Berlin',
+  'hamburg': 'Hamburg',
+  'munich': 'Munich',
+  'cologne': 'Cologne',
+  'frankfurt': 'Frankfurt',
+  'stuttgart': 'Stuttgart',
+  'duesseldorf': 'Düsseldorf',
+  'dortmund': 'Dortmund',
+  'essen': 'Essen',
+  'duisburg': 'Duisburg',
+  'bremen': 'Bremen',
+  'hanover': 'Hanover',
+  'leipzig': 'Leipzig',
+  'nuremberg': 'Nuremberg',
+  'mannheim': 'Mannheim',
 };
 
 const sa = (id: string, name: string, group: 'riyadh' | 'saudi', latitude: number, longitude: number): Place =>
   ({ id, name, nameEn: EN[id] ?? id, group, latitude, longitude, method: 'ummalqura' });
+// France: most mosques and apps follow the UOIF's 12° (others are offered in settings).
+const fr = (id: string, name: string, latitude: number, longitude: number): Place =>
+  ({ id, name, nameEn: EN[id] ?? id, group: 'france', latitude, longitude, method: 'uoif' });
+// Germany: the Muslim World League's angles, which most mosque calendars use.
+const de = (id: string, name: string, latitude: number, longitude: number): Place =>
+  ({ id, name, nameEn: EN[id] ?? id, group: 'germany', latitude, longitude, method: 'mwl' });
 const eg = (id: string, name: string, latitude: number, longitude: number): Place =>
   ({ id, name, nameEn: EN[id] ?? id, group: 'egypt', latitude, longitude, method: 'egyptian' });
 
@@ -149,6 +184,35 @@ export const PLACES: readonly Place[] = [
   eg('sohag', 'سوهاج', 26.5591, 31.6957),
   eg('luxor', 'الأقصر', 25.6872, 32.6396),
   eg('aswan', 'أسوان', 24.0889, 32.8998),
+  fr('paris', 'باريس', 48.8566, 2.3522),
+  fr('marseille', 'مرسيليا', 43.2965, 5.3698),
+  fr('lyon', 'ليون', 45.764, 4.8357),
+  fr('toulouse', 'تولوز', 43.6047, 1.4442),
+  fr('nice', 'نيس', 43.7102, 7.262),
+  fr('nantes', 'نانت', 47.2184, -1.5536),
+  fr('strasbourg', 'ستراسبورغ', 48.5734, 7.7521),
+  fr('montpellier', 'مونبلييه', 43.6108, 3.8767),
+  fr('bordeaux', 'بوردو', 44.8378, -0.5792),
+  fr('lille', 'ليل', 50.6292, 3.0573),
+  fr('rennes', 'رين', 48.1173, -1.6778),
+  fr('saint-denis', 'سان دوني', 48.9362, 2.3574),
+  fr('grenoble', 'غرونوبل', 45.1885, 5.7245),
+  fr('mulhouse', 'مولوز', 47.7508, 7.3359),
+  de('berlin', 'برلين', 52.52, 13.405),
+  de('hamburg', 'هامبورغ', 53.5511, 9.9937),
+  de('munich', 'ميونخ', 48.1351, 11.582),
+  de('cologne', 'كولونيا', 50.9375, 6.9603),
+  de('frankfurt', 'فرانكفورت', 50.1109, 8.6821),
+  de('stuttgart', 'شتوتغارت', 48.7758, 9.1829),
+  de('duesseldorf', 'دوسلدورف', 51.2277, 6.7735),
+  de('dortmund', 'دورتموند', 51.5136, 7.4653),
+  de('essen', 'إيسن', 51.4556, 7.0116),
+  de('duisburg', 'دويسبورغ', 51.4344, 6.7623),
+  de('bremen', 'بريمن', 53.0793, 8.8017),
+  de('hanover', 'هانوفر', 52.3759, 9.732),
+  de('leipzig', 'لايبزيغ', 51.3397, 12.3731),
+  de('nuremberg', 'نورنبرغ', 49.4521, 11.0767),
+  de('mannheim', 'مانهايم', 49.4875, 8.466),
 ];
 
 /** Arabic-insensitive search: ignores hamza forms, taa marbuta and diacritics. */

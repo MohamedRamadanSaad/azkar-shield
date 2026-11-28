@@ -171,8 +171,22 @@ describe('SettingsScreen', () => {
     const cairo = screen.getAllByTestId(/^place-eg-|^place-cairo/)[0];
     await fireEvent.press(cairo);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'egyptian' })));
-    expect(screen.getByTestId('method-egyptian').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('method-name').props.children).toBe('الهيئة المصرية العامة للمساحة');
+    expect(screen.getByTestId('method-angles').props.children).toBe('الفجر ١٩٫٥°، العشاء ١٧٫٥°');
+  });
+
+  it('picking a French city switches to the UOIF 12° method, a German one to the Muslim World League', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('choose-place'));
+    await fireEvent.changeText(screen.getByTestId('place-search'), 'Paris');
+    await fireEvent.press(screen.getByTestId('place-paris'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'uoif' })));
+    await fireEvent.press(screen.getByTestId('choose-place'));
+    await fireEvent.changeText(screen.getByTestId('place-search'), 'München');
+    await fireEvent.press(screen.getByTestId('place-munich'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'mwl' })));
+    expect(screen.getByTestId('method-angles').props.children).toBe('الفجر ١٨°، العشاء ١٧°');
   });
 
   it('shows "no results" for an unknown place and can use GPS from the picker', async () => {
@@ -190,9 +204,15 @@ describe('SettingsScreen', () => {
   it('changes the calculation method directly', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('method-angles').props.children).toBe('الفجر ١٨٫٥°، العشاء بعد المغرب بـ٩٠ دقيقة');
+    await fireEvent.press(screen.getByTestId('method'));
     expect(screen.getByTestId('method-ummalqura').props.accessibilityState.selected).toBe(true);
+    // The whole list is offered, each with its angles.
+    expect(screen.getByTestId('method-turkey')).toBeTruthy();
+    expect(screen.getByTestId('method-paris18')).toHaveTextContent('الفجر ١٨°، العشاء ١٨°', { exact: false });
     await fireEvent.press(screen.getByTestId('method-egyptian'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'egyptian' })));
+    expect(screen.getByTestId('method-name').props.children).toBe('الهيئة المصرية العامة للمساحة');
   });
 
   it('adjusts a prayer by minutes and re-plans the adhan', async () => {

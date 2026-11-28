@@ -7,12 +7,13 @@ import { Fragment, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
-import { PRAYER_IDS } from '../../domain/prayerTimes';
+import { METHODS, PRAYER_IDS } from '../../domain/prayerTimes';
 import { withAlert, withOffset } from '../../domain/settings';
 import type { AlertMode, Appearance, CalcMethod, DeviceLocation, Lang, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
+import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
@@ -44,6 +45,11 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [pickingMethod, setPickingMethod] = useState(false);
+  const methodAngles = (id: CalcMethod) => {
+    const m = METHODS.find((x) => x.id === id)!;
+    return t.settings.methodAngles(m.fajr, m.isha, m.ishaMinutes);
+  };
 
   useEffect(() => () => onStopPreview(), [onStopPreview]);
 
@@ -267,20 +273,15 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             <Text style={[styles.value, { color: c.accent }]}>{locating ? t.settings.locating : t.settings.gps}</Text>
           </Pressable>
         </View>
-        <View style={[row, divider]}>
+        <View style={[row, divider, styles.rowTall]}>
           <View style={styles.grow}>
             <Text style={title}>{t.settings.method}</Text>
             <Text testID="method-name" style={hint}>{t.methodsLong[settings.method]}</Text>
+            <Text testID="method-angles" style={hint}>{methodAngles(settings.method)}</Text>
           </View>
-          <Segmented
-            testID="method"
-            label={t.settings.method}
-            compact
-            value={settings.method}
-            onChange={(m: CalcMethod) => updateSettings((s) => ({ ...s, method: m }))}
-            options={[{ value: 'ummalqura', label: t.methods.ummalqura }, { value: 'egyptian', label: t.methods.egyptian }]}
-            colors={seg}
-          />
+          <Pressable testID="method" accessibilityRole="button" accessibilityLabel={t.settings.methodPick} onPress={() => setPickingMethod(true)} style={styles.linkBtn}>
+            <Text style={[styles.value, { color: c.accent }]}>{t.settings.choose}</Text>
+          </Pressable>
         </View>
         <View style={row}>
           <Text style={title}>{t.settings.fontSize}</Text>
@@ -345,6 +346,18 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
         />
       </View>
 
+      <MethodPicker
+        visible={pickingMethod}
+        value={settings.method}
+        onPick={(m) => {
+          updateSettings((s) => ({ ...s, method: m }));
+          setPickingMethod(false);
+        }}
+        onClose={() => setPickingMethod(false)}
+        tokens={c}
+        t={t}
+        lang={lang}
+      />
       <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />
 
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.note}</Text>
@@ -359,6 +372,8 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
 export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca339557d5f8d63f6f490a996f904c54';
 
 const styles = StyleSheet.create({
+  // A row with a title and two hint lines.
+  rowTall: { paddingVertical: 10 },
   privacyLink: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   privacyText: { fontFamily: FONTS.semibold, fontSize: 14, textDecorationLine: 'underline' },
   content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },

@@ -2,13 +2,24 @@
 import * as Location from 'expo-location';
 import type { CalcMethod, DeviceLocation } from '../domain/types';
 
-/** Egypt uses the Egyptian authority's angles; everywhere else defaults to Umm al-Qura. */
+/**
+ * The convention most mosques in a country follow, used when the location
+ * comes from GPS. Elsewhere the Muslim World League, the common default.
+ */
+const COUNTRY_METHOD: Readonly<Record<string, CalcMethod>> = {
+  SA: 'ummalqura', YE: 'ummalqura', BH: 'ummalqura', OM: 'ummalqura',
+  EG: 'egyptian', SD: 'egyptian', LY: 'egyptian',
+  AE: 'dubai', KW: 'kuwait', QA: 'qatar',
+  FR: 'uoif',
+  GB: 'moonsighting',
+  TR: 'turkey', PK: 'karachi', IN: 'karachi', BD: 'karachi', AF: 'karachi',
+  US: 'isna', CA: 'isna',
+  SG: 'singapore', MY: 'singapore', ID: 'singapore', BN: 'singapore',
+};
+
 export function methodForCountry(code: string | null | undefined): CalcMethod | undefined {
   if (!code) return undefined;
-  const c = code.toUpperCase();
-  if (c === 'EG') return 'egyptian';
-  if (c === 'SA') return 'ummalqura';
-  return undefined;
+  return COUNTRY_METHOD[code.toUpperCase()] ?? 'mwl';
 }
 
 export async function getDeviceLocation(): Promise<DeviceLocation | null> {

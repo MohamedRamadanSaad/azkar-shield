@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, qibla-map, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, qibla-map, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -171,6 +171,13 @@ function Page() {
       return <Frame tab="calendar"><CalendarScreen /></Frame>;
     case 'settings':
       return <Frame tab="home"><SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} /></Frame>;
+    case 'methods':
+      return (
+        <Frame tab="home">
+          <SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} />
+          <Press id="method" />
+        </Frame>
+      );
     case 'counts':
       return <CountsEditor visible onClose={noop} />;
     default:

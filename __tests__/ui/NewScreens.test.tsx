@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
@@ -472,6 +473,19 @@ describe('Qibla level and map', () => {
     expect(screen.getByTestId('qibla-cone').props.style).toBe(before);
     await fireEvent.press(screen.getByTestId('qibla-view-compass'));
     expect(screen.getByTestId('qibla-heading').props.children).not.toBe('—'); // the readings arrived (smoothed)
+  });
+
+  it('starts the map cone at the heading read before the map opened, and the dial again on return', async () => {
+    const h = fakeHeading();
+    await renderWithApp(<QiblaScreen heading={h.source} onRequestLocation={jest.fn()} />);
+    await screen.findByTestId('qibla-dial');
+    await h.send({ trueHeading: 90 });
+    await fireEvent.press(screen.getByTestId('qibla-view-map'));
+    await act(async () => screen.getByTestId('qibla-map').props.onLayout({ nativeEvent: { layout: { width: 360, height: 420 } } }));
+    const rotate = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).transform[0].rotate;
+    expect(rotate('qibla-cone')).toBe('90deg');
+    await fireEvent.press(screen.getByTestId('qibla-view-compass'));
+    expect(rotate('qibla-dial')).toBe('-90deg');
   });
 
   it('switches to the map: you, Makkah, the route and the heading cone', async () => {

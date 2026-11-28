@@ -8,9 +8,11 @@ describe('places', () => {
     for (const p of PLACES) {
       expect(Math.abs(p.latitude)).toBeLessThanOrEqual(90);
       expect(Math.abs(p.longitude)).toBeLessThanOrEqual(180);
-      expect(p.method).toBe(p.group === 'egypt' ? 'egyptian' : 'ummalqura');
+      expect(p.method).toBe({ riyadh: 'ummalqura', saudi: 'ummalqura', egypt: 'egyptian', france: 'uoif', germany: 'mwl' }[p.group]);
     }
     expect(PLACES.filter((p) => p.group === 'riyadh').length).toBeGreaterThanOrEqual(15);
+    expect(PLACES.filter((p) => p.group === 'france').length).toBeGreaterThanOrEqual(10);
+    expect(PLACES.filter((p) => p.group === 'germany').length).toBeGreaterThanOrEqual(10);
   });
 
   it('normalizes hamza, taa marbuta and the article', () => {
