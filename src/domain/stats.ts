@@ -238,18 +238,29 @@ export interface MissedZikr {
   readonly missed: number;
   /** Started sessions this was measured over. */
   readonly of: number;
+  /** The sessions it was missed in, newest first. */
+  readonly when: readonly { day: string; kind: SessionKind }[];
 }
 
 /**
- * The azkar most often left undone in started sessions (taps > 0) between two
- * days, most missed first. Sessions saved before per-dhikr tracking are skipped.
+ * The azkar most often left undone between two days, most missed first.
+ * Counted over sessions that were started (taps > 0) on days already over
+ * (today can still be finished); a session that was completed misses
+ * nothing, even if counts were raised later. Sessions saved before per-dhikr
+ * tracking are skipped. Each result lists the sessions it was missed in.
  */
-export function mostMissed(sessions: readonly SessionRecord[], fromDay: string, toDay: string, limit = 3): MissedZikr[] {
-  const started = sessions.filter((s) => s.day >= fromDay && s.day <= toDay && s.taps > 0 && s.doneMask && s.doneMask.length === AZKAR.length);
+export function mostMissed(sessions: readonly SessionRecord[], fromDay: string, toDay: string, today: string, limit = 3): MissedZikr[] {
+  const started = sessions.filter(
+    (s) => s.day >= fromDay && s.day <= toDay && s.day < today && s.taps > 0 && s.doneMask && s.doneMask.length === AZKAR.length,
+  );
   if (!started.length) return [];
-  const missed = AZKAR.map((_, i) => started.filter((s) => s.doneMask![i] === '0').length);
-  return missed
-    .map((n, index) => ({ index, missed: n, of: started.length }))
+  return AZKAR.map((_, index) => {
+    const when = started
+      .filter((s) => !isComplete(s) && s.doneMask![index] === '0')
+      .map((s) => ({ day: s.day, kind: s.kind }))
+      .sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : b.day.localeCompare(a.day)));
+    return { index, missed: when.length, of: started.length, when };
+  })
     .filter((m) => m.missed > 0)
     .sort((a, b) => b.missed - a.missed || a.index - b.index)
     .slice(0, limit);

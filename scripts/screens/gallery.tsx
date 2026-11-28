@@ -2,11 +2,12 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, qibla-map, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
@@ -25,6 +26,7 @@ import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
+import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { languageName } from '../../src/i18n/languages';
 import { useUi } from '../../src/ui/useUi';
@@ -62,6 +64,25 @@ const rec = (d: number, kind: 'm' | 'e', mins: number): SessionRecord => {
   const end = new Date(2026, 10, d, kind === 'm' ? 6 : 16, 40).getTime();
   return { day: `2026-11-${String(d).padStart(2, '0')}`, kind, done: 32, total: 32, essentialDone: 15, taps: 320, completedAt: end, startedAt: end - mins * 60000 };
 };
+/** Past sessions left unfinished: they feed «most missed» (the gallery's today is the 28th). */
+const mask = (undone: number[]) => AZKAR.map((_, i) => (undone.includes(i) ? '0' : '1')).join('');
+const partial = (d: number, kind: 'm' | 'e', undone: number[]): SessionRecord => ({
+  day: `2026-11-${String(d).padStart(2, '0')}`, kind, done: AZKAR.length - undone.length, total: AZKAR.length, essentialDone: 14, taps: 200, completedAt: null, doneMask: mask(undone),
+});
+const beads = { daily: { '2026-11-25': 330, '2026-11-27': 99, '2026-11-28': 33 } };
+/** A phone facing west-north-west, so the map cone visibly turns. */
+const heading = { watch: async (cb: (r: { trueHeading: number | null; magHeading: number; accuracy: number }) => void) => { cb({ trueHeading: 290, magHeading: 290, accuracy: 3 }); return () => undefined; } };
+const tilt = { watch: () => () => undefined };
+
+/** Opens a view by pressing its control once the page has drawn (RN web keeps testID as data-testid). */
+function Press({ id }: { id: string }) {
+  useEffect(() => {
+    const t = setTimeout(() => (document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null)?.click(), 600);
+    return () => clearTimeout(t);
+  }, [id]);
+  return null;
+}
+
 const services = {
   loadSettings: async () => settings,
   saveSettings: async () => undefined,
@@ -69,7 +90,7 @@ const services = {
   saveProgress: async () => undefined,
   reschedule: async () => undefined,
   updateWidgets: async () => undefined,
-  stats: memoryStatsStore({ sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13)], extras: { '2026-11-24': 33 } }),
+  stats: memoryStatsStore({ sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
@@ -132,7 +153,20 @@ function Page() {
         </Frame>
       );
     case 'stats':
-      return <Frame tab="stats"><StatsScreen /></Frame>;
+    case 'stats-missed':
+      return (
+        <Frame tab="stats">
+          <StatsScreen misbaha={async () => beads} />
+          {page === 'stats-missed' ? <Press id="stat-missed-0" /> : null}
+        </Frame>
+      );
+    case 'qibla-map':
+      return (
+        <Frame tab="home">
+          <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={async () => null} />
+          <Press id="qibla-view-map" />
+        </Frame>
+      );
     case 'calendar':
       return <Frame tab="calendar"><CalendarScreen /></Frame>;
     case 'settings':

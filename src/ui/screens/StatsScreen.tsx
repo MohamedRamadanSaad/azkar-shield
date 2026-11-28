@@ -15,6 +15,7 @@ import {
   monthGrid,
   monthSummary,
   mostMissed,
+  type MissedZikr,
   previousMonth,
   streaks,
   toWeeks,
@@ -24,10 +25,13 @@ import {
   type HeatCell,
   type StatsData,
 } from '../../domain/stats';
+import { countsBetween, type MisbahaState } from '../../domain/misbaha';
 import type { Lang } from '../../domain/types';
+import { loadMisbaha } from '../../services/storage';
 import { GREG_MONTHS, WEEKDAYS, WEEKDAYS_SHORT } from '../../i18n/format';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
+import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { Sapphire } from '../components/Sapphire';
@@ -46,11 +50,26 @@ export function statValue(n: number, format: (n: number) => string): string {
   return n === 0 ? ZERO : format(n);
 }
 
-export function StatsScreen() {
+interface Props {
+  /** Reads the misbaha counts (injectable for tests). */
+  misbaha?: () => Promise<Pick<MisbahaState, 'daily'>>;
+}
+
+export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const { stats, statsVersion, now } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
   const [month, setMonth] = useState(() => ({ y: now.getFullYear(), m: now.getMonth() }));
   const [data, setData] = useState<StatsData>(EMPTY);
+  const [beads, setBeads] = useState<Pick<MisbahaState, 'daily'>>({ daily: {} });
+  const [openMissed, setOpenMissed] = useState<MissedZikr | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    misbaha().then((m) => alive && setBeads(m)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [misbaha]);
 
   useEffect(() => {
     let alive = true;
@@ -79,7 +98,8 @@ export function StatsScreen() {
   const weekday = weekdayRates(today, data.sessions);
   const monthFrom = dayKey(new Date(month.y, month.m, 1));
   const monthTo = dayKey(new Date(month.y, month.m + 1, 0));
-  const missed = mostMissed(data.sessions, monthFrom, monthTo);
+  const missed = mostMissed(data.sessions, monthFrom, monthTo, today);
+  const beadCount = countsBetween(beads, monthFrom, monthTo);
   const heat = useMemo(() => yearHeatmap(now, data.sessions), [now, data]);
   const spoken = (n: number, format: (n: number) => string) => (n === 0 ? t.stats.zeroA11y : format(n));
 
@@ -146,13 +166,21 @@ export function StatsScreen() {
         </View>
       </View>
 
+      {/* Rows keep related tiles side by side: the two sessions, then the two counts. */}
       <View style={styles.tiles}>
-        <Tile tokens={c} icon="check" label={t.stats.today} n={dayProgress(today, data.sessions)} format={f.percent} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-today" />
-        <Tile tokens={c} icon="calendar" label={t.stats.fullDays} n={summary.fullDays} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-full" />
-        <Tile tokens={c} icon="sun" label={t.stats.morningDays} n={summary.morningDays} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-morning" />
-        <Tile tokens={c} icon="moon" label={t.stats.eveningDays} n={summary.eveningDays} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-evening" />
-        <Tile tokens={c} icon="azkar" label={t.stats.taps} n={summary.taps} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-taps" />
-        <Tile tokens={c} icon="plus" label={t.stats.extras} n={summary.extras} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-extras" />
+        <View style={styles.tilesRow}>
+          <Tile tokens={c} icon="check" label={t.stats.today} n={dayProgress(today, data.sessions)} format={f.percent} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-today" />
+          <Tile tokens={c} icon="calendar" label={t.stats.fullDays} n={summary.fullDays} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-full" />
+          <Tile tokens={c} icon="plus" label={t.stats.extras} n={summary.extras} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-extras" />
+        </View>
+        <View style={styles.tilesRow}>
+          <Tile tokens={c} icon="sun" label={t.stats.morningDays} n={summary.morningDays} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-morning" />
+          <Tile tokens={c} icon="moon" label={t.stats.eveningDays} n={summary.eveningDays} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-evening" />
+        </View>
+        <View style={styles.tilesRow}>
+          <Tile tokens={c} icon="azkar" label={t.stats.taps} n={summary.taps} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-taps" />
+          <Tile tokens={c} icon="misbaha" label={t.stats.misbaha} n={beadCount} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-misbaha" />
+        </View>
       </View>
       <View style={[softCard(c, 20), styles.wide]} testID="tile-finish" accessible accessibilityLabel={t.stats.valueA11y(t.stats.morningFinish, finishLabel)}>
         <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
@@ -169,11 +197,11 @@ export function StatsScreen() {
             <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
               <Icon name={kind === 'm' ? 'sun' : 'moon'} size={18} color={c.accent} />
             </View>
-            <View style={styles.grow}>
+            <View style={styles.wideLabel}>
               <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.duration[kind]}</Text>
               <Text style={[styles.durationHint, { color: c.muted }]}>{t.stats.durationHint}</Text>
             </View>
-            <Text testID={`tile-duration-${kind}-value`} style={[d === null ? styles.wideValueSoft : styles.wideValue, { color: d === null ? c.muted : c.ink }]}>
+            <Text testID={`tile-duration-${kind}-value`} style={[d === null ? styles.wideValueSoft : styles.wideValue, styles.shrink, { color: d === null ? c.muted : c.ink }]}>
               {value}
             </Text>
           </View>
@@ -235,17 +263,50 @@ export function StatsScreen() {
 
       <View style={[softCard(c, 20), styles.block]} testID="stat-missed">
         <Text style={[styles.blockTitle, { color: c.ink }]}>{t.stats.mostMissed}</Text>
-        {missed.length === 0 ? <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNone}</Text> : null}
+        {missed.length === 0 ? <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNone}</Text> : <Text testID="stat-missed-note" style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNote}</Text>}
         {missed.map((m, i) => (
-          <View key={m.index} style={[styles.missRow, { borderColor: c.line }]} testID={`stat-missed-${i}`}>
+          <Pressable
+            key={m.index}
+            onPress={() => setOpenMissed(m)}
+            accessibilityRole="button"
+            accessibilityHint={t.stats.missedHint}
+            android_ripple={{ color: c.accentSoft }}
+            style={({ pressed }) => [styles.missRow, { borderColor: c.line }, pressed && styles.pressed]}
+            testID={`stat-missed-${i}`}
+          >
             <View style={[styles.missRank, { backgroundColor: c.accentSoft }]}>
               <Text style={[styles.missRankText, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{f.num(i + 1)}</Text>
             </View>
-            <Text style={[styles.cardText, styles.grow, { color: c.ink }]} numberOfLines={2}>{zikrTitle(m.index, 'm', lang)}</Text>
-            <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedOf(m.missed, m.of)}</Text>
-          </View>
+            {/* The count sits under the name, so long names keep the row's width. */}
+            <View style={styles.grow}>
+              <Text style={[styles.cardText, { color: c.ink }]} numberOfLines={2}>{zikrTitle(m.index, 'm', lang)}</Text>
+              <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedOf(m.missed, m.of)}</Text>
+            </View>
+            <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
+          </Pressable>
         ))}
       </View>
+
+      <BottomSheet visible={openMissed !== null} onClose={() => setOpenMissed(null)} background={c.card} rtl={rtl} maxHeight="75%" testID="missed-sheet">
+        {openMissed ? (
+          <>
+            <Text style={[styles.blockTitle, { color: c.ink }]} numberOfLines={2}>{zikrTitle(openMissed.index, 'm', lang)}</Text>
+            <Text style={[styles.tileLabel, { color: c.muted }]}>{`${t.stats.missedDays} · ${f.outOf(openMissed.missed, openMissed.of)}`}</Text>
+            <ScrollView style={styles.missedList} testID="missed-days">
+              {openMissed.when.map((w, i) => {
+                const [y, mo, d] = w.day.split('-').map(Number);
+                return (
+                  <View key={`${w.day}-${w.kind}`} style={[styles.missedDay, { borderColor: c.line }]} testID={`missed-day-${i}`}>
+                    <Icon name={w.kind === 'm' ? 'sun' : 'moon'} size={16} color={c.accent} />
+                    <Text style={[styles.cardText, styles.grow, { color: c.ink }]}>{f.gregorian(new Date(y, mo - 1, d))}</Text>
+                    <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedKind[w.kind]}</Text>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </>
+        ) : null}
+      </BottomSheet>
 
       <YearHeatmap cols={heat} tokens={c} rtl={rtl} title={t.stats.year} less={t.stats.less} more={t.stats.more} a11y={t.stats.yearA11y} />
     </ScrollView>
@@ -494,7 +555,11 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendBox: { width: 16, height: 16, borderRadius: 4, overflow: 'hidden' },
   legendText: { fontFamily: FONTS.regular, fontSize: 12 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tiles: { gap: 10 },
+  tilesRow: { flexDirection: 'row', gap: 10 },
+  missedList: { flexGrow: 0 },
+  missedDay: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  pressed: { opacity: 0.7 },
   // alignItems start: Arabic-Indic digits have no strong direction, so a
   // full-width number would sit on the left in RTL; this keeps it under the icon.
   tile: { width: '31%', flexGrow: 1, padding: 12, gap: 4, alignItems: 'flex-start' },
@@ -502,6 +567,9 @@ const styles = StyleSheet.create({
   tileValue: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 30 },
   tileLabel: { fontFamily: FONTS.regular, fontSize: 12 },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
+  // The label keeps a readable width; a long value wraps instead of squeezing it.
+  wideLabel: { flexGrow: 1, flexBasis: 0, minWidth: 120 },
+  shrink: { flexShrink: 1 },
   wideValue: { fontFamily: FONTS.bold, fontSize: 20 },
   durationHint: { fontFamily: FONTS.regular, fontSize: 11, marginTop: 2 },
   wideValueSoft: { fontFamily: FONTS.medium, fontSize: 14 },

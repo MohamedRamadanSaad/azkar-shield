@@ -123,7 +123,7 @@ export function QiblaScreen({ heading, tilt }: Props) {
         />
       </View>
       {view === 'map' ? (
-        <QiblaMap
+        <QiblaMapView
           from={settings.location}
           tokens={c}
           cone={rotation}
@@ -242,13 +242,14 @@ function QiblaMap({ from, tokens: c, cone, label, youLabel, makkahLabel, footer,
               <Rect width={frame.width} height={MAP_H} fill={colors.sea} />
               <Path d={land} fill={colors.land} stroke={colors.border} strokeWidth={0.8} strokeLinejoin="round" />
               <Path d={route} stroke={GOLD.deep} strokeWidth={2.6} strokeDasharray="7 6" strokeLinecap="round" fill="none" />
-              <SvgText x={makkah.x} y={makkah.y + 26} fill={colors.label} fontSize={13} fontWeight="700" textAnchor="middle">
-                {makkahLabel}
-              </SvgText>
-              <SvgText x={you.x} y={you.y + 26} fill={colors.label} fontSize={12} textAnchor="middle">
-                {youLabel}
-              </SvgText>
             </Svg>
+            {/* Place names are native Text: SVG text does not join Arabic letters on Android. */}
+            <Text pointerEvents="none" testID="qibla-makkah-label" numberOfLines={1} style={[styles.mapLabel, styles.mapLabelBold, { color: colors.label, left: makkah.x - LABEL_W / 2, top: makkah.y + 14 }]}>
+              {makkahLabel}
+            </Text>
+            <Text pointerEvents="none" testID="qibla-you-label" numberOfLines={1} style={[styles.mapLabel, { color: colors.label, left: you.x - LABEL_W / 2, top: you.y + 12 }]}>
+              {youLabel}
+            </Text>
             <Animated.View pointerEvents="none" testID="qibla-cone" style={[styles.cone, { left: you.x - CONE / 2, top: you.y - CONE / 2, transform: [{ rotate: spin }] }]}>
               <Svg width={CONE} height={CONE}>
                 <Defs>
@@ -284,6 +285,12 @@ function Stat({ label, value, color: c, big = false, testID }: { label: string; 
     </View>
   );
 }
+
+/**
+ * Memoised so heading updates never re-render it: a React commit would put the
+ * cone's transform back to the last value JS knew, and the cone would look stuck.
+ */
+const QiblaMapView = memo(QiblaMap);
 
 /**
  * Compass face: ticks every 5°, numbers every 30°, cardinal letters and the
@@ -330,6 +337,9 @@ function DialFace({ bearing, ink, muted, ring, accent }: { bearing: number; ink:
   );
 }
 
+/** Width of a place name under its marker on the map. */
+const LABEL_W = 150;
+
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 20, paddingTop: 4, gap: 14 },
   viewToggle: { alignItems: 'center' },
@@ -339,6 +349,8 @@ const styles = StyleSheet.create({
   // The map is a picture: positions are physical, so it always lays out left to right.
   map: { height: MAP_H, borderRadius: 20, overflow: 'hidden', direction: 'ltr' },
   cone: { position: 'absolute', width: CONE, height: CONE },
+  mapLabel: { position: 'absolute', width: LABEL_W, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 13, writingDirection: 'auto' },
+  mapLabelBold: { fontFamily: FONTS.bold },
   dot: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: '#2F7BFF', borderWidth: 3, borderColor: '#FFFFFF' },
   kaaba: { position: 'absolute', width: 28, height: 28 },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },

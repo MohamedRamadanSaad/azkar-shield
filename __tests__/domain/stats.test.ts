@@ -150,7 +150,7 @@ const masked = (day: string, kind: 'm' | 'e', undone: number[], taps = 10): Sess
 });
 
 describe('extra statistics', () => {
-  it('finds the azkar most often left undone in started sessions', () => {
+  it('finds the azkar most often left undone on past days, with the sessions they were missed in', () => {
     const sessions = [
       masked('2026-11-20', 'm', [5, 9]),
       masked('2026-11-21', 'm', [9]),
@@ -158,15 +158,23 @@ describe('extra statistics', () => {
       masked('2026-11-22', 'm', [0, 1, 2], 0), // never started: ignored
       rec('2026-11-22', 'e', 10), // saved before masks: ignored
       masked('2026-10-30', 'm', [3]), // out of range
+      masked('2026-11-25', 'm', [0, 1]), // today: can still be finished
+      { ...masked('2026-11-19', 'e', [7]), completedAt: 99 }, // completed (counts raised later): nothing missed
     ];
-    expect(mostMissed(sessions, '2026-11-01', '2026-11-30')).toEqual([
-      { index: 9, missed: 3, of: 3 },
-      { index: 5, missed: 1, of: 3 },
-      { index: 30, missed: 1, of: 3 },
+    const r = mostMissed(sessions, '2026-11-01', '2026-11-30', '2026-11-25');
+    expect(r.map(({ index, missed, of }) => ({ index, missed, of }))).toEqual([
+      { index: 9, missed: 3, of: 4 },
+      { index: 5, missed: 1, of: 4 },
+      { index: 30, missed: 1, of: 4 },
     ]);
-    expect(mostMissed(sessions, '2026-11-01', '2026-11-30', 1)).toHaveLength(1);
-    expect(mostMissed([masked('2026-11-20', 'm', [])], '2026-11-01', '2026-11-30')).toEqual([]);
-    expect(mostMissed([], '2026-11-01', '2026-11-30')).toEqual([]);
+    expect(r[0].when).toEqual([
+      { day: '2026-11-21', kind: 'e' },
+      { day: '2026-11-21', kind: 'm' },
+      { day: '2026-11-20', kind: 'm' },
+    ]);
+    expect(mostMissed(sessions, '2026-11-01', '2026-11-30', '2026-11-25', 1)).toHaveLength(1);
+    expect(mostMissed([masked('2026-11-20', 'm', [])], '2026-11-01', '2026-11-30', '2026-11-25')).toEqual([]);
+    expect(mostMissed([], '2026-11-01', '2026-11-30', '2026-11-25')).toEqual([]);
   });
 
   it('rates each weekday from the first recorded day and picks the best', () => {

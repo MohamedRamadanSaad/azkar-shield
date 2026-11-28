@@ -1,4 +1,4 @@
-import { DEFAULT_MISBAHA, misbahaReducer as r, newTasbeehId, sanitizeMisbaha, tapFeel, type MisbahaState } from '../../src/domain/misbaha';
+import { countsBetween, DAILY_KEEP_DAYS, DEFAULT_MISBAHA, misbahaReducer as r, newTasbeehId, sanitizeMisbaha, tapFeel, type MisbahaState } from '../../src/domain/misbaha';
 
 const one = (target: number, extra: Partial<MisbahaState> = {}): MisbahaState => ({
   ...DEFAULT_MISBAHA,
@@ -86,5 +86,32 @@ describe('misbaha', () => {
     s = r(s, { type: 'edit', id: 'a', text: 'سبحان الله', target: 99, vibrateEvery: 0 });
     expect(s.items[0].vibrateEvery).toBe(0);
     expect(sanitizeMisbaha({ items: [{ id: 'z', text: 'y', target: 9, vibrateEvery: 3 }] }).items[0].vibrateEvery).toBe(3);
+  });
+
+  it('counts every tap per day, across tasbeehat, for the statistics', () => {
+    const d1 = new Date(2026, 10, 27, 23, 59).getTime();
+    const d2 = new Date(2026, 10, 28, 0, 1).getTime();
+    let s = one(33);
+    s = r(s, { type: 'tap', now: d1 });
+    s = r(s, { type: 'select', index: 1 });
+    s = r(s, { type: 'tap', now: d2 });
+    s = r(s, { type: 'tap', now: d2 });
+    expect(s.daily).toEqual({ '2026-11-27': 1, '2026-11-28': 2 });
+    expect(countsBetween(s, '2026-11-01', '2026-11-30')).toBe(3);
+    expect(countsBetween(s, '2026-11-28', '2026-11-28')).toBe(2);
+    // A reset of the counter keeps the day's record.
+    expect(r(s, { type: 'reset' }).daily).toEqual(s.daily);
+  });
+
+  it('cleans stored day counts and keeps only the newest days', () => {
+    const daily: Record<string, unknown> = { bad: 4, '2026-11-01': -2, '2026-11-02': 'x', '2026-11-03': 7.8 };
+    for (let i = 0; i < DAILY_KEEP_DAYS + 20; i++) daily[new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10)] = 1;
+    const clean = sanitizeMisbaha({ ...DEFAULT_MISBAHA, daily }).daily;
+    expect(clean['2026-11-03']).toBe(7);
+    expect(clean.bad).toBeUndefined();
+    expect(clean['2026-11-01']).toBeUndefined();
+    expect(Object.keys(clean)).toHaveLength(DAILY_KEEP_DAYS);
+    expect(clean['2024-01-01']).toBeUndefined();
+    expect(sanitizeMisbaha({ items: [] }).daily).toEqual({});
   });
 });

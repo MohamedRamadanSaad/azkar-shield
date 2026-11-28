@@ -3,6 +3,8 @@
  * tap adds one; reaching the target completes a round (cycles + 1) and the
  * count starts again. The total keeps every count ever made.
  */
+import { dayKey } from './stats';
+
 export const MAX_TARGET = 10000;
 export const MAX_TEXT = 400;
 
@@ -30,7 +32,12 @@ export interface MisbahaState {
   readonly autoAdvance: boolean;
   /** A light vibration with every count (a round always vibrates). */
   readonly tapHaptics: boolean;
+  /** Counts per day (YYYY-MM-DD, all tasbeehat together), for the statistics. */
+  readonly daily: Readonly<Record<string, number>>;
 }
+
+/** Days of counts kept: a year and a little, like the statistics screen. */
+export const DAILY_KEEP_DAYS = 400;
 
 const fresh = (id: string, text: string, target: number, vibrateEvery = 0): Tasbeeh => ({ id, text, target, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery });
 
@@ -45,7 +52,7 @@ export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
   fresh('t8', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 100),
 ];
 
-export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true };
+export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, daily: {} };
 
 export type MisbahaAction =
   | { type: 'tap'; now: number }
@@ -72,7 +79,9 @@ export function misbahaReducer(state: MisbahaState, action: MisbahaAction): Misb
       const reached = cur.count + 1 >= cur.target;
       const next: Tasbeeh = { ...cur, count: reached ? 0 : cur.count + 1, total: cur.total + 1, cycles: cur.cycles + (reached ? 1 : 0), lastAt: action.now };
       const items = state.items.map((t, i) => (i === state.active ? next : t));
-      return { ...state, items, active: reached && state.autoAdvance ? wrap(state.active + 1, n) : state.active };
+      const day = dayKey(new Date(action.now));
+      const daily = { ...state.daily, [day]: (state.daily[day] ?? 0) + 1 };
+      return { ...state, items, daily, active: reached && state.autoAdvance ? wrap(state.active + 1, n) : state.active };
     }
     case 'reset':
       return { ...state, items: state.items.map((t, i) => (i === state.active ? { ...t, count: 0 } : t)) };
@@ -140,12 +149,13 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
         vibrateEvery: num(o.vibrateEvery, 0, MAX_TARGET, 0),
       });
     }
-  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false };
+  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, daily: cleanDaily(r.daily) };
   return {
     items,
     active: num(r.active, 0, Math.max(0, items.length - 1), 0),
     autoAdvance: r.autoAdvance === true,
     tapHaptics: r.tapHaptics !== false,
+    daily: cleanDaily(r.daily),
   };
 }
 
@@ -154,6 +164,21 @@ export function tapFeel(t: Tasbeeh): 'round' | 'interval' | 'tap' {
   const next = t.count + 1;
   if (next >= t.target) return 'round';
   return t.vibrateEvery > 0 && next % t.vibrateEvery === 0 ? 'interval' : 'tap';
+}
+
+/** Valid day keys with whole positive counts; only the newest DAILY_KEEP_DAYS days. */
+function cleanDaily(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object') return {};
+  const days = Object.entries(raw as Record<string, unknown>)
+    .filter(([d, n]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && typeof n === 'number' && Number.isFinite(n) && n > 0)
+    .sort(([a], [b]) => b.localeCompare(a))
+    .slice(0, DAILY_KEEP_DAYS);
+  return Object.fromEntries(days.map(([d, n]) => [d, Math.floor(n as number)]));
+}
+
+/** Counts made between two days (inclusive). */
+export function countsBetween(state: Pick<MisbahaState, 'daily'>, fromDay: string, toDay: string): number {
+  return Object.entries(state.daily).reduce((sum, [d, n]) => (d >= fromDay && d <= toDay ? sum + n : sum), 0);
 }
 
 /** A new id that is not in the list. */

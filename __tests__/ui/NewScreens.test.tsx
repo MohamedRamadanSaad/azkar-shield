@@ -54,6 +54,13 @@ describe('StatsScreen', () => {
     expect(screen.getByText('٦:١٥ ص')).toBeTruthy();
   });
 
+  it('shows the misbaha count of the month beside the dhikr count', async () => {
+    const misbaha = () => Promise.resolve({ daily: { '2026-11-01': 100, '2026-11-23': 33, '2026-10-31': 500 } });
+    await renderWithApp(<StatsScreen misbaha={misbaha} />, { now: NOV23, stats: { sessions, extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('tile-misbaha-value').props.children).toBe('١٣٣'));
+    expect(screen.getByTestId('tile-misbaha').props.accessibilityLabel).toBe('تسبيحات المسبحة، ١٣٣');
+  });
+
   it('shows essentials days, last-month comparison, best weekday, most missed and the year', async () => {
     const mask = (undone: number[]) => Array.from({ length: 32 }, (_, i) => (undone.includes(i) ? '0' : '1')).join('');
     const oct = Array.from({ length: 31 }, (_, i) => rec(`2026-10-${String(i + 1).padStart(2, '0')}`, 'm'));
@@ -66,9 +73,14 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('stat-compare-delta').props.children).toBe('−٣٩');
     expect(screen.getByTestId('stat-weekday-text').props.children).toMatch(/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)، /);
     expect(screen.getByTestId('stat-weekday-bars')).toBeTruthy();
+    // Today's unfinished session is still open, so only the 19th counts: one session started, one miss.
     expect(screen.getByTestId('stat-missed-0')).toBeTruthy();
-    expect(screen.getByText('فاتك ٢ من ٢')).toBeTruthy();
-    expect(screen.getByText('فاتك ١ من ٢')).toBeTruthy();
+    expect(screen.queryByTestId('stat-missed-1')).toBeNull();
+    expect(screen.getByText('فاتك ١ من ١')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('stat-missed-0'));
+    expect(await screen.findByTestId('missed-day-0')).toHaveTextContent('الخميس، ١٩ نوفمبر', { exact: false });
+    expect(screen.getByTestId('missed-day-0')).toHaveTextContent('أذكار المساء', { exact: false });
+    expect(screen.queryByTestId('missed-day-1')).toBeNull();
     expect(screen.getByTestId('stat-year-map').props.accessibilityLabel).toBe('آخر سنة: ٢ يومًا كاملًا و٣٢ يومًا بجلسة واحدة');
   });
 
@@ -447,6 +459,21 @@ describe('Qibla level and map', () => {
     expect(path[5].latitude).toBeGreaterThan((37.39 + KAABA_POINT.latitude) / 2);
   });
 
+  it('turns the map cone with the phone and never re-renders the map on a heading update', async () => {
+    const h = fakeHeading();
+    await renderWithApp(<QiblaScreen heading={h.source} onRequestLocation={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('qibla-view-map'));
+    await act(async () => screen.getByTestId('qibla-map').props.onLayout({ nativeEvent: { layout: { width: 360, height: 420 } } }));
+    await h.send({ trueHeading: 10 });
+    const before = screen.getByTestId('qibla-cone').props.style;
+    await h.send({ trueHeading: 90 });
+    await h.send({ trueHeading: 180 });
+    // The same props object: React did not commit the cone again, so it keeps its native rotation.
+    expect(screen.getByTestId('qibla-cone').props.style).toBe(before);
+    await fireEvent.press(screen.getByTestId('qibla-view-compass'));
+    expect(screen.getByTestId('qibla-heading').props.children).not.toBe('—'); // the readings arrived (smoothed)
+  });
+
   it('switches to the map: you, Makkah, the route and the heading cone', async () => {
     await renderWithApp(<QiblaScreen heading={fakeHeading().source} onRequestLocation={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('qibla-view-map'));
@@ -457,6 +484,9 @@ describe('Qibla level and map', () => {
     expect(screen.getByTestId('qibla-cone')).toBeTruthy();
     expect(map.props.accessibilityLabel).toMatch(/^خريطة: المسافة إلى مكة/);
     expect(screen.getByTestId('qibla-map-footer').props.children).toMatch(/٢٤٤° من الشمال الحقيقي$/);
+    // Place names are native Text (SVG text breaks Arabic letter joining on Android).
+    expect(screen.getByTestId('qibla-makkah-label')).toHaveTextContent('مكة المكرمة');
+    expect(screen.getByTestId('qibla-you-label')).toHaveTextContent('أنت هنا');
     await fireEvent.press(screen.getByTestId('qibla-view-compass'));
     expect(screen.getByTestId('qibla-dial')).toBeTruthy();
   });
