@@ -57,7 +57,7 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
           <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>
           <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
         </View>
-        <Text testID="home-hijri" style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
+        <Text testID="home-hijri" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
       </View>
 
       <View style={[s.nextCard, { backgroundColor: c.accent }]} accessible accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}، ${countdown.phrase}`}>

@@ -42,7 +42,7 @@ export interface Fmt {
   clock(d: Date): string;
   /** Remaining time in words, floored to the minute so it agrees with the h:mm:ss clock. */
   countdown(fromMs: number, toMs: number): string;
-  /** Remaining time as h:mm:ss. */
+  /** Remaining time as h:mm:ss (mm:ss in the last hour). */
   countdownClock(fromMs: number, toMs: number): string;
   /** «٣ مرات» / "3 times". */
   times(n: number): string;
@@ -95,7 +95,8 @@ const arabic: Fmt = {
   },
   countdownClock(fromMs, toMs) {
     const { h, m, s } = clockParts(fromMs, toMs);
-    return arDigits(`${h}:${pad2(m)}:${pad2(s)}`);
+    // No leading «٠:» in the last hour: the Arabic zero reads like a dot.
+    return arDigits(h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`);
   },
   times: (n) => (n === 1 ? 'مرة' : n === 2 ? 'مرتين' : n <= 10 ? `${arDigits(n)} مرات` : `${arDigits(n)} مرة`),
   days: (n) => (n === 0 ? 'اليوم' : n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${arDigits(n)} أيام` : `${arDigits(n)} يومًا`),
@@ -137,7 +138,7 @@ const english: Fmt = {
   },
   countdownClock(fromMs, toMs) {
     const { h, m, s } = clockParts(fromMs, toMs);
-    return `${h}:${pad2(m)}:${pad2(s)}`;
+    return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
   },
   times: (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`),
   days: (n) => (n === 0 ? 'today' : n === 1 ? '1 day' : `${n} days`),

@@ -5,6 +5,7 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { azkarFor } from '../../domain/azkarCounts';
@@ -77,7 +78,16 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   // The header holds the two-line pill only on wide phones (it shares the row
   // with the back button, the session switch and two icons); larger system
   // text needs a wider phone. Otherwise the countdown gets its own row.
-  const { width: screenW, fontScale } = useScreenSize();
+  const { width: screenW, height: screenH, fontScale } = useScreenSize();
+  // Short phones: smaller medals leave the card more room.
+  const shortScreen = screenH < 700;
+  // A soft fade at the card's foot while more text lies below.
+  const [moreBelow, setMoreBelow] = useState(false);
+  const scrollBox = useRef({ box: 0, content: 0, y: 0 });
+  const checkMore = () => {
+    const b = scrollBox.current;
+    setMoreBelow(b.content - b.box - b.y > 8);
+  };
   const pillFits = timeLeftInHeader(screenW, fontScale);
   const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
   const zikr = azkarFor(settings.counts)[index];
@@ -219,20 +229,23 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         </Text>
         <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={restart} background={pal.card} color={pal.ink} />
       </View>
-      <MedallionBoard
-        testID="mosaic"
-        lit={summary.lit}
-        kind={kind}
-        palette={pal}
-        columns={essentialOnly ? 8 : 16}
-        size={essentialOnly ? 30 : 19}
-        gap={essentialOnly ? 6 : 2}
-        available={screenW - 24}
-        currentIndex={index}
-        indices={visible}
-        essentialHint={t.azkar.essentialHint}
-        a11yLabel={(d, n) => t.home.doneOf(d, n)}
-      />
+      {/* Once done, the card shows the medals itself: the strip would repeat them. */}
+      {progress.complete ? null : (
+        <MedallionBoard
+          testID="mosaic"
+          lit={summary.lit}
+          kind={kind}
+          palette={pal}
+          columns={essentialOnly ? 8 : 16}
+          size={essentialOnly ? (shortScreen ? 24 : 30) : shortScreen ? 16 : 19}
+          gap={essentialOnly ? 6 : 2}
+          available={screenW - 24}
+          currentIndex={index}
+          indices={visible}
+          essentialHint={t.azkar.essentialHint}
+          a11yLabel={(d, n) => t.home.doneOf(d, n)}
+        />
+      )}
 
       {progress.complete && extraMode ? (
         <View testID="extra-view" style={[styles.card, styles.center, { backgroundColor: pal.card }]}>
@@ -303,7 +316,24 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               <Text testID="kind-chip" style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
             </View>
             </Pressable>
-            <ScrollView testID="zikr-scroll" style={styles.textScroll} contentContainerStyle={styles.textGrow}>
+            <ScrollView
+              testID="zikr-scroll"
+              style={styles.textScroll}
+              contentContainerStyle={styles.textGrow}
+              scrollEventThrottle={64}
+              onLayout={(e) => {
+                scrollBox.current.box = e.nativeEvent.layout.height;
+                checkMore();
+              }}
+              onContentSizeChange={(_w, h) => {
+                scrollBox.current.content = h;
+                checkMore();
+              }}
+              onScroll={(e) => {
+                scrollBox.current.y = e.nativeEvent.contentOffset.y;
+                checkMore();
+              }}
+            >
             <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textPad}>
               {surah.basmala ? (
                 <Text testID="basmala" style={[styles.zikrText, styles.basmala, { color: pal.chipInk, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
@@ -333,6 +363,17 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               </View>
             </Pressable>
             </ScrollView>
+            {moreBelow ? (
+              <Svg testID="zikr-more-below" pointerEvents="none" style={styles.fade} width="100%" height={36}>
+                <Defs>
+                  <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor={pal.card} stopOpacity={0} />
+                    <Stop offset="1" stopColor={pal.card} stopOpacity={1} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width="100%" height={36} fill="url(#fade)" />
+              </Svg>
+            ) : null}
           </Animated.View>
 
           <View style={styles.controls}>
@@ -396,6 +437,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 15 },
   chip: { fontFamily: FONTS.semibold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, overflow: 'hidden' },
   textScroll: { flex: 1 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   textGrow: { flexGrow: 1 },
   textPad: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },

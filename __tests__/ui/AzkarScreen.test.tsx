@@ -425,14 +425,14 @@ describe('azkar header countdown', () => {
     await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: () => new Date(nowMs), settings: before('m') });
     await screen.findByTestId('azkar-time-left');
     const read = () => String(screen.getByTestId('azkar-time-left-clock').props.children);
-    expect(read()).toBe('٠:١٠:٠٠');
+    expect(read()).toBe('١٠:٠٠');
     // A tap 0.7 s in used to restart the timer, so the next second showed 0.7 s late.
     await step(700);
     await fireEvent.press(screen.getByTestId('tap-counter'));
     await step(400);
-    expect(read()).toBe('٠:٠٩:٥٨');
+    expect(read()).toBe('٠٩:٥٨');
     await step(1000);
-    expect(read()).toBe('٠:٠٩:٥٧');
+    expect(read()).toBe('٠٩:٥٧');
     jest.useRealTimers();
   });
 

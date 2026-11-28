@@ -14,9 +14,9 @@ describe('HomeScreen', () => {
     let t = at(14, 6);
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: () => t });
     const first = (await screen.findByTestId('next-clock')).props.children as string;
-    expect(first).toMatch(/^٠:٣[٧٨]:[٠-٩]{2}$/);
+    expect(first).toMatch(/^٣[٧٨]:[٠-٩]{2}$/);
     t = new Date(t.getTime() + 10 * 60000);
-    await waitFor(() => expect(screen.getByTestId('next-clock').props.children).toMatch(/^٠:٢[٧٨]:/), { timeout: 2500 });
+    await waitFor(() => expect(screen.getByTestId('next-clock').props.children).toMatch(/^٢[٧٨]:/), { timeout: 2500 });
   });
 
   it('shows the place and the calculation method in the header', async () => {

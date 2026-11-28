@@ -189,7 +189,7 @@ export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize =
       ? [p, { id: 'sunrise' as const, name: snapshot.sunrise.name, time: snapshot.sunrise.time, isNext: false }]
       : [p],
   );
-  const shrink = rows.length > 5 ? 1 : 0;
+  const shrink = rows.length > 5 ? 2 : 0;
   const cols = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
   return (
     <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop, backgroundColor: C.panel, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 4 }}>
@@ -203,7 +203,7 @@ export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize =
             style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}
           >
             <TextWidget text={p.name} style={{ fontSize: nameSize - shrink, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-            <FlexWidget style={{ marginTop: 2, paddingHorizontal: (timeSize >= 16 ? 6 : 4) - shrink * 2, paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
+            <FlexWidget style={{ marginTop: 2, paddingHorizontal: Math.max(2, (timeSize >= 16 ? 6 : 4) - shrink * 2), paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
               <TextWidget text={p.time} style={{ fontSize: timeSize - shrink, fontWeight: 'bold', color: p.isNext ? C.pillText : quiet ? C.muted : C.text, fontFamily: FONT }} />
             </FlexWidget>
           </FlexWidget>

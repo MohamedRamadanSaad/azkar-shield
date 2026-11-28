@@ -31,11 +31,18 @@ export function parseTarget(text: string): number | null {
  * Text size that keeps the tasbeeh on screen: by its letters (diacritics take
  * no room) and by the room the phone has (designed on a 412 x 915 dp screen).
  */
+/** Largest size whose lines (letters about 0.5 em wide, lines 1.75 em tall) fit the box, with a margin for short last lines. */
+export function fitInBox(s: string, w: number, h: number): number {
+  const n = Math.max(1, s.replace(/[\u064B-\u0652\u0670\u0640]/g, '').length);
+  if (w <= 0 || h <= 0) return 99;
+  return Math.max(16, Math.floor(Math.sqrt((w * h * 1.15) / (n * 0.5 * 1.75))));
+}
+
 export function textSize(s: string, width = 412, height = 915): number {
   const n = s.replace(/[\u064B-\u0652\u0670\u0640\s]/g, '').length;
   const base = n <= 14 ? 46 : n <= 40 ? 38 : n <= 90 ? 32 : n <= 160 ? 26 : 22;
-  // Height matters less than width: the text box keeps most of a short screen.
-  const room = Math.min(1, width / 412, Math.sqrt(height / 915));
+  // A short screen leaves the text box much less room (the counter dock keeps its size).
+  const room = Math.min(1, width / 412, (height / 915) * 1.1);
   return Math.max(18, Math.round(base * room));
 }
 
@@ -67,7 +74,9 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
 
   const cur = state.items[state.active];
   const { width: screenW, height: screenH } = useWindowDimensions();
-  const size = cur ? textSize(cur.text, screenW, screenH) : 30;
+  // The text box's real size, once laid out: the text never grows past what it holds.
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const size = cur ? Math.min(textSize(cur.text, screenW, screenH), box ? fitInBox(cur.text, box.w, box.h) : 99) : 30;
   const tap = () => {
     if (!cur) return;
     const round = cur.count + 1 >= cur.target;
@@ -100,6 +109,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
             { value: 'list', label: m.list },
           ]}
           colors={seg}
+          fill
         />
       </View>
 
@@ -118,7 +128,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
               </Pressable>
             </View>
 
-            <ScrollView style={styles.textBox} contentContainerStyle={styles.textInner}>
+            <ScrollView style={styles.textBox} contentContainerStyle={styles.textInner} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width - 48, h: e.nativeEvent.layout.height - 24 })}>
               <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.75) }]}>
                 {cur.text}
               </Text>

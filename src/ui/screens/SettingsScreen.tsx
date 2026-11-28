@@ -18,6 +18,7 @@ import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit
 import { Segmented } from '../components/Segmented';
 import { THEMES } from '../themes';
 import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
+import { useScreenSize } from '../useScreen';
 import { locationLabel, useUi } from '../useUi';
 
 /** Android exact-alarm permission: without it the adhan can ring minutes late. */
@@ -33,6 +34,8 @@ interface Props {
 export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
+  // Three theme cards a row, two on narrow phones so the names keep one line.
+  const themeW = useScreenSize().width < 340 ? '48%' : '31%';
   const [playing, setPlaying] = useState<MuezzinId | null>(null);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
@@ -124,7 +127,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                   accessibilityState={{ selected }}
                   accessibilityLabel={lang === 'ar' ? th.nameAr : th.nameEn}
                   onPress={() => updateSettings((s) => ({ ...s, themeId: th.id }))}
-                  style={[styles.theme, { borderColor: selected ? c.accent : c.line, backgroundColor: selected ? c.accentSoft : 'transparent' }]}
+                  style={[styles.theme, { width: themeW, borderColor: selected ? c.accent : c.line, backgroundColor: selected ? c.accentSoft : 'transparent' }]}
                 >
                   <View style={styles.swatches}>
                     {th.swatch.map((col) => (
@@ -376,7 +379,7 @@ const styles = StyleSheet.create({
   previewText: { fontFamily: FONTS.semibold, fontSize: 13 },
   themeBlock: { paddingVertical: 12, gap: 10 },
   themes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  theme: { width: '31%', borderRadius: 14, borderWidth: 1.5, padding: 8, gap: 6, alignItems: 'center' },
+  theme: { borderRadius: 14, borderWidth: 1.5, padding: 8, gap: 6, alignItems: 'center' },
   swatches: { flexDirection: 'row', gap: 4 },
   swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' },
   themeName: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 21, textAlign: 'center' },
