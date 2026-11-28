@@ -1,8 +1,8 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, qibla, methods, calendar, settings, counts.
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
+ * misbaha, misbaha-list, stats, stats-missed, qibla, places, language, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -19,6 +19,7 @@ import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
 import { AppProvider, useApp } from '../../src/state/AppState';
 import { CountsEditor } from '../../src/ui/components/CountsEditor';
+import { LanguageSheet } from '../../src/ui/components/LanguageSheet';
 import { TabBar } from '../../src/ui/components/TabBar';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
@@ -32,12 +33,21 @@ import { languageName } from '../../src/i18n/languages';
 import { useUi } from '../../src/ui/useUi';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
-const FLAGS = ['light', 'en', 'fr', 'de'];
+const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'gps', 'long'];
 const parts = hash.split('-');
 const flags = parts.filter((x) => FLAGS.includes(x));
 const page = parts.filter((x) => !FLAGS.includes(x)).join('-');
 const light = flags.includes('light');
-const uiLang: Lang = (['en', 'fr', 'de'] as const).find((l) => flags.includes(l)) ?? 'ar';
+const uiLang: Lang = (['en', 'fr', 'de', 'pt'] as const).find((l) => flags.includes(l)) ?? 'ar';
+/**
+ * Location variants: «gps» is a fix named by an Arabic-language geocoder with no
+ * listed place near it; «long» is the longest listed city name.
+ */
+const location = flags.includes('gps')
+  ? { latitude: 21.49, longitude: 39.25, label: 'حي الأمير عبدالمجيد بن عبدالعزيز' }
+  : flags.includes('long')
+    ? { latitude: 50.1109, longitude: 8.6821, label: 'فرانكفورت', placeId: 'frankfurt' }
+    : DEFAULT_SETTINGS.location;
 
 const DAY = new Date(2026, 10, 28);
 const times = computeDayTimes(DAY, DEFAULT_SETTINGS.location);
@@ -46,6 +56,8 @@ const settings = {
   ...DEFAULT_SETTINGS,
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
+  location,
+  method: flags.includes('long') ? ('germany' as const) : DEFAULT_SETTINGS.method,
   reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } },
   tapAnywhere: true,
 };
@@ -77,8 +89,16 @@ const tilt = { watch: () => () => undefined };
 /** Opens a view by pressing its control once the page has drawn (RN web keeps testID as data-testid). */
 function Press({ id }: { id: string }) {
   useEffect(() => {
-    const t = setTimeout(() => (document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null)?.click(), 600);
-    return () => clearTimeout(t);
+    // Waits for the control to exist (data may still be loading), then presses it once.
+    let tries = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+      if (el || ++tries > 25) {
+        clearInterval(t);
+        el?.click();
+      }
+    }, 200);
+    return () => clearInterval(t);
   }, [id]);
   return null;
 }
@@ -95,7 +115,7 @@ const services = {
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
-function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha' | 'stats' | 'calendar'; children: React.ReactNode; top?: boolean }) {
+function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean }) {
   const { t, lang, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
@@ -162,7 +182,7 @@ function Page() {
       );
     case 'qibla':
       return (
-        <Frame tab="home">
+        <Frame tab="qibla">
           <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={async () => null} />
         </Frame>
       );
@@ -170,6 +190,27 @@ function Page() {
       return <Frame tab="calendar"><CalendarScreen /></Frame>;
     case 'settings':
       return <Frame tab="home"><SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} /></Frame>;
+    case 'places':
+      return (
+        <Frame tab="home">
+          <SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} />
+          <Press id="choose-place" />
+        </Frame>
+      );
+    case 'language':
+      return (
+        <Frame tab="home">
+          <HomeScreen onOpenAzkar={noop} />
+          <LanguageSheetPage />
+        </Frame>
+      );
+    case 'misbaha-edit':
+      return (
+        <Frame tab="misbaha">
+          <MisbahaScreen initialView="list" load={async () => misbaha} save={asyncNoop} />
+          <Press id="misbaha-edit-t2" />
+        </Frame>
+      );
     case 'methods':
       return (
         <Frame tab="home">
@@ -182,6 +223,11 @@ function Page() {
     default:
       return <Frame tab="home"><HomeScreen onOpenAzkar={noop} /></Frame>;
   }
+}
+
+function LanguageSheetPage() {
+  const { t, rtl, tokens, lang } = useUi();
+  return <LanguageSheet visible value={lang} title={t.settings.language} onPick={noop} onClose={noop} tokens={tokens} rtl={rtl} />;
 }
 
 function Root() {

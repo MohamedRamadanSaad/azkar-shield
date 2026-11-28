@@ -58,8 +58,8 @@ export const PALETTES: Record<WidgetTheme, WidgetPalette> = {
     border: '#E4DECF',
     panel: '#ECE8DD',
     text: '#1B1F27',
-    muted: '#5F6672',
-    accent: '#9A6A10',
+    muted: '#555C68',
+    accent: '#8A5E0C',
     pill: '#0B6E4F',
     pillText: '#FFFFFF',
     countdown: '#1B1F27',
@@ -72,6 +72,8 @@ export const AMBER = '#F2994A';
 const rootData = (s: Snapshot) => ({ refreshAt: s.refreshAtMs + 1500 });
 /** The sky picture in the times widget, the app's 150×62 drawing scaled down. */
 const SKY_WIDGET = { w: 92, h: 38 } as const;
+/** Width of the next-prayer block (place, prayer and time, countdown) before scaling. */
+const NEXT_W = 120;
 /** The sky in the big widget: small, centred in the header between the shield and the next prayer. */
 export const SKY_BOARD = { w: 68, h: 28 } as const;
 
@@ -181,7 +183,18 @@ export function AlertMark({ snapshot, size = 18 }: { snapshot: Snapshot; size?: 
  * One rounded panel: prayer names above their times, the next prayer's time in
  * a light pill — no box per prayer. Fajr sits on the reading start side.
  */
-export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize = 16 }: { snapshot: Snapshot; marginTop?: number; nameSize?: number; timeSize?: number }) {
+/**
+ * A font size at which `text` fits `width` dp on one line: about 0.6 em a
+ * character in bold (generous for Arabic, right for "11:41 AM"), never below 9.
+ * The panel's columns are equal, so long 12-hour times and long names shrink.
+ */
+export function fitSize(text: string, width: number, base: number): number {
+  // Arabic letters join and run narrower than Latin capitals and digits.
+  const em = /[\u0600-\u06FF]/.test(text) ? 0.5 : 0.6;
+  return Math.max(9, Math.min(base, Math.floor(width / (Math.max(1, text.length) * em))));
+}
+
+export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize = 16, width = 340 }: { snapshot: Snapshot; marginTop?: number; nameSize?: number; timeSize?: number; width?: number }) {
   const C = paletteOf(snapshot);
   // Sunrise (optional, off by default) sits after Fajr, in the muted colour: it is not a prayer.
   const rows = snapshot.prayers.flatMap((p) =>
@@ -191,6 +204,8 @@ export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize =
   );
   const shrink = rows.length > 5 ? 2 : 0;
   const cols = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
+  // The card's padding (12 each side) and the panel's (4 each side), split into equal columns.
+  const colW = (width - 32) / cols.length;
   return (
     <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop, backgroundColor: C.panel, borderRadius: 18, paddingVertical: 7, paddingHorizontal: 4 }}>
       {cols.map((p) => {
@@ -202,9 +217,9 @@ export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize =
             {...(flashing ? { clickAction: 'OPEN_APP', clickActionData: { pulse: 'glow' }, accessibilityLabel: snapshot.azkarAlert.endsLabel } : {})}
             style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}
           >
-            <TextWidget text={p.name} style={{ fontSize: nameSize - shrink, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+            <TextWidget text={p.name} maxLines={1} style={{ fontSize: fitSize(p.name, colW - 2, nameSize - shrink), color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
             <FlexWidget style={{ marginTop: 2, paddingHorizontal: Math.max(2, (timeSize >= 16 ? 6 : 4) - shrink * 2), paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
-              <TextWidget text={p.time} style={{ fontSize: timeSize - shrink, fontWeight: 'bold', color: p.isNext ? C.pillText : quiet ? C.muted : C.text, fontFamily: FONT }} />
+              <TextWidget text={p.time} maxLines={1} style={{ fontSize: fitSize(p.time, colW - 2 * Math.max(2, (timeSize >= 16 ? 6 : 4) - shrink * 2) - 2, timeSize - shrink), fontWeight: 'bold', color: p.isNext ? C.pillText : quiet ? C.muted : C.text, fontFamily: FONT }} />
             </FlexWidget>
           </FlexWidget>
         );
@@ -268,27 +283,32 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const cell = Math.max(11, Math.min(17, Math.floor((inner - 15 * 3) / 16)));
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
-  const opposite = rtl ? 'flex-start' : 'flex-end';
+  // What is left for the dates beside the shield, the sky and the next-prayer block.
+  const datesW = (size?.width ?? 340) - 24 - sc(NEXT_W, k) - sc(SKY_WIDGET.w, k * k) - sc(44, k) - 16;
   const datesAndShield = (
-    <FlexWidget key="dates" style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <FlexWidget key="dates" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
       {ordered(snapshot, [
         <Flash key="shield" snapshot={snapshot} kind="halo" padding={2}>
           <SvgWidget svg={shieldSvg(snapshot.summary.percent, sc(44, k), snapshot.theme, snapshot.percentLabel)} style={{ height: sc(49, k), width: sc(44, k) }} />
         </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
         <FlexWidget key="d" style={{ flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
-          <TextWidget text={snapshot.dates.gregorian} style={{ fontSize: sc(16, k), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.dates.hijri} style={{ fontSize: sc(14, k), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.dates.gregorian} maxLines={1} truncate="END" style={{ fontSize: fitSize(snapshot.dates.gregorian, datesW, sc(16, k)), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.dates.hijri} maxLines={1} truncate="END" style={{ fontSize: fitSize(snapshot.dates.hijri, datesW, sc(14, k)), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
         </FlexWidget>,
       ])}
     </FlexWidget>
   );
   // Next prayer with its countdown right under it, so the middle is free for the sky.
+  // A fixed width: a long place name is cut with «…» and a long prayer line shrinks,
+  // instead of pushing the block past the widget's edge. Right-aligned in every
+  // language (Arabic lines start at the right even in this left-hand block).
+  const nextW = sc(NEXT_W, k);
   const nextBlock = (
-    <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
-      <TextWidget text={snapshot.place} style={{ fontSize: sc(11, k), color: C.muted, fontFamily: FONT }} />
+    <FlexWidget key="next" style={{ width: nextW, flexDirection: 'column', alignItems: 'flex-end' }}>
+      <TextWidget text={snapshot.place} maxLines={1} truncate="END" style={{ width: nextW, fontSize: sc(11, k), color: C.muted, fontFamily: FONT, textAlign: 'right' }} />
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
-        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: sc(16, k), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} maxLines={1} style={{ adjustsFontSizeToFit: true, width: nextW - 4, height: sc(24, k), fontSize: sc(16, k), color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: 'right' }} />
       </Flash>
       <CountdownSlot snapshot={snapshot} width={sc(84, k)} height={sc(22, k)} size={sc(16, k)} />
     </FlexWidget>
@@ -302,7 +322,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
       <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: k < 1 ? 2 : 4 }}>
         <SvgWidget svg={boardSvg(snapshot.cells, snapshot.session.kind, 16, cell, 3, snapshot.theme, rtl)} style={{ width: 16 * cell + 15 * 3, height: 6 + 2 * cell + 3 }} />
       </FlexWidget>
-      <PrayerPanel snapshot={snapshot} marginTop={k < 1 ? 2 : 4} nameSize={sc(14, k)} timeSize={sc(15, k)} />
+      <PrayerPanel snapshot={snapshot} marginTop={k < 1 ? 2 : 4} nameSize={sc(14, k)} timeSize={sc(15, k)} width={size?.width} />
     </FlexWidget>
   );
 }
@@ -318,33 +338,35 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const kb = widgetScale(size);
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
-  const opposite = rtl ? 'flex-start' : 'flex-end';
+  const nextW = sc(NEXT_W, kb);
   const nextBlock = (
-    <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
-      <TextWidget text={snapshot.place} style={{ fontSize: sc(11, kb), color: C.muted, fontFamily: FONT }} />
+    <FlexWidget key="next" style={{ width: nextW, flexDirection: 'column', alignItems: 'flex-end' }}>
+      <TextWidget text={snapshot.place} maxLines={1} truncate="END" style={{ width: nextW, fontSize: sc(11, kb), color: C.muted, fontFamily: FONT, textAlign: 'right' }} />
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
-        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: sc(16, kb), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} maxLines={1} style={{ adjustsFontSizeToFit: true, width: nextW - 4, height: sc(24, kb), fontSize: sc(16, kb), color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: 'right' }} />
       </Flash>
       <CountdownSlot snapshot={snapshot} width={sc(92, kb)} height={sc(24, kb)} size={sc(18, kb)} />
     </FlexWidget>
   );
+  // What is left for the title beside the shield, the sky and the next-prayer block.
+  const titleW = (size?.width ?? 340) - 24 - sc(NEXT_W, kb) - (SKY_BOARD.w + 16) - sc(50, kb) - 16;
   const shieldBlock = (
-    <FlexWidget key="shield" style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <FlexWidget key="shield" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
       {ordered(snapshot, [
         <Flash key="s" snapshot={snapshot} kind="halo" padding={2}>
           <SvgWidget svg={shieldSvg(snapshot.summary.percent, sc(50, kb), snapshot.theme, snapshot.percentLabel)} style={{ height: sc(56, kb), width: sc(50, kb) }} />
         </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
         <FlexWidget key="t" style={{ flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
-          <TextWidget text={snapshot.title} style={{ fontSize: sc(15, kb), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.count} style={{ fontSize: sc(13, kb), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.title} maxLines={1} truncate="END" style={{ fontSize: fitSize(snapshot.title, titleW, sc(15, kb)), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.count} maxLines={1} style={{ fontSize: sc(13, kb), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
         </FlexWidget>,
       ])}
     </FlexWidget>
   );
   // The sun or moon arc sits small in the middle of the header, so it costs no row.
   const sky = (
-    <FlexWidget key="sky" style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+    <FlexWidget key="sky" style={{ width: SKY_BOARD.w + 16, alignItems: 'center', justifyContent: 'center' }}>
       <SvgWidget svg={skySvg(snapshot.sky, C.text)} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
     </FlexWidget>
   );
@@ -359,7 +381,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
           style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
         />
       </FlexWidget>
-      <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={sc(16, kb)} timeSize={sc(17, kb)} />
+      <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={sc(16, kb)} timeSize={sc(17, kb)} width={size?.width} />
     </FlexWidget>
   );
 }

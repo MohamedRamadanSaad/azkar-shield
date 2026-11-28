@@ -45,6 +45,7 @@
     "test:coverage": "jest --coverage",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
+    "audit": "node scripts/screens/audit.mjs",
     "postinstall": "patch-package"
   },
   "private": true,

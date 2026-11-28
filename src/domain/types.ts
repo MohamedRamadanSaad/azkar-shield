@@ -72,7 +72,7 @@ export interface VibrationSettings {
 
 export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';
 
-export type Lang = 'ar' | 'en' | 'fr' | 'de';
+export type Lang = 'ar' | 'en' | 'fr' | 'de' | 'pt';
 export type Appearance = 'light' | 'dark';
 
 export interface Coordinates {
@@ -85,9 +85,11 @@ export type CalcMethod =
   | 'ummalqura'
   | 'egyptian'
   | 'mwl'
-  | 'uoif'
+  | 'france12'
   | 'france15'
-  | 'paris18'
+  | 'france18'
+  | 'germany'
+  | 'portugal'
   | 'turkey'
   | 'karachi'
   | 'isna'

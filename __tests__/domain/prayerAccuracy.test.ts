@@ -42,11 +42,14 @@ const CASES: readonly Case[] = [
   { name: 'Cairo', source: 'halaltrip.com, Egyptian General Authority of Survey', tz: 'Africa/Cairo', at: [2026, 11, 18], lat: 30.0444, lon: 31.2357, method: 'egyptian', expect: { fajr: '04:52', sunrise: '06:22', dhuhr: '11:40', asr: '14:37', maghrib: '16:58', isha: '18:18' } },
   { name: 'Cairo', source: 'Akhbar el-Yom (Egyptian survey times)', tz: 'Africa/Cairo', at: [2026, 11, 3], lat: 30.0444, lon: 31.2357, method: 'egyptian', expect: { fajr: '04:42' } },
   { name: 'Cairo (first day of winter time)', source: 'Cairo24, Egyptian survey authority', tz: 'Africa/Cairo', at: [2026, 10, 30], lat: 30.0444, lon: 31.2357, method: 'egyptian', expect: { fajr: '04:39' } },
-  { name: 'Paris', source: 'bladi.net, UOIF 12°', tz: 'Europe/Paris', at: [2026, 10, 6], lat: 48.8534, lon: 2.3488, method: 'uoif', expect: { fajr: '06:49', dhuhr: '13:39', asr: '16:42', maghrib: '19:19', isha: '20:27' } },
+  { name: 'Paris', source: 'bladi.net, France 1, 12°', tz: 'Europe/Paris', at: [2026, 10, 6], lat: 48.8534, lon: 2.3488, method: 'france12', expect: { fajr: '06:49', dhuhr: '13:39', asr: '16:42', maghrib: '19:19', isha: '20:27' } },
   { name: 'Paris', source: 'calendriersolaire.com, MWL', tz: 'Europe/Paris', at: [2026, 10, 29], lat: 48.8566, lon: 2.3522, method: 'mwl', expect: { fajr: '05:46', sunrise: '07:33', dhuhr: '12:35', asr: '15:08', maghrib: '17:35', isha: '19:16' } },
-  { name: 'Paris', source: 'calendriersolaire.com, UOIF 12°', tz: 'Europe/Paris', at: [2026, 10, 29], lat: 48.8566, lon: 2.3522, method: 'uoif', expect: { fajr: '06:23', isha: '18:45' } },
+  { name: 'Paris', source: 'calendriersolaire.com, France 1, 12°', tz: 'Europe/Paris', at: [2026, 10, 29], lat: 48.8566, lon: 2.3522, method: 'france12', expect: { fajr: '06:23', isha: '18:45' } },
   { name: 'Paris', source: 'calendriersolaire.com, ISNA 15°', tz: 'Europe/Paris', at: [2026, 10, 29], lat: 48.8566, lon: 2.3522, method: 'isna', expect: { fajr: '06:04', isha: '19:04' } },
   { name: 'Paris', source: 'calendriersolaire.com, Karachi 18°', tz: 'Europe/Paris', at: [2026, 10, 29], lat: 48.8566, lon: 2.3522, method: 'karachi', expect: { fajr: '05:46', isha: '19:22' } },
+  { name: 'Lisbon', source: 'Comunidade Islâmica de Lisboa timetable', tz: 'Europe/Lisbon', at: [2027, 1, 1], lat: 38.7223, lon: -9.1393, method: 'portugal', expect: { fajr: '06:20', sunrise: '07:54', dhuhr: '12:46', asr: '15:08', maghrib: '17:29', isha: '18:46' } },
+  { name: 'Lisbon', source: 'Comunidade Islâmica de Lisboa timetable', tz: 'Europe/Lisbon', at: [2026, 8, 31], lat: 38.7223, lon: -9.1393, method: 'portugal', expect: { fajr: '05:33', sunrise: '07:04', dhuhr: '13:42', asr: '17:17', maghrib: '20:12', isha: '21:29' } },
+  { name: 'Lisbon', source: 'Comunidade Islâmica de Lisboa timetable', tz: 'Europe/Lisbon', at: [2026, 10, 31], lat: 38.7223, lon: -9.1393, method: 'portugal', expect: { fajr: '05:34', sunrise: '07:02', dhuhr: '12:26', asr: '15:14', maghrib: '17:41', isha: '18:58' } },
   // In June the sun never reaches 18° below Berlin's horizon: Fajr and Isha meet at the middle of the night.
   { name: 'Berlin (midsummer)', source: 'pray.zone, MWL', tz: 'Europe/Berlin', at: [2026, 6, 21], lat: 52.52, lon: 13.405, method: 'mwl', expect: { fajr: '01:08', sunrise: '04:42', dhuhr: '13:09', asr: '17:33', maghrib: '21:33', isha: '01:08' } },
 ];
@@ -93,7 +96,10 @@ describe('every listed place', () => {
 describe('stored method', () => {
   it('keeps any offered method and falls back to Umm al-Qura for an unknown one', () => {
     expect(mergeSettings({ method: 'turkey' }).method).toBe('turkey');
-    expect(mergeSettings({ method: 'uoif' }).method).toBe('uoif');
+    expect(mergeSettings({ method: 'france15' }).method).toBe('france15');
+    // Ids from 1.0.41 carry over to the renamed methods.
+    expect(mergeSettings({ method: 'uoif' }).method).toBe('france12');
+    expect(mergeSettings({ method: 'paris18' }).method).toBe('france18');
     expect(mergeSettings({ method: 'bogus' }).method).toBe('ummalqura');
   });
 });

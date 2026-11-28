@@ -57,10 +57,11 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
           <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>
           <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
         </View>
-        <Text testID="home-hijri" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
+        {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
+        <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
       </View>
 
-      <View style={[s.nextCard, { backgroundColor: c.accent }]} accessible accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}، ${countdown.phrase}`}>
+      <View style={[s.nextCard, { backgroundColor: c.accent }]} accessible accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
         <View style={[s.rowBetween, s.skyRow]}>
           <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
           <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
@@ -146,7 +147,7 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
       <Pressable
         testID="open-essentials"
         accessibilityRole="button"
-        accessibilityLabel={`${t.home.quickTitle}، ${t.home.quickSub(quick.done, quick.total)}`}
+        accessibilityLabel={`${t.home.quickTitle}${t.common.comma}${t.home.quickSub(quick.done, quick.total)}`}
         onPress={() => onOpenAzkar(snapshot.session.kind, true)}
         style={s.quick}
       >
@@ -175,7 +176,7 @@ function AzkarCard({ kind, ui, done, total, onPress, testID }: { kind: SessionKi
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${t.azkarTitle[kind]}، ${t.home.cardSub(done, total)}`}
+      accessibilityLabel={`${t.azkarTitle[kind]}${t.common.comma}${t.home.cardSub(done, total)}`}
       onPress={onPress}
       style={({ pressed }) => [softCard(tokens, 22), styles.azkarCard, { backgroundColor: look.bg }, pressed && styles.pressed]}
     >

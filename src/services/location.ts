@@ -10,7 +10,7 @@ const COUNTRY_METHOD: Readonly<Record<string, CalcMethod>> = {
   SA: 'ummalqura', YE: 'ummalqura', BH: 'ummalqura', OM: 'ummalqura',
   EG: 'egyptian', SD: 'egyptian', LY: 'egyptian',
   AE: 'dubai', KW: 'kuwait', QA: 'qatar',
-  FR: 'uoif',
+  FR: 'france12', DE: 'germany', AT: 'germany', PT: 'portugal',
   GB: 'moonsighting',
   TR: 'turkey', PK: 'karachi', IN: 'karachi', BD: 'karachi', AF: 'karachi',
   US: 'isna', CA: 'isna',

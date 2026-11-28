@@ -47,10 +47,10 @@ export const AzkarTimeLeft = memo(function AzkarTimeLeft({ endsAtMs, label, cloc
       accessibilityLabel={`${left.phrase} ${label}`}
       style={[row ? styles.row : styles.pill, { backgroundColor: dark ? AMBER.darkBg : AMBER.bg }]}
     >
-      <Animated.Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[row ? styles.rowLabel : styles.label, { color: ink }]}>
+      <Animated.Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[row ? styles.rowLabel : styles.label, { color: ink }]}>
         {label}
       </Animated.Text>
-      <Animated.Text testID={`${testID}-clock`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[row ? styles.rowClock : styles.clock, { color: AMBER.lamp, opacity }]}>
+      <Animated.Text testID={`${testID}-clock`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[row ? styles.rowClock : styles.clock, { color: dark ? AMBER.lamp : AMBER.ink, opacity }]}>
         {left.clock}
       </Animated.Text>
     </View>

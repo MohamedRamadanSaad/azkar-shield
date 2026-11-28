@@ -40,7 +40,7 @@ for size in $SIZES; do
 done
 # Widgets: the native layout trees drawn as HTML (close to, not exactly, the launcher).
 cd "$root"
-WIDGET_DUMP="$web/widget-trees.json" npx jest __tests__/tools/widgetTrees.dump.tsx --testMatch '**/*.dump.tsx' >/dev/null 2>&1
+WIDGET_LANGS="${WIDGET_LANGS:-ar en}" WIDGET_DUMP="$web/widget-trees.json" npx jest __tests__/tools/widgetTrees.dump.tsx --testMatch '**/*.dump.tsx' >/dev/null 2>&1
 python3 "$here/render-widgets.py" "$web/widget-trees.json" "$web" >/dev/null
 for f in "$web"/widgets@*.html; do
   n="$(basename "$f" .html)"

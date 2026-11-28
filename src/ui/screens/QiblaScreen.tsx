@@ -6,7 +6,7 @@
  * Sensors run only while this screen is open and the app is in the foreground.
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { compassPoint, distanceToKaabaKm, isAligned, levelBubble, normalize, qiblaBearing, relativeQibla, smoothHeading } from '../../domain/qibla';
 import type { DeviceLocation } from '../../domain/types';
@@ -100,7 +100,8 @@ export function QiblaScreen({ heading, tilt }: Props) {
   const guidance = !reading ? (failed || !heading ? t.qibla.noSensor : t.qibla.starting) : aligned ? t.qibla.aligned : rel > 0 ? t.qibla.turnRight(f.num(Math.round(rel))) : t.qibla.turnLeft(f.num(Math.round(-rel)));
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.bg }]} testID="qibla-screen">
+    // Scrolls on short phones so the guidance card is never hidden under the tab bar.
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.screen} testID="qibla-screen">
       <View style={styles.stats}>
         <Stat label={t.qibla.heading} value={reading ? `${f.num(reading.heading)}°` : '—'} color={c} testID="qibla-heading" />
         <Stat label={t.qibla.kaaba} value={`${f.num(Math.round(bearing))}°`} color={c} big testID="qibla-bearing" />
@@ -127,7 +128,7 @@ export function QiblaScreen({ heading, tilt }: Props) {
         {reading?.magnetic ? <Text testID="qibla-magnetic" style={[styles.hint, { color: c.muted }]}>{t.qibla.magnetic}</Text> : null}
         <Text style={[styles.hint, { color: c.muted }]}>{t.qibla.flat}</Text>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -230,7 +231,7 @@ function DialFace({ bearing, ink, muted, ring, accent }: { bearing: number; ink:
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, paddingTop: 4, gap: 14 },
+  screen: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 16, gap: 14 },
   level: { position: 'absolute', width: LEVEL_R * 2, height: LEVEL_R * 2, top: 14 + DIAL / 2 - LEVEL_R, alignItems: 'center', justifyContent: 'center' },
   bubble: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: '#FFFFFF' },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },

@@ -135,8 +135,13 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByTestId('theme-navy-ivory'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark', themeId: 'navy-ivory' })));
     expect(screen.getByTestId('theme-navy-ivory').props.accessibilityState.selected).toBe(true);
+    // The language opens a list of all five, each named in its own language.
+    expect(screen.getByTestId('language-name').props.children).toBe('العربية');
+    await fireEvent.press(screen.getByTestId('language'));
+    expect(screen.getByTestId('language-pt')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('language-en'));
     expect(await screen.findByText('Adhan voice')).toBeTruthy();
+    expect(screen.getByTestId('language-name').props.children).toBe('English');
     expect(screen.getByText('Mohammed Marwan Qassas')).toBeTruthy();
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en' })));
   });
@@ -175,17 +180,17 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('method-angles').props.children).toBe('الفجر ١٩٫٥°، العشاء ١٧٫٥°');
   });
 
-  it('picking a French city switches to the UOIF 12° method, a German one to the Muslim World League', async () => {
+  it('picking a French city switches to France 1 (12°), a German one to Germany', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
     await fireEvent.press(screen.getByTestId('choose-place'));
     await fireEvent.changeText(screen.getByTestId('place-search'), 'Paris');
     await fireEvent.press(screen.getByTestId('place-paris'));
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'uoif' })));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'france12' })));
     await fireEvent.press(screen.getByTestId('choose-place'));
     await fireEvent.changeText(screen.getByTestId('place-search'), 'München');
     await fireEvent.press(screen.getByTestId('place-munich'));
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'mwl' })));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'germany' })));
     expect(screen.getByTestId('method-angles').props.children).toBe('الفجر ١٨°، العشاء ١٧°');
   });
 
@@ -209,7 +214,7 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('method-ummalqura').props.accessibilityState.selected).toBe(true);
     // The whole list is offered, each with its angles.
     expect(screen.getByTestId('method-turkey')).toBeTruthy();
-    expect(screen.getByTestId('method-paris18')).toHaveTextContent('الفجر ١٨°، العشاء ١٨°', { exact: false });
+    expect(screen.getByTestId('method-france18')).toHaveTextContent('الفجر ١٨°، العشاء ١٨°', { exact: false });
     await fireEvent.press(screen.getByTestId('method-egyptian'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'egyptian' })));
     expect(screen.getByTestId('method-name').props.children).toBe('الهيئة المصرية العامة للمساحة');

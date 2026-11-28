@@ -35,7 +35,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             onPress={() => onChange(o.value)}
             style={[styles.option, compact && styles.optionCompact, fill && styles.optionFill, selected && { backgroundColor: colors.active }]}
           >
-            <Text style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -44,9 +44,10 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 2 },
+  // Shrinks with its row when space is short; the labels then shrink a little (to 70%).
+  track: { flexDirection: 'row', borderRadius: 12, padding: 3, gap: 2, flexShrink: 1 },
   optionFill: { flex: 1 },
-  option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  optionCompact: { minWidth: 0, paddingHorizontal: 12 },
+  option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 1 },
+  optionCompact: { minWidth: MIN_TOUCH, paddingHorizontal: 12 },
   text: { fontFamily: FONTS.semibold, fontSize: 13 },
 });

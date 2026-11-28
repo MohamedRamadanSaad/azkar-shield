@@ -31,14 +31,27 @@ def node(n,parent_h=None):
     elif isinstance(w,(int,float)): s+=f'width:{w}px;flex-shrink:0;'
     if h=='match_parent': s+='height:100%;'
     elif isinstance(h,(int,float)): s+=f'height:{h}px;flex-shrink:0;'
-    if p.get('weight'): s+=f"flex:{p['weight']} 1 0;"
+    if p.get('weight'): s+=f"flex:{p['weight']} 1 0;min-width:0;"
     s+=box(p.get('padding'),'padding')+box(p.get('margin'),'margin')
     if p.get('backgroundColor'): s+=f"background:{col(p['backgroundColor'])};"
     br=p.get('borderRadius')
     if br: s+=f"border-radius:{br.get('topLeft',0)}px {br.get('topRight',0)}px {br.get('bottomRight',0)}px {br.get('bottomLeft',0)}px;"
     if ty=='TextWidget':
         fw='700' if p.get('fontWeight')=='bold' else '400'
-        return f'<span style="{s}font-family:Plex;font-size:{p.get("fontSize",14)}px;font-weight:{fw};color:{col(p.get("color"))};white-space:nowrap;line-height:1.35">{html.escape(p["text"])}</span>'
+        # Android: one line unless maxLines says otherwise; an ellipsis when truncate is set;
+        # autosize shrinks the font to the fixed box (down to 9 sp); alignment by gravity.
+        lines=p.get('maxLines')
+        clip=''
+        if p.get('truncate') or lines:
+            clip='overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:1;'
+            if lines and lines>1: clip+=f'display:-webkit-box;-webkit-line-clamp:{lines};-webkit-box-orient:vertical;white-space:normal;'
+        ta={'left':'left','right':'right','center':'center'}.get(p.get('textAlign'),'')
+        fit=' data-fit="1"' if p.get('adjustsFontSizeToFit') else ''
+        if p.get('truncate'): fit+=' data-truncate-ok="1"'
+        # Android: a TextView without maxLines wraps when its parent is narrower than the text.
+        ws='white-space:nowrap;' if lines == 1 else 'white-space:normal;min-width:0;'
+        # A TextView is never wider than its parent (wrap_content is measured AT_MOST the parent's width).
+        return f'<span dir="auto"{fit} style="{s}max-width:100%;font-family:Plex;font-size:{p.get("fontSize",14)}px;font-weight:{fw};color:{col(p.get("color"))};{ws}line-height:1.35;{clip}{"text-align:"+ta+";" if ta else ""}">{html.escape(p["text"])}</span>'
     if ty=='SvgWidget':
         svg=p.get('svgString') or p.get('svg') or ''
         return f'<div style="{s}display:flex">{svg.replace("<svg ","<svg style=\"width:100%;height:100%\" ",1)}</div>'
@@ -46,14 +59,22 @@ def node(n,parent_h=None):
     if isinstance(cd,dict) and 'countdownTo' in cd:
         return f'<div style="{s}display:flex;{grav(p.get("gravity"),False)}"><span style="font-family:Plex;font-weight:700;font-size:{cd["size"]}px;color:{cd["color"]}">01:55</span></div>'
     horiz = p.get('orientation')=='HORIZONTAL'
-    s+=f"display:flex;flex-direction:{'row' if horiz else 'column'};"+grav(p.get('gravity'),horiz)
+    # LinearLayout squeezes children to the space left (CSS flex items would refuse to shrink below their content).
+    s+=f"display:flex;min-width:0;flex-direction:{'row' if horiz else 'column'};"+grav(p.get('gravity'),horiz)
     inner=''.join(node(c,horiz) for c in n.get('children') or [])
     return f'<div style="{s}">{inner}</div>'
 
 import glob
 fr=glob.glob(os.path.join(ROOT,'node_modules/@expo-google-fonts/ibm-plex-sans-arabic/400Regular/*.ttf'))[0]
 fb=glob.glob(os.path.join(ROOT,'node_modules/@expo-google-fonts/ibm-plex-sans-arabic/700Bold/*.ttf'))[0]
+FIT='''<script>
+for (const el of document.querySelectorAll('[data-fit]')) {
+  let s = parseFloat(getComputedStyle(el).fontSize);
+  while (s > 9 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) { s -= 0.5; el.style.fontSize = s + 'px'; }
+}
+</script>'''
 for z in sizes:
+    tag='-'.join(x for x in [z.get('lang','ar'), z.get('theme','dark'), z.get('variant','')] if x)
     page=f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face{{font-family:Plex;font-weight:400;src:url("file://{fr}")}}
 @font-face{{font-family:Plex;font-weight:700;src:url("file://{fb}")}}
@@ -64,6 +85,7 @@ body{{margin:0;background:linear-gradient(160deg,#2f5a35,#173d22 60%,#0f2a17);mi
 <div class="w" style="width:{z['w']//2}px;height:{z['w']//2}px">{node(z["shield"])}</div>
 <div class="w" style="width:{z['w']}px;height:{z['medium']}px">{node(z["times"])}</div>
 <div class="w" style="width:{z['w']}px;height:{z['large']}px">{node(z["board"])}</div>
-</body></html>'''
-    open(os.path.join(out,f"widgets@{z['name']}.html"),'w').write(page)
-print('ok')
+{FIT}</body></html>'''
+    path=os.path.join(out,f"widgets@{z['name']}-{tag}.html")
+    open(path,'w').write(page)
+    print(path)

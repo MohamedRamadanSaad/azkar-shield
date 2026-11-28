@@ -49,7 +49,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
               last={!r.on}
             />
             {r.on ? (
-              <SettingRow tokens={c} title="" last>
+              <View style={styles.whenRow}>
                 <Segmented
                   testID={`reminder-${kind}-anchor`}
                   label={t.settings.reminderWhen(kind, r.anchor, r.minutes)}
@@ -68,7 +68,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
                   downLabel={t.settings.fewerMinutes}
                   upLabel={t.settings.moreMinutes}
                 />
-              </SettingRow>
+              </View>
             ) : null}
           </SettingsCard>
         );
@@ -109,5 +109,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
+  // Before/after and the minutes: side by side, or the minutes on a second line when narrow.
+  whenRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 60, paddingVertical: 6 },
   chevron: { fontFamily: FONTS.semibold, fontSize: 14 },
 });

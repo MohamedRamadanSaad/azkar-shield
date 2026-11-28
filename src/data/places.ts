@@ -6,6 +6,7 @@
  */
 import { PLACE_NAMES_DE } from '../i18n/extra.de';
 import { PLACE_NAMES_FR } from '../i18n/extra.fr';
+import { PLACE_NAMES_PT } from '../i18n/extra.pt';
 import type { AppLocation, CalcMethod, Lang } from '../domain/types';
 
 export interface Place {
@@ -18,7 +19,7 @@ export interface Place {
   readonly method: CalcMethod;
 }
 
-export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt' | 'france' | 'germany';
+export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt' | 'france' | 'germany' | 'portugal';
 
 const EN: Record<string, string> = {
   'riyadh': 'Riyadh (city centre)',
@@ -110,16 +111,29 @@ const EN: Record<string, string> = {
   'leipzig': 'Leipzig',
   'nuremberg': 'Nuremberg',
   'mannheim': 'Mannheim',
+  'lisbon': 'Lisbon',
+  'porto': 'Porto',
+  'braga': 'Braga',
+  'coimbra': 'Coimbra',
+  'faro': 'Faro',
+  'setubal': 'Setúbal',
+  'amadora': 'Amadora',
+  'odivelas': 'Odivelas',
+  'leiria': 'Leiria',
+  'aveiro': 'Aveiro',
+  'evora': 'Évora',
+  'funchal': 'Funchal',
 };
 
 const sa = (id: string, name: string, group: 'riyadh' | 'saudi', latitude: number, longitude: number): Place =>
   ({ id, name, nameEn: EN[id] ?? id, group, latitude, longitude, method: 'ummalqura' });
-// France: most mosques and apps follow the UOIF's 12° (others are offered in settings).
+// France: 12°, the angle most apps and calendars there use (15° and 18° are offered in settings).
 const fr = (id: string, name: string, latitude: number, longitude: number): Place =>
-  ({ id, name, nameEn: EN[id] ?? id, group: 'france', latitude, longitude, method: 'uoif' });
-// Germany: the Muslim World League's angles, which most mosque calendars use.
+  ({ id, name, nameEn: EN[id] ?? id, group: 'france', latitude, longitude, method: 'france12' });
 const de = (id: string, name: string, latitude: number, longitude: number): Place =>
-  ({ id, name, nameEn: EN[id] ?? id, group: 'germany', latitude, longitude, method: 'mwl' });
+  ({ id, name, nameEn: EN[id] ?? id, group: 'germany', latitude, longitude, method: 'germany' });
+const pt = (id: string, name: string, latitude: number, longitude: number): Place =>
+  ({ id, name, nameEn: EN[id] ?? id, group: 'portugal', latitude, longitude, method: 'portugal' });
 const eg = (id: string, name: string, latitude: number, longitude: number): Place =>
   ({ id, name, nameEn: EN[id] ?? id, group: 'egypt', latitude, longitude, method: 'egyptian' });
 
@@ -213,6 +227,18 @@ export const PLACES: readonly Place[] = [
   de('leipzig', 'لايبزيغ', 51.3397, 12.3731),
   de('nuremberg', 'نورنبرغ', 49.4521, 11.0767),
   de('mannheim', 'مانهايم', 49.4875, 8.466),
+  pt('lisbon', 'لشبونة', 38.7223, -9.1393),
+  pt('porto', 'بورتو', 41.1579, -8.6291),
+  pt('braga', 'براغا', 41.5454, -8.4265),
+  pt('coimbra', 'كويمبرا', 40.2033, -8.4103),
+  pt('faro', 'فارو', 37.0194, -7.9322),
+  pt('setubal', 'ستوبال', 38.5244, -8.8882),
+  pt('amadora', 'أمادورا', 38.7538, -9.2308),
+  pt('odivelas', 'أوديفيلاش', 38.793, -9.1838),
+  pt('leiria', 'ليريا', 39.7436, -8.8071),
+  pt('aveiro', 'أفيرو', 40.6405, -8.6538),
+  pt('evora', 'إيفورا', 38.5714, -7.9135),
+  pt('funchal', 'فونشال', 32.6669, -16.9241),
 ];
 
 /** Arabic-insensitive search: ignores hamza forms, taa marbuta and diacritics. */
@@ -233,11 +259,11 @@ export function searchPlaces(query: string): readonly Place[] {
   if (!q) return PLACES;
   const lower = query.trim().toLowerCase();
   return PLACES.filter(
-    (p) => normalizeArabic(p.name).includes(q) || [p.nameEn, PLACE_NAMES_FR[p.id], PLACE_NAMES_DE[p.id]].some((n) => n?.toLowerCase().includes(lower)),
+    (p) => normalizeArabic(p.name).includes(q) || [p.nameEn, PLACE_NAMES_FR[p.id], PLACE_NAMES_DE[p.id], PLACE_NAMES_PT[p.id]].some((n) => n?.toLowerCase().includes(lower)),
   );
 }
 
-const PLACE_NAMES: Partial<Record<Lang, Readonly<Record<string, string>>>> = { fr: PLACE_NAMES_FR, de: PLACE_NAMES_DE };
+const PLACE_NAMES: Partial<Record<Lang, Readonly<Record<string, string>>>> = { fr: PLACE_NAMES_FR, de: PLACE_NAMES_DE, pt: PLACE_NAMES_PT };
 
 export function placeName(p: Place, lang: Lang): string {
   if (lang === 'ar') return p.name;
@@ -245,9 +271,47 @@ export function placeName(p: Place, lang: Lang): string {
 }
 
 /** Location label in the interface language (manual places have both names; GPS keeps the device's label). */
+/** For a GPS fix with no listed place near it, in a script the interface does not use. */
+const HERE: Record<Lang, string> = { ar: 'موقعي الحالي', en: 'My location', fr: 'Ma position', de: 'Mein Standort', pt: 'A minha localização' };
+
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN = /[A-Za-z\u00C0-\u024F]/;
+/** Whether a name reads in the interface language's script (Arabic for Arabic, Latin otherwise). */
+function fitsScript(text: string, lang: Lang): boolean {
+  return lang === 'ar' ? !LATIN.test(text) : !ARABIC.test(text);
+}
+
+/** Kilometres between two points (equirectangular: plenty for "is a listed place nearby"). */
+function km(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const x = ((b.longitude - a.longitude) * Math.PI) / 180 * Math.cos((((a.latitude + b.latitude) / 2) * Math.PI) / 180);
+  const y = ((b.latitude - a.latitude) * Math.PI) / 180;
+  return Math.hypot(x, y) * 6371;
+}
+
+/** A listed place within `limit` km, the closest one. */
+export function nearestPlace(at: { latitude: number; longitude: number }, limit = 8): Place | undefined {
+  let best: Place | undefined;
+  let bestKm = limit;
+  for (const p of PLACES) {
+    const d = km(at, p);
+    if (d <= bestKm) [best, bestKm] = [p, d];
+  }
+  return best;
+}
+
+/**
+ * The location's name in the interface language. Listed places have a name in
+ * each language. A GPS fix carries the name the phone's geocoder gave, in the
+ * phone's language; when that is not the interface's script (Arabic «إشبيلية»
+ * in the English widget), the nearest listed place stands in, else "my location".
+ */
 export function locationLabel(location: AppLocation, lang: Lang): string {
+  const strip = (s: string) => s.replace(/\s*\(.*\)$/, '');
   const place = location.placeId
     ? PLACES.find((p) => p.id === location.placeId)
-    : PLACES.find((p) => p.name === location.label || normalizeArabic(p.name.replace(/\s*\(.*\)$/, '')) === normalizeArabic(location.label));
-  return place ? placeName(place, lang).replace(/\s*\(.*\)$/, '') : location.label;
+    : PLACES.find((p) => p.name === location.label || normalizeArabic(strip(p.name)) === normalizeArabic(location.label));
+  if (place) return strip(placeName(place, lang));
+  if (fitsScript(location.label, lang)) return location.label;
+  const near = nearestPlace(location);
+  return near ? strip(placeName(near, lang)) : HERE[lang];
 }

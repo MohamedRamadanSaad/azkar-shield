@@ -46,10 +46,20 @@ const ADHAN: Record<CalcMethod, () => CalculationParameters> = {
   ummalqura: () => CalculationMethod.UmmAlQura(),
   egyptian: () => CalculationMethod.Egyptian(),
   mwl: () => CalculationMethod.MuslimWorldLeague(),
-  // France: the UOIF (Musulmans de France) 12°, the 15° many mosques use, and 18° (Grande Mosquée de Paris).
-  uoif: () => angles(12, 12),
+  // France: the three angles in use there (12°, 15° and 18°), named by number, not by body.
+  france12: () => angles(12, 12),
   france15: () => angles(15, 15),
-  paris18: () => angles(18, 18),
+  france18: () => angles(18, 18),
+  // Germany: the Muslim World League's angles, which most mosque calendars there use.
+  germany: () => CalculationMethod.MuslimWorldLeague(),
+  // Portugal: as the Lisbon Central Mosque's timetables (Comunidade Islâmica de Lisboa):
+  // Fajr at 18°, Dhuhr 5 minutes after noon, Maghrib 3 minutes after sunset, Isha 77 minutes after Maghrib.
+  portugal: () => {
+    const p = angles(18, 0);
+    p.ishaInterval = 80;
+    p.methodAdjustments = { ...p.methodAdjustments, fajr: 1, dhuhr: 5, maghrib: 3 };
+    return p;
+  },
   turkey: () => CalculationMethod.Turkey(),
   karachi: () => CalculationMethod.Karachi(),
   isna: () => CalculationMethod.NorthAmerica(),
@@ -70,8 +80,12 @@ function angles(fajr: number, isha: number): CalculationParameters {
 /** In the order shown in settings: the Gulf and Egypt, then Europe, then the rest. */
 export const METHODS: readonly MethodInfo[] = (Object.keys(ADHAN) as CalcMethod[]).map((id) => {
   const p = ADHAN[id]();
-  return { id, fajr: p.fajrAngle, isha: p.ishaInterval ? null : p.ishaAngle, ishaMinutes: p.ishaInterval || null };
+  // Isha's interval runs from sunset; shown from Maghrib, as people read it.
+  return { id, fajr: p.fajrAngle, isha: p.ishaInterval ? null : p.ishaAngle, ishaMinutes: p.ishaInterval ? p.ishaInterval - (p.methodAdjustments.maghrib ?? 0) : null };
 });
+
+/** Ids used by earlier versions, kept so a saved choice survives the renaming. */
+export const RENAMED_METHODS: Readonly<Record<string, CalcMethod>> = { uoif: 'france12', paris18: 'france18' };
 
 export function isCalcMethod(x: unknown): x is CalcMethod {
   return typeof x === 'string' && Object.prototype.hasOwnProperty.call(ADHAN, x);

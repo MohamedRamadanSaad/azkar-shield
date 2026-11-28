@@ -15,6 +15,7 @@
  */
 import { THEME_NAMES_DE } from '../i18n/extra.de';
 import { THEME_NAMES_FR } from '../i18n/extra.fr';
+import { THEME_NAMES_PT } from '../i18n/extra.pt';
 import type { Appearance, Lang } from '../domain/types';
 
 export interface ThemeColors {
@@ -370,5 +371,5 @@ export function themeColors(id: string, mode: Appearance): ThemeColors {
 /** A theme's name in the interface language (English when a translation is missing). */
 export function themeName(th: AppTheme, lang: Lang): string {
   if (lang === 'ar') return th.nameAr;
-  return (lang === 'fr' ? THEME_NAMES_FR[th.id] : lang === 'de' ? THEME_NAMES_DE[th.id] : undefined) ?? th.nameEn;
+  return (lang === 'fr' ? THEME_NAMES_FR[th.id] : lang === 'de' ? THEME_NAMES_DE[th.id] : lang === 'pt' ? THEME_NAMES_PT[th.id] : undefined) ?? th.nameEn;
 }

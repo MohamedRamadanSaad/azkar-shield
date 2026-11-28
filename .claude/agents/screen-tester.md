@@ -59,3 +59,11 @@ Return one list, worst first. Give each issue:
 - the likely cause in the code, if you can tell from `src/` (component and style).
 
 Then give a short list of the pages that look fine at every size. Do not edit any files. Report only.
+
+
+## The automatic audit (run it first)
+`npm run audit` (or `node scripts/screens/audit.mjs /tmp/audit`) renders every screen, sheet and widget in all five languages, light and dark, at five phone sizes (about 1,200 renders) and measures every element: cut or clipped text, text past the screen or its card, overlapping text, text over widget pictures, Arabic letters in other languages (and Latin in Arabic), Arabic not against the right edge, touch targets under 44 dp, low contrast, and texts that would not fit even at their minimumFontScale. It writes `report.md` (grouped) and `report.json`, with a screenshot of each render that has an error, and exits 1 on errors.
+- `PAGES`, `LANGS`, `THEMES`, `SIZES`, `WIDGETS=0`, `SHOTS=all` narrow or widen a run.
+- adjustsFontSizeToFit is modelled the way Android does it (shrink until it fits, not below minimumFontScale); react-native-web ignores it, so plain screenshots can look worse than the phone.
+- Android swaps textAlign 'left'/'right' inside an RTL layout; the web cannot show that, so `__tests__/tools/rtlAlign.test.ts` forbids explicit left/right alignment in `src/ui`.
+Report the audit's errors first, then anything you see in the screenshots that it cannot measure.

@@ -98,7 +98,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const surah = splitBasmala(text);
-  const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}، ${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
+  const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}${t.common.comma}${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];
   // When every dhikr of the session is done, the end screen is the final one
   // whatever the filter: no "continue with the rest", nothing is left.
@@ -224,7 +224,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
           <Text style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        <Text testID="progress-label" numberOfLines={1} style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
+        <Text testID="progress-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
           {t.azkar.position(position + 1, visible.length, progress.done)}
         </Text>
         <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={restart} background={pal.card} color={pal.ink} />

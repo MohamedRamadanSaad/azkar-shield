@@ -1,0 +1,219 @@
+#!/usr/bin/env node
+/**
+ * Audits every screen and widget in every language, light and dark, at five
+ * phone sizes: renders each one in headless Chrome at the exact width, runs
+ * audit-page.js inside it, and writes a report (and a screenshot of each
+ * screen that has a problem).
+ *
+ *   node scripts/screens/audit.mjs [out-dir]          (default /tmp/audit)
+ *   PAGES="home stats" LANGS="ar pt" node scripts/screens/audit.mjs
+ *   SHOTS=all … also keeps a screenshot of every render, not only those with errors
+ *
+ * Exits with 1 when there are errors (warnings are listed but do not fail).
+ */
+import { spawn, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..', '..');
+const out = process.argv[2] || '/tmp/audit';
+mkdirSync(out, { recursive: true });
+
+const SIZES = (process.env.SIZES || '320x568 360x640 360x780 393x852 412x915').split(' ').map((s) => s.split('x').map(Number));
+const LANGS = (process.env.LANGS || 'ar en fr de pt').split(' ');
+const THEMES = (process.env.THEMES || 'dark light').split(' ');
+const PAGES = (process.env.PAGES || 'home azkar azkar-urgent azkar-done misbaha misbaha-list misbaha-edit stats stats-missed qibla calendar settings places methods language counts').split(' ');
+// Location variants checked on the screens that show the place.
+const VARIANTS = { home: ['', 'gps', 'long'], settings: ['', 'gps', 'long'], qibla: ['', 'gps', 'long'] };
+const WIDGETS = process.env.WIDGETS !== '0';
+const CONCURRENCY = Number(process.env.CONCURRENCY || 4);
+
+// ---- build the web gallery once ---------------------------------------------------------------
+const web = process.env.WEB_DIR || mkdtempSync(join(tmpdir(), 'audit-web-'));
+if (!process.env.WEB_DIR) {
+  if (!existsSync(join(root, 'node_modules/react-native-web'))) {
+    const v = (p) => JSON.parse(readFileSync(join(root, 'node_modules/expo/bundledNativeModules.json'), 'utf8'))[p];
+    execFileSync('npm', ['i', '--no-save', `react-native-web@${v('react-native-web')}`, `react-dom@${v('react-dom')}`, `@expo/metro-runtime@${v('@expo/metro-runtime')}`], { cwd: root, stdio: 'ignore' });
+  }
+  execFileSync(join(root, 'node_modules/.bin/expo'), ['export', '--platform', 'web', '--output-dir', web, '--no-minify', '--clear'], { cwd: here, stdio: 'ignore' });
+  const idx = join(web, 'index.html');
+  writeFileSync(idx, readFileSync(idx, 'utf8').replace(/"\/_expo/g, '"./_expo').replace(/src="\//g, 'src="./').replace(/href="\//g, 'href="./'));
+  const js = join(web, '_expo/static/js/web');
+  for (const f of readdirSync(js)) writeFileSync(join(js, f), readFileSync(join(js, f), 'utf8').replace(/"\/assets\//g, '"./assets/'));
+}
+
+// ---- widgets: dump the native trees for every language and theme, draw them as HTML ------------
+const widgetPages = [];
+if (WIDGETS) {
+  const dump = join(web, 'widget-trees.json');
+  execFileSync('npx', ['jest', '__tests__/tools/widgetTrees.dump.tsx', '--testMatch', '**/*.dump.tsx'], { cwd: root, stdio: 'ignore', env: { ...process.env, WIDGET_DUMP: dump, WIDGET_LANGS: LANGS.join(' ') } });
+  const listed = execFileSync('python3', [join(here, 'render-widgets.py'), dump, web], { encoding: 'utf8' }).trim().split('\n').filter((l) => l.endsWith('.html'));
+  for (const f of listed) widgetPages.push(f);
+}
+
+// ---- Chrome over the DevTools protocol --------------------------------------------------------
+const chrome = ['google-chrome', 'chromium', 'chromium-browser'].find((c) => {
+  try {
+    execFileSync('which', [c], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+});
+const port = 9300 + Math.floor(Math.random() * 500);
+const proc = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', '--no-first-run', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'audit-chrome-'))}`, 'about:blank'], { stdio: 'ignore' });
+const getJson = (path, method = 'GET') =>
+  new Promise((res, rej) => {
+    const req = http.request({ host: '127.0.0.1', port, path, method }, (r) => {
+      let b = '';
+      r.on('data', (d) => (b += d));
+      r.on('end', () => res(JSON.parse(b)));
+    });
+    req.on('error', rej);
+    req.end();
+  });
+for (let i = 0; ; i++) {
+  try {
+    await getJson('/json/version');
+    break;
+  } catch {
+    if (i > 50) throw new Error('Chrome did not start');
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+class Tab {
+  static async open() {
+    const t = await getJson('/json/new?about:blank', 'PUT');
+    const tab = new Tab(t.webSocketDebuggerUrl);
+    await tab.ready;
+    await tab.send('Page.enable');
+    await tab.send('Runtime.enable');
+    // Background tabs barely run animations: finish every animation at once so
+    // sheets are open (and still) when the audit measures them. No transitions at
+    // all: a style change must show in getComputedStyle at once, not a frame later.
+    await tab.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await tab.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '*, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }'; document.head.appendChild(s); });`,
+    });
+    return tab;
+  }
+  constructor(url) {
+    this.id = 0;
+    this.pending = new Map();
+    this.events = [];
+    this.ws = new WebSocket(url);
+    this.ready = new Promise((r) => this.ws.addEventListener('open', r));
+    this.ws.addEventListener('message', (m) => {
+      const msg = JSON.parse(m.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { res, rej } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        msg.error ? rej(new Error(msg.error.message)) : res(msg.result);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params }));
+    return new Promise((res, rej) => this.pending.set(id, { res, rej }));
+  }
+  async eval(expr) {
+    const r = await this.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || 'evaluate failed');
+    return r.result.value;
+  }
+}
+
+const auditSrc = readFileSync(join(here, 'audit-page.js'), 'utf8');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function run(tab, job, n) {
+  await tab.send('Emulation.setDeviceMetricsOverride', { width: job.w, height: job.h, deviceScaleFactor: 2, mobile: false });
+  await tab.send('Page.navigate', { url: `${job.url.split('#')[0]}?n=${n}${job.url.includes('#') ? '#' + job.url.split('#')[1] : ''}` });
+  // Fonts loaded and the page drawn, then time for sheets to open (gallery presses after 600 ms).
+  for (let i = 0; i < 60; i++) {
+    await sleep(150);
+    const ok = await tab.eval(`document.readyState === 'complete' && document.fonts.status === 'loaded' && document.body && document.body.innerText.trim().length > 0`).catch(() => false);
+    if (ok) break;
+  }
+  // Then wait until nothing moves (sheets slide in after the gallery presses their button at 600 ms).
+  await sleep(job.widget ? 200 : 1600);
+  let last = '';
+  for (let i = 0; i < 20; i++) {
+    const snap = await tab.eval(`[...document.querySelectorAll('[data-testid]')].map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width); }).join(';')`).catch(() => '');
+    if (snap && snap === last) break;
+    last = snap;
+    await sleep(250);
+  }
+  if (process.env.DEBUG_EVAL) console.log(job.name, JSON.stringify(await tab.eval(process.env.DEBUG_EVAL)));
+  const issues = await tab.eval(`(${auditSrc.replace(/^[\s\S]*?function __audit/, 'function __audit')})(${JSON.stringify({ lang: job.lang, mode: job.widget ? 'widget' : 'app' })})`);
+  let shot = null;
+  if (process.env.SHOTS === 'all' || issues.some((i) => i.severity === 'error')) {
+    const { data } = await tab.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !!job.widget });
+    shot = join(out, `${job.name}.png`);
+    writeFileSync(shot, Buffer.from(data, 'base64'));
+  }
+  return { ...job, issues, shot };
+}
+
+const jobs = [];
+for (const [w, h] of SIZES)
+  for (const lang of LANGS)
+    for (const theme of THEMES)
+      for (const page of PAGES)
+        for (const v of VARIANTS[page] || ['']) {
+          const flags = [lang === 'ar' ? '' : lang, theme === 'light' ? 'light' : '', v].filter(Boolean);
+          const hash = [page, ...flags].join('-');
+          jobs.push({ name: `${hash}@${w}x${h}`, url: `file://${web}/index.html#${hash}`, w, h, lang, theme, page: [page, v].filter(Boolean).join('/') });
+        }
+for (const f of widgetPages) {
+  const m = f.match(/widgets@(.+)-(ar|en|fr|de|pt)-(dark|light)(?:-(\w+))?\.html$/);
+  if (!m) continue;
+  jobs.push({ name: `widgets-${m[1]}-${m[2]}-${m[3]}${m[4] ? '-' + m[4] : ''}`, url: `file://${f}`, w: 420, h: 1400, lang: m[2], theme: m[3], page: `widgets/${m[1]}${m[4] ? '/' + m[4] : ''}`, widget: true });
+}
+
+const results = [];
+let next = 0;
+const tabs = await Promise.all(Array.from({ length: CONCURRENCY }, () => Tab.open()));
+await Promise.all(
+  tabs.map(async (tab) => {
+    while (next < jobs.length) {
+      const n = next++;
+      try {
+        results.push(await run(tab, jobs[n], n));
+      } catch (e) {
+        results.push({ ...jobs[n], issues: [{ kind: 'audit-failed', severity: 'error', at: '-', text: '', detail: String(e.message || e) }] });
+      }
+      if (results.length % 50 === 0) process.stderr.write(`${results.length}/${jobs.length}\n`);
+    }
+  }),
+);
+proc.kill();
+
+// ---- report -----------------------------------------------------------------------------------
+writeFileSync(join(out, 'report.json'), JSON.stringify(results, null, 1));
+const groups = new Map();
+for (const r of results)
+  for (const i of r.issues) {
+    const key = `${i.severity}|${i.kind}|${r.page}|${i.at}|${i.detail.replace(/\d+(\.\d+)?/g, '#')}`;
+    if (!groups.has(key)) groups.set(key, { ...i, page: r.page, where: [], shot: r.shot });
+    groups.get(key).where.push(`${r.lang}/${r.theme}@${r.w}`);
+  }
+const rows = [...groups.values()].sort((a, b) => (a.severity === b.severity ? a.kind.localeCompare(b.kind) || a.page.localeCompare(b.page) : a.severity === 'error' ? -1 : 1));
+const errors = rows.filter((r) => r.severity === 'error');
+const md = [
+  `# Audit: ${results.length} renders (${jobs.length - widgetPages.length} screens, ${widgetPages.length} widget pages)`,
+  '',
+  `Errors: ${errors.length} distinct, warnings: ${rows.length - errors.length} distinct.`,
+  '',
+  ...rows.map((r) => `- **${r.severity} ${r.kind}** \`${r.page}\` ${r.at} «${r.text}» — ${r.detail}\n  in ${r.where.length}: ${[...new Set(r.where)].slice(0, 8).join(', ')}${r.where.length > 8 ? ' …' : ''}${r.shot ? `\n  e.g. ${r.shot}` : ''}`),
+].join('\n');
+writeFileSync(join(out, 'report.md'), md);
+console.log(md.split('\n').slice(0, 3).join('\n'));
+console.log(join(out, 'report.md'));
+process.exit(errors.length ? 1 : 0);

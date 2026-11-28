@@ -8,9 +8,10 @@ import { REWARD_NAMES, strings } from '../../src/i18n/strings';
 import { mergeSettings } from '../../src/domain/settings';
 import { THEMES, themeName } from '../../src/ui/themes';
 
-describe('four languages', () => {
-  it('offers Arabic, English, French and German, and keeps a saved choice', () => {
-    expect(LANGUAGES.map((l) => l.id)).toEqual(['ar', 'en', 'fr', 'de']);
+describe('five languages', () => {
+  it('offers Arabic, English, French, German and Portuguese, and keeps a saved choice', () => {
+    expect(LANGUAGES.map((l) => l.id)).toEqual(['ar', 'en', 'fr', 'de', 'pt']);
+    expect(mergeSettings({ language: 'pt' }).language).toBe('pt');
     expect(mergeSettings({ language: 'fr' }).language).toBe('fr');
     expect(mergeSettings({ language: 'de' }).language).toBe('de');
     expect(mergeSettings({ language: 'xx' }).language).toBe('ar');

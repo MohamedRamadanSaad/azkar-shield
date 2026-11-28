@@ -431,7 +431,8 @@ export interface DayLook {
  */
 export function dayLook(fill: DayFill, at: { today: boolean; future: boolean }, c: Tokens): DayLook {
   if (at.future) {
-    const faded = mix(c.muted, c.card, 0.3);
+    // Faded but still readable (at least 4.5:1 against the card).
+    const faded = mix(c.muted, c.card, 0.12);
     return { top: faded, topBg: c.card, bottom: faded, bottomBg: c.card, outline: null };
   }
   const m = fill === 'morning' || fill === 'full';

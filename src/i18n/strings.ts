@@ -10,6 +10,7 @@ import { fmt } from './format';
 const arDeg = (n: number) => `${String(n).replace('.', '٫').replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}°`;
 import { de, REWARD_NAMES_DE } from './strings.de';
 import { fr, REWARD_NAMES_FR } from './strings.fr';
+import { pt, REWARD_NAMES_PT } from './strings.pt';
 
 const ar = {
   appName: 'درع المسلم',
@@ -19,10 +20,12 @@ const ar = {
     ummalqura: 'أم القرى',
     egyptian: 'الهيئة المصرية',
     mwl: 'رابطة العالم الإسلامي',
-    uoif: 'مسلمو فرنسا ١٢°',
-    france15: 'فرنسا ١٥°',
-    paris18: 'مسجد باريس ١٨°',
-    turkey: 'الشؤون الدينية التركية',
+    france12: 'فرنسا ١',
+    france15: 'فرنسا ٢',
+    france18: 'فرنسا ٣',
+    germany: 'ألمانيا',
+    portugal: 'البرتغال',
+    turkey: 'تركيا',
     karachi: 'كراتشي',
     isna: 'أمريكا الشمالية',
     dubai: 'دبي',
@@ -35,9 +38,11 @@ const ar = {
     ummalqura: 'تقويم أم القرى',
     egyptian: 'الهيئة المصرية العامة للمساحة',
     mwl: 'رابطة العالم الإسلامي',
-    uoif: 'مسلمو فرنسا (زاوية ١٢°)',
-    france15: 'مساجد فرنسا (زاوية ١٥°)',
-    paris18: 'مسجد باريس الكبير (زاوية ١٨°)',
+    france12: 'فرنسا ١ (زاوية ١٢°)',
+    france15: 'فرنسا ٢ (زاوية ١٥°)',
+    france18: 'فرنسا ٣ (زاوية ١٨°)',
+    germany: 'ألمانيا',
+    portugal: 'البرتغال (مسجد لشبونة المركزي)',
     turkey: 'رئاسة الشؤون الدينية التركية',
     karachi: 'جامعة العلوم الإسلامية بكراتشي',
     isna: 'الجمعية الإسلامية لأمريكا الشمالية',
@@ -320,7 +325,7 @@ const ar = {
     note: 'التواريخ حسب تقويم أم القرى، وتتعدّل بداية الشهر تلقائيًا عند إعلان رؤية الهلال.',
     noteSighted: 'بداية هذا الشهر حسب رؤية الهلال المعلنة.',
   },
-  places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة، باريس…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر', france: 'مدن فرنسا', germany: 'مدن ألمانيا' } },
+  places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة، باريس…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر', france: 'مدن فرنسا', germany: 'مدن ألمانيا', portugal: 'مدن البرتغال' } },
   notif: {
     // Kept short: a heads-up banner shows one line of title and one of body.
     prayerTitle: (name: string) => `حان وقت صلاة ${name}`,
@@ -343,12 +348,14 @@ export const en: Strings = {
     ummalqura: 'Umm al-Qura',
     egyptian: 'Egyptian',
     mwl: 'Muslim World League',
-    uoif: 'France 12°',
-    france15: 'France 15°',
-    paris18: 'Paris Mosque 18°',
-    turkey: 'Diyanet (Turkey)',
+    france12: 'France 1',
+    france15: 'France 2',
+    france18: 'France 3',
+    germany: 'Germany',
+    portugal: 'Portugal',
+    turkey: 'Turkey',
     karachi: 'Karachi',
-    isna: 'North America (ISNA)',
+    isna: 'North America',
     dubai: 'Dubai',
     kuwait: 'Kuwait',
     qatar: 'Qatar',
@@ -359,9 +366,11 @@ export const en: Strings = {
     ummalqura: 'Umm al-Qura calendar',
     egyptian: 'Egyptian General Authority of Survey',
     mwl: 'Muslim World League',
-    uoif: 'Muslims of France (UOIF, 12°)',
-    france15: 'Mosques in France (15°)',
-    paris18: 'Grand Mosque of Paris (18°)',
+    france12: 'France 1 (12°)',
+    france15: 'France 2 (15°)',
+    france18: 'France 3 (18°)',
+    germany: 'Germany',
+    portugal: 'Portugal (Lisbon Central Mosque)',
     turkey: 'Presidency of Religious Affairs (Diyanet)',
     karachi: 'University of Islamic Sciences, Karachi',
     isna: 'Islamic Society of North America',
@@ -642,7 +651,7 @@ export const en: Strings = {
     note: 'Dates follow the Umm al-Qura calendar; a month start is updated automatically when a moon sighting is announced.',
     noteSighted: 'This month starts as announced by the moon sighting.',
   },
-  places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities' } },
+  places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities', portugal: 'Portuguese cities' } },
   notif: {
     prayerTitle: (name) => `Time for ${name}`,
     prayerBody: (place, time) => `${place}, ${time}`,
@@ -654,7 +663,7 @@ export const en: Strings = {
   },
 };
 
-export const STRINGS: Record<Lang, Strings> = { ar, en, fr: fr ?? en, de: de ?? en };
+export const STRINGS: Record<Lang, Strings> = { ar, en, fr: fr ?? en, de: de ?? en, pt: pt ?? en };
 export const strings = (lang: Lang): Strings => STRINGS[lang] ?? ar;
 
 /** Reward names (one per icon). */
@@ -684,6 +693,7 @@ export const REWARD_NAMES: Record<Lang, Record<IconKey, string>> = {
   ...REWARD_BASE,
   fr: REWARD_NAMES_FR ?? REWARD_BASE.en,
   de: REWARD_NAMES_DE ?? REWARD_BASE.en,
+  pt: REWARD_NAMES_PT ?? REWARD_BASE.en,
 };
 
 export const PRAYER_ORDER: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];

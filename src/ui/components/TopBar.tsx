@@ -37,7 +37,8 @@ export function TopBar(p: Props) {
             <Chevron direction={p.rtl ? 'right' : 'left'} color={t.ink} />
           </Pressable>
         ) : null}
-        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: t.ink }]}>
+        {/* Long names (French, German, Portuguese) shrink, then take a second line. */}
+        <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.title, { color: t.ink }]}>
           {p.title}
         </Text>
       </View>
@@ -65,7 +66,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   title: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24 },
   actions: { flexDirection: 'row', gap: 8 },
-  btn: { minHeight: MIN_TOUCH, borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  btn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
   square: { width: MIN_TOUCH, paddingHorizontal: 0, justifyContent: 'center' },
   lang: { fontFamily: FONTS.semibold, fontSize: 13 },
 });

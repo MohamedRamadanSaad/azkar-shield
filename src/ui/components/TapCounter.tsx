@@ -75,7 +75,7 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
             </Svg>
           </Animated.View>
         ) : (
-          <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.36) }]}>
+          <Text testID="remaining" style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.42) }]}>
             {labels.num(up ? total - remaining : remaining)}
           </Text>
         )}

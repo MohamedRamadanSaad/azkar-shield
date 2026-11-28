@@ -2,7 +2,7 @@
 import { cleanCounts } from './azkarCounts';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
 import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
-import { isCalcMethod, PRAYER_IDS } from './prayerTimes';
+import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
 
@@ -11,7 +11,7 @@ export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 export const SETTINGS_VERSION = 5;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
-export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de'];
+export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
 export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
 export const DEFAULT_THEME_ID = 'emerald';
 /** Voices removed in v3 and what replaces them. */
@@ -84,7 +84,7 @@ export function mergeSettings(raw: unknown): Settings {
           ...(typeof loc.placeId === 'string' ? { placeId: loc.placeId } : {}),
         }
       : DEFAULT_SETTINGS.location,
-    method: isCalcMethod(s.method) ? s.method : 'ummalqura',
+    method: isCalcMethod(s.method) ? s.method : (RENAMED_METHODS[String(s.method)] ?? 'ummalqura'),
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
     countDirection: s.countDirection === 'up' ? 'up' : 'down',

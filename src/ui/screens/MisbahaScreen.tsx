@@ -186,7 +186,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
                 style={[softCard(c, 22), styles.item, selected && { borderWidth: 1.5, borderColor: c.accent }]}
               >
                 <View style={styles.itemTop}>
-                  <Text style={[styles.itemText, { color: selected ? c.accent : c.ink, textAlign: rtl ? 'right' : 'left' }]}>{it.text}</Text>
+                  <Text style={[styles.itemText, { color: selected ? c.accent : c.ink }]}>{it.text}</Text>
                   <View style={styles.itemNums}>
                     <Text testID={`misbaha-item-${it.id}-total`} style={[styles.itemTotal, { color: c.ink }]}>{it.total === 0 ? ZERO : f.num(it.total)}</Text>
                     <Text style={[styles.itemOf, { color: c.muted }]}>{m.position(f.num(it.count), f.num(it.target))}</Text>
@@ -312,7 +312,7 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
             placeholderTextColor={c.muted}
             multiline
             maxLength={400}
-            style={[styles.field, styles.fieldText, { color: c.ink, backgroundColor: c.bg, textAlign: rtl ? 'right' : 'left' }]}
+            style={[styles.field, styles.fieldText, { color: c.ink, backgroundColor: c.bg }]}
           />
           <Text style={[styles.fieldLabel, { color: c.muted }]}>{`${m.targetLabel} (${m.targetHint})`}</Text>
           <TextInput
@@ -340,7 +340,7 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
           <View style={styles.sheetActions}>
             {onDelete ? (
               <Pressable testID="misbaha-edit-delete" accessibilityRole="button" onPress={onDelete} style={styles.deleteBtn}>
-                <Text style={styles.deleteText}>{m.delete}</Text>
+                <Text style={[styles.deleteText, { color: c.mode === 'dark' ? '#FF8A80' : '#B3261E' }]}>{m.delete}</Text>
               </Pressable>
             ) : null}
             <View style={styles.grow} />
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   counterView: { flex: 1 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6 },
   navBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  posPill: { minHeight: 36, paddingHorizontal: 16, borderRadius: RADIUS.pill, justifyContent: 'center' },
+  posPill: { minHeight: MIN_TOUCH, paddingHorizontal: 16, borderRadius: RADIUS.pill, justifyContent: 'center' },
   posText: { fontFamily: FONTS.bold, fontSize: 15 },
   textBox: { flex: 1 },
   textInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
@@ -410,9 +410,11 @@ const styles = StyleSheet.create({
   fieldTarget: { minHeight: MIN_TOUCH, width: 120, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold },
   everyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   everyHint: { flex: 1, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
-  sheetActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  // Wraps on a narrow phone with long labels (French «Enregistrer»).
+  sheetActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
   deleteBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
-  deleteText: { fontFamily: FONTS.semibold, fontSize: 15, color: '#B3261E' },
+  // Red that keeps its contrast on the dark sheet too.
+  deleteText: { fontFamily: FONTS.semibold, fontSize: 15 },
   ghostBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 12 },
   saveBtn: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, paddingHorizontal: 22, justifyContent: 'center' },
 });

@@ -71,7 +71,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             <View style={styles.iconBox}>
               <Icon name={item.icon} size={22} color={selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 1.9} />
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
               {item.label}
             </Text>
           </Pressable>
@@ -86,6 +86,7 @@ const styles = StyleSheet.create({
   pill: { position: 'absolute', top: 8, start: 0, width: PILL_W, height: PILL_H, borderRadius: PILL_H / 2 },
   tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
   iconBox: { height: PILL_H, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: FONTS.medium, fontSize: 12 },
+  // Stretched to the tab's width so a long label (French «Calendrier») shrinks to fit instead of spilling.
+  label: { fontFamily: FONTS.medium, fontSize: 12, alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 2 },
   labelOn: { fontFamily: FONTS.bold },
 });

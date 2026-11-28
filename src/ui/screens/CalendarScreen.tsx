@@ -136,7 +136,7 @@ export function CalendarScreen() {
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.titles}>
-            <Text testID="cal-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: c.ink }]}>{title}</Text>
+            <Text testID="cal-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: c.ink }]}>{title}</Text>
             <Text testID="cal-subtitle" style={[styles.small, { color: c.muted }]}>{subtitle}</Text>
           </View>
           <Pressable testID="cal-next" accessibilityRole="button" accessibilityLabel={t.calendar.next} onPress={() => shift(1)} style={styles.navBtn}>

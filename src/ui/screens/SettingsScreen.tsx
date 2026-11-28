@@ -9,15 +9,16 @@ import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { METHODS, PRAYER_IDS } from '../../domain/prayerTimes';
 import { withAlert, withOffset } from '../../domain/settings';
-import type { AlertMode, Appearance, CalcMethod, DeviceLocation, Lang, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
+import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
+import { LanguageSheet } from '../components/LanguageSheet';
 import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
-import { LANGUAGES } from '../../i18n/languages';
+import { languageName } from '../../i18n/languages';
 import { THEMES, themeName } from '../themes';
 import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
 import { useScreenSize } from '../useScreen';
@@ -35,17 +36,22 @@ interface Props {
 
 export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
-  const { t, f, lang, tokens: c } = useUi();
+  const { t, f, lang, rtl, tokens: c } = useUi();
   // Three theme cards a row, two on narrow phones so the names keep one line.
-  const screenW = useScreenSize().width;
+  const { width: screenW, fontScale } = useScreenSize();
   const themeW = screenW < 340 ? '48%' : '31%';
-  // Four language names fit beside the label from about 400 dp; below, short codes.
-  const narrow = screenW < 400;
   const [playing, setPlaying] = useState<MuezzinId | null>(null);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickingMethod, setPickingMethod] = useState(false);
+  const [pickingLang, setPickingLang] = useState(false);
+  /**
+   * A row's choices sit beside its title when they fit, else under it at full
+   * width (long French or German labels on a narrow phone). About 7.5 dp per
+   * character at 13 sp, 26 dp of padding per choice, 96 dp for the title.
+   */
+  const besideTitle = (labels: readonly string[]) => labels.join('').length * 7.5 * fontScale + labels.length * 26 + 96 <= screenW - 72;
   const methodAngles = (id: CalcMethod) => {
     const m = METHODS.find((x) => x.id === id)!;
     return t.settings.methodAngles(m.fajr, m.isha, m.ishaMinutes);
@@ -94,6 +100,9 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const stepBtn = [styles.stepBtn, { backgroundColor: c.bg }];
   const stepText = [styles.stepText, { color: c.ink }];
 
+  const alertBeside = besideTitle((['adhan', 'notify', 'silent'] as const).map((m) => t.settings.modes[m]));
+  const sunriseBeside = besideTitle((['notify', 'vibrate', 'silent'] as const).map((m) => t.settings.sunriseModes[m]));
+
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="settings-screen">
       <ExactAlarmWarning control={exactAlarms} />
@@ -101,16 +110,13 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <Text style={h2}>{t.settings.general}</Text>
       <View style={card}>
         <View style={[row, divider]}>
-          <Text style={title}>{t.settings.language}</Text>
-          <Segmented
-            testID="language"
-            label={t.settings.language}
-            compact
-            value={settings.language}
-            onChange={(v: Lang) => updateSettings((s) => ({ ...s, language: v }))}
-            options={LANGUAGES.map((l) => ({ value: l.id, label: narrow ? l.short : l.name }))}
-            colors={seg}
-          />
+          <View style={styles.grow}>
+            <Text style={title}>{t.settings.language}</Text>
+            <Text testID="language-name" style={hint}>{languageName(settings.language)}</Text>
+          </View>
+          <Pressable testID="language" accessibilityRole="button" accessibilityLabel={t.settings.language} onPress={() => setPickingLang(true)} style={styles.linkBtn}>
+            <Text style={[styles.value, { color: c.accent }]}>{t.settings.choose}</Text>
+          </Pressable>
         </View>
         <View style={[row, divider]}>
           <Text style={title}>{t.settings.appearance}</Text>
@@ -156,8 +162,8 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <View style={card}>
         {PRAYER_IDS.map((id) => (
           <Fragment key={id}>
-          <View style={[row, divider]}>
-            <View>
+          <View style={[row, divider, !alertBeside && styles.rowStack]}>
+            <View style={!alertBeside && styles.stackHead}>
               <Text style={title}>{t.prayers[id]}</Text>
               <Text style={hint}>{timeOf(id)}</Text>
             </View>
@@ -168,12 +174,13 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
               onChange={(mode: AlertMode) => updateSettings((s) => withAlert(s, id, mode))}
               options={(['adhan', 'notify', 'silent'] as const).map((m) => ({ value: m, label: t.settings.modes[m] }))}
               colors={seg}
+              fill={!alertBeside}
             />
           </View>
           {id === 'fajr' ? (
             // Sunrise is not a prayer: no adhan, only a takbir, a vibration or nothing.
-            <View style={[row, divider]} testID="sunrise-row">
-              <View>
+            <View style={[row, divider, !sunriseBeside && styles.rowStack]} testID="sunrise-row">
+              <View style={!sunriseBeside && styles.stackHead}>
                 <Text style={title}>{t.settings.sunrise}</Text>
                 <Text style={hint}>{snapshot.sunrise.time}</Text>
               </View>
@@ -184,6 +191,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                 onChange={(alert: SunriseAlert) => updateSettings((s) => ({ ...s, sunrise: { ...s.sunrise, alert } }))}
                 options={(['notify', 'vibrate', 'silent'] as const).map((m) => ({ value: m, label: t.settings.sunriseModes[m] }))}
                 colors={seg}
+                fill={!sunriseBeside}
               />
             </View>
           ) : null}
@@ -232,7 +240,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                 testID={`muezzin-${m.id}`}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
-                accessibilityLabel={`${m.name[lang]}، ${m.place[lang]}`}
+                accessibilityLabel={`${m.name[lang]}${t.common.comma}${m.place[lang]}`}
                 onPress={() => updateSettings((s) => ({ ...s, muezzin: m.id }))}
                 style={styles.muezzinPick}
               >
@@ -346,6 +354,18 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
         />
       </View>
 
+      <LanguageSheet
+        visible={pickingLang}
+        value={settings.language}
+        title={t.settings.language}
+        onPick={(language) => {
+          updateSettings((s) => ({ ...s, language }));
+          setPickingLang(false);
+        }}
+        onClose={() => setPickingLang(false)}
+        tokens={c}
+        rtl={rtl}
+      />
       <MethodPicker
         visible={pickingMethod}
         value={settings.method}
@@ -374,6 +394,9 @@ export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca
 const styles = StyleSheet.create({
   // A row with a title and two hint lines.
   rowTall: { paddingVertical: 10 },
+  // Title and time on one line, the choices under them at full width.
+  rowStack: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 10 },
+  stackHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   privacyLink: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   privacyText: { fontFamily: FONTS.semibold, fontSize: 14, textDecorationLine: 'underline' },
   content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },
@@ -386,7 +409,7 @@ const styles = StyleSheet.create({
   topDivider: { borderTopWidth: StyleSheet.hairlineWidth },
   value: { fontFamily: FONTS.semibold, fontSize: 14 },
   error: { fontFamily: FONTS.regular, fontSize: 12, color: '#B3261E' },
-  linkBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
+  linkBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontFamily: FONTS.bold, fontSize: 20 },
@@ -394,7 +417,7 @@ const styles = StyleSheet.create({
   muezzinPick: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: MIN_TOUCH, paddingVertical: 8 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
-  previewBtn: { minHeight: 40, paddingHorizontal: 14, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  previewBtn: { minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   previewText: { fontFamily: FONTS.semibold, fontSize: 13 },
   themeBlock: { paddingVertical: 12, gap: 10 },
   themes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

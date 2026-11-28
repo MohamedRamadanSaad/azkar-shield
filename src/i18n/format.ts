@@ -13,6 +13,7 @@ export const HIJRI_MONTHS: Record<Lang, readonly string[]> = {
   en: ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Akhir', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhu al-Qadah', 'Dhu al-Hijjah'],
   fr: ['Mouharram', 'Safar', 'Rabi’ al-Awwal', 'Rabi’ al-Akhir', 'Joumada al-Oula', 'Joumada al-Akhira', 'Rajab', 'Chaabane', 'Ramadan', 'Chawwal', 'Dhou al-Qi’da', 'Dhou al-Hijja'],
   de: ['Muharram', 'Safar', 'Rabi’ al-Awwal', 'Rabi’ al-Achir', 'Dschumada al-Ula', 'Dschumada al-Achira', 'Radschab', 'Scha’ban', 'Ramadan', 'Schawwal', 'Dhul-Qa’da', 'Dhul-Hiddscha'],
+  pt: ['Muharram', 'Safar', 'Rabi’ al-Awwal', 'Rabi’ al-Akhir', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Sha’ban', 'Ramadão', 'Shawwal', 'Dhul-Qa’dah', 'Dhul-Hijjah'],
 };
 
 export const GREG_MONTHS: Record<Lang, readonly string[]> = {
@@ -20,6 +21,7 @@ export const GREG_MONTHS: Record<Lang, readonly string[]> = {
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
   de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+  pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
 };
 
 /** Sunday-first, matching Date.getDay(). */
@@ -28,12 +30,14 @@ export const WEEKDAYS: Record<Lang, readonly string[]> = {
   en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
   fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
   de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+  pt: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'],
 };
 export const WEEKDAYS_SHORT: Record<Lang, readonly string[]> = {
   ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
   en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
   fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
   de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+  pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
 };
 
 /** Era suffixes shown beside day numbers: «هـ» for Hijri, «م» for Gregorian. */
@@ -42,6 +46,7 @@ export const ERA: Record<Lang, { hijri: string; greg: string }> = {
   en: { hijri: 'AH', greg: 'AD' },
   fr: { hijri: 'H', greg: 'apr. J.-C.' },
   de: { hijri: 'n. H.', greg: 'n. Chr.' },
+  pt: { hijri: 'H', greg: 'd.C.' },
 };
 
 /** Era marks short enough for a calendar day cell (H = Hijri, G = Gregorian beside the calendar switch). */
@@ -50,6 +55,7 @@ export const ERA_SHORT: Record<Lang, { hijri: string; greg: string }> = {
   en: ERA.en,
   fr: { hijri: 'H', greg: 'G' },
   de: { hijri: 'H', greg: 'G' },
+  pt: { hijri: 'H', greg: 'G' },
 };
 
 export interface Fmt {
@@ -261,5 +267,42 @@ const german: Fmt = {
   },
 };
 
-export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english, fr: french, de: german };
+/** European Portuguese: 24-hour clock, «sábado, 28 de novembro». */
+const portuguese: Fmt = {
+  lang: 'pt',
+  num: (n) => String(n),
+  percent: (n) => `${Math.round(n)}%`,
+  clock: clock24,
+  countdown(fromMs, toMs) {
+    const { h, m, totalMin } = clockParts(fromMs, toMs);
+    if (totalMin === 0) return toMs > fromMs ? 'daqui a menos de um minuto' : 'agora';
+    const parts: string[] = [];
+    if (h > 0) parts.push(`${h} h`);
+    if (m > 0) parts.push(`${m} min`);
+    return `daqui a ${parts.join(' ')}`;
+  },
+  countdownClock: plainClock,
+  times: (n) => (n === 1 ? 'uma vez' : `${n} vezes`),
+  days: (n) => (n === 0 ? 'hoje' : n === 1 ? '1 dia' : `${n} dias`),
+  weekday: (d) => WEEKDAYS.pt[d.getDay()],
+  gregorian: (d) => `${cap(WEEKDAYS.pt[d.getDay()])}, ${d.getDate()} de ${GREG_MONTHS.pt[d.getMonth()]}`,
+  gregorianFull: (d) => `${d.getDate()} de ${GREG_MONTHS.pt[d.getMonth()]} de ${d.getFullYear()}`,
+  hijri(d) {
+    const h = toHijri(d);
+    return `${h.day} de ${HIJRI_MONTHS.pt[h.month - 1]} de ${h.year} H`;
+  },
+  hijriShort(d) {
+    const h = toHijri(d);
+    return `${h.day} de ${HIJRI_MONTHS.pt[h.month - 1]}`;
+  },
+  outOf: (a, b) => `${a} de ${b}`,
+  duration(ms) {
+    const { h, m, s } = durationParts(ms);
+    if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
+    if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`;
+    return `${s} s`;
+  },
+};
+
+export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english, fr: french, de: german, pt: portuguese };
 export const fmt = (lang: Lang): Fmt => FORMATTERS[lang] ?? arabic;

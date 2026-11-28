@@ -78,7 +78,7 @@ describe('strings', () => {
 
 describe('places in both languages', () => {
   it('every place has an English name and search works in both languages', () => {
-    for (const p of PLACES) expect(p.nameEn).toMatch(/^[A-Z]/);
+    for (const p of PLACES) expect(p.nameEn).toMatch(/^\p{Lu}/u);
     expect(searchPlaces('ishbil').map((p) => p.id)).toContain('ry-ishbiliyah');
     expect(searchPlaces('JEDDAH').map((p) => p.id)).toEqual(['jeddah']);
   });
@@ -86,7 +86,13 @@ describe('places in both languages', () => {
   it('labels the location in the interface language', () => {
     expect(locationLabel({ latitude: 24.788, longitude: 46.802, label: 'إشبيلية', placeId: 'ry-ishbiliyah' }, 'en')).toBe('Ishbiliyah');
     expect(locationLabel({ latitude: 24.7, longitude: 46.6, label: 'الرياض' }, 'en')).toBe('Riyadh');
-    expect(locationLabel({ latitude: 1, longitude: 1, label: 'Zamalek' }, 'ar')).toBe('Zamalek');
+    // A GPS name in the other script: the nearest listed place, else "my location".
+    expect(locationLabel({ latitude: 24.79, longitude: 46.80, label: 'حي اشبيلية' }, 'en')).toBe('Ishbiliyah');
+    expect(locationLabel({ latitude: 24.79, longitude: 46.80, label: 'حي اشبيلية' }, 'ar')).toBe('حي اشبيلية');
+    expect(locationLabel({ latitude: 30.06, longitude: 31.22, label: 'Zamalek' }, 'ar')).toBe('القاهرة');
+    expect(locationLabel({ latitude: 1, longitude: 1, label: 'Zamalek' }, 'ar')).toBe('موقعي الحالي');
+    expect(locationLabel({ latitude: 1, longitude: 1, label: 'حي ما' }, 'de')).toBe('Mein Standort');
+    expect(locationLabel({ latitude: 1, longitude: 1, label: 'Zamalek' }, 'en')).toBe('Zamalek');
   });
 });
 

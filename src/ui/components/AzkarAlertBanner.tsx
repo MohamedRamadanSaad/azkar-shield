@@ -5,6 +5,7 @@
  *            the azkar time. The breathing is slow and low-contrast so it
  *            draws the eye without being harsh, and it stops under reduced motion.
  */
+import { useUi } from '../useUi';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AzkarAlertLevel } from '../../domain/azkarTime';
 import { FONTS, RADIUS } from '../theme';
@@ -23,6 +24,8 @@ type Props = {
 };
 
 export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID = 'azkar-alert-banner' }: Props) {
+  const { t } = useUi();
+  const comma = t.common.comma;
   const breath = useBreath(level === 'urgent');
 
   if (level === 'none') return null;
@@ -32,7 +35,7 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
   const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] });
 
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={detail ? `${title}، ${detail}` : title} onPress={onPress} style={[styles.wrap, { backgroundColor: bg }]}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={detail ? `${title}${comma}${detail}` : title} onPress={onPress} style={[styles.wrap, { backgroundColor: bg }]}>
       <View style={styles.mark}>
         {level === 'urgent' ? (
           <>
@@ -63,7 +66,8 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', width: 30, height: 30, borderRadius: 15 },
   lamp: { width: 14, height: 14, borderRadius: 7 },
   bang: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  bangText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 15, lineHeight: 20 },
+  // Dark on the amber lamp: white on amber is too faint to read (2.2:1).
+  bangText: { color: '#2B1D00', fontFamily: FONTS.bold, fontSize: 15, lineHeight: 20 },
   texts: { flex: 1, gap: 2 },
   title: { fontFamily: FONTS.semibold, fontSize: 14 },
   detail: { fontFamily: FONTS.regular, fontSize: 13 },

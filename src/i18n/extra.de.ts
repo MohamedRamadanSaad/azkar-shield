@@ -62,5 +62,6 @@ export const PLACE_NAMES_DE: Readonly<Record<string, string>> = {
   'cologne': 'Köln',
   'frankfurt': 'Frankfurt am Main',
   'hanover': 'Hannover',
+  'lisbon': 'Lissabon',
   'nuremberg': 'Nürnberg',
 };

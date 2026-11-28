@@ -1,0 +1,291 @@
+/**
+ * Layout and language audit, run inside a rendered screen (app page or widget
+ * page). Returns a list of issues, each with the element's testID path, its
+ * text and what is wrong. Kinds:
+ *   truncated        text cut by an ellipsis or a line limit
+ *   clipped          text drawn past the edge of a box that hides overflow
+ *   offscreen        anything past the left or right edge of the screen
+ *   outside-card     a control or text sticking out of its card
+ *   overlap          two texts drawn over each other
+ *   wrong-script     Arabic letters in another language, or Latin in Arabic
+ *   align            Arabic text not against the right edge (or Latin not left)
+ *   small-target     a tappable control under 44 × 44
+ *   low-contrast     text colour too close to its background
+ * Arabic stays Arabic where it is the original (adhkar, tasbeeh texts, Quran):
+ * those elements carry a testID matching ARABIC_ORIGINAL.
+ */
+// eslint-disable-next-line no-unused-vars
+function __audit({ lang, mode }) {
+  const rtl = lang === 'ar';
+  const issues = [];
+  const vw = window.innerWidth;
+  // ﷺ (U+FDFA) and ﷻ (U+FDFB) belong after the names in every language.
+  const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDF9\uFDFC-\uFDFF\uFE70-\uFEFF]/;
+  const LATIN = /[A-Za-z\u00C0-\u024F]/;
+  const ARABIC_ORIGINAL = /zikr-text|zikr-card|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|original|shield/i;
+  // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list.
+  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT)\b/g;
+  // The language list names each language in its own script.
+  const LATIN_OK_CONTAINER = /language|lang-|muezzin-name/i;
+
+  const testPath = (el) => {
+    const ids = [];
+    for (let a = el; a && ids.length < 3; a = a.parentElement) {
+      const id = a.getAttribute && a.getAttribute('data-testid');
+      if (id) ids.unshift(id);
+    }
+    return ids.join(' › ') || el.tagName.toLowerCase();
+  };
+  const hasAncestorId = (el, re) => {
+    for (let a = el; a; a = a.parentElement) {
+      const id = a.getAttribute && a.getAttribute('data-testid');
+      if (id && re.test(id)) return true;
+    }
+    return false;
+  };
+  const visible = (el) => {
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.02) return false;
+    }
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const ownText = (el) =>
+    [...el.childNodes]
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent)
+      .join('')
+      .trim();
+  const inkRect = (el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+    if (!rects.length) return null;
+    return {
+      left: Math.min(...rects.map((r) => r.left)),
+      right: Math.max(...rects.map((r) => r.right)),
+      top: Math.min(...rects.map((r) => r.top)),
+      bottom: Math.max(...rects.map((r) => r.bottom)),
+    };
+  };
+  const add = (kind, el, detail, severity = 'error') =>
+    issues.push({ kind, severity, at: testPath(el), text: (el.innerText || el.value || '').trim().slice(0, 60), detail });
+
+  // Android's adjustsFontSizeToFit: the text shrinks (not below minimumFontScale)
+  // until it fits its box. Measured on an invisible copy laid out at box ÷ scale,
+  // which is the same as the text at scale × size in the box. A text that fits
+  // this way is treated as drawn inside its own box.
+  const fitted = new Map();
+  for (const el of document.querySelectorAll('[data-fit-min]')) {
+    if (!visible(el)) continue;
+    const min = Number(el.getAttribute('data-fit-min')) || 0.5;
+    const cs = getComputedStyle(el);
+    const clamp = cs.webkitLineClamp !== 'none' ? Number(cs.webkitLineClamp) : 1;
+    const lines = cs.whiteSpace === 'nowrap' ? 1 : clamp;
+    const fontPx = parseFloat(cs.fontSize);
+    const lineH = cs.lineHeight === 'normal' ? fontPx * 1.5 : parseFloat(cs.lineHeight);
+    const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const probe = document.createElement('div');
+    probe.textContent = el.innerText;
+    Object.assign(probe.style, {
+      position: 'absolute', visibility: 'hidden', left: '0', top: '0',
+      fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontSize: cs.fontSize, letterSpacing: cs.letterSpacing, lineHeight: `${lineH}px`,
+      whiteSpace: lines === 1 ? 'nowrap' : 'normal', overflowWrap: 'normal', wordBreak: 'normal',
+    });
+    document.body.appendChild(probe);
+    let scale = null;
+    for (let k = 1; k >= min - 0.001; k -= 0.02) {
+      probe.style.width = lines === 1 ? 'auto' : `${w / k}px`;
+      const ok = lines === 1 ? probe.scrollWidth * k <= w + 1 : probe.scrollHeight <= lines * lineH + 1 && probe.scrollWidth <= w / k + 1;
+      if (ok) {
+        scale = k;
+        break;
+      }
+    }
+    probe.remove();
+    if (scale === null) add('truncated', el, `too long even at ${Math.round(min * 100)}% (minimumFontScale)`);
+    else {
+      fitted.set(el, scale);
+      if (scale < 0.75) add('shrinks', el, `drawn at ${Math.round(scale * 100)}% of its size to fit`, 'warn');
+    }
+  }
+
+  const all = [...document.querySelectorAll('body *')].filter(visible);
+  // Digits drawn twice on purpose (a two-colour day number, top and bottom halves) are one text.
+  const LAYERED = /-num-(top|bottom)$/;
+  const texts = all.filter((el) => ownText(el) && !['SCRIPT', 'STYLE', 'svg', 'text', 'tspan'].includes(el.tagName) && !LAYERED.test(el.getAttribute('data-testid') || ''));
+  // A text another element is drawn over (behind a sheet, under the tab bar) is not on screen.
+  const onTop = (el, ink) => {
+    const x = Math.min(Math.max((ink.left + ink.right) / 2, 0), vw - 1);
+    const y = (ink.top + ink.bottom) / 2;
+    if (y < 0 || y >= window.innerHeight) return true;
+    const hit = document.elementFromPoint(x, y);
+    return !!hit && (hit === el || el.contains(hit) || hit.contains(el));
+  };
+
+  // Boxes that hide overflow, and whether an element sits inside a horizontal scroller.
+  // Content scrolled out of a vertical scroller's view is reachable, not clipped:
+  // vertical clipping is checked only up to the nearest vertical scroller, whose
+  // visible box (`view`) is what the eye sees of the element right now.
+  const clipOf = (el) => {
+    const c = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+    let hScroll = false;
+    let vDone = false;
+    let view = null;
+    // The element itself counts when it cuts its own text (an ellipsis): that is "truncated", not "clipped".
+    const self = getComputedStyle(el).textOverflow === 'ellipsis';
+    for (let a = self ? el : el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      const r = a.getBoundingClientRect();
+      if (/auto|scroll/.test(cs.overflowX) && a.scrollWidth > a.clientWidth + 1) hScroll = true;
+      if (/hidden|clip|auto|scroll/.test(cs.overflowX)) {
+        c.left = Math.max(c.left, r.left);
+        c.right = Math.min(c.right, r.right);
+      }
+      if (!vDone && /auto|scroll/.test(cs.overflowY)) {
+        vDone = true;
+        view = r;
+      } else if (!vDone && /hidden|clip/.test(cs.overflowY)) {
+        c.top = Math.max(c.top, r.top);
+        c.bottom = Math.min(c.bottom, r.bottom);
+      }
+    }
+    return { c, hScroll, view, self };
+  };
+
+  const inks = new Map();
+  for (const el of texts) {
+    let ink = inkRect(el);
+    if (!ink) continue;
+    if (fitted.has(el)) {
+      const b = el.getBoundingClientRect();
+      ink = { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
+    }
+    const cs = getComputedStyle(el);
+    const text = ownText(el);
+
+    // Truncated: an ellipsis or a line clamp that is cutting text.
+    const clamps = cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' || /hidden|clip/.test(cs.overflow);
+    if (clamps && !fitted.has(el) && !el.hasAttribute('data-fit-min') && !el.hasAttribute('data-truncate-ok') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) {
+      add('truncated', el, `content ${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight}`);
+    }
+
+    // Clipped by an ancestor, or off the screen sideways.
+    const { c, hScroll, view, self } = clipOf(el);
+    if (self) {
+      // It hides its own overflow behind an ellipsis: what shows is at most its own box.
+      const own = el.getBoundingClientRect();
+      ink.left = Math.max(ink.left, own.left);
+      ink.right = Math.min(ink.right, own.right);
+    }
+    // What is on screen of it now (for overlaps): its ink within its scroller's view.
+    const seen = view ? { left: ink.left, right: ink.right, top: Math.max(ink.top, view.top), bottom: Math.min(ink.bottom, view.bottom) } : ink;
+    if (seen.bottom - seen.top > 1 && onTop(el, seen)) inks.set(el, seen);
+    else inks.delete(el);
+    // Glyphs overhang their own line box by a pixel or two (Arabic marks, autosized text): tolerated.
+    const tol = self ? 3 : 1;
+    if (ink.left < c.left - tol || ink.right > c.right + tol || (!self && (ink.top < c.top - 1 || ink.bottom > c.bottom + 1)) || (self && (ink.top < c.top - 6 || ink.bottom > c.bottom + 6))) {
+      if (!(hScroll && ink.top >= c.top && ink.bottom <= c.bottom)) add('clipped', el, `ink ${Math.round(ink.left)}–${Math.round(ink.right)} × ${Math.round(ink.top)}–${Math.round(ink.bottom)}, box ${Math.round(c.left)}–${Math.round(c.right)} × ${Math.round(c.top)}–${Math.round(c.bottom)}`);
+    }
+    if (!hScroll && (ink.right > vw + 1 || ink.left < -1)) add('offscreen', el, `ink ${Math.round(ink.left)}–${Math.round(ink.right)} of ${vw}`);
+
+    // Script: Arabic letters in another language, Latin words in Arabic.
+    if (!rtl && ARABIC.test(text) && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER)) add('wrong-script', el, 'Arabic letters in a non-Arabic interface');
+    if (rtl && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER) && LATIN.test(text.replace(LATIN_OK_TOKENS, '')))
+      add('wrong-script', el, 'Latin letters in the Arabic interface');
+
+    // Alignment: text should sit against the reading edge unless centred.
+    const r = el.getBoundingClientRect();
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const free = r.width - padL - padR - (ink.right - ink.left);
+    const centred = cs.textAlign === 'center' || Math.abs(ink.left - (r.left + padL) - (r.right - padR - ink.right)) <= 2;
+    if (free > 6 && !centred && cs.display !== 'inline') {
+      const arabicText = ARABIC.test(text) && !LATIN.test(text.replace(LATIN_OK_TOKENS, ''));
+      if (arabicText && r.right - padR - ink.right > 3) add('align', el, `Arabic ${Math.round(r.right - padR - ink.right)}px away from the right edge (text-align: ${cs.textAlign})`);
+      if (!rtl && !ARABIC.test(text) && ink.left - (r.left + padL) > 3 && cs.textAlign !== 'right' && cs.textAlign !== 'end')
+        add('align', el, `Latin ${Math.round(ink.left - r.left - padL)}px away from the left edge`, 'warn');
+    }
+
+    // Contrast with the nearest opaque background.
+    const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([R, G, B]) => {
+      const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(R) + 0.7152 * f(G) + 0.0722 * f(B);
+    };
+    let bg = null;
+    for (let a = el; a; a = a.parentElement) {
+      const v = rgb(getComputedStyle(a).backgroundColor);
+      if (v.length >= 3 && (v.length < 4 || v[3] > 0.9)) {
+        bg = v;
+        break;
+      }
+    }
+    const fg = rgb(cs.color);
+    if (bg && fg.length >= 3 && (fg.length < 4 || fg[3] > 0.5)) {
+      const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const large = size >= 24 || (size >= 18.6 && Number(cs.fontWeight) >= 600);
+      if (ratio < (large ? 3 : 4.5)) add('low-contrast', el, `contrast ${ratio.toFixed(2)}:1`, 'warn');
+    }
+  }
+
+  // Overlap between texts (not nested in each other).
+  const list = [...inks.entries()];
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const [a, ra] = list[i];
+      const [b, rb] = list[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 2 && h > 3) add('overlap', a, `overlaps «${ownText(b).slice(0, 30)}» at ${testPath(b)} (${Math.round(w)}×${Math.round(h)})`);
+    }
+  }
+
+  // Text drawn over a picture (an SVG that is not part of the text's own block). Widgets only:
+  // their layout is absolute-sized, while app screens use decorative SVGs behind headings on purpose.
+  for (const g of mode === 'widget' ? [...document.querySelectorAll('svg')].filter(visible) : []) {
+    const rg = g.getBoundingClientRect();
+    if (rg.width < 8 || rg.height < 8) continue;
+    for (const [t, rt] of list) {
+      if (t.contains(g) || g.contains(t)) continue;
+      // An icon inside the same small control (a button with an icon and a label) is fine.
+      const box = g.parentElement && g.parentElement.parentElement;
+      if (box && box.contains(t) && box.getBoundingClientRect().width < 160) continue;
+      const w = Math.min(rg.right, rt.right) - Math.max(rg.left, rt.left);
+      const h = Math.min(rg.bottom, rt.bottom) - Math.max(rg.top, rt.top);
+      if (w > 4 && h > 4) add('overlap', t, `drawn over a picture (${Math.round(rg.width)}×${Math.round(rg.height)} svg) by ${Math.round(w)}×${Math.round(h)}`);
+    }
+  }
+
+  // Controls and boxes sticking out of their card (the nearest ancestor with a background or border).
+  const isCard = (a) => {
+    const cs = getComputedStyle(a);
+    const bgc = cs.backgroundColor.match(/[\d.]+/g) || [];
+    return (bgc.length >= 3 && (bgc.length < 4 || Number(bgc[3]) > 0.05)) || parseFloat(cs.borderTopWidth) > 0;
+  };
+  for (const el of all) {
+    const role = el.getAttribute('role');
+    const tappable = /button|radio|switch|tab|checkbox|link|slider/.test(role || '') || el.tagName === 'BUTTON' || el.tagName === 'INPUT';
+    if (!tappable && !texts.includes(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (getComputedStyle(el).position === 'fixed') continue;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (!isCard(a)) continue;
+      const p = a.getBoundingClientRect();
+      if (p.width >= vw - 1 && p.height >= window.innerHeight - 1) break; // the page itself
+      if (r.left < p.left - 1 || r.right > p.right + 1) add('outside-card', el, `${Math.round(r.left)}–${Math.round(r.right)} outside card ${Math.round(p.left)}–${Math.round(p.right)} (${testPath(a)})`);
+      break;
+    }
+    // Switches are drawn small on the web but have Android's 48 dp touch area; calendar day cells are a 7-column grid.
+    const gridCell = /^(cal|stat)-day-/.test(el.getAttribute('data-testid') || '');
+    if (tappable && mode === 'app' && role !== 'switch' && !gridCell && (r.width < 44 || r.height < 44)) {
+      const label = el.getAttribute('aria-label') || el.innerText || el.getAttribute('data-testid') || '';
+      add('small-target', el, `${Math.round(r.width)}×${Math.round(r.height)} ${label.slice(0, 30)}`, 'warn');
+    }
+  }
+  return issues;
+}

@@ -41,8 +41,9 @@ describe('method from country', () => {
   it('maps each country to the convention its mosques use, the Muslim World League elsewhere', () => {
     expect(methodForCountry('eg')).toBe('egyptian');
     expect(methodForCountry('SA')).toBe('ummalqura');
-    expect(methodForCountry('FR')).toBe('uoif');
-    expect(methodForCountry('DE')).toBe('mwl');
+    expect(methodForCountry('FR')).toBe('france12');
+    expect(methodForCountry('DE')).toBe('germany');
+    expect(methodForCountry('PT')).toBe('portugal');
     expect(methodForCountry('TR')).toBe('turkey');
     expect(methodForCountry('AE')).toBe('dubai');
     expect(methodForCountry('US')).toBe('isna');

@@ -1,5 +1,5 @@
 /**
- * Manual location: search a Riyadh district or a Saudi, Egyptian, French or German city
+ * Manual location: search a Riyadh district or a Saudi, Egyptian, French, German or Portuguese city
  * (Arabic or English). Picking a place also picks its calculation method.
  */
 import { useMemo, useState } from 'react';
@@ -10,7 +10,7 @@ import type { Strings } from '../../i18n/strings';
 import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 
-const GROUPS: readonly PlaceGroup[] = ['riyadh', 'saudi', 'egypt', 'france', 'germany'];
+const GROUPS: readonly PlaceGroup[] = ['riyadh', 'saudi', 'egypt', 'france', 'germany', 'portugal'];
 
 interface Props {
   visible: boolean;
