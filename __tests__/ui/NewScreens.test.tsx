@@ -408,11 +408,9 @@ describe('calendar and moon sighting', () => {
   });
 });
 
-describe('Qibla level and map', () => {
+describe('Qibla level and dial', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { levelBubble, LEVEL_OK } = require('../../src/domain/qibla');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { fitFrame, project, greatCircle, KAABA_POINT } = require('../../src/domain/qiblaMap');
 
   const fakeTilt = () => {
     let cb: ((r: { x: number; y: number }) => void) | null = null;
@@ -444,64 +442,12 @@ describe('Qibla level and map', () => {
     expect(tilt.stop).toHaveBeenCalled();
   });
 
-  it('fits you and Makkah on the map, and follows the shortest path', () => {
-    const riyadh = { latitude: 24.7136, longitude: 46.6753 };
-    const f = fitFrame(riyadh, KAABA_POINT, 360, 420);
-    for (const p of [riyadh, KAABA_POINT]) {
-      const q = project(f, p);
-      expect(q.x).toBeGreaterThan(360 * 0.25);
-      expect(q.x).toBeLessThan(360 * 0.75);
-    }
-    expect(project(f, KAABA_POINT).x).toBeLessThan(project(f, riyadh).x); // Makkah is west
-    const path = greatCircle({ latitude: 37.39, longitude: -5.98 }, KAABA_POINT, 10);
-    expect(path[0].latitude).toBeCloseTo(37.39);
-    expect(path[10].longitude).toBeCloseTo(KAABA_POINT.longitude);
-    // From Seville the great circle bows north of the straight line between them.
-    expect(path[5].latitude).toBeGreaterThan((37.39 + KAABA_POINT.latitude) / 2);
-  });
-
-  it('turns the map cone with the phone and never re-renders the map on a heading update', async () => {
-    const h = fakeHeading();
-    await renderWithApp(<QiblaScreen heading={h.source} onRequestLocation={jest.fn()} />);
-    await fireEvent.press(await screen.findByTestId('qibla-view-map'));
-    await act(async () => screen.getByTestId('qibla-map').props.onLayout({ nativeEvent: { layout: { width: 360, height: 420 } } }));
-    await h.send({ trueHeading: 10 });
-    const before = screen.getByTestId('qibla-cone').props.style;
-    await h.send({ trueHeading: 90 });
-    await h.send({ trueHeading: 180 });
-    // The same props object: React did not commit the cone again, so it keeps its native rotation.
-    expect(screen.getByTestId('qibla-cone').props.style).toBe(before);
-    await fireEvent.press(screen.getByTestId('qibla-view-compass'));
-    expect(screen.getByTestId('qibla-heading').props.children).not.toBe('—'); // the readings arrived (smoothed)
-  });
-
-  it('starts the map cone at the heading read before the map opened, and the dial again on return', async () => {
+  it('shows the compass only, and turns the dial against the phone', async () => {
     const h = fakeHeading();
     await renderWithApp(<QiblaScreen heading={h.source} onRequestLocation={jest.fn()} />);
     await screen.findByTestId('qibla-dial');
+    expect(screen.queryByTestId('qibla-view')).toBeNull();
     await h.send({ trueHeading: 90 });
-    await fireEvent.press(screen.getByTestId('qibla-view-map'));
-    await act(async () => screen.getByTestId('qibla-map').props.onLayout({ nativeEvent: { layout: { width: 360, height: 420 } } }));
-    const rotate = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).transform[0].rotate;
-    expect(rotate('qibla-cone')).toBe('90deg');
-    await fireEvent.press(screen.getByTestId('qibla-view-compass'));
-    expect(rotate('qibla-dial')).toBe('-90deg');
-  });
-
-  it('switches to the map: you, Makkah, the route and the heading cone', async () => {
-    await renderWithApp(<QiblaScreen heading={fakeHeading().source} onRequestLocation={jest.fn()} />);
-    await fireEvent.press(await screen.findByTestId('qibla-view-map'));
-    const map = screen.getByTestId('qibla-map');
-    await act(async () => map.props.onLayout({ nativeEvent: { layout: { width: 360, height: 420 } } }));
-    expect(screen.getByTestId('qibla-you')).toBeTruthy();
-    expect(screen.getByTestId('qibla-makkah')).toBeTruthy();
-    expect(screen.getByTestId('qibla-cone')).toBeTruthy();
-    expect(map.props.accessibilityLabel).toMatch(/^خريطة: المسافة إلى مكة/);
-    expect(screen.getByTestId('qibla-map-footer').props.children).toMatch(/٢٤٤° من الشمال الحقيقي$/);
-    // Place names are native Text (SVG text breaks Arabic letter joining on Android).
-    expect(screen.getByTestId('qibla-makkah-label')).toHaveTextContent('مكة المكرمة');
-    expect(screen.getByTestId('qibla-you-label')).toHaveTextContent('أنت هنا');
-    await fireEvent.press(screen.getByTestId('qibla-view-compass'));
-    expect(screen.getByTestId('qibla-dial')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('qibla-dial').props.style).transform[0].rotate).toBe('-90deg');
   });
 });

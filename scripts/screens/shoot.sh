@@ -22,7 +22,7 @@ mkdir -p "$out"
 # width x height (dp): small 4", compact, common 6.1-6.7", large; a 320 wide
 # frame also stands in for a large system font on a 360 phone.
 SIZES="320x568 360x640 360x780 393x852 412x915"
-PAGES="${PAGES:-home azkar azkar-urgent azkar-done misbaha misbaha-list stats stats-missed qibla-map methods calendar settings counts methods-fr methods-de home-en azkar-light home-fr azkar-fr settings-fr misbaha-fr stats-fr calendar-fr home-de azkar-de settings-de misbaha-de stats-de calendar-de}"
+PAGES="${PAGES:-home azkar azkar-urgent azkar-done misbaha misbaha-list stats stats-missed qibla methods calendar settings counts methods-fr methods-de home-en azkar-light home-fr azkar-fr settings-fr misbaha-fr stats-fr calendar-fr home-de azkar-de settings-de misbaha-de stats-de calendar-de}"
 # Headless Chrome will not make a window narrower than 500 px, so each screen
 # runs in an iframe of the exact size (the app then sees the true width) and
 # the shot is cropped to it.

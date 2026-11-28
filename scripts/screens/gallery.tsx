@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, qibla-map, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, qibla, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -70,7 +70,7 @@ const partial = (d: number, kind: 'm' | 'e', undone: number[]): SessionRecord =>
   day: `2026-11-${String(d).padStart(2, '0')}`, kind, done: AZKAR.length - undone.length, total: AZKAR.length, essentialDone: 14, taps: 200, completedAt: null, doneMask: mask(undone),
 });
 const beads = { daily: { '2026-11-25': 330, '2026-11-27': 99, '2026-11-28': 33 } };
-/** A phone facing west-north-west, so the map cone visibly turns. */
+/** A phone facing west-north-west, so the dial is visibly turned. */
 const heading = { watch: async (cb: (r: { trueHeading: number | null; magHeading: number; accuracy: number }) => void) => { cb({ trueHeading: 290, magHeading: 290, accuracy: 3 }); return () => undefined; } };
 const tilt = { watch: () => () => undefined };
 
@@ -160,11 +160,10 @@ function Page() {
           {page === 'stats-missed' ? <Press id="stat-missed-0" /> : null}
         </Frame>
       );
-    case 'qibla-map':
+    case 'qibla':
       return (
         <Frame tab="home">
           <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={async () => null} />
-          <Press id="qibla-view-map" />
         </Frame>
       );
     case 'calendar':
