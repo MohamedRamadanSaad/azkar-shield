@@ -9,7 +9,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { azkarFor } from '../../domain/azkarCounts';
-import { AZKAR_EN } from '../../data/azkarEn';
+import { zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
 import { visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
@@ -91,7 +91,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const pillFits = timeLeftInHeader(screenW, fontScale);
   const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
   const zikr = azkarFor(settings.counts)[index];
-  const en = AZKAR_EN[zikr.id];
+  const en = zikrTranslation(zikr.id, lang);
   const position = Math.max(0, visible.indexOf(index));
   const remaining = Math.max(0, zikr.repeat - summary.counts[index]);
   const progress = subsetProgress(summary, visible);
@@ -346,11 +346,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               {zikr.alternative ? (
                 <View testID="zikr-alternative" style={styles.alternative}>
                   <View style={[styles.altRule, { backgroundColor: pal.track }]} />
-                  <Text style={[styles.altLabel, { color: pal.chipInk }]}>{zikr.alternative.label}</Text>
+                  <Text style={[styles.altLabel, { color: pal.chipInk }]}>{lang === 'ar' ? zikr.alternative.label : t.azkar.altLabel}</Text>
                   <Text style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>{zikr.alternative.text}</Text>
                 </View>
               ) : null}
-              {lang === 'en' && en ? (
+              {en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
                   <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
                   <Text style={[styles.virtueText, { color: pal.ink }]}>{en.meaning}</Text>
@@ -358,8 +358,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               ) : null}
               <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
                 <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.reward}</Text>
-                <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{lang === 'en' && en ? en.virtue : zikr.virtue.text}</Text>
-                <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{lang === 'en' && en ? en.source : zikr.virtue.source}</Text>
+                <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
+                <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
               </View>
             </Pressable>
             </ScrollView>

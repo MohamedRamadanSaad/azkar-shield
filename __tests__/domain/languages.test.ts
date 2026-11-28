@@ -1,0 +1,52 @@
+import { AZKAR } from '../../src/data/azkar';
+import { AZKAR_TR, zikrTranslation } from '../../src/data/azkarI18n';
+import { EVENT_NAMES_DE } from '../../src/i18n/extra.de';
+import { EVENT_NAMES_FR } from '../../src/i18n/extra.fr';
+import { fmt } from '../../src/i18n/format';
+import { LANGUAGES } from '../../src/i18n/languages';
+import { REWARD_NAMES, strings } from '../../src/i18n/strings';
+import { mergeSettings } from '../../src/domain/settings';
+import { THEMES, themeName } from '../../src/ui/themes';
+
+describe('four languages', () => {
+  it('offers Arabic, English, French and German, and keeps a saved choice', () => {
+    expect(LANGUAGES.map((l) => l.id)).toEqual(['ar', 'en', 'fr', 'de']);
+    expect(mergeSettings({ language: 'fr' }).language).toBe('fr');
+    expect(mergeSettings({ language: 'de' }).language).toBe('de');
+    expect(mergeSettings({ language: 'xx' }).language).toBe('ar');
+  });
+
+  it('has its own interface text, not English, for French and German', () => {
+    expect(strings('fr').tabs.home).not.toBe(strings('en').tabs.home);
+    expect(strings('de').tabs.home).not.toBe(strings('en').tabs.home);
+    expect(strings('fr').prayers.fajr).toBe('Fajr');
+    expect(strings('de').prayers.fajr).toBe('Fadschr');
+    for (const lang of ['fr', 'de'] as const) expect(Object.keys(REWARD_NAMES[lang]).sort()).toEqual(Object.keys(REWARD_NAMES.en).sort());
+  });
+
+  it('translates every dhikr and every Islamic occasion', () => {
+    for (const lang of ['en', 'fr', 'de'] as const) {
+      for (const z of AZKAR) {
+        const tr = AZKAR_TR[lang][z.id];
+        expect(tr?.meaning.length).toBeGreaterThan(10);
+        expect(tr?.virtue.length).toBeGreaterThan(10);
+      }
+    }
+    expect(zikrTranslation('z01', 'ar')).toBeNull();
+    expect(Object.keys(EVENT_NAMES_FR).sort()).toEqual(Object.keys(EVENT_NAMES_DE).sort());
+    expect(Object.keys(EVENT_NAMES_FR).length).toBeGreaterThanOrEqual(18);
+    for (const th of THEMES) {
+      expect(themeName(th, 'fr')).toBeTruthy();
+      expect(themeName(th, 'de')).toBeTruthy();
+    }
+  });
+
+  it('formats dates and times in each language', () => {
+    const d = new Date(2026, 10, 28, 14, 5);
+    expect(fmt('fr').gregorian(d)).toBe('Samedi 28 novembre');
+    expect(fmt('de').gregorian(d)).toBe('Samstag, 28. November');
+    expect(fmt('fr').clock(d)).toBe('14:05');
+    expect(fmt('de').clock(d)).toBe('14:05');
+    expect(fmt('de').times(3)).toBe('3-mal');
+  });
+});

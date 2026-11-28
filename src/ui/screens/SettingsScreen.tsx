@@ -16,7 +16,8 @@ import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { PlacePicker } from '../components/PlacePicker';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
-import { THEMES } from '../themes';
+import { LANGUAGES } from '../../i18n/languages';
+import { THEMES, themeName } from '../themes';
 import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { locationLabel, useUi } from '../useUi';
@@ -35,7 +36,10 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const { settings, snapshot, updateSettings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
   // Three theme cards a row, two on narrow phones so the names keep one line.
-  const themeW = useScreenSize().width < 340 ? '48%' : '31%';
+  const screenW = useScreenSize().width;
+  const themeW = screenW < 340 ? '48%' : '31%';
+  // Four language names fit beside the label from about 400 dp; below, short codes.
+  const narrow = screenW < 400;
   const [playing, setPlaying] = useState<MuezzinId | null>(null);
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState(false);
@@ -98,7 +102,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             compact
             value={settings.language}
             onChange={(v: Lang) => updateSettings((s) => ({ ...s, language: v }))}
-            options={[{ value: 'ar', label: 'العربية' }, { value: 'en', label: 'English' }]}
+            options={LANGUAGES.map((l) => ({ value: l.id, label: narrow ? l.short : l.name }))}
             colors={seg}
           />
         </View>
@@ -125,7 +129,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                   testID={`theme-${th.id}`}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={lang === 'ar' ? th.nameAr : th.nameEn}
+                  accessibilityLabel={themeName(th, lang)}
                   onPress={() => updateSettings((s) => ({ ...s, themeId: th.id }))}
                   style={[styles.theme, { width: themeW, borderColor: selected ? c.accent : c.line, backgroundColor: selected ? c.accentSoft : 'transparent' }]}
                 >
@@ -134,7 +138,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                       <View key={col} style={[styles.swatch, { backgroundColor: col }]} />
                     ))}
                   </View>
-                  <Text numberOfLines={2} style={[styles.themeName, { color: c.ink }]}>{lang === 'ar' ? th.nameAr : th.nameEn}</Text>
+                  <Text numberOfLines={2} style={[styles.themeName, { color: c.ink }]}>{themeName(th, lang)}</Text>
                 </Pressable>
               );
             })}

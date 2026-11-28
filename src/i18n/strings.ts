@@ -5,6 +5,8 @@
  */
 import type { AlertMode, CalcMethod, IconKey, Lang, PrayerId, ReminderAnchor, SessionKind, SunriseAlert, TimeId, ZikrKind } from '../domain/types';
 import { fmt } from './format';
+import { de, REWARD_NAMES_DE } from './strings.de';
+import { fr, REWARD_NAMES_FR } from './strings.fr';
 
 const ar = {
   appName: 'درع المسلم',
@@ -25,7 +27,7 @@ const ar = {
     done: 'اكتمل درعك، حفظك الله',
   },
   common: { comma: '، ', back: 'رجوع', close: 'إغلاق', edit: 'تعديل', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
-  topBar: { language: 'English', languageLabel: 'تغيير اللغة إلى الإنجليزية', dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات' },
+  topBar: { language: 'العربية', languageLabel: 'تغيير اللغة', dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات' },
   home: {
     nextPrayer: 'الصلاة القادمة',
     shieldA11y: (title: string, pct: string) => `${title}، ${pct}`,
@@ -57,6 +59,7 @@ const ar = {
     position: (pos: number, total: number, done: number) => `الذكر ${fmt('ar').num(pos)} من ${fmt('ar').num(total)}، أُنجز ${fmt('ar').num(done)}`,
     reward: 'الثواب',
     meaning: 'المعنى',
+    altLabel: 'أو الصلاة الإبراهيمية، وثوابها أكبر:',
     tap: 'اضغط للعد',
     tapA11y: (left: number) => `عدّ مرة، المتبقي ${fmt('ar').num(left)}`,
     doneTap: 'تم',
@@ -296,7 +299,7 @@ const ar = {
 
 export type Strings = typeof ar;
 
-const en: Strings = {
+export const en: Strings = {
   appName: 'Muslim Shield',
   tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
@@ -315,7 +318,7 @@ const en: Strings = {
     done: 'Your shield is complete. May Allah protect you',
   },
   common: { comma: ', ', back: 'Back', close: 'Close', edit: 'Edit', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
-  topBar: { language: 'عربي', languageLabel: 'Switch language to Arabic', dark: 'Dark mode', light: 'Light mode', settings: 'Settings' },
+  topBar: { language: 'English', languageLabel: 'Change language', dark: 'Dark mode', light: 'Light mode', settings: 'Settings' },
   home: {
     nextPrayer: 'Next prayer',
     shieldA11y: (title, pct) => `${title}, ${pct}`,
@@ -346,6 +349,7 @@ const en: Strings = {
     position: (pos, total, done) => `Dhikr ${pos} of ${total}, ${done} done`,
     reward: 'Reward',
     meaning: 'Meaning',
+    altLabel: 'Or the Abrahamic prayer, with a greater reward:',
     tap: 'Tap to count',
     tapA11y: (left) => `Count once, ${left} left`,
     doneTap: 'Done',
@@ -582,11 +586,11 @@ const en: Strings = {
   },
 };
 
-export const STRINGS: Record<Lang, Strings> = { ar, en };
+export const STRINGS: Record<Lang, Strings> = { ar, en, fr: fr ?? en, de: de ?? en };
 export const strings = (lang: Lang): Strings => STRINGS[lang] ?? ar;
 
 /** Reward names (one per icon). */
-export const REWARD_NAMES: Record<Lang, Record<IconKey, string>> = {
+const REWARD_BASE: Record<'ar' | 'en', Record<IconKey, string>> = {
   ar: {
     house: 'بيت محفوظ', guardian: 'حافظ من الله', treasure: 'كنز تحت العرش', third: 'ثلث القرآن',
     muawwidhat: 'الكفاية من كل شيء', dawn: 'الإصباح والإمساء', hourglass: 'الحياة والنشور', gate: 'باب الجنة',
@@ -607,6 +611,11 @@ export const REWARD_NAMES: Record<Lang, Record<IconKey, string>> = {
     eyeshield: 'Protection from the evil eye', lamp: 'Knowledge and provision', quill: 'Praise beyond the scribes', scale: 'A heavy scale',
     dome: 'Intercession', waves: 'Sins wiped away', unity: 'Like freeing ten slaves',
   },
+};
+export const REWARD_NAMES: Record<Lang, Record<IconKey, string>> = {
+  ...REWARD_BASE,
+  fr: REWARD_NAMES_FR ?? REWARD_BASE.en,
+  de: REWARD_NAMES_DE ?? REWARD_BASE.en,
 };
 
 export const PRAYER_ORDER: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];

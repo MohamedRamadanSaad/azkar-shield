@@ -12,7 +12,7 @@ export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 export const SETTINGS_VERSION = 5;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
-export const LANGS: readonly Lang[] = ['ar', 'en'];
+export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de'];
 export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
 export const DEFAULT_THEME_ID = 'emerald';
 /** Voices removed in v3 and what replaces them. */

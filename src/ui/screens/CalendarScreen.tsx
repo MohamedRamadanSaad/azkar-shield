@@ -11,7 +11,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getHijriMonthStarts, hijriMonthDays, monthKey, shiftHijriMonth, toHijri } from '../../domain/hijri';
 import { eventsOn, nextOccasion, type EventKind } from '../../domain/islamicEvents';
 import { dayKey, toWeeks } from '../../domain/stats';
-import { ERA, GREG_MONTHS, HIJRI_MONTHS, WEEKDAYS_SHORT } from '../../i18n/format';
+import { ERA, ERA_SHORT, GREG_MONTHS, HIJRI_MONTHS, WEEKDAYS_SHORT } from '../../i18n/format';
 import { useApp } from '../../state/AppState';
 import { Chevron } from '../components/Chevron';
 import { Segmented } from '../components/Segmented';
@@ -70,6 +70,7 @@ export function CalendarScreen() {
   const todayKey = dayKey(now);
   const showsToday = days.some((d) => dayKey(d) === todayKey);
   const era = ERA[lang];
+  const cellEra = ERA_SHORT[lang];
 
   const first = days[0];
   const last = days[days.length - 1];
@@ -178,11 +179,11 @@ export function CalendarScreen() {
                     <View style={[styles.day, { backgroundColor: isToday ? c.tabActiveBg : c.bg, borderColor: isSel ? c.accent : 'transparent' }]}>
                       <View style={styles.numRow}>
                         <Text style={[styles.primary, { color: c.ink }, isToday && styles.bold]}>{primary}</Text>
-                        <Text style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? era.hijri : era.greg}</Text>
+                        <Text style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? cellEra.hijri : cellEra.greg}</Text>
                       </View>
                       <View style={styles.numRow}>
                         <Text style={[styles.secondary, { color: c.muted }]}>{secondary}</Text>
-                        <Text style={[styles.eraSmall, { color: c.muted }]}>{lead === 'hijri' ? era.greg : era.hijri}</Text>
+                        <Text style={[styles.eraSmall, { color: c.muted }]}>{lead === 'hijri' ? cellEra.greg : cellEra.hijri}</Text>
                       </View>
                       <View style={styles.dots}>
                         {kinds.map((k) => (

@@ -72,7 +72,7 @@ export interface VibrationSettings {
 
 export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';
 
-export type Lang = 'ar' | 'en';
+export type Lang = 'ar' | 'en' | 'fr' | 'de';
 export type Appearance = 'light' | 'dark';
 
 export interface Coordinates {

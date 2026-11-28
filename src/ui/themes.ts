@@ -13,7 +13,9 @@
  * plain white or near-black, whichever reads better (see `readableOn` in
  * theme.ts); __tests__/ui/palette.test.ts enforces WCAG contrast for all of it.
  */
-import type { Appearance } from '../domain/types';
+import { THEME_NAMES_DE } from '../i18n/extra.de';
+import { THEME_NAMES_FR } from '../i18n/extra.fr';
+import type { Appearance, Lang } from '../domain/types';
 
 export interface ThemeColors {
   readonly bg: string;
@@ -363,4 +365,10 @@ export function themeById(id: string): AppTheme {
 export function themeColors(id: string, mode: Appearance): ThemeColors {
   const t = themeById(id);
   return mode === 'dark' ? t.dark : t.light;
+}
+
+/** A theme's name in the interface language (English when a translation is missing). */
+export function themeName(th: AppTheme, lang: Lang): string {
+  if (lang === 'ar') return th.nameAr;
+  return (lang === 'fr' ? THEME_NAMES_FR[th.id] : lang === 'de' ? THEME_NAMES_DE[th.id] : undefined) ?? th.nameEn;
 }

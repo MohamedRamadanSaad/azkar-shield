@@ -20,11 +20,11 @@ export interface Muezzin {
 }
 
 export const MUEZZINS: readonly Muezzin[] = [
-  { id: 'mulla', name: { ar: 'علي أحمد ملا', en: 'Ali Ahmed Mulla' }, place: { ar: 'المسجد الحرام، مكة المكرمة', en: 'Al-Masjid al-Haram, Makkah' } },
-  { id: 'surayhi', name: { ar: 'عبدالمجيد السريحي', en: 'Abdulmajeed Al-Surayhi' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah" } },
-  { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah" } },
-  { id: 'abdulbasit', name: { ar: 'عبد الباسط عبد الصمد', en: 'Abdulbasit Abdussamad' }, place: { ar: 'مصر', en: 'Egypt' } },
-  { id: 'tobar', name: { ar: 'نصر الدين طوبار', en: 'Nasreddin Tobar' }, place: { ar: 'مصر', en: 'Egypt' } },
+  { id: 'mulla', name: { ar: 'علي أحمد ملا', en: 'Ali Ahmed Mulla', fr: 'Ali Ahmed Mulla', de: 'Ali Ahmed Mulla' }, place: { ar: 'المسجد الحرام، مكة المكرمة', en: 'Al-Masjid al-Haram, Makkah', fr: "Al-Masjid al-Haram, La Mecque", de: "Al-Masjid al-Haram, Mekka" } },
+  { id: 'surayhi', name: { ar: 'عبدالمجيد السريحي', en: 'Abdulmajeed Al-Surayhi', fr: 'Abdulmajeed Al-Surayhi', de: 'Abdulmajeed Al-Surayhi' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina" } },
+  { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas', fr: 'Mohammed Marwan Qassas', de: 'Mohammed Marwan Qassas' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina" } },
+  { id: 'abdulbasit', name: { ar: 'عبد الباسط عبد الصمد', en: 'Abdulbasit Abdussamad', fr: 'Abdulbasit Abdussamad', de: 'Abdulbasit Abdussamad' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten" } },
+  { id: 'tobar', name: { ar: 'نصر الدين طوبار', en: 'Nasreddin Tobar', fr: 'Nasreddin Tobar', de: 'Nasreddin Tobar' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten" } },
 ];
 
 export const DEFAULT_MUEZZIN: MuezzinId = 'mulla';

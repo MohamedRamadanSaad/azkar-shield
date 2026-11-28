@@ -13,6 +13,8 @@ import type { AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
 import { SparkleProvider } from './components/Sparkle';
+import { languageName } from '../i18n/languages';
+import { LanguageSheet } from './components/LanguageSheet';
 import { TabBar, type TabItem } from './components/TabBar';
 import { TopBar } from './components/TopBar';
 import { AzkarScreen } from './screens/AzkarScreen';
@@ -39,9 +41,10 @@ interface Props {
 }
 
 export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens }: Props) {
-  const { snapshot, updateSettings } = useApp();
+  const { snapshot, settings, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
+  const [langSheet, setLangSheet] = useState(false);
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
   useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
@@ -77,10 +80,10 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           <TopBar
             title={title}
             tokens={tokens}
-            languageLabel={t.topBar.language}
+            languageLabel={languageName(settings.language)}
             languageA11y={t.topBar.languageLabel}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
-            onToggleLanguage={() => updateSettings((s) => ({ ...s, language: s.language === 'ar' ? 'en' : 'ar' }))}
+            onToggleLanguage={() => setLangSheet(true)}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
             onOpenSettings={route.name === 'settings' ? undefined : () => setRoute({ name: 'settings' })}
             settingsA11y={t.topBar.settings}
@@ -108,6 +111,15 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
           )}
         </View>
+        <LanguageSheet
+          visible={langSheet}
+          value={settings.language}
+          title={t.settings.language}
+          onPick={(language) => updateSettings((s) => ({ ...s, language }))}
+          onClose={() => setLangSheet(false)}
+          tokens={tokens}
+          rtl={rtl}
+        />
         <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />
       </View>
     </SparkleProvider>

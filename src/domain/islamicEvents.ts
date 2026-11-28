@@ -3,6 +3,8 @@
  * al-Qura date of each day. Works offline; announced moon sightings that differ
  * from Umm al-Qura are not reflected.
  */
+import { EVENT_NAMES_DE } from '../i18n/extra.de';
+import { EVENT_NAMES_FR } from '../i18n/extra.fr';
 import { addDays, toHijri, type HijriDate } from './hijri';
 import type { Lang } from './types';
 
@@ -15,7 +17,7 @@ export interface IslamicEvent {
   readonly name: Readonly<Record<Lang, string>>;
 }
 
-const E = (id: string, kind: EventKind, ar: string, en: string): IslamicEvent => ({ id, kind, name: { ar, en } });
+const E = (id: string, kind: EventKind, ar: string, en: string): IslamicEvent => ({ id, kind, name: { ar, en, fr: EVENT_NAMES_FR[id] ?? en, de: EVENT_NAMES_DE[id] ?? en } });
 
 const MUHARRAM = 1;
 const RAMADAN = 9;

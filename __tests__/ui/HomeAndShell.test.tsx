@@ -107,7 +107,12 @@ describe('AppShell', () => {
   it('switches the whole app to English (left to right) and to dark mode from the header', async () => {
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
+    // The header's language button opens the list of the four languages.
     await fireEvent.press(screen.getByTestId('toggle-language'));
+    expect(screen.getByTestId('language-ar').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('language-fr')).toBeTruthy();
+    expect(screen.getByTestId('language-de')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('language-en'));
     expect(await screen.findByText('Muslim Shield')).toBeTruthy();
     expect(screen.getByText('Next prayer')).toBeTruthy();
     expect(screen.getByTestId('tab-qibla').props.accessibilityLabel).toBe('Qibla');

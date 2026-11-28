@@ -4,6 +4,8 @@
  * Coordinates are approximate district centres (enough for prayer times:
  * 1 km east–west ≈ 2–3 seconds).
  */
+import { PLACE_NAMES_DE } from '../i18n/extra.de';
+import { PLACE_NAMES_FR } from '../i18n/extra.fr';
 import type { AppLocation, CalcMethod, Lang } from '../domain/types';
 
 export interface Place {
@@ -166,11 +168,16 @@ export function searchPlaces(query: string): readonly Place[] {
   const q = normalizeArabic(query);
   if (!q) return PLACES;
   const lower = query.trim().toLowerCase();
-  return PLACES.filter((p) => normalizeArabic(p.name).includes(q) || p.nameEn.toLowerCase().includes(lower));
+  return PLACES.filter(
+    (p) => normalizeArabic(p.name).includes(q) || [p.nameEn, PLACE_NAMES_FR[p.id], PLACE_NAMES_DE[p.id]].some((n) => n?.toLowerCase().includes(lower)),
+  );
 }
 
+const PLACE_NAMES: Partial<Record<Lang, Readonly<Record<string, string>>>> = { fr: PLACE_NAMES_FR, de: PLACE_NAMES_DE };
+
 export function placeName(p: Place, lang: Lang): string {
-  return lang === 'en' ? p.nameEn : p.name;
+  if (lang === 'ar') return p.name;
+  return PLACE_NAMES[lang]?.[p.id] ?? p.nameEn;
 }
 
 /** Location label in the interface language (manual places have both names; GPS keeps the device's label). */

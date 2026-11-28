@@ -24,6 +24,7 @@ import {
   type HeatCell,
   type StatsData,
 } from '../../domain/stats';
+import type { Lang } from '../../domain/types';
 import { GREG_MONTHS, WEEKDAYS, WEEKDAYS_SHORT } from '../../i18n/format';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
@@ -256,7 +257,7 @@ function downColor(c: Tokens) {
   return c.mode === 'dark' ? '#E58A82' : '#B3443C';
 }
 
-function WeekdayBars({ rates, best, tokens: c, lang, pct }: { rates: { weekday: number; rate: number }[]; best: number; tokens: Tokens; lang: 'ar' | 'en'; pct: (n: number) => string }) {
+function WeekdayBars({ rates, best, tokens: c, lang, pct }: { rates: { weekday: number; rate: number }[]; best: number; tokens: Tokens; lang: Lang; pct: (n: number) => string }) {
   // Other days in a softened accent (accentSoft vanished against the track).
   const rest = mix(c.accent, c.card, 0.35);
   return (

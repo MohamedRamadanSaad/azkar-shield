@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en] — pages: home, azkar, azkar-urgent, azkar-done,
+ * #<page>[-light|-en|-fr|-de] — pages: home, azkar, azkar-urgent, azkar-done,
  * misbaha, misbaha-list, stats, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
@@ -13,6 +13,7 @@ import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
 import { AppProvider, useApp } from '../../src/state/AppState';
@@ -25,15 +26,16 @@ import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
+import { languageName } from '../../src/i18n/languages';
 import { useUi } from '../../src/ui/useUi';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
-const FLAGS = ['light', 'en'];
+const FLAGS = ['light', 'en', 'fr', 'de'];
 const parts = hash.split('-');
 const flags = parts.filter((x) => FLAGS.includes(x));
 const page = parts.filter((x) => !FLAGS.includes(x)).join('-');
 const light = flags.includes('light');
-const en = flags.includes('en');
+const uiLang: Lang = (['en', 'fr', 'de'] as const).find((l) => flags.includes(l)) ?? 'ar';
 
 const DAY = new Date(2026, 10, 28);
 const times = computeDayTimes(DAY, DEFAULT_SETTINGS.location);
@@ -41,7 +43,7 @@ const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60
 const settings = {
   ...DEFAULT_SETTINGS,
   appearance: light ? ('light' as const) : ('dark' as const),
-  language: en ? ('en' as const) : ('ar' as const),
+  language: uiLang,
   reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } },
   tapAnywhere: true,
 };
@@ -73,7 +75,7 @@ const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
 function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha' | 'stats' | 'calendar'; children: React.ReactNode; top?: boolean }) {
-  const { t, rtl, tokens } = useUi();
+  const { t, lang, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
@@ -81,7 +83,7 @@ function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha
         <TopBar
           title={tab === 'home' ? t.appName : t.tabs[tab]}
           tokens={tokens}
-          languageLabel={t.topBar.language}
+          languageLabel={languageName(lang)}
           languageA11y={t.topBar.languageLabel}
           darkA11y={t.topBar.light}
           onToggleLanguage={noop}
