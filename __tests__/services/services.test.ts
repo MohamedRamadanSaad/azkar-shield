@@ -163,7 +163,9 @@ describe('vibration at prayer time', () => {
     expect(toRequest(planned('azkar-m'), noAdhanVib, 'android').trigger).toMatchObject({ channelId: 'azkar_v2' });
     const noNotifVib = { ...tobar, vibration: { ...tobar.vibration, notifications: false } };
     expect(toRequest(planned('azkar-m'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'azkar_still' });
-    expect(toRequest(planned('sunrise-notify'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short_still' });
+    // sunrise with the takbir vibrates like the prayers
+    expect(toRequest(planned('sunrise-notify'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short' });
+    expect(toRequest(planned('sunrise-notify'), noAdhanVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar_short_still' });
     expect(toRequest(planned('adhan', 'maghrib'), noNotifVib, 'android').trigger).toMatchObject({ channelId: 'adhan_tobar' });
   });
 
@@ -175,7 +177,7 @@ describe('vibration at prayer time', () => {
     const times: number[] = sink.schedule.mock.calls[0][0];
     expect(times.length).toBeGreaterThan(0);
     const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ content: { data: { prayer: string | null } } }][];
-    const prayerCalls = calls.filter((c) => c[0].content.data.prayer);
+    const prayerCalls = calls.filter((c) => c[0].content.data.prayer || (c[0].content.data as { kind?: string }).kind === 'sunrise-notify');
     expect(times).toHaveLength(prayerCalls.length);
     await reschedule({ ...tobar, vibration: { ...tobar.vibration, adhan: false } }, now, api as never, 'android', sink);
     expect(sink.schedule).toHaveBeenLastCalledWith([]);

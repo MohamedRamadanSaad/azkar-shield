@@ -1,24 +1,34 @@
 /**
- * Live countdown to a moment. One 1-second tick drives both the words
+ * Live countdown to a moment. One tick per real second drives both the words
  * («بعد ٥ ساعات و١٨ دقيقة») and the clock («٥:١٨:٥٤»), so they always agree.
- * The tick only runs while the app is in the foreground.
+ * The tick is its own timer, aligned to the clock's second boundaries, and is
+ * never restarted by the screen re-rendering (taps on the counter, etc.).
+ * It only runs while the app is in the foreground.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Text, type StyleProp, type TextStyle } from 'react-native';
 import type { Fmt } from '../../i18n/format';
 
 export function useNowMs(clock: () => Date, periodMs = 1000): number {
+  const clockRef = useRef(clock);
+  clockRef.current = clock;
   const [nowMs, setNowMs] = useState(() => clock().getTime());
   useEffect(() => {
-    let id: ReturnType<typeof setInterval> | null = null;
-    const start = () => {
-      if (id) clearInterval(id);
-      setNowMs(clock().getTime());
-      id = setInterval(() => setNowMs(clock().getTime()), periodMs);
+    let id: ReturnType<typeof setTimeout> | null = null;
+    // Each tick reads the clock and waits until just after the next period
+    // boundary, so the display changes when the real second changes.
+    const tick = () => {
+      const t = clockRef.current().getTime();
+      setNowMs(t);
+      id = setTimeout(tick, periodMs - (t % periodMs) + 15);
     };
     const stop = () => {
-      if (id) clearInterval(id);
+      if (id) clearTimeout(id);
       id = null;
+    };
+    const start = () => {
+      stop();
+      tick();
     };
     start();
     const sub = AppState.addEventListener?.('change', (s) => (s === 'active' ? start() : stop()));
@@ -26,7 +36,7 @@ export function useNowMs(clock: () => Date, periodMs = 1000): number {
       stop();
       sub?.remove();
     };
-  }, [clock, periodMs]);
+  }, [periodMs]);
   return nowMs;
 }
 

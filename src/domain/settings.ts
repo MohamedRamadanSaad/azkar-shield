@@ -9,7 +9,7 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 export const SETTINGS_METHODS: readonly CalcMethod[] = ['ummalqura', 'egyptian'];
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 4;
+export const SETTINGS_VERSION = 5;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en'];
@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
     e: { on: true, anchor: 'after', minutes: 15 },
   },
   azkarAlertInWidget: true,
-  sunrise: { alert: 'silent', showInWidget: false },
+  sunrise: { alert: 'notify', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
   method: 'ummalqura',
@@ -73,7 +73,7 @@ export function mergeSettings(raw: unknown): Settings {
     reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
     azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
     sunrise: {
-      alert: s.sunrise?.alert && SUNRISE_ALERTS.includes(s.sunrise.alert) ? s.sunrise.alert : 'silent',
+      alert: migrateSunrise(s),
       showInWidget: s.sunrise?.showInWidget === true,
     },
     vibration: mergeVibration(raw),
@@ -135,6 +135,17 @@ function mergeVibration(raw: unknown): Settings['vibration'] {
 function migrateMuezzin(raw: unknown): MuezzinId {
   const id = typeof raw === 'string' ? (MUEZZIN_MOVES[raw] ?? raw) : '';
   return MUEZZINS.some((m) => m.id === id) ? (id as MuezzinId) : DEFAULT_MUEZZIN;
+}
+
+/**
+ * Sunrise alerts were silent by default before version 5; settings saved then
+ * carry that old default, so they move to the new one (a notification with
+ * the short takbir, vibrating like the prayers).
+ */
+function migrateSunrise(s: Partial<Settings>): SunriseAlert {
+  const alert = s.sunrise?.alert && SUNRISE_ALERTS.includes(s.sunrise.alert) ? s.sunrise.alert : DEFAULT_SETTINGS.sunrise.alert;
+  const beforeV5 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 5;
+  return beforeV5 && alert === 'silent' ? 'notify' : alert;
 }
 
 /** Version-1 settings stored the old default (22); move those to the new default. */

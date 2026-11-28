@@ -5,7 +5,7 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { azkarFor } from '../../domain/azkarCounts';
 import { AZKAR_EN } from '../../data/azkarEn';
@@ -18,7 +18,7 @@ import { useApp } from '../../state/AppState';
 import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
-import { AzkarTimeLeft } from '../components/AzkarTimeLeft';
+import { AzkarTimeLeft, TIME_LEFT_PILL_MIN } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { IconButton } from '../components/IconButton';
 import { LockToggle } from '../components/LockToggle';
@@ -73,6 +73,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const pal = sessionPalette(kind, tokens);
   // While this session's time is running out, the header counts down to its end.
   const alert = snapshot.azkarAlert;
+  // Header slot width; the two-line pill needs more room when the system text is larger.
+  const [headerRoom, setHeaderRoom] = useState(0);
+  const pillFits = headerRoom >= TIME_LEFT_PILL_MIN * Math.max(1, PixelRatio.getFontScale());
   const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
   const zikr = azkarFor(settings.counts)[index];
   const en = AZKAR_EN[zikr.id];
@@ -176,8 +179,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
           compact
         />
-        <View style={styles.spacer}>
-          {timeLeft !== null ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
+        <View testID="azkar-header-room" style={styles.spacer} onLayout={(e) => setHeaderRoom(e.nativeEvent.layout.width)}>
+          {timeLeft !== null && pillFits ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
         <IconButton
           testID="toggle-dark"
@@ -191,6 +194,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={pal.ink} />
         ) : null}
       </View>
+      {timeLeft !== null && !pillFits ? (
+        <View style={styles.timeLeftRow}>
+          <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} />
+        </View>
+      ) : null}
       <View style={styles.subBar}>
         <Pressable
           testID="essential-filter"
@@ -275,15 +283,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         </View>
       ) : (
         <>
+          {/* The scroll view is never inside a touchable (Android would not let it
+              scroll): the header and the scrolled content each carry the tap. */}
           <Animated.View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }, swipe.style]}>
-            <Pressable
-              testID="zikr-card-tap"
-              accessible={false}
-              disabled={!tapAnywhere}
-              onPress={onTap}
-              android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}
-              style={styles.cardTap}
-            >
+            <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
             <View style={styles.cardHead}>
               <View style={styles.cardTitleRow}>
                 <Medallion testID="current-medal" icon={zikr.icon} essential={zikr.essential} hint={t.azkar.essentialHint} kind={kind} lit={remaining === 0} palette={pal} size={44} sparkleOffset={0.75} />
@@ -294,7 +297,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               </View>
               <Text testID="kind-chip" style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
             </View>
-            <ScrollView style={styles.textScroll} contentContainerStyle={styles.textPad}>
+            </Pressable>
+            <ScrollView testID="zikr-scroll" style={styles.textScroll} contentContainerStyle={styles.textGrow}>
+            <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textPad}>
               {surah.basmala ? (
                 <Text testID="basmala" style={[styles.zikrText, styles.basmala, { color: pal.chipInk, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                   {surah.basmala}
@@ -321,8 +326,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                 <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{lang === 'en' && en ? en.virtue : zikr.virtue.text}</Text>
                 <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{lang === 'en' && en ? en.source : zikr.virtue.source}</Text>
               </View>
-            </ScrollView>
             </Pressable>
+            </ScrollView>
           </Animated.View>
 
           <View style={styles.controls}>
@@ -359,7 +364,6 @@ const COUNTER = 84;
 
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
-  cardTap: { flex: 1 },
   counterWrap: { width: COUNTER, height: COUNTER },
   // The lock hangs beside the counter on the end side, so the counter stays centred.
   lockSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, end: -(LOCK_SIZE + 6) },
@@ -370,6 +374,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 8 },
   spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
+  timeLeftRow: { paddingHorizontal: 16, paddingBottom: 4 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   progressLabel: { flex: 1, textAlign: 'center' },
   filter: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: RADIUS.pill, borderWidth: 1 },
@@ -385,7 +390,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 15 },
   chip: { fontFamily: FONTS.semibold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: RADIUS.pill, overflow: 'hidden' },
   textScroll: { flex: 1 },
-  textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
+  textGrow: { flexGrow: 1 },
+  textPad: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   basmala: { textAlign: 'center', marginBottom: 6 },
   alternative: { marginTop: 14, gap: 8 },
@@ -403,8 +409,8 @@ const styles = StyleSheet.create({
   more: { alignSelf: 'stretch', borderRadius: 18, padding: 16, gap: 8 },
   moreTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
-  primary: { minHeight: 48, paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  primaryText: { fontFamily: FONTS.semibold, fontSize: 15 },
-  secondary: { minHeight: 44, paddingHorizontal: 18, borderRadius: RADIUS.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { fontFamily: FONTS.semibold, fontSize: 14 },
+  primary: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  primaryText: { fontFamily: FONTS.semibold, fontSize: 15, textAlign: 'center' },
+  secondary: { minHeight: 44, alignSelf: 'stretch', paddingHorizontal: 18, borderRadius: RADIUS.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { fontFamily: FONTS.semibold, fontSize: 14, textAlign: 'center' },
 });

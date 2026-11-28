@@ -79,6 +79,8 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   const svc = useMemo(() => ({ ...defaultServices, ...services }), [services]);
   const clockRef = useRef(clock);
   clockRef.current = clock;
+  // One stable function for the whole app: readers never restart on re-renders.
+  const readClock = useCallback(() => clockRef.current(), []);
 
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(() => clock());
@@ -187,7 +189,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
     () => ({
       ready,
       now,
-      clock: () => clockRef.current(),
+      clock: readClock,
       settings,
       snapshot,
       bucketFor,

@@ -1,14 +1,24 @@
 /**
- * Time left for the azkar, shown in the middle of the azkar header while the
- * window is running out (the "before" reminder has started): the closing time
- * in small words over a live amber clock, breathing like the widget countdown.
+ * Time left for the azkar while the window is running out (the "before"
+ * reminder has started): the closing time in words with a live amber clock,
+ * breathing like the widget countdown.
+ *
+ * Two shapes, picked by the room the screen has:
+ * - 'pill': two lines in the middle of the azkar header (wide phones);
+ * - 'row': one line under the header (narrow phones, large text).
+ * The clock ticks on its own timer (see useNowMs): taps and re-renders of the
+ * screen never touch it.
  */
+import { memo } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import type { Fmt } from '../../i18n/format';
 import { FONTS } from '../theme';
 import { flashOpacity, useBreath } from '../useBreath';
 import { AMBER } from './AzkarAlertBanner';
 import { useCountdown } from './LiveCountdown';
+
+/** Narrowest header slot that fits the two-line pill without cutting the words. */
+export const TIME_LEFT_PILL_MIN = 92;
 
 interface Props {
   endsAtMs: number;
@@ -17,27 +27,38 @@ interface Props {
   clock: () => Date;
   f: Fmt;
   dark: boolean;
+  shape?: 'pill' | 'row';
   testID?: string;
 }
 
-export function AzkarTimeLeft({ endsAtMs, label, clock, f, dark, testID = 'azkar-time-left' }: Props) {
+export const AzkarTimeLeft = memo(function AzkarTimeLeft({ endsAtMs, label, clock, f, dark, shape = 'pill', testID = 'azkar-time-left' }: Props) {
   const left = useCountdown(endsAtMs, clock, f);
   const opacity = flashOpacity(useBreath(true));
   const ink = dark ? AMBER.darkInk : AMBER.ink;
+  const row = shape === 'row';
   return (
-    <View testID={testID} accessible accessibilityRole="timer" accessibilityLabel={`${left.phrase} ${label}`} style={[styles.pill, { backgroundColor: dark ? AMBER.darkBg : AMBER.bg }]}>
-      <Animated.Text numberOfLines={1} style={[styles.label, { color: ink }]}>
+    <View
+      testID={testID}
+      accessible
+      accessibilityRole="timer"
+      accessibilityLabel={`${left.phrase} ${label}`}
+      style={[row ? styles.row : styles.pill, { backgroundColor: dark ? AMBER.darkBg : AMBER.bg }]}
+    >
+      <Animated.Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[row ? styles.rowLabel : styles.label, { color: ink }]}>
         {label}
       </Animated.Text>
-      <Animated.Text testID={`${testID}-clock`} numberOfLines={1} adjustsFontSizeToFit style={[styles.clock, { color: AMBER.lamp, opacity }]}>
+      <Animated.Text testID={`${testID}-clock`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[row ? styles.rowClock : styles.clock, { color: AMBER.lamp, opacity }]}>
         {left.clock}
       </Animated.Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
-  pill: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 14, maxWidth: '100%' },
-  label: { fontFamily: FONTS.regular, fontSize: 10, lineHeight: 14 },
+  pill: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 14, minWidth: TIME_LEFT_PILL_MIN - 8, maxWidth: '100%' },
+  label: { fontFamily: FONTS.medium, fontSize: 11, lineHeight: 15 },
   clock: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 999 },
+  rowLabel: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  rowClock: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] },
 });

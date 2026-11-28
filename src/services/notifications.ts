@@ -117,7 +117,8 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
 /** Whether this notification should vibrate, per the three vibration settings. */
 export function vibrates(p: PlannedNotification, settings: Settings): boolean {
   if (p.kind === 'sunrise-vibrate') return true;
-  if (isPrayerAlert(p)) return settings.vibration.adhan;
+  // Sunrise with the takbir vibrates like the prayers.
+  if (isPrayerAlert(p) || p.kind === 'sunrise-notify') return settings.vibration.adhan;
   return settings.vibration.notifications;
 }
 
@@ -132,11 +133,11 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
 
 /**
  * The moments the phone should vibrate if muted: prayer alerts when "vibrate
- * at adhan" is on, and sunrise when it was chosen as a vibration.
+ * at adhan" is on (sunrise with the takbir too), and sunrise when it was chosen as a vibration.
  */
 export function vibrationTimes(plan: readonly PlannedNotification[], settings: Settings): number[] {
   return plan
-    .filter((p) => p.kind === 'sunrise-vibrate' || (isPrayerAlert(p) && settings.vibration.adhan))
+    .filter((p) => p.kind === 'sunrise-vibrate' || ((isPrayerAlert(p) || p.kind === 'sunrise-notify') && settings.vibration.adhan))
     .map((p) => p.at.getTime());
 }
 

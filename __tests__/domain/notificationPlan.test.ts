@@ -103,10 +103,11 @@ describe('reminders before the end, and sunrise', () => {
     expect(early.find((p) => p.kind === 'azkar-m')!.at.getTime()).toBe(times.fajr.getTime());
   });
 
-  it('plans sunrise only when asked, as a takbir or a silent vibration, never as a prayer', () => {
+  it('plans sunrise as a takbir by default, a silent vibration or nothing, never as a prayer', () => {
     const times = computeDayTimes(NOW, DEFAULT_SETTINGS.location);
     const at = new Date(2026, 10, 19, 0, 30);
-    expect(planNotifications(at, DEFAULT_SETTINGS, 1).some((p) => p.kind.startsWith('sunrise'))).toBe(false);
+    expect(planNotifications(at, DEFAULT_SETTINGS, 1).find((p) => p.id.endsWith(':sunrise'))!.kind).toBe('sunrise-notify');
+    expect(planNotifications(at, { ...DEFAULT_SETTINGS, sunrise: { alert: 'silent', showInWidget: false } }, 1).some((p) => p.kind.startsWith('sunrise'))).toBe(false);
     const takbir = planNotifications(at, { ...DEFAULT_SETTINGS, sunrise: { alert: 'notify', showInWidget: false } }, 1).find((p) => p.id.endsWith(':sunrise'))!;
     expect(takbir.kind).toBe('sunrise-notify');
     expect(takbir.at.getTime()).toBe(times.sunrise.getTime());

@@ -376,6 +376,22 @@ describe('tap-anywhere lock', () => {
     await fireEvent.press(screen.getByTestId('zikr-card-tap'));
     expect(left()).toBe(now);
   });
+
+  it('keeps the text scrollable when the card counts: the scroll view is not inside a touchable', async () => {
+    await openAtRepeated();
+    await fireEvent.press(await screen.findByTestId('tap-lock'));
+    // The text inside the scroll view counts too.
+    const before = left();
+    await fireEvent.press(screen.getByTestId('zikr-text-tap'));
+    expect(left()).not.toBe(before);
+    // No pressable wraps the scroll view (Android would then not scroll it).
+    let p = screen.getByTestId('zikr-scroll').parent;
+    while (p) {
+      expect(p.props.testID).not.toBe('zikr-card-tap');
+      expect(typeof p.props.onPress === 'function' && p.props.testID !== 'zikr-card').toBe(false);
+      p = p.parent;
+    }
+  });
 });
 
 describe('azkar header countdown', () => {
@@ -389,6 +405,36 @@ describe('azkar header countdown', () => {
     const pill = await screen.findByTestId('azkar-time-left');
     expect(pill.props.accessibilityLabel).toContain('حتى المغرب');
     expect(String(screen.getByTestId('azkar-time-left-clock').props.children)).toMatch(/[٠-٩]/);
+  });
+
+  it('sits in the header when it has room, and in its own row under it when it does not', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: new Date(times.sunrise.getTime() - 10 * 60000), settings: before('m') });
+    const narrow = await screen.findByTestId('azkar-time-left');
+    expect(narrow.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ flexDirection: 'row' })]));
+    await act(async () => fireEvent(screen.getByTestId('azkar-header-room'), 'layout', { nativeEvent: { layout: { width: 400, height: 44, x: 0, y: 0 } } }));
+    const wide = screen.getByTestId('azkar-time-left');
+    expect(wide.props.style).not.toEqual(expect.arrayContaining([expect.objectContaining({ flexDirection: 'row' })]));
+  });
+
+  it('ticks on the real second, whatever the counter does', async () => {
+    jest.useFakeTimers();
+    let nowMs = times.sunrise.getTime() - 10 * 60000;
+    const step = async (ms: number) => {
+      nowMs += ms;
+      await act(() => jest.advanceTimersByTime(ms));
+    };
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: () => new Date(nowMs), settings: before('m') });
+    await screen.findByTestId('azkar-time-left');
+    const read = () => String(screen.getByTestId('azkar-time-left-clock').props.children);
+    expect(read()).toBe('٠:١٠:٠٠');
+    // A tap 0.7 s in used to restart the timer, so the next second showed 0.7 s late.
+    await step(700);
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    await step(400);
+    expect(read()).toBe('٠:٠٩:٥٨');
+    await step(1000);
+    expect(read()).toBe('٠:٠٩:٥٧');
+    jest.useRealTimers();
   });
 
   it('counts down to sunrise in the morning header', async () => {

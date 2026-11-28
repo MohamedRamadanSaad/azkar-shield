@@ -98,7 +98,7 @@ describe('settings', () => {
     const v3 = mergeSettings({ settingsVersion: 3, morningReminder: true, eveningReminder: false, reminderOffsetMin: 30, vibrate: false });
     expect(v3.reminders).toEqual({ m: { on: true, anchor: 'after', minutes: 30 }, e: { on: false, anchor: 'after', minutes: 30 } });
     expect(v3.vibration).toEqual({ adhan: false, notifications: true, zikrDone: true });
-    expect(v3.sunrise).toEqual({ alert: 'silent', showInWidget: false });
+    expect(v3.sunrise).toEqual({ alert: 'notify', showInWidget: false }); // the old silent default moves to the takbir
     expect(v3.azkarAlertInWidget).toBe(true);
     const v4 = mergeSettings({
       reminders: { m: { on: true, anchor: 'before', minutes: 500 }, e: { on: 'x', anchor: 'sideways', minutes: 20 } },
@@ -108,7 +108,7 @@ describe('settings', () => {
     });
     expect(v4.reminders.m).toEqual({ on: true, anchor: 'before', minutes: 120 });
     expect(v4.reminders.e).toEqual({ on: true, anchor: 'after', minutes: 20 });
-    expect(v4.sunrise).toEqual({ alert: 'silent', showInWidget: true }); // sunrise never gets an adhan
+    expect(v4.sunrise).toEqual({ alert: 'notify', showInWidget: true }); // sunrise never gets an adhan
     expect(v4.vibration).toEqual({ adhan: true, notifications: false, zikrDone: true });
     expect(v4.azkarAlertInWidget).toBe(false);
   });
@@ -118,7 +118,9 @@ describe('settings', () => {
     expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
     expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
     expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(4);
+    expect(mergeSettings({}).settingsVersion).toBe(5);
+    // Silent sunrise chosen from version 5 on is kept.
+    expect(mergeSettings({ settingsVersion: 5, sunrise: { alert: 'silent', showInWidget: false } }).sunrise.alert).toBe('silent');
   });
 
   it('rejects impossible coordinates', () => {
