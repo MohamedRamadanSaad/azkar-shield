@@ -1,0 +1,153 @@
+/**
+ * The misbaha (tasbeeh counter): a list of tasbeehat, each with a target. A
+ * tap adds one; reaching the target completes a round (cycles + 1) and the
+ * count starts again. The total keeps every count ever made.
+ */
+export const MAX_TARGET = 10000;
+export const MAX_TEXT = 400;
+
+export interface Tasbeeh {
+  readonly id: string;
+  readonly text: string;
+  readonly target: number;
+  /** Counts in the current round (0 … target-1). */
+  readonly count: number;
+  /** Every count ever made. */
+  readonly total: number;
+  /** Completed rounds. */
+  readonly cycles: number;
+  /** Epoch ms of the last count; null if never used. */
+  readonly lastAt: number | null;
+}
+
+export interface MisbahaState {
+  readonly items: readonly Tasbeeh[];
+  /** Index of the tasbeeh on the counter. */
+  readonly active: number;
+  /** After a round, move on to the next tasbeeh. */
+  readonly autoAdvance: boolean;
+  /** A light vibration with every count (a round always vibrates). */
+  readonly tapHaptics: boolean;
+}
+
+const fresh = (id: string, text: string, target: number): Tasbeeh => ({ id, text, target, count: 0, total: 0, cycles: 0, lastAt: null });
+
+export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
+  fresh('t1', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 100),
+  fresh('t2', 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', 100),
+  fresh('t3', 'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 100),
+  fresh('t4', 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ', 100),
+  fresh('t5', 'سُبْحَانَ اللَّهِ', 33),
+  fresh('t6', 'الْحَمْدُ لِلَّهِ', 33),
+  fresh('t7', 'اللَّهُ أَكْبَرُ', 34),
+  fresh('t8', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 100),
+];
+
+export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true };
+
+export type MisbahaAction =
+  | { type: 'tap'; now: number }
+  | { type: 'reset' }
+  | { type: 'select'; index: number }
+  | { type: 'step'; delta: 1 | -1 }
+  | { type: 'add'; id: string; text: string; target: number }
+  | { type: 'edit'; id: string; text: string; target: number }
+  | { type: 'remove'; id: string }
+  | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics'>> }
+  | { type: 'hydrate'; state: unknown };
+
+const wrap = (i: number, n: number) => (n === 0 ? 0 : ((i % n) + n) % n);
+const clampTarget = (n: number) => Math.max(1, Math.min(MAX_TARGET, Math.floor(n)));
+const cleanText = (s: string) => s.trim().slice(0, MAX_TEXT);
+
+export function misbahaReducer(state: MisbahaState, action: MisbahaAction): MisbahaState {
+  const n = state.items.length;
+  switch (action.type) {
+    case 'tap': {
+      const cur = state.items[state.active];
+      if (!cur) return state;
+      const reached = cur.count + 1 >= cur.target;
+      const next: Tasbeeh = { ...cur, count: reached ? 0 : cur.count + 1, total: cur.total + 1, cycles: cur.cycles + (reached ? 1 : 0), lastAt: action.now };
+      const items = state.items.map((t, i) => (i === state.active ? next : t));
+      return { ...state, items, active: reached && state.autoAdvance ? wrap(state.active + 1, n) : state.active };
+    }
+    case 'reset':
+      return { ...state, items: state.items.map((t, i) => (i === state.active ? { ...t, count: 0 } : t)) };
+    case 'select':
+      return { ...state, active: wrap(action.index, n) };
+    case 'step':
+      return { ...state, active: wrap(state.active + action.delta, n) };
+    case 'add': {
+      const text = cleanText(action.text);
+      if (!text) return state;
+      return { ...state, items: [...state.items, fresh(action.id, text, clampTarget(action.target))], active: n };
+    }
+    case 'edit': {
+      const text = cleanText(action.text);
+      if (!text) return state;
+      return {
+        ...state,
+        items: state.items.map((t) => {
+          if (t.id !== action.id) return t;
+          const target = clampTarget(action.target);
+          return { ...t, text, target, count: Math.min(t.count, target - 1) };
+        }),
+      };
+    }
+    case 'remove': {
+      const idx = state.items.findIndex((t) => t.id === action.id);
+      if (idx < 0) return state;
+      const items = state.items.filter((t) => t.id !== action.id);
+      const active = idx < state.active ? state.active - 1 : state.active;
+      return { ...state, items, active: Math.min(Math.max(0, active), Math.max(0, items.length - 1)) };
+    }
+    case 'set':
+      return { ...state, ...action.patch };
+    case 'hydrate':
+      return sanitizeMisbaha(action.state);
+  }
+}
+
+const num = (v: unknown, min: number, max: number, dflt: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.floor(v))) : dflt;
+
+/** Accepts stored data of any shape; falls back to the defaults. */
+export function sanitizeMisbaha(raw: unknown): MisbahaState {
+  if (!raw || typeof raw !== 'object') return DEFAULT_MISBAHA;
+  const r = raw as Record<string, unknown>;
+  const seen = new Set<string>();
+  const items: Tasbeeh[] = [];
+  if (Array.isArray(r.items)) {
+    for (const x of r.items) {
+      if (!x || typeof x !== 'object') continue;
+      const o = x as Record<string, unknown>;
+      const id = typeof o.id === 'string' && o.id && !seen.has(o.id) ? o.id : null;
+      const text = typeof o.text === 'string' ? cleanText(o.text) : '';
+      if (!id || !text) continue;
+      seen.add(id);
+      const target = num(o.target, 1, MAX_TARGET, 100);
+      items.push({
+        id,
+        text,
+        target,
+        count: num(o.count, 0, target - 1, 0),
+        total: num(o.total, 0, Number.MAX_SAFE_INTEGER, 0),
+        cycles: num(o.cycles, 0, Number.MAX_SAFE_INTEGER, 0),
+        lastAt: typeof o.lastAt === 'number' && Number.isFinite(o.lastAt) ? o.lastAt : null,
+      });
+    }
+  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false };
+  return {
+    items,
+    active: num(r.active, 0, Math.max(0, items.length - 1), 0),
+    autoAdvance: r.autoAdvance === true,
+    tapHaptics: r.tapHaptics !== false,
+  };
+}
+
+/** A new id that is not in the list. */
+export function newTasbeehId(items: readonly Tasbeeh[], now: number): string {
+  let id = `u${now.toString(36)}`;
+  while (items.some((t) => t.id === id)) id += 'x';
+  return id;
+}

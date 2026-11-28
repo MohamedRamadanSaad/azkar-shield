@@ -1,0 +1,386 @@
+/**
+ * المسبحة: a counter for any tasbeeh. Two views: the counter (the tasbeeh in
+ * large text, a big count button with its ring, total and rounds, previous /
+ * next, reset and options) and the list (each tasbeeh with its total, round
+ * progress, rounds, last use and an edit button; add a new one).
+ */
+import * as Haptics from 'expo-haptics';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { DEFAULT_MISBAHA, MAX_TARGET, misbahaReducer, newTasbeehId, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
+import { loadMisbaha, saveMisbaha } from '../../services/storage';
+import { Chevron } from '../components/Chevron';
+import { Icon } from '../components/Icon';
+import { Segmented } from '../components/Segmented';
+import { TapCounter } from '../components/TapCounter';
+import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
+import { ZERO } from './StatsScreen';
+import { useUi } from '../useUi';
+
+type View_ = 'counter' | 'list';
+
+/** Reads typed digits (Western or Arabic-Indic) as a round size. */
+export function parseTarget(text: string): number | null {
+  const d = text.replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim();
+  if (!/^\d{1,5}$/.test(d)) return null;
+  const n = Number(d);
+  return n >= 1 && n <= MAX_TARGET ? n : null;
+}
+
+/** Text size that keeps long tasbeehat on screen (letters only: diacritics take no room). */
+const textSize = (s: string) => {
+  const n = s.replace(/[\u064B-\u0652\u0670\u0640\s]/g, '').length;
+  return n <= 14 ? 46 : n <= 40 ? 38 : n <= 90 ? 32 : n <= 160 ? 26 : 22;
+};
+
+export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialView = 'counter' }: { load?: () => Promise<MisbahaState>; save?: (s: MisbahaState) => Promise<void>; initialView?: View_ }) {
+  const { t, f, rtl, tokens: c } = useUi();
+  const m = t.misbaha;
+  const [state, dispatch] = useReducer(misbahaReducer, DEFAULT_MISBAHA);
+  const [ready, setReady] = useState(false);
+  const [view, setView] = useState<View_>(initialView);
+  const [editing, setEditing] = useState<Tasbeeh | 'new' | null>(null);
+  const [options, setOptions] = useState(false);
+  const [roundFlash, setRoundFlash] = useState(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    load()
+      .then((s) => alive && dispatch({ type: 'hydrate', state: s }))
+      .catch(() => undefined)
+      .finally(() => alive && setReady(true));
+    return () => {
+      alive = false;
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+    };
+  }, [load]);
+  useEffect(() => {
+    if (ready) save(state).catch(() => undefined);
+  }, [state, ready, save]);
+
+  const cur = state.items[state.active];
+  const tap = () => {
+    if (!cur) return;
+    const round = cur.count + 1 >= cur.target;
+    dispatch({ type: 'tap', now: Date.now() });
+    if (round) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      AccessibilityInfo.announceForAccessibility?.(m.roundDone);
+      setRoundFlash(true);
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setRoundFlash(false), 1600);
+    } else if (state.tapHaptics) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+    }
+  };
+
+  const seg = { track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.muted };
+  const startDir = rtl ? 'right' : 'left';
+  const endDir = rtl ? 'left' : 'right';
+
+  return (
+    <View style={[styles.root, { backgroundColor: c.bg }]} testID="misbaha-screen">
+      <View style={styles.segWrap}>
+        <Segmented
+          testID="misbaha-view"
+          label={t.tabs.misbaha}
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'counter', label: m.counter },
+            { value: 'list', label: m.list },
+          ]}
+          colors={seg}
+        />
+      </View>
+
+      {view === 'counter' ? (
+        cur ? (
+          <View style={styles.counterView}>
+            <View style={styles.navRow}>
+              <Pressable testID="misbaha-prev" accessibilityRole="button" accessibilityLabel={m.prev} onPress={() => dispatch({ type: 'step', delta: -1 })} style={styles.navBtn}>
+                <Chevron direction={startDir} size={22} color={c.ink} />
+              </Pressable>
+              <Pressable testID="misbaha-position" accessibilityRole="button" accessibilityLabel={m.openList} onPress={() => setView('list')} style={[styles.posPill, { backgroundColor: c.cardAlt }]}>
+                <Text style={[styles.posText, { color: c.accent }]}>{m.position(f.num(state.active + 1), f.num(state.items.length))}</Text>
+              </Pressable>
+              <Pressable testID="misbaha-next" accessibilityRole="button" accessibilityLabel={m.next} onPress={() => dispatch({ type: 'step', delta: 1 })} style={styles.navBtn}>
+                <Chevron direction={endDir} size={22} color={c.ink} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={styles.textBox} contentContainerStyle={styles.textInner}>
+              <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: textSize(cur.text), lineHeight: Math.round(textSize(cur.text) * 1.75) }]}>
+                {cur.text}
+              </Text>
+            </ScrollView>
+
+            <View style={styles.statsRow}>
+              <Text testID="misbaha-total" style={[styles.stat, { color: c.muted }]}>{m.total(f.num(cur.total))}</Text>
+              <Text style={[styles.stat, { color: c.muted }]}>·</Text>
+              <Text testID="misbaha-cycles" style={[styles.stat, { color: c.muted }]}>{m.cycles(f.num(cur.cycles))}</Text>
+            </View>
+            {roundFlash ? (
+              <Text testID="misbaha-round" style={[styles.round, { color: c.accent }]}>{m.roundDone}</Text>
+            ) : (
+              <View style={styles.roundSpace} />
+            )}
+
+            <View style={[styles.dock, { backgroundColor: c.card }]}>
+              <SideButton tokens={c} testID="misbaha-reset" icon="restart" label={m.reset} a11y={m.resetA11y} onPress={() => dispatch({ type: 'reset' })} />
+              <TapCounter
+                testID="misbaha-counter"
+                remaining={cur.target - cur.count}
+                total={cur.target}
+                palette={c}
+                onPress={tap}
+                size={132}
+                countUp
+                ofLabel={m.of}
+                labels={{ tap: m.tap, done: m.tap, tapA11y: () => m.tapA11y(f.num(cur.count), f.num(cur.target)), doneA11y: m.roundDone, num: (n) => f.num(n) }}
+              />
+              <SideButton tokens={c} testID="misbaha-options" icon="settings" label={m.options} a11y={m.options} onPress={() => setOptions(true)} active={state.autoAdvance} />
+            </View>
+          </View>
+        ) : (
+          <Empty tokens={c} text={m.empty} />
+        )
+      ) : (
+        <ScrollView contentContainerStyle={styles.list} testID="misbaha-list">
+          {state.items.length === 0 ? <Empty tokens={c} text={m.empty} /> : null}
+          {state.items.map((it, i) => {
+            const selected = i === state.active;
+            const pct = Math.round((it.count / it.target) * 100);
+            return (
+              <Pressable
+                key={it.id}
+                testID={`misbaha-item-${it.id}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  dispatch({ type: 'select', index: i });
+                  setView('counter');
+                }}
+                style={[softCard(c, 22), styles.item, selected && { borderWidth: 1.5, borderColor: c.accent }]}
+              >
+                <View style={styles.itemTop}>
+                  <Text style={[styles.itemText, { color: selected ? c.accent : c.ink }]}>{it.text}</Text>
+                  <View style={styles.itemNums}>
+                    <Text testID={`misbaha-item-${it.id}-total`} style={[styles.itemTotal, { color: c.ink }]}>{it.total === 0 ? ZERO : f.num(it.total)}</Text>
+                    <Text style={[styles.itemOf, { color: c.muted }]}>{m.position(f.num(it.count), f.num(it.target))}</Text>
+                  </View>
+                </View>
+                <View style={[styles.bar, { backgroundColor: c.track }]}>
+                  <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: c.accent }]} />
+                </View>
+                <View style={styles.itemFoot}>
+                  <Text style={[styles.itemMeta, { color: c.muted }]}>
+                    {[it.cycles > 0 ? m.cycles(f.num(it.cycles)) : null, it.lastAt === null ? m.never : `${f.gregorian(new Date(it.lastAt))}، ${f.clock(new Date(it.lastAt))}`].filter(Boolean).join(' · ')}
+                  </Text>
+                  <Pressable testID={`misbaha-edit-${it.id}`} accessibilityRole="button" accessibilityLabel={m.editA11y(it.text)} onPress={() => setEditing(it)} style={styles.editBtn} hitSlop={6}>
+                    <Text style={[styles.editText, { color: c.accent }]}>{m.edit}</Text>
+                  </Pressable>
+                </View>
+              </Pressable>
+            );
+          })}
+          <Pressable testID="misbaha-add" accessibilityRole="button" onPress={() => setEditing('new')} style={[styles.addBtn, { backgroundColor: c.accent }]}>
+            <Icon name="plus" size={20} color={c.onAccent} />
+            <Text style={[styles.addText, { color: c.onAccent }]}>{m.add}</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+
+      <EditSheet
+        tokens={c}
+        item={editing}
+        onClose={() => setEditing(null)}
+        onSave={(text, target) => {
+          if (editing === 'new') dispatch({ type: 'add', id: newTasbeehId(state.items, Date.now()), text, target });
+          else if (editing) dispatch({ type: 'edit', id: editing.id, text, target });
+          setEditing(null);
+        }}
+        onDelete={
+          editing && editing !== 'new'
+            ? () =>
+                Alert.alert(m.deleteTitle, m.deleteText, [
+                  { text: m.cancel, style: 'cancel' },
+                  {
+                    text: m.delete,
+                    style: 'destructive',
+                    onPress: () => {
+                      dispatch({ type: 'remove', id: editing.id });
+                      setEditing(null);
+                    },
+                  },
+                ])
+            : undefined
+        }
+      />
+
+      <Modal visible={options} transparent animationType="slide" onRequestClose={() => setOptions(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setOptions(false)}>
+          <Pressable style={[styles.sheet, { backgroundColor: c.card, direction: rtl ? 'rtl' : 'ltr' }]} testID="misbaha-options-sheet">
+            <Text style={[styles.sheetTitle, { color: c.ink }]}>{m.options}</Text>
+            <OptionRow tokens={c} title={m.auto} hint={m.autoHint} value={state.autoAdvance} onChange={(v) => dispatch({ type: 'set', patch: { autoAdvance: v } })} testID="misbaha-auto" />
+            <OptionRow tokens={c} title={m.haptics} hint={m.hapticsHint} value={state.tapHaptics} onChange={(v) => dispatch({ type: 'set', patch: { tapHaptics: v } })} testID="misbaha-haptics" />
+            <Pressable testID="misbaha-options-close" accessibilityRole="button" onPress={() => setOptions(false)} style={[styles.sheetBtn, { borderColor: c.accent }]}>
+              <Text style={[styles.sheetBtnText, { color: c.accent }]}>{t.common.close}</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+function SideButton({ tokens: c, icon, label, a11y, onPress, testID, active = false }: { tokens: Tokens; icon: 'restart' | 'settings'; label: string; a11y: string; onPress: () => void; testID: string; active?: boolean }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.side}>
+      <View style={[styles.sideCircle, { backgroundColor: active ? c.accent : c.cardAlt }]}>
+        <Icon name={icon} size={22} color={active ? c.onAccent : c.accent} />
+      </View>
+      <Text style={[styles.sideLabel, { color: c.muted }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function OptionRow({ tokens: c, title, hint, value, onChange, testID }: { tokens: Tokens; title: string; hint: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
+  return (
+    <View style={[styles.optRow, { borderBottomColor: c.line }]}>
+      <View style={styles.grow}>
+        <Text style={[styles.optTitle, { color: c.ink }]}>{title}</Text>
+        <Text style={[styles.optHint, { color: c.muted }]}>{hint}</Text>
+      </View>
+      <Switch testID={testID} accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} />
+    </View>
+  );
+}
+
+function Empty({ tokens: c, text }: { tokens: Tokens; text: string }) {
+  return (
+    <Text testID="misbaha-empty" style={[styles.empty, { color: c.muted }]}>
+      {text}
+    </Text>
+  );
+}
+
+function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tokens; item: Tasbeeh | 'new' | null; onClose: () => void; onSave: (text: string, target: number) => void; onDelete?: () => void }) {
+  const { t, f, rtl } = useUi();
+  const m = t.misbaha;
+  const [text, setText] = useState('');
+  const [target, setTarget] = useState('');
+  useEffect(() => {
+    if (!item) return;
+    setText(item === 'new' ? '' : item.text);
+    setTarget(f.num(item === 'new' ? 100 : item.target));
+  }, [item]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = parseTarget(target);
+  const valid = text.trim().length > 0 && n !== null;
+  return (
+    <Modal visible={item !== null} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={[styles.sheet, { backgroundColor: c.card, direction: rtl ? 'rtl' : 'ltr' }]} testID="misbaha-edit-sheet">
+          <Text style={[styles.sheetTitle, { color: c.ink }]}>{item === 'new' ? m.newTitle : m.editTitle}</Text>
+          <Text style={[styles.fieldLabel, { color: c.muted }]}>{m.textLabel}</Text>
+          <TextInput
+            testID="misbaha-edit-text"
+            value={text}
+            onChangeText={setText}
+            placeholder={m.textPlaceholder}
+            placeholderTextColor={c.muted}
+            multiline
+            maxLength={400}
+            style={[styles.field, styles.fieldText, { color: c.ink, backgroundColor: c.bg, textAlign: rtl ? 'right' : 'left' }]}
+          />
+          <Text style={[styles.fieldLabel, { color: c.muted }]}>{`${m.targetLabel} (${m.targetHint})`}</Text>
+          <TextInput
+            testID="misbaha-edit-target"
+            value={target}
+            onChangeText={setTarget}
+            keyboardType="number-pad"
+            maxLength={5}
+            style={[styles.field, styles.fieldTarget, { color: c.ink, backgroundColor: c.bg, borderColor: n === null ? '#B3261E' : c.line }]}
+          />
+          <View style={styles.sheetActions}>
+            {onDelete ? (
+              <Pressable testID="misbaha-edit-delete" accessibilityRole="button" onPress={onDelete} style={styles.deleteBtn}>
+                <Text style={styles.deleteText}>{m.delete}</Text>
+              </Pressable>
+            ) : null}
+            <View style={styles.grow} />
+            <Pressable testID="misbaha-edit-cancel" accessibilityRole="button" onPress={onClose} style={styles.ghostBtn}>
+              <Text style={[styles.sheetBtnText, { color: c.muted }]}>{m.cancel}</Text>
+            </Pressable>
+            <Pressable
+              testID="misbaha-edit-save"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !valid }}
+              disabled={!valid}
+              onPress={() => n !== null && onSave(text, n)}
+              style={[styles.saveBtn, { backgroundColor: c.accent, opacity: valid ? 1 : 0.4 }]}
+            >
+              <Text style={[styles.sheetBtnText, { color: c.onAccent }]}>{m.save}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  segWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
+  counterView: { flex: 1 },
+  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6 },
+  navBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  posPill: { minHeight: 36, paddingHorizontal: 16, borderRadius: RADIUS.pill, justifyContent: 'center' },
+  posText: { fontFamily: FONTS.bold, fontSize: 15 },
+  textBox: { flex: 1 },
+  textInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
+  tasbeeh: { fontFamily: FONTS.quranBold, textAlign: 'center', writingDirection: 'rtl' },
+  statsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 4 },
+  stat: { fontFamily: FONTS.medium, fontSize: 15 },
+  round: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center', height: 24, lineHeight: 24 },
+  roundSpace: { height: 24 },
+  dock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 14, paddingHorizontal: 12, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: 6 },
+  side: { alignItems: 'center', gap: 6, minWidth: 72 },
+  sideCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  sideLabel: { fontFamily: FONTS.medium, fontSize: 13 },
+  list: { padding: 16, gap: 12, paddingBottom: 32 },
+  item: { padding: 16, gap: 12 },
+  itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  itemText: { flex: 1, fontFamily: FONTS.quranBold, fontSize: 20, lineHeight: 34, textAlign: 'left', writingDirection: 'rtl' },
+  itemNums: { alignItems: 'center', minWidth: 64 },
+  itemTotal: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
+  itemOf: { fontFamily: FONTS.medium, fontSize: 12 },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  barFill: { height: 8, borderRadius: 4 },
+  itemFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  itemMeta: { flex: 1, fontFamily: FONTS.regular, fontSize: 12 },
+  editBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },
+  editText: { fontFamily: FONTS.semibold, fontSize: 14 },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: RADIUS.pill, marginTop: 4 },
+  addText: { fontFamily: FONTS.bold, fontSize: 16 },
+  empty: { fontFamily: FONTS.regular, fontSize: 15, textAlign: 'center', marginTop: 48, paddingHorizontal: 24 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10 },
+  sheetTitle: { fontFamily: FONTS.bold, fontSize: 18 },
+  optRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  grow: { flex: 1 },
+  optTitle: { fontFamily: FONTS.semibold, fontSize: 15 },
+  optHint: { fontFamily: FONTS.regular, fontSize: 12, marginTop: 2 },
+  sheetBtn: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  sheetBtnText: { fontFamily: FONTS.semibold, fontSize: 15 },
+  fieldLabel: { fontFamily: FONTS.medium, fontSize: 13, marginTop: 4 },
+  field: { borderRadius: RADIUS.control, paddingHorizontal: 14, fontFamily: FONTS.regular, fontSize: 16 },
+  fieldText: { minHeight: 96, paddingVertical: 10, textAlignVertical: 'top', fontFamily: FONTS.quran, fontSize: 20 },
+  fieldTarget: { minHeight: MIN_TOUCH, width: 120, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold },
+  sheetActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  deleteBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
+  deleteText: { fontFamily: FONTS.semibold, fontSize: 15, color: '#B3261E' },
+  ghostBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 12 },
+  saveBtn: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, paddingHorizontal: 22, justifyContent: 'center' },
+});

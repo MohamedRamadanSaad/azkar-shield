@@ -2,12 +2,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AZKAR } from '../data/azkar';
 import { EMPTY_PROGRESS, sanitizeProgress } from '../domain/progress';
+import { DEFAULT_MISBAHA, sanitizeMisbaha, type MisbahaState } from '../domain/misbaha';
 import { mergeSettings } from '../domain/settings';
 import type { ProgressState, Settings } from '../domain/types';
 
 export const STORAGE_KEYS = {
   progress: 'azkar.progress.v1',
   settings: 'azkar.settings.v1',
+  misbaha: 'misbaha.v1',
 } as const;
 
 async function readJson(key: string): Promise<unknown> {
@@ -34,4 +36,13 @@ export async function loadSettings(): Promise<Settings> {
 
 export async function saveSettings(settings: Settings): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+}
+
+export async function loadMisbaha(): Promise<MisbahaState> {
+  const raw = await readJson(STORAGE_KEYS.misbaha);
+  return raw === undefined ? DEFAULT_MISBAHA : sanitizeMisbaha(raw);
+}
+
+export async function saveMisbaha(state: MisbahaState): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.misbaha, JSON.stringify(state));
 }

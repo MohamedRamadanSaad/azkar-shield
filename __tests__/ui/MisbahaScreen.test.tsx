@@ -1,0 +1,88 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
+import { MisbahaScreen, parseTarget } from '../../src/ui/screens/MisbahaScreen';
+import { renderWithApp } from '../helpers';
+
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: 'success' },
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
+
+const start = (state: MisbahaState = DEFAULT_MISBAHA) => {
+  const save = jest.fn(async (_: MisbahaState) => undefined);
+  return { save, load: async () => state };
+};
+
+describe('MisbahaScreen', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('counts on the big button and finishes a round at the target', async () => {
+    const small: MisbahaState = { ...DEFAULT_MISBAHA, items: [{ id: 'a', text: 'سبحان الله', target: 2, count: 0, total: 10, cycles: 0, lastAt: null }] };
+    const { load, save } = start(small);
+    await renderWithApp(<MisbahaScreen load={load} save={save} />);
+    await waitFor(() => expect(screen.getByTestId('misbaha-text').props.children).toBe('سبحان الله'));
+    expect(screen.getByTestId('misbaha-position')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('misbaha-counter'));
+    expect(screen.getByTestId('misbaha-total').props.children).toBe('المجموع: ١١');
+    await fireEvent.press(screen.getByTestId('misbaha-counter'));
+    expect(screen.getByTestId('misbaha-cycles').props.children).toBe('الدورات: ١');
+    expect(screen.getByTestId('misbaha-round').props.children).toBe('اكتملت دورة');
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: [expect.objectContaining({ total: 12, cycles: 1, count: 0 })] })));
+  });
+
+  it('moves between tasbeehat and opens the list from the position pill', async () => {
+    const { load, save } = start();
+    await renderWithApp(<MisbahaScreen load={load} save={save} />);
+    await waitFor(() => expect(screen.getByTestId('misbaha-text').props.children).toBe(DEFAULT_MISBAHA.items[0].text));
+    await fireEvent.press(screen.getByTestId('misbaha-next'));
+    expect(screen.getByTestId('misbaha-text').props.children).toBe(DEFAULT_MISBAHA.items[1].text);
+    await fireEvent.press(screen.getByTestId('misbaha-position'));
+    expect(screen.getByTestId('misbaha-list')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('misbaha-item-t3'));
+    expect(screen.getByTestId('misbaha-text').props.children).toBe(DEFAULT_MISBAHA.items[2].text);
+  });
+
+  it('adds, edits and deletes a tasbeeh from the list', async () => {
+    const { load, save } = start();
+    await renderWithApp(<MisbahaScreen load={load} save={save} />);
+    await fireEvent.press(await screen.findByTestId('misbaha-view-list'));
+    await fireEvent.press(screen.getByTestId('misbaha-add'));
+    await fireEvent.changeText(screen.getByTestId('misbaha-edit-text'), 'حسبي الله ونعم الوكيل');
+    await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '٧');
+    await fireEvent.press(screen.getByTestId('misbaha-edit-save'));
+    // A new tasbeeh opens on the counter's list position, shown in the list too.
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ text: 'حسبي الله ونعم الوكيل', target: 7 })]) })));
+
+    await fireEvent.press(screen.getByTestId('misbaha-edit-t1'));
+    await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '0');
+    expect(screen.getByTestId('misbaha-edit-save').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '33');
+    await fireEvent.press(screen.getByTestId('misbaha-edit-save'));
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ id: 't1', target: 33 })]) })));
+
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await fireEvent.press(screen.getByTestId('misbaha-edit-t1'));
+    await fireEvent.press(screen.getByTestId('misbaha-edit-delete'));
+    const [, , buttons] = alert.mock.calls[0];
+    await act(async () => buttons!.find((b) => b.style === 'destructive')!.onPress!());
+    expect(screen.queryByTestId('misbaha-item-t1')).toBeNull();
+  });
+
+  it('turns auto advance on from the options', async () => {
+    const { load, save } = start();
+    await renderWithApp(<MisbahaScreen load={load} save={save} />);
+    await fireEvent.press(await screen.findByTestId('misbaha-options'));
+    await fireEvent(screen.getByTestId('misbaha-auto'), 'valueChange', true);
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ autoAdvance: true })));
+  });
+
+  it('reads typed round sizes', () => {
+    expect(parseTarget('٣٣')).toBe(33);
+    expect(parseTarget('10000')).toBe(10000);
+    expect(parseTarget('10001')).toBeNull();
+    expect(parseTarget('')).toBeNull();
+  });
+});

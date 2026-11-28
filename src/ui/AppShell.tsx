@@ -20,11 +20,12 @@ import { CalendarScreen } from './screens/CalendarScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { QiblaScreen } from './screens/QiblaScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
+import { MisbahaScreen } from './screens/MisbahaScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useUi } from './useUi';
 
-export type TabKey = 'home' | 'azkar' | 'stats' | 'qibla' | 'calendar';
-export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'stats' } | { name: 'qibla' } | { name: 'calendar' } | { name: 'settings'; back?: Route };
+export type TabKey = 'home' | 'azkar' | 'misbaha' | 'stats' | 'qibla' | 'calendar';
+export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'misbaha' } | { name: 'stats' } | { name: 'qibla' } | { name: 'calendar' } | { name: 'settings'; back?: Route };
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -58,6 +59,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const tabs: TabItem<TabKey>[] = [
     { key: 'home', label: t.tabs.home, icon: 'home' },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
+    { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
@@ -98,6 +100,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
               onOpenSettings={(kind) => setRoute({ name: 'settings', back: { name: 'azkar', kind, essential: route.essential } })}
             />
           )}
+          {route.name === 'misbaha' && <MisbahaScreen />}
           {route.name === 'stats' && <StatsScreen />}
           {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
           {route.name === 'calendar' && <CalendarScreen />}
