@@ -51,6 +51,8 @@ interface AppContextValue {
   bucketFor: (kind: SessionKind) => SessionKey;
   summaryFor: (kind: SessionKind) => SessionSummary;
   tap: (kind: SessionKind, index: number) => void;
+  /** Records a missed dhikr of a past session as made up, then refreshes the stats. */
+  makeUp: (day: string, kind: SessionKind, index: number) => Promise<void>;
   undo: (kind: SessionKind, index: number) => void;
   reset: (kind: SessionKind) => void;
   updateSettings: (change: (s: Settings) => Settings) => void;
@@ -198,6 +200,8 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
         dispatch({ type: 'tap', key: bucketFor(kind), index, max: azkarFor(settings.counts)[index]?.repeat });
         setNow(clockRef.current());
       },
+      makeUp: (day, kind, index) =>
+        svc.stats.saveMakeup({ day, kind, index }).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined),
       undo: (kind, index) => dispatch({ type: 'undo', key: bucketFor(kind), index }),
       reset: (kind) => dispatch({ type: 'reset', key: bucketFor(kind) }),
       updateSettings: (change) => setSettings((s) => change(s)),

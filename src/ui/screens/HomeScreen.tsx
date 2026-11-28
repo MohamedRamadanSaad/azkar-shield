@@ -35,6 +35,8 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
   const quick = subsetProgress(summaryFor(snapshot.session.kind), ESSENTIAL_INDICES);
   const countdown = useCountdown(snapshot.next.atMs, clock, f);
   const alert = snapshot.azkarAlert;
+  const sessionDone = snapshot.summary.doneCount >= snapshot.summary.total;
+  const homeLevel = alert.level !== 'none' ? alert.level : sessionDone ? 'none' : 'due';
   const alertLeft = useCountdown(alert.endsAtMs ?? snapshot.next.atMs, clock, f);
   // While the azkar time runs out, the closing time (Maghrib or sunrise), its
   // countdown and the shield breathe in amber, like the widget.
@@ -60,6 +62,17 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
         <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
       </View>
+
+      {/* First thing under the date: the azkar of this time are not read yet. It shows
+          as soon as the session starts (before its reminder) and breathes once its
+          reminder says time is running out. */}
+      <AzkarAlertBanner
+        level={homeLevel}
+        title={t.azkar.pending(snapshot.session.kind)}
+        detail={alert.level === 'urgent' ? t.home.alertLeft(alertLeft.phrase, alert.endsLabel) : undefined}
+        dark={c.mode === 'dark'}
+        onPress={() => onOpenAzkar(snapshot.session.kind)}
+      />
 
       <View style={[s.nextCard, { backgroundColor: c.accent }]} accessible accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
         <View style={[s.rowBetween, s.skyRow]}>
@@ -105,14 +118,6 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
             : [row],
         )}
       </View>
-
-      <AzkarAlertBanner
-        level={alert.level}
-        title={t.azkar.pending(snapshot.session.kind)}
-        detail={alert.level === 'urgent' ? t.home.alertLeft(alertLeft.phrase, alert.endsLabel) : undefined}
-        dark={c.mode === 'dark'}
-        onPress={() => onOpenAzkar(snapshot.session.kind)}
-      />
 
       <Pressable
         testID="shield-card"

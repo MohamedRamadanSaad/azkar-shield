@@ -13,12 +13,11 @@ import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, Sunr
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
-import { LanguageSheet } from '../components/LanguageSheet';
+import { LanguageTiles } from '../components/LanguageTiles';
 import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
-import { languageName } from '../../i18n/languages';
 import { THEMES, themeName } from '../themes';
 import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
 import { useScreenSize } from '../useScreen';
@@ -36,7 +35,7 @@ interface Props {
 
 export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
-  const { t, f, lang, rtl, tokens: c } = useUi();
+  const { t, f, lang, tokens: c } = useUi();
   // Three theme cards a row, two on narrow phones so the names keep one line.
   const { width: screenW, fontScale } = useScreenSize();
   const themeW = screenW < 340 ? '48%' : '31%';
@@ -45,7 +44,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [locError, setLocError] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickingMethod, setPickingMethod] = useState(false);
-  const [pickingLang, setPickingLang] = useState(false);
   /**
    * A row's choices sit beside its title when they fit, else under it at full
    * width (long French or German labels on a narrow phone). About 7.5 dp per
@@ -109,14 +107,10 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
 
       <Text style={h2}>{t.settings.general}</Text>
       <View style={card}>
-        <View style={[row, divider]}>
-          <View style={styles.grow}>
-            <Text style={title}>{t.settings.language}</Text>
-            <Text testID="language-name" style={hint}>{languageName(settings.language)}</Text>
-          </View>
-          <Pressable testID="language" accessibilityRole="button" accessibilityLabel={t.settings.language} onPress={() => setPickingLang(true)} style={styles.linkBtn}>
-            <Text style={[styles.value, { color: c.accent }]}>{t.settings.choose}</Text>
-          </Pressable>
+        {/* The language: one tile per language, its flag above its own name. */}
+        <View style={[styles.langBlock, divider]}>
+          <Text style={title}>{t.settings.language}</Text>
+          <LanguageTiles value={settings.language} onPick={(language) => updateSettings((s) => ({ ...s, language }))} tokens={c} label={t.settings.language} />
         </View>
         <View style={[row, divider]}>
           <Text style={title}>{t.settings.appearance}</Text>
@@ -354,18 +348,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
         />
       </View>
 
-      <LanguageSheet
-        visible={pickingLang}
-        value={settings.language}
-        title={t.settings.language}
-        onPick={(language) => {
-          updateSettings((s) => ({ ...s, language }));
-          setPickingLang(false);
-        }}
-        onClose={() => setPickingLang(false)}
-        tokens={c}
-        rtl={rtl}
-      />
       <MethodPicker
         visible={pickingMethod}
         value={settings.method}
@@ -392,6 +374,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
 export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca339557d5f8d63f6f490a996f904c54';
 
 const styles = StyleSheet.create({
+  langBlock: { paddingVertical: 14, gap: 10 },
   // A row with a title and two hint lines.
   rowTall: { paddingVertical: 10 },
   // Title and time on one line, the choices under them at full width.

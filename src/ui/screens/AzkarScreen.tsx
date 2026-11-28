@@ -26,6 +26,7 @@ import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { MedallionStrip } from '../components/MedallionStrip';
+import { SessionSwitcher } from '../components/SessionSwitcher';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
@@ -69,6 +70,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   };
   const [index, setIndex] = useState(() => firstOpen(initialKind, initialEssential));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The dhikr the auto-advance is about to open, while it waits. */
+  const pendingNext = useRef<number | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lockHint, setLockHint] = useState<string | null>(null);
   // The card shows the text or its reward, one at a time; a new dhikr opens on its text.
@@ -120,7 +123,12 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const startDir = rtl ? 'right' : 'left';
   const endDir = rtl ? 'left' : 'right';
 
-  const goToPosition = (pos: number) => setIndex(visible[Math.max(0, Math.min(visible.length - 1, pos))]);
+  const goToPosition = (pos: number) => {
+    // Moving by hand cancels a pending auto-advance.
+    if (timer.current) clearTimeout(timer.current);
+    pendingNext.current = null;
+    setIndex(visible[Math.max(0, Math.min(visible.length - 1, pos))]);
+  };
   // Swipe, the arrows and the auto-advance all move the same way: the next
   // card glides in from the end side, the previous one from the start side.
   const canGo = (intent: SwipeIntent) => (intent === 'next' ? position < visible.length - 1 : position > 0);
@@ -131,20 +139,40 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
     swipe.enter(intent);
   };
 
-  const onTap = () => {
-    if (remaining === 0) {
-      step('next');
-      return;
-    }
-    tap(kind, index);
-    if (remaining === 1 && settings.vibration.zikrDone) zikrDoneHaptic();
-    if (remaining === 1 && position < visible.length - 1) {
-      const target = visible[position + 1];
+  // A dhikr that reaches its count moves on to the next after a short pause.
+  // A tap during that pause is not lost: it moves on at once and counts on the
+  // next dhikr (taps in a steady rhythm used to land there and do nothing).
+  const countOn = (i: number, pos: number) => {
+    const left = Math.max(0, azkarFor(settings.counts)[i].repeat - summary.counts[i]);
+    if (left === 0) return;
+    tap(kind, i);
+    if (left > 1) return;
+    if (settings.vibration.zikrDone) zikrDoneHaptic();
+    if (pos < visible.length - 1) {
+      const target = visible[pos + 1];
+      pendingNext.current = target;
       timer.current = setTimeout(() => {
+        pendingNext.current = null;
         setIndex(target);
         swipe.enter('next');
       }, ADVANCE_DELAY_MS);
     }
+  };
+  const onTap = () => {
+    const target = pendingNext.current;
+    if (target !== null) {
+      if (timer.current) clearTimeout(timer.current);
+      pendingNext.current = null;
+      setIndex(target);
+      swipe.enter('next');
+      countOn(target, visible.indexOf(target));
+      return;
+    }
+    if (remaining === 0) {
+      step('next');
+      return;
+    }
+    countOn(index, position);
   };
 
   // Lock open: a tap anywhere on the card counts. A short hint says which way it went.
@@ -174,6 +202,14 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
     setIndex(firstOpen(kind, next));
   };
 
+  const switchKind = (k: SessionKind) => {
+    if (timer.current) clearTimeout(timer.current);
+    pendingNext.current = null;
+    setKind(k);
+    setExtraMode(false);
+    setIndex(firstOpen(k, essentialOnly));
+  };
+
   const restart = () => {
     reset(kind);
     setExtraMode(false);
@@ -187,11 +223,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         <Pressable accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
           <Chevron direction={startDir} color={pal.ink} />
         </Pressable>
-        {/* Only the list that is open: its title and, while its time runs, what is left. */}
+        {/* The open list's name as a two-page switch (drag right: morning, left: evening),
+            and, while its time runs, what is left. */}
         <View style={styles.headTitle}>
-          <Text testID="azkar-title" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.headText, { color: pal.ink }]}>
-            {kind === 'm' ? t.notif.morningTitle : t.notif.eveningTitle}
-          </Text>
+          <SessionSwitcher kind={kind} onChange={switchKind} palette={pal} rtl={rtl} compact={screenW < 380} labels={screenW < 360 ? t.sessions : { m: t.notif.morningTitle, e: t.notif.eveningTitle }} />
           {timeLeft !== null ? <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
         <IconButton
@@ -298,11 +333,12 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         </View>
       ) : (
         <>
-          {/* The scroll view is never inside a touchable (Android would not let it
-              scroll): the header and the scrolled content each carry the tap. */}
-          <Animated.View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }, swipe.style]}>
-            <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
-            <View style={styles.cardHead}>
+          {/* The card stays put: only the dhikr itself (title, text) slides when it changes,
+              so the tabs and the counter never move under the finger. The swipe is caught
+              anywhere on the card. The scroll view is never inside a touchable (Android
+              would not let it scroll): the title and the scrolled content each carry the tap. */}
+          <View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }]}>
+            <View style={styles.tabsRow}>
               <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: pal.chip }]}>
                 {(['zikr', 'virtue'] as const).map((k) => (
                   <Pressable
@@ -319,6 +355,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                   </Pressable>
                 ))}
               </View>
+            </View>
+            <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>
+            <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
+            <View style={styles.cardHead}>
               <Text testID="zikr-title" style={[styles.title, { color: pal.ink }]}>{title}</Text>
               <View style={styles.metaRow}>
                 <Text testID="reward-name" numberOfLines={1} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
@@ -389,6 +429,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               </Svg>
             ) : null}
             </View>
+            </Animated.View>
             {lockHint ? (
               <Text testID="tap-lock-hint" numberOfLines={2} style={[styles.lockHint, { backgroundColor: pal.ink, color: pal.bg }]}>
                 {lockHint}
@@ -407,8 +448,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                 <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
               </Pressable>
             </View>
-          </Animated.View>
-
+          </View>
         </>
       )}
     </View>
@@ -441,7 +481,9 @@ const styles = StyleSheet.create({
   card: { flex: 1, marginHorizontal: 14, marginTop: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   centerText: { textAlign: 'center' },
-  cardHead: { paddingHorizontal: 14, paddingTop: 12, gap: 2 },
+  tabsRow: { paddingHorizontal: 14, paddingTop: 12 },
+  slide: { flex: 1 },
+  cardHead: { paddingHorizontal: 14, paddingTop: 4, gap: 2 },
   title: { fontFamily: FONTS.bold, fontSize: 16 },
   meta: { fontFamily: FONTS.regular, fontSize: 12 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },

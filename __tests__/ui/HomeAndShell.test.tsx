@@ -103,15 +103,15 @@ describe('AppShell', () => {
     expect(screen.getByTestId('home-screen')).toBeTruthy();
   });
 
-  it('switches the whole app to English (left to right) and to dark mode from the header', async () => {
+  it('switches the whole app to English (left to right) from settings, and to dark mode from the header', async () => {
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
-    // The header's language button opens the list of the four languages.
-    await fireEvent.press(screen.getByTestId('toggle-language'));
+    // The language lives in settings only; the header has no language button.
+    expect(screen.queryByTestId('toggle-language')).toBeNull();
+    await fireEvent.press(screen.getByTestId('open-settings'));
     expect(screen.getByTestId('language-ar').props.accessibilityState.selected).toBe(true);
-    expect(screen.getByTestId('language-fr')).toBeTruthy();
-    expect(screen.getByTestId('language-de')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('language-en'));
+    await fireEvent.press(screen.getByTestId('tab-home'));
     expect(await screen.findByText('Muslim Shield')).toBeTruthy();
     expect(screen.getByText('Next prayer')).toBeTruthy();
     expect(screen.getByTestId('tab-qibla').props.accessibilityLabel).toBe('Qibla');
@@ -247,6 +247,16 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
     expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();
     expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
+  });
+
+  it('warns that the azkar are not read yet as soon as the session starts, right under the Hijri date', async () => {
+    // A minute after Asr: the evening session has begun, its reminder has not come yet.
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 60000) });
+    expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();
+    expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
+    const order = screen.toJSON() as unknown as { children: { props: { testID?: string }; children?: unknown[] }[] };
+    const ids = JSON.stringify(order).match(/"testID":"(home-hijri|azkar-alert-banner|next-name)"/g)!;
+    expect(ids).toEqual(['"testID":"home-hijri"', '"testID":"azkar-alert-banner"', '"testID":"next-name"']);
   });
 
   it('shows nothing when the evening azkar are complete', async () => {

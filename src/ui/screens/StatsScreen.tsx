@@ -25,6 +25,7 @@ import {
   type HeatCell,
   type StatsData,
 } from '../../domain/stats';
+import { azkarFor } from '../../domain/azkarCounts';
 import { countsBetween, type MisbahaState } from '../../domain/misbaha';
 import type { Lang } from '../../domain/types';
 import { loadMisbaha } from '../../services/storage';
@@ -34,6 +35,7 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
+import { QadaSheet, type QadaItem } from '../components/QadaSheet';
 import { Sapphire } from '../components/Sapphire';
 import { FONTS, GOLD, MIN_TOUCH, mix, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
@@ -56,12 +58,14 @@ interface Props {
 }
 
 export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
-  const { stats, statsVersion, now, settings, updateSettings } = useApp();
+  const { stats, statsVersion, now, settings, updateSettings, makeUp } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
   const [month, setMonth] = useState(() => ({ y: now.getFullYear(), m: now.getMonth() }));
   const [data, setData] = useState<StatsData>(EMPTY);
   const [beads, setBeads] = useState<Pick<MisbahaState, 'daily'>>({ daily: {} });
   const [openMissed, setOpenMissed] = useState<MissedZikr | null>(null);
+  // A missed day being made up (opened from the days list).
+  const [qada, setQada] = useState<QadaItem | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -103,7 +107,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const weekday = weekdayRates(today, data.sessions);
   const monthFrom = dayKey(new Date(month.y, month.m, 1));
   const monthTo = dayKey(new Date(month.y, month.m + 1, 0));
-  const missed = mostMissed(data.sessions, monthFrom, monthTo, today);
+  const missed = mostMissed(data.sessions, monthFrom, monthTo, today, 3, data.makeups ?? [], azkarFor(settings.counts));
   const beadCount = countsBetween(beads, monthFrom, monthTo);
   const heat = useMemo(() => yearHeatmap(now, data.sessions), [now, data]);
   const spoken = (n: number, format: (n: number) => string) => (n === 0 ? t.stats.zeroA11y : format(n));
@@ -276,6 +280,11 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
       <View style={[softCard(c, 20), styles.block]} testID="stat-missed">
         <Text style={[styles.blockTitle, { color: c.ink }]}>{t.stats.mostMissed}</Text>
+        {/* The hadith on settling what is owed to Allah: a missed dhikr can be made up below. */}
+        <View testID="stat-debt" style={[styles.debt, { backgroundColor: c.accentSoft }]}>
+          <Text style={[styles.debtText, lang !== 'ar' && styles.debtLatin, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{t.stats.debtVerse}</Text>
+          <Text style={[styles.debtSource, { color: c.muted }]}>{t.stats.debtSource}</Text>
+        </View>
         {missed.length === 0 ? <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNone}</Text> : <Text testID="stat-missed-note" style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNote}</Text>}
         {missed.map((m, i) => (
           <Pressable
@@ -309,17 +318,43 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
               {openMissed.when.map((w, i) => {
                 const [y, mo, d] = w.day.split('-').map(Number);
                 return (
-                  <View key={`${w.day}-${w.kind}`} style={[styles.missedDay, { borderColor: c.line }]} testID={`missed-day-${i}`}>
+                  <Pressable
+                    key={`${w.day}-${w.kind}`}
+                    accessibilityRole="button"
+                    accessibilityHint={t.stats.qadaDayHint}
+                    onPress={() => {
+                      setOpenMissed(null);
+                      setQada({ index: openMissed.index, day: w.day, kind: w.kind, left: w.left });
+                    }}
+                    style={({ pressed }) => [styles.missedDay, { borderColor: c.line }, pressed && styles.pressed]}
+                    testID={`missed-day-${i}`}
+                  >
                     <Icon name={w.kind === 'm' ? 'sun' : 'moon'} size={16} color={c.accent} />
-                    <Text style={[styles.cardText, styles.grow, { color: c.ink }]}>{f.gregorian(new Date(y, mo - 1, d))}</Text>
-                    <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedKind[w.kind]}</Text>
-                  </View>
+                    <View style={styles.grow}>
+                      <Text style={[styles.cardText, { color: c.ink }]}>{f.gregorian(new Date(y, mo - 1, d))}</Text>
+                      <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedKind[w.kind]}</Text>
+                    </View>
+                    <Text style={[styles.qadaLeft, { color: c.accent }]}>{f.times(w.left)}</Text>
+                    <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
+                  </Pressable>
                 );
               })}
             </ScrollView>
           </>
         ) : null}
       </BottomSheet>
+
+      <QadaSheet
+        item={qada}
+        onClose={() => setQada(null)}
+        onDone={(q) => makeUp(q.day, q.kind, q.index)}
+        tokens={c}
+        t={t}
+        f={f}
+        lang={lang}
+        rtl={rtl}
+        fontSize={Math.min(settings.fontSize, 26)}
+      />
 
       <YearHeatmap cols={heat} tokens={c} rtl={rtl} title={t.stats.year} less={t.stats.less} more={t.stats.more} a11y={t.stats.yearA11y} />
     </ScrollView>
@@ -572,6 +607,11 @@ const styles = StyleSheet.create({
   tiles: { gap: 10 },
   tilesRow: { flexDirection: 'row', gap: 10 },
   missedList: { flexGrow: 0 },
+  debt: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  debtText: { fontFamily: FONTS.quranBold, fontSize: 17, lineHeight: 30, textAlign: 'center' },
+  debtLatin: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 20, fontStyle: 'italic' },
+  debtSource: { fontFamily: FONTS.regular, fontSize: 11, textAlign: 'center' },
+  qadaLeft: { fontFamily: FONTS.bold, fontSize: 13 },
   missedDay: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
   pressed: { opacity: 0.7 },
   // alignItems start: Arabic-Indic digits have no strong direction, so a

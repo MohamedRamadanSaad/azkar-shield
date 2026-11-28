@@ -135,13 +135,14 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByTestId('theme-navy-ivory'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark', themeId: 'navy-ivory' })));
     expect(screen.getByTestId('theme-navy-ivory').props.accessibilityState.selected).toBe(true);
-    // The language opens a list of all five, each named in its own language.
-    expect(screen.getByTestId('language-name').props.children).toBe('العربية');
-    await fireEvent.press(screen.getByTestId('language'));
-    expect(screen.getByTestId('language-pt')).toBeTruthy();
+    // The five languages are tiles, each with its flag and its own name.
+    expect(screen.getByTestId('language-ar').props.accessibilityState.selected).toBe(true);
+    for (const id of ['en', 'fr', 'de', 'pt']) expect(screen.getByTestId(`language-${id}`)).toBeTruthy();
+    expect(screen.getByText('Português')).toBeTruthy();
+    expect(screen.getByText('\u{1F1F8}\u{1F1E6}')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('language-en'));
     expect(await screen.findByText('Adhan voice')).toBeTruthy();
-    expect(screen.getByTestId('language-name').props.children).toBe('English');
+    expect(screen.getByTestId('language-en').props.accessibilityState.selected).toBe(true);
     expect(screen.getByText('Mohammed Marwan Qassas')).toBeTruthy();
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en' })));
   });

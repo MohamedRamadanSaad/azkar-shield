@@ -1,20 +1,17 @@
 /**
  * Screen header: title on the reading side, and on the opposite side the
- * general app controls (language, light/dark, and settings when it is not a tab).
+ * general app controls (light/dark, and settings when it is not a tab). The
+ * language is chosen in settings only.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 import { Chevron } from './Chevron';
-import { useScreenSize } from '../useScreen';
 import { Icon } from './Icon';
 
 interface Props {
   title: string;
   tokens: Tokens;
-  languageLabel: string;
-  languageA11y: string;
   darkA11y: string;
-  onToggleLanguage: () => void;
   onToggleDark: () => void;
   onOpenSettings?: () => void;
   settingsA11y?: string;
@@ -27,8 +24,6 @@ interface Props {
 export function TopBar(p: Props) {
   const t = p.tokens;
   const btn = [styles.btn, { backgroundColor: t.card }];
-  const { width, fontScale } = useScreenSize();
-  const roomy = width >= 380 * Math.max(1, fontScale);
   return (
     <View style={styles.row}>
       <View style={styles.titleRow}>
@@ -43,11 +38,6 @@ export function TopBar(p: Props) {
         </Text>
       </View>
       <View style={styles.actions}>
-        <Pressable testID="toggle-language" accessibilityRole="button" accessibilityLabel={p.languageA11y} onPress={p.onToggleLanguage} style={btn}>
-          <Icon name="globe" size={18} color={t.ink} />
-          {/* On narrow phones the globe alone (the label stays for screen readers). */}
-          {roomy ? <Text style={[styles.lang, { color: t.ink }]}>{p.languageLabel}</Text> : null}
-        </Pressable>
         <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={[btn, styles.square]}>
           <Icon name={t.mode === 'dark' ? 'sun' : 'moon'} size={20} color={t.ink} />
         </Pressable>
@@ -68,5 +58,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8 },
   btn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
   square: { width: MIN_TOUCH, paddingHorizontal: 0, justifyContent: 'center' },
-  lang: { fontFamily: FONTS.semibold, fontSize: 13 },
 });

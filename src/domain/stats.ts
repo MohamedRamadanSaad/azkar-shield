@@ -20,12 +20,23 @@ export interface SessionRecord {
   readonly doneMask?: string;
   /** Epoch ms of the session's first count; null/missing when unknown (rows saved before it existed). */
   readonly startedAt?: number | null;
+  /** Count said of each dhikr, in AZKAR order, comma-separated. Missing on rows saved before it existed. */
+  readonly counts?: string;
+}
+
+/** A missed dhikr of a past session that was made up later (from the stats). */
+export interface MadeUp {
+  readonly day: string;
+  readonly kind: SessionKind;
+  readonly index: number;
 }
 
 export interface StatsData {
   readonly sessions: readonly SessionRecord[];
   /** Extra tahlil said after finishing, per day. */
   readonly extras: Readonly<Record<string, number>>;
+  /** Missed azkar made up later; they no longer count as missed. */
+  readonly makeups?: readonly MadeUp[];
 }
 
 const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >= 0);
@@ -45,6 +56,9 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
     const prev = previous.find((r) => r.day === day && r.kind === kind);
     const complete = done === AZKAR.length;
     const doneMask = azkar.map((z, i) => ((counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
+    // Each dhikr's count never goes down in the record (a reset keeps what was said).
+    const before = prev?.counts ? prev.counts.split(',').map(Number) : [];
+    const said = azkar.map((_z, i) => Math.max(counts[i] ?? 0, before[i] ?? 0)).join(',');
     // The first count: seen the moment taps leave zero. A session first met
     // with many taps already (saved before start times existed) stays unknown.
     const startedAt = prev ? (prev.startedAt ?? ((prev.taps === 0 && taps > 0) ? nowMs : null)) : taps > 0 && taps <= FIRST_TAPS ? nowMs : null;
@@ -58,6 +72,7 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
       completedAt: complete ? (prev?.completedAt ?? nowMs) : null,
       doneMask,
       startedAt,
+      counts: said,
     });
   }
   return out.sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : a.day.localeCompare(b.day)));
@@ -241,8 +256,8 @@ export interface MissedZikr {
   readonly missed: number;
   /** Started sessions this was measured over. */
   readonly of: number;
-  /** The sessions it was missed in, newest first. */
-  readonly when: readonly { day: string; kind: SessionKind }[];
+  /** The sessions it was missed in, newest first, with how many were left unsaid. */
+  readonly when: readonly { day: string; kind: SessionKind; left: number }[];
 }
 
 /**
@@ -250,17 +265,33 @@ export interface MissedZikr {
  * Counted over sessions that were started (taps > 0) on days already over
  * (today can still be finished); a session that was completed misses
  * nothing, even if counts were raised later. Sessions saved before per-dhikr
- * tracking are skipped. Each result lists the sessions it was missed in.
+ * tracking are skipped. Each result lists the sessions it was missed in and
+ * how many were left: the count still owed, or the whole count when the
+ * session was saved before per-dhikr counts were kept. Azkar made up later
+ * (from the stats) no longer count as missed.
  */
-export function mostMissed(sessions: readonly SessionRecord[], fromDay: string, toDay: string, today: string, limit = 3): MissedZikr[] {
+export function mostMissed(
+  sessions: readonly SessionRecord[],
+  fromDay: string,
+  toDay: string,
+  today: string,
+  limit = 3,
+  makeups: readonly MadeUp[] = [],
+  azkar: readonly Zikr[] = AZKAR,
+): MissedZikr[] {
   const started = sessions.filter(
     (s) => s.day >= fromDay && s.day <= toDay && s.day < today && s.taps > 0 && s.doneMask && s.doneMask.length === AZKAR.length,
   );
   if (!started.length) return [];
   return AZKAR.map((_, index) => {
+    const madeUp = (s: SessionRecord) => makeups.some((m) => m.day === s.day && m.kind === s.kind && m.index === index);
+    const left = (s: SessionRecord) => {
+      const said = s.counts ? Number(s.counts.split(',')[index]) || 0 : 0;
+      return Math.max(1, azkar[index].repeat - said);
+    };
     const when = started
-      .filter((s) => !isComplete(s) && s.doneMask![index] === '0')
-      .map((s) => ({ day: s.day, kind: s.kind }))
+      .filter((s) => !isComplete(s) && s.doneMask![index] === '0' && !madeUp(s))
+      .map((s) => ({ day: s.day, kind: s.kind, left: left(s) }))
       .sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : b.day.localeCompare(a.day)));
     return { index, missed: when.length, of: started.length, when };
   })

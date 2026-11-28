@@ -22,7 +22,7 @@ function __audit({ lang, mode }) {
   // ﷺ (U+FDFA) and ﷻ (U+FDFB) belong after the names in every language.
   const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDF9\uFDFC-\uFDFF\uFE70-\uFEFF]/;
   const LATIN = /[A-Za-z\u00C0-\u024F]/;
-  const ARABIC_ORIGINAL = /zikr-text|zikr-card|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|original|shield/i;
+  const ARABIC_ORIGINAL = /zikr-text|zikr-card|qada-text|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|original|shield/i;
   // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list.
   const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT)\b/g;
   // The language list names each language in its own script.
@@ -228,7 +228,9 @@ function __audit({ lang, mode }) {
       const ratio = (hi + 0.05) / (lo + 0.05);
       const size = parseFloat(cs.fontSize);
       const large = size >= 24 || (size >= 18.6 && Number(cs.fontWeight) >= 600);
-      if (ratio < (large ? 3 : 4.5)) add('low-contrast', el, `contrast ${ratio.toFixed(2)}:1`, 'warn');
+      // Flag emoji draw in their own colours, not the text colour.
+      const emojiOnly = /^[\u{1F1E6}-\u{1F1FF}\s]+$/u.test(text);
+      if (!emojiOnly && ratio < (large ? 3 : 4.5)) add('low-contrast', el, `contrast ${ratio.toFixed(2)}:1`, 'warn');
     }
   }
 

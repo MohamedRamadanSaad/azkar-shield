@@ -1,5 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { AZKAR } from '../../src/data/azkar';
+import { zikrTitle } from '../../src/i18n/zikr';
+import { QADA_CLOSE_MS } from '../../src/ui/components/QadaSheet';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
@@ -76,6 +79,26 @@ describe('StatsScreen', () => {
     await renderWithApp(<StatsScreen misbaha={misbaha} />, { now: NOV23, stats: { sessions, extras: {} } });
     await waitFor(() => expect(screen.getByTestId('tile-misbaha-value').props.children).toBe('١٣٣'));
     expect(screen.getByTestId('tile-misbaha').props.accessibilityLabel).toBe('تسبيحات المسبحة، ١٣٣');
+  });
+
+  it('makes up a missed dhikr from the stats: the count left, then it leaves the list', async () => {
+    const mask = (undone: number[]) => Array.from({ length: 32 }, (_, i) => (undone.includes(i) ? '0' : '1')).join('');
+    // The 19th evening: dhikr 9 (said four times) was said once.
+    const counts = AZKAR.map((z, i) => (i === 9 ? 1 : z.repeat)).join(',');
+    const half: SessionRecord = { day: '2026-11-19', kind: 'e', done: 31, total: 32, essentialDone: 15, taps: 40, completedAt: null, doneMask: mask([9]), counts };
+    const { services } = await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [...sessions, half], extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('stat-missed-0')).toBeTruthy());
+    expect(screen.getByTestId('stat-debt')).toHaveTextContent('فَدَيْنُ اللَّهِ أَحَقُّ أَنْ يُقْضَى', { exact: false });
+    await fireEvent.press(screen.getByTestId('stat-missed-0'));
+    const left = AZKAR[9].repeat - 1;
+    await fireEvent.press(await screen.findByTestId('missed-day-0'));
+    expect(await screen.findByTestId('qada-sheet')).toBeTruthy();
+    expect(screen.getByTestId('qada-zikr-title').props.children).toBe(zikrTitle(9, 'e', 'ar'));
+    for (let i = 0; i < left; i++) await fireEvent.press(screen.getByTestId('qada-counter'));
+    expect(screen.getByTestId('qada-done')).toBeTruthy();
+    await waitFor(() => expect(services.stats.snapshot().makeups).toEqual([{ day: '2026-11-19', kind: 'e', index: 9 }]));
+    await act(() => jest.advanceTimersByTime(QADA_CLOSE_MS));
+    await waitFor(() => expect(screen.queryByTestId('stat-missed-0')).toBeNull());
   });
 
   it('shows essentials days, last-month comparison, best weekday, most missed and the year', async () => {

@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, qibla, places, language, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, qibla, places, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -19,7 +19,6 @@ import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
 import { AppProvider, useApp } from '../../src/state/AppState';
 import { CountsEditor } from '../../src/ui/components/CountsEditor';
-import { LanguageSheet } from '../../src/ui/components/LanguageSheet';
 import { TabBar } from '../../src/ui/components/TabBar';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
@@ -29,7 +28,6 @@ import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
-import { languageName } from '../../src/i18n/languages';
 import { useUi } from '../../src/ui/useUi';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
@@ -116,7 +114,7 @@ const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
 function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean }) {
-  const { t, lang, rtl, tokens } = useUi();
+  const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
@@ -124,10 +122,7 @@ function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha
         <TopBar
           title={tab === 'home' ? t.appName : t.tabs[tab]}
           tokens={tokens}
-          languageLabel={languageName(lang)}
-          languageA11y={t.topBar.languageLabel}
           darkA11y={t.topBar.light}
-          onToggleLanguage={noop}
           onToggleDark={() => updateSettings((s) => s)}
           onOpenSettings={noop}
           settingsA11y={t.topBar.settings}
@@ -174,10 +169,12 @@ function Page() {
       );
     case 'stats':
     case 'stats-missed':
+    case 'stats-qada':
       return (
         <Frame tab="stats">
           <StatsScreen misbaha={async () => beads} />
-          {page === 'stats-missed' ? <Press id="stat-missed-0" /> : null}
+          {page === 'stats-missed' || page === 'stats-qada' ? <Press id="stat-missed-0" /> : null}
+          {page === 'stats-qada' ? <Press id="missed-day-0" /> : null}
         </Frame>
       );
     case 'qibla':
@@ -195,13 +192,6 @@ function Page() {
         <Frame tab="home">
           <SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} />
           <Press id="choose-place" />
-        </Frame>
-      );
-    case 'language':
-      return (
-        <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} />
-          <LanguageSheetPage />
         </Frame>
       );
     case 'misbaha-edit':
@@ -225,10 +215,6 @@ function Page() {
   }
 }
 
-function LanguageSheetPage() {
-  const { t, rtl, tokens, lang } = useUi();
-  return <LanguageSheet visible value={lang} title={t.settings.language} onPick={noop} onClose={noop} tokens={tokens} rtl={rtl} />;
-}
 
 function Root() {
   const [a] = useAmiri({ Amiri_400Regular, Amiri_700Bold });

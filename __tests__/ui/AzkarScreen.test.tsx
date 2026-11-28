@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import { switchFor } from '../../src/ui/components/SessionSwitcher';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
@@ -26,6 +27,20 @@ describe('AzkarScreen', () => {
     expect(titleOf()).toBe('أول سورة البقرة');
     expect(remainingText()).toBe('١');
     expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢، أُنجز ٠');
+  });
+
+  it('counts a tap made while the next dhikr is about to open, on that next dhikr', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('tap-counter')); // finishes the first (once)
+    await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS / 2));
+    await fireEvent.press(screen.getByTestId('tap-counter')); // tapping on, in rhythm
+    expect(titleOf()).toBe('آية الكرسي');
+    await act(() => jest.advanceTimersByTime(1000));
+    const saved = services.saveProgress.mock.calls.at(-1)![0];
+    expect(saved.buckets['m:2026-11-19'][0]).toBe(1);
+    // Ayat al-Kursi is said once: the rhythm tap counted it, so it is done too.
+    expect(saved.buckets['m:2026-11-19'][1]).toBe(1);
   });
 
   it('lights the medallion when the count is done, then moves to the next zikr', async () => {
@@ -79,12 +94,20 @@ describe('AzkarScreen', () => {
     expect(String(screen.getByTestId('zikr-text').props.children)).toContain('أَمْسَيْنَا');
   });
 
-  it('shows only the list it opened, by name, with no morning/evening switch', async () => {
+  it('switches between morning and evening from the title, by tap or drag', async () => {
     await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: at(16) });
     await screen.findByTestId('azkar-screen');
     expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
-    expect(screen.queryByTestId('kind-m')).toBeNull();
-    expect(titleOf()).toBe('أول سورة البقرة');
+    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('kind-m'));
+    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار الصباح');
+    expect(screen.getByTestId('kind-m').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('a drag to the right picks the morning, to the left the evening', () => {
+    expect(switchFor(50)).toBe('m');
+    expect(switchFor(-50)).toBe('e');
+    expect(switchFor(10)).toBeNull();
   });
 
   it('resumes at the first unfinished zikr', async () => {

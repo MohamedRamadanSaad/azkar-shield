@@ -132,6 +132,8 @@ describe('stats stores', () => {
           ? [{ name: 'day' }, { name: 'kind' }, { name: 'completed_at' }]
           : sql.includes('FROM sessions')
           ? [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essential_done: 15, taps: 96, completed_at: 7 }]
+          : sql.includes('FROM makeups')
+          ? [{ day: '2026-11-22', kind: 'e', zikr: 5 }]
           : [{ day: '2026-11-23', count: 4 }],
       ),
     };
@@ -139,11 +141,15 @@ describe('stats stores', () => {
     const store = sqliteStatsStore('test.db');
     await store.saveSessions([rec('2026-11-23', 'm')]);
     await store.addExtra('2026-11-23', 1);
+    await store.saveMakeup({ day: '2026-11-22', kind: 'e', index: 5 });
     const data = await store.load('2026-11-01', '2026-11-30');
-    // schema once, then the done_mask and started_at columns added to the older table
-    expect(db.execAsync).toHaveBeenCalledTimes(3);
+    // schema once, then the done_mask, started_at and counts columns added to the older table
+    expect(db.execAsync).toHaveBeenCalledTimes(4);
     expect(calls[1].sql).toBe('ALTER TABLE sessions ADD COLUMN done_mask TEXT');
     expect(calls[2].sql).toBe('ALTER TABLE sessions ADD COLUMN started_at INTEGER');
+    expect(calls[3].sql).toBe('ALTER TABLE sessions ADD COLUMN counts TEXT');
+    expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS makeups');
+    expect(calls.find((c) => c.sql.startsWith('INSERT OR IGNORE INTO makeups'))!.params).toEqual(['2026-11-22', 'e', 5]);
     expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS sessions');
     expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS extras');
     expect(db.withTransactionAsync).toHaveBeenCalledTimes(1);
@@ -151,8 +157,12 @@ describe('stats stores', () => {
     expect(upsert.sql).toContain('COALESCE(sessions.completed_at, excluded.completed_at)');
     expect(upsert.sql).toContain('COALESCE(excluded.done_mask, sessions.done_mask)');
     expect(upsert.sql).toContain('COALESCE(sessions.started_at, excluded.started_at)');
-    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt, null, null]);
-    expect(data).toEqual({ sessions: [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essentialDone: 15, taps: 96, completedAt: 7, startedAt: null }], extras: { '2026-11-23': 4 } });
+    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt, null, null, null]);
+    expect(data).toEqual({
+      sessions: [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essentialDone: 15, taps: 96, completedAt: 7, startedAt: null }],
+      extras: { '2026-11-23': 4 },
+      makeups: [{ day: '2026-11-22', kind: 'e', index: 5 }],
+    });
   });
 });
 
@@ -180,14 +190,41 @@ describe('extra statistics', () => {
       { index: 5, missed: 1, of: 4 },
       { index: 30, missed: 1, of: 4 },
     ]);
+    // Sessions saved before per-dhikr counts owe the whole count (4 for this dhikr).
     expect(r[0].when).toEqual([
-      { day: '2026-11-21', kind: 'e' },
-      { day: '2026-11-21', kind: 'm' },
-      { day: '2026-11-20', kind: 'm' },
+      { day: '2026-11-21', kind: 'e', left: AZKAR[9].repeat },
+      { day: '2026-11-21', kind: 'm', left: AZKAR[9].repeat },
+      { day: '2026-11-20', kind: 'm', left: AZKAR[9].repeat },
     ]);
     expect(mostMissed(sessions, '2026-11-01', '2026-11-30', '2026-11-25', 1)).toHaveLength(1);
     expect(mostMissed([masked('2026-11-20', 'm', [])], '2026-11-01', '2026-11-30', '2026-11-25')).toEqual([]);
     expect(mostMissed([], '2026-11-01', '2026-11-30', '2026-11-25')).toEqual([]);
+  });
+
+  it('owes only what was left unsaid, and drops a dhikr once it is made up', () => {
+    const counts = AZKAR.map((z, i) => (i === 9 ? 1 : z.repeat)).join(',');
+    const sessions = [{ ...masked('2026-11-20', 'm', [9]), counts }, masked('2026-11-21', 'e', [9])];
+    const r = mostMissed(sessions, '2026-11-01', '2026-11-30', '2026-11-25');
+    expect(r[0].when).toEqual([
+      { day: '2026-11-21', kind: 'e', left: AZKAR[9].repeat },
+      { day: '2026-11-20', kind: 'm', left: AZKAR[9].repeat - 1 },
+    ]);
+    const after = mostMissed(sessions, '2026-11-01', '2026-11-30', '2026-11-25', 3, [{ day: '2026-11-21', kind: 'e', index: 9 }]);
+    expect(after[0].when).toEqual([{ day: '2026-11-20', kind: 'm', left: AZKAR[9].repeat - 1 }]);
+    expect(after[0].missed).toBe(1);
+    const allMade = mostMissed(sessions, '2026-11-01', '2026-11-30', '2026-11-25', 3, [
+      { day: '2026-11-21', kind: 'e', index: 9 },
+      { day: '2026-11-20', kind: 'm', index: 9 },
+    ]);
+    expect(allMade).toEqual([]);
+  });
+
+  it('keeps each dhikr count in the session record, never lowering it', () => {
+    const progress = { buckets: { 'm:2026-11-20': [1, 0, 2] } };
+    const [first] = recordsFromProgress(progress, 1000);
+    expect(first.counts!.split(',').slice(0, 3)).toEqual(['1', '0', '2']);
+    const [again] = recordsFromProgress({ buckets: { 'm:2026-11-20': [0, 1, 0] } }, 2000, [first]);
+    expect(again.counts!.split(',').slice(0, 3)).toEqual(['1', '1', '2']);
   });
 
   it('rates each weekday from the first recorded day and picks the best', () => {
