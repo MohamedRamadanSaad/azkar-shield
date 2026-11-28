@@ -63,9 +63,10 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
     { key: 'home', label: t.tabs.home, icon: 'home' },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
-    { key: 'stats', label: t.tabs.stats, icon: 'stats' },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
+    // Stats sit last, after the calendar (Mohamed, 28 Nov).
+    { key: 'stats', label: t.tabs.stats, icon: 'stats' },
   ];
   const activeTab: TabKey = route.name === 'settings' ? 'home' : route.name;
   const onTab = (key: TabKey) => (key === 'azkar' ? openAzkar(snapshot.session.kind) : setRoute({ name: key } as Route));

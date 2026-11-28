@@ -129,6 +129,8 @@ export interface Settings {
   readonly tapAnywhere: boolean;
   /** How the counter reads: down to zero (default) or up to the target. */
   readonly countDirection: 'down' | 'up';
+  /** Epoch ms from which the stats averages count (set by their reset); null counts everything. */
+  readonly averagesSince: number | null;
   /** The user's repeat counts, by zikr id; only the changed ones (see domain/azkarCounts). */
   readonly counts: Readonly<Record<string, number>>;
   /** Selected muezzin for the adhan sound. */

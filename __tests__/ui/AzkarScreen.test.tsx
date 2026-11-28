@@ -1,6 +1,4 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-import { SAPPHIRE } from '../../src/data/icons';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
@@ -15,8 +13,8 @@ jest.mock('expo-haptics', () => ({
 
 const titleOf = () => screen.getByTestId('zikr-title').props.children;
 const remainingText = () => screen.getByTestId('remaining').props.children;
-const medalLit = (i: number) => screen.getByTestId(`dot-${i}`).props.accessibilityState.checked;
-const dotColor = (i: number) => StyleSheet.flatten(screen.getByTestId(`dot-${i}`).props.style).backgroundColor;
+const medalLit = (i: number) => screen.getByTestId(`medal-${i}`).props.accessibilityState.checked;
+const shownMedals = () => screen.getAllByTestId(/^medal-\d+$/).map((m) => Number(String(m.props.testID).slice(6)));
 
 describe('AzkarScreen', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -37,7 +35,6 @@ describe('AzkarScreen', () => {
     await fireEvent.press(screen.getByTestId('tap-counter'));
     expect(screen.queryByTestId('remaining')).toBeNull();
     expect(screen.getByTestId('done-check')).toBeTruthy();
-    expect(screen.getByTestId('current-medal').props.accessibilityState.checked).toBe(true);
     expect(medalLit(0)).toBe(true);
 
     await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS));
@@ -82,17 +79,12 @@ describe('AzkarScreen', () => {
     expect(String(screen.getByTestId('zikr-text').props.children)).toContain('أَمْسَيْنَا');
   });
 
-  it('switches between morning and evening without mixing progress', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: at(16) });
+  it('shows only the list it opened, by name, with no morning/evening switch', async () => {
+    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: at(16) });
     await screen.findByTestId('azkar-screen');
-    await fireEvent.press(screen.getByTestId('tap-counter'));
-    await fireEvent.press(screen.getByTestId('kind-e'));
+    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
+    expect(screen.queryByTestId('kind-m')).toBeNull();
     expect(titleOf()).toBe('أول سورة البقرة');
-    expect(medalLit(0)).toBe(false);
-    await fireEvent.press(screen.getByTestId('tap-counter'));
-    const saved = services.saveProgress.mock.calls.at(-1)![0];
-    expect(saved.buckets['m:2026-11-19'][0]).toBe(1);
-    expect(saved.buckets['e:2026-11-19'][0]).toBe(1);
   });
 
   it('resumes at the first unfinished zikr', async () => {
@@ -186,9 +178,10 @@ describe('AzkarScreen', () => {
     for (let i = 0; i < 8; i++) await fireEvent.press(screen.getByTestId('next'));
     expect(titleOf()).toBe('سيد الاستغفار');
     expect(screen.getByTestId('reward-name').props.children).toBe('باب الجنة');
-    // The reward sits behind its button in the card's toolbar, opening a sheet.
+    // The reward has its own tab in the card, beside the text.
     expect(screen.queryByTestId('virtue-text')).toBeNull();
-    await fireEvent.press(screen.getByTestId('virtue-open'));
+    await fireEvent.press(screen.getByTestId('tab-virtue'));
+    expect(screen.queryByTestId('zikr-text')).toBeNull();
     expect(String(screen.getByTestId('virtue-text').props.children)).toContain('فهو من أهل الجنة');
     expect(screen.getByTestId('virtue-source').props.children).toBe('البخاري');
   });
@@ -196,13 +189,19 @@ describe('AzkarScreen', () => {
   it('marks essential azkar with a sapphire, and only them', async () => {
     await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
     await screen.findByTestId('azkar-screen');
-    // The current dhikr (the first, essential) wears the gem on its medallion.
-    expect(screen.getByTestId('current-medal-gem')).toBeTruthy();
-    // In the dot row, essentials not yet done are tinted sapphire; the rest are not.
-    expect(dotColor(8)).not.toBe(SAPPHIRE.glow);
-    const tinted = AZKAR.map((_z, i) => i).filter((i) => dotColor(i) === SAPPHIRE.glow);
-    expect(tinted).toEqual(AZKAR.map((z, i) => (z.essential && i !== 0 ? i : -1)).filter((i) => i >= 0));
-    expect(tinted).toHaveLength(14);
+    const shown = shownMedals();
+    expect(shown.length).toBeGreaterThan(4);
+    for (const i of shown) {
+      if (AZKAR[i].essential) expect(screen.getByTestId(`medal-${i}-gem`)).toBeTruthy();
+      else expect(screen.queryByTestId(`medal-${i}-gem`)).toBeNull();
+    }
+  });
+
+  it('opens a dhikr when its medallion is tapped', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByLabelText('سورة الإخلاص'));
+    expect(titleOf()).toBe('سورة الإخلاص');
   });
 
   describe('sapphire filter (in a hurry)', () => {
@@ -212,8 +211,8 @@ describe('AzkarScreen', () => {
       await fireEvent.press(screen.getByTestId('essential-filter'));
       expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
       expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
-      expect(screen.getAllByTestId(/^dot-\d+$/)).toHaveLength(15);
-      expect(screen.queryByTestId('dot-8')).toBeNull();
+      expect(shownMedals().every((i) => AZKAR[i].essential)).toBe(true);
+      expect(screen.queryByTestId('medal-8')).toBeNull();
 
       for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('next'));
       expect(titleOf()).toBe('حسبي الله'); // skips the non-essential azkar

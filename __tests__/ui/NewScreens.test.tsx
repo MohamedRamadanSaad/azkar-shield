@@ -42,6 +42,22 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('tile-duration-m').props.accessibilityLabel).toBe('متوسط مدة أذكار الصباح، ١٢ د ٣٠ ث');
   });
 
+  it('resets the averages after asking, keeping the other stats', async () => {
+    const { Alert } = jest.requireActual('react-native');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((...args: unknown[]) => {
+      const buttons = args[2] as { style?: string; onPress?: () => void }[];
+      buttons.find((b) => b.style === 'destructive')?.onPress?.();
+    });
+    const timed = [{ ...rec('2026-11-22', 'm'), startedAt: Date.parse('2026-11-22T06:00:00') }];
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: timed, extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('tile-duration-m-value').props.children).toBe('١٥ د'));
+    await fireEvent.press(screen.getByTestId('reset-averages'));
+    expect(alert).toHaveBeenCalledWith('إعادة ضبط المتوسطات؟', expect.any(String), expect.any(Array));
+    await waitFor(() => expect(screen.getByTestId('tile-duration-m-value').props.children).toBe('لم يكتمل بعد'));
+    expect(screen.getByTestId('tile-morning-value').props.children).toBe('١');
+    alert.mockRestore();
+  });
+
   it('shows the streak, completion and totals', async () => {
     await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions, extras: { '2026-11-22': 33 } } });
     await waitFor(() => expect(screen.getByTestId('streak-value').props.children).toBe('٣'));

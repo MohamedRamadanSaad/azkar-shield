@@ -89,6 +89,19 @@ describe('month summary', () => {
     expect(s.avgMorningFinish).toBe(5 * 60 + 30);
   });
 
+  it('counts only sessions finished after the averages were reset toward the averages', () => {
+    const today = new Date(2026, 10, 10, 20);
+    const data = { sessions: [rec('2026-11-01', 'm'), rec('2026-11-02', 'm', 10)], extras: {} };
+    const before = monthSummary(2026, 10, today, data);
+    expect(before.avgMorningFinish).not.toBeNull();
+    const after = monthSummary(2026, 10, today, data, Date.parse('2026-11-05T00:00:00'));
+    expect(after.avgMorningFinish).toBeNull();
+    expect(after.avgDuration).toEqual({ m: null, e: null });
+    // The rest of the month's stats do not change.
+    expect(after.morningDays).toBe(before.morningDays);
+    expect(after.taps).toBe(before.taps);
+  });
+
   it('is empty for a future month', () => {
     expect(monthSummary(2027, 0, new Date(2026, 10, 10), { sessions: [], extras: {} })).toMatchObject({ elapsed: 0, completion: 0, avgMorningFinish: null });
   });

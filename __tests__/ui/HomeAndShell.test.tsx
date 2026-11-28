@@ -63,8 +63,7 @@ describe('AppShell', () => {
 
   it('opens the full settings from the azkar, from the top, and comes back to the same azkar', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
-    await fireEvent.press(await screen.findByTestId('tab-azkar'));
-    await fireEvent.press(screen.getByTestId('kind-e'));
+    await fireEvent.press(await screen.findByTestId('open-evening'));
     await fireEvent.press(screen.getByTestId('open-azkar-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
     // the whole settings, starting with the general section
@@ -72,7 +71,7 @@ describe('AppShell', () => {
     expect(screen.getByTestId('reminder-e')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('top-back'));
     expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
   });
 
   it('opens the evening azkar when its reminder is tapped', async () => {
@@ -82,7 +81,7 @@ describe('AppShell', () => {
     await screen.findByTestId('home-screen');
     await act(async () => open!('e'));
     expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
   });
 
   it('navigates between the five tabs and opens settings from the header', async () => {

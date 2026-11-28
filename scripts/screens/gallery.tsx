@@ -141,9 +141,9 @@ function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha
           { key: 'home', label: t.tabs.home, icon: 'home' },
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
-          { key: 'stats', label: t.tabs.stats, icon: 'stats' },
           { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
           { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
+          { key: 'stats', label: t.tabs.stats, icon: 'stats' },
         ]}
         active={tab}
         onChange={noop}

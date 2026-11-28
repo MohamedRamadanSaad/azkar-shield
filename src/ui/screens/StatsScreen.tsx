@@ -5,7 +5,7 @@
  * whole last year as a heatmap.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Rect } from 'react-native-svg';
 import {
   dayFill,
@@ -56,7 +56,7 @@ interface Props {
 }
 
 export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
-  const { stats, statsVersion, now } = useApp();
+  const { stats, statsVersion, now, settings, updateSettings } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
   const [month, setMonth] = useState(() => ({ y: now.getFullYear(), m: now.getMonth() }));
   const [data, setData] = useState<StatsData>(EMPTY);
@@ -87,7 +87,12 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
   const today = dayKey(now);
   const weeks = useMemo(() => toWeeks(monthGrid(month.y, month.m)), [month]);
-  const summary = monthSummary(month.y, month.m, now, data);
+  const summary = monthSummary(month.y, month.m, now, data, settings.averagesSince);
+  const resetAverages = () =>
+    Alert.alert(t.stats.resetAveragesTitle, t.stats.resetAveragesText, [
+      { text: t.stats.cancel, style: 'cancel' },
+      { text: t.stats.resetAverages, style: 'destructive', onPress: () => updateSettings((s) => ({ ...s, averagesSince: Date.now() })) },
+    ]);
   const streak = streaks(today, data.sessions);
   const isCurrent = month.y === now.getFullYear() && month.m === now.getMonth();
   const shift = (d: 1 | -1) => setMonth(({ y, m }) => (m + d < 0 ? { y: y - 1, m: 11 } : m + d > 11 ? { y: y + 1, m: 0 } : { y, m: m + d }));
@@ -181,6 +186,14 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
           <Tile tokens={c} icon="azkar" label={t.stats.taps} n={summary.taps} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-taps" />
           <Tile tokens={c} icon="misbaha" label={t.stats.misbaha} n={beadCount} format={f.num} spoken={spoken} valueA11y={t.stats.valueA11y} testID="tile-misbaha" />
         </View>
+      </View>
+      {/* The averages, with their own reset: they then count only from now on. */}
+      <View style={styles.avgHead}>
+        <Text accessibilityRole="header" style={[styles.avgTitle, { color: c.ink }]}>{t.stats.averages}</Text>
+        <Pressable testID="reset-averages" accessibilityRole="button" accessibilityLabel={t.stats.resetAveragesA11y} onPress={resetAverages} style={[styles.avgReset, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Icon name="restart" size={16} color={c.ink} />
+          <Text numberOfLines={1} style={[styles.avgResetText, { color: c.ink }]}>{t.stats.resetAverages}</Text>
+        </Pressable>
       </View>
       <View style={[softCard(c, 20), styles.wide]} testID="tile-finish" accessible accessibilityLabel={t.stats.valueA11y(t.stats.morningFinish, finishLabel)}>
         <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
@@ -572,6 +585,10 @@ const styles = StyleSheet.create({
   wideLabel: { flexGrow: 1, flexBasis: 0, minWidth: 120 },
   shrink: { flexShrink: 1 },
   wideValue: { fontFamily: FONTS.bold, fontSize: 20 },
+  avgHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 4 },
+  avgTitle: { fontFamily: FONTS.bold, fontSize: 15, flexShrink: 1 },
+  avgReset: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1 },
+  avgResetText: { fontFamily: FONTS.bold, fontSize: 13 },
   durationHint: { fontFamily: FONTS.regular, fontSize: 11, marginTop: 2 },
   wideValueSoft: { fontFamily: FONTS.medium, fontSize: 14 },
   cardText: { fontFamily: FONTS.semibold, fontSize: 14 },

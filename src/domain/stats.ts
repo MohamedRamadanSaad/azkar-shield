@@ -155,7 +155,8 @@ export interface MonthSummary {
   readonly essentialDays: number;
 }
 
-export function monthSummary(year: number, month0: number, today: Date, data: StatsData): MonthSummary {
+/** averagesSince: only sessions finished from then on count toward the averages (after their reset). */
+export function monthSummary(year: number, month0: number, today: Date, data: StatsData, averagesSince: number | null = null): MonthSummary {
   const last = new Date(year, month0 + 1, 0).getDate();
   const isCurrent = today.getFullYear() === year && today.getMonth() === month0;
   const isPast = new Date(year, month0 + 1, 1) <= today;
@@ -165,7 +166,9 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
   const doneM = inMonth.filter((s) => s.kind === 'm' && isComplete(s));
   const doneE = inMonth.filter((s) => s.kind === 'e' && isComplete(s));
   const fullDays = doneM.filter((m) => doneE.some((e) => e.day === m.day)).length;
+  const sinceReset = (s: SessionRecord) => averagesSince === null || (s.completedAt != null && s.completedAt >= averagesSince);
   const finishes = doneM
+    .filter(sinceReset)
     .map((s) => (s.completedAt ? new Date(s.completedAt) : null))
     .filter((d): d is Date => !!d)
     .map((d) => d.getHours() * 60 + d.getMinutes());
@@ -182,7 +185,7 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
     extras,
     essentialDays: new Set(inMonth.filter((s) => s.essentialDone >= ESSENTIAL_COUNT).map((s) => s.day)).size,
     avgMorningFinish: finishes.length ? Math.round(finishes.reduce((a, b) => a + b, 0) / finishes.length) : null,
-    avgDuration: { m: averageDuration(inMonth, 'm'), e: averageDuration(inMonth, 'e') },
+    avgDuration: { m: averageDuration(inMonth.filter(sinceReset), 'm'), e: averageDuration(inMonth.filter(sinceReset), 'e') },
   };
 }
 
