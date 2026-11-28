@@ -26,3 +26,46 @@ describe('a finished day stays finished', () => {
     expect((await store.load('2026-11-27', '2026-11-27')).sessions[0].done).toBe(9);
   });
 });
+
+import { AZKAR as LIST } from '../../src/data/azkar';
+import { averageDuration, monthSummary, recordsFromProgress as records } from '../../src/domain/stats';
+import { fmt } from '../../src/i18n/format';
+
+describe('time to finish a session', () => {
+  const key = 'm:2026-11-28';
+  const at = (taps: number[]) => ({ buckets: { [key]: LIST.map((z, i) => Math.min(z.repeat, taps[i] ?? 0)) } });
+  const full = () => ({ buckets: { [key]: LIST.map((z) => z.repeat) } });
+
+  it('starts at the first count and ends at completion', () => {
+    const t0 = 1_000_000;
+    let r = records({ buckets: { [key]: LIST.map(() => 0) } }, t0 - 5000);
+    expect(r[0].startedAt).toBeNull();
+    r = records(at([1]), t0, r);
+    expect(r[0].startedAt).toBe(t0);
+    r = records(at([1, 1]), t0 + 60_000, r);
+    expect(r[0].startedAt).toBe(t0);
+    r = records(full(), t0 + 600_000, r);
+    expect(r[0].completedAt).toBe(t0 + 600_000);
+    expect(averageDuration(r, 'm')).toBe(600_000);
+    expect(averageDuration(r, 'e')).toBeNull();
+  });
+
+  it('leaves the start unknown for a session first seen already under way', () => {
+    expect(records(at([1, 1, 1, 1, 1]), 5)[0].startedAt).toBeNull();
+    expect(records(at([1]), 5)[0].startedAt).toBe(5);
+  });
+
+  it('averages finished sessions of the month per kind', () => {
+    const s = (day: string, kind: 'm' | 'e', startedAt: number | null, completedAt: number | null) => ({ day, kind, done: 32, total: 32, essentialDone: 0, taps: 1, startedAt, completedAt });
+    const data = { sessions: [s('2026-11-02', 'm', 0, 600_000), s('2026-11-03', 'm', 0, 1_200_000), s('2026-11-03', 'e', null, 5), s('2026-11-04', 'e', 100, 50), s('2026-10-30', 'm', 0, 9_000_000)], extras: {} };
+    const sum = monthSummary(2026, 10, new Date(2026, 10, 28), data);
+    expect(sum.avgDuration).toEqual({ m: 900_000, e: null });
+  });
+
+  it('formats a duration', () => {
+    expect(fmt('ar').duration(750_000)).toBe('١٢ د ٣٠ ث');
+    expect(fmt('ar').duration(3_900_000)).toBe('١ س ٥ د');
+    expect(fmt('ar').duration(45_000)).toBe('٤٥ ث');
+    expect(fmt('en').duration(750_000)).toBe('12 min 30 s');
+  });
+});

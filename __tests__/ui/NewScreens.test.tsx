@@ -29,6 +29,18 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('stat-day-2026-11-21').props.accessibilityLabel).toBe('السبت، ٢١ نوفمبر، الصباح والمساء');
   });
 
+  it('shows the average time from the first count to the last, per session', async () => {
+    const timed = [
+      { ...rec('2026-11-21', 'm'), startedAt: Date.parse('2026-11-21T06:05:00') }, // 10 min
+      { ...rec('2026-11-22', 'm'), startedAt: Date.parse('2026-11-22T06:00:00') }, // 15 min
+      rec('2026-11-22', 'e'), // saved before start times: not counted
+    ];
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: timed, extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('tile-duration-m-value').props.children).toBe('١٢ د ٣٠ ث'));
+    expect(screen.getByTestId('tile-duration-e-value').props.children).toBe('لم يكتمل بعد');
+    expect(screen.getByTestId('tile-duration-m').props.accessibilityLabel).toBe('متوسط مدة أذكار الصباح، ١٢ د ٣٠ ث');
+  });
+
   it('shows the streak, completion and totals', async () => {
     await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions, extras: { '2026-11-22': 33 } } });
     await waitFor(() => expect(screen.getByTestId('streak-value').props.children).toBe('٣'));

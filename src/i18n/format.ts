@@ -59,6 +59,13 @@ export interface Fmt {
   hijriShort(d: Date): string;
   /** «٥ من ١٥». */
   outOf(done: number, total: number): string;
+  /** A length of time: «١٢ د ٣٠ ث», «١ س ٥ د» / "12 min 30 s", "1 h 5 min". */
+  duration(ms: number): string;
+}
+
+function durationParts(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 }
 
 function pad2(n: number) {
@@ -104,6 +111,12 @@ const arabic: Fmt = {
     return `${arDigits(h.day)} ${HIJRI_MONTHS.ar[h.month - 1]}`;
   },
   outOf: (a, b) => `${arDigits(a)} من ${arDigits(b)}`,
+  duration(ms) {
+    const { h, m, s } = durationParts(ms);
+    if (h > 0) return m > 0 ? `${arDigits(h)} س ${arDigits(m)} د` : `${arDigits(h)} س`;
+    if (m > 0) return s > 0 ? `${arDigits(m)} د ${arDigits(s)} ث` : `${arDigits(m)} د`;
+    return `${arDigits(s)} ث`;
+  },
 };
 
 const english: Fmt = {
@@ -140,6 +153,12 @@ const english: Fmt = {
     return `${h.day} ${HIJRI_MONTHS.en[h.month - 1]}`;
   },
   outOf: (a, b) => `${a} of ${b}`,
+  duration(ms) {
+    const { h, m, s } = durationParts(ms);
+    if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
+    if (m > 0) return s > 0 ? `${m} min ${s} s` : `${m} min`;
+    return `${s} s`;
+  },
 };
 
 export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english };

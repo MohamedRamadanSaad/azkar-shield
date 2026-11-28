@@ -127,17 +127,19 @@ describe('stats stores', () => {
     await store.saveSessions([rec('2026-11-23', 'm')]);
     await store.addExtra('2026-11-23', 1);
     const data = await store.load('2026-11-01', '2026-11-30');
-    // schema once, then the done_mask column added to the older table
-    expect(db.execAsync).toHaveBeenCalledTimes(2);
+    // schema once, then the done_mask and started_at columns added to the older table
+    expect(db.execAsync).toHaveBeenCalledTimes(3);
     expect(calls[1].sql).toBe('ALTER TABLE sessions ADD COLUMN done_mask TEXT');
+    expect(calls[2].sql).toBe('ALTER TABLE sessions ADD COLUMN started_at INTEGER');
     expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS sessions');
     expect(calls[0].sql).toContain('CREATE TABLE IF NOT EXISTS extras');
     expect(db.withTransactionAsync).toHaveBeenCalledTimes(1);
     const upsert = calls.find((c) => c.sql.includes('INSERT INTO sessions'))!;
     expect(upsert.sql).toContain('COALESCE(sessions.completed_at, excluded.completed_at)');
     expect(upsert.sql).toContain('COALESCE(excluded.done_mask, sessions.done_mask)');
-    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt, null]);
-    expect(data).toEqual({ sessions: [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essentialDone: 15, taps: 96, completedAt: 7 }], extras: { '2026-11-23': 4 } });
+    expect(upsert.sql).toContain('COALESCE(sessions.started_at, excluded.started_at)');
+    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt, null, null]);
+    expect(data).toEqual({ sessions: [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essentialDone: 15, taps: 96, completedAt: 7, startedAt: null }], extras: { '2026-11-23': 4 } });
   });
 });
 

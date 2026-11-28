@@ -18,6 +18,8 @@ export interface SessionRecord {
   readonly completedAt: number | null;
   /** One char per dhikr in AZKAR order: '1' done, '0' not. Missing on rows saved before it existed. */
   readonly doneMask?: string;
+  /** Epoch ms of the session's first count; null/missing when unknown (rows saved before it existed). */
+  readonly startedAt?: number | null;
 }
 
 export interface StatsData {
@@ -28,6 +30,9 @@ export interface StatsData {
 
 const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >= 0);
 export const ESSENTIAL_COUNT = ESSENTIALS.length;
+
+/** Taps that can land before the first record is written (quick taps batched in one render). */
+const FIRST_TAPS = 3;
 
 /** Session records for every bucket in the progress state. `previous` keeps completion times. */
 export function recordsFromProgress(progress: ProgressState, nowMs: number, previous: readonly SessionRecord[] = [], azkar: readonly Zikr[] = AZKAR): SessionRecord[] {
@@ -40,6 +45,9 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
     const prev = previous.find((r) => r.day === day && r.kind === kind);
     const complete = done === AZKAR.length;
     const doneMask = azkar.map((z, i) => ((counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
+    // The first count: seen the moment taps leave zero. A session first met
+    // with many taps already (saved before start times existed) stays unknown.
+    const startedAt = prev ? (prev.startedAt ?? ((prev.taps === 0 && taps > 0) ? nowMs : null)) : taps > 0 && taps <= FIRST_TAPS ? nowMs : null;
     out.push({
       day,
       kind,
@@ -49,6 +57,7 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
       taps,
       completedAt: complete ? (prev?.completedAt ?? nowMs) : null,
       doneMask,
+      startedAt,
     });
   }
   return out.sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : a.day.localeCompare(b.day)));
@@ -140,6 +149,8 @@ export interface MonthSummary {
   readonly extras: number;
   /** Average clock time the morning azkar were finished, in minutes after midnight. */
   readonly avgMorningFinish: number | null;
+  /** Average time from the first count to the last (completion), in ms, per session kind. */
+  readonly avgDuration: Readonly<Record<SessionKind, number | null>>;
   /** Days on which at least one session had all the essential azkar done. */
   readonly essentialDays: number;
 }
@@ -171,7 +182,21 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
     extras,
     essentialDays: new Set(inMonth.filter((s) => s.essentialDone >= ESSENTIAL_COUNT).map((s) => s.day)).size,
     avgMorningFinish: finishes.length ? Math.round(finishes.reduce((a, b) => a + b, 0) / finishes.length) : null,
+    avgDuration: { m: averageDuration(inMonth, 'm'), e: averageDuration(inMonth, 'e') },
   };
+}
+
+/** Time from the first count to completion, when both are known. */
+export function sessionDuration(s: SessionRecord): number | null {
+  if (s.startedAt == null || s.completedAt == null) return null;
+  const d = s.completedAt - s.startedAt;
+  return d > 0 ? d : null;
+}
+
+/** Average first-count-to-completion time of the finished sessions of one kind, in ms. */
+export function averageDuration(sessions: readonly SessionRecord[], kind: SessionKind): number | null {
+  const ds = sessions.filter((s) => s.kind === kind).map(sessionDuration).filter((d): d is number => d !== null);
+  return ds.length ? Math.round(ds.reduce((a, b) => a + b, 0) / ds.length) : null;
 }
 
 /** Splits padded cells into rows of seven (a calendar laid out week by week). */

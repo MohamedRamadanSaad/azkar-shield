@@ -160,6 +160,24 @@ export function StatsScreen() {
         <Text style={[styles.tileLabel, styles.grow, { color: c.muted }]}>{t.stats.morningFinish}</Text>
         <Text style={[finish === null ? styles.wideValueSoft : styles.wideValue, { color: finish === null ? c.muted : c.ink }]}>{finishLabel}</Text>
       </View>
+      {(['m', 'e'] as const).map((kind) => {
+        const d = summary.avgDuration[kind];
+        const value = d === null ? t.stats.noFinish : f.duration(d);
+        return (
+          <View key={kind} style={[softCard(c, 20), styles.wide]} testID={`tile-duration-${kind}`} accessible accessibilityLabel={t.stats.valueA11y(t.stats.duration[kind], value)}>
+            <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
+              <Icon name={kind === 'm' ? 'sun' : 'moon'} size={18} color={c.accent} />
+            </View>
+            <View style={styles.grow}>
+              <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.duration[kind]}</Text>
+              <Text style={[styles.durationHint, { color: c.muted }]}>{t.stats.durationHint}</Text>
+            </View>
+            <Text testID={`tile-duration-${kind}-value`} style={[d === null ? styles.wideValueSoft : styles.wideValue, { color: d === null ? c.muted : c.ink }]}>
+              {value}
+            </Text>
+          </View>
+        );
+      })}
       <View
         style={[softCard(c, 20), styles.wide]}
         testID="tile-essentials"
@@ -484,6 +502,7 @@ const styles = StyleSheet.create({
   tileLabel: { fontFamily: FONTS.regular, fontSize: 12 },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
   wideValue: { fontFamily: FONTS.bold, fontSize: 20 },
+  durationHint: { fontFamily: FONTS.regular, fontSize: 11, marginTop: 2 },
   wideValueSoft: { fontFamily: FONTS.medium, fontSize: 14 },
   cardText: { fontFamily: FONTS.semibold, fontSize: 14 },
   block: { padding: 14, gap: 10 },

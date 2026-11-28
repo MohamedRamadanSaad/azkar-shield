@@ -94,24 +94,32 @@ describe('widget layouts', () => {
     expect(flatten(panel).filter((n) => n.props.backgroundColor === '#E3E8F7')).toHaveLength(1);
   });
 
-  it('large widget: next prayer and countdown on the reading side, shield, panel and board fill the widget', () => {
+  it('large widget: laid out like the medium one, shield first, board, then the times', () => {
     const snap = snapshotAt(9, 32);
     const tree: Node = buildWidgetTree(<BoardWidget snapshot={snap} />);
     const t = texts(tree);
     expect(t).toContain('درع الصباح');
     expect(t).toContain(`الظهر ${snap.next.time}`);
     expect(slots(tree)).toHaveLength(1);
-    const [shield, sky, board] = svgs(tree);
+    const [sky, shield, board] = svgs(tree);
     expect(shield).toContain('>١٠٠٪<');
     expect(sky).toBe(skySvg(snap.sky, '#FFFFFF'));
     expect(board.match(/fill="#E9C35A" fill-opacity="1"/g)).toHaveLength(32);
-    // The sky sits small in the middle of the header: shield, sky, next prayer (rightmost in Arabic).
+    // Same order as the medium widget (rows draw left to right): next prayer on
+    // the left, the sky in the middle, the shield and its title on the right.
     const topRow = kids(tree)[0];
     expect(kids(topRow)).toHaveLength(3);
+    expect(texts(kids(topRow)[0])).toContain(`الظهر ${snap.next.time}`);
     expect(svgs(kids(topRow)[1])).toEqual([sky]);
-    expect(texts(kids(topRow)[2])).toContain(`الظهر ${snap.next.time}`);
-    // No row of its own any more: header, times panel, board.
+    const shieldRow = kids(kids(topRow)[2]);
+    expect(svgs(shieldRow[shieldRow.length - 1])).toEqual([shield]);
+    expect(texts(shieldRow[0])).toEqual(['درع الصباح', snap.count]);
+    const medium: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
+    expect(texts(kids(kids(medium)[0])[0])).toContain(`الظهر ${snap.next.time}`);
+    // Header, medallions, then the times panel last, as in the medium widget.
     expect(kids(tree)).toHaveLength(3);
+    expect(svgs(kids(tree)[1])).toEqual([board]);
+    expect(kids(tree)[2]).toBe(panelOf(tree));
   });
 
   it('countdown slot carries the target, colour and size for the native chronometer', () => {

@@ -1,6 +1,6 @@
 /**
  * Small on-device database for statistics (expo-sqlite). Two tables:
- *   sessions(day, kind, done, total, essential_done, taps, completed_at, done_mask)
+ *   sessions(day, kind, done, total, essential_done, taps, completed_at, done_mask, started_at)
  *   extras(day, count)
  * Writes are batched by the caller; nothing leaves the device.
  */
@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   taps INTEGER NOT NULL,
   completed_at INTEGER,
   done_mask TEXT,
+  started_at INTEGER,
   PRIMARY KEY (day, kind)
 );
 CREATE TABLE IF NOT EXISTS extras (
@@ -30,10 +31,13 @@ CREATE TABLE IF NOT EXISTS extras (
   count INTEGER NOT NULL
 );`;
 
-type Row = { day: string; kind: 'm' | 'e'; done: number; total: number; essential_done: number; taps: number; completed_at: number | null; done_mask: string | null };
+type Row = { day: string; kind: 'm' | 'e'; done: number; total: number; essential_done: number; taps: number; completed_at: number | null; done_mask: string | null; started_at: number | null };
 
 /** Columns added after the first release, applied to older databases. */
-const MIGRATIONS: { column: string; sql: string }[] = [{ column: 'done_mask', sql: 'ALTER TABLE sessions ADD COLUMN done_mask TEXT' }];
+const MIGRATIONS: { column: string; sql: string }[] = [
+  { column: 'done_mask', sql: 'ALTER TABLE sessions ADD COLUMN done_mask TEXT' },
+  { column: 'started_at', sql: 'ALTER TABLE sessions ADD COLUMN started_at INTEGER' },
+];
 
 /** SQLite-backed store. The database opens lazily on first use. */
 export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
@@ -59,7 +63,7 @@ export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
       const rows = await d.getAllAsync<Row>('SELECT * FROM sessions WHERE day BETWEEN ? AND ? ORDER BY day, kind', [fromDay, toDay]);
       const extraRows = await d.getAllAsync<{ day: string; count: number }>('SELECT day, count FROM extras WHERE day BETWEEN ? AND ?', [fromDay, toDay]);
       return {
-        sessions: rows.map((r) => ({ day: r.day, kind: r.kind, done: r.done, total: r.total, essentialDone: r.essential_done, taps: r.taps, completedAt: r.completed_at, doneMask: r.done_mask ?? undefined })),
+        sessions: rows.map((r) => ({ day: r.day, kind: r.kind, done: r.done, total: r.total, essentialDone: r.essential_done, taps: r.taps, completedAt: r.completed_at, doneMask: r.done_mask ?? undefined, startedAt: r.started_at ?? null })),
         extras: Object.fromEntries(extraRows.map((r) => [r.day, r.count])),
       };
     },
@@ -72,15 +76,16 @@ export function sqliteStatsStore(name = 'muslim-shield.db'): StatsStore {
           // the first completion time (a reset, a raised count or an import of
           // older data must not erase what was already achieved).
           await d.runAsync(
-            `INSERT INTO sessions (day, kind, done, total, essential_done, taps, completed_at, done_mask)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO sessions (day, kind, done, total, essential_done, taps, completed_at, done_mask, started_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(day, kind) DO UPDATE SET
                done_mask = CASE WHEN excluded.done >= sessions.done THEN COALESCE(excluded.done_mask, sessions.done_mask) ELSE sessions.done_mask END,
                done = MAX(sessions.done, excluded.done), total = excluded.total,
                essential_done = MAX(sessions.essential_done, excluded.essential_done),
                taps = MAX(sessions.taps, excluded.taps),
-               completed_at = COALESCE(sessions.completed_at, excluded.completed_at)`,
-            [r.day, r.kind, r.done, r.total, r.essentialDone, r.taps, r.completedAt, r.doneMask ?? null],
+               completed_at = COALESCE(sessions.completed_at, excluded.completed_at),
+               started_at = COALESCE(sessions.started_at, excluded.started_at)`,
+            [r.day, r.kind, r.done, r.total, r.essentialDone, r.taps, r.completedAt, r.doneMask ?? null, r.startedAt ?? null],
           );
         }
       });
@@ -118,6 +123,7 @@ export function memoryStatsStore(seed: Partial<StatsData> = {}): StatsStore & { 
           doneMask: keepPrev ? prev!.doneMask : (r.doneMask ?? prev?.doneMask),
           taps: Math.max(prev?.taps ?? 0, r.taps),
           completedAt: prev?.completedAt ?? r.completedAt,
+          startedAt: prev?.startedAt ?? r.startedAt ?? null,
         });
       }
     },

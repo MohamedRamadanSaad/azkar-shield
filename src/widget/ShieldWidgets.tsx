@@ -287,14 +287,19 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
-/** Large 4x4: next prayer + countdown, shield, the sky, times panel, medallions sized to fit. */
+/**
+ * Large 4x4, laid out like the medium one: the shield and its title at the
+ * start (right in Arabic), the sky in the middle, the next prayer with its
+ * countdown at the end; then the medallions, sized to fit; the times last.
+ */
 export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
   const cell = boardCell(size);
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
+  const opposite = rtl ? 'flex-start' : 'flex-end';
   const nextBlock = (
-    <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: align }}>
+    <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
       <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
         <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
@@ -305,14 +310,14 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const shieldBlock = (
     <FlexWidget key="shield" style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
-        <FlexWidget key="t" style={{ flexDirection: 'column', alignItems: rtl ? 'flex-start' : 'flex-end', marginRight: rtl ? 0 : 8, marginLeft: rtl ? 8 : 0 }}>
-          <TextWidget text={snapshot.title} style={{ fontSize: 13, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.count} style={{ fontSize: 12, color: C.accent, fontFamily: FONT }} />
-        </FlexWidget>,
-        ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />, <FlexWidget key="gap" style={{ width: 4 }} />]),
         <Flash key="s" snapshot={snapshot} kind="halo" padding={2}>
           <SvgWidget svg={shieldSvg(snapshot.summary.percent, 50, snapshot.theme, snapshot.percentLabel)} style={{ height: 56, width: 50 }} />
         </Flash>,
+        ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
+        <FlexWidget key="t" style={{ flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
+          <TextWidget text={snapshot.title} style={{ fontSize: 15, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.count} style={{ fontSize: 13, color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
+        </FlexWidget>,
       ])}
     </FlexWidget>
   );
@@ -325,15 +330,15 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
-        {rtl ? [shieldBlock, sky, nextBlock] : [nextBlock, sky, shieldBlock]}
+        {rtl ? [nextBlock, sky, shieldBlock] : [shieldBlock, sky, nextBlock]}
       </FlexWidget>
-      <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={16} timeSize={17} />
       <FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
         <SvgWidget
           svg={boardSvg(snapshot.cells, snapshot.session.kind, BOARD_COLS, cell, BOARD_GAP, snapshot.theme, rtl)}
           style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
         />
       </FlexWidget>
+      <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={16} timeSize={17} />
     </FlexWidget>
   );
 }
