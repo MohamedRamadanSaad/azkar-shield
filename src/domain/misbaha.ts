@@ -18,6 +18,8 @@ export interface Tasbeeh {
   readonly cycles: number;
   /** Epoch ms of the last count; null if never used. */
   readonly lastAt: number | null;
+  /** A strong vibration every this many counts within the round (33 → at 33, 66, 99); 0 = off. */
+  readonly vibrateEvery: number;
 }
 
 export interface MisbahaState {
@@ -30,7 +32,7 @@ export interface MisbahaState {
   readonly tapHaptics: boolean;
 }
 
-const fresh = (id: string, text: string, target: number): Tasbeeh => ({ id, text, target, count: 0, total: 0, cycles: 0, lastAt: null });
+const fresh = (id: string, text: string, target: number, vibrateEvery = 0): Tasbeeh => ({ id, text, target, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery });
 
 export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
   fresh('t1', 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 100),
@@ -50,14 +52,15 @@ export type MisbahaAction =
   | { type: 'reset' }
   | { type: 'select'; index: number }
   | { type: 'step'; delta: 1 | -1 }
-  | { type: 'add'; id: string; text: string; target: number }
-  | { type: 'edit'; id: string; text: string; target: number }
+  | { type: 'add'; id: string; text: string; target: number; vibrateEvery?: number }
+  | { type: 'edit'; id: string; text: string; target: number; vibrateEvery?: number }
   | { type: 'remove'; id: string }
   | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics'>> }
   | { type: 'hydrate'; state: unknown };
 
 const wrap = (i: number, n: number) => (n === 0 ? 0 : ((i % n) + n) % n);
 const clampTarget = (n: number) => Math.max(1, Math.min(MAX_TARGET, Math.floor(n)));
+const clampEvery = (n: number | undefined) => (n && Number.isFinite(n) ? Math.max(0, Math.min(MAX_TARGET, Math.floor(n))) : 0);
 const cleanText = (s: string) => s.trim().slice(0, MAX_TEXT);
 
 export function misbahaReducer(state: MisbahaState, action: MisbahaAction): MisbahaState {
@@ -80,7 +83,7 @@ export function misbahaReducer(state: MisbahaState, action: MisbahaAction): Misb
     case 'add': {
       const text = cleanText(action.text);
       if (!text) return state;
-      return { ...state, items: [...state.items, fresh(action.id, text, clampTarget(action.target))], active: n };
+      return { ...state, items: [...state.items, fresh(action.id, text, clampTarget(action.target), clampEvery(action.vibrateEvery))], active: n };
     }
     case 'edit': {
       const text = cleanText(action.text);
@@ -90,7 +93,7 @@ export function misbahaReducer(state: MisbahaState, action: MisbahaAction): Misb
         items: state.items.map((t) => {
           if (t.id !== action.id) return t;
           const target = clampTarget(action.target);
-          return { ...t, text, target, count: Math.min(t.count, target - 1) };
+          return { ...t, text, target, count: Math.min(t.count, target - 1), vibrateEvery: clampEvery(action.vibrateEvery) };
         }),
       };
     }
@@ -134,6 +137,7 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
         total: num(o.total, 0, Number.MAX_SAFE_INTEGER, 0),
         cycles: num(o.cycles, 0, Number.MAX_SAFE_INTEGER, 0),
         lastAt: typeof o.lastAt === 'number' && Number.isFinite(o.lastAt) ? o.lastAt : null,
+        vibrateEvery: num(o.vibrateEvery, 0, MAX_TARGET, 0),
       });
     }
   } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false };
@@ -143,6 +147,13 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
     autoAdvance: r.autoAdvance === true,
     tapHaptics: r.tapHaptics !== false,
   };
+}
+
+/** What a count feels like: the end of a round, a chosen interval, or an ordinary count. */
+export function tapFeel(t: Tasbeeh): 'round' | 'interval' | 'tap' {
+  const next = t.count + 1;
+  if (next >= t.target) return 'round';
+  return t.vibrateEvery > 0 && next % t.vibrateEvery === 0 ? 'interval' : 'tap';
 }
 
 /** A new id that is not in the list. */

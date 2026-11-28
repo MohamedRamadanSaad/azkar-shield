@@ -20,7 +20,7 @@ describe('MisbahaScreen', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('counts on the big button and finishes a round at the target', async () => {
-    const small: MisbahaState = { ...DEFAULT_MISBAHA, items: [{ id: 'a', text: 'سبحان الله', target: 2, count: 0, total: 10, cycles: 0, lastAt: null }] };
+    const small: MisbahaState = { ...DEFAULT_MISBAHA, items: [{ id: 'a', text: 'سبحان الله', target: 2, count: 0, total: 10, cycles: 0, lastAt: null, vibrateEvery: 0 }] };
     const { load, save } = start(small);
     await renderWithApp(<MisbahaScreen load={load} save={save} />);
     await waitFor(() => expect(screen.getByTestId('misbaha-text').props.children).toBe('سبحان الله'));
@@ -57,11 +57,12 @@ describe('MisbahaScreen', () => {
     await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ text: 'حسبي الله ونعم الوكيل', target: 7 })]) })));
 
     await fireEvent.press(screen.getByTestId('misbaha-edit-t1'));
+    await fireEvent.changeText(screen.getByTestId('misbaha-edit-every'), '٣٣');
     await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '0');
     expect(screen.getByTestId('misbaha-edit-save').props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '33');
     await fireEvent.press(screen.getByTestId('misbaha-edit-save'));
-    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ id: 't1', target: 33 })]) })));
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ id: 't1', target: 33, vibrateEvery: 33 })]) })));
 
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await fireEvent.press(screen.getByTestId('misbaha-edit-t1'));

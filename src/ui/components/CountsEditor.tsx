@@ -4,11 +4,12 @@
  * current count back. Changed counts show the original under the title.
  */
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { azkarFor, defaultRepeat, parseCount, withCount } from '../../domain/azkarCounts';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
+import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 
@@ -56,9 +57,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
   const commit = (id: string, n: number) => updateSettings((s) => ({ ...s, counts: withCount(s.counts, id, n) }));
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} transparent>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: c.card, direction: rtl ? 'rtl' : 'ltr' }]} testID="counts-editor">
+    <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{t.counts.title}</Text>
             <Pressable testID="counts-close" accessibilityRole="button" onPress={onClose} style={styles.close}>
@@ -81,15 +80,11 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
               <Text style={[styles.resetText, { color: c.accent }]}>{t.counts.reset}</Text>
             </Pressable>
           ) : null}
-        </View>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, maxHeight: '90%', gap: 8 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heading: { fontFamily: FONTS.bold, fontSize: 18 },
   close: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },

@@ -6,9 +6,10 @@
  */
 import * as Haptics from 'expo-haptics';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { DEFAULT_MISBAHA, MAX_TARGET, misbahaReducer, newTasbeehId, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
+import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { DEFAULT_MISBAHA, MAX_TARGET, misbahaReducer, newTasbeehId, tapFeel, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
 import { loadMisbaha, saveMisbaha } from '../../services/storage';
+import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
@@ -79,9 +80,12 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
   const size = cur ? Math.min(textSize(cur.text, screenW, screenH), box ? fitInBox(cur.text, box.w, box.h) : 99) : 30;
   const tap = () => {
     if (!cur) return;
-    const round = cur.count + 1 >= cur.target;
+    const feel = tapFeel(cur);
     dispatch({ type: 'tap', now: Date.now() });
-    if (round) {
+    if (feel === 'interval') {
+      // The chosen interval (e.g. every 33): a strong, distinct buzz.
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+    } else if (feel === 'round') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       AccessibilityInfo.announceForAccessibility?.(m.roundDone);
       setRoundFlash(true);
@@ -194,7 +198,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
                 <View style={styles.itemFoot}>
                   <Text style={[styles.itemMeta, { color: c.muted }]}>
                     {/* «·» reads as a zero in Arabic: parts are joined by the language's comma. */}
-                    {[it.cycles > 0 ? m.cycles(f.num(it.cycles)) : null, it.lastAt === null ? m.never : `${f.gregorian(new Date(it.lastAt))}${t.common.comma}${f.clock(new Date(it.lastAt))}`].filter(Boolean).join(t.common.comma)}
+                    {[it.cycles > 0 ? m.cycles(f.num(it.cycles)) : null, it.vibrateEvery > 0 ? m.everyShort(f.num(it.vibrateEvery)) : null, it.lastAt === null ? m.never : `${f.gregorian(new Date(it.lastAt))}${t.common.comma}${f.clock(new Date(it.lastAt))}`].filter(Boolean).join(t.common.comma)}
                   </Text>
                   <Pressable testID={`misbaha-edit-${it.id}`} accessibilityRole="button" accessibilityLabel={m.editA11y(it.text)} onPress={() => setEditing(it)} style={styles.editBtn} hitSlop={6}>
                     <Text style={[styles.editText, { color: c.accent }]}>{m.edit}</Text>
@@ -214,9 +218,9 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
         tokens={c}
         item={editing}
         onClose={() => setEditing(null)}
-        onSave={(text, target) => {
-          if (editing === 'new') dispatch({ type: 'add', id: newTasbeehId(state.items, Date.now()), text, target });
-          else if (editing) dispatch({ type: 'edit', id: editing.id, text, target });
+        onSave={(text, target, vibrateEvery) => {
+          if (editing === 'new') dispatch({ type: 'add', id: newTasbeehId(state.items, Date.now()), text, target, vibrateEvery });
+          else if (editing) dispatch({ type: 'edit', id: editing.id, text, target, vibrateEvery });
           setEditing(null);
         }}
         onDelete={
@@ -237,18 +241,14 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
         }
       />
 
-      <Modal visible={options} transparent animationType="slide" onRequestClose={() => setOptions(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOptions(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: c.card, direction: rtl ? 'rtl' : 'ltr' }]} testID="misbaha-options-sheet">
+      <BottomSheet visible={options} onClose={() => setOptions(false)} background={c.card} rtl={rtl} testID="misbaha-options-sheet">
             <Text style={[styles.sheetTitle, { color: c.ink }]}>{m.options}</Text>
             <OptionRow tokens={c} title={m.auto} hint={m.autoHint} value={state.autoAdvance} onChange={(v) => dispatch({ type: 'set', patch: { autoAdvance: v } })} testID="misbaha-auto" />
             <OptionRow tokens={c} title={m.haptics} hint={m.hapticsHint} value={state.tapHaptics} onChange={(v) => dispatch({ type: 'set', patch: { tapHaptics: v } })} testID="misbaha-haptics" />
             <Pressable testID="misbaha-options-close" accessibilityRole="button" onPress={() => setOptions(false)} style={[styles.sheetBtn, { borderColor: c.accent }]}>
               <Text style={[styles.sheetBtnText, { color: c.accent }]}>{t.common.close}</Text>
             </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      </BottomSheet>
     </View>
   );
 }
@@ -284,22 +284,24 @@ function Empty({ tokens: c, text }: { tokens: Tokens; text: string }) {
   );
 }
 
-function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tokens; item: Tasbeeh | 'new' | null; onClose: () => void; onSave: (text: string, target: number) => void; onDelete?: () => void }) {
+function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tokens; item: Tasbeeh | 'new' | null; onClose: () => void; onSave: (text: string, target: number, vibrateEvery: number) => void; onDelete?: () => void }) {
   const { t, f, rtl } = useUi();
   const m = t.misbaha;
   const [text, setText] = useState('');
   const [target, setTarget] = useState('');
+  const [every, setEvery] = useState('');
   useEffect(() => {
     if (!item) return;
     setText(item === 'new' ? '' : item.text);
     setTarget(f.num(item === 'new' ? 100 : item.target));
+    setEvery(item === 'new' || item.vibrateEvery === 0 ? '' : f.num(item.vibrateEvery));
   }, [item]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = parseTarget(target);
-  const valid = text.trim().length > 0 && n !== null;
+  // Empty = no interval vibration.
+  const everyN = every.trim() === '' ? 0 : parseTarget(every);
+  const valid = text.trim().length > 0 && n !== null && everyN !== null;
   return (
-    <Modal visible={item !== null} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: c.card, direction: rtl ? 'rtl' : 'ltr' }]} testID="misbaha-edit-sheet">
+    <BottomSheet visible={item !== null} onClose={onClose} background={c.card} rtl={rtl} testID="misbaha-edit-sheet">
           <Text style={[styles.sheetTitle, { color: c.ink }]}>{item === 'new' ? m.newTitle : m.editTitle}</Text>
           <Text style={[styles.fieldLabel, { color: c.muted }]}>{m.textLabel}</Text>
           <TextInput
@@ -321,6 +323,20 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
             maxLength={5}
             style={[styles.field, styles.fieldTarget, { color: c.ink, backgroundColor: c.bg, borderColor: n === null ? '#B3261E' : c.line }]}
           />
+          <Text style={[styles.fieldLabel, { color: c.muted }]}>{m.everyLabel}</Text>
+          <View style={styles.everyRow}>
+            <TextInput
+              testID="misbaha-edit-every"
+              value={every}
+              onChangeText={setEvery}
+              keyboardType="number-pad"
+              maxLength={5}
+              placeholder={m.everyOff}
+              placeholderTextColor={c.muted}
+              style={[styles.field, styles.fieldTarget, { color: c.ink, backgroundColor: c.bg, borderColor: everyN === null ? '#B3261E' : c.line }]}
+            />
+            <Text style={[styles.everyHint, { color: c.muted }]}>{m.everyHint}</Text>
+          </View>
           <View style={styles.sheetActions}>
             {onDelete ? (
               <Pressable testID="misbaha-edit-delete" accessibilityRole="button" onPress={onDelete} style={styles.deleteBtn}>
@@ -336,15 +352,13 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
               accessibilityRole="button"
               accessibilityState={{ disabled: !valid }}
               disabled={!valid}
-              onPress={() => n !== null && onSave(text, n)}
+              onPress={() => n !== null && everyN !== null && onSave(text, n, everyN)}
               style={[styles.saveBtn, { backgroundColor: c.accent, opacity: valid ? 1 : 0.4 }]}
             >
               <Text style={[styles.sheetBtnText, { color: c.onAccent }]}>{m.save}</Text>
             </Pressable>
           </View>
-        </View>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
@@ -383,8 +397,6 @@ const styles = StyleSheet.create({
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: RADIUS.pill, marginTop: 4 },
   addText: { fontFamily: FONTS.bold, fontSize: 16 },
   empty: { fontFamily: FONTS.regular, fontSize: 15, textAlign: 'center', marginTop: 48, paddingHorizontal: 24 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, gap: 10 },
   sheetTitle: { fontFamily: FONTS.bold, fontSize: 18 },
   optRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   grow: { flex: 1 },
@@ -396,6 +408,8 @@ const styles = StyleSheet.create({
   field: { borderRadius: RADIUS.control, paddingHorizontal: 14, fontFamily: FONTS.regular, fontSize: 16 },
   fieldText: { minHeight: 96, paddingVertical: 10, textAlignVertical: 'top', fontFamily: FONTS.quran, fontSize: 20 },
   fieldTarget: { minHeight: MIN_TOUCH, width: 120, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold },
+  everyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  everyHint: { flex: 1, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
   sheetActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   deleteBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
   deleteText: { fontFamily: FONTS.semibold, fontSize: 15, color: '#B3261E' },

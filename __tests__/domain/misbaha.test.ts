@@ -1,10 +1,10 @@
-import { DEFAULT_MISBAHA, misbahaReducer as r, newTasbeehId, sanitizeMisbaha, type MisbahaState } from '../../src/domain/misbaha';
+import { DEFAULT_MISBAHA, misbahaReducer as r, newTasbeehId, sanitizeMisbaha, tapFeel, type MisbahaState } from '../../src/domain/misbaha';
 
 const one = (target: number, extra: Partial<MisbahaState> = {}): MisbahaState => ({
   ...DEFAULT_MISBAHA,
   items: [
-    { id: 'a', text: 'سبحان الله', target, count: 0, total: 0, cycles: 0, lastAt: null },
-    { id: 'b', text: 'الحمد لله', target: 3, count: 0, total: 0, cycles: 0, lastAt: null },
+    { id: 'a', text: 'سبحان الله', target, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery: 0 },
+    { id: 'b', text: 'الحمد لله', target: 3, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery: 0 },
   ],
   ...extra,
 });
@@ -66,10 +66,25 @@ describe('misbaha', () => {
       active: 7,
       autoAdvance: true,
     });
-    expect(s.items).toEqual([{ id: 'a', text: 'x', target: 5, count: 4, total: 0, cycles: 2, lastAt: null }]);
+    expect(s.items).toEqual([{ id: 'a', text: 'x', target: 5, count: 4, total: 0, cycles: 2, lastAt: null, vibrateEvery: 0 }]);
     expect(s.active).toBe(0);
     expect(s.autoAdvance).toBe(true);
     expect(s.tapHaptics).toBe(true);
     expect(newTasbeehId([{ ...s.items[0], id: 'u5' }], 5)).toBe('u5x');
+  });
+
+  it('buzzes at the chosen interval within the round, and at the end of the round', () => {
+    const t = { id: 'a', text: 'x', target: 100, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery: 33 };
+    expect(tapFeel({ ...t, count: 31 })).toBe('tap');
+    expect(tapFeel({ ...t, count: 32 })).toBe('interval');
+    expect(tapFeel({ ...t, count: 65 })).toBe('interval');
+    expect(tapFeel({ ...t, count: 98 })).toBe('interval'); // 99
+    expect(tapFeel({ ...t, count: 99 })).toBe('round'); // 100, the end of the round
+    expect(tapFeel({ ...t, count: 32, vibrateEvery: 0 })).toBe('tap');
+    let s = r(one(10), { type: 'edit', id: 'a', text: 'سبحان الله', target: 99, vibrateEvery: 33 });
+    expect(s.items[0].vibrateEvery).toBe(33);
+    s = r(s, { type: 'edit', id: 'a', text: 'سبحان الله', target: 99, vibrateEvery: 0 });
+    expect(s.items[0].vibrateEvery).toBe(0);
+    expect(sanitizeMisbaha({ items: [{ id: 'z', text: 'y', target: 9, vibrateEvery: 3 }] }).items[0].vibrateEvery).toBe(3);
   });
 });

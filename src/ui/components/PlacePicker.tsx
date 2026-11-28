@@ -3,10 +3,11 @@
  * (Arabic or English). Picking a place also picks its calculation method.
  */
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { placeName, searchPlaces, type Place, type PlaceGroup } from '../../data/places';
 import type { Lang } from '../../domain/types';
 import type { Strings } from '../../i18n/strings';
+import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 
 const GROUPS: readonly PlaceGroup[] = ['riyadh', 'saudi', 'egypt'];
@@ -27,9 +28,7 @@ export function PlacePicker({ visible, selectedId, onPick, onUseGps, onClose, to
   const results = useMemo(() => searchPlaces(query), [query]);
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} transparent>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { backgroundColor: c.bg, direction: lang === 'ar' ? 'rtl' : 'ltr' }]} testID="place-picker">
+    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={lang === 'ar'} maxHeight="85%" testID="place-picker">
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{t.places.title}</Text>
             <Pressable testID="place-close" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={onClose} style={styles.close}>
@@ -75,15 +74,11 @@ export function PlacePicker({ visible, selectedId, onPick, onUseGps, onClose, to
               );
             })}
           </ScrollView>
-        </View>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, maxHeight: '85%', gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: FONTS.bold, fontSize: 18 },
   close: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
