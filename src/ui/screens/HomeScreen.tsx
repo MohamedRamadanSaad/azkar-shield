@@ -55,7 +55,7 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
       <View style={s.header}>
         <View style={s.rowBetween}>
           <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>
-          <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}، ${t.methods[settings.method]}`}</Text>
+          <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
         </View>
         <Text testID="home-hijri" style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
       </View>

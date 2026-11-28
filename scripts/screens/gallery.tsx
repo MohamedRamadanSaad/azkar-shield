@@ -1,0 +1,157 @@
+/**
+ * Screens gallery: renders one app screen, chosen by the URL hash, with
+ * sample data, for screenshots at many phone sizes (see shoot.sh).
+ * #<page>[-light|-en] — pages: home, azkar, azkar-urgent, azkar-done,
+ * misbaha, misbaha-list, stats, calendar, settings, counts.
+ */
+import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
+import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
+import { registerRootComponent } from 'expo';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AZKAR } from '../../src/data/azkar';
+import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
+import { computeDayTimes } from '../../src/domain/prayerTimes';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import type { SessionRecord } from '../../src/domain/stats';
+import { memoryStatsStore } from '../../src/services/statsDb';
+import { AppProvider, useApp } from '../../src/state/AppState';
+import { CountsEditor } from '../../src/ui/components/CountsEditor';
+import { TabBar } from '../../src/ui/components/TabBar';
+import { TopBar } from '../../src/ui/components/TopBar';
+import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
+import { HomeScreen } from '../../src/ui/screens/HomeScreen';
+import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
+import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
+import { StatsScreen } from '../../src/ui/screens/StatsScreen';
+import { useUi } from '../../src/ui/useUi';
+
+const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
+const FLAGS = ['light', 'en'];
+const parts = hash.split('-');
+const flags = parts.filter((x) => FLAGS.includes(x));
+const page = parts.filter((x) => !FLAGS.includes(x)).join('-');
+const light = flags.includes('light');
+const en = flags.includes('en');
+
+const DAY = new Date(2026, 10, 28);
+const times = computeDayTimes(DAY, DEFAULT_SETTINGS.location);
+const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60000) : new Date(2026, 10, 28, 7, 10);
+const settings = {
+  ...DEFAULT_SETTINGS,
+  appearance: light ? ('light' as const) : ('dark' as const),
+  language: en ? ('en' as const) : ('ar' as const),
+  reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } },
+  tapAnywhere: true,
+};
+const key = 'm:2026-11-28';
+const progress = {
+  buckets: {
+    [key]: AZKAR.map((z, i) => (page === 'azkar-done' ? (z.essential ? z.repeat : 0) : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
+  },
+};
+const misbaha: MisbahaState = {
+  ...DEFAULT_MISBAHA,
+  active: 1,
+  items: DEFAULT_MISBAHA.items.map((t, i) => (i === 1 ? { ...t, count: 12, total: 112, cycles: 1, lastAt: NOW.getTime() - 60000 } : i === 0 ? { ...t, count: 6, total: 106, cycles: 1, lastAt: NOW.getTime() - 86400000 } : t)),
+};
+const rec = (d: number, kind: 'm' | 'e', mins: number): SessionRecord => {
+  const end = new Date(2026, 10, d, kind === 'm' ? 6 : 16, 40).getTime();
+  return { day: `2026-11-${String(d).padStart(2, '0')}`, kind, done: 32, total: 32, essentialDone: 15, taps: 320, completedAt: end, startedAt: end - mins * 60000 };
+};
+const services = {
+  loadSettings: async () => settings,
+  saveSettings: async () => undefined,
+  loadProgress: async () => progress,
+  saveProgress: async () => undefined,
+  reschedule: async () => undefined,
+  updateWidgets: async () => undefined,
+  stats: memoryStatsStore({ sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13)], extras: { '2026-11-24': 33 } }),
+};
+const noop = () => undefined;
+const asyncNoop = async () => undefined;
+
+function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha' | 'stats' | 'calendar'; children: React.ReactNode; top?: boolean }) {
+  const { t, rtl, tokens } = useUi();
+  const { updateSettings } = useApp();
+  return (
+    <View style={{ flex: 1, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+      {top ? (
+        <TopBar
+          title={tab === 'home' ? t.appName : t.tabs[tab]}
+          tokens={tokens}
+          languageLabel={t.topBar.language}
+          languageA11y={t.topBar.languageLabel}
+          darkA11y={t.topBar.light}
+          onToggleLanguage={noop}
+          onToggleDark={() => updateSettings((s) => s)}
+          onOpenSettings={noop}
+          settingsA11y={t.topBar.settings}
+          backA11y={t.common.back}
+          rtl={rtl}
+        />
+      ) : null}
+      <View style={{ flex: 1 }}>{children}</View>
+      <TabBar
+        items={[
+          { key: 'home', label: t.tabs.home, icon: 'home' },
+          { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
+          { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
+          { key: 'stats', label: t.tabs.stats, icon: 'stats' },
+          { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
+          { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
+        ]}
+        active={tab}
+        onChange={noop}
+        tokens={tokens}
+        rtl={rtl}
+        bottomInset={0}
+      />
+    </View>
+  );
+}
+
+function Page() {
+  switch (page) {
+    case 'azkar':
+    case 'azkar-urgent':
+    case 'azkar-done':
+      return (
+        <Frame tab="azkar" top={false}>
+          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} onBack={noop} onOpenSettings={noop} />
+        </Frame>
+      );
+    case 'misbaha':
+    case 'misbaha-list':
+      return (
+        <Frame tab="misbaha">
+          <MisbahaScreen initialView={page === 'misbaha' ? 'counter' : 'list'} load={async () => misbaha} save={asyncNoop} />
+        </Frame>
+      );
+    case 'stats':
+      return <Frame tab="stats"><StatsScreen /></Frame>;
+    case 'calendar':
+      return <Frame tab="calendar"><CalendarScreen /></Frame>;
+    case 'settings':
+      return <Frame tab="home"><SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} /></Frame>;
+    case 'counts':
+      return <CountsEditor visible onClose={noop} />;
+    default:
+      return <Frame tab="home"><HomeScreen onOpenAzkar={noop} /></Frame>;
+  }
+}
+
+function Root() {
+  const [a] = useAmiri({ Amiri_400Regular, Amiri_700Bold });
+  const [p] = usePlex({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
+  if (!a || !p) return null;
+  return (
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <AppProvider services={services} clock={() => NOW}>
+        <Page />
+      </AppProvider>
+    </SafeAreaProvider>
+  );
+}
+registerRootComponent(Root);

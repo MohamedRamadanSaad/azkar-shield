@@ -5,7 +5,7 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, PixelRatio, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { azkarFor } from '../../domain/azkarCounts';
 import { AZKAR_EN } from '../../data/azkarEn';
@@ -18,7 +18,7 @@ import { useApp } from '../../state/AppState';
 import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
-import { AzkarTimeLeft, TIME_LEFT_PILL_MIN } from '../components/AzkarTimeLeft';
+import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { IconButton } from '../components/IconButton';
 import { LockToggle } from '../components/LockToggle';
@@ -29,6 +29,7 @@ import { Sapphire } from '../components/Sapphire';
 import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
+import { useScreenSize } from '../useScreen';
 import { useUi } from '../useUi';
 import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
 
@@ -73,9 +74,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const pal = sessionPalette(kind, tokens);
   // While this session's time is running out, the header counts down to its end.
   const alert = snapshot.azkarAlert;
-  // Header slot width; the two-line pill needs more room when the system text is larger.
-  const [headerRoom, setHeaderRoom] = useState(0);
-  const pillFits = headerRoom >= TIME_LEFT_PILL_MIN * Math.max(1, PixelRatio.getFontScale());
+  // The header holds the two-line pill only on wide phones (it shares the row
+  // with the back button, the session switch and two icons); larger system
+  // text needs a wider phone. Otherwise the countdown gets its own row.
+  const { width: screenW, fontScale } = useScreenSize();
+  const pillFits = timeLeftInHeader(screenW, fontScale);
   const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
   const zikr = azkarFor(settings.counts)[index];
   const en = AZKAR_EN[zikr.id];
@@ -179,7 +182,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
           compact
         />
-        <View testID="azkar-header-room" style={styles.spacer} onLayout={(e) => setHeaderRoom(e.nativeEvent.layout.width)}>
+        <View style={styles.spacer}>
           {timeLeft !== null && pillFits ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
         <IconButton
@@ -224,6 +227,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         columns={essentialOnly ? 8 : 16}
         size={essentialOnly ? 30 : 19}
         gap={essentialOnly ? 6 : 2}
+        available={screenW - 24}
         currentIndex={index}
         indices={visible}
         essentialHint={t.azkar.essentialHint}
@@ -259,6 +263,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               columns={8}
               size={allDone && essentialOnly ? 26 : 32}
               gap={4}
+              available={screenW - 28 - 40}
               indices={doneIndices}
               sparkle
               a11yLabel={(d, n) => t.home.doneOf(d, n)}
@@ -364,7 +369,8 @@ const COUNTER = 84;
 
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
-  counterWrap: { width: COUNTER, height: COUNTER },
+  // The side toggles hang outside the counter; the margin keeps their room in the row so they never touch the arrows.
+  counterWrap: { width: COUNTER, height: COUNTER, marginHorizontal: LOCK_SIZE + 10 },
   // The lock hangs beside the counter on the end side, so the counter stays centred.
   lockSlot: { position: 'absolute', top: (COUNTER - LOCK_SIZE) / 2, end: -(LOCK_SIZE + 6) },
   // The direction button mirrors the lock on the start side (right in Arabic).
@@ -401,7 +407,7 @@ const styles = StyleSheet.create({
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 10 },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 },
   navBtn: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   done: { alignItems: 'center', gap: 14, padding: 20 },
   doneTitle: { fontFamily: FONTS.bold, fontSize: 26, textAlign: 'center' },

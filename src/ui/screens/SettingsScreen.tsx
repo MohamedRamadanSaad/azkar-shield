@@ -131,7 +131,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                       <View key={col} style={[styles.swatch, { backgroundColor: col }]} />
                     ))}
                   </View>
-                  <Text numberOfLines={1} style={[styles.themeName, { color: c.ink }]}>{lang === 'ar' ? th.nameAr : th.nameEn}</Text>
+                  <Text numberOfLines={2} style={[styles.themeName, { color: c.ink }]}>{lang === 'ar' ? th.nameAr : th.nameEn}</Text>
                 </Pressable>
               );
             })}
@@ -379,6 +379,6 @@ const styles = StyleSheet.create({
   theme: { width: '31%', borderRadius: 14, borderWidth: 1.5, padding: 8, gap: 6, alignItems: 'center' },
   swatches: { flexDirection: 'row', gap: 4 },
   swatch: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' },
-  themeName: { fontFamily: FONTS.medium, fontSize: 12 },
+  themeName: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 21, textAlign: 'center' },
   hint: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20, paddingHorizontal: 4 },
 });

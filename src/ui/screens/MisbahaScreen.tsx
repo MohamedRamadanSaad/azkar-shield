@@ -6,7 +6,7 @@
  */
 import * as Haptics from 'expo-haptics';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { DEFAULT_MISBAHA, MAX_TARGET, misbahaReducer, newTasbeehId, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
 import { loadMisbaha, saveMisbaha } from '../../services/storage';
 import { Chevron } from '../components/Chevron';
@@ -27,11 +27,17 @@ export function parseTarget(text: string): number | null {
   return n >= 1 && n <= MAX_TARGET ? n : null;
 }
 
-/** Text size that keeps long tasbeehat on screen (letters only: diacritics take no room). */
-const textSize = (s: string) => {
+/**
+ * Text size that keeps the tasbeeh on screen: by its letters (diacritics take
+ * no room) and by the room the phone has (designed on a 412 x 915 dp screen).
+ */
+export function textSize(s: string, width = 412, height = 915): number {
   const n = s.replace(/[\u064B-\u0652\u0670\u0640\s]/g, '').length;
-  return n <= 14 ? 46 : n <= 40 ? 38 : n <= 90 ? 32 : n <= 160 ? 26 : 22;
-};
+  const base = n <= 14 ? 46 : n <= 40 ? 38 : n <= 90 ? 32 : n <= 160 ? 26 : 22;
+  // Height matters less than width: the text box keeps most of a short screen.
+  const room = Math.min(1, width / 412, Math.sqrt(height / 915));
+  return Math.max(18, Math.round(base * room));
+}
 
 export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialView = 'counter' }: { load?: () => Promise<MisbahaState>; save?: (s: MisbahaState) => Promise<void>; initialView?: View_ }) {
   const { t, f, rtl, tokens: c } = useUi();
@@ -60,6 +66,8 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
   }, [state, ready, save]);
 
   const cur = state.items[state.active];
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const size = cur ? textSize(cur.text, screenW, screenH) : 30;
   const tap = () => {
     if (!cur) return;
     const round = cur.count + 1 >= cur.target;
@@ -111,14 +119,13 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
             </View>
 
             <ScrollView style={styles.textBox} contentContainerStyle={styles.textInner}>
-              <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: textSize(cur.text), lineHeight: Math.round(textSize(cur.text) * 1.75) }]}>
+              <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.75) }]}>
                 {cur.text}
               </Text>
             </ScrollView>
 
             <View style={styles.statsRow}>
               <Text testID="misbaha-total" style={[styles.stat, { color: c.muted }]}>{m.total(f.num(cur.total))}</Text>
-              <Text style={[styles.stat, { color: c.muted }]}>·</Text>
               <Text testID="misbaha-cycles" style={[styles.stat, { color: c.muted }]}>{m.cycles(f.num(cur.cycles))}</Text>
             </View>
             {roundFlash ? (
@@ -165,7 +172,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
                 style={[softCard(c, 22), styles.item, selected && { borderWidth: 1.5, borderColor: c.accent }]}
               >
                 <View style={styles.itemTop}>
-                  <Text style={[styles.itemText, { color: selected ? c.accent : c.ink }]}>{it.text}</Text>
+                  <Text style={[styles.itemText, { color: selected ? c.accent : c.ink, textAlign: rtl ? 'right' : 'left' }]}>{it.text}</Text>
                   <View style={styles.itemNums}>
                     <Text testID={`misbaha-item-${it.id}-total`} style={[styles.itemTotal, { color: c.ink }]}>{it.total === 0 ? ZERO : f.num(it.total)}</Text>
                     <Text style={[styles.itemOf, { color: c.muted }]}>{m.position(f.num(it.count), f.num(it.target))}</Text>
@@ -176,7 +183,8 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
                 </View>
                 <View style={styles.itemFoot}>
                   <Text style={[styles.itemMeta, { color: c.muted }]}>
-                    {[it.cycles > 0 ? m.cycles(f.num(it.cycles)) : null, it.lastAt === null ? m.never : `${f.gregorian(new Date(it.lastAt))}، ${f.clock(new Date(it.lastAt))}`].filter(Boolean).join(' · ')}
+                    {/* «·» reads as a zero in Arabic: parts are joined by the language's comma. */}
+                    {[it.cycles > 0 ? m.cycles(f.num(it.cycles)) : null, it.lastAt === null ? m.never : `${f.gregorian(new Date(it.lastAt))}${t.common.comma}${f.clock(new Date(it.lastAt))}`].filter(Boolean).join(t.common.comma)}
                   </Text>
                   <Pressable testID={`misbaha-edit-${it.id}`} accessibilityRole="button" accessibilityLabel={m.editA11y(it.text)} onPress={() => setEditing(it)} style={styles.editBtn} hitSlop={6}>
                     <Text style={[styles.editText, { color: c.accent }]}>{m.edit}</Text>
@@ -341,7 +349,7 @@ const styles = StyleSheet.create({
   textBox: { flex: 1 },
   textInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   tasbeeh: { fontFamily: FONTS.quranBold, textAlign: 'center', writingDirection: 'rtl' },
-  statsRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingTop: 4 },
+  statsRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, paddingTop: 4 },
   stat: { fontFamily: FONTS.medium, fontSize: 15 },
   round: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center', height: 24, lineHeight: 24 },
   roundSpace: { height: 24 },
@@ -352,7 +360,7 @@ const styles = StyleSheet.create({
   list: { padding: 16, gap: 12, paddingBottom: 32 },
   item: { padding: 16, gap: 12 },
   itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  itemText: { flex: 1, fontFamily: FONTS.quranBold, fontSize: 20, lineHeight: 34, textAlign: 'left', writingDirection: 'rtl' },
+  itemText: { flex: 1, fontFamily: FONTS.quranBold, fontSize: 20, lineHeight: 34, writingDirection: 'rtl' },
   itemNums: { alignItems: 'center', minWidth: 64 },
   itemTotal: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
   itemOf: { fontFamily: FONTS.medium, fontSize: 12 },

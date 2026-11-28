@@ -203,7 +203,7 @@ export function PrayerPanel({ snapshot, marginTop = 0, nameSize = 15, timeSize =
             style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}
           >
             <TextWidget text={p.name} style={{ fontSize: nameSize - shrink, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-            <FlexWidget style={{ marginTop: 2, paddingHorizontal: 6 - shrink * 2, paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
+            <FlexWidget style={{ marginTop: 2, paddingHorizontal: (timeSize >= 16 ? 6 : 4) - shrink * 2, paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
               <TextWidget text={p.time} style={{ fontSize: timeSize - shrink, fontWeight: 'bold', color: p.isNext ? C.pillText : quiet ? C.muted : C.text, fontFamily: FONT }} />
             </FlexWidget>
           </FlexWidget>
@@ -243,9 +243,29 @@ export function ShieldWidget({ snapshot }: { snapshot: Snapshot }) {
   );
 }
 
-/** Wide 4x2 (reference style). */
-export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
+/** Reference size of the wide widgets (dp): everything is drawn for it and scaled down below it. */
+const REF_W = 368;
+const REF_MEDIUM_H = 183;
+
+/**
+ * Scale for a widget drawn at `size`: 1 on a large phone, smaller on narrow
+ * or short cells (never below 0.72, never above 1). Unknown size → 1.
+ */
+export function widgetScale(size: WidgetSize | undefined, refH?: number): number {
+  if (!size || !(size.width > 0) || !(size.height > 0)) return 1;
+  const byW = size.width / REF_W;
+  const byH = refH ? size.height / refH : 1;
+  return Math.max(0.72, Math.min(1, byW, byH));
+}
+const sc = (n: number, s: number) => Math.round(n * s);
+
+/** Wide 4x2 (reference style); sized to the cell it is given. */
+export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
+  const k = widgetScale(size, REF_MEDIUM_H);
+  // Medals: as large as the width allows (16 a row, 3 dp apart), at most 17 dp.
+  const inner = (size && size.width > 0 ? size.width : REF_W) - 24;
+  const cell = Math.max(11, Math.min(17, Math.floor((inner - 15 * 3) / 16)));
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
   const opposite = rtl ? 'flex-start' : 'flex-end';
@@ -253,12 +273,12 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
     <FlexWidget key="dates" style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
         <Flash key="shield" snapshot={snapshot} kind="halo" padding={2}>
-          <SvgWidget svg={shieldSvg(snapshot.summary.percent, 44, snapshot.theme, snapshot.percentLabel)} style={{ height: 49, width: 44 }} />
+          <SvgWidget svg={shieldSvg(snapshot.summary.percent, sc(44, k), snapshot.theme, snapshot.percentLabel)} style={{ height: sc(49, k), width: sc(44, k) }} />
         </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
         <FlexWidget key="d" style={{ flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
-          <TextWidget text={snapshot.dates.gregorian} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.dates.hijri} style={{ fontSize: 14, color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.dates.gregorian} style={{ fontSize: sc(16, k), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.dates.hijri} style={{ fontSize: sc(14, k), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
         </FlexWidget>,
       ])}
     </FlexWidget>
@@ -266,23 +286,23 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
   // Next prayer with its countdown right under it, so the middle is free for the sky.
   const nextBlock = (
     <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
-      <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
+      <TextWidget text={snapshot.place} style={{ fontSize: sc(11, k), color: C.muted, fontFamily: FONT }} />
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
-        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: sc(16, k), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
       </Flash>
-      <CountdownSlot snapshot={snapshot} width={84} height={22} size={16} />
+      <CountdownSlot snapshot={snapshot} width={sc(84, k)} height={sc(22, k)} size={sc(16, k)} />
     </FlexWidget>
   );
-  const sky = <SvgWidget key="sky" svg={skySvg(snapshot.sky, C.text)} style={{ width: SKY_WIDGET.w, height: SKY_WIDGET.h }} />;
+  const sky = <SvgWidget key="sky" svg={skySvg(snapshot.sky, C.text)} style={{ width: sc(SKY_WIDGET.w, k * k), height: sc(SKY_WIDGET.h, k * k) }} />;
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'column', justifyContent: 'space-between' }}>
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center', justifyContent: 'space-between' }}>
         {rtl ? [nextBlock, sky, datesAndShield] : [datesAndShield, sky, nextBlock]}
       </FlexWidget>
-      <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 4 }}>
-        <SvgWidget svg={boardSvg(snapshot.cells, snapshot.session.kind, 16, 17, 3, snapshot.theme, rtl)} style={{ width: 16 * 17 + 15 * 3, height: 6 + 2 * 17 + 3 }} />
+      <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: k < 1 ? 2 : 4 }}>
+        <SvgWidget svg={boardSvg(snapshot.cells, snapshot.session.kind, 16, cell, 3, snapshot.theme, rtl)} style={{ width: 16 * cell + 15 * 3, height: 6 + 2 * cell + 3 }} />
       </FlexWidget>
-      <PrayerPanel snapshot={snapshot} marginTop={4} nameSize={14} timeSize={15} />
+      <PrayerPanel snapshot={snapshot} marginTop={k < 1 ? 2 : 4} nameSize={sc(14, k)} timeSize={sc(15, k)} />
     </FlexWidget>
   );
 }
@@ -295,28 +315,29 @@ export function TimesWidget({ snapshot }: { snapshot: Snapshot }) {
 export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
   const cell = boardCell(size);
+  const kb = widgetScale(size);
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
   const opposite = rtl ? 'flex-start' : 'flex-end';
   const nextBlock = (
     <FlexWidget key="next" style={{ flexDirection: 'column', alignItems: opposite }}>
-      <TextWidget text={snapshot.place} style={{ fontSize: 11, color: C.muted, fontFamily: FONT }} />
+      <TextWidget text={snapshot.place} style={{ fontSize: sc(11, kb), color: C.muted, fontFamily: FONT }} />
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
-        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: 16, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+        <TextWidget text={`${snapshot.next.name} ${snapshot.next.time}`} style={{ fontSize: sc(16, kb), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
       </Flash>
-      <CountdownSlot snapshot={snapshot} width={92} height={24} size={18} />
+      <CountdownSlot snapshot={snapshot} width={sc(92, kb)} height={sc(24, kb)} size={sc(18, kb)} />
     </FlexWidget>
   );
   const shieldBlock = (
     <FlexWidget key="shield" style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
         <Flash key="s" snapshot={snapshot} kind="halo" padding={2}>
-          <SvgWidget svg={shieldSvg(snapshot.summary.percent, 50, snapshot.theme, snapshot.percentLabel)} style={{ height: 56, width: 50 }} />
+          <SvgWidget svg={shieldSvg(snapshot.summary.percent, sc(50, kb), snapshot.theme, snapshot.percentLabel)} style={{ height: sc(56, kb), width: sc(50, kb) }} />
         </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
         <FlexWidget key="t" style={{ flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
-          <TextWidget text={snapshot.title} style={{ fontSize: 15, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-          <TextWidget text={snapshot.count} style={{ fontSize: 13, color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.title} style={{ fontSize: sc(15, kb), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget text={snapshot.count} style={{ fontSize: sc(13, kb), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
         </FlexWidget>,
       ])}
     </FlexWidget>
@@ -338,7 +359,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
           style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
         />
       </FlexWidget>
-      <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={16} timeSize={17} />
+      <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={sc(16, kb)} timeSize={sc(17, kb)} />
     </FlexWidget>
   );
 }

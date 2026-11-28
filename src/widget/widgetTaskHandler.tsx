@@ -15,7 +15,7 @@ import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, type WidgetSize }
 
 export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
-  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} />;
+  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} size={size} />;
   return <ShieldWidget snapshot={snapshot} />;
 }
 

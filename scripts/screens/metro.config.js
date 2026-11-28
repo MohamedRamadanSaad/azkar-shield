@@ -1,0 +1,12 @@
+// Metro for the screens gallery: bundles the app's screens for the web from
+// this folder, and stubs the native-only modules the screens never call here.
+const path = require('path');
+const { getDefaultConfig } = require('expo/metro-config');
+const root = path.resolve(__dirname, '../..');
+const config = getDefaultConfig(__dirname);
+config.watchFolders = [root];
+config.resolver.nodeModulesPaths = [path.join(root, 'node_modules')];
+const STUBS = ['expo-sqlite', 'react-native-android-widget', 'expo-notifications', 'expo-audio', 'expo-location', 'expo-sensors'];
+config.resolver.resolveRequest = (ctx, name, platform) =>
+  STUBS.includes(name) ? { type: 'sourceFile', filePath: path.join(__dirname, 'stub.js') } : ctx.resolveRequest(ctx, name, platform);
+module.exports = config;

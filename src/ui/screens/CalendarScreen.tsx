@@ -135,7 +135,7 @@ export function CalendarScreen() {
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.titles}>
-            <Text testID="cal-title" style={[styles.title, { color: c.ink }]}>{title}</Text>
+            <Text testID="cal-title" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: c.ink }]}>{title}</Text>
             <Text testID="cal-subtitle" style={[styles.small, { color: c.muted }]}>{subtitle}</Text>
           </View>
           <Pressable testID="cal-next" accessibilityRole="button" accessibilityLabel={t.calendar.next} onPress={() => shift(1)} style={styles.navBtn}>
@@ -171,7 +171,7 @@ export function CalendarScreen() {
                     testID={`cal-day-${key}`}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isSel }}
-                    accessibilityLabel={`${f.weekday(d)} ${f.hijri(d)}، ${f.gregorianFull(d)}${evs.length ? `، ${evs.map((e) => e.name[lang]).join('، ')}` : ''}`}
+                    accessibilityLabel={`${f.weekday(d)} ${f.hijri(d)}${t.common.comma}${f.gregorianFull(d)}${evs.length ? `${t.common.comma}${evs.map((e) => e.name[lang]).join(t.common.comma)}` : ''}`}
                     onPress={() => pick(key)}
                     style={styles.cell}
                   >
@@ -236,7 +236,7 @@ export function CalendarScreen() {
         <View testID="cal-upcoming" style={[softCard(c, 20), styles.upcoming, { backgroundColor: c.accentSoft }]}>
           <Text style={[styles.small, { color: c.accent }]}>{t.calendar.upcoming}</Text>
           <Text style={[styles.detailTitle, { color: c.ink }]}>{upcoming.event.name[lang]}</Text>
-          <Text style={[styles.small, { color: c.muted }]}>{`${f.hijri(upcoming.date)}، ${t.calendar.inDays(upcoming.daysUntil)}`}</Text>
+          <Text style={[styles.small, { color: c.muted }]}>{`${f.hijri(upcoming.date)}${t.common.comma}${t.calendar.inDays(upcoming.daysUntil)}`}</Text>
         </View>
       ) : null}
 

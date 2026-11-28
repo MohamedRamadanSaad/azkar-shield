@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
@@ -407,13 +408,11 @@ describe('azkar header countdown', () => {
     expect(String(screen.getByTestId('azkar-time-left-clock').props.children)).toMatch(/[٠-٩]/);
   });
 
-  it('sits in the header when it has room, and in its own row under it when it does not', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: new Date(times.sunrise.getTime() - 10 * 60000), settings: before('m') });
-    const narrow = await screen.findByTestId('azkar-time-left');
-    expect(narrow.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ flexDirection: 'row' })]));
-    await act(async () => fireEvent(screen.getByTestId('azkar-header-room'), 'layout', { nativeEvent: { layout: { width: 400, height: 44, x: 0, y: 0 } } }));
-    const wide = screen.getByTestId('azkar-time-left');
-    expect(wide.props.style).not.toEqual(expect.arrayContaining([expect.objectContaining({ flexDirection: 'row' })]));
+  it('sits in the header only on wide phones (narrower ones and large text get their own row)', () => {
+    expect(timeLeftInHeader(412, 1)).toBe(true);
+    expect(timeLeftInHeader(393, 1)).toBe(false);
+    expect(timeLeftInHeader(360, 1)).toBe(false);
+    expect(timeLeftInHeader(412, 1.3)).toBe(false);
   });
 
   it('ticks on the real second, whatever the counter does', async () => {

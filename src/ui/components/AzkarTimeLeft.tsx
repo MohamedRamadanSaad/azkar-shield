@@ -17,8 +17,11 @@ import { flashOpacity, useBreath } from '../useBreath';
 import { AMBER } from './AzkarAlertBanner';
 import { useCountdown } from './LiveCountdown';
 
-/** Narrowest header slot that fits the two-line pill without cutting the words. */
-export const TIME_LEFT_PILL_MIN = 92;
+/** Narrowest screen (dp, at normal text size) whose azkar header fits the pill. */
+export const TIME_LEFT_HEADER_MIN_WIDTH = 400;
+
+/** Whether the countdown fits in the azkar header (else it gets its own row). */
+export const timeLeftInHeader = (screenWidth: number, fontScale: number) => screenWidth >= TIME_LEFT_HEADER_MIN_WIDTH * Math.max(1, fontScale);
 
 interface Props {
   endsAtMs: number;
@@ -55,7 +58,7 @@ export const AzkarTimeLeft = memo(function AzkarTimeLeft({ endsAtMs, label, cloc
 });
 
 const styles = StyleSheet.create({
-  pill: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 14, minWidth: TIME_LEFT_PILL_MIN - 8, maxWidth: '100%' },
+  pill: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 14, maxWidth: '100%' },
   label: { fontFamily: FONTS.medium, fontSize: 11, lineHeight: 15 },
   clock: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 999 },

@@ -20,10 +20,19 @@ interface Props {
   essentialHint?: string;
   /** Let the sapphires spin and shine in turn. */
   sparkle?: boolean;
+  /** Width the board may use (dp): medals shrink so `columns` always fit in one row each. */
+  available?: number;
   testID?: string;
 }
 
-export function MedallionBoard({ lit, kind, palette, columns, size, gap = 4, currentIndex, indices, a11yLabel, essentialHint, sparkle = false, testID }: Props) {
+/** The medal size that fits `columns` in `available` width (never larger than `size`, never under 12). */
+export function fitMedal(size: number, columns: number, gap: number, available?: number): number {
+  if (!available || available <= 0) return size;
+  return Math.max(12, Math.min(size, Math.floor((available - (columns - 1) * gap) / columns)));
+}
+
+export function MedallionBoard({ lit, kind, palette, columns, size: wanted, gap = 4, currentIndex, indices, a11yLabel, essentialHint, sparkle = false, available, testID }: Props) {
+  const size = fitMedal(wanted, columns, gap, available);
   const shown = indices ?? AZKAR.map((_, i) => i);
   const done = shown.filter((i) => lit[i]).length;
   const gems = shown.filter((i) => AZKAR[i].essential);

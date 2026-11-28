@@ -5,6 +5,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 import { Chevron } from './Chevron';
+import { useScreenSize } from '../useScreen';
 import { Icon } from './Icon';
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
 export function TopBar(p: Props) {
   const t = p.tokens;
   const btn = [styles.btn, { backgroundColor: t.card }];
+  const { width, fontScale } = useScreenSize();
+  const roomy = width >= 380 * Math.max(1, fontScale);
   return (
     <View style={styles.row}>
       <View style={styles.titleRow}>
@@ -34,14 +37,15 @@ export function TopBar(p: Props) {
             <Chevron direction={p.rtl ? 'right' : 'left'} color={t.ink} />
           </Pressable>
         ) : null}
-        <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: t.ink }]}>
+        <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: t.ink }]}>
           {p.title}
         </Text>
       </View>
       <View style={styles.actions}>
         <Pressable testID="toggle-language" accessibilityRole="button" accessibilityLabel={p.languageA11y} onPress={p.onToggleLanguage} style={btn}>
           <Icon name="globe" size={18} color={t.ink} />
-          <Text style={[styles.lang, { color: t.ink }]}>{p.languageLabel}</Text>
+          {/* On narrow phones the globe alone (the label stays for screen readers). */}
+          {roomy ? <Text style={[styles.lang, { color: t.ink }]}>{p.languageLabel}</Text> : null}
         </Pressable>
         <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={[btn, styles.square]}>
           <Icon name={t.mode === 'dark' ? 'sun' : 'moon'} size={20} color={t.ink} />

@@ -1,0 +1,1 @@
+{ "expo": { "name": "screens", "slug": "screens", "platforms": ["web"], "web": { "output": "single" } } }
