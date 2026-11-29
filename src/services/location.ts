@@ -33,9 +33,9 @@ export async function getDeviceLocation(): Promise<DeviceLocation | null> {
     try {
       const [place] = await Location.reverseGeocodeAsync(pos.coords);
       label = place?.district || place?.city || place?.region || label;
-      // The region (emirate) it lies in, shown after the name in the widget.
-      const region = place?.region || place?.city || undefined;
-      if (region && region !== label) area = region;
+      // The big city it lies in (else its region), shown after the name in the widget.
+      const city = [place?.city, place?.subregion, place?.region].find((x) => x && x !== label);
+      if (city) area = city;
       method = methodForCountry(place?.isoCountryCode);
     } catch {
       // Reverse geocoding is optional.

@@ -310,13 +310,24 @@ export function nearestPlace(at: { latitude: number; longitude: number }, limit 
  * (when it is written in the app's script), or Riyadh for its listed districts.
  * Empty when not known.
  */
+/**
+ * The big city a location lies in, shown after its name in the widget
+ * («حي إشبيلية، الرياض»). A listed Riyadh district, or a GPS fix near one,
+ * gives Riyadh; a fix near a listed city gives that city; otherwise the city or
+ * region the phone's geocoder gave, if it is in the interface's script. Empty
+ * when the location is that city itself.
+ */
 export function locationArea(location: AppLocation, lang: Lang): string {
-  if (location.area) return fitsScript(location.area, lang) ? location.area : '';
-  const place = location.placeId ? PLACES.find((p) => p.id === location.placeId) : undefined;
-  if (place && place.group === 'riyadh' && place.id !== 'riyadh') {
-    const city = PLACES.find((p) => p.id === 'riyadh');
-    return city ? placeName(city, lang).replace(/\s*\(.*\)$/, '') : '';
+  const strip = (s: string) => s.replace(/\s*\(.*\)$/, '');
+  const listed = location.placeId ? PLACES.find((p) => p.id === location.placeId) : undefined;
+  const near = listed ?? nearestPlace(location, 40);
+  const label = locationLabel(location, lang);
+  if (near) {
+    const city = near.group === 'riyadh' ? PLACES.find((p) => p.id === 'riyadh') : near;
+    const name = city ? strip(placeName(city, lang)) : '';
+    if (name) return normalizeArabic(name) === normalizeArabic(label) ? '' : name;
   }
+  if (location.area && fitsScript(location.area, lang) && normalizeArabic(location.area) !== normalizeArabic(label)) return location.area;
   return '';
 }
 

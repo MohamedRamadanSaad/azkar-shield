@@ -321,18 +321,18 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const hijriText = `${snapshot.dates.hijri} ${snapshot.dates.hijriYear}`;
   // The arc gives up width (down to 76 dp) before the Hijri date drops below 10 sp,
   // so long month names (German) never run into it.
-  const skyW0 = sc(104, k);
+  const skyW0 = sc(110, k);
   const room0 = inner - iconW - alertW - skyW0 - gap * 2 - (alert ? 4 : 0);
   const short = Math.max(0, Math.ceil(textEms(hijriText) * 10 + 10 - room0));
   const skyW = skyW0 - Math.min(short, Math.max(0, skyW0 - sc(76, k)));
-  const sky = { w: skyW, h: sc(54, k) };
+  const sky = { w: skyW, h: sc(68, k) };
   const colW = inner - iconW - alertW - sky.w - gap * 2 - (alert ? 4 : 0);
   const dateSize = Math.max(9, Math.min(sc(15, k), Math.floor((colW - 10) / textEms(hijriText))));
   const gregSize = Math.max(9, Math.min(dateSize, Math.floor(colW / textEms(snapshot.dates.gregorian))));
   const placeText = snapshot.area ? `${snapshot.place}${rtl ? '، ' : ', '}${snapshot.area}` : snapshot.place;
   const pin = { w: sc(10, k), h: sc(13, k) };
   const placeW = colW - pin.w - 5;
-  const countW = sc(76, k);
+  const countW = sc(96, k);
   const align = rtl ? 'flex-end' : 'flex-start';
 
   const top = (
@@ -367,9 +367,9 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
           {/* The next prayer and its countdown sit under the arch, on the horizon. */}
           <FlexWidget style={{ width: sky.w, height: sky.h, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 }}>
             <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={1}>
-              <TextWidget text={snapshot.next.name} maxLines={1} style={{ fontSize: fitSize(snapshot.next.name, Math.round(sky.w * 0.45), sc(10, k)), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
+              <TextWidget text={snapshot.next.name} maxLines={1} style={{ fontSize: fitSize(snapshot.next.name, Math.round(sky.w * 0.5), sc(13, k)), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
             </Flash>
-            <CountdownSlot snapshot={snapshot} width={countW} height={sc(18, k)} size={sc(15, k)} />
+            <CountdownSlot snapshot={snapshot} width={countW} height={sc(24, k)} size={sc(19, k)} />
           </FlexWidget>
         </OverlapWidget>,
       ])}

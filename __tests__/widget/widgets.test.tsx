@@ -73,10 +73,14 @@ describe('widget layouts', () => {
     expect(svgs(tree).some((x) => x.includes('M7 3h5'))).toBe(false);
   });
 
-  it('shows the area after the place on the medium widget when it is known', () => {
-    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, location: { ...QUIET.location, label: 'حي إشبيلية', area: 'منطقة الرياض' } }, EMPTY_PROGRESS);
-    const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
-    expect(texts(tree)).toContain('حي إشبيلية، منطقة الرياض');
+  it('shows the big city after the district on the medium widget', () => {
+    const at = (location: object) => texts(buildWidgetTree(<TimesWidget snapshot={buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, location: { ...QUIET.location, ...location } }, EMPTY_PROGRESS)} />));
+    // A GPS district in Riyadh, with or without the region the geocoder gave: the city, not the region.
+    expect(at({ label: 'حي إشبيلية', area: 'منطقة الرياض' })).toContain('حي إشبيلية، الرياض');
+    expect(at({ label: 'حي اشبيلية' })).toContain('حي اشبيلية، الرياض');
+    // Far from any listed place, the geocoder's city stands; the city itself shows alone.
+    expect(at({ label: 'حي النخيل', area: 'تبوك', latitude: 28.38, longitude: 36.57 })).toContain('حي النخيل، تبوك');
+    expect(at({ label: 'الرياض', placeId: 'riyadh' })).toContain('الرياض');
   });
 
   it('draws a rayed sun by day and the moon by night in the widget sky', () => {
@@ -139,7 +143,7 @@ describe('widget layouts', () => {
     const snap = snapshotAt(9);
     const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
     expect(slot.props.clickAction).toBe('OPEN_APP');
-    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 15, refreshAt: snap.refreshAtMs + 1500 });
+    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 19, refreshAt: snap.refreshAtMs + 1500 });
   });
 
   it('English widgets read left to right', () => {

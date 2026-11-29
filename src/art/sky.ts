@@ -128,7 +128,7 @@ export function skySvg(
 
 /**
  * The medium widget's large arc (design ج): the same sky as `skySvg`, drawn as
- * one tall arch that fills its box edge to edge, so the next prayer and its
+ * one tall dome that fills its box edge to edge, so the next prayer and its
  * countdown fit under it. `progress` runs along the arch like the app's sky.
  */
 export function arcSvg(
@@ -143,28 +143,30 @@ export function arcSvg(
   const x1 = width - r - 1;
   const base = height - 2;
   const top = r + 1;
-  const cy = 2 * top - base; // a quadratic's middle reaches halfway to its control point
-  const mid = width / 2;
-  const at = (t: number) => ({
-    x: (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * mid + t * t * x1,
-    y: (1 - t) * (1 - t) * base + 2 * (1 - t) * t * cy + t * t * base,
-  });
+  // A dome: its legs rise straight from the horizon, so the text under it has room.
+  const c = (top - 0.25 * base) / 0.75; // both control points at this height put the apex at `top`
+  type P = { x: number; y: number };
+  const P0: P = { x: x0, y: base };
+  const P1: P = { x: x0, y: c };
+  const P2: P = { x: x1, y: c };
+  const P3: P = { x: x1, y: base };
+  const lerp = (a: P, b: P, t: number): P => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const n = (v: number) => v.toFixed(1);
   const body = sky.sun ?? sky.moon;
+  const t = body ? Math.max(0, Math.min(1, body.progress)) : 0;
+  // de Casteljau: the curve's first part, up to t, and the point there.
+  const a1 = lerp(P0, P1, t);
+  const b1 = lerp(P1, P2, t);
+  const c1 = lerp(P2, P3, t);
+  const a2 = lerp(a1, b1, t);
+  const b2 = lerp(b1, c1, t);
+  const at = lerp(a2, b2, t);
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
   s += `<defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${ink}" stop-opacity="0"/><stop offset="0.12" stop-color="${ink}" stop-opacity="0.55"/><stop offset="0.88" stop-color="${ink}" stop-opacity="0.55"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient></defs>`;
-  s += `<path d="M${x0} ${base} Q${mid} ${cy} ${x1} ${base}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
-  if (body) {
-    const t = Math.max(0, Math.min(1, body.progress));
-    // de Casteljau: the first part of the curve, up to t.
-    const c = { x: x0 + (mid - x0) * t, y: base + (cy - base) * t };
-    const p = at(t);
-    s += `<path d="M${x0} ${base} Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="${sky.sun ? SUN_GOLD : moonColor}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
-  }
+  s += `<path d="M${n(x0)} ${n(base)} C${n(x0)} ${n(c)} ${n(x1)} ${n(c)} ${n(x1)} ${n(base)}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
+  if (body) s += `<path d="M${n(x0)} ${n(base)} C${n(a1.x)} ${n(a1.y)} ${n(a2.x)} ${n(a2.y)} ${n(at.x)} ${n(at.y)}" stroke="${sky.sun ? SUN_GOLD : moonColor}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="0" y="${base - 0.6}" width="${width}" height="1.2" fill="url(#h)"/>`;
-  if (body) {
-    const p = at(Math.max(0, Math.min(1, body.progress)));
-    if (sky.sun) s += sunIcon(p.x, p.y, r);
-    else if (sky.moon) s += moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor);
-  }
+  if (sky.sun) s += sunIcon(at.x, at.y, r);
+  else if (sky.moon) s += moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor);
   return `${s}</svg>`;
 }
