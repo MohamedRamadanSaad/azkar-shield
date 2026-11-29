@@ -43,7 +43,7 @@ export function LanguageTiles({ value, onPick, tokens: c, label }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { flexGrow: 1, flexBasis: 56, minWidth: 56, minHeight: MIN_TOUCH + 22, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, gap: 4 },
-  flag: { fontSize: 26, lineHeight: 32 },
+  tile: { flexGrow: 1, flexBasis: 56, minWidth: 56, minHeight: MIN_TOUCH + 12, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 8, gap: 4 },
+  flag: { fontSize: 20, lineHeight: 26 },
   name: { fontFamily: FONTS.semibold, fontSize: 12, alignSelf: 'stretch', textAlign: 'center' },
 });

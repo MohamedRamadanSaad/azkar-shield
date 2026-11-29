@@ -112,7 +112,7 @@ describe('StatsScreen', () => {
     const half: SessionRecord = { day: '2026-11-19', kind: 'e', done: 31, total: 32, essentialDone: 15, taps: 40, completedAt: null, doneMask: mask([9]), counts };
     const { services } = await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [...sessions, half], extras: {} } });
     await waitFor(() => expect(screen.getByTestId('stat-missed-0')).toBeTruthy());
-    expect(screen.getByTestId('stat-debt')).toHaveTextContent('فَدَيْنُ اللَّهِ أَحَقُّ أَنْ يُقْضَى', { exact: false });
+    expect(screen.getByTestId('stat-debt')).toHaveTextContent('كُتِبَ لَهُ كَأَنَّمَا قَرَأَهُ مِنَ اللَّيْلِ', { exact: false });
     await fireEvent.press(screen.getByTestId('stat-missed-0'));
     const left = AZKAR[9].repeat - 1;
     await fireEvent.press(await screen.findByTestId('missed-day-0'));

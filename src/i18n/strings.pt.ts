@@ -3,7 +3,10 @@
  * Register: neutral courtesy form (imperative «Toque», possessive «o seu»),
  * never the word «você». Typography: apostrophe ’ and angle quotes « ».
  * Prayer names: Fajr, Dhuhr, Asr, Maghrib, Isha; sunrise is «Nascer do sol».
- * Morning/evening are «manhã» and «tarde» (the evening adhkar run from Asr to Maghrib).
+ * Morning/evening are «manhã» and «tarde» (the evening adhkar run from Asr to Maghrib,
+ * and may still be said after it). Keep «tarde»: it is the usual Lusophone rendering of
+ * al-masa’ (as in «adhkar da manhã e da tarde») and matches azkarPt.ts; «noite» would
+ * suggest the time after Maghrib only.
  */
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
@@ -299,14 +302,14 @@ export const pt: Strings = {
     missedHint: 'Toque para ver os dias',
     missedDays: 'Dias em que falhou',
     missedKind: { m: 'Adhkar da manhã', e: 'Adhkar da tarde' },
-    debtVerse: 'A dívida para com Allah tem mais direito a ser saldada',
-    debtSource: 'Relatado por al-Bukhari e Muslim',
+    debtVerse: 'Quem, por ter adormecido, falhar o seu hizb (a sua porção habitual de recitação noturna) ou parte dele, e o recitar entre a oração do Fajr e a oração do Dhuhr, ser-lhe-á registado como se o tivesse recitado durante a noite',
+    debtSource: 'Relatado por Muslim',
     qadaTitle: 'Compensar este dhikr',
     qadaDayHint: 'Toque para o compensar',
     qadaDone: 'Compensado. Que Allah lho aceite.',
-    missedTitleSince: (date: string) => `Adhkar em falta desde ${date}`,
+    missedTitleSince: (date: string) => `Adhkar em falta desde ${date.charAt(0).toLowerCase()}${date.slice(1)}`,
     missedPick: 'Escolher o dia a partir do qual contar os adhkar em falta',
-    missedFrom: (date: string, kind: string) => `A partir de ${date} · ${kind}`,
+    missedFrom: (date: string, kind: string) => `A partir de ${date.charAt(0).toLowerCase()}${date.slice(1)} · ${kind}`,
     sinceTitle: 'Início da contagem dos adhkar em falta',
     sinceHint: 'A partir de que dia e de que sessão devemos contar o que lhe faltou? Os dias em que não abriu a app contam como totalmente em falta.',
     sinceStartMonth: 'Início do mês',

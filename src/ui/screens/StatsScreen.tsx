@@ -297,7 +297,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
       <View style={[softCard(c, 20), styles.block]} testID="stat-missed">
         <Text style={[styles.blockTitle, { color: c.ink }]}>{sinceDate ? t.stats.missedTitleSince(f.gregorian(sinceDate)) : t.stats.mostMissed}</Text>
-        {/* The hadith on settling what is owed to Allah: a missed dhikr can be made up below. */}
+        {/* Muslim 747 on making up a missed portion: a missed dhikr can be made up below. */}
         <View testID="stat-debt" style={[styles.debt, { backgroundColor: c.accentSoft }]}>
           <Text style={[styles.debtText, lang !== 'ar' && styles.debtLatin, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{t.stats.debtVerse}</Text>
           <Text style={[styles.debtSource, { color: c.muted }]}>{t.stats.debtSource}</Text>
@@ -678,8 +678,8 @@ const styles = StyleSheet.create({
   pageDot: { height: 5, borderRadius: 3 },
   dim: { opacity: 0.3 },
   debt: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-  debtText: { fontFamily: FONTS.quranBold, fontSize: 17, lineHeight: 30, textAlign: 'center' },
-  debtLatin: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 20, fontStyle: 'italic' },
+  debtText: { fontFamily: FONTS.quranBold, fontSize: 15, lineHeight: 28, textAlign: 'center' },
+  debtLatin: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 19, fontStyle: 'italic' },
   debtSource: { fontFamily: FONTS.regular, fontSize: 11, textAlign: 'center' },
   qadaLeft: { fontFamily: FONTS.bold, fontSize: 13 },
   missedDay: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },

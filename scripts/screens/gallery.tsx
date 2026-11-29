@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, qibla, places, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, qibla, places, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -85,6 +85,22 @@ const heading = { watch: async (cb: (r: { trueHeading: number | null; magHeading
 const tilt = { watch: () => () => undefined };
 
 /** Opens a view by pressing its control once the page has drawn (RN web keeps testID as data-testid). */
+function ScrollTo({ id }: { id: string }) {
+  useEffect(() => {
+    // Waits for the block to exist, then scrolls it to the top of the screen.
+    let tries = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+      if (el || ++tries > 25) {
+        clearInterval(t);
+        el?.scrollIntoView({ block: 'start' });
+      }
+    }, 200);
+    return () => clearInterval(t);
+  }, [id]);
+  return null;
+}
+
 function Press({ id }: { id: string }) {
   useEffect(() => {
     // Waits for the control to exist (data may still be loading), then presses it once.
@@ -171,12 +187,14 @@ function Page() {
     case 'stats-missed':
     case 'stats-qada':
     case 'stats-since':
+    case 'stats-debt':
       return (
         <Frame tab="stats">
           <StatsScreen misbaha={async () => beads} />
           {page === 'stats-missed' || page === 'stats-qada' ? <Press id="stat-missed-0" /> : null}
           {page === 'stats-qada' ? <Press id="missed-day-0" /> : null}
           {page === 'stats-since' ? <Press id="missed-since" /> : null}
+          {page === 'stats-debt' ? <ScrollTo id="stat-missed" /> : null}
         </Frame>
       );
     case 'qibla':
