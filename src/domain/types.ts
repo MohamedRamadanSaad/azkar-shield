@@ -137,6 +137,10 @@ export interface Settings {
   readonly missedSince: { readonly day: string; readonly kind: SessionKind } | null;
   /** The user's repeat counts, by zikr id; only the changed ones (see domain/azkarCounts). */
   readonly counts: Readonly<Record<string, number>>;
+  /** The user's reading order, by zikr id; [] keeps the book's order (see domain/essentials). */
+  readonly order: readonly string[];
+  /** The azkar «مستعجل؟» shows, by zikr id; null keeps the marked ones. */
+  readonly essentials: readonly string[] | null;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

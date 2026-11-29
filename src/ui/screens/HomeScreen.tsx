@@ -1,7 +1,8 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
 import { useMemo } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ESSENTIAL_INDICES } from '../../domain/essentials';
+import { userAzkar } from '../../domain/azkarCounts';
+import { essentialIndices, orderedIndices } from '../../domain/essentials';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
@@ -33,7 +34,8 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
   const { t, f, lang, tokens: c } = ui;
   const morning = summaryFor('m');
   const evening = summaryFor('e');
-  const quick = subsetProgress(summaryFor(snapshot.session.kind), ESSENTIAL_INDICES);
+  const azkar = userAzkar(settings);
+  const quick = subsetProgress(summaryFor(snapshot.session.kind), essentialIndices(azkar, settings.order));
   const countdown = useCountdown(snapshot.next.atMs, clock, f);
   const alert = snapshot.azkarAlert;
   const sessionDone = snapshot.summary.doneCount >= snapshot.summary.total;
@@ -139,6 +141,8 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
         <MedallionBoard
           testID="home-board"
           lit={snapshot.summary.lit}
+          azkar={azkar}
+          indices={orderedIndices(settings.order)}
           kind={snapshot.session.kind}
           palette={NIGHT}
           columns={8}

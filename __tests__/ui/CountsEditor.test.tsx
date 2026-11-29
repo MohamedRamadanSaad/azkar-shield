@@ -7,7 +7,7 @@ import { renderWithApp } from '../helpers';
 describe('change each zikr\'s count', () => {
   it('opens the list from settings and saves a typed count at once', async () => {
     const { services } = await renderWithApp(<AzkarSettingsPanel />);
-    expect(screen.getByTestId('counts-open-hint').props.children).toBe('كل الأذكار بأعدادها الأصلية');
+    expect(screen.getByTestId('counts-open-hint').props.children).toBe('كل الأذكار بترتيبها وأعدادها الأصلية');
     await fireEvent.press(screen.getByTestId('counts-open'));
     expect(screen.getByTestId('counts-editor')).toBeTruthy();
     expect(screen.getByTestId('count-input-z31').props.value).toBe('١٠٠');
@@ -30,8 +30,37 @@ describe('change each zikr\'s count', () => {
     expect(screen.getByTestId('count-input-z31').props.value).toBe('١٠٠');
   });
 
+  it('moves a zikr up and down, and stars it for «مستعجل؟»', async () => {
+    const { services } = await renderWithApp(<AzkarSettingsPanel />);
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    // The first can't go up; the last can't go down.
+    expect(screen.getByTestId('count-up-z01').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('count-down-z01'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ order: expect.arrayContaining(['z02', 'z01']) })));
+    const order = services.saveSettings.mock.lastCall![0].order;
+    expect(order.slice(0, 3)).toEqual(['z02', 'z01', 'z03']);
+    await fireEvent.press(screen.getByTestId('count-up-z01'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ order: [] })));
+
+    expect(screen.getByTestId('count-star-z09').props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(screen.getByTestId('count-star-z09'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ essentials: expect.arrayContaining(['z09']) })));
+    expect(screen.getByTestId('count-star-z09').props.accessibilityState.checked).toBe(true);
+    expect(screen.getByTestId('counts-open-hint').props.children).toBe('الترتيب أو أذكار «مستعجل؟» معدّلة');
+
+    await fireEvent.press(screen.getByTestId('counts-reset'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ counts: {}, order: [], essentials: null })));
+  });
+
+  it('keeps the last star on', async () => {
+    await renderWithApp(<AzkarSettingsPanel />, { settings: { ...DEFAULT_SETTINGS, essentials: ['z09'] } });
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    expect(screen.getByTestId('count-star-z09').props.accessibilityState).toEqual({ checked: true, disabled: true });
+    expect(screen.getByTestId('count-star-z01').props.accessibilityState.checked).toBe(false);
+  });
+
   it('the azkar counter follows the changed count', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, counts: { z01: 3 } } });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, counts: { z01: 3 } } });
     await screen.findByTestId('azkar-screen');
     expect(screen.getByTestId('remaining').props.children).toBe('٣');
     await fireEvent.press(screen.getByTestId('tap-counter'));

@@ -29,7 +29,7 @@ describe('AzkarScreen', () => {
   afterEach(() => jest.useRealTimers());
 
   it('opens on the first zikr with its full count', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     expect(await screen.findByTestId('azkar-screen')).toBeTruthy();
     expect(titleOf()).toBe('أول سورة البقرة');
     expect(remainingText()).toBe('١');
@@ -37,7 +37,7 @@ describe('AzkarScreen', () => {
   });
 
   it('counts a tap made while the next dhikr is about to open, on that next dhikr', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter')); // finishes the first (once)
     await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS / 2));
@@ -51,7 +51,7 @@ describe('AzkarScreen', () => {
   });
 
   it('lights the medallion when the count is done, then moves to the next zikr', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
 
     await fireEvent.press(screen.getByTestId('tap-counter'));
@@ -69,7 +69,7 @@ describe('AzkarScreen', () => {
   });
 
   it('counts down a repeated zikr and lights it only at the end', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('next'));
     expect(titleOf()).toBe('سورة الإخلاص');
@@ -85,7 +85,7 @@ describe('AzkarScreen', () => {
   });
 
   it('does not go past the last zikr or before the first', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('prev'));
     expect(titleOf()).toBe('أول سورة البقرة');
@@ -94,7 +94,7 @@ describe('AzkarScreen', () => {
   });
 
   it('shows the evening wording in the evening', async () => {
-    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: at(18) });
+    await renderWithApp(<AzkarScreen initialKind="e" />, { now: at(18) });
     await screen.findByTestId('azkar-screen');
     for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('next'));
     expect(titleOf()).toBe('أمسينا وأمسى الملك لله');
@@ -102,7 +102,7 @@ describe('AzkarScreen', () => {
   });
 
   it('switches between morning and evening with the two buttons side by side', async () => {
-    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: at(16) });
+    await renderWithApp(<AzkarScreen initialKind="e" />, { now: at(16) });
     await screen.findByTestId('azkar-screen');
     expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('kind-m'));
@@ -119,7 +119,7 @@ describe('AzkarScreen', () => {
 
   it('asks before starting over, and does nothing on "no"', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter'));
     await fireEvent.press(screen.getByTestId('reset'));
@@ -134,7 +134,7 @@ describe('AzkarScreen', () => {
     const counts = new Array(32).fill(0);
     counts[0] = 1;
     counts[1] = 1;
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+    await renderWithApp(<AzkarScreen initialKind="m" />, {
       progress: progressWith({ 'm:2026-11-19': counts }),
     });
     await screen.findByTestId('azkar-screen');
@@ -142,7 +142,7 @@ describe('AzkarScreen', () => {
   });
 
   it('shows the full lit board and a closing message when everything is done', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+    await renderWithApp(<AzkarScreen initialKind="m" />, {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
     });
     expect(await screen.findByTestId('done-view')).toBeTruthy();
@@ -156,7 +156,7 @@ describe('AzkarScreen', () => {
   });
 
   it('opens an open-ended tahlil counter from the completion card and records extras', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
     });
     await fireEvent.press(await screen.findByTestId('more-tahlil'));
@@ -171,7 +171,7 @@ describe('AzkarScreen', () => {
   });
 
   it('can still start over from the toolbar after finishing', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+    await renderWithApp(<AzkarScreen initialKind="m" />, {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
     });
     await screen.findByTestId('done-view');
@@ -182,7 +182,7 @@ describe('AzkarScreen', () => {
   });
 
   it('resets the current session from the toolbar', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter'));
     await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS));
@@ -192,7 +192,7 @@ describe('AzkarScreen', () => {
   });
 
   it('draws the bottom arrows for right-to-left: previous points right, next points left', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     const pathOf = (id: string) => screen.getByTestId(`${id}-path`, { includeHiddenElements: true }).props.d as string;
     expect(pathOf('prev-icon')).toBe('M9 5l7 7-7 7');
@@ -200,23 +200,38 @@ describe('AzkarScreen', () => {
   });
 
   it('keeps the quick filter in the top bar next to the morning/evening switch', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     expect(screen.getByTestId('essential-filter')).toHaveTextContent('مستعجل؟');
     await fireEvent.press(screen.getByTestId('essential-filter'));
     expect(screen.getByTestId('essential-filter')).toHaveTextContent('الأساسية');
   });
 
-  it('goes back', async () => {
-    const onBack = jest.fn();
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={onBack} />);
+  it('has no back arrow; restart sits in the top row', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
-    await fireEvent.press(screen.getByLabelText('رجوع'));
-    expect(onBack).toHaveBeenCalled();
+    expect(screen.queryByLabelText('رجوع')).toBeNull();
+    expect(screen.getByTestId('reset')).toBeTruthy();
+    expect(screen.getByTestId('essential-filter')).toBeTruthy();
+  });
+
+  it('reads in the user\'s order, and «مستعجل؟» shows the starred azkar', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, order: ['z09', 'z01'], essentials: ['z05', 'z02'] } });
+    await screen.findByTestId('azkar-screen');
+    expect(titleOf()).toBe('سيد الاستغفار');
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(titleOf()).toBe('أول سورة البقرة');
+    await fireEvent.press(screen.getByTestId('essential-filter'));
+    expect(titleOf()).toBe('آية الكرسي');
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(titleOf()).toBe('سورة الفلق');
+    // The last essential: there is no next one.
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(titleOf()).toBe('سورة الفلق');
   });
 
   it('shows the reward and its source under the text', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     for (let i = 0; i < 8; i++) await fireEvent.press(screen.getByTestId('next'));
     expect(titleOf()).toBe('سيد الاستغفار');
@@ -230,7 +245,7 @@ describe('AzkarScreen', () => {
   });
 
   it('marks essential azkar with a sapphire, and only them', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     const shown = shownMedals();
     expect(shown.length).toBeGreaterThan(4);
@@ -241,7 +256,7 @@ describe('AzkarScreen', () => {
   });
 
   it('opens a dhikr when its medallion is tapped', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByLabelText('سورة الإخلاص'));
     expect(titleOf()).toBe('سورة الإخلاص');
@@ -249,7 +264,7 @@ describe('AzkarScreen', () => {
 
   describe('sapphire filter (in a hurry)', () => {
     it('shows only the 15 essentials and walks through them in order', async () => {
-      await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+      await renderWithApp(<AzkarScreen initialKind="m" />);
       await screen.findByTestId('azkar-screen');
       await fireEvent.press(screen.getByTestId('essential-filter'));
       expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
@@ -264,7 +279,7 @@ describe('AzkarScreen', () => {
     });
 
     it('auto-advances to the next essential after finishing one', async () => {
-      await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />);
+      await renderWithApp(<AzkarScreen initialKind="m" initialEssential />);
       await screen.findByTestId('azkar-screen');
       for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('next'));
       expect(titleOf()).toBe('سورة الناس');
@@ -275,7 +290,7 @@ describe('AzkarScreen', () => {
 
     it('finishes the essentials and offers to continue with the rest', async () => {
       const counts = AZKAR.map((z) => (z.essential ? z.repeat : 0));
-      await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />, {
+      await renderWithApp(<AzkarScreen initialKind="m" initialEssential />, {
         progress: progressWith({ 'm:2026-11-19': counts }),
       });
       expect(await screen.findByTestId('done-view')).toBeTruthy();
@@ -288,7 +303,7 @@ describe('AzkarScreen', () => {
 
     it('shows the final end screen in hurry mode once every dhikr is done (nothing left to continue)', async () => {
       const counts = AZKAR.map((z) => z.repeat);
-      await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />, {
+      await renderWithApp(<AzkarScreen initialKind="m" initialEssential />, {
         progress: progressWith({ 'm:2026-11-19': counts }),
       });
       expect(await screen.findByTestId('done-view')).toBeTruthy();
@@ -298,7 +313,7 @@ describe('AzkarScreen', () => {
     });
 
     it('turns off and returns to the full list', async () => {
-      await renderWithApp(<AzkarScreen initialKind="m" initialEssential onBack={jest.fn()} />);
+      await renderWithApp(<AzkarScreen initialKind="m" initialEssential />);
       await screen.findByTestId('azkar-screen');
       await fireEvent.press(screen.getByTestId('essential-filter'));
       expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢، أُنجز ٠');
@@ -310,7 +325,7 @@ describe('AzkarScreen toolbar and settings sheet', () => {
   beforeEach(() => jest.mocked(Haptics.notificationAsync).mockClear());
 
   it('switches dark mode from the azkar screen itself', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />);
+    const { services } = await renderWithApp(<AzkarScreen initialKind="e" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('toggle-dark'));
     expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark' }));
@@ -318,20 +333,20 @@ describe('AzkarScreen toolbar and settings sheet', () => {
 
   it('asks to open the full settings, telling which azkar to come back to', async () => {
     const onOpenSettings = jest.fn();
-    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} onOpenSettings={onOpenSettings} />);
+    await renderWithApp(<AzkarScreen initialKind="e" onOpenSettings={onOpenSettings} />);
     await fireEvent.press(await screen.findByTestId('open-azkar-settings'));
     expect(onOpenSettings).toHaveBeenCalledWith('e');
   });
 
   it('taps lightly when a dhikr count completes, only if that vibration is on', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter')); // the first dhikr is said once
     expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
   });
 
   it('stays still when the dhikr vibration is off', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, {
+    await renderWithApp(<AzkarScreen initialKind="m" />, {
       settings: { ...DEFAULT_SETTINGS, vibration: { ...DEFAULT_SETTINGS.vibration, zikrDone: false } },
     });
     await screen.findByTestId('azkar-screen');
@@ -356,7 +371,7 @@ describe('basmala before a surah', () => {
   it('shows the basmala on its own centred line above the surah', async () => {
     const index = AZKAR.findIndex((z) => z.text.m.includes('قُلْ هُوَ اللَّهُ أَحَدٌ'));
     const counts = AZKAR.map((z, i) => (i < index ? z.repeat : 0));
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { progress: progressWith({ 'm:2026-11-19': counts }) });
     const basmala = await screen.findByTestId('basmala');
     expect(basmala.props.children).toBe(BASMALA);
     expect(basmala.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ textAlign: 'center' })]));
@@ -366,7 +381,7 @@ describe('basmala before a surah', () => {
 
 describe('swipeable zikr card', () => {
   it('makes the zikr card draggable and keeps the arrows working', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await renderWithApp(<AzkarScreen initialKind="m" />);
     const card = await screen.findByTestId('zikr-card');
     expect(card.props.onResponderMove).toEqual(expect.any(Function));
     const first = screen.getByTestId('zikr-title').props.children;
@@ -386,7 +401,7 @@ describe('tap-anywhere lock', () => {
   const repeated = AZKAR.findIndex((z) => z.repeat >= 3);
   const openAtRepeated = () => {
     const counts = AZKAR.map((z, i) => (i < repeated ? z.repeat : 0));
-    return renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    return renderWithApp(<AzkarScreen initialKind="m" />, { progress: progressWith({ 'm:2026-11-19': counts }) });
   };
   const left = () => screen.getByTestId('remaining').props.children;
   beforeEach(() => jest.useFakeTimers());
@@ -454,7 +469,7 @@ describe('azkar header countdown', () => {
   const before = (kind: 'm' | 'e') => ({ ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, [kind]: { on: true, anchor: 'before', minutes: 20 } } });
 
   it('counts down to Maghrib in the evening header once the "before" reminder has started', async () => {
-    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings: before('e') });
+    await renderWithApp(<AzkarScreen initialKind="e" />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings: before('e') });
     const pill = await screen.findByTestId('azkar-time-left');
     expect(pill.props.accessibilityLabel).toContain('حتى المغرب');
     expect(String(screen.getByTestId('azkar-time-left-clock').props.children)).toMatch(/[٠-٩]/);
@@ -474,7 +489,7 @@ describe('azkar header countdown', () => {
       nowMs += ms;
       await act(() => jest.advanceTimersByTime(ms));
     };
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: () => new Date(nowMs), settings: before('m') });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { now: () => new Date(nowMs), settings: before('m') });
     await screen.findByTestId('azkar-time-left');
     const read = () => String(screen.getByTestId('azkar-time-left-clock').props.children);
     expect(read()).toBe('١٠:٠٠');
@@ -489,18 +504,18 @@ describe('azkar header countdown', () => {
   });
 
   it('counts down to sunrise in the morning header', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: new Date(times.sunrise.getTime() - 10 * 60000), settings: before('m') });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { now: new Date(times.sunrise.getTime() - 10 * 60000), settings: before('m') });
     expect((await screen.findByTestId('azkar-time-left')).props.accessibilityLabel).toContain('حتى الشروق');
   });
 
   it('stays hidden on the other session, and before the reminder starts', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings: before('e') });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings: before('e') });
     await screen.findByTestId('zikr-title');
     expect(screen.queryByTestId('azkar-time-left')).toBeNull();
   });
 
   it('is hidden when there is still time before the reminder', async () => {
-    await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: new Date(times.maghrib.getTime() - 60 * 60000), settings: before('e') });
+    await renderWithApp(<AzkarScreen initialKind="e" />, { now: new Date(times.maghrib.getTime() - 60 * 60000), settings: before('e') });
     await screen.findByTestId('zikr-title');
     expect(screen.queryByTestId('azkar-time-left')).toBeNull();
   });
@@ -510,7 +525,7 @@ describe('salawat alternative', () => {
   it('shows the short salawat, then the Ibrahimi salah under a rule', async () => {
     const index = AZKAR.findIndex((z) => z.kind === 'salawat');
     const counts = AZKAR.map((z, i) => (i < index ? z.repeat : 0));
-    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { progress: progressWith({ 'm:2026-11-19': counts }) });
     expect(String((await screen.findByTestId('zikr-text')).props.children)).toBe('اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ.');
     expect(screen.getByTestId('zikr-alternative')).toBeTruthy();
     expect(screen.getByText('أو الصلاة الإبراهيمية، وثوابها أكبر:')).toBeTruthy();
@@ -524,7 +539,7 @@ describe('count direction', () => {
   const repeated = AZKAR.findIndex((z) => z.repeat >= 3);
   const openAtRepeated = () => {
     const counts = AZKAR.map((z, i) => (i < repeated ? z.repeat : 0));
-    return renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    return renderWithApp(<AzkarScreen initialKind="m" />, { progress: progressWith({ 'm:2026-11-19': counts }) });
   };
 
   it('morphs the icon: bars step down then up, the arrow turns over', () => {

@@ -173,7 +173,7 @@ function Page() {
     case 'azkar-done':
       return (
         <Frame tab="azkar" top={false}>
-          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} onBack={noop} onOpenSettings={noop} />
+          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} onOpenSettings={noop} />
         </Frame>
       );
     case 'misbaha':

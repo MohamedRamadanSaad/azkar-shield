@@ -97,7 +97,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
       </SettingsCard>
       <SettingsCard tokens={c}>
         <Pressable testID="counts-open" accessibilityRole="button" onPress={() => setEditing(true)}>
-          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : t.counts.hintNone} hintTestID="counts-open-hint" last>
+          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : settings.order.length > 0 || settings.essentials ? t.counts.hintCustom : t.counts.hintNone} hintTestID="counts-open-hint" last>
             <Text style={[styles.chevron, { color: c.accent }]}>{t.common.edit}</Text>
           </SettingRow>
         </Pressable>

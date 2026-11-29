@@ -42,6 +42,16 @@ export interface StatsData {
 const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >= 0);
 export const ESSENTIAL_COUNT = ESSENTIALS.length;
 
+/**
+ * Whether a session finished the essentials. With its per-dhikr mask it is
+ * judged by the user's current essentials; older rows only know how many.
+ */
+function essentialsDone(s: SessionRecord, essentials: readonly number[]): boolean {
+  if (isComplete(s)) return true;
+  if (s.doneMask && s.doneMask.length === AZKAR.length) return essentials.every((i) => s.doneMask![i] === '1');
+  return s.essentialDone >= essentials.length;
+}
+
 /** Taps that can land before the first record is written (quick taps batched in one render). */
 const FIRST_TAPS = 3;
 
@@ -51,7 +61,7 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
   for (const [key, counts] of Object.entries(progress.buckets)) {
     const [kind, day] = key.split(':') as [SessionKind, string];
     const done = azkar.filter((z, i) => (counts[i] ?? 0) >= z.repeat).length;
-    const essentialDone = ESSENTIALS.filter((i) => (counts[i] ?? 0) >= azkar[i].repeat).length;
+    const essentialDone = azkar.filter((z, i) => z.essential && (counts[i] ?? 0) >= z.repeat).length;
     const taps = counts.reduce((a, b) => a + (b ?? 0), 0);
     const prev = previous.find((r) => r.day === day && r.kind === kind);
     const complete = done === AZKAR.length;
@@ -171,7 +181,7 @@ export interface MonthSummary {
 }
 
 /** averagesSince: only sessions finished from then on count toward the averages (after their reset). */
-export function monthSummary(year: number, month0: number, today: Date, data: StatsData, averagesSince: number | null = null): MonthSummary {
+export function monthSummary(year: number, month0: number, today: Date, data: StatsData, averagesSince: number | null = null, essentials: readonly number[] = ESSENTIALS): MonthSummary {
   const last = new Date(year, month0 + 1, 0).getDate();
   const isCurrent = today.getFullYear() === year && today.getMonth() === month0;
   const isPast = new Date(year, month0 + 1, 1) <= today;
@@ -198,7 +208,7 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
     completion: elapsed ? Math.round(((doneM.length + doneE.length) / (elapsed * 2)) * 100) : 0,
     taps: inMonth.reduce((a, s) => a + s.taps, 0),
     extras,
-    essentialDays: new Set(inMonth.filter((s) => s.essentialDone >= ESSENTIAL_COUNT).map((s) => s.day)).size,
+    essentialDays: new Set(inMonth.filter((s) => essentialsDone(s, essentials)).map((s) => s.day)).size,
     avgMorningFinish: finishes.length ? Math.round(finishes.reduce((a, b) => a + b, 0) / finishes.length) : null,
     avgDuration: { m: averageDuration(inMonth.filter(sinceReset), 'm'), e: averageDuration(inMonth.filter(sinceReset), 'e') },
   };

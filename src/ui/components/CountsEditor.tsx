@@ -1,12 +1,16 @@
 /**
- * «تغيير عدد الذكر»: every zikr with a number field the user types. A valid
- * count (1–1000) is saved at once; leaving a field empty or invalid puts the
- * current count back. Changed counts show the original under the title.
+ * «ترتيب الأذكار وعددها»: every zikr, in the user's order, with
+ * - up and down arrows that move it a place (the reader follows this order);
+ * - a star that puts it in «مستعجل؟» (the last star cannot be taken off);
+ * - a number field the user types. A valid count (1–1000) is saved at once;
+ *   leaving a field empty or invalid puts the current count back. Changed
+ *   counts show the original under the title.
  */
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { AZKAR } from '../../data/azkar';
-import { azkarFor, defaultRepeat, parseCount, withCount } from '../../domain/azkarCounts';
+import { defaultRepeat, parseCount, userAzkar, withCount } from '../../domain/azkarCounts';
+import { moveInOrder, orderedIndices, toggleEssential } from '../../domain/essentials';
+import { Icon } from './Icon';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from './BottomSheet';
@@ -14,7 +18,25 @@ import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
 
-function CountField({ id, index, value, onCommit }: { id: string; index: number; value: number; onCommit: (n: number) => void }) {
+const STAR = '#2F6FE0';
+
+interface RowProps {
+  id: string;
+  /** Index in AZKAR (titles and stored data). */
+  index: number;
+  /** Place in the user's order. */
+  position: number;
+  last: boolean;
+  value: number;
+  starred: boolean;
+  /** The only star left: it stays on. */
+  starLocked: boolean;
+  onCommit: (n: number) => void;
+  onMove: (step: -1 | 1) => void;
+  onStar: () => void;
+}
+
+function CountField({ id, index, position, last, value, starred, starLocked, onCommit, onMove, onStar }: RowProps) {
   const { t, f, lang, tokens: c } = useUi();
   const [text, setText] = useState(f.num(value));
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -22,7 +44,7 @@ function CountField({ id, index, value, onCommit }: { id: string; index: number;
   const title = zikrTitle(index, 'm', lang);
   return (
     <View style={[styles.row, { borderBottomColor: c.line }]} testID={`count-row-${id}`}>
-      <Text style={[styles.num, { color: c.muted }]}>{f.num(index + 1)}</Text>
+      <Text style={[styles.num, { color: c.muted }]}>{f.num(position + 1)}</Text>
       <View style={styles.grow}>
         <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
         {changed ? (
@@ -30,6 +52,45 @@ function CountField({ id, index, value, onCommit }: { id: string; index: number;
             {t.counts.original(f.num(defaultRepeat(id)))}
           </Text>
         ) : null}
+      </View>
+      <Pressable
+        testID={`count-star-${id}`}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: starred, disabled: starLocked }}
+        accessibilityLabel={t.counts.starA11y(title)}
+        accessibilityHint={starLocked ? t.counts.lastStar : undefined}
+        disabled={starLocked}
+        onPress={onStar}
+        hitSlop={{ top: 6, bottom: 6 }}
+        style={styles.star}
+      >
+        <Icon name="star" size={24} color={starred ? STAR : c.muted} fill={starred ? STAR : 'none'} strokeWidth={1.8} />
+      </Pressable>
+      <View style={styles.arrows}>
+        <Pressable
+          testID={`count-up-${id}`}
+          accessibilityRole="button"
+          accessibilityLabel={t.counts.moveUp(title)}
+          accessibilityState={{ disabled: position === 0 }}
+          disabled={position === 0}
+          onPress={() => onMove(-1)}
+          hitSlop={{ left: 4, right: 4, top: 4 }}
+          style={[styles.arrow, position === 0 && styles.off]}
+        >
+          <Icon name="up" size={20} color={c.ink} />
+        </Pressable>
+        <Pressable
+          testID={`count-down-${id}`}
+          accessibilityRole="button"
+          accessibilityLabel={t.counts.moveDown(title)}
+          accessibilityState={{ disabled: last }}
+          disabled={last}
+          onPress={() => onMove(1)}
+          hitSlop={{ left: 4, right: 4, bottom: 4 }}
+          style={[styles.arrow, last && styles.off]}
+        >
+          <Icon name="down" size={20} color={c.ink} />
+        </Pressable>
       </View>
       <TextInput
         testID={`count-input-${id}`}
@@ -54,9 +115,13 @@ function CountField({ id, index, value, onCommit }: { id: string; index: number;
 export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { settings, updateSettings } = useApp();
   const { t, rtl, tokens: c } = useUi();
-  const azkar = azkarFor(settings.counts);
-  const anyChanged = Object.keys(settings.counts).length > 0;
+  const azkar = userAzkar(settings);
+  const order = orderedIndices(settings.order);
+  const stars = azkar.filter((z) => z.essential).length;
+  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null;
   const commit = (id: string, n: number) => updateSettings((s) => ({ ...s, counts: withCount(s.counts, id, n) }));
+  const move = (id: string, step: -1 | 1) => updateSettings((s) => ({ ...s, order: moveInOrder(s.order, id, step) }));
+  const star = (id: string) => updateSettings((s) => ({ ...s, essentials: toggleEssential(userAzkar(s), id) }));
 
   return (
     <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
@@ -68,15 +133,30 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
           </View>
           <Text style={[styles.note, { color: c.muted }]}>{t.counts.note}</Text>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-            {AZKAR.map((z, i) => (
-              <CountField key={z.id} id={z.id} index={i} value={azkar[i].repeat} onCommit={(n) => commit(z.id, n)} />
-            ))}
+            {order.map((i, pos) => {
+              const z = azkar[i];
+              return (
+                <CountField
+                  key={z.id}
+                  id={z.id}
+                  index={i}
+                  position={pos}
+                  last={pos === order.length - 1}
+                  value={z.repeat}
+                  starred={z.essential}
+                  starLocked={z.essential && stars === 1}
+                  onCommit={(n) => commit(z.id, n)}
+                  onMove={(step) => move(z.id, step)}
+                  onStar={() => star(z.id)}
+                />
+              );
+            })}
           </ScrollView>
           {anyChanged ? (
             <Pressable
               testID="counts-reset"
               accessibilityRole="button"
-              onPress={() => updateSettings((s) => ({ ...s, counts: {} }))}
+              onPress={() => updateSettings((s) => ({ ...s, counts: {}, order: [], essentials: null }))}
               style={[styles.reset, { borderColor: c.accent }]}
             >
               <Text style={[styles.resetText, { color: c.accent }]}>{t.counts.reset}</Text>
@@ -93,12 +173,16 @@ const styles = StyleSheet.create({
   closeText: { fontFamily: FONTS.semibold, fontSize: 14 },
   note: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
   list: { flexGrow: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  num: { fontFamily: FONTS.semibold, fontSize: 13, minWidth: 22, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 64, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
+  num: { fontFamily: FONTS.semibold, fontSize: 13, minWidth: 20, textAlign: 'center' },
+  star: { width: 36, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  arrows: { width: 40, gap: 2 },
+  arrow: { height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  off: { opacity: 0.25 },
   grow: { flex: 1, gap: 2 },
   title: { fontFamily: FONTS.semibold, fontSize: 15 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
-  input: { width: 72, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold, fontSize: 17, paddingVertical: 4 },
+  input: { width: 64, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold, fontSize: 17, paddingVertical: 4 },
   reset: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   resetText: { fontFamily: FONTS.semibold, fontSize: 14 },
 });

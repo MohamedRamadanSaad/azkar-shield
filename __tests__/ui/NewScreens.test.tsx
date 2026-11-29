@@ -277,7 +277,7 @@ describe('stats day cell legibility', () => {
 
 describe('stats recording', () => {
   it('writes the session to the stats database as azkar are said', async () => {
-    const { services } = await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />, { now: NOV23 });
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, { now: NOV23 });
     await fireEvent.press(await screen.findByTestId('tap-counter'));
     await waitFor(async () => {
       const data = await services.stats.load('2026-11-23', '2026-11-23');

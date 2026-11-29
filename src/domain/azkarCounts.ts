@@ -14,17 +14,37 @@ export type RepeatCounts = Readonly<Record<string, number>>;
 const DEFAULTS = new Map(AZKAR.map((z) => [z.id, z.repeat]));
 export const defaultRepeat = (id: string): number => DEFAULTS.get(id) ?? 1;
 
-const cache = new WeakMap<RepeatCounts, readonly Zikr[]>();
+const NO_COUNTS: RepeatCounts = {};
+const cache = new WeakMap<RepeatCounts, Map<string, readonly Zikr[]>>();
 
-/** The azkar with the user's counts applied (the same array when nothing changed). */
-export function azkarFor(counts: RepeatCounts | undefined): readonly Zikr[] {
-  if (!counts || Object.keys(counts).length === 0) return AZKAR;
-  const hit = cache.get(counts);
+/**
+ * The azkar with the user's counts applied and, when chosen, the user's own
+ * essentials (the ones «مستعجل؟» shows) instead of the marked ones. The same
+ * array comes back when nothing changed. Indices always stay those of AZKAR.
+ */
+export function azkarFor(counts: RepeatCounts | undefined, essentials: readonly string[] | null = null): readonly Zikr[] {
+  const c = counts && Object.keys(counts).length > 0 ? counts : NO_COUNTS;
+  if (c === NO_COUNTS && !essentials) return AZKAR;
+  const key = essentials ? essentials.join(',') : '';
+  let byEssentials = cache.get(c);
+  if (!byEssentials) {
+    byEssentials = new Map();
+    cache.set(c, byEssentials);
+  }
+  const hit = byEssentials.get(key);
   if (hit) return hit;
-  const list = AZKAR.map((z) => (counts[z.id] && counts[z.id] !== z.repeat ? { ...z, repeat: counts[z.id] } : z));
-  cache.set(counts, list);
+  const chosen = essentials ? new Set(essentials) : null;
+  const list = AZKAR.map((z) => {
+    const repeat = c[z.id] && c[z.id] !== z.repeat ? c[z.id] : z.repeat;
+    const essential = chosen ? chosen.has(z.id) : z.essential;
+    return repeat === z.repeat && essential === z.essential ? z : { ...z, repeat, essential };
+  });
+  byEssentials.set(key, list);
   return list;
 }
+
+/** The azkar as this user has them: their counts and their essentials. */
+export const userAzkar = (s: { readonly counts: RepeatCounts; readonly essentials: readonly string[] | null }): readonly Zikr[] => azkarFor(s.counts, s.essentials);
 
 /** Keeps known ids with whole counts in range that differ from the default. */
 export function cleanCounts(raw: unknown): RepeatCounts {

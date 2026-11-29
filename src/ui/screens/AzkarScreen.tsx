@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
-import { azkarFor } from '../../domain/azkarCounts';
+import { userAzkar } from '../../domain/azkarCounts';
 import { zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
 import { visibleIndices } from '../../domain/essentials';
@@ -42,12 +42,11 @@ interface Props {
   initialKind: SessionKind;
   /** Open with the essentials filter on. */
   initialEssential?: boolean;
-  onBack: () => void;
   /** Opens the full settings (from the top), returning here afterwards. */
   onOpenSettings?: (kind: SessionKind) => void;
 }
 
-export function AzkarScreen({ initialKind, initialEssential = false, onBack, onOpenSettings }: Props) {
+export function AzkarScreen({ initialKind, initialEssential = false, onOpenSettings }: Props) {
   const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
@@ -62,9 +61,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
     setIndex(firstOpen(initialKind, essentialOnly));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialKind]);
-  const visible = visibleIndices(essentialOnly);
+  // The user's own order and essentials (set in «ترتيب الأذكار وعددها»).
+  const azkar = userAzkar(settings);
+  const visible = visibleIndices(essentialOnly, azkar, settings.order);
   const firstOpen = (k: SessionKind, onlyEssential: boolean) => {
-    const list = visibleIndices(onlyEssential);
+    const list = visibleIndices(onlyEssential, azkar, settings.order);
     const next = nextIncompleteIn(summaryFor(k), list);
     return next === -1 ? list[0] : next;
   };
@@ -103,7 +104,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
     setMoreBelow(b.content - b.box - b.y > 8);
   };
   const timeLeft = alert.level === 'urgent' && alert.endsAtMs !== null && alert.endsAt === (kind === 'm' ? 'sunrise' : 'maghrib') ? alert.endsAtMs : null;
-  const zikr = azkarFor(settings.counts)[index];
+  const zikr = azkar[index];
   const en = zikrTranslation(zikr.id, lang);
   const position = Math.max(0, visible.indexOf(index));
   const remaining = Math.max(0, zikr.repeat - summary.counts[index]);
@@ -116,7 +117,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   // When every dhikr of the session is done, the end screen is the final one
   // whatever the filter: no "continue with the rest", nothing is left.
   const allDone = summary.lit.length > 0 && summary.lit.every(Boolean);
-  const doneIndices = allDone ? visibleIndices(false) : visible;
+  const doneIndices = allDone ? visibleIndices(false, azkar, settings.order) : visible;
   const doneName = allDone ? t.azkarTitle[kind] : listName;
   const counterLabels = { tap: t.azkar.tap, done: t.azkar.doneTap, tapA11y: t.azkar.tapA11y, doneA11y: t.azkar.doneTapA11y, num: (n: number) => f.num(n) };
   // Reading side: "back/previous" points to the start edge.
@@ -143,7 +144,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   // A tap during that pause is not lost: it moves on at once and counts on the
   // next dhikr (taps in a steady rhythm used to land there and do nothing).
   const countOn = (i: number, pos: number) => {
-    const left = Math.max(0, azkarFor(settings.counts)[i].repeat - summary.counts[i]);
+    const left = Math.max(0, azkar[i].repeat - summary.counts[i]);
     if (left === 0) return;
     tap(kind, i);
     if (left > 1) return;
@@ -225,11 +226,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
 
   return (
     <View style={[styles.screen, { backgroundColor: pal.bg }]} testID="azkar-screen">
-      {/* Row 1: navigation and app controls. Row 2: the list filter, where you are, and restart. */}
+      {/* Row 1: the session, restart and app controls (no back arrow: the tab bar
+          and the phone's back button take you out). Row 2: the list filter and
+          the medallions. «مستعجل؟» stays in row 2: with its label it does not fit
+          beside the session switch and the four icons, even on wide phones. */}
       <View style={styles.topBar}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
-          <Chevron direction={startDir} color={pal.ink} />
-        </Pressable>
         {/* Morning or evening, side by side and compact; while its time runs, what is
             left sits in the space after it (or on its own row on narrow phones). */}
         <Segmented
@@ -244,6 +245,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         <View style={styles.spacer}>
           {timeLeft !== null && pillFits ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
+        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={confirmRestart} background={pal.card} color={pal.ink} />
         <IconButton
           testID="toggle-dark"
           icon={tokens.mode === 'dark' ? 'sun' : 'moon'}
@@ -261,7 +263,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} />
         </View>
       ) : null}
-      {/* Row 2: the list filter, the medallions (scrolling sideways), and restart.
+      {/* Row 2: the list filter and the medallions (scrolling sideways).
           Where you are shows at the card's foot. */}
       <View style={styles.subBar}>
         <Pressable
@@ -279,6 +281,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <View style={styles.spacer} />
         ) : (
           <MedallionStrip
+            azkar={azkar}
             lit={summary.lit}
             indices={visible}
             currentIndex={index}
@@ -292,7 +295,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
             onPick={goToPosition}
           />
         )}
-        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={confirmRestart} background={pal.card} color={pal.ink} />
       </View>
 
       {progress.complete && extraMode ? (
@@ -319,6 +321,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
             <MedallionBoard
               testID="done-board"
               lit={summary.lit}
+              azkar={azkar}
               kind={kind}
               palette={pal}
               columns={8}

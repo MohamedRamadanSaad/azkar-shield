@@ -6,11 +6,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
-import type { SessionKind } from '../../domain/types';
+import type { SessionKind, Zikr } from '../../domain/types';
 import { MIN_TOUCH, type Palette } from '../theme';
 import { Medallion } from './Medallion';
 
 interface Props {
+  /** The user's azkar (their essentials marked); defaults to the book's. */
+  azkar?: readonly Zikr[];
   lit: readonly boolean[];
   /** Which azkar the list holds, in order. */
   indices: readonly number[];
@@ -38,7 +40,7 @@ export function stripOffset(count: number, position: number, cell: number, viewW
   return Math.max(0, Math.min(max, fromLeft * cell - (viewW - cell) / 2));
 }
 
-export function MedallionStrip({ lit, indices, currentIndex, kind, palette, size, rtl, essentialHint, a11yLabel, itemLabel, onPick, testID = 'mosaic' }: Props) {
+export function MedallionStrip({ azkar = AZKAR, lit, indices, currentIndex, kind, palette, size, rtl, essentialHint, a11yLabel, itemLabel, onPick, testID = 'mosaic' }: Props) {
   // Each medallion sits in a full touch-size cell, so it is easy to tap.
   const cell = Math.max(MIN_TOUCH, size);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -64,11 +66,11 @@ export function MedallionStrip({ lit, indices, currentIndex, kind, palette, size
       >
         <Medallion
           testID={`medal-${i}`}
-          icon={AZKAR[i].icon}
+          icon={azkar[i].icon}
           kind={kind}
           lit={lit[i]}
           current={current}
-          essential={AZKAR[i].essential}
+          essential={azkar[i].essential}
           hint={essentialHint}
           palette={palette}
           size={size}

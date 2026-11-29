@@ -1,6 +1,7 @@
 /** Grid of medallions — one per zikr — that light up as they are said. */
 import { StyleSheet, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
+import type { Zikr } from '../../domain/types';
 import type { SessionKind } from '../../domain/types';
 import type { Palette } from '../theme';
 import { Medallion } from './Medallion';
@@ -13,6 +14,8 @@ interface Props {
   size: number;
   gap?: number;
   currentIndex?: number;
+  /** The user's azkar (their essentials marked); defaults to the book's. */
+  azkar?: readonly Zikr[];
   /** Show only these azkar (e.g. the essentials); defaults to all. */
   indices?: readonly number[];
   /** Spoken summary, e.g. «أُنجز ٥ من ٣٢ ذكرًا». */
@@ -31,11 +34,11 @@ export function fitMedal(size: number, columns: number, gap: number, available?:
   return Math.max(12, Math.min(size, Math.floor((available - (columns - 1) * gap) / columns)));
 }
 
-export function MedallionBoard({ lit, kind, palette, columns, size: wanted, gap = 4, currentIndex, indices, a11yLabel, essentialHint, sparkle = false, available, testID }: Props) {
+export function MedallionBoard({ lit, kind, palette, columns, size: wanted, gap = 4, currentIndex, indices, a11yLabel, essentialHint, sparkle = false, available, azkar = AZKAR, testID }: Props) {
   const size = fitMedal(wanted, columns, gap, available);
   const shown = indices ?? AZKAR.map((_, i) => i);
   const done = shown.filter((i) => lit[i]).length;
-  const gems = shown.filter((i) => AZKAR[i].essential);
+  const gems = shown.filter((i) => azkar[i].essential);
   return (
     <View
       testID={testID}
@@ -44,7 +47,7 @@ export function MedallionBoard({ lit, kind, palette, columns, size: wanted, gap 
       style={[styles.grid, { gap, rowGap: gap + Math.round(size * 0.3), maxWidth: columns * size + (columns - 1) * gap, paddingTop: Math.round(size * 0.3) }]}
     >
       {shown.map((i) => {
-        const z = AZKAR[i];
+        const z = azkar[i];
         return (
           <Medallion
             key={z.id}

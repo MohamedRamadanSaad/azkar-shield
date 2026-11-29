@@ -27,7 +27,8 @@ import {
   type StatsData,
 } from '../../domain/stats';
 import { AZKAR } from '../../data/azkar';
-import { azkarFor } from '../../domain/azkarCounts';
+import { userAzkar } from '../../domain/azkarCounts';
+import { essentialIndices } from '../../domain/essentials';
 import { countsBetween, type MisbahaState } from '../../domain/misbaha';
 import type { Lang } from '../../domain/types';
 import { loadMisbaha } from '../../services/storage';
@@ -99,7 +100,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
   const today = dayKey(now);
   const weeks = useMemo(() => toWeeks(monthGrid(month.y, month.m)), [month]);
-  const summary = monthSummary(month.y, month.m, now, data, settings.averagesSince);
+  const summary = monthSummary(month.y, month.m, now, data, settings.averagesSince, essentialIndices(userAzkar(settings)));
   const resetAverages = () =>
     Alert.alert(t.stats.resetAveragesTitle, t.stats.resetAveragesText, [
       { text: t.stats.cancel, style: 'cancel' },
@@ -119,8 +120,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   // started sessions; all of them, a page at a time.
   const since = settings.missedSince;
   const missed = since
-    ? missedSince(data.sessions, since, today, data.makeups ?? [], azkarFor(settings.counts))
-    : mostMissed(data.sessions, monthFrom, monthTo, today, AZKAR.length, data.makeups ?? [], azkarFor(settings.counts));
+    ? missedSince(data.sessions, since, today, data.makeups ?? [], userAzkar(settings))
+    : mostMissed(data.sessions, monthFrom, monthTo, today, AZKAR.length, data.makeups ?? [], userAzkar(settings));
   const pages = Math.max(1, Math.ceil(missed.length / MISSED_PAGE));
   const page = Math.min(missedPage, pages - 1);
   const shown = missed.slice(page * MISSED_PAGE, page * MISSED_PAGE + MISSED_PAGE);

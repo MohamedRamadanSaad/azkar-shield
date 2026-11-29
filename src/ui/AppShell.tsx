@@ -94,7 +94,6 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
               key={`${route.kind}-${route.essential ? 'e' : 'a'}`}
               initialKind={route.kind}
               initialEssential={route.essential}
-              onBack={() => setRoute({ name: 'home' })}
               onOpenSettings={(kind) => setRoute({ name: 'settings', back: { name: 'azkar', kind, essential: route.essential } })}
             />
           )}
