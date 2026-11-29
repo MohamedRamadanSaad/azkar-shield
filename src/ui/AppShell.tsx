@@ -4,7 +4,7 @@
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
@@ -12,11 +12,14 @@ import type { HeadingSource } from '../services/heading';
 import type { AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
+import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
 import { TopBar } from './components/TopBar';
 import { AzkarScreen } from './screens/AzkarScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
+import { HisnChapterScreen } from './screens/HisnChapterScreen';
+import { HisnScreen } from './screens/HisnScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { QiblaScreen } from './screens/QiblaScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
@@ -24,8 +27,18 @@ import { MisbahaScreen } from './screens/MisbahaScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useUi } from './useUi';
 
-export type TabKey = 'home' | 'azkar' | 'misbaha' | 'stats' | 'qibla' | 'calendar';
-export type Route = { name: 'home' } | { name: 'azkar'; kind: SessionKind; essential?: boolean } | { name: 'misbaha' } | { name: 'stats' } | { name: 'qibla' } | { name: 'calendar' } | { name: 'settings'; back?: Route };
+/** The bottom bar; calendar and stats open from «المزيد» (Mohamed, 29 Nov). */
+export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'qibla' | 'more';
+export type Route =
+  | { name: 'home' }
+  | { name: 'azkar'; kind: SessionKind; essential?: boolean }
+  | { name: 'misbaha' }
+  | { name: 'hisn' }
+  | { name: 'hisnChapter'; id: number }
+  | { name: 'stats' }
+  | { name: 'qibla' }
+  | { name: 'calendar' }
+  | { name: 'settings'; back?: Route };
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -42,13 +55,20 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const { snapshot, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
+  const [moreOpen, setMoreOpen] = useState(false);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  const go = (r: Route) => {
+    setMoreOpen(false);
+    setRoute(r);
+  };
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
   useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
   // Android back from settings opened elsewhere returns there.
   useEffect(() => {
-    if (route.name !== 'settings' || !route.back) return undefined;
-    const back = route.back;
+    // A chapter of حصن المسلم goes back to its list.
+    const back: Route | undefined = route.name === 'settings' ? route.back : route.name === 'hisnChapter' ? { name: 'hisn' } : undefined;
+    if (!back) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setRoute(back);
       return true;
@@ -60,27 +80,60 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
     { key: 'home', label: t.tabs.home, icon: 'home' },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
+    { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
-    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
-    // Stats sit last, after the calendar (Mohamed, 28 Nov).
-    { key: 'stats', label: t.tabs.stats, icon: 'stats' },
+    { key: 'more', label: t.tabs.more, icon: 'more' },
   ];
-  const activeTab: TabKey = route.name === 'settings' ? 'home' : route.name;
-  const onTab = (key: TabKey) => (key === 'azkar' ? openAzkar(snapshot.session.kind) : setRoute({ name: key } as Route));
+  const tabOf = (r: Route): TabKey => {
+    switch (r.name) {
+      case 'settings':
+        return 'home';
+      case 'hisnChapter':
+        return 'hisn';
+      case 'calendar':
+      case 'stats':
+        return 'more';
+      default:
+        return r.name;
+    }
+  };
+  const activeTab: TabKey = moreOpen ? 'more' : tabOf(route);
+  const onTab = (key: TabKey) => {
+    if (key === 'more') return setMoreOpen((v) => !v);
+    if (key === 'azkar') {
+      setMoreOpen(false);
+      return openAzkar(snapshot.session.kind);
+    }
+    go({ name: key } as Route);
+  };
+  const moreItems = [
+    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
+    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
+  ];
   const title =
-    route.name === 'settings' ? t.settings.title : route.name === 'home' ? t.appName : route.name === 'azkar' ? t.tabs.azkar : t.tabs[route.name];
+    route.name === 'settings'
+      ? t.settings.title
+      : route.name === 'home'
+        ? t.appName
+        : route.name === 'azkar'
+          ? t.tabs.azkar
+          : route.name === 'hisnChapter'
+            ? t.tabs.hisn
+            : t.tabs[route.name];
+  // The reader and a Hisn chapter draw their own header.
+  const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter';
 
   return (
     <SparkleProvider>
       <View style={[styles.root, { paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
-        {route.name !== 'azkar' ? (
+        {!ownHeader ? (
           <TopBar
             title={title}
             tokens={tokens}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
-            onOpenSettings={route.name === 'settings' ? undefined : () => setRoute({ name: 'settings' })}
+            onOpenSettings={route.name === 'settings' ? undefined : () => go({ name: 'settings' })}
             settingsA11y={t.topBar.settings}
             onBack={route.name === 'settings' && route.back ? () => setRoute(route.back!) : undefined}
             backA11y={t.common.back}
@@ -98,12 +151,15 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             />
           )}
           {route.name === 'misbaha' && <MisbahaScreen />}
+          {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
+          {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'stats' && <StatsScreen />}
           {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
           {route.name === 'calendar' && <CalendarScreen />}
           {route.name === 'settings' && (
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
           )}
+          {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
         </View>
         <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />
       </View>

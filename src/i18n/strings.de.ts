@@ -5,7 +5,7 @@ import type { Strings } from './strings';
 
 export const de: Strings = {
   appName: 'Schild des Muslims',
-  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', settings: 'Einstellungen' },
+  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
   prayers: { fajr: 'Fadschr', sunrise: 'Sonnenaufgang', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -123,6 +123,31 @@ export const de: Strings = {
     extraCount: (n) => `Heute ${n} zusätzlich`,
     extraTap: 'Zum Hinzufügen tippen',
     extraA11y: (n) => `Zusätzlich, Anzahl ${n}`,
+  },
+  hisn: {
+    subtitle: (n) => `Adhkar aus Qur’an und Sunna · ${n} Kapitel`,
+    all: 'Alle',
+    favorites: (n) => `Favoriten (${n})`,
+    listA11y: 'Kapitel anzeigen',
+    search: 'Kapitel und Adhkar durchsuchen',
+    continueAt: (title) => `Weiter, wo du aufgehört hast: ${title}`,
+    emptyFav: 'Noch keine Kapitel in den Favoriten. Tippe auf den Stern neben einem Kapitel, um es hier hinzuzufügen.',
+    noResults: 'Keine Treffer für diese Suche.',
+    favAdd: (title) => `${title} zu den Favoriten hinzufügen`,
+    favRemove: (title) => `${title} aus den Favoriten entfernen`,
+    chapterOf: (n, total) => `Kapitel ${n} von ${total}`,
+    progress: (done, total) => `${done} von ${total} erledigt`,
+    tapToCount: (left) => `Zum Zählen tippen · ${left}`,
+    countA11y: (left) => `Zum Zählen tippen, noch ${left}`,
+    done: 'Fertig',
+    share: 'Dhikr teilen',
+    prev: (title) => `Vorheriges Kapitel: ${title}`,
+    next: (title) => `Nächstes Kapitel: ${title}`,
+    source: 'Aus dem Buch „Die Festung des Muslims“ (Hisn al-Muslim) von Saʿid ibn ʿAli ibn Wahf al-Qahtani, möge Allah sich seiner erbarmen',
+  },
+  more: {
+    title: 'Mehr',
+    close: 'Schließen',
   },
   counts: {
     open: 'Reihenfolge und Anzahl',

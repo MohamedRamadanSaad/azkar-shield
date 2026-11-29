@@ -141,6 +141,10 @@ export interface Settings {
   readonly order: readonly string[];
   /** The azkar «مستعجل؟» shows, by zikr id; null keeps the marked ones. */
   readonly essentials: readonly string[] | null;
+  /** حصن المسلم: starred chapter ids, oldest first. */
+  readonly hisnFavorites: readonly number[];
+  /** حصن المسلم: the chapter opened last («أكمل من حيث توقفت»). */
+  readonly hisnLast: number | null;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

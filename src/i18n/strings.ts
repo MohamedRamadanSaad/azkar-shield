@@ -14,7 +14,7 @@ import { pt, REWARD_NAMES_PT } from './strings.pt';
 
 const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',
@@ -134,6 +134,31 @@ const ar = {
     extraCount: (n: number) => `زدت ${fmt('ar').num(n)} اليوم`,
     extraTap: 'اضغط للزيادة',
     extraA11y: (n: number) => `زيادة، العدد ${fmt('ar').num(n)}`,
+  },
+  hisn: {
+    subtitle: (n: string) => `من أذكار الكتاب والسنة، ${n} بابًا`,
+    all: 'الكل',
+    favorites: (n: string) => `المفضلة (${n})`,
+    listA11y: 'عرض الأبواب',
+    search: 'ابحث في الأبواب والأذكار',
+    continueAt: (title: string) => `أكمل من حيث توقفت: ${title}`,
+    emptyFav: 'لا توجد أبواب في المفضلة بعد. اضغط النجمة بجانب أي باب لتضيفه هنا.',
+    noResults: 'لا توجد نتائج لهذا البحث.',
+    favAdd: (title: string) => `إضافة ${title} إلى المفضلة`,
+    favRemove: (title: string) => `إزالة ${title} من المفضلة`,
+    chapterOf: (n: string, total: string) => `الباب ${n} من ${total}`,
+    progress: (done: string, total: string) => `أنجزت ${done} من ${total}`,
+    tapToCount: (left: string) => `اضغط للعد (${left})`,
+    countA11y: (left: string) => `اضغط للعد، الباقي ${left}`,
+    done: 'تمّ',
+    share: 'مشاركة الذكر',
+    prev: (title: string) => `الباب السابق: ${title}`,
+    next: (title: string) => `الباب التالي: ${title}`,
+    source: 'من كتاب حصن المسلم لسعيد بن علي بن وهف القحطاني رحمه الله',
+  },
+  more: {
+    title: 'المزيد',
+    close: 'إغلاق',
   },
   counts: {
     open: 'ترتيب الأذكار وعددها',
@@ -381,7 +406,7 @@ export type Strings = typeof ar;
 
 export const en: Strings = {
   appName: 'Muslim Shield',
-  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', settings: 'Settings' },
+  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -498,6 +523,31 @@ export const en: Strings = {
     extraCount: (n) => `${n} extra today`,
     extraTap: 'Tap to add',
     extraA11y: (n) => `Extra, count ${n}`,
+  },
+  hisn: {
+    subtitle: (n) => `From the Quran and Sunnah · ${n} chapters`,
+    all: 'All',
+    favorites: (n) => `Favourites (${n})`,
+    listA11y: 'Show chapters',
+    search: 'Search chapters and adhkar',
+    continueAt: (title) => `Continue where you stopped: ${title}`,
+    emptyFav: 'No favourite chapters yet. Tap the star by any chapter to add it here.',
+    noResults: 'Nothing matches this search.',
+    favAdd: (title) => `Add ${title} to favourites`,
+    favRemove: (title) => `Remove ${title} from favourites`,
+    chapterOf: (n, total) => `Chapter ${n} of ${total}`,
+    progress: (done, total) => `${done} of ${total} done`,
+    tapToCount: (left) => `Tap to count · ${left}`,
+    countA11y: (left) => `Tap to count, ${left} left`,
+    done: 'Done',
+    share: 'Share this dhikr',
+    prev: (title) => `Previous chapter: ${title}`,
+    next: (title) => `Next chapter: ${title}`,
+    source: 'From the book Hisn al-Muslim by Saʿid ibn ʿAli ibn Wahf al-Qahtani',
+  },
+  more: {
+    title: 'More',
+    close: 'Close',
   },
   counts: {
     open: 'Order and counts of the azkar',

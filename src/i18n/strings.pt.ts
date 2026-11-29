@@ -14,7 +14,7 @@ import type { Strings } from './strings';
 
 export const pt: Strings = {
   appName: 'Escudo do Muçulmano',
-  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', settings: 'Definições' },
+  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
   prayers: { fajr: 'Fajr', sunrise: 'Nascer do sol', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -136,6 +136,31 @@ export const pt: Strings = {
     extraCount: (n) => `Mais ${n} hoje`,
     extraTap: 'Toque para acrescentar',
     extraA11y: (n) => `Extra, total ${n}`,
+  },
+  hisn: {
+    subtitle: (n) => `Adhkar do Alcorão e da Sunna · ${n} capítulos`,
+    all: 'Todos',
+    favorites: (n) => `Favoritos (${n})`,
+    listA11y: 'Mostrar capítulos',
+    search: 'Pesquisar capítulos e adhkar',
+    continueAt: (title) => `Continuar onde parou: ${title}`,
+    emptyFav: 'Ainda não há capítulos nos favoritos. Toque na estrela junto a um capítulo para o adicionar aqui.',
+    noResults: 'Sem resultados para esta pesquisa.',
+    favAdd: (title) => `Adicionar ${title} aos favoritos`,
+    favRemove: (title) => `Remover ${title} dos favoritos`,
+    chapterOf: (n, total) => `Capítulo ${n} de ${total}`,
+    progress: (done, total) => `${done} de ${total} feitos`,
+    tapToCount: (left) => `Toque para contar · ${left}`,
+    countA11y: (left) => `Toque para contar, faltam ${left}`,
+    done: 'Feito',
+    share: 'Partilhar este dhikr',
+    prev: (title) => `Capítulo anterior: ${title}`,
+    next: (title) => `Capítulo seguinte: ${title}`,
+    source: 'Do livro «Fortaleza do Muçulmano» (Hisn al-Muslim), de Saʿid ibn ʿAli ibn Wahf al-Qahtani, que Allah tenha misericórdia dele',
+  },
+  more: {
+    title: 'Mais',
+    close: 'Fechar',
   },
   counts: {
     open: 'Ordem e número dos adhkar',

@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, qibla, places, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, more, qibla, places, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -19,7 +19,10 @@ import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
 import { AppProvider, useApp } from '../../src/state/AppState';
 import { CountsEditor } from '../../src/ui/components/CountsEditor';
+import { MoreSheet } from '../../src/ui/components/MoreSheet';
 import { TabBar } from '../../src/ui/components/TabBar';
+import { HisnChapterScreen } from '../../src/ui/screens/HisnChapterScreen';
+import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
@@ -58,6 +61,8 @@ const settings = {
   method: flags.includes('long') ? ('germany' as const) : DEFAULT_SETTINGS.method,
   reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } },
   tapAnywhere: true,
+  hisnFavorites: [29, 36, 98],
+  hisnLast: 36,
 };
 const key = 'm:2026-11-28';
 const progress = {
@@ -129,7 +134,7 @@ const services = {
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
-function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean }) {
+function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
@@ -146,17 +151,31 @@ function Frame({ tab, children, top = true }: { tab: 'home' | 'azkar' | 'misbaha
           rtl={rtl}
         />
       ) : null}
-      <View style={{ flex: 1 }}>{children}</View>
+      <View style={{ flex: 1 }}>
+        {children}
+        {more ? (
+          <MoreSheet
+            title={t.more.title}
+            closeLabel={t.more.close}
+            onClose={noop}
+            tokens={tokens}
+            items={[
+              { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', selected: tab === 'calendar', onPress: noop },
+              { key: 'stats', label: t.tabs.stats, icon: 'stats', selected: tab === 'stats', onPress: noop },
+            ]}
+          />
+        ) : null}
+      </View>
       <TabBar
         items={[
           { key: 'home', label: t.tabs.home, icon: 'home' },
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
+          { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' },
           { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
-          { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' },
-          { key: 'stats', label: t.tabs.stats, icon: 'stats' },
+          { key: 'more', label: t.tabs.more, icon: 'more' },
         ]}
-        active={tab}
+        active={more || tab === 'stats' || tab === 'calendar' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -205,6 +224,12 @@ function Page() {
       );
     case 'calendar':
       return <Frame tab="calendar"><CalendarScreen /></Frame>;
+    case 'hisn':
+      return <Frame tab="hisn"><HisnScreen onOpen={noop} /></Frame>;
+    case 'hisn-chapter':
+      return <Frame tab="hisn" top={false}><HisnChapterScreen id={36} onOpen={noop} /></Frame>;
+    case 'more':
+      return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
     case 'settings':
       return <Frame tab="home"><SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} /></Frame>;
     case 'places':

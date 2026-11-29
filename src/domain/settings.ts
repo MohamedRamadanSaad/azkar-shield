@@ -1,6 +1,8 @@
 /** Default settings and a defensive merge for stored settings. */
 import { cleanCounts } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
+import { cleanChapterIds } from './hisn';
+import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
 import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
 import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
@@ -41,6 +43,8 @@ export const DEFAULT_SETTINGS: Settings = {
   counts: {},
   order: [],
   essentials: null,
+  hisnFavorites: [],
+  hisnLast: null,
   vibration: { adhan: true, notifications: true, zikrDone: true },
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
@@ -102,6 +106,8 @@ export function mergeSettings(raw: unknown): Settings {
     counts: cleanCounts(s.counts),
     order: cleanOrder(s.order),
     essentials: cleanEssentials(s.essentials),
+    hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
+    hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
     muezzin: migrateMuezzin(s.muezzin),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',

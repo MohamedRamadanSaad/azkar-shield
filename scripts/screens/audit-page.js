@@ -257,6 +257,9 @@ function __audit({ lang, mode }) {
       // An icon inside the same small control (a button with an icon and a label) is fine.
       const box = g.parentElement && g.parentElement.parentElement;
       if (box && box.contains(t) && box.getBoundingClientRect().width < 160) continue;
+      // Text laid over a picture on purpose (an OverlapWidget: the countdown inside the arc).
+      const layer = g.closest('[data-overlay]');
+      if (layer && layer.contains(t)) continue;
       const w = Math.min(rg.right, rt.right) - Math.max(rg.left, rt.left);
       const h = Math.min(rg.bottom, rt.bottom) - Math.max(rg.top, rt.top);
       if (w > 4 && h > 4) add('overlap', t, `drawn over a picture (${Math.round(rg.width)}×${Math.round(rg.height)} svg) by ${Math.round(w)}×${Math.round(h)}`);

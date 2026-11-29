@@ -75,7 +75,7 @@ export function sunIcon(cx: number, cy: number, r: number, color = SUN_GOLD): st
 }
 
 /** The moon with its real phase and a soft halo. */
-export function moonIcon(cx: number, cy: number, r: number, fraction: number, waxing: boolean, color = SKY_COLORS.moon): string {
+export function moonIcon(cx: number, cy: number, r: number, fraction: number, waxing: boolean, color: string = SKY_COLORS.moon): string {
   return (
     `<circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="${color}" opacity="0.16"/>` +
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0.22"/>` +
@@ -123,5 +123,48 @@ export function skySvg(
   s += `<rect x="0" y="${BASE - 0.6}" width="${SKY_W}" height="1.2" fill="url(#h)"/>`;
   if (sky.sun && at) s += sunIcon(at.x, at.y, 5.2);
   if (sky.moon && at) s += moonIcon(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing);
+  return `${s}</svg>`;
+}
+
+/**
+ * The medium widget's large arc (design ج): the same sky as `skySvg`, drawn as
+ * one tall arch that fills its box edge to edge, so the next prayer and its
+ * countdown fit under it. `progress` runs along the arch like the app's sky.
+ */
+export function arcSvg(
+  sky: { sun: { progress: number } | null; moon: { progress: number; fraction: number; waxing: boolean } | null },
+  ink: string,
+  width: number,
+  height: number,
+  moonColor: string = SKY_COLORS.moon,
+): string {
+  const r = Math.max(4, Math.round(height * 0.09));
+  const x0 = r + 1;
+  const x1 = width - r - 1;
+  const base = height - 2;
+  const top = r + 1;
+  const cy = 2 * top - base; // a quadratic's middle reaches halfway to its control point
+  const mid = width / 2;
+  const at = (t: number) => ({
+    x: (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * mid + t * t * x1,
+    y: (1 - t) * (1 - t) * base + 2 * (1 - t) * t * cy + t * t * base,
+  });
+  const body = sky.sun ?? sky.moon;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+  s += `<defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${ink}" stop-opacity="0"/><stop offset="0.12" stop-color="${ink}" stop-opacity="0.55"/><stop offset="0.88" stop-color="${ink}" stop-opacity="0.55"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient></defs>`;
+  s += `<path d="M${x0} ${base} Q${mid} ${cy} ${x1} ${base}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
+  if (body) {
+    const t = Math.max(0, Math.min(1, body.progress));
+    // de Casteljau: the first part of the curve, up to t.
+    const c = { x: x0 + (mid - x0) * t, y: base + (cy - base) * t };
+    const p = at(t);
+    s += `<path d="M${x0} ${base} Q${c.x.toFixed(1)} ${c.y.toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}" stroke="${sky.sun ? SUN_GOLD : moonColor}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+  }
+  s += `<rect x="0" y="${base - 0.6}" width="${width}" height="1.2" fill="url(#h)"/>`;
+  if (body) {
+    const p = at(Math.max(0, Math.min(1, body.progress)));
+    if (sky.sun) s += sunIcon(p.x, p.y, r);
+    else if (sky.moon) s += moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor);
+  }
   return `${s}</svg>`;
 }

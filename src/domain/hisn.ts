@@ -1,0 +1,61 @@
+/**
+ * حصن المسلم: the book's chapters (أبواب), each a list of adhkar with how many
+ * times to say them and the book's reference (تخريج). The text is shown as
+ * the book has it, in Arabic, whatever the app language.
+ */
+export interface HisnItem {
+  readonly text: string;
+  readonly count: number;
+  /** The book's reference, e.g. «البخاري ومسلم». */
+  readonly ref: string;
+}
+
+export interface HisnChapter {
+  /** 1-based, in the book's order. */
+  readonly id: number;
+  readonly title: string;
+  readonly items: readonly HisnItem[];
+}
+
+const DIACRITICS = /[ً-ْٰـ]/g;
+
+/** For search: no diacritics, one alef, ة as ه, ى as ي, Arabic-Indic digits as Latin. */
+export function searchable(text: string): string {
+  return text
+    .replace(DIACRITICS, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Chapters that match the query in their title or any of their adhkar
+ * (title matches first), keeping the book's order within each group.
+ */
+export function searchHisn(chapters: readonly HisnChapter[], query: string): readonly HisnChapter[] {
+  const q = searchable(query);
+  if (!q) return chapters;
+  const byTitle: HisnChapter[] = [];
+  const byText: HisnChapter[] = [];
+  for (const c of chapters) {
+    if (searchable(c.title).includes(q) || String(c.id) === q) byTitle.push(c);
+    else if (c.items.some((z) => searchable(z.text).includes(q))) byText.push(c);
+  }
+  return [...byTitle, ...byText];
+}
+
+/** Known chapter ids, each once, in the order given (newest favourite last). */
+export function cleanChapterIds(raw: unknown, total: number): number[] {
+  if (!Array.isArray(raw)) return [];
+  const out: number[] = [];
+  for (const v of raw) if (Number.isInteger(v) && v >= 1 && v <= total && !out.includes(v)) out.push(v);
+  return out;
+}
+
+export function toggleFavorite(favs: readonly number[], id: number): number[] {
+  return favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
+}

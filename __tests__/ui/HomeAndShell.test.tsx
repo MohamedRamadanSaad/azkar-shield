@@ -84,23 +84,61 @@ describe('AppShell', () => {
     expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
   });
 
-  it('navigates between the five tabs and opens settings from the header', async () => {
+  it('navigates the tabs, opens calendar and stats from «المزيد», and settings from the header', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     expect(await screen.findByTestId('home-screen')).toBeTruthy();
+    // The bar: home, azkar, misbaha, Hisn al-Muslim, qibla, more.
+    expect(['home', 'azkar', 'misbaha', 'hisn', 'qibla', 'more'].every((k) => screen.queryByTestId(`tab-${k}`))).toBe(true);
+    expect(screen.queryByTestId('tab-stats')).toBeNull();
     await fireEvent.press(screen.getByTestId('tab-azkar'));
     expect(screen.getByTestId('azkar-screen')).toBeTruthy();
     expect(screen.getByTestId('tab-azkar').props.accessibilityState.selected).toBe(true);
-    await fireEvent.press(screen.getByTestId('tab-stats'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    expect(screen.getByTestId('more-sheet')).toBeTruthy();
+    expect(screen.getByTestId('tab-more').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('more-stats'));
+    expect(screen.queryByTestId('more-sheet')).toBeNull();
     expect(screen.getByTestId('stats-screen')).toBeTruthy();
+    expect(screen.getByTestId('tab-more').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('tab-qibla'));
     expect(screen.getByTestId('qibla-screen')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('tab-calendar'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    expect(screen.getByTestId('more-sheet')).toBeTruthy();
+    // The backdrop is hidden from screen readers (the panel is modal); a tap on it still closes.
+    await fireEvent.press(screen.getByTestId('more-backdrop', { includeHiddenElements: true }));
+    expect(screen.queryByTestId('more-sheet')).toBeNull();
+    expect(screen.getByTestId('qibla-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-calendar'));
     expect(screen.getByTestId('calendar-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('open-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
     expect(screen.getByText('الإعدادات')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
     expect(screen.getByTestId('home-screen')).toBeTruthy();
+  });
+
+  it('حصن المسلم: opens a chapter, counts, stars it, and shows it under favourites', async () => {
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-screen');
+    await fireEvent.press(screen.getByTestId('tab-hisn'));
+    expect(screen.getByTestId('hisn-list')).toBeTruthy();
+    // Search ignores diacritics.
+    await fireEvent.changeText(screen.getByTestId('hisn-search'), 'دعاء الكرب');
+    await fireEvent.press(screen.getByTestId('hisn-row-36'));
+    expect(screen.getByTestId('hisn-arabic-chapter-title').props.children).toContain('الكَرْبِ');
+    expect(screen.getByTestId('tab-hisn').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('hisn-count-0'));
+    expect(screen.getByTestId('hisn-done-0')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('hisn-chapter-star'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hisnFavorites: [36], hisnLast: 36 })));
+    await fireEvent.press(screen.getByTestId('hisn-next'));
+    expect(screen.getByTestId('hisn-arabic-chapter-title').props.children).not.toContain('الكَرْبِ');
+    await fireEvent.press(screen.getByTestId('tab-hisn'));
+    expect(screen.getByTestId('hisn-continue')).toBeTruthy();
+    await fireEvent.press(screen.getByText('المفضلة (١)'));
+    expect(screen.getByTestId('hisn-row-36')).toBeTruthy();
+    expect(screen.queryByTestId('hisn-row-1')).toBeNull();
   });
 
   it('switches the whole app to English (left to right) from settings, and to dark mode from the header', async () => {

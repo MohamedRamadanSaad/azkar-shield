@@ -58,6 +58,10 @@ def node(n,parent_h=None):
     cd=(p.get('clickActionData') or {})
     if isinstance(cd,dict) and 'countdownTo' in cd:
         return f'<div style="{s}display:flex;{grav(p.get("gravity"),False)}"><span style="font-family:Plex;font-weight:700;font-size:{cd["size"]}px;color:{cd["color"]}">01:55</span></div>'
+    if ty in ('OverlapWidget','FrameLayoutWidget'):
+        # A FrameLayout: every child drawn over the same box, from its top-left corner.
+        inner=''.join(f'<div style="position:absolute;inset:0;display:flex">{node(c)}</div>' for c in n.get('children') or [])
+        return f'<div data-overlay="1" style="{s}position:relative;">{inner}</div>'
     horiz = p.get('orientation')=='HORIZONTAL'
     # LinearLayout squeezes children to the space left (CSS flex items would refuse to shrink below their content).
     s+=f"display:flex;min-width:0;flex-direction:{'row' if horiz else 'column'};"+grav(p.get('gravity'),horiz)

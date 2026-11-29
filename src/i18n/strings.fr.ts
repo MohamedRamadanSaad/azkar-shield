@@ -9,7 +9,7 @@ import type { Strings } from './strings';
 
 export const fr: Strings = {
   appName: 'Le Bouclier du musulman',
-  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', settings: 'Réglages' },
+  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
   prayers: { fajr: 'Fajr', sunrise: 'Chourouq', dhuhr: 'Dhouhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Icha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -127,6 +127,31 @@ export const fr: Strings = {
     extraCount: (n) => `${n} de plus aujourd’hui`,
     extraTap: 'Touchez pour ajouter',
     extraA11y: (n) => `Supplément, total ${n}`,
+  },
+  hisn: {
+    subtitle: (n) => `Adhkar du Coran et de la Sunna · ${n} chapitres`,
+    all: 'Tous',
+    favorites: (n) => `Favoris (${n})`,
+    listA11y: 'Afficher les chapitres',
+    search: 'Rechercher un chapitre ou un dhikr',
+    continueAt: (title) => `Reprendre où vous en étiez : ${title}`,
+    emptyFav: 'Aucun chapitre en favori pour l’instant. Touchez l’étoile à côté d’un chapitre pour l’ajouter ici.',
+    noResults: 'Aucun résultat pour cette recherche.',
+    favAdd: (title) => `Ajouter ${title} aux favoris`,
+    favRemove: (title) => `Retirer ${title} des favoris`,
+    chapterOf: (n, total) => `Chapitre ${n} sur ${total}`,
+    progress: (done, total) => `${done} sur ${total} faits`,
+    tapToCount: (left) => `Touchez pour compter · ${left}`,
+    countA11y: (left) => `Touchez pour compter, il en reste ${left}`,
+    done: 'Fait',
+    share: 'Partager ce dhikr',
+    prev: (title) => `Chapitre précédent : ${title}`,
+    next: (title) => `Chapitre suivant : ${title}`,
+    source: 'Tiré du livre « La Citadelle du musulman » (Hisn al-Muslim) de Saʿid ibn ʿAli ibn Wahf al-Qahtani, qu’Allah lui fasse miséricorde',
+  },
+  more: {
+    title: 'Plus',
+    close: 'Fermer',
   },
   counts: {
     open: 'Ordre et nombre des adhkar',
