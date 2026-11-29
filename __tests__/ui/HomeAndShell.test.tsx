@@ -71,7 +71,7 @@ describe('AppShell', () => {
     expect(screen.getByTestId('reminder-e')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('top-back'));
     expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
+    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
   });
 
   it('opens the evening azkar when its reminder is tapped', async () => {
@@ -81,7 +81,7 @@ describe('AppShell', () => {
     await screen.findByTestId('home-screen');
     await act(async () => open!('e'));
     expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
+    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
   });
 
   it('navigates between the five tabs and opens settings from the header', async () => {

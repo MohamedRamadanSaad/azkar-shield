@@ -55,6 +55,7 @@ describe('method from country', () => {
     L.requestForegroundPermissionsAsync.mockResolvedValue({ granted: true } as never);
     L.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 30.04, longitude: 31.23 } } as never);
     L.reverseGeocodeAsync.mockResolvedValue([{ district: 'الزمالك', city: 'القاهرة', isoCountryCode: 'EG' }] as never);
-    expect(await getDeviceLocation()).toEqual({ latitude: 30.04, longitude: 31.23, label: 'الزمالك', method: 'egyptian' });
+    // The city (or region) it lies in is kept as its area, shown after the name in the widget.
+    expect(await getDeviceLocation()).toEqual({ latitude: 30.04, longitude: 31.23, label: 'الزمالك', area: 'القاهرة', method: 'egyptian' });
   });
 });

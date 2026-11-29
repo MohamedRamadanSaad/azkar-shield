@@ -46,26 +46,35 @@ describe('widget layouts', () => {
     expect(svgs(tree)[0]).toContain('>٢٥٪<');
   });
 
-  it('wide 4x2 widget: next prayer with its countdown under it, the dates (with years) beside the shield', () => {
+  it('wide 4x2 widget: two lines over the times, like a classic prayer-times widget', () => {
     const snap = snapshotAt(9, 8);
     const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
     expect(tree.props.clickAction).toBe('OPEN_APP');
-    const top = kids(tree)[0];
-    // Drawn left to right; Arabic order is [next prayer + countdown] [dates + shield].
-    // The text is large and bold, so the sky arc lives on the large widget only.
-    const [nextBlock, dates] = kids(top);
-    expect(kids(top)).toHaveLength(2);
-    expect(texts(nextBlock)).toEqual(['الرياض', `الظهر ${snap.next.time}`]);
-    const [slot] = slots(nextBlock);
-    expect((slot.props.clickActionData as { countdownTo: number }).countdownTo).toBe(snap.next.atMs);
-    // The weekday, the Gregorian date with its year, then the Hijri day and month with its
-    // year in the accent colour (drawn left to right, so the year comes first in that row).
-    expect(texts(dates)).toEqual(['الخميس', '١٩ نوفمبر ٢٠٢٦ م', '١٤٤٨ هـ', snap.dates.hijri]);
-    const year = flatten(dates).find((n) => n.props.text === '١٤٤٨ هـ')!;
+    const rows = kids(tree);
+    const [line1, line2] = [rows[0], rows[rows.length - 2]];
+    expect(rows[rows.length - 1]).toBe(panelOf(tree));
+    // Rows draw left to right; in Arabic the Hijri date (year in the accent colour) sits on the
+    // right after the shield, the sky arc in the middle, the Gregorian date on the left.
+    expect(texts(line1)).toEqual(['الخميس، ١٩ نوفمبر', '١٤٤٨ هـ', snap.dates.hijri]);
+    const year = flatten(line1).find((n) => n.props.text === '١٤٤٨ هـ')!;
     expect(year.props).toMatchObject({ color: paletteOf(snap).accent, fontWeight: 'bold' });
-    expect(flatten(dates).map((n) => n.type)).toContain('SvgWidget');
-    const nextLine = flatten(nextBlock).find((n) => n.props.text === `الظهر ${snap.next.time}`)!;
-    expect(nextLine.props).toMatchObject({ color: '#FFFFFF', fontWeight: 'bold', fontSize: 18 });
+    const line1Svgs = svgs(line1);
+    expect(line1Svgs[0]).toContain('stroke-dasharray="3 4"'); // the sky arc, in the middle
+    expect(line1Svgs[1]).toContain('٢٥٪'); // the shield, at the right
+    // Second line: the place (with its area when known) by the pin on the right; the next
+    // prayer's name with the countdown on the left, no clock time and no dot.
+    expect(texts(line2)).toEqual(['الظهر', 'الرياض']);
+    const [slot] = slots(line2);
+    expect((slot.props.clickActionData as { countdownTo: number }).countdownTo).toBe(snap.next.atMs);
+    expect(texts(tree).some((x) => String(x).includes(snap.next.time) && x !== snap.next.time)).toBe(false);
+    // No medallion row on the medium widget (the large one has them).
+    expect(svgs(tree).some((x) => x.includes('M7 3h5'))).toBe(false);
+  });
+
+  it('shows the area after the place on the medium widget when it is known', () => {
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, location: { ...QUIET.location, label: 'حي إشبيلية', area: 'منطقة الرياض' } }, EMPTY_PROGRESS);
+    const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
+    expect(texts(tree)).toContain('حي إشبيلية، منطقة الرياض');
   });
 
   it('draws a rayed sun by day and the moon by night in the widget sky', () => {
@@ -80,11 +89,10 @@ describe('widget layouts', () => {
     expect(day.refreshAtMs - new Date(2026, 10, 19, 10).getTime()).toBeLessThanOrEqual(30 * 60000);
   });
 
-  it('wide widget shows the medallions with gems, ordered right to left', () => {
-    const tree: Node = buildWidgetTree(<TimesWidget snapshot={snapshotAt(9, 8)} />);
+  it('large widget shows the medallions with gems, ordered right to left', () => {
+    const tree: Node = buildWidgetTree(<BoardWidget snapshot={snapshotAt(9, 8)} />);
     const board = svgs(tree).find((x) => x.split('M7 3h5').length > 2)!;
     expect(board.split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(15);
-    expect(board.split('<g transform="translate(')[1].startsWith(`${15 * 20} 6`)).toBe(true);
   });
 
   it('times panel: bold names and times, Fajr on the right, the next time in a light pill', () => {
@@ -118,8 +126,6 @@ describe('widget layouts', () => {
     const shieldRow = kids(kids(topRow)[1]);
     expect(svgs(shieldRow[shieldRow.length - 1])).toEqual([shield]);
     expect(texts(shieldRow[0])).toEqual(['درع الصباح', snap.count]);
-    const medium: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
-    expect(texts(kids(kids(medium)[0])[0])).toContain(`الظهر ${snap.next.time}`);
     // Header, sky, medallions, then the times panel last.
     expect(kids(tree)).toHaveLength(4);
     expect(svgs(kids(tree)[1])).toEqual([sky]);
@@ -139,7 +145,9 @@ describe('widget layouts', () => {
     const tree: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
     const names = texts(panelOf(tree)).filter((x) => ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].includes(x as string));
     expect(names).toEqual(['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']);
-    expect(texts(kids(kids(tree)[0])[1])).toEqual(['Riyadh', `Dhuhr ${snap.next.time}`]);
+    // English rows run left to right: the pin and place first, the next prayer and its countdown last.
+    const rows = kids(tree);
+    expect(texts(rows[rows.length - 2])).toEqual(['Riyadh', 'Dhuhr']);
   });
 
   it('draws a light theme with dark ink and a green pill', () => {

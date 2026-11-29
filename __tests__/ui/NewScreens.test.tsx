@@ -81,6 +81,30 @@ describe('StatsScreen', () => {
     expect(screen.getByTestId('tile-misbaha').props.accessibilityLabel).toBe('تسبيحات المسبحة، ١٣٣');
   });
 
+  it('counts missed azkar from a chosen day and session, a page at a time', async () => {
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [], extras: {} } });
+    expect(await screen.findByTestId('missed-since')).toHaveTextContent('اختر يوم بداية حساب الفائت');
+    await fireEvent.press(screen.getByTestId('missed-since'));
+    await fireEvent.press(screen.getByTestId('since-week'));
+    expect(screen.getByTestId('since-day')).toHaveTextContent('الاثنين، ١٦ نوفمبر');
+    await fireEvent.press(screen.getByTestId('since-next'));
+    expect(screen.getByTestId('since-day')).toHaveTextContent('الثلاثاء، ١٧ نوفمبر');
+    await fireEvent.press(screen.getByTestId('since-kind-e'));
+    await fireEvent.press(screen.getByTestId('since-save'));
+    // Nothing was opened since then: every dhikr is missed in every session, shown four per page.
+    expect(await screen.findByTestId('missed-since')).toHaveTextContent('من الثلاثاء، ١٧ نوفمبر، المساء');
+    expect(screen.getByTestId('missed-page')).toHaveTextContent('١ من ٨');
+    expect(screen.getByTestId('stat-missed-0')).toBeTruthy();
+    expect(screen.queryByTestId('stat-missed-4')).toBeNull();
+    await fireEvent.press(screen.getByTestId('missed-next'));
+    expect(screen.getByTestId('missed-page')).toHaveTextContent('٢ من ٨');
+    expect(screen.getByTestId('stat-missed-4')).toBeTruthy();
+    // Back to this month's started sessions.
+    await fireEvent.press(screen.getByTestId('missed-since'));
+    await fireEvent.press(screen.getByTestId('since-clear'));
+    expect(await screen.findByTestId('missed-since')).toHaveTextContent('اختر يوم بداية حساب الفائت');
+  });
+
   it('makes up a missed dhikr from the stats: the count left, then it leaves the list', async () => {
     const mask = (undone: number[]) => Array.from({ length: 32 }, (_, i) => (undone.includes(i) ? '0' : '1')).join('');
     // The 19th evening: dhikr 9 (said four times) was said once.

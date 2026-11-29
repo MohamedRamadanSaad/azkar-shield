@@ -5,7 +5,7 @@
  * exactly the same thing.
  */
 import { azkarFor } from './azkarCounts';
-import { locationLabel } from '../data/places';
+import { locationArea, locationLabel } from '../data/places';
 import { ERA, fmt } from '../i18n/format';
 import { toHijri } from './hijri';
 import { strings, type Strings } from '../i18n/strings';
@@ -32,9 +32,11 @@ export interface Snapshot {
   readonly cells: readonly { icon: IconKey; lit: boolean; essential: boolean }[];
   readonly next: { id: PrayerId; name: string; time: string; countdown: string; atMs: number };
   /** Header: weekday + Gregorian date, Hijri day + month. */
-  /** The weekday; the Gregorian date with its year; the Hijri day and month, and its year apart (drawn in the accent colour). */
-  readonly dates: { weekday: string; gregorian: string; hijri: string; hijriYear: string };
+  /** The Gregorian date with its weekday; the Hijri day and month, and its year apart (drawn in the accent colour). */
+  readonly dates: { gregorian: string; hijri: string; hijriYear: string };
   readonly place: string;
+  /** The region the place lies in (empty when unknown), shown after it in the medium widget. */
+  readonly area: string;
   readonly theme: WidgetTheme;
   readonly prayers: readonly PrayerRow[];
   readonly title: string;
@@ -105,12 +107,12 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       atMs: upcoming.at.getTime(),
     },
     dates: {
-      weekday: f.weekday(now),
-      gregorian: f.gregorianFull(now),
+      gregorian: f.gregorian(now),
       hijri: f.hijriShort(now),
       hijriYear: `${f.num(toHijri(now).year)} ${ERA[lang].hijri}`,
     },
     place: locationLabel(settings.location, lang),
+    area: locationArea(settings.location, lang),
     theme: settings.widgetTheme,
     prayers: PRAYER_IDS.map((id) => ({
       id,

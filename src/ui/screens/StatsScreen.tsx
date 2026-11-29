@@ -14,6 +14,7 @@ import {
   monthComparison,
   monthGrid,
   monthSummary,
+  missedSince,
   mostMissed,
   type MissedZikr,
   previousMonth,
@@ -25,6 +26,7 @@ import {
   type HeatCell,
   type StatsData,
 } from '../../domain/stats';
+import { AZKAR } from '../../data/azkar';
 import { azkarFor } from '../../domain/azkarCounts';
 import { countsBetween, type MisbahaState } from '../../domain/misbaha';
 import type { Lang } from '../../domain/types';
@@ -35,6 +37,7 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
+import { MissedSinceSheet } from '../components/MissedSinceSheet';
 import { QadaSheet, type QadaItem } from '../components/QadaSheet';
 import { Sapphire } from '../components/Sapphire';
 import { FONTS, GOLD, MIN_TOUCH, mix, softCard, type Tokens } from '../theme';
@@ -57,6 +60,9 @@ interface Props {
   misbaha?: () => Promise<Pick<MisbahaState, 'daily'>>;
 }
 
+/** Missed azkar shown per page. */
+export const MISSED_PAGE = 4;
+
 export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const { stats, statsVersion, now, settings, updateSettings, makeUp } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
@@ -66,6 +72,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const [openMissed, setOpenMissed] = useState<MissedZikr | null>(null);
   // A missed day being made up (opened from the days list).
   const [qada, setQada] = useState<QadaItem | null>(null);
+  const [missedPage, setMissedPage] = useState(0);
+  const [pickingSince, setPickingSince] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -107,7 +115,16 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const weekday = weekdayRates(today, data.sessions);
   const monthFrom = dayKey(new Date(month.y, month.m, 1));
   const monthTo = dayKey(new Date(month.y, month.m + 1, 0));
-  const missed = mostMissed(data.sessions, monthFrom, monthTo, today, 3, data.makeups ?? [], azkarFor(settings.counts));
+  // Missed azkar: since the chosen start (every session, opened or not), or this month's
+  // started sessions; all of them, a page at a time.
+  const since = settings.missedSince;
+  const missed = since
+    ? missedSince(data.sessions, since, today, data.makeups ?? [], azkarFor(settings.counts))
+    : mostMissed(data.sessions, monthFrom, monthTo, today, AZKAR.length, data.makeups ?? [], azkarFor(settings.counts));
+  const pages = Math.max(1, Math.ceil(missed.length / MISSED_PAGE));
+  const page = Math.min(missedPage, pages - 1);
+  const shown = missed.slice(page * MISSED_PAGE, page * MISSED_PAGE + MISSED_PAGE);
+  const sinceDate = since ? (() => { const [sy, sm, sd] = since.day.split('-').map(Number); return new Date(sy, sm - 1, sd); })() : null;
   const beadCount = countsBetween(beads, monthFrom, monthTo);
   const heat = useMemo(() => yearHeatmap(now, data.sessions), [now, data]);
   const spoken = (n: number, format: (n: number) => string) => (n === 0 ? t.stats.zeroA11y : format(n));
@@ -279,14 +296,24 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
       </View>
 
       <View style={[softCard(c, 20), styles.block]} testID="stat-missed">
-        <Text style={[styles.blockTitle, { color: c.ink }]}>{t.stats.mostMissed}</Text>
+        <Text style={[styles.blockTitle, { color: c.ink }]}>{sinceDate ? t.stats.missedTitleSince(f.gregorian(sinceDate)) : t.stats.mostMissed}</Text>
         {/* The hadith on settling what is owed to Allah: a missed dhikr can be made up below. */}
         <View testID="stat-debt" style={[styles.debt, { backgroundColor: c.accentSoft }]}>
           <Text style={[styles.debtText, lang !== 'ar' && styles.debtLatin, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{t.stats.debtVerse}</Text>
           <Text style={[styles.debtSource, { color: c.muted }]}>{t.stats.debtSource}</Text>
         </View>
+        {/* Where counting starts: a day and its first session. */}
+        <Pressable testID="missed-since" accessibilityRole="button" onPress={() => setPickingSince(true)} style={[styles.sinceBtn, { borderColor: c.line, backgroundColor: c.bg }]}>
+          <Icon name="calendar" size={16} color={c.accent} />
+          <Text style={[styles.cardText, styles.grow, { color: c.ink }]}>
+            {since && sinceDate ? t.stats.missedFrom(f.gregorian(sinceDate), t.sessions[since.kind]) : t.stats.missedPick}
+          </Text>
+          <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
+        </Pressable>
         {missed.length === 0 ? <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNone}</Text> : <Text testID="stat-missed-note" style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNote}</Text>}
-        {missed.map((m, i) => (
+        {shown.map((m, k) => {
+          const i = page * MISSED_PAGE + k;
+          return (
           <Pressable
             key={m.index}
             onPress={() => setOpenMissed(m)}
@@ -306,8 +333,44 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
             </View>
             <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
           </Pressable>
-        ))}
+          );
+        })}
+        {/* Pages: previous on the start side, next on the end side, and where you are. */}
+        {pages > 1 ? (
+          <View testID="missed-pages" style={styles.pager}>
+            <Pressable testID="missed-prev" accessibilityRole="button" accessibilityLabel={t.stats.prevPage} disabled={page === 0} onPress={() => setMissedPage(page - 1)} style={[styles.pageBtn, { backgroundColor: c.bg }, page === 0 && styles.dim]}>
+              <Chevron direction={rtl ? 'right' : 'left'} size={16} color={c.ink} />
+            </Pressable>
+            <View style={styles.pageMid}>
+              <Text testID="missed-page" style={[styles.cardText, { color: c.ink }]}>{t.stats.page(f.num(page + 1), f.num(pages))}</Text>
+              <View style={styles.pageDots}>
+                {Array.from({ length: Math.min(pages, 8) }, (_, d) => (
+                  <View key={d} style={[styles.pageDot, { backgroundColor: d === Math.min(page, 7) ? c.accent : c.track, width: d === Math.min(page, 7) ? 14 : 6 }]} />
+                ))}
+              </View>
+            </View>
+            <Pressable testID="missed-next" accessibilityRole="button" accessibilityLabel={t.stats.nextPage} disabled={page >= pages - 1} onPress={() => setMissedPage(page + 1)} style={[styles.pageBtn, { backgroundColor: c.bg }, page >= pages - 1 && styles.dim]}>
+              <Chevron direction={rtl ? 'left' : 'right'} size={16} color={c.ink} />
+            </Pressable>
+          </View>
+        ) : null}
       </View>
+
+      <MissedSinceSheet
+        visible={pickingSince}
+        value={since}
+        today={now}
+        onSave={(v) => {
+          updateSettings((st) => ({ ...st, missedSince: v }));
+          setMissedPage(0);
+          setPickingSince(false);
+        }}
+        onClose={() => setPickingSince(false)}
+        tokens={c}
+        t={t}
+        f={f}
+        rtl={rtl}
+      />
 
       <BottomSheet visible={openMissed !== null} onClose={() => setOpenMissed(null)} background={c.card} rtl={rtl} maxHeight="75%" testID="missed-sheet">
         {openMissed ? (
@@ -607,6 +670,13 @@ const styles = StyleSheet.create({
   tiles: { gap: 10 },
   tilesRow: { flexDirection: 'row', gap: 10 },
   missedList: { flexGrow: 0 },
+  sinceBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
+  pager: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  pageBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  pageMid: { flex: 1, alignItems: 'center', gap: 4 },
+  pageDots: { flexDirection: 'row', gap: 4 },
+  pageDot: { height: 5, borderRadius: 3 },
+  dim: { opacity: 0.3 },
   debt: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
   debtText: { fontFamily: FONTS.quranBold, fontSize: 17, lineHeight: 30, textAlign: 'center' },
   debtLatin: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 20, fontStyle: 'italic' },

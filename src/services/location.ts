@@ -28,15 +28,19 @@ export async function getDeviceLocation(): Promise<DeviceLocation | null> {
     if (!perm.granted) return null;
     const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
     let label = 'موقعي';
+    let area: string | undefined;
     let method: CalcMethod | undefined;
     try {
       const [place] = await Location.reverseGeocodeAsync(pos.coords);
       label = place?.district || place?.city || place?.region || label;
+      // The region (emirate) it lies in, shown after the name in the widget.
+      const region = place?.region || place?.city || undefined;
+      if (region && region !== label) area = region;
       method = methodForCountry(place?.isoCountryCode);
     } catch {
       // Reverse geocoding is optional.
     }
-    const loc: DeviceLocation = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, label };
+    const loc: DeviceLocation = { latitude: pos.coords.latitude, longitude: pos.coords.longitude, label, ...(area ? { area } : {}) };
     return method ? { ...loc, method } : loc;
   } catch {
     return null;

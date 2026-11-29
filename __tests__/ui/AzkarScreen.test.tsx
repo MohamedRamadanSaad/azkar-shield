@@ -1,7 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
-import { switchFor } from '../../src/ui/components/SessionSwitcher';
+import { Alert } from 'react-native';
+import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
@@ -15,6 +16,12 @@ jest.mock('expo-haptics', () => ({
 const titleOf = () => screen.getByTestId('zikr-title').props.children;
 const remainingText = () => screen.getByTestId('remaining').props.children;
 const medalLit = (i: number) => screen.getByTestId(`medal-${i}`).props.accessibilityState.checked;
+/** Presses restart and answers "yes" in its confirmation. */
+const confirmReset = async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+  await fireEvent.press(screen.getByTestId('reset'));
+  alert.mockRestore();
+};
 const shownMedals = () => screen.getAllByTestId(/^medal-\d+$/).map((m) => Number(String(m.props.testID).slice(6)));
 
 describe('AzkarScreen', () => {
@@ -94,20 +101,33 @@ describe('AzkarScreen', () => {
     expect(String(screen.getByTestId('zikr-text').props.children)).toContain('أَمْسَيْنَا');
   });
 
-  it('switches between morning and evening from the title, by tap or drag', async () => {
+  it('switches between morning and evening with the two buttons side by side', async () => {
     await renderWithApp(<AzkarScreen initialKind="e" onBack={jest.fn()} />, { now: at(16) });
     await screen.findByTestId('azkar-screen');
-    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار المساء');
     expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('kind-m'));
-    expect(screen.getByTestId('azkar-title').props.children).toBe('أذكار الصباح');
     expect(screen.getByTestId('kind-m').props.accessibilityState.selected).toBe(true);
   });
 
-  it('a drag to the right picks the morning, to the left the evening', () => {
-    expect(switchFor(50)).toBe('m');
-    expect(switchFor(-50)).toBe('e');
-    expect(switchFor(10)).toBeNull();
+  it('scrolls the medallion strip so the current one is in the middle (Arabic starts on the right)', () => {
+    // 32 medallions of 44: the first sits at the far right in Arabic, the far left otherwise.
+    expect(stripOffset(32, 0, 44, 220, true)).toBe(32 * 44 - 220);
+    expect(stripOffset(32, 0, 44, 220, false)).toBe(0);
+    expect(stripOffset(32, 10, 44, 220, false)).toBe(10 * 44 - (220 - 44) / 2);
+    expect(stripOffset(5, 2, 44, 300, true)).toBe(0); // all fit: no scroll
+  });
+
+  it('asks before starting over, and does nothing on "no"', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await renderWithApp(<AzkarScreen initialKind="m" onBack={jest.fn()} />);
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    await fireEvent.press(screen.getByTestId('reset'));
+    expect(alert).toHaveBeenCalledWith('إعادة بدء أذكار الصباح؟', expect.any(String), expect.any(Array));
+    const buttons = alert.mock.calls[0][2] as { text: string; style?: string }[];
+    expect(buttons.map((b) => b.text)).toEqual(['لا', 'نعم، ابدأ من جديد']);
+    expect(medalLit(0)).toBe(true); // nothing reset yet
+    alert.mockRestore();
   });
 
   it('resumes at the first unfinished zikr', async () => {
@@ -155,7 +175,7 @@ describe('AzkarScreen', () => {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
     });
     await screen.findByTestId('done-view');
-    await fireEvent.press(screen.getByTestId('reset'));
+    await confirmReset();
     expect(screen.queryByTestId('done-view')).toBeNull();
     expect(titleOf()).toBe('أول سورة البقرة');
     expect(medalLit(0)).toBe(false);
@@ -166,7 +186,7 @@ describe('AzkarScreen', () => {
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter'));
     await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS));
-    await fireEvent.press(screen.getByTestId('reset'));
+    await confirmReset();
     expect(titleOf()).toBe('أول سورة البقرة');
     expect(medalLit(0)).toBe(false);
   });

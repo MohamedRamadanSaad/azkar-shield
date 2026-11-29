@@ -300,6 +300,57 @@ export function mostMissed(
     .slice(0, limit);
 }
 
+/** Where counting the missed azkar starts: a day and the session that day (morning or evening). */
+export interface MissedSince {
+  readonly day: string;
+  readonly kind: SessionKind;
+}
+
+/**
+ * The azkar missed since a chosen day and session, up to yesterday: every
+ * session in that span counts, including days the app was not opened (all of
+ * that session's azkar are then owed, in full). Made-up ones are left out.
+ * Sorted by how often each was missed; the screen pages through them.
+ */
+export function missedSince(
+  sessions: readonly SessionRecord[],
+  since: MissedSince,
+  today: string,
+  makeups: readonly MadeUp[] = [],
+  azkar: readonly Zikr[] = AZKAR,
+): MissedZikr[] {
+  const byKey = new Map(sessions.map((s) => [`${s.day}:${s.kind}`, s]));
+  const slots: { day: string; kind: SessionKind; rec?: SessionRecord }[] = [];
+  const [y, m, d] = since.day.split('-').map(Number);
+  for (let at = new Date(y, m - 1, d); ; at.setDate(at.getDate() + 1)) {
+    const day = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+    if (day >= today) break;
+    for (const kind of ['m', 'e'] as const) {
+      if (day === since.day && since.kind === 'e' && kind === 'm') continue;
+      slots.push({ day, kind, rec: byKey.get(`${day}:${kind}`) });
+    }
+  }
+  if (!slots.length) return [];
+  return azkar
+    .map((z, index) => {
+      const when = slots
+        .filter(({ day, kind, rec }) => {
+          if (makeups.some((x) => x.day === day && x.kind === kind && x.index === index)) return false;
+          if (!rec) return true;
+          if (isComplete(rec)) return false;
+          return rec.doneMask && rec.doneMask.length === AZKAR.length ? rec.doneMask[index] === '0' : true;
+        })
+        .map(({ day, kind, rec }) => {
+          const said = rec?.counts ? Number(rec.counts.split(',')[index]) || 0 : 0;
+          return { day, kind, left: Math.max(1, z.repeat - said) };
+        })
+        .sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : b.day.localeCompare(a.day)));
+      return { index, missed: when.length, of: slots.length, when };
+    })
+    .filter((x) => x.missed > 0)
+    .sort((a, b) => b.missed - a.missed || a.index - b.index);
+}
+
 export interface WeekdayRate {
   /** 0 = Sunday … 6 = Saturday (Date#getDay). */
   readonly weekday: number;

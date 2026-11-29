@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, qibla, places, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, qibla, places, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -170,11 +170,13 @@ function Page() {
     case 'stats':
     case 'stats-missed':
     case 'stats-qada':
+    case 'stats-since':
       return (
         <Frame tab="stats">
           <StatsScreen misbaha={async () => beads} />
           {page === 'stats-missed' || page === 'stats-qada' ? <Press id="stat-missed-0" /> : null}
           {page === 'stats-qada' ? <Press id="missed-day-0" /> : null}
+          {page === 'stats-since' ? <Press id="missed-since" /> : null}
         </Frame>
       );
     case 'qibla':

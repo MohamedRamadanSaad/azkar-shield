@@ -1,5 +1,5 @@
 import { AZKAR } from '../../src/data/azkar';
-import { ESSENTIAL_COUNT, dayFill, dayProgress, monthComparison, monthGrid, monthSummary, mostMissed, previousMonth, recordsFromProgress, streaks, toWeeks, weekdayRates, yearHeatmap, type SessionRecord } from '../../src/domain/stats';
+import { ESSENTIAL_COUNT, dayFill, dayProgress, monthComparison, monthGrid, monthSummary, missedSince, mostMissed, previousMonth, recordsFromProgress, streaks, toWeeks, weekdayRates, yearHeatmap, type SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore, sqliteStatsStore } from '../../src/services/statsDb';
 
 const full = () => AZKAR.map((z) => z.repeat);
@@ -217,6 +217,27 @@ describe('extra statistics', () => {
       { day: '2026-11-20', kind: 'm', index: 9 },
     ]);
     expect(allMade).toEqual([]);
+  });
+
+  it('counts missed azkar since a chosen day and session, unopened days in full', () => {
+    // From the evening of the 20th up to yesterday (the 22nd): 20e, 21m, 21e, 22m, 22e.
+    const sessions = [
+      { ...masked('2026-11-21', 'm', [9]) }, // opened, dhikr 9 left
+      rec('2026-11-21', 'e'), // complete
+    ];
+    const r = missedSince(sessions, { day: '2026-11-20', kind: 'e' }, '2026-11-23');
+    const nine = r.find((x) => x.index === 9)!;
+    expect(nine.of).toBe(5);
+    // Missed in the three unopened sessions and in the opened morning.
+    expect(nine.when.map((w) => `${w.day}${w.kind}`)).toEqual(['2026-11-22e', '2026-11-22m', '2026-11-21m', '2026-11-20e']);
+    expect(nine.when[0].left).toBe(AZKAR[9].repeat);
+    const zero = r.find((x) => x.index === 0)!;
+    expect(zero.missed).toBe(3); // only the unopened sessions
+    // The morning of the 20th is before the start; today is never counted.
+    expect(r.every((x) => x.when.every((w) => !(w.day === '2026-11-20' && w.kind === 'm') && w.day < '2026-11-23'))).toBe(true);
+    // Made up: gone.
+    const after = missedSince(sessions, { day: '2026-11-20', kind: 'e' }, '2026-11-23', [{ day: '2026-11-21', kind: 'm', index: 9 }]);
+    expect(after.find((x) => x.index === 9)!.missed).toBe(3);
   });
 
   it('keeps each dhikr count in the session record, never lowering it', () => {

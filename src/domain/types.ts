@@ -103,6 +103,8 @@ export interface AppLocation extends Coordinates {
   readonly label: string;
   /** Id from the places list when picked manually; absent for GPS. */
   readonly placeId?: string;
+  /** GPS only: the region the place lies in (e.g. the emirate), shown after its name in the widget. */
+  readonly area?: string;
 }
 
 /** A GPS fix plus the calculation method suggested by its country. */
@@ -131,6 +133,8 @@ export interface Settings {
   readonly countDirection: 'down' | 'up';
   /** Epoch ms from which the stats averages count (set by their reset); null counts everything. */
   readonly averagesSince: number | null;
+  /** Where counting the missed azkar starts (a day and its session); null: this month's started sessions only. */
+  readonly missedSince: { readonly day: string; readonly kind: SessionKind } | null;
   /** The user's repeat counts, by zikr id; only the changed ones (see domain/azkarCounts). */
   readonly counts: Readonly<Record<string, number>>;
   /** Selected muezzin for the adhan sound. */

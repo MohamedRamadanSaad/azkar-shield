@@ -275,6 +275,13 @@ function __audit({ lang, mode }) {
     if (!tappable && !texts.includes(el)) continue;
     const r = el.getBoundingClientRect();
     if (getComputedStyle(el).position === 'fixed') continue;
+    // Inside a strip that scrolls sideways, items scrolled out of view are meant to be.
+    let sideScroll = false;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const ox = getComputedStyle(a).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && a.scrollWidth > a.clientWidth + 1) { sideScroll = true; break; }
+    }
+    if (sideScroll) continue;
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       if (!isCard(a)) continue;
       const p = a.getBoundingClientRect();

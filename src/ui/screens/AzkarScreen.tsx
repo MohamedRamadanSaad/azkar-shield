@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { azkarFor } from '../../domain/azkarCounts';
 import { zikrTranslation } from '../../data/azkarI18n';
@@ -19,14 +19,14 @@ import { useApp } from '../../state/AppState';
 import { splitBasmala } from '../../domain/basmala';
 import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
-import { AzkarTimeLeft } from '../components/AzkarTimeLeft';
+import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { IconButton } from '../components/IconButton';
 import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { MedallionStrip } from '../components/MedallionStrip';
-import { SessionSwitcher } from '../components/SessionSwitcher';
+import { Segmented } from '../components/Segmented';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
@@ -75,7 +75,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lockHint, setLockHint] = useState<string | null>(null);
   // The card shows the text or its reward, one at a time; a new dhikr opens on its text.
-  const [stripW, setStripW] = useState(320);
   const [tab, setTab] = useState<'zikr' | 'virtue'>('zikr');
   useEffect(() => setTab('zikr'), [index]);
   useEffect(
@@ -92,7 +91,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
   // The header holds the two-line pill only on wide phones (it shares the row
   // with the back button, the session switch and two icons); larger system
   // text needs a wider phone. Otherwise the countdown gets its own row.
-  const { width: screenW, height: screenH } = useScreenSize();
+  const { width: screenW, height: screenH, fontScale } = useScreenSize();
+  const pillFits = timeLeftInHeader(screenW, fontScale);
   // Short phones: a smaller counter leaves the text more room.
   const shortScreen = screenH < 700;
   // A soft fade at the card's foot while more text lies below.
@@ -210,6 +210,13 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
     setIndex(firstOpen(k, essentialOnly));
   };
 
+  // Restart asks first: it clears every count of this list for today.
+  const confirmRestart = () =>
+    Alert.alert(t.azkar.resetTitle(kind), t.azkar.resetText, [
+      { text: t.azkar.resetNo, style: 'cancel' },
+      { text: t.azkar.resetYes, style: 'destructive', onPress: restart },
+    ]);
+
   const restart = () => {
     reset(kind);
     setExtraMode(false);
@@ -223,11 +230,19 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
         <Pressable accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={[styles.iconBtn, { backgroundColor: pal.card }]}>
           <Chevron direction={startDir} color={pal.ink} />
         </Pressable>
-        {/* The open list's name as a two-page switch (drag right: morning, left: evening),
-            and, while its time runs, what is left. */}
-        <View style={styles.headTitle}>
-          <SessionSwitcher kind={kind} onChange={switchKind} palette={pal} rtl={rtl} compact={screenW < 380} labels={screenW < 360 ? t.sessions : { m: t.notif.morningTitle, e: t.notif.eveningTitle }} />
-          {timeLeft !== null ? <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
+        {/* Morning or evening, side by side and compact; while its time runs, what is
+            left sits in the space after it (or on its own row on narrow phones). */}
+        <Segmented
+          testID="kind"
+          label={t.azkar.chooser}
+          value={kind}
+          onChange={switchKind}
+          options={[{ value: 'm', label: t.sessions.m }, { value: 'e', label: t.sessions.e }]}
+          colors={{ track: pal.card, active: pal.accent, activeInk: pal.onAccent, ink: pal.muted }}
+          compact
+        />
+        <View style={styles.spacer}>
+          {timeLeft !== null && pillFits ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
         <IconButton
           testID="toggle-dark"
@@ -241,7 +256,13 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={pal.ink} />
         ) : null}
       </View>
-      {/* Row 2: the list filter and restart (where you are shows at the card's foot). */}
+      {timeLeft !== null && !pillFits ? (
+        <View style={styles.timeLeftRow}>
+          <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} />
+        </View>
+      ) : null}
+      {/* Row 2: the list filter, the medallions (scrolling sideways), and restart.
+          Where you are shows at the card's foot. */}
       <View style={styles.subBar}>
         <Pressable
           testID="essential-filter"
@@ -254,28 +275,25 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
           <Text numberOfLines={1} style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        <View style={styles.spacer} />
-        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={restart} background={pal.card} color={pal.ink} />
-      </View>
-      {/* One row of medallions around the current dhikr; once done, the card shows them all. */}
-      {progress.complete ? null : (
-        <View style={styles.stripRow} onLayout={(e) => setStripW(e.nativeEvent.layout.width - 28)}>
+        {progress.complete ? (
+          <View style={styles.spacer} />
+        ) : (
           <MedallionStrip
             lit={summary.lit}
             indices={visible}
             currentIndex={index}
             kind={kind}
             palette={pal}
-            available={stripW}
             size={shortScreen ? 30 : 34}
-            gap={0}
+            rtl={rtl}
             essentialHint={t.azkar.essentialHint}
             a11yLabel={t.home.doneOf(progress.done, visible.length)}
             itemLabel={(p) => zikrTitle(visible[p], kind, lang)}
             onPick={goToPosition}
           />
-        </View>
-      )}
+        )}
+        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={confirmRestart} background={pal.card} color={pal.ink} />
+      </View>
 
       {progress.complete && extraMode ? (
         <View testID="extra-view" style={[styles.card, styles.center, { backgroundColor: pal.card }]}>
@@ -336,7 +354,18 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               anywhere on the card. The scroll view is never inside a touchable (Android
               would not let it scroll): the title and the scrolled content each carry the tap. */}
           <View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }]}>
-            <View style={styles.tabsRow}>
+            {/* One compact row: the dhikr's name, reward and kind on the start side (they slide
+                with the dhikr), the small Dhikr / Reward tabs on the end side (they stay put). */}
+            <View style={[styles.headRow, screenW < 360 && styles.headStack]}>
+              <Animated.View style={[styles.headInfo, swipe.style]}>
+                <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
+                  <Text testID="zikr-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{title}</Text>
+                  <View style={styles.metaRow}>
+                    <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
+                    <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
+                  </View>
+                </Pressable>
+              </Animated.View>
               <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: pal.chip }]}>
                 {(['zikr', 'virtue'] as const).map((k) => (
                   <Pressable
@@ -345,9 +374,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
                     accessibilityRole="tab"
                     accessibilityState={{ selected: tab === k }}
                     onPress={() => setTab(k)}
+                    hitSlop={{ top: 6, bottom: 6 }}
                     style={[styles.tab, tab === k && { backgroundColor: pal.card }]}
                   >
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.tabText, { color: tab === k ? pal.chipInk : pal.muted }]}>
+                    <Text numberOfLines={1} style={[styles.tabText, { color: tab === k ? pal.chipInk : pal.muted }]}>
                       {k === 'zikr' ? t.azkar.zikrTab : t.azkar.reward}
                     </Text>
                   </Pressable>
@@ -355,15 +385,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               </View>
             </View>
             <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>
-            <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
-            <View style={styles.cardHead}>
-              <Text testID="zikr-title" style={[styles.title, { color: pal.ink }]}>{title}</Text>
-              <View style={styles.metaRow}>
-                <Text testID="reward-name" numberOfLines={1} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
-                <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
-              </View>
-            </View>
-            </Pressable>
             <View style={styles.textScroll}>
             <ScrollView
               testID="zikr-scroll"
@@ -468,12 +489,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
-  stripRow: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2, alignItems: 'center' },
-  headTitle: { flex: 1, minWidth: 0, gap: 2 },
-  headText: { fontFamily: FONTS.bold, fontSize: 17 },
-  tabs: { flexDirection: 'row', alignSelf: 'flex-start', borderRadius: 12, padding: 3, marginBottom: 6 },
-  tab: { minHeight: MIN_TOUCH, minWidth: 72, paddingHorizontal: 14, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontFamily: FONTS.bold, fontSize: 14 },
+  tabs: { flexDirection: 'row', alignSelf: 'flex-end', borderRadius: 10, padding: 2 },
+  tab: { minHeight: 32, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  tabText: { fontFamily: FONTS.bold, fontSize: 12 },
   spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   timeLeftRow: { paddingHorizontal: 16, paddingBottom: 4 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
@@ -484,9 +502,11 @@ const styles = StyleSheet.create({
   card: { flex: 1, marginHorizontal: 14, marginTop: 8, marginBottom: 8, borderRadius: 20, overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   centerText: { textAlign: 'center' },
-  tabsRow: { paddingHorizontal: 14, paddingTop: 12 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
+  // Narrow phones: the tabs drop under the name (still on the end side), so it keeps the width.
+  headStack: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+  headInfo: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   slide: { flex: 1 },
-  cardHead: { paddingHorizontal: 14, paddingTop: 4, gap: 2 },
   title: { fontFamily: FONTS.bold, fontSize: 16 },
   meta: { fontFamily: FONTS.regular, fontSize: 12 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },

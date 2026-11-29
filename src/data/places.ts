@@ -305,6 +305,21 @@ export function nearestPlace(at: { latitude: number; longitude: number }, limit 
  * phone's language; when that is not the interface's script (Arabic «إشبيلية»
  * in the English widget), the nearest listed place stands in, else "my location".
  */
+/**
+ * The region a place lies in, for the widget's place line: the emirate from GPS
+ * (when it is written in the app's script), or Riyadh for its listed districts.
+ * Empty when not known.
+ */
+export function locationArea(location: AppLocation, lang: Lang): string {
+  if (location.area) return fitsScript(location.area, lang) ? location.area : '';
+  const place = location.placeId ? PLACES.find((p) => p.id === location.placeId) : undefined;
+  if (place && place.group === 'riyadh' && place.id !== 'riyadh') {
+    const city = PLACES.find((p) => p.id === 'riyadh');
+    return city ? placeName(city, lang).replace(/\s*\(.*\)$/, '') : '';
+  }
+  return '';
+}
+
 export function locationLabel(location: AppLocation, lang: Lang): string {
   const strip = (s: string) => s.replace(/\s*\(.*\)$/, '');
   const place = location.placeId

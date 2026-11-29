@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tapAnywhere: false,
   countDirection: 'down',
   averagesSince: null,
+  missedSince: null,
   counts: {},
   vibration: { adhan: true, notifications: true, zikrDone: true },
   muezzin: DEFAULT_MUEZZIN,
@@ -83,6 +84,7 @@ export function mergeSettings(raw: unknown): Settings {
           longitude: loc.longitude,
           label: String(loc.label || 'موقعي'),
           ...(typeof loc.placeId === 'string' ? { placeId: loc.placeId } : {}),
+          ...(typeof loc.area === 'string' && loc.area ? { area: loc.area } : {}),
         }
       : DEFAULT_SETTINGS.location,
     method: isCalcMethod(s.method) ? s.method : (RENAMED_METHODS[String(s.method)] ?? 'ummalqura'),
@@ -90,6 +92,10 @@ export function mergeSettings(raw: unknown): Settings {
     tapAnywhere: s.tapAnywhere === true,
     countDirection: s.countDirection === 'up' ? 'up' : 'down',
     averagesSince: typeof s.averagesSince === 'number' && Number.isFinite(s.averagesSince) ? s.averagesSince : null,
+    missedSince:
+      s.missedSince && typeof s.missedSince.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.missedSince.day) && (s.missedSince.kind === 'm' || s.missedSince.kind === 'e')
+        ? { day: s.missedSince.day, kind: s.missedSince.kind }
+        : null,
     counts: cleanCounts(s.counts),
     muezzin: migrateMuezzin(s.muezzin),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
