@@ -7,6 +7,7 @@ import { skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { tintHijriYear } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FlashGlow } from '../components/FlashGlow';
@@ -29,7 +30,7 @@ interface Props {
 export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
-  const { t, f, tokens: c } = ui;
+  const { t, f, lang, tokens: c } = ui;
   const morning = summaryFor('m');
   const evening = summaryFor('e');
   const quick = subsetProgress(summaryFor(snapshot.session.kind), ESSENTIAL_INDICES);
@@ -60,7 +61,7 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
           <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
         </View>
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
-        <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{f.hijri(now)}</Text>
+        <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.accent)}</Text>
       </View>
 
       {/* First thing under the date: the azkar of this time are not read yet. It shows

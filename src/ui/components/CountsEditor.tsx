@@ -11,6 +11,7 @@ import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
+import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
 
 function CountField({ id, index, value, onCommit }: { id: string; index: number; value: number; onCommit: (n: number) => void }) {
@@ -38,7 +39,8 @@ function CountField({ id, index, value, onCommit }: { id: string; index: number;
         maxLength={4}
         selectTextOnFocus
         onChangeText={(v) => {
-          setText(v);
+          // The keypad's digits show the way the app's language writes them.
+          setText(inLangDigits(v, f.num));
           const n = parseCount(v);
           if (n !== null && n !== value) onCommit(n);
         }}

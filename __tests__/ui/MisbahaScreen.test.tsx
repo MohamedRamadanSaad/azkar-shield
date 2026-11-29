@@ -61,6 +61,10 @@ describe('MisbahaScreen', () => {
     await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '0');
     expect(screen.getByTestId('misbaha-edit-save').props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(screen.getByTestId('misbaha-edit-target'), '33');
+    // The keypad's Western digits show in the app's digits, like the labels around them.
+    expect(screen.getByTestId('misbaha-edit-target').props.value).toBe('٣٣');
+    await fireEvent.changeText(screen.getByTestId('misbaha-edit-every'), '33');
+    expect(screen.getByTestId('misbaha-edit-every').props.value).toBe('٣٣');
     await fireEvent.press(screen.getByTestId('misbaha-edit-save'));
     await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ id: 't1', target: 33, vibrateEvery: 33 })]) })));
 

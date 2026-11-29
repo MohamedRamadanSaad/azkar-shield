@@ -6,7 +6,8 @@
  */
 import { azkarFor } from './azkarCounts';
 import { locationLabel } from '../data/places';
-import { fmt } from '../i18n/format';
+import { ERA, fmt } from '../i18n/format';
+import { toHijri } from './hijri';
 import { strings, type Strings } from '../i18n/strings';
 import { azkarAlert, type AzkarAlertLevel } from './azkarTime';
 import { skyState, type SkyState } from './sky';
@@ -31,7 +32,8 @@ export interface Snapshot {
   readonly cells: readonly { icon: IconKey; lit: boolean; essential: boolean }[];
   readonly next: { id: PrayerId; name: string; time: string; countdown: string; atMs: number };
   /** Header: weekday + Gregorian date, Hijri day + month. */
-  readonly dates: { gregorian: string; hijri: string };
+  /** The weekday; the Gregorian date with its year; the Hijri day and month, and its year apart (drawn in the accent colour). */
+  readonly dates: { weekday: string; gregorian: string; hijri: string; hijriYear: string };
   readonly place: string;
   readonly theme: WidgetTheme;
   readonly prayers: readonly PrayerRow[];
@@ -102,7 +104,12 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       countdown: f.countdown(now.getTime(), upcoming.at.getTime()),
       atMs: upcoming.at.getTime(),
     },
-    dates: { gregorian: f.gregorian(now), hijri: f.hijriShort(now) },
+    dates: {
+      weekday: f.weekday(now),
+      gregorian: f.gregorianFull(now),
+      hijri: f.hijriShort(now),
+      hijriYear: `${f.num(toHijri(now).year)} ${ERA[lang].hijri}`,
+    },
     place: locationLabel(settings.location, lang),
     theme: settings.widgetTheme,
     prayers: PRAYER_IDS.map((id) => ({

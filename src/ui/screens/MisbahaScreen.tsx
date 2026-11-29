@@ -16,6 +16,7 @@ import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
 import { ZERO } from './StatsScreen';
+import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
 
 type View_ = 'counter' | 'list';
@@ -318,7 +319,7 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
           <TextInput
             testID="misbaha-edit-target"
             value={target}
-            onChangeText={setTarget}
+            onChangeText={(v) => setTarget(inLangDigits(v, f.num))}
             keyboardType="number-pad"
             maxLength={5}
             style={[styles.field, styles.fieldTarget, { color: c.ink, backgroundColor: c.bg, borderColor: n === null ? '#B3261E' : c.line }]}
@@ -328,7 +329,7 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
             <TextInput
               testID="misbaha-edit-every"
               value={every}
-              onChangeText={setEvery}
+              onChangeText={(v) => setEvery(inLangDigits(v, f.num))}
               keyboardType="number-pad"
               maxLength={5}
               placeholder={m.everyOff}

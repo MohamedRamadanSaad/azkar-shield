@@ -241,7 +241,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={pal.ink} />
         ) : null}
       </View>
-      {/* Row 2: the list filter, where you are, and restart. */}
+      {/* Row 2: the list filter and restart (where you are shows at the card's foot). */}
       <View style={styles.subBar}>
         <Pressable
           testID="essential-filter"
@@ -254,9 +254,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
           <Text numberOfLines={1} style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        <Text testID="progress-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.small, styles.progressLabel, { color: pal.muted }]}>
-          {t.azkar.position(position + 1, visible.length, progress.done)}
-        </Text>
+        <View style={styles.spacer} />
         <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={restart} background={pal.card} color={pal.ink} />
       </View>
       {/* One row of medallions around the current dhikr; once done, the card shows them all. */}
@@ -437,7 +435,12 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
             ) : null}
             {/* The card's foot: previous and next at the ends, the counter in the middle,
                 count direction on its start side and the tap lock on its end side. */}
-            <View style={[styles.controls, { borderTopColor: pal.track }]}>
+            <View style={[styles.foot, { borderTopColor: pal.track }]}>
+            {/* Where you are, in clear type right above the counter. */}
+            <Text testID="progress-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.position, { color: pal.ink }]}>
+              {t.azkar.position(position + 1, visible.length, progress.done)}
+            </Text>
+            <View style={styles.controls}>
               <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
                 <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
               </Pressable>
@@ -447,6 +450,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, onBack, onO
               <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
                 <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
               </Pressable>
+            </View>
             </View>
           </View>
         </>
@@ -460,7 +464,7 @@ const COUNTER = 84;
 
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
-  lockHint: { position: 'absolute', bottom: 112, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
+  lockHint: { position: 'absolute', bottom: 134, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
   screen: { flex: 1, paddingTop: 8 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
@@ -470,7 +474,6 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', alignSelf: 'flex-start', borderRadius: 12, padding: 3, marginBottom: 6 },
   tab: { minHeight: MIN_TOUCH, minWidth: 72, paddingHorizontal: 14, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontFamily: FONTS.bold, fontSize: 14 },
-  progressLabel: { flex: 1, textAlign: 'center' },
   spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   timeLeftRow: { paddingHorizontal: 16, paddingBottom: 4 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
@@ -502,7 +505,9 @@ const styles = StyleSheet.create({
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
+  foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
+  position: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center', paddingHorizontal: 14 },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingTop: 4, paddingBottom: 10 },
   navBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   done: { alignItems: 'center', gap: 14, padding: 20 },
   doneTitle: { fontFamily: FONTS.bold, fontSize: 26, textAlign: 'center' },

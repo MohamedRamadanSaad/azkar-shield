@@ -319,11 +319,21 @@ describe('QiblaScreen', () => {
   });
 });
 
+const textOf = (id: string) => {
+  const flat = (n: unknown): string => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(flat).join('') : n && typeof n === 'object' && 'props' in n ? flat((n as { props: { children: unknown } }).props.children) : '');
+  return flat(screen.getByTestId(id).props.children);
+};
+
 describe('CalendarScreen', () => {
   it('leads with the Hijri month and shows both dates with «هـ» and «م»', async () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23 });
-    expect((await screen.findByTestId('cal-title')).props.children).toBe('جمادى الآخرة ١٤٤٨ هـ');
-    expect(screen.getByTestId('cal-subtitle').props.children).toBe('نوفمبر – ديسمبر ٢٠٢٦ م');
+    await screen.findByTestId('cal-title');
+    expect(textOf('cal-title')).toBe('جمادى الآخرة ١٤٤٨ هـ');
+    // The Hijri year stands out in the theme's accent colour.
+    const year = screen.getAllByTestId('hijri-year')[0];
+    expect(year.props.children).toBe('١٤٤٨ هـ');
+    expect(year.props.style.color).toBe(tokensFor('emerald', 'light').accent);
+    expect(textOf('cal-subtitle')).toBe('نوفمبر – ديسمبر ٢٠٢٦ م');
     const day = screen.getByTestId('cal-day-2026-11-23');
     expect(day.props.accessibilityLabel).toContain('الاثنين ١٣ جمادى الآخرة ١٤٤٨ هـ، ٢٣ نوفمبر ٢٠٢٦ م');
     expect(day.props.accessibilityLabel).toContain('صيام أيام البيض (اليوم الأول)');
@@ -362,11 +372,11 @@ describe('CalendarScreen', () => {
     const grid = await screen.findByTestId('cal-grid');
     await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
     await fireEvent.press(screen.getByTestId('cal-day-2026-11-28'));
-    expect(screen.getByTestId('cal-tooltip-title').props.children).toBe('السبت، ١٨ جمادى الآخرة ١٤٤٨ هـ');
-    expect(screen.getByTestId('cal-tooltip-sub').props.children).toBe('٢٨ نوفمبر ٢٠٢٦ م');
+    expect(textOf('cal-tooltip-title')).toBe('السبت، ١٨ جمادى الآخرة ١٤٤٨ هـ');
+    expect(textOf('cal-tooltip-sub')).toBe('٢٨ نوفمبر ٢٠٢٦ م');
     await fireEvent.press(screen.getByTestId('calendar-lead-greg'));
-    expect(screen.getByTestId('cal-tooltip-title').props.children).toBe('السبت، ٢٨ نوفمبر ٢٠٢٦ م');
-    expect(screen.getByTestId('cal-tooltip-sub').props.children).toBe('١٨ جمادى الآخرة ١٤٤٨ هـ');
+    expect(textOf('cal-tooltip-title')).toBe('السبت، ٢٨ نوفمبر ٢٠٢٦ م');
+    expect(textOf('cal-tooltip-sub')).toBe('١٨ جمادى الآخرة ١٤٤٨ هـ');
     const arrow = screen.getByTestId('cal-tooltip-arrow');
     expect(arrow.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ start: expect.any(Number) })]));
   });
@@ -389,17 +399,17 @@ describe('CalendarScreen', () => {
     await screen.findByTestId('cal-title');
     expect(screen.queryByTestId('cal-today')).toBeNull();
     await fireEvent.press(screen.getByTestId('cal-next'));
-    expect(screen.getByTestId('cal-title').props.children).toBe('رجب ١٤٤٨ هـ');
+    expect(textOf('cal-title')).toBe('رجب ١٤٤٨ هـ');
     expect(screen.getByTestId('cal-today')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('cal-today'));
-    expect(screen.getByTestId('cal-title').props.children).toBe('جمادى الآخرة ١٤٤٨ هـ');
+    expect(textOf('cal-title')).toBe('جمادى الآخرة ١٤٤٨ هـ');
   });
 
   it('can lead with the Gregorian month, and works in English', async () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23, settings: { ...DEFAULT_SETTINGS, language: 'en' } });
     await fireEvent.press(await screen.findByTestId('calendar-lead-greg'));
-    expect(screen.getByTestId('cal-title').props.children).toBe('November 2026 AD');
-    expect(screen.getByTestId('cal-subtitle').props.children).toBe('Jumada al-Ula – Jumada al-Akhirah 1448 AH');
+    expect(textOf('cal-title')).toBe('November 2026 AD');
+    expect(textOf('cal-subtitle')).toBe('Jumada al-Ula – Jumada al-Akhirah 1448 AH');
     expect(screen.getAllByText('AH').length).toBeGreaterThan(28);
   });
 });

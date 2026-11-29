@@ -13,6 +13,7 @@ import { eventsOn, nextOccasion, type EventKind } from '../../domain/islamicEven
 import { dayKey, toWeeks } from '../../domain/stats';
 import { ERA, ERA_SHORT, GREG_MONTHS, HIJRI_MONTHS, WEEKDAYS_SHORT } from '../../i18n/format';
 import { useApp } from '../../state/AppState';
+import { tintHijriYear } from '../components/HijriYear';
 import { Chevron } from '../components/Chevron';
 import { Segmented } from '../components/Segmented';
 import { Tooltip, type TooltipPlacement } from '../components/Tooltip';
@@ -136,8 +137,8 @@ export function CalendarScreen() {
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.titles}>
-            <Text testID="cal-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: c.ink }]}>{title}</Text>
-            <Text testID="cal-subtitle" style={[styles.small, { color: c.muted }]}>{subtitle}</Text>
+            <Text testID="cal-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: c.ink }]}>{tintHijriYear(title, lang, c.accent)}</Text>
+            <Text testID="cal-subtitle" style={[styles.small, { color: c.muted }]}>{tintHijriYear(subtitle, lang, c.accent)}</Text>
           </View>
           <Pressable testID="cal-next" accessibilityRole="button" accessibilityLabel={t.calendar.next} onPress={() => shift(1)} style={styles.navBtn}>
             <Chevron direction={rtl ? 'left' : 'right'} color={c.ink} />
@@ -210,9 +211,9 @@ export function CalendarScreen() {
               onDismiss={() => setTipOpen(false)}
             >
               <Text testID="cal-tooltip-title" style={[styles.detailTitle, { color: c.ink }]}>
-                {`${f.weekday(selDate)}${t.common.comma}${lead === 'hijri' ? f.hijri(selDate) : f.gregorianFull(selDate)}`}
+                {tintHijriYear(`${f.weekday(selDate)}${t.common.comma}${lead === 'hijri' ? f.hijri(selDate) : f.gregorianFull(selDate)}`, lang, c.accent)}
               </Text>
-              <Text testID="cal-tooltip-sub" style={[styles.small, { color: c.muted }]}>{lead === 'hijri' ? f.gregorianFull(selDate) : f.hijri(selDate)}</Text>
+              <Text testID="cal-tooltip-sub" style={[styles.small, { color: c.muted }]}>{tintHijriYear(lead === 'hijri' ? f.gregorianFull(selDate) : f.hijri(selDate), lang, c.accent)}</Text>
               {selEvents.length === 0 ? <Text style={[styles.small, { color: c.muted }]}>{t.calendar.noEvents}</Text> : null}
               {selEvents.map((e) => (
                 <View key={e.id} style={styles.eventRow}>
@@ -237,7 +238,7 @@ export function CalendarScreen() {
         <View testID="cal-upcoming" style={[softCard(c, 20), styles.upcoming, { backgroundColor: c.accentSoft }]}>
           <Text style={[styles.small, { color: c.accent }]}>{t.calendar.upcoming}</Text>
           <Text style={[styles.detailTitle, { color: c.ink }]}>{upcoming.event.name[lang]}</Text>
-          <Text style={[styles.small, { color: c.muted }]}>{`${f.hijri(upcoming.date)}${t.common.comma}${t.calendar.inDays(upcoming.daysUntil)}`}</Text>
+          <Text style={[styles.small, { color: c.muted }]}>{tintHijriYear(`${f.hijri(upcoming.date)}${t.common.comma}${t.calendar.inDays(upcoming.daysUntil)}`, lang, c.accent)}</Text>
         </View>
       ) : null}
 

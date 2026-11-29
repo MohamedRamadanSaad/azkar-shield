@@ -55,9 +55,11 @@ describe('buildSnapshot', () => {
 describe('widget header data', () => {
   it('carries the weekday, Gregorian and short Hijri dates, the place and the next prayer instant', () => {
     const s = buildSnapshot(at(13), DEFAULT_SETTINGS, EMPTY_PROGRESS);
-    expect(s.dates.gregorian).toBe('الخميس، ١٩ نوفمبر');
+    expect(s.dates.weekday).toBe('الخميس');
+    expect(s.dates.gregorian).toBe('١٩ نوفمبر ٢٠٢٦ م');
     expect(s.dates.hijri).toMatch(/جمادى/);
     expect(s.dates.hijri).not.toMatch(/هـ/);
+    expect(s.dates.hijriYear).toBe('١٤٤٨ هـ');
     expect(s.place).toBe('الرياض');
     expect(new Date(s.next.atMs).getHours()).toBe(14);
   });
