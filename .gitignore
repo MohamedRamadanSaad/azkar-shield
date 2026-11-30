@@ -44,3 +44,6 @@ yarn-error.*
 /android
 /ios
 coverage/
+
+# Python bytecode from the helper scripts
+__pycache__/
