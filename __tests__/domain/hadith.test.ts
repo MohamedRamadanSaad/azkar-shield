@@ -1,6 +1,7 @@
 import { HADEETHENC, HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex, categoryPath, cleanHadithIds, gradeTone, searchHadiths, textParts, type Hadith } from '../../src/domain/hadith';
 import { mergeSettings } from '../../src/domain/settings';
+import { hadithData, hadithTranslation, hadithUrl } from '../../src/ui/hadithData';
 
 const h = (id: number, title: string, text: string, categories: number[], intro = ''): Hadith => ({
   id,
@@ -47,6 +48,15 @@ describe('search', () => {
     expect(searchHadiths(list, 'انما الاعمال').map((x) => x.id)).toEqual([1]);
     expect(searchHadiths(list, '2').map((x) => x.id)).toEqual([2]);
     expect(searchHadiths(list, '  ')).toBe(list);
+  });
+
+  it('finds a hadith by its translated title or text too', () => {
+    const tr = {
+      1: { title: 'Actions are judged by intentions', text: 'Umar reported: "Deeds are by intentions"', attribution: '', grade: '', explanation: '', hints: [], meanings: [] },
+    };
+    expect(searchHadiths(list, 'INTENTIONS', 200, tr).map((x) => x.id)).toEqual([1]);
+    expect(searchHadiths(list, 'deeds', 200, tr).map((x) => x.id)).toEqual([1]);
+    expect(searchHadiths(list, 'deeds').map((x) => x.id)).toEqual([]);
   });
 });
 
@@ -97,5 +107,33 @@ describe('the encyclopedia data', () => {
       expect(x.text.length).toBeGreaterThan(10);
       for (const c of x.categories) expect(ids.has(c)).toBe(true);
     }
+  });
+});
+
+describe('the encyclopedia translations', () => {
+  it.each(['en', 'fr', 'de', 'pt'] as const)('%s: its own version, only known hadiths, and some text in each', (lang) => {
+    const tr = hadithTranslation(lang)!;
+    expect(tr.lang).toBe(lang);
+    // Its terms: give the translation's version number and keep its version information.
+    expect(tr.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(tr.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const known = new Set(HADITHS.map((x) => x.id));
+    const ids = Object.keys(tr.hadiths).map(Number);
+    expect(ids.length).toBeGreaterThan(300);
+    for (const id of ids) {
+      expect(known.has(id)).toBe(true);
+      expect(tr.hadiths[id].title || tr.hadiths[id].text).toBeTruthy();
+    }
+  });
+
+  it('shows topic titles in the app language where translated, Arabic otherwise', () => {
+    const en = hadithData('en');
+    const ar = hadithData('ar');
+    expect(ar.tr).toBeNull();
+    expect(en.tr?.lang).toBe('en');
+    expect(en.roots.map((r) => r.id)).toEqual(ar.roots.map((r) => r.id));
+    for (const c of en.categories) expect(c.title).toBe(en.tr!.categoryTitles[c.id] || ar.index.category.get(c.id)!.title);
+    expect(hadithUrl(2952, 'fr', true)).toBe('https://hadeethenc.com/fr/browse/hadith/2952');
+    expect(hadithUrl(2952, 'fr', false)).toBe('https://hadeethenc.com/ar/browse/hadith/2952');
   });
 });

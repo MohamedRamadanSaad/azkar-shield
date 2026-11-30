@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, more, qibla, places, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, more, qibla, places, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -240,6 +240,9 @@ function Page() {
       return <Frame tab="hadith"><HadithCategoryScreen id={268} onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
     case 'hadith-read':
       return <Frame tab="hadith"><HadithReaderScreen id={2952} list={[2935, 2952]} onOpen={noop} /></Frame>;
+    case 'hadith-read-tr':
+      // Translated in all four other languages (2952 has no German one, so hadith-read shows the note there).
+      return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
     case 'more':
       return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
     case 'settings':

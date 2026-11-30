@@ -181,6 +181,10 @@ export const de: Strings = {
     version: (v, date) => `Version ${v}, ${date}`,
     terms: 'Die Texte werden genau so angezeigt, wie die Enzyklopädie sie veröffentlicht.',
     sourceLink: 'Hadith in der Enzyklopädie öffnen',
+    translation: 'Übersetzung',
+    noTranslation: 'Für diesen Hadith gibt es in der Enzyklopädie noch keine deutsche Übersetzung, daher wird er auf Arabisch angezeigt.',
+    translatedCount: (n) => `${n} davon übersetzt`,
+    translationVersion: (v, date) => `Version der Übersetzung ${v}, ${date}`,
   },
   more: {
     title: 'Mehr',

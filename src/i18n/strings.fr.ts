@@ -185,6 +185,10 @@ export const fr: Strings = {
     version: (v, date) => `Version ${v}, ${date}`,
     terms: 'Les textes sont reproduits tels que l’encyclopédie les publie.',
     sourceLink: 'Ouvrir le hadith dans l’encyclopédie',
+    translation: 'Traduction',
+    noTranslation: 'Ce hadith n’a pas encore de traduction française dans l’encyclopédie, il est donc affiché en arabe.',
+    translatedCount: (n) => `${n} traduits`,
+    translationVersion: (v, date) => `Version de la traduction ${v}, ${date}`,
   },
   more: {
     title: 'Plus',

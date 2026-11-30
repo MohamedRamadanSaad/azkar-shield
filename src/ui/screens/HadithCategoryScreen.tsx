@@ -21,7 +21,7 @@ interface Props {
 export function HadithCategoryScreen({ id, onOpenCategory, onOpenHadith }: Props) {
   const { settings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
-  const data = hadithData();
+  const data = hadithData(lang);
   const cat = data.index.category.get(id);
   const path = categoryPath(data.index, id);
   const look = rootLook(path[0]?.id ?? id);
@@ -38,7 +38,7 @@ export function HadithCategoryScreen({ id, onOpenCategory, onOpenHadith }: Props
         </View>
         <View style={styles.titleText}>
           {path.length > 1 ? (
-            <Text testID="hadith-arabic-path" numberOfLines={2} style={[styles.path, { color: c.muted }]}>
+            <Text testID="hadith-arabic-path" style={[styles.path, { color: c.muted }]}>
               {path
                 .slice(0, -1)
                 .map((p) => p.title)
@@ -94,8 +94,9 @@ export function HadithCategoryScreen({ id, onOpenCategory, onOpenHadith }: Props
           fav={settings.hadithFavorites.includes(item.id)}
           c={c}
           onPress={() => onOpenHadith(item.id, ids)}
-          a11y={t.hadith.open(item.title)}
+          a11y={t.hadith.open(data.tr?.hadiths[item.id]?.title || item.title)}
           gradeA11y={t.hadith.gradeA11y(item.grade)}
+          translated={data.tr?.hadiths[item.id]?.title || undefined}
         />
       )}
     />

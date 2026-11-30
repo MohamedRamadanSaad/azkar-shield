@@ -2,7 +2,8 @@
  * موسوعة الأحاديث النبوية (HadeethEnc.com): authentic hadiths, each with its
  * explanation, word meanings, benefits, grade and references, filed in a tree
  * of categories. The texts are shown exactly as the encyclopedia publishes
- * them (its terms forbid any change), in Arabic whatever the app language.
+ * them (its terms forbid any change). The Arabic is always shown; in another
+ * app language the encyclopedia's own translation sits beside it where it has one.
  */
 import { searchable } from './hisn';
 
@@ -36,6 +37,27 @@ export interface Hadith {
   /** The books it comes from, one per line. */
   readonly reference: string;
   readonly categories: readonly number[];
+}
+
+/** The encyclopedia's translation of one hadith. A part it leaves empty is shown in Arabic. */
+export interface HadithTranslation {
+  readonly title: string;
+  readonly text: string;
+  readonly attribution: string;
+  readonly grade: string;
+  readonly explanation: string;
+  readonly hints: readonly string[];
+  readonly meanings: readonly HadithMeaning[];
+}
+
+/** One language of the encyclopedia: its version (its terms ask to show it), topic titles and hadiths. */
+export interface HadithTranslations {
+  readonly lang: string;
+  readonly version: string;
+  readonly updated: string;
+  readonly url: string;
+  readonly categoryTitles: Readonly<Record<number, string>>;
+  readonly hadiths: Readonly<Record<number, HadithTranslation>>;
 }
 
 export interface HadithIndex {
@@ -93,16 +115,23 @@ export function categoryPath(index: HadithIndex, id: number): readonly HadithCat
 
 /**
  * Hadiths whose title or text matches (titles first), in the order given. A
- * plain number finds the hadith with that id.
+ * plain number finds the hadith with that id. With a translation, its titles
+ * and texts are searched too, so a query in the app language finds them.
  */
-export function searchHadiths(list: readonly Hadith[], query: string, limit = 200): readonly Hadith[] {
+export function searchHadiths(
+  list: readonly Hadith[],
+  query: string,
+  limit = 200,
+  tr?: Readonly<Record<number, HadithTranslation>>,
+): readonly Hadith[] {
   const q = searchable(query);
   if (!q) return list;
   const byTitle: Hadith[] = [];
   const byText: Hadith[] = [];
   for (const h of list) {
-    if (String(h.id) === q || searchable(h.title).includes(q)) byTitle.push(h);
-    else if (searchable(h.text).includes(q)) byText.push(h);
+    const x = tr?.[h.id];
+    if (String(h.id) === q || searchable(h.title).includes(q) || (x && searchable(x.title).includes(q))) byTitle.push(h);
+    else if (searchable(h.text).includes(q) || (x && searchable(x.text).includes(q))) byText.push(h);
     if (byTitle.length >= limit) break;
   }
   return [...byTitle, ...byText].slice(0, limit);

@@ -2,7 +2,9 @@
  * Reading one hadith: the text (the narrator line quieter, the words of the
  * Prophet ﷺ in the accent colour), its grade and narrators, then the
  * explanation, word meanings, benefits and sources, each as the encyclopedia
- * wrote it. Star, copy, share and text size sit above the text; previous and
+ * wrote it. In another app language the encyclopedia's translation follows the
+ * Arabic, and the explanation, meanings and benefits are its translated ones
+ * where it has them (Arabic for any part it has not translated). Star, copy, share and text size sit above the text; previous and
  * next step through the list it was opened from. Opening a hadith makes it
  * «أكمل من حيث توقفت».
  */
@@ -33,8 +35,9 @@ interface Props {
 export function HadithReaderScreen({ id, list, onOpen }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, rtl, lang } = useUi();
-  const data = hadithData();
+  const data = hadithData(lang);
   const h = data.index.byId.get(id);
+  const x = data.tr?.hadiths[id];
   const [step, setStep] = useState(sizeStep);
   const [copied, setCopied] = useState(false);
   const at = list.indexOf(id);
@@ -56,7 +59,20 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
   const look = rootLook(path[0]?.id ?? 0);
   const sep = lang === 'ar' ? ' ‹ ' : ' › ';
   // Copy and share carry the text as published, with its narrators, grade and source.
-  const plain = `${h.text}\n\n${[h.attribution, h.grade].filter(Boolean).join(lang === 'ar' ? '، ' : ' · ')}\n${t.hadith.source} (HadeethEnc.com)`;
+  const trVersion = data.tr ? t.hadith.translationVersion(data.tr.version, data.tr.updated) : undefined;
+  const plain = [
+    h.text,
+    [h.attribution, h.grade].filter(Boolean).join('، '),
+    x?.text ? `\n${x.text}` : '',
+    x ? [x.attribution, x.grade].filter(Boolean).join(' · ') : '',
+    `\n${t.hadith.source} (HadeethEnc.com)${x && trVersion ? ` · ${trVersion}` : ''}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const meanings = x?.meanings.length ? x.meanings : h.meanings;
+  const hints = x?.hints.length ? x.hints : h.hints;
+  const mPrefix = x?.meanings.length ? 'hadith-original-tr' : 'hadith-arabic';
+  const hPrefix = x?.hints.length ? 'hadith-original-tr' : 'hadith-arabic';
   const copy = () => {
     Clipboard.setStringAsync(plain)
       .then(() => {
@@ -87,7 +103,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
         {path.length ? (
           <View style={styles.pathRow}>
             <Icon name={look.icon} size={16} color={look.tint} />
-            <Text testID="hadith-arabic-reader-path" numberOfLines={2} style={[styles.path, { color: c.muted }]}>
+            <Text testID="hadith-arabic-reader-path" style={[styles.path, { color: c.muted }]}>
               {path.map((p) => p.title).join(sep)}
             </Text>
           </View>
@@ -120,23 +136,47 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
           </View>
         </View>
 
-        {h.explanation ? (
-          <Section c={c} icon="hadith" title={t.hadith.explanation} testID="hadith-explanation">
-            <Text testID="hadith-arabic-explanation" style={[styles.prose, { color: c.ink }]}>
-              {h.explanation}
+        {x?.text ? (
+          <Section c={c} icon="globe" title={t.hadith.translation} testID="hadith-translation">
+            <Text testID="hadith-original-tr-text" style={[styles.trText, { color: c.ink }]}>
+              {x.text}
             </Text>
+            {x.attribution || x.grade ? (
+              <Text testID="hadith-original-tr-attribution" style={[styles.attr, { color: c.muted }]}>
+                {[x.grade, x.attribution].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
+          </Section>
+        ) : lang !== 'ar' ? (
+          <View testID="hadith-no-translation" style={[styles.note, { backgroundColor: c.accentSoft }]}>
+            <Icon name="globe" size={16} color={c.accent} />
+            <Text style={[styles.noteText, { color: c.ink }]}>{t.hadith.noTranslation}</Text>
+          </View>
+        ) : null}
+
+        {x?.explanation || h.explanation ? (
+          <Section c={c} icon="hadith" title={t.hadith.explanation} testID="hadith-explanation">
+            {x?.explanation ? (
+              <Text testID="hadith-original-tr-explanation" style={[styles.proseTr, { color: c.ink }]}>
+                {x.explanation}
+              </Text>
+            ) : (
+              <Text testID="hadith-arabic-explanation" style={[styles.prose, { color: c.ink }]}>
+                {h.explanation}
+              </Text>
+            )}
           </Section>
         ) : null}
 
-        {h.meanings.length ? (
+        {meanings.length ? (
           <Section c={c} icon="search" title={t.hadith.meanings} testID="hadith-meanings">
-            {h.meanings.map((m, i) => (
+            {meanings.map((m, i) => (
               <View key={i} style={[styles.meaning, i > 0 && { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth }]}>
-                <Text testID={`hadith-arabic-word-${i}`} style={[styles.word, { color: c.accent }]}>
+                <Text testID={`${mPrefix}-word-${i}`} style={[styles.word, { color: c.accent }]}>
                   {m.word}
                 </Text>
                 {m.meaning ? (
-                  <Text testID={`hadith-arabic-meaning-${i}`} style={[styles.prose, { color: c.ink }]}>
+                  <Text testID={`${mPrefix}-meaning-${i}`} style={[x?.meanings.length ? styles.proseTr : styles.prose, { color: c.ink }]}>
                     {m.meaning}
                   </Text>
                 ) : null}
@@ -145,14 +185,14 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
           </Section>
         ) : null}
 
-        {h.hints.length ? (
+        {hints.length ? (
           <Section c={c} icon="check" title={t.hadith.benefits} testID="hadith-benefits">
-            {h.hints.map((b, i) => (
+            {hints.map((b, i) => (
               <View key={i} style={styles.benefit}>
                 <View style={[styles.dot, { backgroundColor: c.accentSoft }]}>
                   <Text style={[styles.dotText, { color: c.accent }]}>{f.num(i + 1)}</Text>
                 </View>
-                <Text testID={`hadith-arabic-benefit-${i}`} style={[styles.prose, styles.flex, { color: c.ink }]}>
+                <Text testID={`${hPrefix}-benefit-${i}`} style={[x?.hints.length ? styles.proseTr : styles.prose, styles.flex, { color: c.ink }]}>
                   {b}
                 </Text>
               </View>
@@ -168,8 +208,14 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
           </Section>
         ) : null}
 
-        <SourceNote c={c} source={t.hadith.source} version={t.hadith.version(data.meta.version, data.meta.updated)} terms={t.hadith.terms} />
-        <Pressable testID="hadith-link" accessibilityRole="link" onPress={() => Linking.openURL(hadithUrl(id)).catch(() => undefined)} style={styles.link}>
+        <SourceNote
+          c={c}
+          source={t.hadith.source}
+          version={t.hadith.version(data.meta.version, data.meta.updated)}
+          translation={x ? trVersion : undefined}
+          terms={t.hadith.terms}
+        />
+        <Pressable testID="hadith-link" accessibilityRole="link" onPress={() => Linking.openURL(hadithUrl(id, lang, !!x)).catch(() => undefined)} style={styles.link}>
           <Icon name="link" size={16} color={c.accent} />
           <Text style={[styles.linkText, { color: c.accent }]}>{t.hadith.sourceLink}</Text>
         </Pressable>
@@ -241,6 +287,10 @@ const styles = StyleSheet.create({
   sectionIcon: { width: 28, height: 28, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
   prose: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 27, writingDirection: 'rtl' },
+  proseTr: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 24 },
+  trText: { fontFamily: FONTS.medium, fontSize: 16, lineHeight: 26 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
+  noteText: { flex: 1, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
   meaning: { gap: 2, paddingTop: 6 },
   word: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
   benefit: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

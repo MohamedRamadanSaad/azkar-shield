@@ -192,6 +192,10 @@ const ar = {
     version: (v: string, date: string) => `الإصدار ${v}، بتاريخ ${date}`,
     terms: 'تُعرض النصوص كما نشرتها الموسوعة دون تعديل.',
     sourceLink: 'فتح الحديث في الموسوعة',
+    translation: 'الترجمة',
+    noTranslation: 'لا تتوفر ترجمة لهذا الحديث بعد.',
+    translatedCount: (n: string) => `${n} منها مترجمة`,
+    translationVersion: (v: string, date: string) => `إصدار الترجمة ${v}، بتاريخ ${date}`,
   },
   more: {
     title: 'المزيد',
@@ -618,6 +622,10 @@ export const en: Strings = {
     version: (v: string, date: string) => `Version ${v}, ${date}`,
     terms: 'The texts are shown exactly as the encyclopedia publishes them.',
     sourceLink: 'Open the hadith in the encyclopedia',
+    translation: 'Translation',
+    noTranslation: 'This hadith has no English translation in the encyclopedia yet, so it is shown in Arabic.',
+    translatedCount: (n: string) => `${n} translated`,
+    translationVersion: (v: string, date: string) => `Translation version ${v}, ${date}`,
   },
   more: {
     title: 'More',

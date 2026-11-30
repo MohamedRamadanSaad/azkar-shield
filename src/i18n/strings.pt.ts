@@ -194,6 +194,10 @@ export const pt: Strings = {
     version: (v, date) => `Versão ${v}, ${date}`,
     terms: 'Os textos são apresentados exatamente como a enciclopédia os publica.',
     sourceLink: 'Abrir o hadith na enciclopédia',
+    translation: 'Tradução',
+    noTranslation: 'Este hadith ainda não tem tradução para português na enciclopédia, por isso é apresentado em árabe.',
+    translatedCount: (n) => `${n} traduzidos`,
+    translationVersion: (v, date) => `Versão da tradução ${v}, ${date}`,
   },
   more: {
     title: 'Mais',

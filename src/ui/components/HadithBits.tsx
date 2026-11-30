@@ -47,9 +47,11 @@ interface RowProps {
   onPress: () => void;
   a11y: string;
   gradeA11y: string;
+  /** The encyclopedia's translated title, under the Arabic one. */
+  translated?: string;
 }
 
-export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y }: RowProps) {
+export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y, translated }: RowProps) {
   return (
     <Pressable
       testID={`hadith-row-${hadith.id}`}
@@ -67,6 +69,11 @@ export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y }: 
         <Text testID={`hadith-arabic-title-${hadith.id}`} style={[styles.rowTitle, { color: c.ink }]}>
           {hadith.title}
         </Text>
+        {translated ? (
+          <Text testID={`hadith-original-tr-title-${hadith.id}`} style={[styles.rowTr, { color: c.muted }]}>
+            {translated}
+          </Text>
+        ) : null}
         <View style={styles.rowMeta}>
           <GradeChip testID={`hadith-arabic-grade-${hadith.id}`} grade={hadith.grade} c={c} label={gradeA11y} />
           {hadith.attribution ? (
@@ -81,7 +88,17 @@ export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y }: 
   );
 }
 
-export function SourceNote({ c, source, version, terms, testID }: { c: Tokens; source: string; version: string; terms: string; testID?: string }) {
+interface SourceProps {
+  c: Tokens;
+  source: string;
+  version: string;
+  /** The translation's own version line, when one is shown. */
+  translation?: string;
+  terms: string;
+  testID?: string;
+}
+
+export function SourceNote({ c, source, version, translation, terms, testID }: SourceProps) {
   return (
     <View testID={testID} style={[styles.source, { borderColor: c.line }]}>
       <Icon name="hadith" size={18} color={c.muted} />
@@ -89,6 +106,7 @@ export function SourceNote({ c, source, version, terms, testID }: { c: Tokens; s
         <Text style={[styles.sourceTitle, { color: c.ink }]}>{source}</Text>
         <Text style={[styles.sourceSmall, { color: c.muted }]}>HadeethEnc.com</Text>
         <Text style={[styles.sourceSmall, { color: c.muted }]}>{version}</Text>
+        {translation ? <Text style={[styles.sourceSmall, { color: c.muted }]}>{translation}</Text> : null}
         <Text style={[styles.sourceSmall, { color: c.muted }]}>{terms}</Text>
       </View>
     </View>
@@ -103,6 +121,7 @@ const styles = StyleSheet.create({
   numText: { fontFamily: FONTS.bold, fontSize: 14 },
   rowBody: { flex: 1, minWidth: 0, gap: 6 },
   rowTitle: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 25 },
+  rowTr: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20 },
   rowMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   attr: { flexShrink: 1, fontFamily: FONTS.medium, fontSize: 12, lineHeight: 20 },
   source: { flexDirection: 'row', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, marginTop: 4, minHeight: MIN_TOUCH },
