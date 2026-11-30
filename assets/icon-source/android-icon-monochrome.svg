@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs><mask id="m"><rect width="1024" height="1024" fill="#000"/>
-  <g transform="translate(512 512) scale(4.1) translate(-60 -67)" fill="#FFFFFF">
-    <path d="M60 6 L108 22 V58 C108 92 86 116 60 128 C34 116 12 92 12 58 V22 Z"/>
-    <path d="M60 6 L108 22 V58 C108 92 86 116 60 128 C34 116 12 92 12 58 V22 Z" fill="#000000" transform="translate(60 66) scale(0.8) translate(-60 -66)"/>
-    <g transform="translate(60 64) scale(2.15) translate(-12 -12)"><path d="M12 21 3 8.5 7 3h10l4 5.5z"/></g>
-  </g></mask></defs><rect width="1024" height="1024" fill="#FFFFFF" mask="url(#m)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><defs><mask id="m"><rect width="512" height="512" fill="#000"/><g transform="translate(256 256) scale(0.7) translate(-256 -260)">
+    <path d="M256 92 C294.2 114.9 341.9 134 387.8 135.9 L387.8 252.4 C387.8 340.3 334.3 395.7 256 428.2 C177.7 395.7 124.2 340.3 124.2 252.4 L124.2 135.9 C170.1 134 217.8 114.9 256 92 Z" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linejoin="round"/>
+    <g transform="translate(4 -17)">
+      <path d="M325.5 311 A82 82 0 1 1 260 197.6 A68 68 0 1 0 325.5 311 Z" fill="#FFFFFF"/>
+      <g transform="translate(273.5 265.8) scale(3.2222) translate(-12 -12)"><path d="M12 21 3 8.5 7 3h10l4 5.5z" fill="#FFFFFF"/></g>
+    </g></g></mask></defs><rect width="512" height="512" fill="#FFFFFF" mask="url(#m)"/></svg>
