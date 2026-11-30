@@ -363,15 +363,24 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />
 
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.note}</Text>
-      <Pressable testID="privacy-policy" accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)} style={styles.privacyLink}>
-        <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.privacy}</Text>
-      </Pressable>
+      <View style={styles.links}>
+        <Pressable testID="official-website" accessibilityRole="link" onPress={() => Linking.openURL(WEBSITE_URL).catch(() => undefined)} style={styles.privacyLink}>
+          <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.website}</Text>
+        </Pressable>
+        <Text style={[styles.linkDot, { color: c.muted }]}>·</Text>
+        <Pressable testID="privacy-policy" accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)} style={styles.privacyLink}>
+          <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.privacy}</Text>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
 
 /** Public privacy policy (Arabic and English), also linked from the store listing. */
 export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca339557d5f8d63f6f490a996f904c54';
+
+/** The app's official page on سبيل المؤمنين. */
+export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
 
 const styles = StyleSheet.create({
   langBlock: { paddingVertical: 14, gap: 10 },
@@ -380,7 +389,9 @@ const styles = StyleSheet.create({
   // Title and time on one line, the choices under them at full width.
   rowStack: { flexDirection: 'column', alignItems: 'stretch', paddingVertical: 10 },
   stackHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  privacyLink: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10 },
+  linkDot: { fontFamily: FONTS.semibold, fontSize: 14 },
+  privacyLink: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   privacyText: { fontFamily: FONTS.semibold, fontSize: 14, textDecorationLine: 'underline' },
   content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },
   h2: { fontFamily: FONTS.semibold, fontSize: 14, marginTop: 10 },

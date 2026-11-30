@@ -323,6 +323,7 @@ const ar = {
     exactAllow: 'السماح الآن',
     note: 'تُحسب المواقيت على جهازك ولا يُرسل موقعك لأي مكان.',
     privacy: 'سياسة الخصوصية',
+    website: 'الموقع الرسمي',
   },
   stats: {
     month: 'هذا الشهر',
@@ -752,6 +753,7 @@ export const en: Strings = {
     exactAllow: 'Allow now',
     note: 'Prayer times are calculated on your phone. Your location is never sent anywhere.',
     privacy: 'Privacy policy',
+    website: 'Official website',
   },
   stats: {
     month: 'This month',

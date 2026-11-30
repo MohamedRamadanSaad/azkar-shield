@@ -311,6 +311,7 @@ export const de: Strings = {
     exactAllow: 'Jetzt erlauben',
     note: 'Die Gebetszeiten werden auf deinem Handy berechnet. Dein Standort wird niemals irgendwohin gesendet.',
     privacy: 'Datenschutzerklärung',
+    website: 'Offizielle Website',
   },
   stats: {
     month: 'Dieser Monat',

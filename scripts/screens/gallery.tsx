@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, more, qibla, places, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -246,7 +246,13 @@ function Page() {
     case 'more':
       return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
     case 'settings':
-      return <Frame tab="home"><SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} /></Frame>;
+    case 'settings-end':
+      return (
+        <Frame tab="home">
+          <SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} />
+          {page === 'settings-end' ? <ScrollTo id="privacy-policy" /> : null}
+        </Frame>
+      );
     case 'places':
       return (
         <Frame tab="home">

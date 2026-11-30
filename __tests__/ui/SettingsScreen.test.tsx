@@ -276,8 +276,8 @@ describe('SettingsScreen', () => {
   });
 });
 
-describe('privacy policy link', () => {
-  it('opens the public privacy policy', async () => {
+describe('privacy policy and website links', () => {
+  it('opens the public privacy policy and the official website', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Linking } = require('react-native');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -287,6 +287,11 @@ describe('privacy policy link', () => {
     await fireEvent.press(await screen.findByTestId('privacy-policy'));
     expect(open).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
     expect(PRIVACY_POLICY_URL).toMatch(/^https:\/\/gist\.github\.com\/MohamedRamadanSaad\//);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { WEBSITE_URL } = require('../../src/ui/screens/SettingsScreen');
+    await fireEvent.press(screen.getByTestId('official-website'));
+    expect(open).toHaveBeenLastCalledWith('https://sabil-elmomneen.org/apps/muslim-shield');
+    expect(WEBSITE_URL).toBe('https://sabil-elmomneen.org/apps/muslim-shield');
     open.mockRestore();
   });
 });

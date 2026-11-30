@@ -324,6 +324,7 @@ export const pt: Strings = {
     exactAllow: 'Permitir',
     note: 'Os horários de oração são calculados no seu telemóvel. A sua localização nunca é enviada para lado nenhum.',
     privacy: 'Política de privacidade',
+    website: 'Site oficial',
   },
   stats: {
     month: 'Este mês',

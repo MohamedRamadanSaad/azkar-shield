@@ -316,6 +316,7 @@ export const fr: Strings = {
     exactAllow: 'Autoriser',
     note: 'Les horaires de prière sont calculés sur votre téléphone. Votre position n’est jamais envoyée nulle part.',
     privacy: 'Confidentialité',
+    website: 'Site officiel',
   },
   stats: {
     month: 'Ce mois-ci',
