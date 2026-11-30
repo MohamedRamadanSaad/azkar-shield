@@ -239,7 +239,7 @@ function Page() {
     case 'hadith-cat':
       return <Frame tab="hadith"><HadithCategoryScreen id={268} onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
     case 'hadith-read':
-      return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[5907, 6274]} onOpen={noop} /></Frame>;
+      return <Frame tab="hadith"><HadithReaderScreen id={2952} list={[2935, 2952]} onOpen={noop} /></Frame>;
     case 'more':
       return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
     case 'settings':

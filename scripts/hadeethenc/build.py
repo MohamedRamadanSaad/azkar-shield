@@ -105,7 +105,8 @@ def meanings(raw) -> list:
     out = []
     for m in raw or []:
         if isinstance(m, dict):
-            out.append({'word': m.get('word', ''), 'meaning': m.get('meaning', '')})
+            # A few entries have no meaning (the word holds the whole note); keep them, with an empty meaning.
+            out.append({'word': m.get('word') or '', 'meaning': m.get('meaning') or ''})
     return out
 
 

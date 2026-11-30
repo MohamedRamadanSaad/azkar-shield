@@ -85,7 +85,9 @@ describe('grade and saved ids', () => {
 describe('the encyclopedia data', () => {
   it('names its source and version (the encyclopedia\'s terms)', () => {
     expect(HADEETHENC.source).toBe('HadeethEnc.com');
-    expect(HADEETHENC.version).toMatch(/^(\d+\.\d+\.\d+|sample)$/);
+    // The app ships the encyclopedia's real data, never the development sample.
+    expect(HADEETHENC.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(HADITHS.length).toBeGreaterThan(3000);
   });
 
   it('files every hadith only in known topics, and every topic under a known parent', () => {

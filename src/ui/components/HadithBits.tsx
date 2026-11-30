@@ -64,13 +64,13 @@ export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y }: 
         </Text>
       </View>
       <View style={styles.rowBody}>
-        <Text testID={`hadith-arabic-title-${hadith.id}`} numberOfLines={3} style={[styles.rowTitle, { color: c.ink }]}>
+        <Text testID={`hadith-arabic-title-${hadith.id}`} style={[styles.rowTitle, { color: c.ink }]}>
           {hadith.title}
         </Text>
         <View style={styles.rowMeta}>
           <GradeChip testID={`hadith-arabic-grade-${hadith.id}`} grade={hadith.grade} c={c} label={gradeA11y} />
           {hadith.attribution ? (
-            <Text testID={`hadith-arabic-attr-${hadith.id}`} numberOfLines={1} style={[styles.attr, { color: c.muted }]}>
+            <Text testID={`hadith-arabic-attr-${hadith.id}`} style={[styles.attr, { color: c.muted }]}>
               {hadith.attribution}
             </Text>
           ) : null}

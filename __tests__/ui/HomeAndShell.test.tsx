@@ -156,6 +156,8 @@ describe('AppShell', () => {
     await fireEvent.press(screen.getByTestId('hadith-sub-268'));
     expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('فقه الأدعية والأذكار');
     expect(screen.getByTestId('tab-hadith').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('hadith-sub-301'));
+    expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('أذكار الصباح والمساء');
     await fireEvent.press(screen.getByTestId('hadith-row-6274'));
     expect(screen.getByTestId('hadith-reader')).toBeTruthy();
     expect(screen.getByTestId('hadith-arabic-attribution').props.children).toBe('متفق عليه');
@@ -163,7 +165,7 @@ describe('AppShell', () => {
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hadithFavorites: [6274], hadithLast: 6274 })));
     // Back (header arrow) returns to the section, then the topic.
     await fireEvent.press(screen.getByTestId('top-back'));
-    expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('فقه الأدعية والأذكار');
+    expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('أذكار الصباح والمساء');
     await fireEvent.press(screen.getByTestId('tab-hadith'));
     expect(screen.getByTestId('hadith-continue')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hadith-tab-fav'));

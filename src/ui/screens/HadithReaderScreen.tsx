@@ -135,9 +135,11 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
                 <Text testID={`hadith-arabic-word-${i}`} style={[styles.word, { color: c.accent }]}>
                   {m.word}
                 </Text>
-                <Text testID={`hadith-arabic-meaning-${i}`} style={[styles.prose, { color: c.ink }]}>
-                  {m.meaning}
-                </Text>
+                {m.meaning ? (
+                  <Text testID={`hadith-arabic-meaning-${i}`} style={[styles.prose, { color: c.ink }]}>
+                    {m.meaning}
+                  </Text>
+                ) : null}
               </View>
             ))}
           </Section>
