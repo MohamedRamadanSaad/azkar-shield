@@ -1,7 +1,7 @@
 import { AZKAR } from '../../src/data/azkar';
 import { GEM_OUTLINE, STAR_PATH, iconPath } from '../../src/data/icons';
 import { boardSvg, fillLevel, shieldSvg } from '../../src/widget/svg';
-import { waveAmplitude, wavePath } from '../../src/art/shield';
+import { EMERALD, RIM_GOLD, SHIELD_PATH, SHIELD_RIGHT, SHIELD_RIM, waveAmplitude, wavePath } from '../../src/art/shield';
 
 describe('shieldSvg', () => {
   it('is empty at 0% and full at 100%', () => {
@@ -19,20 +19,52 @@ describe('shieldSvg', () => {
   it('writes the given (localized) label in white bold with a dark halo', () => {
     const svg = shieldSvg(44, 120, 'dark', '٤٤٪');
     expect(svg).toContain(`fill="#FFFFFF">٤٤٪<`);
-    expect(svg).toContain(`fill="#2E2106" stroke="#2E2106"`);
+    expect(svg).toContain(`fill="${EMERALD.ink}" stroke="${EMERALD.ink}"`);
     expect(svg.match(/>٤٤٪</g)).toHaveLength(2); // halo + face
     expect(svg).toContain('font-weight="900"');
     expect(svg).toContain('stroke-width="5"');
   });
 
-  it('fills like water: two waves with a crest, flat when empty or full', () => {
+  it('lights up like water rising: a back wave, the two facets and a gold crest; flat when empty or full', () => {
     expect(waveAmplitude(0)).toBe(0);
     expect(waveAmplitude(100)).toBe(0);
     expect(waveAmplitude(50)).toBeGreaterThan(2);
     const half = shieldSvg(50);
-    expect(half.match(/L240 140 L0 140 Z/g)).toHaveLength(2);
-    expect(half).toContain('stroke="#FFF4CC"');
-    expect(shieldSvg(0)).not.toContain('clip-path="url(#c)"');
+    // The back wave, then the same water once per facet (the right one through the right half).
+    expect(half.match(/L240 140 L0 140 Z/g)).toHaveLength(3);
+    expect(half).toContain('<g clip-path="url(#sx)">');
+    expect(half).toContain(`stroke="${RIM_GOLD.light}" stroke-opacity="0.9"`);
+    expect(shieldSvg(100)).not.toContain('stroke-opacity="0.9"');
+    expect(shieldSvg(0)).not.toContain('clip-path=');
+  });
+
+  it('is the app icon\'s shield: its outline, emerald facets and a gold rim line', () => {
+    const svg = shieldSvg(60);
+    expect(svg).toContain(`<clipPath id="sc"><path d="${SHIELD_PATH}"/></clipPath>`);
+    expect(svg).toContain(`<clipPath id="sx"><path d="${SHIELD_RIGHT}"/></clipPath>`);
+    expect(svg).toContain(`stop-color="${EMERALD.leftTop}"`);
+    expect(svg).toContain(`stop-color="${EMERALD.rightBottom}"`);
+    expect(svg).toContain(`<path d="${SHIELD_RIM}" fill="none" stroke="url(#sg)"`);
+    // The facets keep their colours at every level: the gradients span the shield, not the water.
+    expect(svg).toContain('gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="128"');
+  });
+
+  it('draws the rim line as the outline at 0.87 about the middle', () => {
+    const points = (d: string) => [...d.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    const outline = points(SHIELD_PATH);
+    const rim = points(SHIELD_RIM);
+    expect(rim).toHaveLength(outline.length);
+    outline.forEach(([x, y], i) => {
+      expect(rim[i]![0]).toBeCloseTo(60 + (x! - 60) * 0.87, 0);
+      expect(rim[i]![1]).toBeCloseTo(67 + (y! - 67) * 0.87, 0);
+    });
+    // The right half is the outline's first half, closed down the middle.
+    expect(SHIELD_PATH.startsWith(SHIELD_RIGHT.replace(/ Z$/, ''))).toBe(true);
+  });
+
+  it('tints the unlit part a little more on a light background', () => {
+    expect(shieldSvg(30, 120, 'dark')).toContain(`fill="${EMERALD.glass}" fill-opacity="0.17"`);
+    expect(shieldSvg(30, 120, 'light')).toContain(`fill="${EMERALD.glass}" fill-opacity="0.24"`);
   });
 
   it('wave shape loops seamlessly over one period', () => {

@@ -1,12 +1,26 @@
 /**
- * The golden shield, filled like water. The surface sloshes gently for a
- * couple of seconds when it appears or when the level changes, then rests
- * (no endless animation, to save battery). The percentage is white bold with a
- * dark halo so it reads over gold.
+ * The app icon's emerald shield, lit from the bottom like water rising. The
+ * surface sloshes gently for a couple of seconds when it appears or when the
+ * level changes, then rests (no endless animation, to save battery). The
+ * percentage is white bold with a dark halo so it reads on the lit and the
+ * unlit part alike.
  */
 import { useEffect, useRef, useState } from 'react';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
-import { GOLD, SHIELD_LABEL, SHIELD_PATH, WATER, fillLevel, waveAmplitude, wavePath } from '../../art/shield';
+import {
+  EMERALD,
+  RIM_GOLD,
+  SHIELD_BOTTOM,
+  SHIELD_LABEL,
+  SHIELD_PATH,
+  SHIELD_RIGHT,
+  SHIELD_RIM,
+  SHIELD_TOP,
+  fillLevel,
+  glassOpacity,
+  waveAmplitude,
+  wavePath,
+} from '../../art/shield';
 import { FONTS } from '../theme';
 
 interface Props {
@@ -17,7 +31,7 @@ interface Props {
   /** Formatted percentage, e.g. «٢٥٪». */
   label: string;
   a11yLabel?: string;
-  /** Lighter rim for light backgrounds. */
+  /** The unlit part is tinted a little more on light backgrounds. */
   tone?: 'dark' | 'light';
   testID?: string;
 }
@@ -56,8 +70,12 @@ export function Shield({ percent, size = 120, idPrefix = 'shield', label, a11yLa
   const { phase, strength } = useSlosh(p);
   // Resting surface keeps a soft, still wave; the slosh adds movement on top.
   const amp = waveAmplitude(p) * (0.55 + 0.6 * strength);
-  const grad = `${idPrefix}-water`;
+  const left = `${idPrefix}-left`;
+  const right = `${idPrefix}-right`;
+  const gold = `${idPrefix}-gold`;
   const clip = `${idPrefix}-clip`;
+  const clipRight = `${idPrefix}-clip-right`;
+  const water = wavePath(y, amp, phase);
   return (
     <Svg
       width={size}
@@ -69,24 +87,46 @@ export function Shield({ percent, size = 120, idPrefix = 'shield', label, a11yLa
       testID={testID}
     >
       <Defs>
-        <LinearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={WATER.front} />
-          <Stop offset="1" stopColor={WATER.deep} />
+        <LinearGradient id={left} gradientUnits="userSpaceOnUse" x1={0} y1={SHIELD_TOP} x2={0} y2={SHIELD_BOTTOM}>
+          <Stop offset="0" stopColor={EMERALD.leftTop} />
+          <Stop offset="1" stopColor={EMERALD.leftBottom} />
+        </LinearGradient>
+        <LinearGradient id={right} gradientUnits="userSpaceOnUse" x1={0} y1={SHIELD_TOP} x2={0} y2={SHIELD_BOTTOM}>
+          <Stop offset="0" stopColor={EMERALD.rightTop} />
+          <Stop offset="1" stopColor={EMERALD.rightBottom} />
+        </LinearGradient>
+        <LinearGradient id={gold} x1="0.1" y1="0" x2="0.9" y2="1">
+          <Stop offset="0" stopColor={RIM_GOLD.light} />
+          <Stop offset="0.45" stopColor={RIM_GOLD.base} />
+          <Stop offset="1" stopColor={RIM_GOLD.deep} />
         </LinearGradient>
         <ClipPath id={clip}>
           <Path d={SHIELD_PATH} />
         </ClipPath>
+        <ClipPath id={clipRight}>
+          <Path d={SHIELD_RIGHT} />
+        </ClipPath>
       </Defs>
-      <Path d={SHIELD_PATH} fill={GOLD.light} fillOpacity={tone === 'light' ? 0.3 : 0.12} />
+      <Path d={SHIELD_PATH} fill={EMERALD.glass} fillOpacity={glassOpacity(tone)} />
       {p > 0 ? (
-        <G clipPath={`url(#${clip})`}>
-          <Path d={wavePath(y - 1.5, amp, Math.PI - phase * 0.8)} fill={WATER.back} fillOpacity={0.7} />
-          <Path testID={`${testID}-water`} d={wavePath(y, amp, phase)} fill={`url(#${grad})`} />
-          {amp > 0 ? <Path d={wavePath(y, amp, phase).split('L240')[0]} fill="none" stroke={WATER.crest} strokeOpacity={0.8} strokeWidth={1.4} /> : null}
-        </G>
+        <>
+          <G clipPath={`url(#${clip})`}>
+            <Path d={wavePath(y - 1.5, amp, Math.PI - phase * 0.8)} fill={EMERALD.back} fillOpacity={0.55} />
+            <Path testID={`${testID}-water`} d={water} fill={`url(#${left})`} />
+          </G>
+          {/* The darker facet: the same water, seen through the right half. */}
+          <G clipPath={`url(#${clipRight})`}>
+            <Path d={water} fill={`url(#${right})`} />
+          </G>
+          {amp > 0 ? (
+            <G clipPath={`url(#${clip})`}>
+              <Path d={water.split('L240')[0]} fill="none" stroke={RIM_GOLD.light} strokeOpacity={0.9} strokeWidth={1.4} />
+            </G>
+          ) : null}
+        </>
       ) : null}
-      <Path d={SHIELD_PATH} fill="none" stroke={tone === 'light' ? GOLD.deep : GOLD.base} strokeWidth={3.5} />
-      <Path d="M60 15 L99 28 V58 C99 86 81 106 60 117" fill="none" stroke="#FFFFFF" strokeOpacity={0.28} strokeWidth={1.5} />
+      <Path d={SHIELD_PATH} fill="none" stroke={EMERALD.edge} strokeWidth={3.5} strokeLinejoin="round" />
+      <Path d={SHIELD_RIM} fill="none" stroke={`url(#${gold})`} strokeWidth={1.8} strokeLinejoin="round" />
       <SvgText
         x={SHIELD_LABEL.x}
         y={SHIELD_LABEL.y}
