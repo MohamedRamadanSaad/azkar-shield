@@ -154,6 +154,11 @@ export interface Settings {
   readonly hadithFavorites: readonly number[];
   /** موسوعة الأحاديث: the hadith opened last («أكمل من حيث توقفت»). */
   readonly hadithLast: number | null;
+  /** «ورد الختمة»: the active plan, finished khatmas and the wird's own settings (domain/wird). */
+  readonly wird: import('./wird').WirdSettings;
+  /** Notes and marks on ayahs (domain/quranNotes). */
+  readonly quranNotes: readonly import('./quranNotes').QuranNote[];
+  readonly quranMarks: readonly number[];
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

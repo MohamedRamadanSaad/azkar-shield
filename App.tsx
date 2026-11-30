@@ -27,6 +27,7 @@ import {
 import { sqliteStatsStore } from './src/services/statsDb';
 import { prayerVibration } from './modules/prayer-vibration';
 import { updateWidgets } from './src/services/widgetSync';
+import { sqliteQuran } from './src/services/quranDb';
 import { AppProvider, type AppServices } from './src/state/AppState';
 import { AppShell } from './src/ui/AppShell';
 
@@ -68,6 +69,7 @@ export default function App() {
       dismissNudges: (until: number) => prayerVibration.dismissNudges(until),
       updateWidgets,
       stats: sqliteStatsStore(),
+      quran: sqliteQuran,
     }),
     [],
   );

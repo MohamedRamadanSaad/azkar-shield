@@ -56,6 +56,8 @@ export interface WirdPlan {
   readonly lastDone: Portion | null;
   /** The last ayah the reader reached (0-based over the whole Quran). */
   readonly bookmark: number | null;
+  /** Missed days already answered in the «فاتك» banner; it shows again only when more are missed. */
+  readonly missedSeen: number;
 }
 
 /** A finished khatma. */
@@ -194,7 +196,7 @@ export function splitDays(start: number, from: number, to: number, days: number)
   return ends.map((e, i) => ({ from: i === 0 ? from : ends[i - 1], to: e }));
 }
 
-function splitByAyahs(start: number, from: number, to: number, n: number): Portion[] {
+function splitByAyahs(_start: number, from: number, to: number, n: number): Portion[] {
   const out: Portion[] = [];
   let prev = from;
   for (let k = 1; k <= n; k++) {
@@ -335,6 +337,7 @@ export function newPlan(args: { startDate: string; startAyah: number; mode: Wird
     lastDoneDay: null,
     lastDone: null,
     bookmark: null,
+    missedSeen: 0,
   };
 }
 
@@ -426,6 +429,7 @@ export function cleanWird(raw: unknown): WirdSettings {
           lastDoneDay: isKey(p.lastDoneDay) ? p.lastDoneDay : null,
           lastDone: portion(p.lastDone),
           bookmark: int(p.bookmark, 0, TOTAL_AYAHS - 1),
+          missedSeen: int(p.missedSeen, 0, MAX_DAYS) ?? 0,
         }
       : null;
   const history = Array.isArray(w.history)
@@ -442,4 +446,12 @@ export function cleanWird(raw: unknown): WirdSettings {
     reminder: { on: typeof r.on === 'boolean' ? r.on : DEFAULT_WIRD.reminder.on, minute: int(r.minute, 0, 1439) ?? DEFAULT_WIRD.reminder.minute },
     large: w.large === true,
   };
+}
+
+/** Marks `portion` read on `day` in the stored settings: finishes the khatma into the history when it was the last. */
+export function applyRead(w: WirdSettings, portion: Portion, day: string): WirdSettings {
+  if (!w.plan) return w;
+  const r = markRead(w.plan, portion, day);
+  const caught = todayOf(r.plan, day).missedDays === 0;
+  return { ...w, plan: { ...r.plan, missedSeen: caught ? 0 : r.plan.missedSeen }, history: r.finished ? [...w.history, r.finished] : w.history };
 }
