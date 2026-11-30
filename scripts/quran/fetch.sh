@@ -9,6 +9,7 @@
 # Run by .github/workflows/quran-source.yml (the workspace cannot reach
 # tanzil.net). scripts/quran/build.mjs then builds the bundled database.
 set -euo pipefail
+mkdir -p "$(dirname "$0")/source"
 cd "$(dirname "$0")/source"
 # Uthmani script, with pause marks, sajdah signs and tatweel (Tanzil's defaults),
 # as XML so that the basmala of each sura stays a separate attribute.
