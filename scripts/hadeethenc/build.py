@@ -14,6 +14,11 @@ Usage:
   python3 scripts/hadeethenc/build.py --fetch            all hadiths from the API (needs hadeethenc.com)
   python3 scripts/hadeethenc/build.py --sample           the small sample in this folder (development only)
 
+--fetch also builds src/data/hadeethenc.<lang>.ts for the app's other languages
+(TRANSLATIONS): the encyclopedia's own translation of every hadith it has
+translated, with that translation's version (its terms: give the version number
+when republishing a translation, and keep its version information).
+
 --fetch reads the version from the official Arabic CSV header, the category
 tree from /api/v1/categories/list, the hadith ids of every root category from
 /api/v1/hadeeths/list, and each hadith from /api/v1/hadeeths/one. It keeps a
@@ -32,6 +37,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'src', 'data', 'hadeethenc.ts')
 RAW = os.path.join(HERE, 'raw')
 BASE = 'https://hadeethenc.com'
+TRANSLATIONS = ('en', 'fr', 'de', 'pt')
 
 
 def get(url: str, binary: bool = False):
@@ -47,46 +53,67 @@ def get(url: str, binary: bool = False):
             time.sleep(2 + attempt * 2)
 
 
-def version_from_csv() -> dict:
-    head = get(f'{BASE}/ar/browse/download/ar/csv', binary=True)[:2000].decode('utf-8', 'replace')
+def version_from_csv(lang: str = 'ar') -> dict:
+    head = get(f'{BASE}/ar/browse/download/{lang}/csv', binary=True)[:2000].decode('utf-8', 'replace')
     m = re.search(r'Last update:\s*([0-9-]+)[^()]*\(v([0-9.]+)\)', head)
     if not m:
-        raise SystemExit('Could not read the version from the CSV header')
+        print(f'[{lang}] CSV header: {head[:300]!r}')
+        raise SystemExit(f'Could not read the {lang} version from the CSV header')
     return {'version': m.group(2), 'updated': m.group(1)}
+
+
+def list_ids(lang: str, cats: list) -> list:
+    roots = [c['id'] for c in cats if not c.get('parent_id')]
+    ids: list[str] = []
+    seen: set[str] = set()
+    for root in roots:
+        page = 1
+        while True:
+            j = get(f'{BASE}/api/v1/hadeeths/list/?language={lang}&category_id={root}&page={page}&per_page=1000')
+            for d in j['data']:
+                if d['id'] not in seen:
+                    seen.add(d['id'])
+                    ids.append(d['id'])
+            if page >= int(j['meta']['last_page']):
+                break
+            page += 1
+    return ids
+
+
+def fetch_many(lang: str, ids: list) -> list:
+    folder = RAW if lang == 'ar' else os.path.join(RAW, lang)
+    os.makedirs(folder, exist_ok=True)
+
+    def one(hid: str) -> dict:
+        path = os.path.join(folder, f'{hid}.json')
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        o = get(f'{BASE}/api/v1/hadeeths/one/?language={lang}&id={hid}')
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(o, f, ensure_ascii=False)
+        return o
+
+    with ThreadPoolExecutor(8) as ex:
+        return list(ex.map(one, ids))
 
 
 def fetch() -> tuple[dict, list, list]:
     os.makedirs(RAW, exist_ok=True)
     meta = version_from_csv()
     cats = get(f'{BASE}/api/v1/categories/list/?language=ar')
-    roots = [c['id'] for c in cats if not c.get('parent_id')]
-    ids: list[str] = []
-    for root in roots:
-        page = 1
-        while True:
-            j = get(f'{BASE}/api/v1/hadeeths/list/?language=ar&category_id={root}&page={page}&per_page=1000')
-            for d in j['data']:
-                if d['id'] not in ids:
-                    ids.append(d['id'])
-            if page >= int(j['meta']['last_page']):
-                break
-            page += 1
-
-    def one(hid: str) -> dict:
-        path = os.path.join(RAW, f'{hid}.json')
-        if os.path.exists(path):
-            with open(path, encoding='utf-8') as f:
-                return json.load(f)
-        o = get(f'{BASE}/api/v1/hadeeths/one/?language=ar&id={hid}')
-        with open(path, 'w', encoding='utf-8') as f:
-            json.dump(o, f, ensure_ascii=False)
-        return o
-
-    with ThreadPoolExecutor(8) as ex:
-        hadiths = list(ex.map(one, ids))
+    ids = list_ids('ar', cats)
+    hadiths = fetch_many('ar', ids)
     with open(os.path.join(RAW, '_meta.json'), 'w', encoding='utf-8') as f:
         json.dump({**meta, 'categories': cats, 'ids': ids}, f, ensure_ascii=False)
     return meta, cats, hadiths
+
+
+def fetch_translation(lang: str, arabic_ids: set) -> None:
+    meta = version_from_csv(lang)
+    cats = get(f'{BASE}/api/v1/categories/list/?language={lang}')
+    ids = [i for i in list_ids(lang, cats) if int(i) in arabic_ids]
+    build_translation(lang, meta, cats, fetch_many(lang, ids))
 
 
 def sample() -> tuple[dict, list, list]:
@@ -149,9 +176,43 @@ def build(meta: dict, cats: list, hadiths: list) -> None:
     print(f'{OUT}: {len(items)} hadiths, {len(categories)} categories, version {meta["version"]}')
 
 
+def build_translation(lang: str, meta: dict, cats: list, hadiths: list) -> None:
+    """The encyclopedia's translation, copied unchanged, keyed by hadith id.
+
+    A field the translation leaves empty stays empty; the app then shows the
+    Arabic for that part only, so nothing is ever filled in from another source.
+    """
+    out = os.path.join(ROOT, 'src', 'data', f'hadeethenc.{lang}.ts')
+    titles = {int(c['id']): c['title'] for c in cats if c.get('title')}
+    items = {}
+    for o in sorted(hadiths, key=lambda h: int(h['id'])):
+        items[int(o['id'])] = {
+            'title': o.get('title', '') or '',
+            'text': o.get('hadeeth', '') or '',
+            'attribution': o.get('attribution', '') or '',
+            'grade': o.get('grade', '') or '',
+            'explanation': o.get('explanation', '') or '',
+            'hints': list(o.get('hints') or []),
+            'meanings': meanings(o.get('words_meanings')),
+        }
+    body = json.dumps(items, ensure_ascii=False, separators=(',', ':'))
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write('/* Generated by scripts/hadeethenc/build.py — do not edit by hand. */\n')
+        f.write(f'/* موسوعة الأحاديث النبوية (HadeethEnc.com), {lang} translation, republished unchanged under its terms. */\n')
+        f.write("import type { HadithTranslation } from '../domain/hadith';\n\n")
+        f.write(f"export const TRANSLATION = {json.dumps({'lang': lang, 'version': meta['version'], 'updated': meta['updated'], 'url': f'https://hadeethenc.com/{lang}'}, ensure_ascii=False)} as const;\n\n")
+        f.write(f'export const CATEGORY_TITLES: Readonly<Record<number, string>> = {json.dumps(titles, ensure_ascii=False, separators=(",", ":"))};\n\n')
+        f.write(f'export const HADITHS: Readonly<Record<number, HadithTranslation>> = {body};\n')
+    print(f'{out}: {len(items)} translated hadiths, {len(titles)} category titles, version {meta["version"]}')
+
+
 if __name__ == '__main__':
     if '--fetch' in sys.argv:
-        build(*fetch())
+        built = fetch()
+        build(*built)
+        arabic_ids = {int(h['id']) for h in built[2]}
+        for lang in TRANSLATIONS:
+            fetch_translation(lang, arabic_ids)
     elif '--sample' in sys.argv:
         build(*sample())
     else:
