@@ -47,3 +47,6 @@ coverage/
 
 # Python bytecode from the helper scripts
 __pycache__/
+
+# Raw answers cached by scripts/hadeethenc/build.py
+scripts/hadeethenc/raw/

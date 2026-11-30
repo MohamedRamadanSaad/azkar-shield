@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, more, qibla, places, misbaha-edit, methods, calendar, settings, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, more, qibla, places, misbaha-edit, methods, calendar, settings, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -22,6 +22,9 @@ import { CountsEditor } from '../../src/ui/components/CountsEditor';
 import { MoreSheet } from '../../src/ui/components/MoreSheet';
 import { TabBar } from '../../src/ui/components/TabBar';
 import { HisnChapterScreen } from '../../src/ui/screens/HisnChapterScreen';
+import { HadithCategoryScreen } from '../../src/ui/screens/HadithCategoryScreen';
+import { HadithReaderScreen } from '../../src/ui/screens/HadithReaderScreen';
+import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
@@ -63,6 +66,8 @@ const settings = {
   tapAnywhere: true,
   hisnFavorites: [29, 36, 98],
   hisnLast: 36,
+  hadithFavorites: [6274],
+  hadithLast: 5907,
 };
 const key = 'm:2026-11-28';
 const progress = {
@@ -134,7 +139,7 @@ const services = {
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
-function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean; more?: boolean }) {
+function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
@@ -162,6 +167,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             items={[
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', selected: tab === 'calendar', onPress: noop },
               { key: 'stats', label: t.tabs.stats, icon: 'stats', selected: tab === 'stats', onPress: noop },
+              { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', selected: tab === 'qibla', onPress: noop },
             ]}
           />
         ) : null}
@@ -172,10 +178,10 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
           { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' },
-          { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
+          { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' },
           { key: 'more', label: t.tabs.more, icon: 'more' },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -228,6 +234,12 @@ function Page() {
       return <Frame tab="hisn"><HisnScreen onOpen={noop} /></Frame>;
     case 'hisn-chapter':
       return <Frame tab="hisn" top={false}><HisnChapterScreen id={36} onOpen={noop} /></Frame>;
+    case 'hadith':
+      return <Frame tab="hadith"><HadithScreen onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
+    case 'hadith-cat':
+      return <Frame tab="hadith"><HadithCategoryScreen id={268} onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
+    case 'hadith-read':
+      return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[5907, 6274]} onOpen={noop} /></Frame>;
     case 'more':
       return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
     case 'settings':

@@ -18,6 +18,9 @@ import { TabBar, type TabItem } from './components/TabBar';
 import { TopBar } from './components/TopBar';
 import { AzkarScreen } from './screens/AzkarScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
+import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
+import { HadithReaderScreen } from './screens/HadithReaderScreen';
+import { HadithScreen } from './screens/HadithScreen';
 import { HisnChapterScreen } from './screens/HisnChapterScreen';
 import { HisnScreen } from './screens/HisnScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -27,14 +30,20 @@ import { MisbahaScreen } from './screens/MisbahaScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useUi } from './useUi';
 
-/** The bottom bar; calendar and stats open from «المزيد» (Mohamed, 29 Nov). */
-export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'qibla' | 'more';
+/**
+ * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
+ * qibla moved there too when «الأحاديث» joined the bar beside حصن المسلم (30 Nov).
+ */
+export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'more';
 export type Route =
   | { name: 'home' }
   | { name: 'azkar'; kind: SessionKind; essential?: boolean }
   | { name: 'misbaha' }
   | { name: 'hisn' }
   | { name: 'hisnChapter'; id: number }
+  | { name: 'hadith' }
+  | { name: 'hadithCat'; id: number; back: Route }
+  | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
   | { name: 'stats' }
   | { name: 'qibla' }
   | { name: 'calendar' }
@@ -67,7 +76,12 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   // Android back from settings opened elsewhere returns there.
   useEffect(() => {
     // A chapter of حصن المسلم goes back to its list.
-    const back: Route | undefined = route.name === 'settings' ? route.back : route.name === 'hisnChapter' ? { name: 'hisn' } : undefined;
+    const back: Route | undefined =
+      route.name === 'settings' || route.name === 'hadithCat' || route.name === 'hadithRead'
+        ? route.back
+        : route.name === 'hisnChapter'
+          ? { name: 'hisn' }
+          : undefined;
     if (!back) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setRoute(back);
@@ -81,7 +95,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
     { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' },
-    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' },
     { key: 'more', label: t.tabs.more, icon: 'more' },
   ];
   const tabOf = (r: Route): TabKey => {
@@ -90,8 +104,12 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
         return 'home';
       case 'hisnChapter':
         return 'hisn';
+      case 'hadithCat':
+      case 'hadithRead':
+        return 'hadith';
       case 'calendar':
       case 'stats':
+      case 'qibla':
         return 'more';
       default:
         return r.name;
@@ -109,6 +127,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const moreItems = [
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
+    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
   ];
   const title =
     route.name === 'settings'
@@ -119,7 +138,11 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           ? t.tabs.azkar
           : route.name === 'hisnChapter'
             ? t.tabs.hisn
-            : t.tabs[route.name];
+            : route.name === 'hadithCat'
+              ? t.tabs.hadith
+              : route.name === 'hadithRead'
+                ? t.hadith.hadith
+                : t.tabs[route.name];
   // The reader and a Hisn chapter draw their own header.
   const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter';
 
@@ -135,7 +158,13 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
             onOpenSettings={route.name === 'settings' ? undefined : () => go({ name: 'settings' })}
             settingsA11y={t.topBar.settings}
-            onBack={route.name === 'settings' && route.back ? () => setRoute(route.back!) : undefined}
+            onBack={
+              route.name === 'settings' && route.back
+                ? () => setRoute(route.back!)
+                : route.name === 'hadithCat' || route.name === 'hadithRead'
+                  ? () => setRoute(route.back)
+                  : undefined
+            }
             backA11y={t.common.back}
             rtl={rtl}
           />
@@ -153,6 +182,24 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           {route.name === 'misbaha' && <MisbahaScreen />}
           {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
+          {route.name === 'hadith' && (
+            <HadithScreen
+              onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}
+              onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })}
+            />
+          )}
+          {route.name === 'hadithCat' && (
+            <HadithCategoryScreen
+              key={route.id}
+              id={route.id}
+              onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}
+              onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })}
+            />
+          )}
+          {route.name === 'hadithRead' && (
+            // Previous and next replace the page, so back still returns to the list.
+            <HadithReaderScreen id={route.id} list={route.list} onOpen={(id, list) => setRoute({ name: 'hadithRead', id, list, back: route.back })} />
+          )}
           {route.name === 'stats' && <StatsScreen />}
           {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
           {route.name === 'calendar' && <CalendarScreen />}

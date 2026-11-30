@@ -23,8 +23,9 @@ function __audit({ lang, mode }) {
   const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDF9\uFDFC-\uFDFF\uFE70-\uFEFF]/;
   const LATIN = /[A-Za-z\u00C0-\u024F]/;
   const ARABIC_ORIGINAL = /zikr-text|zikr-card|qada-text|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|original|shield/i;
-  // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list.
-  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT)\b/g;
+  // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list,
+  // and the hadith encyclopedia's own name (its terms ask to name it).
+  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT|HadeethEnc\.com)\b/g;
   // The language list names each language in its own script.
   const LATIN_OK_CONTAINER = /language|lang-|muezzin-name/i;
 
@@ -241,6 +242,9 @@ function __audit({ lang, mode }) {
       const [a, ra] = list[i];
       const [b, rb] = list[j];
       if (a.contains(b) || b.contains(a)) continue;
+      // Inline runs of one paragraph (coloured words inside a text) flow line after line,
+      // so their boxes overlap by design.
+      if (a.parentElement === b.parentElement && getComputedStyle(a).display === 'inline' && getComputedStyle(b).display === 'inline') continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 3) add('overlap', a, `overlaps «${ownText(b).slice(0, 30)}» at ${testPath(b)} (${Math.round(w)}×${Math.round(h)})`);

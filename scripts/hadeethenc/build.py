@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""
+Builds src/data/hadeethenc.ts from موسوعة الأحاديث النبوية (HadeethEnc.com).
+
+The encyclopedia allows republishing on these conditions (hadeethenc.com, «تنزيل
+محتوى الموسوعة»): no change, addition or deletion to the content; name the
+publisher and the source (HadeethEnc.com); give the version number; keep the
+version information; tell the source of any remark; follow its new versions;
+no ads unfitting for the hadiths. So this script copies every field exactly as
+the encyclopedia serves it — no spelling fixes, no Unicode normalisation, no
+trimming inside the text — and records the version.
+
+Usage:
+  python3 scripts/hadeethenc/build.py --fetch            all hadiths from the API (needs hadeethenc.com)
+  python3 scripts/hadeethenc/build.py --sample           the small sample in this folder (development only)
+
+--fetch reads the version from the official Arabic CSV header, the category
+tree from /api/v1/categories/list, the hadith ids of every root category from
+/api/v1/hadeeths/list, and each hadith from /api/v1/hadeeths/one. It keeps a
+copy of every raw answer in scripts/hadeethenc/raw/ so a rebuild needs no network.
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, 'src', 'data', 'hadeethenc.ts')
+RAW = os.path.join(HERE, 'raw')
+BASE = 'https://hadeethenc.com'
+
+
+def get(url: str, binary: bool = False):
+    for attempt in range(5):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'MuslimShield-build/1.0 (+com.mramadan.muslimshield)'})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+            return data if binary else json.loads(data.decode('utf-8'))
+        except Exception:  # noqa: BLE001 - retry any network error
+            if attempt == 4:
+                raise
+            time.sleep(2 + attempt * 2)
+
+
+def version_from_csv() -> dict:
+    head = get(f'{BASE}/ar/browse/download/ar/csv', binary=True)[:2000].decode('utf-8', 'replace')
+    m = re.search(r'Last update:\s*([0-9-]+)[^()]*\(v([0-9.]+)\)', head)
+    if not m:
+        raise SystemExit('Could not read the version from the CSV header')
+    return {'version': m.group(2), 'updated': m.group(1)}
+
+
+def fetch() -> tuple[dict, list, list]:
+    os.makedirs(RAW, exist_ok=True)
+    meta = version_from_csv()
+    cats = get(f'{BASE}/api/v1/categories/list/?language=ar')
+    roots = [c['id'] for c in cats if not c.get('parent_id')]
+    ids: list[str] = []
+    for root in roots:
+        page = 1
+        while True:
+            j = get(f'{BASE}/api/v1/hadeeths/list/?language=ar&category_id={root}&page={page}&per_page=1000')
+            for d in j['data']:
+                if d['id'] not in ids:
+                    ids.append(d['id'])
+            if page >= int(j['meta']['last_page']):
+                break
+            page += 1
+
+    def one(hid: str) -> dict:
+        path = os.path.join(RAW, f'{hid}.json')
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        o = get(f'{BASE}/api/v1/hadeeths/one/?language=ar&id={hid}')
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(o, f, ensure_ascii=False)
+        return o
+
+    with ThreadPoolExecutor(8) as ex:
+        hadiths = list(ex.map(one, ids))
+    with open(os.path.join(RAW, '_meta.json'), 'w', encoding='utf-8') as f:
+        json.dump({**meta, 'categories': cats, 'ids': ids}, f, ensure_ascii=False)
+    return meta, cats, hadiths
+
+
+def sample() -> tuple[dict, list, list]:
+    cats = []
+    with open(os.path.join(HERE, 'sample-categories.txt'), encoding='utf-8') as f:
+        for line in f:
+            if line.strip():
+                cid, parent, count, title = line.rstrip('\n').split('|', 3)
+                cats.append({'id': cid, 'parent_id': None if parent == '0' else parent, 'hadeeths_count': count, 'title': title})
+    with open(os.path.join(HERE, 'sample.json'), encoding='utf-8') as f:
+        hadiths = json.load(f)
+    return {'version': 'sample', 'updated': ''}, cats, hadiths
+
+
+def meanings(raw) -> list:
+    out = []
+    for m in raw or []:
+        if isinstance(m, dict):
+            out.append({'word': m.get('word', ''), 'meaning': m.get('meaning', '')})
+    return out
+
+
+def build(meta: dict, cats: list, hadiths: list) -> None:
+    known = {c['id'] for c in cats}
+    categories = [
+        {'id': int(c['id']), 'parent': int(c['parent_id']) if c.get('parent_id') else 0, 'title': c['title']}
+        for c in cats
+    ]
+    items = []
+    for o in sorted(hadiths, key=lambda h: int(h['id'])):
+        items.append({
+            'id': int(o['id']),
+            'title': o.get('title', ''),
+            'intro': o.get('hadeeth_intro', '') or '',
+            'text': o.get('hadeeth', ''),
+            'attribution': o.get('attribution', '') or '',
+            'grade': o.get('grade', '') or '',
+            'explanation': o.get('explanation', '') or '',
+            'hints': list(o.get('hints') or []),
+            'meanings': meanings(o.get('words_meanings')),
+            'reference': o.get('reference', '') or '',
+            'categories': [int(c) for c in (o.get('categories') or []) if c in known],
+        })
+    body = json.dumps(items, ensure_ascii=False, separators=(',', ':'))
+    cat_body = json.dumps(categories, ensure_ascii=False, separators=(',', ':'))
+    header = (
+        '/* Generated by scripts/hadeethenc/build.py — do not edit by hand. */\n'
+        '/*\n'
+        ' * موسوعة الأحاديث النبوية (HadeethEnc.com). Republished unchanged under its terms:\n'
+        ' * no change, addition or deletion; name the source and the version; follow its new versions.\n'
+        ' */\n'
+        "import type { Hadith, HadithCategory } from '../domain/hadith';\n\n"
+    )
+    with open(OUT, 'w', encoding='utf-8') as f:
+        f.write(header)
+        f.write(f"export const HADEETHENC = {json.dumps({'version': meta['version'], 'updated': meta['updated'], 'source': 'HadeethEnc.com', 'url': 'https://hadeethenc.com/ar'}, ensure_ascii=False)} as const;\n\n")
+        f.write(f'export const HADITH_CATEGORIES: readonly HadithCategory[] = {cat_body};\n\n')
+        f.write(f'export const HADITHS: readonly Hadith[] = {body};\n')
+    print(f'{OUT}: {len(items)} hadiths, {len(categories)} categories, version {meta["version"]}')
+
+
+if __name__ == '__main__':
+    if '--fetch' in sys.argv:
+        build(*fetch())
+    elif '--sample' in sys.argv:
+        build(*sample())
+    else:
+        print(__doc__)
+        sys.exit(1)

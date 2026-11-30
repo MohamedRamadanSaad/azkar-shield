@@ -145,6 +145,10 @@ export interface Settings {
   readonly hisnFavorites: readonly number[];
   /** حصن المسلم: the chapter opened last («أكمل من حيث توقفت»). */
   readonly hisnLast: number | null;
+  /** موسوعة الأحاديث: starred hadith ids, oldest first. */
+  readonly hadithFavorites: readonly number[];
+  /** موسوعة الأحاديث: the hadith opened last («أكمل من حيث توقفت»). */
+  readonly hadithLast: number | null;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

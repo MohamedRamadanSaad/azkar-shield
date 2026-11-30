@@ -1,0 +1,35 @@
+name: Hadith encyclopedia data
+
+# Refreshes src/data/hadeethenc.ts from موسوعة الأحاديث النبوية (HadeethEnc.com)
+# with scripts/hadeethenc/build.py, which copies every text unchanged (the
+# encyclopedia's terms) and records its version. Run it by hand from the
+# Actions tab when the encyclopedia publishes a new version. The commit it makes
+# uses the workflow token, so it does not start an app build by itself.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/hadeethenc/build.py --fetch
+      - name: Commit the data if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/hadeethenc.ts
+          if git diff --cached --quiet; then
+            echo "No change"
+          else
+            VERSION=$(grep -o '"version": "[^"]*"' src/data/hadeethenc.ts | head -1 | cut -d'"' -f4)
+            git commit -m "Hadith encyclopedia data: HadeethEnc v${VERSION}"
+            git push
+          fi
