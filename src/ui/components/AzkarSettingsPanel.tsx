@@ -2,7 +2,8 @@
  * Azkar reminder settings, shared by the settings screen and the sheet opened
  * from the azkar screen: per session, on/off, "after" the start (Fajr/Asr) or
  * "before" the end (sunrise/Maghrib), and the minutes; then the widget alert
- * and the button that opens each zikr's count.
+ * and the button that opens each zikr's count; last, the vibrating reminder
+ * that keeps tapping until the azkar are opened.
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -101,6 +102,18 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
             <Text style={[styles.chevron, { color: c.accent }]}>{t.common.edit}</Text>
           </SettingRow>
         </Pressable>
+      </SettingsCard>
+      {/* Last, as asked: the reminder keeps tapping until the azkar are opened. */}
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.azkarNudge}
+          hint={t.settings.azkarNudgeHint}
+          value={settings.azkarNudge}
+          onChange={(v) => updateSettings((s) => ({ ...s, azkarNudge: v }))}
+          testID="azkar-nudge"
+          last
+        />
       </SettingsCard>
       <CountsEditor visible={editing} onClose={() => setEditing(false)} />
     </View>

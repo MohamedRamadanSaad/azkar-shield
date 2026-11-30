@@ -280,6 +280,8 @@ export const de: Strings = {
     moreMinutes: 'Mehr Minuten',
     azkarAlert: 'Adhkar-Hinweis im Widget',
     azkarAlertHint: 'Ein „!“, bis du fertig bist, und eine ruhige Lampe mit Countdown kurz vor Ende der Zeit (bei „Vor“)',
+    azkarNudge: 'Vibrieren bis zum Öffnen der Adhkar',
+    azkarNudgeHint: 'Ab der Erinnerung vibriert es jede Sekunde leicht, bis du die Adhkar öffnest oder ihre Zeit endet.',
     muezzin: 'Stimme des Adhan',
     preview: 'Anhören',
     stop: 'Stopp',

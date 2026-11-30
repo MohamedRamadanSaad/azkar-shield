@@ -1,6 +1,6 @@
-import { BANNER_LINE_MAX, MAX_SCHEDULED, planNotifications } from '../../src/domain/notificationPlan';
-import { computeDayTimes } from '../../src/domain/prayerTimes';
-import { DEFAULT_SETTINGS, withAlert } from '../../src/domain/settings';
+import { BANNER_LINE_MAX, MAX_SCHEDULED, nudgesFor, planNotifications, sessionEnd } from '../../src/domain/notificationPlan';
+import { addDays, computeDayTimes } from '../../src/domain/prayerTimes';
+import { DEFAULT_SETTINGS, mergeSettings, withAlert } from '../../src/domain/settings';
 import { PLACES } from '../../src/data/places';
 import type { Settings } from '../../src/domain/types';
 
@@ -115,5 +115,40 @@ describe('reminders before the end, and sunrise', () => {
     expect(takbir.title).toBe('حان وقت الشروق');
     const vib = planNotifications(at, { ...DEFAULT_SETTINGS, sunrise: { alert: 'vibrate', showInWidget: false } }, 1).find((p) => p.id.endsWith(':sunrise'))!;
     expect(vib.kind).toBe('sunrise-vibrate');
+  });
+});
+
+describe('vibrating azkar reminders', () => {
+  const before = { ...DEFAULT_SETTINGS, reminders: { m: { on: true, anchor: 'before' as const, minutes: 20 }, e: { on: true, anchor: 'after' as const, minutes: 15 } } };
+  const at = new Date(2026, 10, 19, 0, 30);
+  const times = computeDayTimes(at, DEFAULT_SETTINGS.location);
+
+  it('is off by default, and a stored choice survives', () => {
+    expect(DEFAULT_SETTINGS.azkarNudge).toBe(false);
+    expect(nudgesFor(planNotifications(at, before, 1), before)).toEqual([]);
+    expect(mergeSettings({ azkarNudge: true } as never).azkarNudge).toBe(true);
+    expect(mergeSettings({ azkarNudge: 'yes' } as never).azkarNudge).toBe(false);
+  });
+
+  it('starts with each reminder (the one set before sunrise included) and lasts until that azkar time ends', () => {
+    const on = { ...before, azkarNudge: true };
+    const nudges = nudgesFor(planNotifications(at, on, 1), on);
+    expect(nudges).toEqual([
+      { at: times.sunrise.getTime() - 20 * 60000, until: times.sunrise.getTime() },
+      { at: times.asr.getTime() + 15 * 60000, until: times.maghrib.getTime() },
+    ]);
+  });
+
+  it('only for reminders that are on', () => {
+    const on = { ...before, azkarNudge: true, reminders: { ...before.reminders, e: { ...before.reminders.e, on: false } } };
+    expect(nudgesFor(planNotifications(at, on, 1), on)).toHaveLength(1);
+  });
+
+  it('opening the azkar silences the session they belong to', () => {
+    expect(sessionEnd('m', at, DEFAULT_SETTINGS)).toEqual(times.sunrise);
+    expect(sessionEnd('e', new Date(2026, 10, 19, 16, 0), DEFAULT_SETTINGS)).toEqual(times.maghrib);
+    // Evening azkar read after midnight belong to yesterday's evening: today's reminder stays.
+    const yesterday = computeDayTimes(addDays(at, -1), DEFAULT_SETTINGS.location);
+    expect(sessionEnd('e', at, DEFAULT_SETTINGS)).toEqual(yesterday.maghrib);
   });
 });

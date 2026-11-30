@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
     e: { on: true, anchor: 'after', minutes: 15 },
   },
   azkarAlertInWidget: true,
+  azkarNudge: false,
   sunrise: { alert: 'notify', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
@@ -83,6 +84,7 @@ export function mergeSettings(raw: unknown): Settings {
     offsets,
     reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
     azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
+    azkarNudge: s.azkarNudge === true,
     sunrise: {
       alert: migrateSunrise(s),
       showInWidget: s.sunrise?.showInWidget === true,

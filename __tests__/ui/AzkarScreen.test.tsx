@@ -6,6 +6,7 @@ import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
 
 jest.mock('expo-haptics', () => ({
@@ -27,6 +28,16 @@ const shownMedals = () => screen.getAllByTestId(/^medal-\d+$/).map((m) => Number
 describe('AzkarScreen', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
+
+  it('silences the vibrating reminder of the session it shows, when it opens and on switching', async () => {
+    const now = at(7, 0);
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, { now });
+    await screen.findByTestId('azkar-screen');
+    const times = computeDayTimes(now, DEFAULT_SETTINGS.location, DEFAULT_SETTINGS.offsets, DEFAULT_SETTINGS.method);
+    expect(services.dismissNudges).toHaveBeenLastCalledWith(times.sunrise.getTime());
+    await fireEvent.press(screen.getByTestId('kind-e'));
+    expect(services.dismissNudges).toHaveBeenLastCalledWith(times.maghrib.getTime());
+  });
 
   it('opens on the first zikr with its full count', async () => {
     await renderWithApp(<AzkarScreen initialKind="m" />);

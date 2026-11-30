@@ -12,9 +12,9 @@ import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
 import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
-import { reminderAt } from './azkarTime';
+import { azkarWindow, reminderAt } from './azkarTime';
 import { dateKey } from './sessions';
-import type { PrayerId, Settings } from './types';
+import type { PrayerId, SessionKind, Settings } from './types';
 
 /** Longest title or body that still fits one line of a heads-up banner on a narrow phone. */
 export const BANNER_LINE_MAX = 24;
@@ -32,6 +32,8 @@ export interface PlannedNotification {
   readonly prayer?: PrayerId;
   readonly title: string;
   readonly body: string;
+  /** Azkar reminders: the end of that azkar time (sunrise / Maghrib). */
+  readonly endsAt?: Date;
 }
 
 export function planNotifications(now: Date, settings: Settings, days = 10): PlannedNotification[] {
@@ -73,6 +75,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
       plan.push({
         id: `${dk}:azkar-${kind}`,
         at: reminderAt(kind, times, r),
+        endsAt: azkarWindow(kind, times).end,
         kind: kind === 'm' ? 'azkar-m' : 'azkar-e',
         title: kind === 'm' ? t.notif.morningTitle : t.notif.eveningTitle,
         body: kind === 'm' ? t.notif.morningBody : t.notif.eveningBody,
@@ -84,4 +87,31 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     .filter((p) => p.at.getTime() > now.getTime())
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(0, MAX_SCHEDULED);
+}
+
+/** A vibrating reminder: from `at` until `until` (epoch ms), unless the azkar are opened first. */
+export interface Nudge {
+  readonly at: number;
+  readonly until: number;
+}
+
+/** The vibrating reminders: one per planned azkar reminder, until that azkar time ends. */
+export function nudgesFor(plan: readonly PlannedNotification[], settings: Settings): Nudge[] {
+  if (!settings.azkarNudge) return [];
+  return plan
+    .filter((p) => (p.kind === 'azkar-m' || p.kind === 'azkar-e') && p.endsAt && p.endsAt.getTime() > p.at.getTime())
+    .map((p) => ({ at: p.at.getTime(), until: p.endsAt!.getTime() }));
+}
+
+/**
+ * The end of the session a list of azkar opened now belongs to: today's
+ * sunrise for the morning; for the evening, today's Maghrib, or yesterday's
+ * before Fajr (the evening session runs until Fajr). Opening the azkar silences
+ * every vibrating reminder up to that moment.
+ */
+export function sessionEnd(kind: SessionKind, now: Date, settings: Settings): Date {
+  const times = (d: Date) => computeDayTimes(d, settings.location, settings.offsets, settings.method);
+  const today = times(now);
+  if (kind === 'm') return today.sunrise;
+  return now.getTime() < today.fajr.getTime() ? times(addDays(now, -1)).maghrib : today.maghrib;
 }

@@ -8,6 +8,7 @@ import { AppState as RNAppState } from 'react-native';
 import { AZKAR } from '../data/azkar';
 import { userAzkar } from '../domain/azkarCounts';
 import { EMPTY_PROGRESS, createProgressReducer, summarize, type SessionSummary } from '../domain/progress';
+import { sessionEnd } from '../domain/notificationPlan';
 import { computeDayTimes } from '../domain/prayerTimes';
 import { bucketForTap, recentKeys } from '../domain/sessions';
 import { DEFAULT_SETTINGS } from '../domain/settings';
@@ -23,6 +24,8 @@ export interface AppServices {
   loadSettings: () => Promise<Settings>;
   saveSettings: (s: Settings) => Promise<void>;
   reschedule: (s: Settings, now: Date) => Promise<unknown>;
+  /** The azkar were opened: stop the vibrating reminder for every session ending by `until` (epoch ms). */
+  dismissNudges: (until: number) => void;
   updateWidgets: (snapshot: Snapshot) => Promise<void>;
   /** Statistics database (SQLite in the app, in-memory in tests). */
   stats: StatsStore;
@@ -36,6 +39,7 @@ export const defaultServices: AppServices = {
   loadSettings: storage.loadSettings,
   saveSettings: storage.saveSettings,
   reschedule: noop,
+  dismissNudges: () => undefined,
   updateWidgets: noop,
   stats: memoryStatsStore(),
 };
@@ -55,6 +59,8 @@ interface AppContextValue {
   makeUp: (day: string, kind: SessionKind, index: number) => Promise<void>;
   undo: (kind: SessionKind, index: number) => void;
   reset: (kind: SessionKind) => void;
+  /** Call while a list of azkar is on screen: silences its vibrating reminder. */
+  openedAzkar: (kind: SessionKind) => void;
   updateSettings: (change: (s: Settings) => Settings) => void;
   stats: StatsStore;
   /** Bumps whenever stats were written, so the stats screen can reload. */
@@ -204,6 +210,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
         svc.stats.saveMakeup({ day, kind, index }).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined),
       undo: (kind, index) => dispatch({ type: 'undo', key: bucketFor(kind), index }),
       reset: (kind) => dispatch({ type: 'reset', key: bucketFor(kind) }),
+      openedAzkar: (kind) => svc.dismissNudges(sessionEnd(kind, clockRef.current(), settings).getTime()),
       updateSettings: (change) => setSettings((s) => change(s)),
       stats: svc.stats,
       statsVersion,

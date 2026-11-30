@@ -36,6 +36,7 @@ export function makeServices(opts: RenderOptions = {}) {
     loadSettings: jest.fn(async () => opts.settings ?? DEFAULT_SETTINGS),
     saveSettings: jest.fn(async (_settings: Settings) => undefined),
     reschedule: jest.fn(async (_settings: Settings, _now: Date) => undefined),
+    dismissNudges: jest.fn((_until: number) => undefined),
     updateWidgets: jest.fn(async (_snapshot: Snapshot) => undefined),
     stats: memoryStatsStore(opts.stats),
   } satisfies AppServices;

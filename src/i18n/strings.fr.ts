@@ -285,6 +285,8 @@ export const fr: Strings = {
     moreMinutes: 'Plus de minutes',
     azkarAlert: 'Alerte des adhkar sur le widget',
     azkarAlertHint: 'Un « ! » jusqu’à ce que vous terminiez, et une lampe discrète avec un compte à rebours vers la fin du temps (avec « Avant »)',
+    azkarNudge: 'Vibrer jusqu’à l’ouverture des adhkar',
+    azkarNudgeHint: 'Une légère vibration chaque seconde dès le rappel, jusqu’à ce que vous ouvriez les adhkar ou que leur temps se termine.',
     muezzin: 'Voix de l’adhan',
     preview: 'Écouter',
     stop: 'Arrêter',

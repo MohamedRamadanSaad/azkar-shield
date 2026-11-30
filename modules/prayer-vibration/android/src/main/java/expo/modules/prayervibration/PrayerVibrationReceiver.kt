@@ -8,7 +8,11 @@ class PrayerVibrationReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
       PrayerVibrationScheduler.ACTION -> PrayerVibrationScheduler.vibrateIfMuted(context)
-      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> PrayerVibrationScheduler.restore(context)
+      AzkarNudge.ACTION_START, AzkarNudge.ACTION_CONTINUE -> AzkarNudge.onAlarm(context, intent.getLongExtra(AzkarNudge.EXTRA_UNTIL, 0L))
+      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+        PrayerVibrationScheduler.restore(context)
+        AzkarNudge.restore(context)
+      }
     }
   }
 }

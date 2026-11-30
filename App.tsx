@@ -25,6 +25,7 @@ import {
   reschedule,
 } from './src/services/notifications';
 import { sqliteStatsStore } from './src/services/statsDb';
+import { prayerVibration } from './modules/prayer-vibration';
 import { updateWidgets } from './src/services/widgetSync';
 import { AppProvider, type AppServices } from './src/state/AppState';
 import { AppShell } from './src/ui/AppShell';
@@ -64,6 +65,7 @@ export default function App() {
       reschedule: async (settings: Settings, now: Date) => {
         if (await ensurePermission()) await reschedule(settings, now);
       },
+      dismissNudges: (until: number) => prayerVibration.dismissNudges(until),
       updateWidgets,
       stats: sqliteStatsStore(),
     }),

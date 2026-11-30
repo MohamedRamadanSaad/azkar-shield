@@ -120,6 +120,11 @@ export interface Settings {
   readonly reminders: Record<SessionKind, AzkarReminder>;
   /** Show on the widget (and in the app) that the azkar time has come and they are not done yet. */
   readonly azkarAlertInWidget: boolean;
+  /**
+   * Android: from each azkar reminder, a light vibration every second until
+   * that session's azkar are opened (or its time ends). Off unless chosen.
+   */
+  readonly azkarNudge: boolean;
   readonly sunrise: { readonly alert: SunriseAlert; readonly showInWidget: boolean };
   /** Manual per-prayer adjustment in minutes (can be negative). */
   readonly offsets: Record<PrayerId, number>;

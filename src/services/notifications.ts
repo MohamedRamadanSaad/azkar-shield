@@ -9,11 +9,13 @@
  * Android also mutes notification vibration when the ringer is muted, so the
  * prayer times are handed to a small native helper that vibrates like an
  * alarm at those moments, only while muted (modules/prayer-vibration).
+ * The same helper gives the optional vibrating azkar reminder: a light tap every
+ * second from the reminder until the azkar are opened or their time ends.
  */
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
-import { planNotifications, type PlannedNotification } from '../domain/notificationPlan';
+import { nudgesFor, planNotifications, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import type { SessionKind, Settings } from '../domain/types';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
@@ -33,6 +35,7 @@ export const VIBRATION_PATTERN = [0, 500, 300, 500];
 /** Sink for the muted-phone vibration times (the native helper; a fake in tests). */
 export interface VibrationSink {
   schedule(times: number[]): void;
+  scheduleNudges(nudges: readonly Nudge[]): void;
 }
 
 type NotificationsApi = Pick<
@@ -162,9 +165,9 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: p.at,
       channelId: channelFor(p, settings),
-      // Prayer alerts use AlarmManager.setAlarmClock(): Android (and Samsung's
-      // battery saver) never defers these, unlike ordinary exact alarms.
-      ...(os === 'android' && (isPrayerAlert(p) || p.kind.startsWith('sunrise')) ? { delivery: 'alarmClock' as const } : {}),
+      // Prayer, sunrise and azkar alerts use AlarmManager.setAlarmClock(): Android
+      // (and Samsung's battery saver) never defers these, unlike ordinary exact alarms.
+      ...(os === 'android' ? { delivery: 'alarmClock' as const } : {}),
     },
   };
 }
@@ -209,7 +212,10 @@ export async function reschedule(
   for (const p of plan) {
     await api.scheduleNotificationAsync(toRequest(p, settings, os));
   }
-  if (os === 'android') vibration.schedule(vibrationTimes(plan, settings));
+  if (os === 'android') {
+    vibration.schedule(vibrationTimes(plan, settings));
+    vibration.scheduleNudges(nudgesFor(plan, settings));
+  }
   return plan.length;
 }
 

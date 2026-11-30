@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, AppState as RNAppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrTranslation } from '../../data/azkarI18n';
@@ -47,12 +47,19 @@ interface Props {
 }
 
 export function AzkarScreen({ initialKind, initialEssential = false, onOpenSettings }: Props) {
-  const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock } = useApp();
+  const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock, openedAzkar } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
   const [extraMode, setExtraMode] = useState(false);
   const summary = summaryFor(kind);
+  // These azkar are open: their vibrating reminder stops (now, and on coming back to the app).
+  useEffect(() => {
+    openedAzkar(kind);
+    const sub = RNAppState.addEventListener('change', (state) => state === 'active' && openedAzkar(kind));
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
   // Opened again for the other list (from a reminder, say): show that one.
   useEffect(() => {
     if (initialKind === kind) return;

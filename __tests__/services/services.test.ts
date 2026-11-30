@@ -82,11 +82,13 @@ describe('notifications service', () => {
     expect(toRequest(planned('azkar-m'), tobar, 'android').content.sound).toBe('default');
   });
 
-  it('schedules prayer alerts as alarm-clock alarms on Android so they are never deferred', () => {
+  it('schedules prayer, sunrise and azkar alerts as alarm-clock alarms on Android so they are never deferred', () => {
     expect(toRequest(planned('adhan', 'maghrib'), tobar, 'android').trigger).toMatchObject({ delivery: 'alarmClock' });
     expect(toRequest(planned('notify', 'maghrib'), tobar, 'android').trigger).toMatchObject({ delivery: 'alarmClock' });
     expect(toRequest(planned('adhan', 'maghrib'), tobar, 'ios').trigger).not.toHaveProperty('delivery');
-    expect(toRequest(planned('azkar-m'), tobar, 'android').trigger).not.toHaveProperty('delivery');
+    // The azkar reminder too: a deferred reminder could come after the azkar time.
+    expect(toRequest(planned('azkar-m'), tobar, 'android').trigger).toMatchObject({ delivery: 'alarmClock' });
+    expect(toRequest(planned('azkar-e'), tobar, 'ios').trigger).not.toHaveProperty('delivery');
   });
 
   it('checks and asks for the exact-alarm permission', async () => {
@@ -171,7 +173,7 @@ describe('vibration at prayer time', () => {
 
   it('hands every prayer alert time to the muted-phone vibrator, and nothing when off', async () => {
     const api = fakeApi();
-    const sink = { schedule: jest.fn() };
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn() };
     const now = new Date(2026, 10, 19, 1);
     await reschedule(tobar, now, api as never, 'android', sink);
     const times: number[] = sink.schedule.mock.calls[0][0];
@@ -186,6 +188,21 @@ describe('vibration at prayer time', () => {
     expect(sink.schedule.mock.calls.at(-1)![0]).toHaveLength(8); // one sunrise per planned day
     await reschedule(tobar, now, api as never, 'ios', sink);
     expect(sink.schedule).toHaveBeenCalledTimes(3);
+  });
+
+  it('arms the vibrating azkar reminders only when chosen, each until its azkar time ends', async () => {
+    const api = fakeApi();
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn() };
+    const now = new Date(2026, 10, 19, 1);
+    await reschedule(tobar, now, api as never, 'android', sink);
+    expect(sink.scheduleNudges).toHaveBeenLastCalledWith([]);
+    await reschedule({ ...tobar, azkarNudge: true }, now, api as never, 'android', sink);
+    const nudges: { at: number; until: number }[] = sink.scheduleNudges.mock.calls.at(-1)![0];
+    const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ content: { data: { kind: string } }; trigger: { date: Date } }][];
+    const azkar = calls.filter((c) => c[0].content.data.kind.startsWith('azkar-')).slice(-nudges.length);
+    expect(nudges.length).toBeGreaterThan(0);
+    expect(nudges.map((n) => n.at)).toEqual(azkar.map((c) => c[0].trigger.date.getTime()));
+    for (const n of nudges) expect(n.until).toBeGreaterThan(n.at);
   });
 });
 
