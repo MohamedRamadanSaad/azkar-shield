@@ -2,7 +2,7 @@
 /* Pages, sajdas and sura names: the King Fahd Complex's Madinah mushaf (Hafs, v3.0). */
 /* Hizb quarters and Latin names: Tanzil Quran Metadata 1.0 (C) 2008-2009 Tanzil.info (licence cc-by). */
 
-export const QURAN_SOURCE = {"name":"King Fahd Glorious Quran Printing Complex","url":"https://qurancomplex.gov.sa/fonts/hafs","textVersion":"3.0","metadata":"Tanzil Project","metadataUrl":"https://tanzil.net","metadataVersion":"1.0","metadataLicence":"CC BY 3.0","riwaya":"hafs","checksum":"527b62d7e2f3f1a60e64ba18afb7d249fc8fb145edc7679056001f26bbd3f6d9"} as const;
+export const QURAN_SOURCE = {"name":"King Fahd Glorious Quran Printing Complex","url":"https://qurancomplex.gov.sa/fonts/hafs","textVersion":"3.0","metadata":"Tanzil Project","metadataUrl":"https://tanzil.net","metadataVersion":"1.0","metadataLicence":"CC BY 3.0","riwaya":"hafs","checksum":"527b62d7e2f3f1a60e64ba18afb7d249fc8fb145edc7679056001f26bbd3f6d9","layout":"d94ca04c335a86ed974da3ff4665ebe72080807f71f1892f31f50556402bbd4c"} as const;
 
 /** التفسير الميسر, as Tanzil distributes it (translations: non-commercial use). */
 export const TAFSIR_SOURCE = {"name":"التفسير الميسر","author":"King Fahad Quran Complex","via":"Tanzil Project","url":"https://tanzil.net/trans/","id":"ar.muyassar","updated":"January 7, 2011","checksum":"033a175166173fbcf6a26dd7771a543f511be88028bdc3131821e53f010ef385"} as const;

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
+import { BookPager } from './BookPager';
 import { MushafPage, type Tints } from './MushafPage';
 import { PageSide, type MushafColors } from './mushafArt';
 
@@ -56,9 +57,9 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
   const { quran } = useApp();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const list = useRef<FlatList<number>>(null);
-  // The next page is on the left: the pager is laid out left to right whatever the app's
-  // direction (an RTL horizontal list scrolls differently on each platform), with the pages
-  // listed last to first so page 1 is at the right end.
+  // On the phone, pages are swiped in BookPager (a native right-to-left pager). Here (the web
+  // gallery) a horizontal list is laid out left to right, with the pages listed last to first
+  // so page 1 is at the right end and the next page on the left.
   const flip = mode === 'pages';
   const data = useMemo(() => Array.from({ length: TOTAL_MUSHAF_PAGES }, (_, i) => (flip ? TOTAL_MUSHAF_PAGES - i : i + 1)), [flip]);
   const indexOf = useCallback((n: number) => (flip ? TOTAL_MUSHAF_PAGES - n : n - 1), [flip]);
@@ -98,7 +99,9 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
 
   return (
     <View testID="mushaf-view" style={styles.root} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      {size ? (
+      {size && mode === 'pages' && BookPager ? (
+        <BookPager page={Math.max(1, Math.min(TOTAL_MUSHAF_PAGES, page))} count={TOTAL_MUSHAF_PAGES} renderPage={(n) => renderItem({ item: n })} onPage={onPage} goTo={goTo} />
+      ) : size ? (
         <FlatList
           key={mode}
           ref={list}

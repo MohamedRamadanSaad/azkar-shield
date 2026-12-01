@@ -1,8 +1,10 @@
 /**
  * One page of the Madinah mushaf, line by line as the King Fahd Complex sets it,
- * in the Complex's Hafs font: each line's words are spread across the full
- * width (like the printed page), sura headers sit in a cartouche, and the first
- * two pages are centred. Tapping a word opens its ayah; the ayah the menu is
+ * in the Complex's Hafs font: each line is drawn with its kashida (letters
+ * lengthened with tatweel, like the printed page; see scripts/quran/kashida.py)
+ * so it fills the width with ordinary gaps between words. The font size fits
+ * the page's widest line. Sura headers sit in a cartouche, and the first two
+ * pages are centred. Tapping a word opens its ayah; the ayah the menu is
  * on, the ayah being recited and marked ayahs are tinted.
  *
  * Shared by «القرآن الكريم» and «ورد الختمة» (through MushafView).
@@ -13,7 +15,7 @@ import type { MushafLine } from '../../services/quranText';
 import { FONTS } from '../theme';
 import { MushafFrame, SuraHeader, type MushafColors } from './mushafArt';
 
-/** Width in em of the Complex's font that a typical full line takes (90th percentile of the mushaf). */
+/** Width in em of a full line when the page's lines are unknown (90th percentile of the mushaf). */
 export const REFERENCE_EM = 18.3;
 /** The frame band, rule and inner padding, on each side. */
 export const FRAME_INSET_X = 7 + 1.5 + 9;
@@ -23,6 +25,8 @@ export interface Tints {
   readonly selected?: number | null;
   readonly playing?: number | null;
   readonly marks?: ReadonlySet<number>;
+  /** Ayahs picked for a recitation (first to last), while picking them on the page. */
+  readonly range?: readonly [number, number] | null;
 }
 
 interface Token {
@@ -53,11 +57,19 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const textWidth = width - 2 * FRAME_INSET_X;
   const rows = opening ? 15 : Math.max(15, lines.length);
   const lineH = (height - 2 * FRAME_INSET_Y) / rows;
-  const fs = Math.max(10, Math.min(textWidth / (REFERENCE_EM * 1.04), lineH / 1.75));
-  const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.p) : [])), [lines]);
+  // The page's widest drawn line sets the size, so every line fills the width with its own kashida.
+  const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
+  const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / 1.7));
+  const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p) : [])), [lines]);
 
   const tint = (g: number) =>
-    tints.playing === g ? c.play : tints.selected === g ? c.hl : tints.marks?.has(g) ? c.mark : undefined;
+    tints.playing === g
+      ? c.play
+      : tints.selected === g || (tints.range && g >= tints.range[0] && g <= tints.range[1])
+        ? c.hl
+        : tints.marks?.has(g)
+          ? c.mark
+          : undefined;
 
   return (
     <View style={{ width, height }}>
@@ -77,8 +89,9 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                 </View>
               );
             const tokens = tokenLines[i];
-            const lineFs = l.w * fs > textWidth * 0.98 ? (textWidth * 0.98) / l.w : fs;
-            const centred = opening || l.w < REFERENCE_EM * 0.5;
+            const drawn = l.dw ?? l.w;
+            const lineFs = drawn * fs > textWidth * 0.98 ? (textWidth * 0.98) / drawn : fs;
+            const centred = opening || l.w < pageEm * 0.5;
             return (
               <View
                 key={i}

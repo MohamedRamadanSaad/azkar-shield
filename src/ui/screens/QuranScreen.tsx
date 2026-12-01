@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { JUZ_STARTS, PAGE_STARTS, SURAS } from '../../data/quranMeta';
+import { sessionOf } from '../../domain/recitations';
 import { pageOf, refOf } from '../../domain/wird';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
@@ -13,11 +14,11 @@ import { ARABIC_TEXT, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 
-type Tab = 'suras' | 'juz' | 'marks';
+type Tab = 'suras' | 'juz' | 'marks' | 'recs';
 
 interface Props {
-  /** Open the mushaf at a page, or at an ayah. */
-  readonly onOpen: (target: { page?: number; at?: number }) => void;
+  /** Open the mushaf at a page or an ayah, or play a saved recitation there. */
+  readonly onOpen: (target: { page?: number; at?: number; recite?: { id: string; fromStart?: boolean } }) => void;
 }
 
 /** Western and Arabic-Indic digits to a number. */
@@ -38,10 +39,11 @@ const fold = (s: string) =>
     .replace(/[^a-z؀-ۿ]/g, '');
 
 export function QuranScreen({ onOpen }: Props) {
-  const { settings } = useApp();
+  const { settings, updateSettings } = useApp();
   const { t, tokens: c, lang, f } = useUi();
   const [tab, setTab] = useState<Tab>('suras');
   const [query, setQuery] = useState('');
+  const [removing, setRemoving] = useState<string | null>(null);
   const last = settings.quran.page;
   const lastRef = refOf(PAGE_STARTS[last - 1]);
 
@@ -60,6 +62,7 @@ export function QuranScreen({ onOpen }: Props) {
     { key: 'suras', label: t.quran.tabSuras },
     { key: 'juz', label: t.quran.tabJuz },
     { key: 'marks', label: t.quran.tabMarks },
+    { key: 'recs', label: t.quran.tabRecitations },
   ];
 
   const header = (
@@ -97,7 +100,9 @@ export function QuranScreen({ onOpen }: Props) {
           const on = x.key === tab;
           return (
             <Pressable key={x.key} testID={`quran-tab-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.key)} style={[styles.tab, on && { backgroundColor: c.accent }]}>
-              <Text style={[styles.tabText, { color: on ? c.onAccent : c.ink }]}>{x.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.tabText, { color: on ? c.onAccent : c.ink }]}>
+                {x.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -151,6 +156,77 @@ export function QuranScreen({ onOpen }: Props) {
         }}
       />
     );
+  if (tab === 'recs') {
+    const ref = (g: number) => `${suraName(refOf(g).sura, lang)} ${f.num(refOf(g).aya)}`;
+    // «البقرة ١ إلى ١٠» within a sura, «النبأ ٣١ إلى النازعات ٥» across two.
+    const range = (a: number, b: number) => t.quran.rec.range(ref(a), refOf(a).sura === refOf(b).sura ? f.num(refOf(b).aya) : ref(b));
+    return (
+      <FlatList
+        testID="quran-index"
+        data={settings.quran.recitations}
+        keyExtractor={(r) => r.id}
+        ListHeaderComponent={header}
+        contentContainerStyle={styles.body}
+        ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{t.quran.rec.empty}</Text>}
+        renderItem={({ item: r }) => {
+          const sess = sessionOf(r);
+          const facts = [
+            r.continues ? t.quran.rec.perTime(t.quran.ayatCount(r.count)) : range(r.from, r.to),
+            ...(r.continues && r.stopAt !== 'none' ? [t.quran.rec.stopFact(t.quran.rec.stopAt[r.stopAt])] : []),
+            ...(r.repeatAyah > 1 ? [t.quran.rec.repeatFact(t.quran.listen.times(r.repeatAyah))] : []),
+            ...(r.pause ? [t.quran.rec.pauseFact(t.quran.listen.pauseValue(r.pause))] : []),
+          ];
+          return (
+            <View testID={`recitation-${r.id}`} style={[styles.recCard, { backgroundColor: c.card, borderColor: c.line }]}>
+              <View style={styles.recHead}>
+                <Text style={[styles.rowTitle, styles.flex, { color: c.ink }]} numberOfLines={2}>
+                  {r.name}
+                </Text>
+                <Pressable testID={`recitation-delete-${r.id}`} accessibilityRole="button" accessibilityLabel={t.quran.rec.delete} onPress={() => setRemoving(removing === r.id ? null : r.id)} style={styles.more}>
+                  <Icon name="close" size={18} color={c.muted} />
+                </Pressable>
+              </View>
+              {removing === r.id ? (
+                <Pressable
+                  testID={`recitation-delete-confirm-${r.id}`}
+                  accessibilityRole="button"
+                  onPress={() => updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: st.quran.recitations.filter((x) => x.id !== r.id) } }))}
+                  style={[styles.recBtn, { backgroundColor: '#A3261E' }]}
+                >
+                  <Text style={[styles.recBtnText, { color: '#FFFFFF' }]}>{t.quran.rec.delete}</Text>
+                </Pressable>
+              ) : null}
+              <Text style={[styles.rowSub, { color: c.muted }]}>
+                {[r.continues ? t.quran.rec.continues : t.quran.rec.same, t.quran.listen.reciters[r.reciter]].join(t.common.comma)}
+              </Text>
+              <View style={styles.facts}>
+                {facts.map((x) => (
+                  <Text key={x} style={[styles.fact, { backgroundColor: c.accentSoft, color: c.ink }]}>
+                    {x}
+                  </Text>
+                ))}
+              </View>
+              {r.continues ? (
+                <Text testID={`recitation-state-${r.id}`} style={[styles.recState, { backgroundColor: c.bg, color: c.ink }]}>
+                  {[r.last ? t.quran.rec.last(range(r.last.from, r.last.to)) : null, t.quran.rec.thisTime(range(sess.from, sess.to))].filter(Boolean).join('\n')}
+                </Text>
+              ) : null}
+              <View style={styles.recRow}>
+                <Pressable testID={`recitation-play-${r.id}`} accessibilityRole="button" onPress={() => onOpen({ at: sess.from, recite: { id: r.id } })} style={[styles.recBtn, { flex: 2, backgroundColor: c.accent }]}>
+                  <Text style={[styles.recBtnText, { color: c.onAccent }]}>{r.continues ? t.quran.rec.continue : t.quran.rec.listen}</Text>
+                </Pressable>
+                {r.continues && r.next !== r.from ? (
+                  <Pressable testID={`recitation-restart-${r.id}`} accessibilityRole="button" onPress={() => onOpen({ at: r.from, recite: { id: r.id, fromStart: true } })} style={[styles.recBtn, { flex: 1, borderWidth: 1.5, borderColor: c.line }]}>
+                    <Text style={[styles.recBtnText, { color: c.accent }]}>{t.quran.rec.fromStart}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          );
+        }}
+      />
+    );
+  }
   return (
     <FlatList
       testID="quran-index"
@@ -180,12 +256,21 @@ const styles = StyleSheet.create({
   goPage: { borderWidth: 1.5, borderRadius: RADIUS.control, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   goText: { fontFamily: FONTS.semibold, fontSize: 14.5 },
   tabs: { flexDirection: 'row', borderRadius: RADIUS.control, padding: 3, gap: 3 },
-  tab: { flex: 1, minHeight: MIN_TOUCH, borderRadius: RADIUS.control - 2, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, minHeight: MIN_TOUCH, paddingHorizontal: 3, borderRadius: RADIUS.control - 2, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontFamily: FONTS.semibold, fontSize: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, minHeight: 60 },
   num: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: FONTS.bold, fontSize: 14 },
   rowTitle: { fontFamily: FONTS.semibold, fontSize: 15.5 },
   rowSub: { fontFamily: FONTS.regular, fontSize: 12.5 },
+  recCard: { borderWidth: 1.5, borderRadius: 20, padding: 14, gap: 8 },
+  recHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  more: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  fact: { fontFamily: FONTS.semibold, fontSize: 12, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, overflow: 'hidden' },
+  recState: { fontFamily: FONTS.regular, fontSize: 13.5, lineHeight: 22, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, overflow: 'hidden' },
+  recRow: { flexDirection: 'row', gap: 8 },
+  recBtn: { minHeight: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  recBtnText: { fontFamily: FONTS.bold, fontSize: 14.5, textAlign: 'center' },
   empty: { fontFamily: FONTS.regular, fontSize: 13.5, textAlign: 'center', paddingVertical: 24 },
 });
