@@ -13,6 +13,8 @@ export const FONTS = {
   bold: 'IBMPlexSansArabic_700Bold',
   quran: 'Amiri_400Regular',
   quranBold: 'Amiri_700Bold',
+  /** The King Fahd Complex's Hafs font: the mushaf pages and the ayah text. */
+  mushaf: 'KFGQPCHafs',
 } as const;
 
 export const GOLD = {

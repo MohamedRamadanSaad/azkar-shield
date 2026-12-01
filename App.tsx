@@ -44,6 +44,9 @@ export default function App() {
     IBMPlexSansArabic_700Bold,
   });
   const [amiriLoaded] = useAmiriFonts({ Amiri_400Regular, Amiri_700Bold });
+  // The King Fahd Complex's Hafs font for the mushaf pages (bundled unchanged, as its licence asks).
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const [mushafLoaded] = useAmiriFonts({ KFGQPCHafs: require('./assets/fonts/KFGQPC-Hafs-V30.ttf') });
 
   useEffect(() => {
     ensureChannels().catch(() => undefined);
@@ -74,7 +77,7 @@ export default function App() {
     [],
   );
 
-  if (!plexLoaded || !amiriLoaded) {
+  if (!plexLoaded || !amiriLoaded || !mushafLoaded) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator />

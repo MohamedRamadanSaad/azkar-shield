@@ -1,5 +1,5 @@
 /**
- * Tapping an ayah in the reader: التفسير الميسر of it, a mark, a note saved on
+ * An ayah's sheet (from the mushaf's ayah menu): التفسير الميسر of it, a mark, a note saved on
  * the device («ملاحظاتي وعلاماتي»), copy and share. The ayah and the tafsir
  * stay Arabic and right-aligned in every interface language.
  */
@@ -19,9 +19,11 @@ import { Icon, type IconName } from './Icon';
 interface Props {
   ayah: AyahText | null;
   onClose: () => void;
+  /** Open with the note editor (from the ayah menu's «ملاحظة»). */
+  note?: boolean;
 }
 
-export function AyahSheet({ ayah, onClose }: Props) {
+export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
   const { settings, updateSettings, quran, clock } = useApp();
   const { t, tokens: c, rtl, lang } = useUi();
   const [tafsir, setTafsir] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function AyahSheet({ ayah, onClose }: Props) {
 
   useEffect(() => {
     setTafsir(null);
-    setEditing(false);
+    setEditing(startNote);
     setCopied(false);
     setDraft(note?.text ?? '');
     if (!ayah) return undefined;
@@ -49,7 +51,7 @@ export function AyahSheet({ ayah, onClose }: Props) {
   }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ayah) return null;
-  const plain = `${ayah.text} ${ayahMark(ayah.aya)}\n[${t.wird.ayah(suraName(ayah.sura, lang), ayah.aya)}]`;
+  const plain = `${ayah.text}${ayahMark(ayah.aya)}\n[${t.wird.ayah(suraName(ayah.sura, lang), ayah.aya)}]`;
   const save = () => {
     updateSettings((s) => ({ ...s, quranNotes: setNote(s.quranNotes, g, draft, dateKeyOf(clock())) }));
     setEditing(false);
@@ -87,7 +89,8 @@ export function AyahSheet({ ayah, onClose }: Props) {
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
         <Text testID="ayah-sheet-quran" accessibilityLanguage="ar" style={[styles.ayah, ARABIC_TEXT, { color: c.ink }]}>
-          {ayah.text} <Text style={{ color: c.accent }}>{ayahMark(ayah.aya)}</Text>
+          {ayah.text}
+          <Text style={{ color: c.accent }}>{ayahMark(ayah.aya)}</Text>
         </Text>
         <View style={styles.actions}>
           {action('bookmark', marked ? t.wird.sheet.marked : t.wird.sheet.mark, () => updateSettings((s) => ({ ...s, quranMarks: toggleMark(s.quranMarks, g) })), 'ayah-mark', marked)}
@@ -148,7 +151,7 @@ const styles = StyleSheet.create({
   close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 0 },
   scrollBody: { gap: 12, paddingBottom: 6, paddingHorizontal: 6 },
-  ayah: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 44 },
+  ayah: { fontFamily: FONTS.mushaf, fontSize: 23, lineHeight: 46 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minHeight: 58, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
   actionText: { fontFamily: FONTS.semibold, fontSize: 11.5, textAlign: 'center' },

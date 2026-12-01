@@ -1,30 +1,36 @@
 #!/usr/bin/env node
 /**
- * Builds the bundled Quran database for «ورد الختمة» from the Tanzil files in
- * scripts/quran/source/ (fetched unchanged by scripts/quran/fetch.sh).
+ * Builds the bundled Quran database for «القرآن الكريم» and «ورد الختمة».
  *
+ *   python3 scripts/quran/mushaf.py        first: the pages and lines (mushaf.json)
  *   node scripts/quran/build.mjs           build, and fail if the text changed
- *   node scripts/quran/build.mjs --pin     first run only: record the checksum
+ *   node scripts/quran/build.mjs --pin     only when the source is changed on purpose
+ *
+ * The text is the King Fahd Glorious Quran Printing Complex's own: its digitally
+ * signed Word copy of the Madinah mushaf (Hafs, v3.0), set line by line and page
+ * by page, read into scripts/quran/mushaf.json by mushaf.py and shown in the
+ * Complex's Hafs font (assets/fonts/KFGQPC-Hafs-V30.ttf, bundled unchanged; its
+ * licence allows use, copying and distribution, not selling or modifying).
+ * Pages, sajdas and sura names come from that copy too; the hizb quarters and the
+ * Latin sura names come from Tanzil's metadata (CC BY 3.0), checked against the
+ * quarter signs (۞) in the Complex's text.
  *
  * Outputs:
- *   assets/quran/quran.db      every ayah, word for word, with its page (Madinah
- *                              mushaf), juz and hizb quarter; the Tanzil
- *                              copyright block, versions and checksum in `meta`.
- *                              One `riwaya` column, so a second riwaya (Warsh)
- *                              can be added later as more rows, not a new file.
+ *   assets/quran/quran.db      every ayah with its page, juz and hizb quarter;
+ *                              every mushaf line (table mushaf); التفسير الميسر;
+ *                              sources and checksums in `meta`. One `riwaya`
+ *                              column, so a second riwaya can be added as rows.
  *   src/data/quranMeta.ts      the divisions the plan logic needs (no text).
- *   scripts/quran/sample.json  a few pages of text for the screen gallery/tests.
+ *   scripts/quran/sample.json  a few pages for the screen gallery and the tests.
  *
- * The database also holds التفسير الميسر (King Fahad Quran Complex), from
- * Tanzil's copy (ar.muyassar.txt): Tanzil's terms for translations allow
- * non-commercial use, and this app is free with no ads or purchases. It is
- * copied unchanged too, checked against scripts/quran/TAFSIR_CHECKSUM.
+ * التفسير الميسر (King Fahad Quran Complex) is Tanzil's copy (ar.muyassar.txt):
+ * Tanzil's terms for translations allow non-commercial use, and this app is free
+ * with no ads or purchases. It is copied unchanged, checked against
+ * scripts/quran/TAFSIR_CHECKSUM.
  *
- * Tanzil's terms: verbatim copies only (CHANGING IT IS NOT ALLOWED), Tanzil
- * Project named as the source with a link to tanzil.net, and its copyright
- * block reproduced in derived files. So the text is never edited here: the
- * checksum over every ayah is compared with scripts/quran/CHECKSUM, and the
- * build fails on any difference.
+ * The Quran text is never edited here: a checksum over every ayah and every
+ * mushaf line is compared with scripts/quran/CHECKSUM, and the build fails on
+ * any difference.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,9 +42,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const SOURCE = join(HERE, 'source');
 const RIWAYA = 'hafs';
-
-const textXml = readFileSync(join(SOURCE, 'quran-uthmani.xml'), 'utf8');
-const metaXml = readFileSync(join(SOURCE, 'quran-data.xml'), 'utf8');
+const PIN = process.argv.includes('--pin');
 
 const unescape = (s) =>
   s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
@@ -47,35 +51,92 @@ const fail = (msg) => {
   console.error(`quran build: ${msg}`);
   process.exit(1);
 };
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const pinned = (file, sum, what) => {
+  const path = join(HERE, file);
+  if (PIN) return writeFileSync(path, `${sum}\n`);
+  if (!existsSync(path)) fail(`scripts/quran/${file} is missing (run once with --pin)`);
+  if (readFileSync(path, 'utf8').trim() !== sum) fail(`${what} changed: checksum ${sum}`);
+};
 
-// --- The text ---------------------------------------------------------------
-const notice = (textXml.match(/<!--([\s\S]*?)-->/) ?? [])[1]?.trim();
-if (!notice || !notice.includes('Tanzil Quran Text')) fail('the Tanzil copyright block is missing');
-const textVersion = (notice.match(/Tanzil Quran Text \(Uthmani, Version ([\d.]+)\)/) ?? [])[1];
-if (!textVersion) fail('cannot read the text version');
+// --- Tanzil metadata: sura sizes, Latin names, hizb quarters -----------------
+const metaXml = readFileSync(join(SOURCE, 'quran-data.xml'), 'utf8');
+const metaAttr = (metaXml.match(/<quran ([^>]*)>/) ?? [])[1];
+const metaInfo = metaAttr ? attrs(metaAttr) : {};
+if (metaInfo.license !== 'cc-by') fail('the metadata licence is not cc-by');
+const list = (tag) => [...metaXml.matchAll(new RegExp(`<${tag} ([^>]*?)/>`, 'g'))].map((m) => attrs(m[1]));
+const tSuras = list('sura').map((s) => ({ ayas: Number(s.ayas), start: Number(s.start), tname: s.tname }));
+if (tSuras.length !== 114) fail('expected 114 suras');
+const indexOf = (sura, aya) => tSuras[sura - 1].start + aya - 1;
+const tQuarters = list('quarter').map((x) => indexOf(Number(x.sura), Number(x.aya)));
+if (tQuarters.length !== 240) fail('expected 240 quarters');
 
-const ayahs = [];
-for (const s of textXml.matchAll(/<sura ([^>]*)>([\s\S]*?)<\/sura>/g)) {
-  const sura = Number(attrs(s[1]).index);
-  for (const a of s[2].matchAll(/<aya ([^>]*?)\/>/g)) {
-    const at = attrs(a[1]);
-    ayahs.push({ sura, aya: Number(at.index), text: at.text, bismillah: at.bismillah ?? '' });
+// --- The text (King Fahd Complex) ------------------------------------------
+const MUSHAF = JSON.parse(readFileSync(join(HERE, 'mushaf.json'), 'utf8'));
+if (MUSHAF.length !== 604) fail('mushaf.json must have 604 pages (run scripts/quran/mushaf.py)');
+const raw = Array.from({ length: 6236 }, () => '');
+const pageStarts = [];
+const sajdas = [];
+const rubSigns = [];
+const basmalas = new Map();
+const headers = new Map();
+let current = 0;
+for (const { page, lines } of MUSHAF) {
+  let first = null;
+  for (const l of lines) {
+    if (l.k === 'sura') {
+      current = l.s;
+      headers.set(l.s, l.t);
+    } else if (l.k === 'bsm') basmalas.set(current, l.t);
+    else
+      for (const [g, t] of l.p) {
+        if (first === null) first = g;
+        raw[g] += t;
+        if (t.includes('۩') && !sajdas.includes(g)) sajdas.push(g);
+        if (t.trimStart().startsWith('۞')) rubSigns.push(g);
+      }
   }
+  if (first === null) fail(`page ${page} has no ayah`);
+  pageStarts.push(first);
 }
+pageStarts.forEach((x, i) => i && x <= pageStarts[i - 1] && fail('pages out of order'));
+if (sajdas.length !== 15) fail(`expected 15 sajdas, found ${sajdas.length}`);
+if (headers.size !== 114) fail('expected 114 sura headers');
+
+// The ayah as stored, copied and shared: without its end mark (U+06DD and its
+// number, which the font draws) and the quarter sign before it. Nothing else.
+const textOf = (r) => r.replace(/^\s*۞\s*/, '').replace(/ ۝[٠-٩]+\s*$/, '').trim();
+const ayahs = [];
+for (let sura = 1; sura <= 114; sura++)
+  for (let aya = 1; aya <= tSuras[sura - 1].ayas; aya++) {
+    const g = indexOf(sura, aya);
+    const r = raw[g];
+    const num = (r.match(/۝([٠-٩]+)\s*$/) ?? [])[1];
+    const n = num ? Number([...num].map((c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).join('')) : 0;
+    if (n !== aya) fail(`${sura}:${aya} ends with the number ${n}`);
+    ayahs.push({ sura, aya, text: textOf(r), bismillah: sura === 1 || sura === 9 ? '' : basmalas.get(sura) ?? '' });
+    if (sura !== 1 && sura !== 9 && !basmalas.get(sura)) fail(`no basmala for sura ${sura}`);
+  }
 if (ayahs.length !== 6236) fail(`expected 6236 ayahs, found ${ayahs.length}`);
 
-const checksum = createHash('sha256')
-  .update(ayahs.map((a) => `${a.sura}|${a.aya}|${a.bismillah}|${a.text}\n`).join(''))
-  .digest('hex');
-const pinFile = join(HERE, 'CHECKSUM');
-if (process.argv.includes('--pin')) {
-  writeFileSync(pinFile, `${checksum}\n`);
-  console.log(`pinned ${checksum}`);
-} else {
-  if (!existsSync(pinFile)) fail('scripts/quran/CHECKSUM is missing (run once with --pin)');
-  const pinned = readFileSync(pinFile, 'utf8').trim();
-  if (pinned !== checksum) fail(`the Quran text changed: checksum ${checksum}, expected ${pinned}`);
-}
+// Sura names as the Complex heads them («سُورَةُ إِبۡرَاهِيمَ» → «إبراهيم»):
+// the header without «سورة» and without vowel and Quranic marks.
+const MARKS = /[ً-ٰٟۖ-ۭ࣓-ࣿـ]/g;
+const suraName = (s) => headers.get(s).replace(MARKS, '').replace(/^سورة\s+/, '').trim();
+
+// The hizb quarters: Tanzil's, except where the Complex's own quarter sign (۞)
+// stands at a neighbouring ayah; then the sign wins.
+const quarterStarts = tQuarters.map((q) => rubSigns.find((r) => r !== q && Math.abs(r - q) <= 2 && !tQuarters.includes(r)) ?? q);
+const moved = quarterStarts.filter((q, i) => q !== tQuarters[i]);
+rubSigns.forEach((r) => !quarterStarts.includes(r) && fail(`quarter sign at ayah ${r} matches no quarter`));
+quarterStarts.forEach((x, i) => i && x <= quarterStarts[i - 1] && fail('quarters out of order'));
+const juzStarts = quarterStarts.filter((_, i) => i % 8 === 0);
+
+const checksum = sha(
+  ayahs.map((a) => `${a.sura}|${a.aya}|${a.bismillah}|${a.text}\n`).join('') +
+    MUSHAF.map((p) => p.lines.map((l) => `${p.page}|${l.k}|${l.t ?? JSON.stringify(l.p)}\n`).join('')).join(''),
+);
+pinned('CHECKSUM', checksum, 'the Quran text');
 
 // --- التفسير الميسر --------------------------------------------------------
 const tafsirRaw = readFileSync(join(SOURCE, 'ar.muyassar.txt'), 'utf8');
@@ -91,32 +152,8 @@ const tafsir = tafsirRaw
   });
 if (tafsir.length !== 6236) fail(`expected 6236 tafsir entries, found ${tafsir.length}`);
 tafsir.forEach((t, i) => (t.sura !== ayahs[i].sura || t.aya !== ayahs[i].aya) && fail(`tafsir entry ${i} is ${t.sura}:${t.aya}`));
-const tafsirSum = createHash('sha256').update(tafsir.map((t) => `${t.sura}|${t.aya}|${t.text}\n`).join('')).digest('hex');
-const tafsirPin = join(HERE, 'TAFSIR_CHECKSUM');
-if (process.argv.includes('--pin')) writeFileSync(tafsirPin, `${tafsirSum}\n`);
-else if (!existsSync(tafsirPin) || readFileSync(tafsirPin, 'utf8').trim() !== tafsirSum) fail(`the tafsir text changed: checksum ${tafsirSum}`);
-
-// --- The divisions ----------------------------------------------------------
-const metaAttr = (metaXml.match(/<quran ([^>]*)>/) ?? [])[1];
-const metaInfo = metaAttr ? attrs(metaAttr) : {};
-if (metaInfo.license !== 'cc-by') fail('the metadata licence is not cc-by');
-const list = (tag) => [...metaXml.matchAll(new RegExp(`<${tag} ([^>]*?)/>`, 'g'))].map((m) => attrs(m[1]));
-
-const suras = list('sura').map((s) => ({ index: Number(s.index), ayas: Number(s.ayas), start: Number(s.start), name: s.name, tname: s.tname }));
-if (suras.length !== 114) fail('expected 114 suras');
-const indexOf = (sura, aya) => suras[sura - 1].start + aya - 1;
-const starts = (tag, n) => {
-  const xs = list(tag).map((x) => indexOf(Number(x.sura), Number(x.aya)));
-  if (xs.length !== n) fail(`expected ${n} ${tag}s, found ${xs.length}`);
-  xs.forEach((x, i) => i && x <= xs[i - 1] && fail(`${tag}s out of order`));
-  return xs;
-};
-const pageStarts = starts('page', 604);
-const quarterStarts = starts('quarter', 240);
-const juzStarts = starts('juz', 30);
-const sajdas = list('sajda').map((s) => indexOf(Number(s.sura), Number(s.aya)));
-if (sajdas.length !== 15) fail('expected 15 sajdas');
-ayahs.forEach((a, g) => indexOf(a.sura, a.aya) !== g && fail(`ayah ${a.sura}:${a.aya} is not at ${g}`));
+const tafsirSum = sha(tafsir.map((t) => `${t.sura}|${t.aya}|${t.text}\n`).join(''));
+pinned('TAFSIR_CHECKSUM', tafsirSum, 'the tafsir text');
 
 const lastStartAtOrBefore = (xs, g) => {
   let lo = 0;
@@ -144,16 +181,20 @@ db.exec(`
     PRIMARY KEY (riwaya, g)
   ) WITHOUT ROWID;
   CREATE INDEX ayahs_page ON ayahs (riwaya, page);
+  CREATE TABLE mushaf (
+    riwaya TEXT NOT NULL, page INTEGER NOT NULL, line INTEGER NOT NULL,
+    kind TEXT NOT NULL, sura INTEGER, text TEXT, pieces TEXT, width REAL NOT NULL,
+    PRIMARY KEY (riwaya, page, line)
+  ) WITHOUT ROWID;
   CREATE TABLE tafsir (source TEXT NOT NULL, g INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (source, g)) WITHOUT ROWID;
 `);
 const meta = db.prepare('INSERT INTO meta VALUES (?, ?)');
 for (const [k, v] of Object.entries({
-  source: 'Tanzil Project',
-  source_url: 'https://tanzil.net',
-  text: `Tanzil Quran Text (Uthmani, Version ${textVersion})`,
-  text_version: textVersion,
-  text_notice: notice,
-  metadata: `Tanzil Quran Metadata, version ${metaInfo.version} ${metaInfo.copyright}, licence ${metaInfo.license}`,
+  source: 'King Fahd Glorious Quran Printing Complex',
+  source_url: 'https://qurancomplex.gov.sa/fonts/hafs',
+  text: 'KFGQPC Hafs, Uthmanic script, version 3.0 (digitally signed Word copy of the Madinah mushaf)',
+  font: 'KFGQPC HAFS Uthmanic Script, version 3.0 (bundled unchanged)',
+  metadata: `Hizb quarters and Latin sura names: Tanzil Quran Metadata, version ${metaInfo.version} ${metaInfo.copyright}, licence ${metaInfo.license}`,
   riwayas: RIWAYA,
   checksum_sha256: checksum,
   tafsir_muyassar: 'التفسير الميسر · King Fahad Quran Complex · from Tanzil.net (ar.muyassar)',
@@ -161,42 +202,46 @@ for (const [k, v] of Object.entries({
   tafsir_muyassar_terms: 'Tanzil translations: for non-commercial purposes only',
   tafsir_muyassar_footer: tafsirFooter,
   tafsir_muyassar_checksum_sha256: tafsirSum,
-  schema: '1',
+  schema: '2',
 })) meta.run(k, v);
 const insert = db.prepare('INSERT INTO ayahs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+const putLine = db.prepare('INSERT INTO mushaf VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+const putTafsir = db.prepare('INSERT INTO tafsir VALUES (?, ?, ?)');
 db.exec('BEGIN');
 ayahs.forEach((a, g) =>
   insert.run(RIWAYA, g, a.sura, a.aya, lastStartAtOrBefore(pageStarts, g), lastStartAtOrBefore(juzStarts, g), lastStartAtOrBefore(quarterStarts, g), a.text, a.bismillah),
 );
-const putTafsir = db.prepare('INSERT INTO tafsir VALUES (?, ?, ?)');
+for (const { page, lines } of MUSHAF)
+  lines.forEach((l, i) => putLine.run(RIWAYA, page, i + 1, l.k, l.s ?? null, l.t ?? null, l.p ? JSON.stringify(l.p) : null, l.w));
 tafsir.forEach((t, g) => putTafsir.run('muyassar', g, t.text));
 db.exec('COMMIT');
-// Read it back: the stored text must be the source text, byte for byte.
+// Read it back: what is stored must be the source, byte for byte.
 const back = db.prepare('SELECT sura, aya, bismillah, text FROM ayahs WHERE riwaya = ? ORDER BY g').all(RIWAYA);
-const backSum = createHash('sha256').update(back.map((a) => `${a.sura}|${a.aya}|${a.bismillah}|${a.text}\n`).join('')).digest('hex');
+const lineBack = db.prepare('SELECT page, kind, text, pieces FROM mushaf WHERE riwaya = ? ORDER BY page, line').all(RIWAYA);
+const backSum = sha(
+  back.map((a) => `${a.sura}|${a.aya}|${a.bismillah}|${a.text}\n`).join('') +
+    lineBack.map((l) => `${l.page}|${l.kind}|${l.text ?? l.pieces}\n`).join(''),
+);
 if (backSum !== checksum) fail('the database text differs from the source');
 const tBack = db.prepare("SELECT text FROM tafsir WHERE source = 'muyassar' ORDER BY g").all();
-const tBackSum = createHash('sha256').update(tBack.map((t, g) => `${ayahs[g].sura}|${ayahs[g].aya}|${t.text}\n`).join('')).digest('hex');
-if (tBackSum !== tafsirSum) fail('the database tafsir differs from the source');
+if (sha(tBack.map((t, g) => `${ayahs[g].sura}|${ayahs[g].aya}|${t.text}\n`).join('')) !== tafsirSum) fail('the database tafsir differs from the source');
 db.exec('VACUUM');
 db.close();
 
 // --- The plan metadata (no text) -------------------------------------------
-// Each ayah's length in letters and marks: the share of its page it takes, so a
-// part of a page can be measured.
 const weights = ayahs.map((a) => [...a.text].length);
-const header = `/* Generated by scripts/quran/build.mjs from the Tanzil Project files — do not edit by hand. */
-/* Tanzil Quran Metadata ${metaInfo.version} ${metaInfo.copyright} (licence ${metaInfo.license}); pages of the Madinah mushaf. */
-/* The text itself is in assets/quran/quran.db (Tanzil Quran Text, Uthmani, Version ${textVersion}). */
-`;
-const ts = `${header}
-export const QURAN_SOURCE = ${JSON.stringify({ name: 'Tanzil Project', url: 'https://tanzil.net', textVersion, metadataVersion: metaInfo.version, licence: 'CC BY 3.0', riwaya: RIWAYA, checksum })} as const;
+const suras = tSuras.map((s, i) => ({ name: suraName(i + 1), tname: s.tname, ayas: s.ayas, start: s.start }));
+const ts = `/* Generated by scripts/quran/build.mjs — do not edit by hand. */
+/* Pages, sajdas and sura names: the King Fahd Complex's Madinah mushaf (Hafs, v3.0). */
+/* Hizb quarters and Latin names: Tanzil Quran Metadata ${metaInfo.version} ${metaInfo.copyright} (licence ${metaInfo.license}). */
+
+export const QURAN_SOURCE = ${JSON.stringify({ name: 'King Fahd Glorious Quran Printing Complex', url: 'https://qurancomplex.gov.sa/fonts/hafs', textVersion: '3.0', metadata: 'Tanzil Project', metadataUrl: 'https://tanzil.net', metadataVersion: metaInfo.version, metadataLicence: 'CC BY 3.0', riwaya: RIWAYA, checksum })} as const;
 
 /** التفسير الميسر, as Tanzil distributes it (translations: non-commercial use). */
 export const TAFSIR_SOURCE = ${JSON.stringify({ name: 'التفسير الميسر', author: 'King Fahad Quran Complex', via: 'Tanzil Project', url: 'https://tanzil.net/trans/', id: 'ar.muyassar', updated: tafsirUpdated, checksum: tafsirSum })} as const;
 
-/** Suras in order: Arabic name, Latin transliteration, number of ayahs, index of the first ayah (0-based, over the whole Quran). */
-export const SURAS: readonly { readonly name: string; readonly tname: string; readonly ayas: number; readonly start: number }[] = ${JSON.stringify(suras.map((s) => ({ name: s.name, tname: s.tname, ayas: s.ayas, start: s.start })))};
+/** Suras in order: Arabic name (as the Complex heads it), Latin transliteration, number of ayahs, index of the first ayah (0-based). */
+export const SURAS: readonly { readonly name: string; readonly tname: string; readonly ayas: number; readonly start: number }[] = ${JSON.stringify(suras)};
 
 /** First ayah (0-based index) of each of the 604 pages of the Madinah mushaf. */
 export const PAGE_STARTS: readonly number[] = ${JSON.stringify(pageStarts)};
@@ -217,9 +262,12 @@ writeFileSync(join(ROOT, 'src', 'data', 'quranMeta.ts'), ts);
 
 // --- A few pages for the screen gallery and the tests ----------------------
 const samplePages = new Set([1, 2, 3, 22, 23, 582, 583, 603, 604]);
-const sample = ayahs
-  .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsir[g].text }))
-  .filter((a) => samplePages.has(a.page));
+const sample = {
+  ayahs: ayahs
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsir[g].text }))
+    .filter((a) => samplePages.has(a.page)),
+  pages: MUSHAF.filter((p) => samplePages.has(p.page)),
+};
 writeFileSync(join(HERE, 'sample.json'), `${JSON.stringify(sample)}\n`);
 
-console.log(`quran.db: ${ayahs.length} ayahs, text version ${textVersion}, checksum ${checksum}`);
+console.log(`quran.db: ${ayahs.length} ayahs, 604 pages, quarters moved to the Complex's sign: ${moved.join(', ') || 'none'}, checksum ${checksum}`);

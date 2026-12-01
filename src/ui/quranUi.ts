@@ -11,8 +11,8 @@ import type { Strings } from '../i18n/strings';
 /** Arabic name in Arabic, the Latin transliteration in other languages. */
 export const suraName = (sura: number, lang: Lang) => (lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
 
-/** «١٤٢» in ornate brackets, always in Arabic-Indic digits: it belongs to the Quran text. */
-export const ayahMark = (aya: number) => `﴿${fmt('ar').num(aya)}﴾`;
+/** The end-of-ayah sign with its number (U+06DD and Arabic-Indic digits), as the Complex writes it; its font draws the medallion. */
+export const ayahMark = (aya: number) => `\u00a0\u06dd${fmt('ar').num(aya)}`;
 
 /** A Date at local noon of a YYYY-MM-DD key (noon keeps it on that date across DST). */
 export const keyDate = (key: string) => {

@@ -38,7 +38,7 @@ export function makeServices(opts: RenderOptions = {}) {
     saveSettings: jest.fn(async (_settings: Settings) => undefined),
     reschedule: jest.fn(async (_settings: Settings, _now: Date) => undefined),
     dismissNudges: jest.fn((_until: number) => undefined),
-    // A few real pages of the Tanzil text and التفسير الميسر (scripts/quran/sample.json).
+    // A few real pages of the King Fahd Complex text and التفسير الميسر (scripts/quran/sample.json).
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     quran: memoryQuran(require('../scripts/quran/sample.json')),
     updateWidgets: jest.fn(async (_snapshot: Snapshot) => undefined),
