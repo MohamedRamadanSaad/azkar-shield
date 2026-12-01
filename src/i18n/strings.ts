@@ -487,6 +487,12 @@ const ar = {
       again: 'أعد الآيات نفسها',
     },
   },
+  crash: {
+    title: 'التطبيق قفل فجأة آخر مرة',
+    body: 'حُفظ تقرير بسبب الإغلاق، وليس فيه أي بيانات شخصية. أرسله للمطوّر ليصلح المشكلة.',
+    send: 'إرسال التقرير',
+    later: 'ليس الآن',
+  },
   sources: {
     title: 'المصادر',
     sub: 'من أين جاء كل نص في التطبيق، وبأي إذن',
@@ -495,7 +501,7 @@ const ar = {
     quranBody: 'النص والخط كما نشرهما المجمع دون أي تغيير، بسطور مصحف المدينة وصفحاته. وبيانات السور والأرباع من مشروع تنزيل (برخصة المشاع الإبداعي، نسب المصنَّف ٣٫٠)، مطابَقةً لعلامات المجمع.',
     audio: 'التلاوة',
     audioName: 'شبكة إسلاميك نتورك، موقع القرآن السحابي',
-    audioBody: 'تلاوة الشيخين محمد صديق المنشاوي ومحمود خليل الحصري آيةً آية، تُشغَّل من الإنترنت ولا تُحفظ في التطبيق. والمصدر يتيحها مجانًا لإعادة النشر غير التجاري، وللاستماع الشخصي والتعليمي.',
+    audioBody: 'تلاوة الشيخين محمد صديق المنشاوي ومحمود خليل الحصري آيةً آية من الإنترنت، وتُحفظ كل آية على الهاتف بعد سماعها إن اخترت ذلك في إعدادات التلاوة. والمصدر يتيحها مجانًا لإعادة النشر غير التجاري، وللاستماع الشخصي والتعليمي.',
     tafsir: 'التفسير الميسر',
     tafsirBody: 'تأليف مجمع الملك فهد لطباعة المصحف الشريف، بنسخة مشروع تنزيل، التي يتيحها للاستخدام غير التجاري. والتطبيق مجاني بلا إعلانات ولا مشتريات.',
     hadith: 'الأحاديث',
@@ -1195,6 +1201,12 @@ export const en: Strings = {
       again: 'Repeat the same ayahs',
     },
   },
+  crash: {
+    title: 'The app closed unexpectedly last time',
+    body: 'A report of why was saved. It holds no personal data. Send it to the developer so the problem can be fixed.',
+    send: 'Send report',
+    later: 'Not now',
+  },
   sources: {
     title: 'Sources',
     sub: 'Where every text in the app comes from, and under what permission',
@@ -1203,7 +1215,7 @@ export const en: Strings = {
     quranBody: 'The text and font exactly as the Complex publishes them, with no change, in the lines and pages of the Madinah Mushaf. Surah and quarter data come from the Tanzil project (Creative Commons Attribution 3.0), checked against the Complex\'s marks.',
     audio: 'Recitation',
     audioName: 'Islamic Network (alquran.cloud)',
-    audioBody: 'Ayah-by-ayah recitations by Sheikh Muhammad Siddiq al-Minshawi and Sheikh Mahmoud Khalil al-Husary, streamed from the internet and not stored in the app. The source offers them free for non-commercial redistribution and for personal and educational listening.',
+    audioBody: 'Ayah-by-ayah recitations by Sheikh Muhammad Siddiq al-Minshawi and Sheikh Mahmoud Khalil al-Husary, streamed from the internet, and each ayah is saved on the phone once heard if you choose so in the recitation settings. The source offers them free for non-commercial redistribution and for personal and educational listening.',
     tafsir: 'Al-Tafsir al-Muyassar',
     tafsirBody: 'By the King Fahd Complex for the Printing of the Holy Quran, in the Tanzil project edition, which Tanzil provides for non-commercial use. The app is free, with no ads or purchases.',
     hadith: 'Hadith',

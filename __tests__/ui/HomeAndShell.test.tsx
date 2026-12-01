@@ -1,4 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert, Share } from 'react-native';
+import { prayerVibration } from '../../modules/prayer-vibration';
 import { AppShell } from '../../src/ui/AppShell';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
@@ -339,6 +341,23 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     });
     await screen.findByTestId('home-screen');
     expect(screen.queryByTestId('azkar-alert-banner')).toBeNull();
+  });
+});
+
+describe('crash report', () => {
+  it('offers once, on launch, to send why the app closed by itself', async () => {
+    const report = jest.spyOn(prayerVibration, 'crashReport').mockReturnValue('app 1.0.62\njava.lang.IllegalStateException: test');
+    const clear = jest.spyOn(prayerVibration, 'clearCrash').mockImplementation(() => undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alert.mock.calls[0];
+    expect(title).toBe('التطبيق قفل فجأة آخر مرة');
+    buttons?.[1].onPress?.();
+    expect(clear).toHaveBeenCalled();
+    expect(share).toHaveBeenCalledWith({ message: 'app 1.0.62\njava.lang.IllegalStateException: test' });
+    [report, clear, alert, share].forEach((m) => m.mockRestore());
   });
 });
 

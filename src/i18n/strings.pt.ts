@@ -469,6 +469,12 @@ export const pt: Strings = {
       again: 'Repetir os mesmos versículos',
     },
   },
+  crash: {
+    title: 'A app fechou inesperadamente da última vez',
+    body: 'Foi guardado um relatório com a causa do fecho. Não contém dados pessoais. Envie-o ao programador para que o problema seja resolvido.',
+    send: 'Enviar relatório',
+    later: 'Agora não',
+  },
   sources: {
     title: 'Fontes',
     sub: 'De onde vem cada texto da app, e com que autorização',
@@ -477,7 +483,7 @@ export const pt: Strings = {
     quranBody: 'O texto e a fonte tal como o Complexo os publica, sem qualquer alteração, segundo as linhas e as páginas do Mushaf de Medina. Os dados das suratas e dos quartos de hizb vêm do projeto Tanzil (Creative Commons Attribution 3.0), conferidos com as marcas do Complexo.',
     audio: 'Recitação',
     audioName: 'Islamic Network (alquran.cloud)',
-    audioBody: 'Recitações versículo a versículo do Sheikh Muhammad Siddiq al-Minshawi e do Sheikh Mahmoud Khalil al-Husary, transmitidas pela internet e não guardadas na app. A fonte disponibiliza-as gratuitamente para redistribuição não comercial e para audição pessoal e educativa.',
+    audioBody: 'Recitações versículo a versículo do Sheikh Muhammad Siddiq al-Minshawi e do Sheikh Mahmoud Khalil al-Husary, transmitidas pela internet, e cada versículo fica guardado no telemóvel depois de ouvido, se assim o escolher nas definições da recitação. A fonte disponibiliza-as gratuitamente para redistribuição não comercial e para audição pessoal e educativa.',
     tafsir: 'At-Tafsir al-Muyassar',
     tafsirBody: 'Da autoria do Complexo do Rei Fahd para a Impressão do Nobre Alcorão, na edição do projeto Tanzil, que o Tanzil disponibiliza para uso não comercial. A app é gratuita, sem anúncios nem compras.',
     hadith: 'Hadiths',

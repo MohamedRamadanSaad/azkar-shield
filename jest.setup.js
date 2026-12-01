@@ -65,7 +65,8 @@ jest.mock('react-native-pager-view', () => {
   const React = require('react');
   const { View } = require('react-native');
   const PagerView = React.forwardRef((props, ref) => {
-    React.useImperativeHandle(ref, () => ({ setPage: jest.fn(), setPageWithoutAnimation: jest.fn() }));
+    const select = (i) => props.onPageSelected?.({ nativeEvent: { position: i } }); // like the native pager, which reports the page it settled on
+    React.useImperativeHandle(ref, () => ({ setPage: select, setPageWithoutAnimation: select }));
     return React.createElement(View, { testID: props.testID, style: props.style }, props.children);
   });
   return { __esModule: true, default: PagerView };

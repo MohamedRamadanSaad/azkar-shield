@@ -12,6 +12,8 @@ interface Native {
   isMuted(): boolean;
   scheduleNudges(ats: number[], untils: number[]): void;
   dismissNudges(until: number): void;
+  crashReport(): string | null;
+  clearCrash(): void;
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
@@ -34,5 +36,21 @@ export const prayerVibration = {
   /** The azkar were opened: stop vibrating, and drop every reminder ending by `until`. */
   dismissNudges(until: number): void {
     native?.dismissNudges(until);
+  },
+  /** Why the app closed by itself last time (not offered yet), or null. */
+  crashReport(): string | null {
+    try {
+      return native?.crashReport() ?? null;
+    } catch {
+      return null;
+    }
+  },
+  /** The crash report was offered: do not offer it again. */
+  clearCrash(): void {
+    try {
+      native?.clearCrash();
+    } catch {
+      // nothing to clear
+    }
   },
 };
