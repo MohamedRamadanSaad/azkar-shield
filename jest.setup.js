@@ -12,6 +12,36 @@ jest.mock('expo-status-bar', () => ({ StatusBar: () => null, setStatusBarStyle: 
 
 // expo-audio's native player is not in jest; a silent stand-in (recitation logic is tested with a fake port).
 jest.mock('expo-audio', () => ({
-  createAudioPlayer: () => ({ replace: jest.fn(), play: jest.fn(), pause: jest.fn(), addListener: () => ({ remove: jest.fn() }), isLoaded: false }),
+  createAudioPlayer: () => ({
+    replace: jest.fn(),
+    play: jest.fn(),
+    pause: jest.fn(),
+    addListener: () => ({ remove: jest.fn() }),
+    setActiveForLockScreen: jest.fn(),
+    updateLockScreenMetadata: jest.fn(),
+    isLoaded: false,
+  }),
   setAudioModeAsync: () => Promise.resolve(),
 }));
+
+// expo-file-system's native module is not in jest: nothing is saved (saved recitations are tested through a fake).
+jest.mock('expo-file-system', () => {
+  class Node {
+    constructor(...parts) {
+      this.uri = parts.map((p) => (typeof p === 'string' ? p : p.uri)).join('/');
+    }
+    get exists() {
+      return false;
+    }
+    get size() {
+      return 0;
+    }
+    create() {}
+    delete() {}
+    async move() {}
+  }
+  class File extends Node {}
+  File.downloadFileAsync = () => Promise.reject(new Error('offline'));
+  class Directory extends Node {}
+  return { File, Directory, Paths: { document: new Directory('file:///doc'), cache: new Directory('file:///cache') } };
+});

@@ -1,14 +1,16 @@
 import { DEFAULT_LISTEN, PAUSE_AS_LONG, ayahAudioUrl, cleanQuran, nextStep, firstStep, planOf, pauseAfter } from '../../src/domain/quranSettings';
-import { createListenController, type AudioPort } from '../../src/services/quranListen';
+import { createListenController, type AudioPort, type AyahFiles, type NowPlaying } from '../../src/services/quranListen';
 
 /** A port that records what it was asked to play and lets the test end each ayah. */
 function fakePort() {
   const played: string[] = [];
+  const shown: (NowPlaying | undefined)[] = [];
   let end: ((took: number) => void) | null = null;
   let fail: (() => void) | null = null;
   const port: AudioPort = {
-    play: (url, onEnd, onFail) => {
+    play: (url, onEnd, onFail, now) => {
       played.push(url);
+      shown.push(now);
       end = onEnd;
       fail = onFail;
     },
@@ -16,7 +18,7 @@ function fakePort() {
     resume: jest.fn(),
     stop: jest.fn(),
   };
-  return { port, played, finish: (took = 4) => end?.(took), fail: () => fail?.() };
+  return { port, played, shown, finish: (took = 4) => end?.(took), fail: () => fail?.() };
 }
 
 function fakeTimers() {
@@ -107,5 +109,32 @@ describe('listen controller', () => {
     expect(c.state().step?.g).toBe(4);
     c.stop();
     expect(c.state().active).toBe(false);
+  });
+
+  it('plays saved ayahs from the phone, saves the rest and fetches the next one ahead', () => {
+    const a = fakePort();
+    const saved = new Set<number>([1]);
+    const files: AyahFiles = {
+      source: (r, g, keep) => (keep && saved.has(g) ? `file:///${r}/${g}` : ayahAudioUrl(r, g)),
+      save: jest.fn(),
+    };
+    const c = createListenController(a.port, fakeTimers().timers, files);
+    c.start({ from: 0, to: 2, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { keep: true, background: true, title: (g) => `ayah ${g}`, artist: 'Minshawi' });
+    expect(a.played[0]).toBe(ayahAudioUrl('minshawi', 0));
+    expect(files.save).toHaveBeenCalledWith('minshawi', 0);
+    expect(files.save).toHaveBeenCalledWith('minshawi', 1);
+    expect(a.shown[0]).toEqual({ title: 'ayah 0', artist: 'Minshawi', background: true });
+    a.finish();
+    expect(a.played[1]).toBe('file:///minshawi/1');
+  });
+
+  it('streams only, and keeps the media controls off, when asked to', () => {
+    const a = fakePort();
+    const files: AyahFiles = { source: (r, g, keep) => (keep ? 'file:///x' : ayahAudioUrl(r, g)), save: jest.fn() };
+    const c = createListenController(a.port, fakeTimers().timers, files);
+    c.start({ from: 4, to: 4, repeatAyah: 1, repeatRange: 1 }, 'husary', 0, { keep: false, background: false });
+    expect(a.played).toEqual([ayahAudioUrl('husary', 4)]);
+    expect(files.save).not.toHaveBeenCalled();
+    expect(a.shown[0]?.background).toBe(false);
   });
 });

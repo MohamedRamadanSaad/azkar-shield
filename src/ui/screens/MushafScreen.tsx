@@ -18,6 +18,7 @@ import { toggleMark } from '../../domain/quranNotes';
 import { applyRead, juzOf, pageOf, refOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
 import { fmt } from '../../i18n/format';
 import { listenController, type ListenState } from '../../services/quranListen';
+import { clearSaved, savedBytes } from '../../services/recitationCache';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
@@ -43,6 +44,12 @@ interface Props {
 }
 
 const arNum = (n: number) => fmt('ar').num(n);
+/** The juz at the top of the page, and the next one when it starts further down the page. */
+const juzSpan = (page: number): [number, number?] => {
+  const a = juzOf(PAGE_STARTS[page - 1]);
+  const b = juzOf((page < PAGE_STARTS.length ? PAGE_STARTS[page] : TOTAL_AYAHS) - 1);
+  return b !== a ? [a, b] : [a];
+};
 const lastOfSura = (g: number) => {
   const s = SURAS[refOf(g).sura - 1];
   return s.start + s.ayas - 1;
@@ -67,8 +74,14 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
 
   // Recitation: follow the recited ayah, and stop when the screen closes.
   useEffect(() => listenController().subscribe(setListen), []);
-  useEffect(() => () => listenController().stop(), []);
+  // Stops with the screen unless the recitation plays on in the background.
+  useEffect(() => () => {
+    if (!listenController().state().active) return;
+    if (!backgroundRef.current) listenController().stop();
+  }, []);
   const playing = listen.active ? listen.step?.g ?? null : null;
+  const backgroundRef = useRef(q.listen.background);
+  backgroundRef.current = settings.quran.listen.background;
   const followRef = useRef(q.listen.follow);
   followRef.current = q.listen.follow;
   const pageRef = useRef(page);
@@ -125,7 +138,12 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
 
   const startListening = (from: number, to: number | null) => {
     const l = settings.quran.listen;
-    listenController().start(planOf(from, to, l), l.reciter, l.pause);
+    listenController().start(planOf(from, to, l), l.reciter, l.pause, {
+      keep: l.keep,
+      background: l.background,
+      title: ayahLabel,
+      artist: t.quran.listen.reciters[l.reciter] ?? '',
+    });
     setListenFrom(null);
   };
 
@@ -151,7 +169,7 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
             {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
           </Text>
           <Text numberOfLines={2} style={[styles.hSub, { color: c.muted }]}>
-            {t.quran.pageJuz(page, juzOf(PAGE_STARTS[page - 1]))}
+            {t.quran.pageJuz(page, ...juzSpan(page))}
           </Text>
         </View>
         {onIndex ? (
@@ -392,9 +410,13 @@ function ListenSheet(p: {
   ayahLabel: (g: number) => string;
   active: boolean;
 }) {
-  const { t, rtl } = useUi();
+  const { t, rtl, f } = useUi();
   const { c, settings: l } = p;
   const [to, setTo] = useState<number | null>(null);
+  const [saved, setSaved] = useState(0);
+  useEffect(() => {
+    if (p.from !== null) setSaved(savedBytes());
+  }, [p.from]);
   useEffect(() => setTo(p.from === null ? null : lastOfSura(p.from)), [p.from]);
   const from = p.from ?? 0;
   const end = Math.max(from, to ?? from);
@@ -477,6 +499,26 @@ function ListenSheet(p: {
         />
         <Text style={[styles.hint, { color: c.muted }]}>{t.quran.listen.pauseHint}</Text>
         <ToggleRow c={c} label={t.quran.listen.follow} value={l.follow} testID="listen-follow" onChange={(v) => p.onChange({ follow: v })} />
+        <ToggleRow c={c} label={t.quran.listen.background} value={l.background} testID="listen-background" onChange={(v) => p.onChange({ background: v })} />
+        <ToggleRow c={c} label={t.quran.listen.keep} value={l.keep} testID="listen-keep" onChange={(v) => p.onChange({ keep: v })} />
+        {saved > 0 ? (
+          <View style={styles.toggleRow}>
+            <Text testID="listen-saved" style={[styles.rowLabel, { color: c.muted }]}>
+              {t.quran.listen.saved(f.num(Math.round((saved / 1048576) * 10) / 10))}
+            </Text>
+            <Pressable
+              testID="listen-clear"
+              accessibilityRole="button"
+              onPress={() => {
+                clearSaved();
+                setSaved(savedBytes());
+              }}
+              style={[styles.chip, { backgroundColor: c.chip }]}
+            >
+              <Text style={[styles.chipText, { color: c.ink }]}>{t.quran.listen.clearSaved}</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <Pressable testID="listen-start" accessibilityRole="button" onPress={() => p.onStart(from, l.scope === 'range' ? end : null)} style={[styles.markBtn, { backgroundColor: c.green }]}>
           <Text style={[styles.markText, { color: c.onGreen }]}>{t.quran.listen.start}</Text>

@@ -370,7 +370,11 @@ const ar = {
     newBadge: 'جديد',
     continue: 'أكمل القراءة',
     continueAt: (sura: string, aya: number) => `سورة ${sura}، الآية ${fmt('ar').num(aya)}`,
-    pageJuz: (page: number, juz: number) => `صفحة ${fmt('ar').num(page)}، الجزء ${JUZ_ORDINAL_AR[juz - 1] ?? fmt('ar').num(juz)}`,
+    /** `to`: a juz that starts on this page, after `juz`'s end: «الجزء الثالث / الرابع». */
+    pageJuz: (page: number, juz: number, to?: number) => {
+      const ord = (n: number) => JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').num(n);
+      return `صفحة ${fmt('ar').num(page)}، الجزء ${ord(juz)}${to ? ` / ${ord(to)}` : ''}`;
+    },
     search: 'ابحث باسم السورة أو رقم الصفحة',
     noResults: 'لا نتائج',
     tabSuras: 'السور',
@@ -419,6 +423,10 @@ const ar = {
       pauseValue: (s: number) => (s < 0 ? 'بطول الآية' : s === 0 ? 'بدون' : s < 60 ? SECONDS_AR(s) : s === 60 ? 'دقيقة' : s === 120 ? 'دقيقتان' : `دقيقة و${SECONDS_AR(s - 60)}`),
       pauseHint: '«بطول الآية»: يسكت قدر مدة الآية نفسها لتردّدها.',
       follow: 'تقليب الصفحة مع التلاوة',
+      background: 'استمرار التلاوة بعد الخروج من المصحف أو قفل الشاشة',
+      keep: 'حفظ التلاوة على الهاتف للاستماع دون إنترنت',
+      saved: (mb: string) => `المحفوظ على الهاتف: ${mb} ميجابايت`,
+      clearSaved: 'حذف التلاوات المحفوظة',
       start: 'ابدأ التلاوة',
       stop: 'إيقاف',
       play: 'تشغيل',
@@ -430,7 +438,7 @@ const ar = {
       round: (n: number, of: number) => (of === 0 ? `الدور ${fmt('ar').num(n)}` : of > 1 ? `تكرار ${fmt('ar').num(n)} من ${fmt('ar').num(of)}` : ''),
       waiting: 'مهلة للترديد',
       failed: 'تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.',
-      online: 'التلاوة من الإنترنت، ونص المصحف يعمل دون إنترنت.',
+      online: 'كل آية تُسمع أول مرة من الإنترنت، ونص المصحف يعمل دون إنترنت.',
     },
   },
   sources: {
@@ -1028,7 +1036,7 @@ export const en: Strings = {
     newBadge: 'New',
     continue: 'Continue reading',
     continueAt: (sura: string, aya: number) => `${sura}, ayah ${aya}`,
-    pageJuz: (page: number, juz: number) => `Page ${page}, juz ${juz}`,
+    pageJuz: (page: number, juz: number, to?: number) => `Page ${page}, juz ${juz}${to ? `/${to}` : ''}`,
     search: 'Search by surah name or page number',
     noResults: 'No results',
     tabSuras: 'Surahs',
@@ -1077,6 +1085,10 @@ export const en: Strings = {
       pauseValue: (s: number) => (s < 0 ? 'As long as the ayah' : s === 0 ? 'None' : s < 60 ? `${s} s` : s === 60 ? '1 min' : s === 120 ? '2 min' : `1 min ${s - 60} s`),
       pauseHint: '“As long as the ayah”: silence as long as the ayah itself, to repeat it.',
       follow: 'Turn the page with the recitation',
+      background: 'Keep reciting after leaving the mushaf or locking the screen',
+      keep: 'Save recitations on the phone to listen offline',
+      saved: (mb: string) => `Saved on the phone: ${mb} MB`,
+      clearSaved: 'Delete saved recitations',
       start: 'Start recitation',
       stop: 'Stop',
       play: 'Play',
@@ -1088,7 +1100,7 @@ export const en: Strings = {
       round: (n: number, of: number) => (of === 0 ? `Round ${n}` : of > 1 ? `Repeat ${n} of ${of}` : ''),
       waiting: 'Pause to repeat',
       failed: 'The recitation could not play. Check your internet connection.',
-      online: 'Recitation streams from the internet; the mushaf text works offline.',
+      online: 'Each ayah is first heard from the internet; the mushaf text works offline.',
     },
   },
   sources: {

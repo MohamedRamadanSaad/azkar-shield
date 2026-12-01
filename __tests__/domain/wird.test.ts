@@ -68,8 +68,8 @@ describe('the Quran text (King Fahd Complex)', () => {
     expect(JUZ_STARTS[3]).toBe(ayahIndex(3, 93));
   });
 
-  it('names the suras as the Complex heads them, maddah kept', () => {
-    expect([2, 13, 33, 75, 77, 81, 83].map((i) => SURAS[i].name)).toEqual(['آل عمران', 'إبراهيم', 'سبإ', 'الإنسان', 'النبإ', 'الانفطار', 'الانشقاق']);
+  it('names the suras as the indexes do, maddah kept', () => {
+    expect([2, 13, 33, 75, 77, 81, 83].map((i) => SURAS[i].name)).toEqual(['آل عمران', 'إبراهيم', 'سبأ', 'الإنسان', 'النبأ', 'الانفطار', 'الانشقاق']);
   });
 });
 

@@ -53,6 +53,10 @@ export interface ListenSettings {
   readonly pause: number;
   /** Turn the page with the recitation. */
   readonly follow: boolean;
+  /** Keep reciting after leaving the mushaf or locking the phone (with media controls). */
+  readonly background: boolean;
+  /** Save each recited ayah on the phone, so it plays again without internet. */
+  readonly keep: boolean;
 }
 
 export interface QuranSettings {
@@ -63,7 +67,7 @@ export interface QuranSettings {
   readonly listen: ListenSettings;
 }
 
-export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true };
+export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
 export const DEFAULT_QURAN: QuranSettings = { view: 'pages', page: 1, night: false, listen: DEFAULT_LISTEN };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
@@ -82,6 +86,8 @@ export function cleanQuran(raw: unknown): QuranSettings {
       repeatRange: int(l.repeatRange, 0, 10, 1),
       pause: PAUSE_STEPS.includes(l.pause as number) ? (l.pause as number) : 0,
       follow: l.follow !== false,
+      background: l.background !== false,
+      keep: l.keep !== false,
     },
   };
 }

@@ -118,6 +118,10 @@ describe('mushaf', () => {
     await fireEvent.press(screen.getByTestId('pause-plus'));
     await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ reciter: 'husary', scope: 'range', repeatAyah: 2, pause: 1 }));
     expect(screen.getByTestId('listen-to').props.children).toBe('إلى: سورة الفاتحة، الآية ٧');
+    // Playing on in the background and saving on the phone are on by default.
+    expect(screen.getByTestId('listen-background').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('listen-keep'), 'valueChange', false);
+    await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ keep: false, background: true }));
   });
 
   it('marks the wird portion read', async () => {
@@ -127,6 +131,13 @@ describe('mushaf', () => {
     await fireEvent.press(await screen.findByTestId('reader-mark-read'));
     expect(onBack).toHaveBeenCalled();
     await waitFor(() => expect(lastSaved(services).wird.plan?.read).toBe(7));
+  });
+});
+
+describe('mushaf header', () => {
+  it('names both ajza on a page where a juz starts below the top', async () => {
+    await renderWithApp(<MushafScreen page={62} onBack={jest.fn()} />);
+    expect(await screen.findByText('صفحة ٦٢، الجزء الثالث / الرابع')).toBeTruthy();
   });
 });
 
