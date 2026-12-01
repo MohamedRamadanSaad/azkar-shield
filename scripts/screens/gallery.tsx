@@ -21,7 +21,9 @@ import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
 import { QuranColorIcon, WirdColorIcon } from '../../src/ui/components/ColorIcons';
-import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { MushafScreen, PlayerBar } from '../../src/ui/screens/MushafScreen';
+import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
+import { suraName } from '../../src/ui/quranUi';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
 import { SourcesScreen } from '../../src/ui/screens/SourcesScreen';
 import { WirdScreen } from '../../src/ui/screens/WirdScreen';
@@ -225,6 +227,19 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
   );
 }
 
+/** The slim player with a recitation state built here (the gallery plays no sound). */
+function GalleryPlayer() {
+  const { t, lang } = useUi();
+  return (
+    <PlayerBar
+      c={MUSHAF_DAY}
+      state={{ active: true, playing: true, waiting: false, failed: false, plan: { from: 7, to: 16, repeatAyah: 3, repeatRange: 1 }, step: { g: 16, ayahRound: 2, rangeRound: 1 }, reciter: 'husary', pause: 0 }}
+      label={t.wird.sheet.title(suraName(2, lang), 10)}
+      onSettings={noop}
+    />
+  );
+}
+
 function Page() {
   switch (page) {
     case 'azkar':
@@ -313,19 +328,30 @@ function Page() {
           {page === 'quran-sheet' || page === 'quran-tafsir' ? <Press id="ayah-149" /> : null}
           {page === 'quran-tafsir' ? <Press id="menu-tafsir" /> : null}
           {page === 'quran-listen' || page === 'quran-pick' ? <Press id="mushaf-listen" /> : null}
-          {page === 'quran-pick' ? <Press id="listen-pick" /> : null}
+          {page === 'quran-pick' ? <Press id="scope-range" /> : null}
           {page === 'quran-save' ? <Press id="mushaf-listen" /> : null}
           {page === 'quran-save' ? <Press id="listen-save" /> : null}
           {page === 'quran-options' ? <Press id="mushaf-options" /> : null}
         </Frame>
       );
     }
+    case 'quran-player':
+      // The slim player as it shows while reciting (state built here: the gallery plays no sound).
+      return (
+        <Frame tab="quran" top={false}>
+          <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 12 }}>
+            <GalleryPlayer />
+          </View>
+        </Frame>
+      );
     case 'mushaf':
+    case 'mushaf-full':
     case 'mushaf-night':
     case 'mushaf-scroll':
       return (
         <Frame tab="quran" top={false}>
-          <MushafScreen page={page === 'mushaf' ? 1 : 603} onBack={noop} onIndex={noop} />
+          <MushafScreen page={page === 'mushaf' || page === 'mushaf-full' ? 1 : 603} onBack={noop} onIndex={noop} />
+          {page === 'mushaf-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
     case 'quran-index':

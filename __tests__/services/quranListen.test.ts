@@ -1,32 +1,50 @@
 import { DEFAULT_LISTEN, PAUSE_AS_LONG, ayahAudioUrl, cleanQuran, nextStep, firstStep, planOf, pauseAfter } from '../../src/domain/quranSettings';
-import { createListenController, type AudioPort, type AyahFiles, type NowPlaying } from '../../src/services/quranListen';
+import { createListenController, silenceOf, type AyahFiles, type NowPlaying, type QueueEvents, type QueuePort, type QueueSource } from '../../src/services/quranListen';
 
-/** A port that records what it was asked to play and lets the test end each ayah. */
-function fakePort() {
-  const played: string[] = [];
-  const shown: (NowPlaying | undefined)[] = [];
-  let end: ((took: number) => void) | null = null;
-  let fail: (() => void) | null = null;
-  const port: AudioPort = {
-    play: (url, onEnd, onFail, now) => {
-      played.push(url);
+/** A queue port that records the queue, and lets the test move through it like the phone's player. */
+function fakeQueue() {
+  let queue: QueueSource[] = [];
+  let on: QueueEvents | null = null;
+  let at = 0;
+  const shown: NowPlaying[] = [];
+  const port: QueuePort = {
+    load: (items, now, events) => {
+      queue = [...items];
+      on = events;
+      at = 0;
       shown.push(now);
-      end = onEnd;
-      fail = onFail;
+      events.index(0);
+    },
+    append: (items) => void queue.push(...items),
+    insert: (i, items) => void queue.splice(i, 0, ...items),
+    skipTo: (i) => {
+      at = i;
+      on?.index(i);
     },
     pause: jest.fn(),
     resume: jest.fn(),
-    stop: jest.fn(),
+    stop: jest.fn(() => {
+      on = null;
+    }),
+    nowPlaying: (now) => void shown.push(now),
   };
-  return { port, played, shown, finish: (took = 4) => end?.(took), fail: () => fail?.() };
-}
-
-function fakeTimers() {
-  const due: { fn: () => void; ms: number }[] = [];
+  const label = (q: QueueSource) => ('ayah' in q ? q.ayah.replace(/.*\/(\d+)\.mp3$/, 'a$1').replace(/^file:.*\/(\d+)$/, 'f$1') : `s${q.silence}`);
   return {
-    due,
-    timers: { set: (fn: () => void, ms: number) => (due.push({ fn, ms }), due.length - 1), clear: (h: unknown) => (due[h as number] = { fn: () => undefined, ms: -1 }) },
-    run: () => due.splice(0).forEach((d) => d.fn()),
+    port,
+    shown,
+    queue: () => queue.map(label),
+    /** The item playing ends: the next one plays, or the queue ends. */
+    next: (duration = 4) => {
+      on?.duration(at, duration);
+      if (at + 1 < queue.length) {
+        at++;
+        on?.index(at);
+      } else on?.ended();
+    },
+    fail: () => on?.failed(),
+    get at() {
+      return at;
+    },
   };
 }
 
@@ -56,64 +74,58 @@ describe('listen plan', () => {
   });
 });
 
-describe('listen controller', () => {
-  it('plays the range with a silence after each ayah, and stops at the end', () => {
-    const a = fakePort();
-    const t = fakeTimers();
-    const c = createListenController(a.port, t.timers);
-    c.start({ from: 0, to: 1, repeatAyah: 1, repeatRange: 1 }, 'husary', 3);
-    expect(a.played).toEqual([ayahAudioUrl('husary', 0)]);
-    a.finish();
-    expect(c.state()).toMatchObject({ waiting: true, step: { g: 0 } });
-    expect(t.due[0].ms).toBe(3000);
-    t.run();
-    expect(c.state().step?.g).toBe(1);
-    a.finish();
-    t.run();
-    expect(c.state().active).toBe(false);
-  });
-
-  it('says when a plan was recited to its end, not when it was stopped', () => {
-    const a = fakePort();
-    const c = createListenController(a.port, fakeTimers().timers);
+describe('listen controller (one queue, so sound never stops between ayahs)', () => {
+  it('queues the range with silent clips between the ayahs, and ends with the plan', () => {
+    const q = fakeQueue();
+    const c = createListenController(q.port);
     const onDone = jest.fn();
-    c.start({ from: 0, to: 0, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { onDone });
-    a.finish();
-    expect(onDone).toHaveBeenCalledTimes(1);
-    c.start({ from: 0, to: 1, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { onDone });
-    c.stop();
+    c.start({ from: 0, to: 2, repeatAyah: 1, repeatRange: 1 }, 'husary', 12, { onDone });
+    // 12 s = one 10 s clip and two 1 s clips; no silence after the last ayah.
+    expect(q.queue()).toEqual(['a1', 's10', 's1', 's1', 'a2', 's10', 's1', 's1', 'a3']);
+    q.next();
+    expect(c.state()).toMatchObject({ waiting: true, step: { g: 0 } });
+    for (let k = 0; k < 3; k++) q.next();
+    expect(c.state()).toMatchObject({ waiting: false, step: { g: 1 } });
+    for (let k = 0; k < 5; k++) q.next();
+    expect(c.state().active).toBe(false);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('resumes after a pause in the silence with the next ayah', () => {
-    const a = fakePort();
-    const t = fakeTimers();
-    const c = createListenController(a.port, t.timers);
-    c.start({ from: 5, to: 7, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 10);
-    a.finish();
-    c.toggle(); // pause in the silence
-    expect(c.state()).toMatchObject({ playing: false, waiting: false });
-    t.run(); // the cleared timer does nothing
-    expect(a.played).toHaveLength(1);
-    c.toggle();
-    expect(c.state().step?.g).toBe(6);
-    expect(a.played).toHaveLength(2);
+  it('keeps a few items queued ahead on a long plan', () => {
+    const q = fakeQueue();
+    const c = createListenController(q.port);
+    c.start({ from: 0, to: 6235, repeatAyah: 2, repeatRange: 1 }, 'minshawi', 0);
+    expect(q.queue().slice(0, 4)).toEqual(['a1', 'a1', 'a2', 'a2']);
+    for (let k = 0; k < 20; k++) q.next();
+    expect(q.queue().length - q.at).toBeGreaterThan(5);
+    expect(c.state().step?.g).toBe(10);
   });
 
-  it('says when an ayah cannot play, and retries it', () => {
-    const a = fakePort();
-    const c = createListenController(a.port, fakeTimers().timers);
+  it('waits as long as the ayah once its length is known («بطول الآية»)', () => {
+    const q = fakeQueue();
+    const c = createListenController(q.port);
+    c.start({ from: 0, to: 1, repeatAyah: 1, repeatRange: 1 }, 'minshawi', -1);
+    expect(q.queue()).toEqual(['a1', 'a2']);
+    q.next(13.4); // ayah 1 lasted 13 s
+    expect(q.queue()).toEqual(['a1', 's10', 's1', 's1', 's1', 'a2']);
+  });
+
+  it('says when an ayah cannot play, and retries from it', () => {
+    const q = fakeQueue();
+    const c = createListenController(q.port);
     c.start({ from: 0, to: 6235, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0);
-    a.fail();
-    expect(c.state()).toMatchObject({ failed: true, playing: false });
+    q.next();
+    q.fail();
+    expect(c.state()).toMatchObject({ failed: true, playing: false, step: { g: 1 } });
     c.toggle();
-    expect(a.played).toEqual([ayahAudioUrl('minshawi', 0), ayahAudioUrl('minshawi', 0)]);
+    expect(q.queue()[0]).toBe('a2');
   });
 
-  it('skips within the plan only', () => {
-    const a = fakePort();
-    const c = createListenController(a.port, fakeTimers().timers);
-    c.start({ from: 3, to: 4, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0);
+  it('skips within the plan only, and stops without saying it is done', () => {
+    const q = fakeQueue();
+    const onDone = jest.fn();
+    const c = createListenController(q.port);
+    c.start({ from: 3, to: 4, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { onDone });
     c.skip(-1);
     expect(c.state().step?.g).toBe(3);
     c.skip(1);
@@ -121,32 +133,33 @@ describe('listen controller', () => {
     expect(c.state().step?.g).toBe(4);
     c.stop();
     expect(c.state().active).toBe(false);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('plays saved ayahs from the phone, saves the rest and fetches the next one ahead', () => {
-    const a = fakePort();
+  it('plays saved ayahs from the phone, saves each one played and the next ahead', () => {
+    const q = fakeQueue();
     const saved = new Set<number>([1]);
-    const files: AyahFiles = {
-      source: (r, g, keep) => (keep && saved.has(g) ? `file:///${r}/${g}` : ayahAudioUrl(r, g)),
-      save: jest.fn(),
-    };
-    const c = createListenController(a.port, fakeTimers().timers, files);
+    const files: AyahFiles = { source: (r, g, keep) => (keep && saved.has(g) ? `file:///${r}/${g}` : ayahAudioUrl(r, g)), save: jest.fn() };
+    const c = createListenController(q.port, files);
     c.start({ from: 0, to: 2, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { keep: true, background: true, title: (g) => `ayah ${g}`, artist: 'Minshawi' });
-    expect(a.played[0]).toBe(ayahAudioUrl('minshawi', 0));
+    expect(q.queue()).toEqual(['a1', 'f1', 'a3']);
     expect(files.save).toHaveBeenCalledWith('minshawi', 0);
     expect(files.save).toHaveBeenCalledWith('minshawi', 1);
-    expect(a.shown[0]).toEqual({ title: 'ayah 0', artist: 'Minshawi', background: true });
-    a.finish();
-    expect(a.played[1]).toBe('file:///minshawi/1');
+    expect(q.shown[0]).toEqual({ title: 'ayah 0', artist: 'Minshawi', background: true });
   });
 
-  it('streams only, and keeps the media controls off, when asked to', () => {
-    const a = fakePort();
+  it('streams only when not saving', () => {
+    const q = fakeQueue();
     const files: AyahFiles = { source: (r, g, keep) => (keep ? 'file:///x' : ayahAudioUrl(r, g)), save: jest.fn() };
-    const c = createListenController(a.port, fakeTimers().timers, files);
+    const c = createListenController(q.port, files);
     c.start({ from: 4, to: 4, repeatAyah: 1, repeatRange: 1 }, 'husary', 0, { keep: false, background: false });
-    expect(a.played).toEqual([ayahAudioUrl('husary', 4)]);
+    expect(q.queue()).toEqual(['a5']);
     expect(files.save).not.toHaveBeenCalled();
-    expect(a.shown[0]?.background).toBe(false);
+    expect(q.shown[0].background).toBe(false);
+  });
+
+  it('builds silences from 10 s and 1 s clips', () => {
+    expect(silenceOf(0)).toEqual([]);
+    expect(silenceOf(23).map((x) => ('silence' in x ? x.silence : 0))).toEqual([10, 10, 1, 1, 1]);
   });
 });

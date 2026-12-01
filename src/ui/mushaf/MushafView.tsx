@@ -51,9 +51,12 @@ interface Props {
   readonly sideLabel: (n: number) => string;
   /** Ask the view to move to this page (e.g. when recitation turns the page); `at` makes repeated asks distinct. */
   readonly goTo?: { readonly page: number; readonly at: number } | null;
+  /** Full screen: the page alone, without the number and side marker under it. */
+  readonly full?: boolean;
 }
 
-export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo }: Props) {
+export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false }: Props) {
+  const footerH = full ? 0 : FOOTER_H;
   const { quran } = useApp();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const list = useRef<FlatList<number>>(null);
@@ -63,8 +66,8 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
   const flip = mode === 'pages';
   const data = useMemo(() => Array.from({ length: TOTAL_MUSHAF_PAGES }, (_, i) => (flip ? TOTAL_MUSHAF_PAGES - i : i + 1)), [flip]);
   const indexOf = useCallback((n: number) => (flip ? TOTAL_MUSHAF_PAGES - n : n - 1), [flip]);
-  const pageH = size ? (mode === 'pages' ? size.h - FOOTER_H : Math.max(size.h - FOOTER_H, size.w * 1.55)) : 0;
-  const itemLen = size ? (mode === 'pages' ? size.w : pageH + FOOTER_H + GAP) : 0;
+  const pageH = size ? (mode === 'pages' ? size.h - footerH : Math.max(size.h - footerH, size.w * 1.55)) : 0;
+  const itemLen = size ? (mode === 'pages' ? size.w : pageH + footerH + GAP) : 0;
 
   const onViewable = useRef(({ viewableItems }: { viewableItems: { item: number; isViewable: boolean }[] }) => {
     const first = viewableItems.find((v) => v.isViewable)?.item;
@@ -92,9 +95,10 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
         pageNumber={pageNumber}
         sideLabel={sideLabel}
         gap={mode === 'scroll' ? GAP : 0}
+        footerH={footerH}
       />
     ),
-    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode],
+    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH],
   );
 
   return (
@@ -139,6 +143,7 @@ function PageItem(p: {
   pageNumber: (n: number) => string;
   sideLabel: (n: number) => string;
   gap: number;
+  footerH: number;
 }) {
   const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
   useEffect(() => {
@@ -152,7 +157,7 @@ function PageItem(p: {
     };
   }, [p.n, p.quran, lines]);
   return (
-    <View style={{ width: p.w, height: p.h + FOOTER_H + p.gap, paddingBottom: p.gap }}>
+    <View style={{ width: p.w, height: p.h + p.footerH + p.gap, paddingBottom: p.gap }}>
       <View style={[styles.pageWrap, { height: p.h }]}>
         {lines ? (
           <MushafPage page={p.n} lines={lines} width={p.w - 20} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
@@ -160,9 +165,11 @@ function PageItem(p: {
           <ActivityIndicator color={p.c.green} />
         )}
       </View>
-      <View style={styles.footer}>
-        <PageSide page={p.n} c={p.c} number={p.pageNumber(p.n)} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
-      </View>
+      {p.footerH ? (
+        <View style={styles.footer}>
+          <PageSide page={p.n} c={p.c} number={p.pageNumber(p.n)} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
+        </View>
+      ) : null}
     </View>
   );
 }

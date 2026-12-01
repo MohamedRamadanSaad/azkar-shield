@@ -60,9 +60,8 @@ export function Rosette({ size, c }: { size: number; c: MushafColors }) {
   );
 }
 
-/** The frame around a page: dotted green band, gold rule, rosettes, a soft shadow on the spine side. */
-export function MushafFrame({ page, c, children, testID }: { page: number; c: MushafColors; children: ReactNode; testID?: string }) {
-  const right = isRightPage(page);
+/** The frame around a page: dotted green band, gold rule and rosettes (no spine shade: Mohamed, 1 Dec). */
+export function MushafFrame({ c, children, testID }: { page: number; c: MushafColors; children: ReactNode; testID?: string }) {
   return (
     <View testID={testID} style={[styles.band, { backgroundColor: c.green }]}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -77,8 +76,6 @@ export function MushafFrame({ page, c, children, testID }: { page: number; c: Mu
         </Svg>
       </View>
       <View style={[styles.inner, { borderColor: c.gold, backgroundColor: c.page }]}>
-        {/* the spine: the inner edge of the page, left on a right page, right on a left page */}
-        <View pointerEvents="none" style={[styles.spine, right ? { left: 0 } : { right: 0 }, { backgroundColor: c.shade }]} />
         {children}
       </View>
       {(['tl', 'tr', 'bl', 'br'] as const).map((k) => (
@@ -133,7 +130,6 @@ export function PageSide({ page, c, number, side, testID }: { page: number; c: M
 const styles = StyleSheet.create({
   band: { flex: 1, padding: 7, borderRadius: 6, overflow: 'visible' },
   inner: { flex: 1, borderWidth: 1.5, overflow: 'hidden' },
-  spine: { position: 'absolute', top: 0, bottom: 0, width: 26 },
   corner: { position: 'absolute' },
   header: { alignSelf: 'stretch', borderWidth: 1.5, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
   headerText: { fontFamily: FONTS.mushaf, textAlign: 'center', flexShrink: 1 },
