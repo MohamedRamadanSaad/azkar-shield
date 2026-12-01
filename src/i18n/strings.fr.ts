@@ -368,6 +368,8 @@ export const fr: Strings = {
     viewPages: 'Page par page',
     viewScroll: 'Pages les unes sous les autres',
     night: 'Mode nuit',
+    full: 'Plein écran',
+    exitFull: 'Quitter le plein écran',
     menu: {
       tafsir: 'At-Tafsir al-Muyassar (en arabe)',
       mark: 'Marquer',

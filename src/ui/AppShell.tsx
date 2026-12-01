@@ -78,6 +78,8 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const { snapshot, settings, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
+  /** The mushaf asked for full screen: the tab bar steps aside. */
+  const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const go = (r: Route) => {
@@ -195,7 +197,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
 
   return (
     <SparkleProvider>
-      <View style={[styles.root, { paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
+      <View style={[styles.root, { paddingTop: fullScreen && route.name === 'mushaf' ? 0 : insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
         {!ownHeader ? (
           <TopBar
@@ -273,6 +275,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
               at={route.at}
               portion={route.portion}
               recite={route.recite}
+              onFull={setFullScreen}
               onBack={() => setRoute(route.back)}
               onIndex={route.portion ? undefined : () => setRoute({ name: 'quran' })}
             />
@@ -284,7 +287,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           )}
           {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
         </View>
-        <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />
+        {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
       </View>
     </SparkleProvider>
   );

@@ -377,6 +377,8 @@ export const pt: Strings = {
     viewPages: 'Página a página',
     viewScroll: 'Páginas umas por baixo das outras',
     night: 'Modo noturno',
+    full: 'Ecrã inteiro',
+    exitFull: 'Sair do ecrã inteiro',
     menu: {
       tafsir: 'At-Tafsir al-Muyassar (em árabe)',
       mark: 'Marcar',

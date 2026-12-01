@@ -11,6 +11,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { PAUSE_STEPS, RECITERS, planOf, type ListenSettings } from '../../domain/quranSettings';
@@ -42,6 +43,8 @@ interface Props {
   readonly onBack: () => void;
   /** The index (suras, juz, marks); absent in wird mode. */
   readonly onIndex?: () => void;
+  /** Tells the app shell to hide (true) or show its tab bar, for full-screen reading. */
+  readonly onFull?: (full: boolean) => void;
   /** A saved recitation to play as the screen opens (its id), and whether to start it over. */
   readonly recite?: { readonly id: string; readonly fromStart?: boolean };
 }
@@ -58,17 +61,22 @@ const lastOfSura = (g: number) => {
   return s.start + s.ayas - 1;
 };
 
-export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, recite }: Props) {
+export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, recite, onFull }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
   const [view, setView] = useState(q.view);
-  const [page, setPage] = useState(at !== undefined ? pageOf(at) : openPage ?? q.page);
+  const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? q.page));
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
   const [sheet, setSheet] = useState<{ ayah: AyahText; note: boolean } | null>(null);
   const [options, setOptions] = useState(false);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    onFull?.(full);
+  }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onFull?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [listenFrom, setListenFrom] = useState<number | null>(null);
   const [listenTo, setListenTo] = useState<number | null>(null);
   /** Picking the recitation's ayahs on the page: first tap the first ayah, then (for a range) the last. */
@@ -86,11 +94,14 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
   // Recitation: follow the recited ayah, and stop when the screen closes.
   useEffect(() => listenController().subscribe(setListen), []);
   // Stops with the screen unless the recitation plays on in the background.
-  useEffect(() => () => {
-    if (!listenController().state().active) return;
-    if (!backgroundRef.current) listenController().stop();
-  }, []);
-  const playing = listen.active ? listen.step?.g ?? null : null;
+  useEffect(
+    () => () => {
+      if (!listenController().state().active) return;
+      if (!backgroundRef.current) listenController().stop();
+    },
+    [],
+  );
+  const playing = listen.active ? (listen.step?.g ?? null) : null;
   const backgroundRef = useRef(q.listen.background);
   backgroundRef.current = settings.quran.listen.background;
   const followRef = useRef(q.listen.follow);
@@ -117,7 +128,11 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
       const g = seen.current;
       updateSettings((s) => {
         let next = s.quran.page === last ? s : { ...s, quran: { ...s.quran, page: last } };
-        if (portion && g !== null && next.wird.plan && next.wird.plan.bookmark !== g) next = { ...next, wird: { ...next.wird, plan: { ...next.wird.plan, bookmark: g } } };
+        if (portion && g !== null && next.wird.plan && next.wird.plan.bookmark !== g)
+          next = {
+            ...next,
+            wird: { ...next.wird, plan: { ...next.wird.plan, bookmark: g } },
+          };
         return next;
       });
     },
@@ -157,16 +172,23 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
     },
     [quran],
   );
-  const ayahLabel = useCallback((g: number) => {
-    const r = refOf(g);
-    return t.wird.sheet.title(suraName(r.sura, lang), r.aya);
-  }, [t, lang]);
+  const ayahLabel = useCallback(
+    (g: number) => {
+      const r = refOf(g);
+      return t.wird.sheet.title(suraName(r.sura, lang), r.aya);
+    },
+    [t, lang],
+  );
   const pageNumber = useCallback((n: number) => arNum(n), []);
   const sideLabel = useCallback((n: number) => (isRightPage(n) ? t.quran.right : t.quran.left), [t]);
 
   const first = refOf(PAGE_STARTS[page - 1]);
   const setQuran = (patch: Partial<typeof q>) => updateSettings((s) => ({ ...s, quran: { ...s.quran, ...patch } }));
-  const setListenSettings = (patch: Partial<ListenSettings>) => updateSettings((s) => ({ ...s, quran: { ...s.quran, listen: { ...s.quran.listen, ...patch } } }));
+  const setListenSettings = (patch: Partial<ListenSettings>) =>
+    updateSettings((s) => ({
+      ...s,
+      quran: { ...s.quran, listen: { ...s.quran.listen, ...patch } },
+    }));
 
   const startListening = (from: number, to: number | null) => {
     const l = settings.quran.listen;
@@ -183,12 +205,23 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
   const shortRef = useCallback((g: number) => `${suraName(refOf(g).sura, lang)} ${f.num(refOf(g).aya)}`, [lang, f]);
   const rangeText = (a: number, b: number) => t.quran.rec.range(shortRef(a), refOf(a).sura === refOf(b).sura ? f.num(refOf(b).aya) : shortRef(b));
   const [saving, setSaving] = useState<{ from: number; to: number } | null>(null);
-  const [finished, setFinished] = useState<{ r: Recitation; from: number; to: number } | null>(null);
+  const [finished, setFinished] = useState<{
+    r: Recitation;
+    from: number;
+    to: number;
+  } | null>(null);
   const playRecitation = (r: Recitation, again = false) => {
     const sess = again && finished ? { from: finished.from, to: finished.to } : sessionOf(r);
     const l = settings.quran.listen;
     listenController().start(
-      planOf(sess.from, sess.to, { ...l, scope: 'range', reciter: r.reciter, repeatAyah: r.repeatAyah, repeatRange: r.repeatRange, pause: r.pause }),
+      planOf(sess.from, sess.to, {
+        ...l,
+        scope: 'range',
+        reciter: r.reciter,
+        repeatAyah: r.repeatAyah,
+        repeatRange: r.repeatRange,
+        pause: r.pause,
+      }),
       r.reciter,
       r.pause,
       {
@@ -198,7 +231,14 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
         artist: t.quran.listen.reciters[r.reciter] ?? '',
         // Only a recitation heard to its end moves where the next one starts; a repeat does not.
         onDone: () => {
-          if (!again) updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: st.quran.recitations.map((x) => (x.id === r.id ? afterDone(x, sess, wirdDayNow()) : x)) } }));
+          if (!again)
+            updateSettings((st) => ({
+              ...st,
+              quran: {
+                ...st.quran,
+                recitations: st.quran.recitations.map((x) => (x.id === r.id ? afterDone(x, sess, wirdDayNow()) : x)),
+              },
+            }));
           setFinished({ r, from: sess.from, to: sess.to });
         },
       },
@@ -211,11 +251,21 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
     const r = settings.quran.recitations.find((x) => x.id === recite.id);
     if (!r) return;
     const use = recite.fromStart ? restart(r) : r;
-    if (recite.fromStart) updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: st.quran.recitations.map((x) => (x.id === r.id ? use : x)) } }));
+    if (recite.fromStart)
+      updateSettings((st) => ({
+        ...st,
+        quran: {
+          ...st.quran,
+          recitations: st.quran.recitations.map((x) => (x.id === r.id ? use : x)),
+        },
+      }));
     playRecitation(use);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const saveRecitation = (rec: Recitation) => {
-    updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: [...st.quran.recitations, rec] } }));
+    updateSettings((st) => ({
+      ...st,
+      quran: { ...st.quran, recitations: [...st.quran.recitations, rec] },
+    }));
     setSaving(null);
   };
 
@@ -232,36 +282,33 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
   const btn = [styles.hBtn, { backgroundColor: c.chip }];
   return (
     <View testID="mushaf-screen" style={[styles.root, { backgroundColor: c.bg }]}>
-      <View style={styles.header}>
-        <Pressable testID="mushaf-back" accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={btn}>
-          <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
-        </Pressable>
-        <View style={styles.headText}>
-          <Text testID="mushaf-sura" numberOfLines={2} style={[styles.hTitle, { color: c.ink }]}>
-            {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
-          </Text>
-          <Text numberOfLines={2} style={[styles.hSub, { color: c.muted }]}>
-            {t.quran.pageJuz(page, ...juzSpan(page))}
-          </Text>
-        </View>
-        {onIndex ? (
-          <Pressable testID="mushaf-index" accessibilityRole="button" accessibilityLabel={t.quran.index} onPress={onIndex} style={btn}>
-            <Icon name="quran" size={19} color={c.ink} />
+      {full ? <StatusBar hidden /> : null}
+      {full ? null : (
+        <View style={styles.header}>
+          <Pressable testID="mushaf-back" accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={btn}>
+            <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
-        ) : null}
-        <Pressable
-          testID="mushaf-listen"
-          accessibilityRole="button"
-          accessibilityLabel={t.quran.listen.title}
-          onPress={() => openListen(PAGE_STARTS[page - 1])}
-          style={btn}
-        >
-          <Headphones color={c.ink} />
-        </Pressable>
-        <Pressable testID="mushaf-options" accessibilityRole="button" accessibilityLabel={t.quran.view} onPress={() => setOptions(true)} style={btn}>
-          <Icon name="settings" size={19} color={c.ink} />
-        </Pressable>
-      </View>
+          <View style={styles.headText}>
+            <Text testID="mushaf-sura" numberOfLines={2} style={[styles.hTitle, { color: c.ink }]}>
+              {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
+            </Text>
+            <Text numberOfLines={2} style={[styles.hSub, { color: c.muted }]}>
+              {t.quran.pageJuz(page, ...juzSpan(page))}
+            </Text>
+          </View>
+          {onIndex ? (
+            <Pressable testID="mushaf-index" accessibilityRole="button" accessibilityLabel={t.quran.index} onPress={onIndex} style={btn}>
+              <Icon name="quran" size={19} color={c.ink} />
+            </Pressable>
+          ) : null}
+          <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => openListen(PAGE_STARTS[page - 1])} style={btn}>
+            <Headphones color={c.ink} />
+          </Pressable>
+          <Pressable testID="mushaf-options" accessibilityRole="button" accessibilityLabel={t.quran.view} onPress={() => setOptions(true)} style={btn}>
+            <Icon name="settings" size={19} color={c.ink} />
+          </Pressable>
+        </View>
+      )}
 
       {pick ? (
         <View testID="pick-banner" style={[styles.pickBar, { backgroundColor: c.green }]}>
@@ -283,29 +330,41 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
         </View>
       ) : null}
 
-      <MushafView
-        page={page}
-        mode={view}
-        c={c}
-        tints={tints}
-        onAyah={onAyah}
-        onPage={onPage}
-        ayahLabel={ayahLabel}
-        pageNumber={pageNumber}
-        sideLabel={sideLabel}
-        goTo={goTo}
-      />
+      <View style={styles.viewWrap}>
+        <MushafView page={page} mode={view} c={c} tints={tints} onAyah={onAyah} onPage={onPage} ayahLabel={ayahLabel} pageNumber={pageNumber} sideLabel={sideLabel} goTo={goTo} full={full} />
+        {/* Full screen: beside the page number, under the page. */}
+        {full ? null : (
+          <Pressable
+            testID="mushaf-full"
+            accessibilityRole="button"
+            accessibilityLabel={t.quran.full}
+            onPress={() => setFull(true)}
+            hitSlop={6}
+            style={[styles.fullEnter, { backgroundColor: c.chip }]}
+          >
+            <FullGlyph color={c.ink} expand />
+          </Pressable>
+        )}
+      </View>
 
-      {listen.active ? (
-        <PlayerBar
-          c={c}
-          state={listen}
-          label={listen.step ? ayahLabel(listen.step.g) : ''}
-          onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])}
-        />
+      {full ? (
+        <Pressable
+          testID="mushaf-full-exit"
+          accessibilityRole="button"
+          accessibilityLabel={t.quran.exitFull}
+          onPress={() => setFull(false)}
+          hitSlop={8}
+          style={[styles.fullExit, { backgroundColor: c.chip }]}
+        >
+          <FullGlyph color={c.ink} />
+        </Pressable>
       ) : null}
 
-      {portion ? (
+      {listen.active ? (
+        <PlayerBar floating={full} c={c} state={listen} label={listen.step ? ayahLabel(listen.step.g) : ''} onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])} />
+      ) : null}
+
+      {portion && !full ? (
         <View style={[styles.wirdBar, { backgroundColor: c.panel, borderColor: c.line }]}>
           {done ? (
             <View style={styles.doneRow}>
@@ -339,7 +398,12 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
                 active={marks.has(selected.g)}
                 label={marks.has(selected.g) ? t.quran.menu.unmark : t.quran.menu.mark}
                 testID="menu-mark"
-                onPress={() => updateSettings((s) => ({ ...s, quranMarks: toggleMark(s.quranMarks, selected.g) }))}
+                onPress={() =>
+                  updateSettings((s) => ({
+                    ...s,
+                    quranMarks: toggleMark(s.quranMarks, selected.g),
+                  }))
+                }
               />
               <MenuItem c={c} icon="scroll" label={t.quran.menu.note} testID="menu-note" onPress={() => setSheet({ ayah: selected, note: true })} />
               <MenuItem
@@ -391,7 +455,11 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
           value={view}
           items={[
             { value: 'pages', label: t.quran.viewPages, testID: 'view-pages' },
-            { value: 'scroll', label: t.quran.viewScroll, testID: 'view-scroll' },
+            {
+              value: 'scroll',
+              label: t.quran.viewScroll,
+              testID: 'view-scroll',
+            },
           ]}
           onChange={(v) => {
             setView(v);
@@ -462,7 +530,12 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
             <Pressable testID="recitation-ok" accessibilityRole="button" onPress={() => setFinished(null)} style={[styles.doneBtn, { flex: 2, backgroundColor: c.green }]}>
               <Text style={[styles.markText, { color: c.onGreen }]}>{t.quran.rec.ok}</Text>
             </Pressable>
-            <Pressable testID="recitation-again" accessibilityRole="button" onPress={() => playRecitation(finished.r, true)} style={[styles.doneBtn, { flex: 1, borderColor: c.line, borderWidth: 1.5 }]}>
+            <Pressable
+              testID="recitation-again"
+              accessibilityRole="button"
+              onPress={() => playRecitation(finished.r, true)}
+              style={[styles.doneBtn, { flex: 1, borderColor: c.line, borderWidth: 1.5 }]}
+            >
               <Text style={[styles.doneAgain, { color: c.green }]}>{t.quran.rec.again}</Text>
             </Pressable>
           </View>
@@ -494,7 +567,12 @@ function SaveRecitationSheet(p: {
     setName(p.defaultName);
     setCount(Math.min(MAX_COUNT, p.range.to - p.range.from + 1));
   }, [p.range]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!p.range) return <BottomSheet visible={false} onClose={p.onClose} background={c.card} rtl={rtl} testID="save-recitation">{null}</BottomSheet>;
+  if (!p.range)
+    return (
+      <BottomSheet visible={false} onClose={p.onClose} background={c.card} rtl={rtl} testID="save-recitation">
+        {null}
+      </BottomSheet>
+    );
   const { from, to } = p.range;
   const l = p.listen;
   const save = () =>
@@ -529,7 +607,14 @@ function SaveRecitationSheet(p: {
         <Text style={[styles.hintStart, { color: c.muted }]}>{facts}</Text>
         <Text style={[styles.section, { color: c.green }]}>{t.quran.rec.whenDone}</Text>
         <Choice c={c} on={!continues} title={t.quran.rec.sameTitle} sub={t.quran.rec.sameSub(p.rangeText(from, to))} testID="recitation-same" onPress={() => setContinues(false)} />
-        <Choice c={c} on={continues} title={t.quran.rec.contTitle} sub={t.quran.rec.contSub(p.shortRef(Math.min(from + count, TOTAL_AYAHS - 1)))} testID="recitation-continue" onPress={() => setContinues(true)} />
+        <Choice
+          c={c}
+          on={continues}
+          title={t.quran.rec.contTitle}
+          sub={t.quran.rec.contSub(p.shortRef(Math.min(from + count, TOTAL_AYAHS - 1)))}
+          testID="recitation-continue"
+          onPress={() => setContinues(true)}
+        />
         {continues ? (
           <>
             <Text style={[styles.section, { color: c.green }]}>{t.quran.rec.each}</Text>
@@ -548,7 +633,14 @@ function SaveRecitationSheet(p: {
               {STOP_AT.map((u) => {
                 const on = u === stopAt;
                 return (
-                  <Pressable key={u} testID={`stop-${u}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setStopAt(u)} style={[styles.chip, { backgroundColor: on ? c.green : c.chip }]}>
+                  <Pressable
+                    key={u}
+                    testID={`stop-${u}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setStopAt(u)}
+                    style={[styles.chip, { backgroundColor: on ? c.green : c.chip }]}
+                  >
                     <Text style={[styles.chipText, { color: on ? c.onGreen : c.ink }]}>{t.quran.rec.stopAt[u]}</Text>
                   </Pressable>
                 );
@@ -567,7 +659,19 @@ function SaveRecitationSheet(p: {
 
 function Choice({ c, on, title, sub, onPress, testID }: { c: MushafColors; on: boolean; title: string; sub: string; onPress: () => void; testID: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress} style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.panel : c.card }]}>
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={[
+        styles.choice,
+        {
+          borderColor: on ? c.green : c.line,
+          backgroundColor: on ? c.panel : c.card,
+        },
+      ]}
+    >
       <View style={[styles.radio, { borderColor: c.green }]}>{on ? <View style={[styles.radioDot, { backgroundColor: c.green }]} /> : null}</View>
       <View style={styles.flex1}>
         <Text style={[styles.choiceTitle, { color: c.ink }]}>{title}</Text>
@@ -719,21 +823,25 @@ function ListenSheet(p: {
           value={l.scope}
           items={[
             { value: 'one', label: t.quran.listen.one, testID: 'scope-one' },
-            { value: 'range', label: t.quran.listen.range, testID: 'scope-range' },
+            {
+              value: 'range',
+              label: t.quran.listen.range,
+              testID: 'scope-range',
+            },
             { value: 'open', label: t.quran.listen.open, testID: 'scope-open' },
           ]}
-          onChange={(v) => p.onChange({ scope: v })}
+          // «إلى آية محددة» is chosen on the page: first ayah, then last (tap it again to choose again).
+          // Tapping «آية» again picks another single ayah.
+          onChange={(v) => {
+            p.onChange({ scope: v });
+            if (v === 'range' || (v === 'one' && l.scope === 'one')) p.onPick();
+          }}
         />
         <View style={styles.pickRow}>
           <View style={styles.flex1}>
             <Text testID="listen-from" style={[styles.refLine, { color: c.ink }]}>{`${t.quran.listen.from}: ${p.from === null ? '' : p.ayahLabel(from)}`}</Text>
-            {l.scope === 'range' ? (
-              <Text testID="listen-to" style={[styles.refLine, { color: c.ink }]}>{`${t.quran.listen.to}: ${p.ayahLabel(end)}`}</Text>
-            ) : null}
+            {l.scope === 'range' ? <Text testID="listen-to" style={[styles.refLine, { color: c.ink }]}>{`${t.quran.listen.to}: ${p.ayahLabel(end)}`}</Text> : null}
           </View>
-          <Pressable testID="listen-pick" accessibilityRole="button" onPress={p.onPick} style={[styles.chip, { backgroundColor: c.chip }]}>
-            <Text style={[styles.chipText, { color: c.green }]}>{t.quran.listen.pick}</Text>
-          </Pressable>
         </View>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.learn}</Text>
@@ -752,8 +860,16 @@ function ListenSheet(p: {
             value={t.quran.listen.times(l.repeatRange)}
             testID="repeat-range"
             // 1 … 10, then 0 (without end)
-            onMinus={() => p.onChange({ repeatRange: l.repeatRange === 0 ? 10 : Math.max(1, l.repeatRange - 1) })}
-            onPlus={() => p.onChange({ repeatRange: l.repeatRange === 0 ? 0 : l.repeatRange >= 10 ? 0 : l.repeatRange + 1 })}
+            onMinus={() =>
+              p.onChange({
+                repeatRange: l.repeatRange === 0 ? 10 : Math.max(1, l.repeatRange - 1),
+              })
+            }
+            onPlus={() =>
+              p.onChange({
+                repeatRange: l.repeatRange === 0 ? 0 : l.repeatRange >= 10 ? 0 : l.repeatRange + 1,
+              })
+            }
           />
         ) : null}
         <Stepper
@@ -762,7 +878,11 @@ function ListenSheet(p: {
           value={t.quran.listen.pauseValue(l.pause)}
           testID="pause"
           onMinus={() => p.onChange({ pause: PAUSE_STEPS[Math.max(0, pauseIdx - 1)] })}
-          onPlus={() => p.onChange({ pause: PAUSE_STEPS[Math.min(PAUSE_STEPS.length - 1, pauseIdx + 1)] })}
+          onPlus={() =>
+            p.onChange({
+              pause: PAUSE_STEPS[Math.min(PAUSE_STEPS.length - 1, pauseIdx + 1)],
+            })
+          }
         />
         <Text style={[styles.hint, { color: c.muted }]}>{t.quran.listen.pauseHint}</Text>
         <ToggleRow c={c} label={t.quran.listen.follow} value={l.follow} testID="listen-follow" onChange={(v) => p.onChange({ follow: v })} />
@@ -809,23 +929,28 @@ function ListenSheet(p: {
   );
 }
 
-function PlayerBar({ c, state, label, onSettings }: { c: MushafColors; state: ListenState; label: string; onSettings: () => void }) {
+/** The player: one slim row (the ayah and reciter, previous, play or pause, next, stop); floats over the page in full screen. */
+export function PlayerBar({ c, state, label, onSettings, floating }: { c: MushafColors; state: ListenState; label: string; onSettings: () => void; floating?: boolean }) {
   const { t, lang } = useUi();
   const ctl = listenController();
   const plan = state.plan;
   const step = state.step;
-  const round = plan && step ? (plan.repeatAyah > 1 ? t.quran.listen.round(step.ayahRound, plan.repeatAyah) : plan.repeatRange !== 1 ? t.quran.listen.round(step.rangeRound, plan.repeatRange) : '') : '';
-  const sub = state.failed ? t.quran.listen.failed : state.waiting ? t.quran.listen.waiting : t.quran.listen.now(label, round);
+  const round =
+    plan && step ? (plan.repeatAyah > 1 ? t.quran.listen.round(step.ayahRound, plan.repeatAyah) : plan.repeatRange !== 1 ? t.quran.listen.round(step.rangeRound, plan.repeatRange) : '') : '';
+  // First line: the ayah (or the silence, or the failure); second: the reciter and the round.
+  const sub = state.failed ? t.quran.listen.failed : state.waiting ? t.quran.listen.waiting : label;
+  const who = round || t.quran.listen.reciters[state.reciter];
   return (
-    <View testID="player-bar" style={[styles.player, { backgroundColor: c.deep }]}>
-      <View style={styles.playerText}>
-        <Text numberOfLines={1} style={[styles.playerTitle, { color: '#FFFFFF' }]}>
-          {t.quran.listen.reciterShort[state.reciter] ?? ''}
-        </Text>
-        <Text testID="player-now" numberOfLines={2} style={[styles.playerSub, { color: '#DCEBDD' }]}>
+    <View testID="player-bar" style={[styles.player, floating && styles.playerFloat, { backgroundColor: c.deep }]}>
+      {/* The text opens the recitation settings. */}
+      <Pressable testID="player-settings" accessibilityRole="button" accessibilityLabel={t.quran.listen.settings} onPress={onSettings} style={styles.playerText}>
+        <Text testID="player-now" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.playerSub, { color: '#FFFFFF' }]}>
           {sub}
         </Text>
-      </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.playerTitle, { color: '#CFE3D3' }]}>
+          {who}
+        </Text>
+      </Pressable>
       {/* Next is on the left in the mushaf's direction. */}
       <View style={[styles.playerBtns, { direction: lang === 'ar' ? 'rtl' : 'ltr' }]}>
         <RoundBtn testID="player-prev" label={t.quran.listen.prev} onPress={() => ctl.skip(-1)}>
@@ -837,14 +962,21 @@ function PlayerBar({ c, state, label, onSettings }: { c: MushafColors; state: Li
         <RoundBtn testID="player-next" label={t.quran.listen.next} onPress={() => ctl.skip(1)}>
           <Glyph kind="next" />
         </RoundBtn>
-        <RoundBtn testID="player-settings" label={t.quran.listen.settings} onPress={onSettings}>
-          <Icon name="settings" size={17} color="#FFFFFF" />
-        </RoundBtn>
         <RoundBtn testID="player-stop" label={t.quran.listen.stop} onPress={() => ctl.stop()}>
-          <Icon name="close" size={17} color="#FFFFFF" />
+          <Icon name="close" size={16} color="#FFFFFF" />
         </RoundBtn>
       </View>
     </View>
+  );
+}
+
+/** Full-screen glyph: four corners pointing out (enter) or in (leave). */
+function FullGlyph({ color, expand }: { color: string; expand?: boolean }) {
+  const d = expand ? 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5' : 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5';
+  return (
+    <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d={d} />
+    </Svg>
   );
 }
 
@@ -888,62 +1020,258 @@ function Headphones({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 4 },
-  hBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingTop: 6,
+    paddingBottom: 4,
+  },
+  hBtn: {
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    borderRadius: RADIUS.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headText: { flex: 1, gap: 1 },
   hTitle: { fontFamily: FONTS.bold, fontSize: 17 },
   hSub: { fontFamily: FONTS.regular, fontSize: 12 },
   wirdBar: { borderTopWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  doneRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: MIN_TOUCH },
+  doneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: MIN_TOUCH,
+  },
   doneText: { fontFamily: FONTS.semibold, fontSize: 14.5 },
-  markBtn: { minHeight: MIN_TOUCH + 4, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  markBtn: {
+    minHeight: MIN_TOUCH + 4,
+    borderRadius: RADIUS.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
   markText: { fontFamily: FONTS.bold, fontSize: 15.5, textAlign: 'center' },
   menuTitle: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center' },
   menuAyahBox: { maxHeight: 150, flexGrow: 0 },
-  menuAyah: { fontFamily: FONTS.mushaf, fontSize: 21, lineHeight: 46, paddingVertical: 4, paddingHorizontal: 8 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', paddingBottom: 4 },
-  menuItem: { width: '31%', minHeight: 80, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
-  menuLabel: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 17, textAlign: 'center', paddingHorizontal: 2 },
+  menuAyah: {
+    fontFamily: FONTS.mushaf,
+    fontSize: 21,
+    lineHeight: 46,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'center',
+    paddingBottom: 4,
+  },
+  menuItem: {
+    width: '31%',
+    minHeight: 80,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    padding: 6,
+  },
+  menuLabel: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
+    paddingHorizontal: 2,
+  },
   sheetTitle: { fontFamily: FONTS.bold, fontSize: 17, textAlign: 'center' },
-  seg: { flexDirection: 'row', borderRadius: RADIUS.control, padding: 3, gap: 3 },
-  segItem: { flex: 1, minHeight: MIN_TOUCH, borderRadius: RADIUS.control - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  seg: {
+    flexDirection: 'row',
+    borderRadius: RADIUS.control,
+    padding: 3,
+    gap: 3,
+  },
+  segItem: {
+    flex: 1,
+    minHeight: MIN_TOUCH,
+    borderRadius: RADIUS.control - 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
   segText: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: MIN_TOUCH },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    minHeight: MIN_TOUCH,
+  },
   rowLabel: { flex: 1, fontFamily: FONTS.medium, fontSize: 14.5 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepBtn: { minWidth: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  stepBtn: {
+    minWidth: MIN_TOUCH,
+    height: MIN_TOUCH,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
   stepSign: { fontFamily: FONTS.bold, fontSize: 20 },
-  stepValue: { fontFamily: FONTS.bold, fontSize: 14, minWidth: 70, textAlign: 'center' },
+  stepValue: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    minWidth: 70,
+    textAlign: 'center',
+  },
   listenBody: { gap: 10, paddingBottom: 8 },
-  doneCard: { position: 'absolute', left: 10, right: 10, bottom: 10, borderRadius: 20, borderWidth: 1.5, padding: 14, gap: 8, elevation: 6, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  doneCard: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    bottom: 10,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    padding: 14,
+    gap: 8,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
   doneTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   donePanel: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   recDoneRow: { flexDirection: 'row', gap: 8 },
-  doneBtn: { minHeight: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  doneBtn: {
+    minHeight: MIN_TOUCH,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   doneAgain: { fontFamily: FONTS.bold, fontSize: 13, textAlign: 'center' },
-  input: { minHeight: MIN_TOUCH + 4, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 12, fontFamily: FONTS.regular, fontSize: 15 },
-  hintStart: { fontFamily: FONTS.regular, fontSize: 12.5, paddingHorizontal: 3 },
-  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 12 },
+  input: {
+    minHeight: MIN_TOUCH + 4,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    fontFamily: FONTS.regular,
+    fontSize: 15,
+  },
+  hintStart: {
+    fontFamily: FONTS.regular,
+    fontSize: 12.5,
+    paddingHorizontal: 3,
+  },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    padding: 12,
+  },
   choiceTitle: { fontFamily: FONTS.bold, fontSize: 14.5 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
   radioDot: { width: 12, height: 12, borderRadius: 6 },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex1: { flex: 1, gap: 4 },
-  pickBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 6, borderRadius: 14, paddingStart: 14, paddingEnd: 4, minHeight: MIN_TOUCH + 4 },
+  pickBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 12,
+    marginBottom: 6,
+    borderRadius: 14,
+    paddingStart: 14,
+    paddingEnd: 4,
+    minHeight: MIN_TOUCH + 4,
+  },
   pickText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 14 },
   pickCancelText: { fontFamily: FONTS.bold, fontSize: 14 },
-  pickCancel: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  pickCancel: {
+    minHeight: MIN_TOUCH,
+    minWidth: MIN_TOUCH,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   section: { fontFamily: FONTS.bold, fontSize: 13.5, paddingTop: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  chip: {
+    minHeight: MIN_TOUCH,
+    borderRadius: MIN_TOUCH / 2,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chipText: { fontFamily: FONTS.semibold, fontSize: 13 },
   refLine: { fontFamily: FONTS.regular, fontSize: 13 },
-  hint: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center', paddingHorizontal: 6 },
-  player: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10, marginBottom: 8, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
-  playerText: { flex: 1, gap: 1 },
-  playerTitle: { fontFamily: FONTS.bold, fontSize: 13.5 },
-  playerSub: { fontFamily: FONTS.regular, fontSize: 12 },
+  hint: {
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    textAlign: 'center',
+    paddingHorizontal: 6,
+  },
+  player: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginHorizontal: 10,
+    marginBottom: 6,
+    borderRadius: 26,
+    paddingStart: 14,
+    paddingEnd: 4,
+    paddingVertical: 2,
+    minHeight: 48,
+  },
+  playerFloat: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 8,
+    opacity: 0.94,
+  },
+  playerText: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  playerTitle: { fontFamily: FONTS.regular, fontSize: 11 },
+  playerSub: { fontFamily: FONTS.semibold, fontSize: 12.5 },
+  viewWrap: { flex: 1 },
+  fullEnter: { position: 'absolute', bottom: 0, end: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
+  fullExit: {
+    position: 'absolute',
+    top: 10,
+    end: 10,
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    borderRadius: MIN_TOUCH / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0.85,
+  },
   playerBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  round: { width: 36, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  roundBig: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)' },
+  round: {
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roundBig: {
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    borderRadius: MIN_TOUCH / 2,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+  },
 });

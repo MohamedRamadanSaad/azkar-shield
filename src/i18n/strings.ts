@@ -394,6 +394,8 @@ const ar = {
     viewPages: 'صفحة صفحة',
     viewScroll: 'صفحات تحت بعض',
     night: 'الوضع الليلي',
+    full: 'ملء الشاشة',
+    exitFull: 'الخروج من ملء الشاشة',
     menu: {
       tafsir: 'التفسير الميسر',
       mark: 'علامة',
@@ -1100,6 +1102,8 @@ export const en: Strings = {
     viewPages: 'Page by page',
     viewScroll: 'Pages one under another',
     night: 'Night mode',
+    full: 'Full screen',
+    exitFull: 'Leave full screen',
     menu: {
       tafsir: 'Al-Tafsir al-Muyassar (Arabic)',
       mark: 'Mark',

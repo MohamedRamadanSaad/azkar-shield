@@ -116,7 +116,9 @@ describe('mushaf', () => {
     await fireEvent.press(screen.getByTestId('mushaf-listen'));
     await fireEvent.press(await screen.findByTestId('reciter-husary'));
     await fireEvent.press(screen.getByTestId('scope-range'));
-    await fireEvent.press(screen.getByTestId('repeat-ayah-plus'));
+    // Choosing a range starts picking on the page; cancelling brings the sheet back.
+    await fireEvent.press(await screen.findByTestId('pick-cancel'));
+    await fireEvent.press(await screen.findByTestId('repeat-ayah-plus'));
     await fireEvent.press(screen.getByTestId('pause-plus'));
     await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ reciter: 'husary', scope: 'range', repeatAyah: 2, pause: 1 }));
     expect(screen.getByTestId('listen-to').props.children).toBe('إلى: سورة الفاتحة، الآية ٧');
@@ -141,7 +143,8 @@ describe('picking the ayahs on the page', () => {
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, listen: { ...DEFAULT_SETTINGS.quran.listen, scope: 'range' } } } });
     await layout();
     await fireEvent.press(screen.getByTestId('mushaf-listen'));
-    await fireEvent.press(await screen.findByTestId('listen-pick'));
+    // «إلى آية محددة» starts picking on the page.
+    await fireEvent.press(await screen.findByTestId('scope-range'));
     expect(screen.getByTestId('pick-hint').props.children).toBe('اضغط على أول آية');
     // Tapping an ayah now picks it instead of opening its menu.
     await fireEvent.press((await screen.findAllByTestId('ayah-5'))[0]);
@@ -211,6 +214,22 @@ describe('saved recitations («تلاوات»)', () => {
     await fireEvent.press(screen.getByTestId('recitation-delete-r1'));
     await fireEvent.press(screen.getByTestId('recitation-delete-confirm-r1'));
     await waitFor(() => expect(lastSaved(services).quran.recitations).toEqual([]));
+  });
+});
+
+describe('full screen', () => {
+  it('hides the header and the page footer, and comes back', async () => {
+    const onFull = jest.fn();
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} onFull={onFull} />);
+    await layout();
+    expect(screen.getByTestId('page-side-1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('mushaf-full'));
+    expect(screen.queryByTestId('mushaf-sura')).toBeNull();
+    expect(screen.queryByTestId('page-side-1')).toBeNull();
+    expect(onFull).toHaveBeenLastCalledWith(true);
+    await fireEvent.press(screen.getByTestId('mushaf-full-exit'));
+    expect(screen.getByTestId('mushaf-sura')).toBeTruthy();
+    expect(onFull).toHaveBeenLastCalledWith(false);
   });
 });
 
