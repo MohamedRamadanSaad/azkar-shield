@@ -67,6 +67,10 @@ describe('the Quran text (King Fahd Complex)', () => {
     // Juz 4 starts at the Complex's quarter sign (۞) before آل عمران 93.
     expect(JUZ_STARTS[3]).toBe(ayahIndex(3, 93));
   });
+
+  it('names the suras as the Complex heads them, maddah kept', () => {
+    expect([2, 13, 33, 75, 77, 81, 83].map((i) => SURAS[i].name)).toEqual(['آل عمران', 'إبراهيم', 'سبإ', 'الإنسان', 'النبإ', 'الانفطار', 'الانشقاق']);
+  });
 });
 
 describe('the mushaf divisions', () => {

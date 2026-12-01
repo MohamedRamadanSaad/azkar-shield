@@ -339,7 +339,7 @@ const ar = {
     },
     sheet: {
       title: (sura: string, aya: number) => `سورة ${sura}، الآية ${fmt('ar').num(aya)}`,
-      where: (page: number, juz: number) => `صفحة ${fmt('ar').num(page)}، الجزء ${fmt('ar').num(juz)}`,
+      where: (page: number, juz: number) => `صفحة ${fmt('ar').num(page)}، الجزء ${JUZ_ORDINAL_AR[juz - 1] ?? fmt('ar').num(juz)}`,
       mark: 'علامة',
       marked: 'معلَّمة',
       note: 'ملاحظة',

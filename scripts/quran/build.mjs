@@ -122,7 +122,8 @@ if (ayahs.length !== 6236) fail(`expected 6236 ayahs, found ${ayahs.length}`);
 // Sura names as the Complex heads them («سُورَةُ إِبۡرَاهِيمَ» → «إبراهيم»):
 // the header without «سورة» and without vowel and Quranic marks.
 const MARKS = /[ً-ٰٟۖ-ۭ࣓-ࣿـ]/g;
-const suraName = (s) => headers.get(s).replace(MARKS, '').replace(/^سورة\s+/, '').trim();
+// Alif with a separate maddah is آ in a plain name («آل عمران»): join it before the marks go.
+const suraName = (s) => headers.get(s).replace(/\u0627\u0653/g, '\u0622').replace(MARKS, '').replace(/^سورة\s+/, '').trim();
 
 // The hizb quarters: Tanzil's, except where the Complex's own quarter sign (۞)
 // stands at a neighbouring ayah; then the sign wins.
