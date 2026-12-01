@@ -67,6 +67,14 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
   const [sheet, setSheet] = useState<{ ayah: AyahText; note: boolean } | null>(null);
   const [options, setOptions] = useState(false);
   const [listenFrom, setListenFrom] = useState<number | null>(null);
+  const [listenTo, setListenTo] = useState<number | null>(null);
+  /** Picking the recitation's ayahs on the page: first tap the first ayah, then (for a range) the last. */
+  const [pick, setPick] = useState<{ readonly first: number | null } | null>(null);
+  const listenFromBefore = useRef<number | null>(null);
+  const openListen = (from: number) => {
+    setListenTo(lastOfSura(from));
+    setListenFrom(from);
+  };
   const [listen, setListen] = useState<ListenState>(() => listenController().state());
   const [copied, setCopied] = useState(false);
   const c: MushafColors = night ? MUSHAF_NIGHT : MUSHAF_DAY;
@@ -86,11 +94,17 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
   followRef.current = q.listen.follow;
   const pageRef = useRef(page);
   pageRef.current = page;
+  // Turn the page only when the recitation moves on to another ayah while it plays: never when
+  // the screen opens (the reader chose where to open it) and never while it is paused, so the
+  // reader can go to another sura without being pulled back.
+  const lastRecited = useRef(playing);
   useEffect(() => {
-    if (playing === null || !followRef.current) return;
+    const before = lastRecited.current;
+    lastRecited.current = playing;
+    if (playing === null || playing === before || !listen.playing || !followRef.current) return;
     const p = pageOf(playing);
     if (p !== pageRef.current) setGoTo({ page: p, at: Date.now() });
-  }, [playing]);
+  }, [playing, listen.playing]);
 
   // Saved on close only.
   const seen = useRef<number | null>(null);
@@ -115,9 +129,24 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
   );
 
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
-  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks }), [selected, playing, marks]);
+  const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
+  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange }), [selected, playing, marks, pickRange?.[0]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  const scopeRef = useRef(q.listen.scope);
+  scopeRef.current = settings.quran.listen.scope;
   const onAyah = useCallback(
     (g: number) => {
+      const pk = pickRef.current;
+      if (pk) {
+        // Like choosing dates: the first tap is the first ayah, the second the last.
+        if (scopeRef.current === 'range' && pk.first === null) return setPick({ first: g });
+        const a = pk.first ?? g;
+        setPick(null);
+        setListenTo(Math.max(a, g));
+        setListenFrom(Math.min(a, g));
+        return;
+      }
       quran
         .ayahs([g])
         .then((r) => r[0] && setSelected(r[0]))
@@ -181,7 +210,7 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
           testID="mushaf-listen"
           accessibilityRole="button"
           accessibilityLabel={t.quran.listen.title}
-          onPress={() => setListenFrom(PAGE_STARTS[page - 1])}
+          onPress={() => openListen(PAGE_STARTS[page - 1])}
           style={btn}
         >
           <Headphones color={c.ink} />
@@ -190,6 +219,26 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
           <Icon name="settings" size={19} color={c.ink} />
         </Pressable>
       </View>
+
+      {pick ? (
+        <View testID="pick-banner" style={[styles.pickBar, { backgroundColor: c.green }]}>
+          <Text testID="pick-hint" style={[styles.pickText, { color: c.onGreen }]}>
+            {settings.quran.listen.scope !== 'range' ? t.quran.listen.pickOne : pick.first === null ? t.quran.listen.pickFirst : t.quran.listen.pickLast}
+          </Text>
+          <Pressable
+            testID="pick-cancel"
+            accessibilityRole="button"
+            onPress={() => {
+              const back = pick.first ?? listenFromBefore.current;
+              setPick(null);
+              if (back !== null) openListen(back);
+            }}
+            style={styles.pickCancel}
+          >
+            <Text style={[styles.pickCancelText, { color: c.onGreen }]}>{t.quran.listen.pickCancel}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <MushafView
         page={page}
@@ -209,7 +258,7 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
           c={c}
           state={listen}
           label={listen.step ? ayahLabel(listen.step.g) : ''}
-          onSettings={() => setListenFrom(listen.step?.g ?? PAGE_STARTS[page - 1])}
+          onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])}
         />
       ) : null}
 
@@ -258,7 +307,7 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
                 onPress={() => {
                   const g = selected.g;
                   setSelected(null);
-                  setListenFrom(g);
+                  openListen(g);
                 }}
               />
               <MenuItem
@@ -321,6 +370,12 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
       <ListenSheet
         c={c}
         from={listenFrom}
+        to={listenTo}
+        onPick={() => {
+          listenFromBefore.current = listenFrom;
+          setListenFrom(null);
+          setPick({ first: null });
+        }}
         settings={settings.quran.listen}
         onChange={setListenSettings}
         onClose={() => setListenFrom(null)}
@@ -425,6 +480,10 @@ function Stepper({
 function ListenSheet(p: {
   c: MushafColors;
   from: number | null;
+  /** The last ayah of a range (picked on the page, or the end of the sura). */
+  to: number | null;
+  /** Close the sheet and pick the ayahs on the page. */
+  onPick: () => void;
   settings: ListenSettings;
   onChange: (patch: Partial<ListenSettings>) => void;
   onClose: () => void;
@@ -435,15 +494,12 @@ function ListenSheet(p: {
 }) {
   const { t, rtl, f } = useUi();
   const { c, settings: l } = p;
-  const [to, setTo] = useState<number | null>(null);
   const [saved, setSaved] = useState(0);
   useEffect(() => {
     if (p.from !== null) setSaved(savedBytes());
   }, [p.from]);
-  useEffect(() => setTo(p.from === null ? null : lastOfSura(p.from)), [p.from]);
   const from = p.from ?? 0;
-  const end = Math.max(from, to ?? from);
-  const moveTo = (d: number) => setTo(Math.min(TOTAL_AYAHS - 1, Math.max(from, end + d)));
+  const end = Math.max(from, p.to ?? from);
   const pauseIdx = Math.max(0, PAUSE_STEPS.indexOf(l.pause));
   return (
     <BottomSheet visible={p.from !== null} onClose={p.onClose} background={c.card} rtl={rtl} testID="listen-sheet">
@@ -480,20 +536,17 @@ function ListenSheet(p: {
           ]}
           onChange={(v) => p.onChange({ scope: v })}
         />
-        <Text testID="listen-from" style={[styles.refLine, { color: c.muted }]}>{`${t.quran.listen.from}: ${p.from === null ? '' : p.ayahLabel(from)}`}</Text>
-        {l.scope === 'range' ? (
-          <Stepper
-            c={c}
-            label={`${t.quran.listen.to}: ${p.ayahLabel(end)}`}
-            labelTestID="listen-to"
-            value={arNum(refOf(end).aya)}
-            testID="listen-end"
-            onMinus={() => moveTo(-1)}
-            onPlus={() => moveTo(1)}
-            onLongMinus={() => moveTo(-10)}
-            onLongPlus={() => moveTo(10)}
-          />
-        ) : null}
+        <View style={styles.pickRow}>
+          <View style={styles.flex1}>
+            <Text testID="listen-from" style={[styles.refLine, { color: c.ink }]}>{`${t.quran.listen.from}: ${p.from === null ? '' : p.ayahLabel(from)}`}</Text>
+            {l.scope === 'range' ? (
+              <Text testID="listen-to" style={[styles.refLine, { color: c.ink }]}>{`${t.quran.listen.to}: ${p.ayahLabel(end)}`}</Text>
+            ) : null}
+          </View>
+          <Pressable testID="listen-pick" accessibilityRole="button" onPress={p.onPick} style={[styles.chip, { backgroundColor: c.chip }]}>
+            <Text style={[styles.chipText, { color: c.green }]}>{t.quran.listen.pick}</Text>
+          </Pressable>
+        </View>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.learn}</Text>
         <Stepper
@@ -666,6 +719,12 @@ const styles = StyleSheet.create({
   stepSign: { fontFamily: FONTS.bold, fontSize: 20 },
   stepValue: { fontFamily: FONTS.bold, fontSize: 14, minWidth: 70, textAlign: 'center' },
   listenBody: { gap: 10, paddingBottom: 8 },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  flex1: { flex: 1, gap: 4 },
+  pickBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 6, borderRadius: 14, paddingStart: 14, paddingEnd: 4, minHeight: MIN_TOUCH + 4 },
+  pickText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 14 },
+  pickCancelText: { fontFamily: FONTS.bold, fontSize: 14 },
+  pickCancel: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   section: { fontFamily: FONTS.bold, fontSize: 13.5, paddingTop: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },

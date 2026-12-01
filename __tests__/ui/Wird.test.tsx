@@ -120,11 +120,6 @@ describe('mushaf', () => {
     await fireEvent.press(screen.getByTestId('pause-plus'));
     await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ reciter: 'husary', scope: 'range', repeatAyah: 2, pause: 1 }));
     expect(screen.getByTestId('listen-to').props.children).toBe('إلى: سورة الفاتحة، الآية ٧');
-    await fireEvent.press(screen.getByTestId('listen-end-minus'));
-    expect(screen.getByTestId('listen-end-value').props.children).toBe('٦');
-    await fireEvent(screen.getByTestId('listen-end-plus'), 'longPress');
-    // Ten ayahs on: past al-Fatiha's end, into al-Baqara.
-    expect(screen.getByTestId('listen-end-value').props.children).toBe('٩');
     // Playing on in the background and saving on the phone are on by default.
     expect(screen.getByTestId('listen-background').props.value).toBe(true);
     await fireEvent(screen.getByTestId('listen-keep'), 'valueChange', false);
@@ -138,6 +133,38 @@ describe('mushaf', () => {
     await fireEvent.press(await screen.findByTestId('reader-mark-read'));
     expect(onBack).toHaveBeenCalled();
     await waitFor(() => expect(lastSaved(services).wird.plan?.read).toBe(7));
+  });
+});
+
+describe('picking the ayahs on the page', () => {
+  it('takes the first tapped ayah, then the last, like a date range', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, listen: { ...DEFAULT_SETTINGS.quran.listen, scope: 'range' } } } });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-listen'));
+    await fireEvent.press(await screen.findByTestId('listen-pick'));
+    expect(screen.getByTestId('pick-hint').props.children).toBe('اضغط على أول آية');
+    // Tapping an ayah now picks it instead of opening its menu.
+    await fireEvent.press((await screen.findAllByTestId('ayah-5'))[0]);
+    expect(screen.queryByTestId('ayah-menu')).toBeNull();
+    expect(screen.getByTestId('pick-hint').props.children).toBe('اضغط على آخر آية');
+    await fireEvent.press(screen.getAllByTestId('ayah-2')[0]);
+    expect(screen.queryByTestId('pick-banner')).toBeNull();
+    // The sheet comes back with the two ayahs in order.
+    expect((await screen.findByTestId('listen-from')).props.children).toBe('من: سورة الفاتحة، الآية ٣');
+    expect(screen.getByTestId('listen-to').props.children).toBe('إلى: سورة الفاتحة، الآية ٦');
+  });
+});
+
+describe('recitation and the open page', () => {
+  it('does not pull a newly opened mushaf back to a paused recitation', async () => {
+    const { listenController } = jest.requireActual('../../src/services/quranListen') as typeof import('../../src/services/quranListen');
+    const ctl = listenController();
+    ctl.start({ from: 0, to: 6, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { background: true });
+    ctl.toggle(); // paused
+    await renderWithApp(<MushafScreen page={50} onBack={jest.fn()} />);
+    await layout();
+    expect(screen.getByTestId('mushaf-sura').props.children).toBe('سورة آل عمران');
+    ctl.stop();
   });
 });
 

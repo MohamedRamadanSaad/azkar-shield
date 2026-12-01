@@ -296,6 +296,7 @@ function Page() {
     case 'quran-sheet':
     case 'quran-tafsir':
     case 'quran-listen':
+    case 'quran-pick':
     case 'quran-options': {
       // Page 22 of the sample: the start of juz 2 (al-Baqara 142), in wird mode.
       const portion = todayOf(wirdPlan!, '2026-11-28').portion;
@@ -304,7 +305,8 @@ function Page() {
           <MushafScreen page={22} portion={portion} onBack={noop} />
           {page === 'quran-sheet' || page === 'quran-tafsir' ? <Press id="ayah-149" /> : null}
           {page === 'quran-tafsir' ? <Press id="menu-tafsir" /> : null}
-          {page === 'quran-listen' ? <Press id="mushaf-listen" /> : null}
+          {page === 'quran-listen' || page === 'quran-pick' ? <Press id="mushaf-listen" /> : null}
+          {page === 'quran-pick' ? <Press id="listen-pick" /> : null}
           {page === 'quran-options' ? <Press id="mushaf-options" /> : null}
         </Frame>
       );

@@ -25,6 +25,8 @@ export interface Tints {
   readonly selected?: number | null;
   readonly playing?: number | null;
   readonly marks?: ReadonlySet<number>;
+  /** Ayahs picked for a recitation (first to last), while picking them on the page. */
+  readonly range?: readonly [number, number] | null;
 }
 
 interface Token {
@@ -61,7 +63,13 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p) : [])), [lines]);
 
   const tint = (g: number) =>
-    tints.playing === g ? c.play : tints.selected === g ? c.hl : tints.marks?.has(g) ? c.mark : undefined;
+    tints.playing === g
+      ? c.play
+      : tints.selected === g || (tints.range && g >= tints.range[0] && g <= tints.range[1])
+        ? c.hl
+        : tints.marks?.has(g)
+          ? c.mark
+          : undefined;
 
   return (
     <View style={{ width, height }}>
