@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -17,6 +17,14 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
+import { memoryQuran } from '../../src/services/quranText';
+import { PAGE_STARTS } from '../../src/data/quranMeta';
+import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
+import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
+import { QuranReaderScreen } from '../../src/ui/screens/QuranReaderScreen';
+import { SourcesScreen } from '../../src/ui/screens/SourcesScreen';
+import { WirdScreen } from '../../src/ui/screens/WirdScreen';
+import { WirdSetupScreen } from '../../src/ui/screens/WirdSetupScreen';
 import { AppProvider, useApp } from '../../src/state/AppState';
 import { CountsEditor } from '../../src/ui/components/CountsEditor';
 import { MoreSheet } from '../../src/ui/components/MoreSheet';
@@ -56,8 +64,22 @@ const location = flags.includes('gps')
 const DAY = new Date(2026, 10, 28);
 const times = computeDayTimes(DAY, DEFAULT_SETTINGS.location);
 const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60000) : new Date(2026, 10, 28, 7, 10);
+/** A 30-day khatma started on the 21st: on track (day 8), or three days behind, or finished. */
+const basePlan = newPlan({ startDate: '2026-11-21', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
+const portions = schedule(basePlan);
+const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('quran') || page === 'home-wird'
+  ? page === 'wird-done'
+    ? { ...basePlan, read: 6236, lastDoneDay: '2026-11-28', lastDone: { from: 6100, to: 6236 } }
+    : { ...basePlan, read: portions[page === 'wird-missed' ? 3 : 6].to, bookmark: page === 'wird' ? portions[6].to + 12 : null }
+  : null;
 const settings = {
   ...DEFAULT_SETTINGS,
+  wird: { ...DEFAULT_SETTINGS.wird, plan: page === 'wird-setup' || page === 'wird-setup-amount' ? null : wirdPlan, history: page === 'wird-done' ? [{ started: '2026-10-20', finished: '2026-11-18', days: 30 }, { started: '2026-11-21', finished: '2026-11-28', days: 8 }] : [] },
+  quranNotes: [
+    { g: 149, text: uiLang !== 'ar' ? 'A middle nation: balance in everything.' : 'أمة وسطًا: العدل والخيار، وشهادة على الناس.', at: '2026-11-27' },
+    { g: 2, text: 'الرحمن الرحيم', at: '2026-11-20' },
+  ],
+  quranMarks: [150, 6230],
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
   location,
@@ -134,19 +156,21 @@ const services = {
   saveProgress: async () => undefined,
   reschedule: async () => undefined,
   updateWidgets: async () => undefined,
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  quran: memoryQuran(require('../quran/sample.json')),
   stats: memoryStatsStore({ sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
-function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar'; children: React.ReactNode; top?: boolean; more?: boolean }) {
+function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar' | 'wird'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {top ? (
         <TopBar
-          title={tab === 'home' ? t.appName : t.tabs[tab]}
+          title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : t.tabs[tab]}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -165,6 +189,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             onClose={noop}
             tokens={tokens}
             items={[
+              { key: 'wird', label: t.wird.title, icon: 'quran', badge: t.wird.newBadge, selected: false, onPress: noop },
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', selected: tab === 'calendar', onPress: noop },
               { key: 'stats', label: t.tabs.stats, icon: 'stats', selected: tab === 'stats', onPress: noop },
               { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', selected: tab === 'qibla', onPress: noop },
@@ -181,7 +206,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' },
           { key: 'more', label: t.tabs.more, icon: 'more' },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -245,6 +270,41 @@ function Page() {
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
     case 'more':
       return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
+    case 'home-wird':
+      return (
+        <Frame tab="home">
+          <HomeScreen onOpenAzkar={noop} onOpenWird={noop} />
+          <ScrollTo id="home-wird" />
+        </Frame>
+      );
+    case 'wird':
+    case 'wird-missed':
+    case 'wird-done':
+      return <Frame tab="wird"><WirdScreen onRead={noop} onSetup={noop} onNotes={noop} onSources={noop} /></Frame>;
+    case 'wird-setup':
+    case 'wird-setup-amount':
+      return (
+        <Frame tab="wird">
+          <WirdSetupScreen onStarted={noop} />
+          {page === 'wird-setup-amount' ? <Press id="wird-mode-amount" /> : null}
+        </Frame>
+      );
+    case 'quran':
+    case 'quran-sheet': {
+      // Pages 22–23 of the sample: the start of juz 2 (al-Baqara 142).
+      const ayahs = Array.from({ length: PAGE_STARTS[23] - PAGE_STARTS[21] }, (_, i) => PAGE_STARTS[21] + i);
+      const portion = todayOf(wirdPlan!, '2026-11-28').portion;
+      return (
+        <Frame tab="wird" top={false}>
+          <QuranReaderScreen ayahs={ayahs} portion={portion} onBack={noop} />
+          {page === 'quran-sheet' ? <Press id="ayah-149" /> : null}
+        </Frame>
+      );
+    }
+    case 'quran-notes':
+      return <Frame tab="wird"><QuranNotesScreen onOpen={noop} /></Frame>;
+    case 'sources':
+      return <Frame tab="wird"><SourcesScreen /></Frame>;
     case 'settings':
     case 'settings-end':
     case 'settings-azkar':

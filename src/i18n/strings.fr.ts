@@ -274,7 +274,7 @@ export const fr: Strings = {
       pagePrompt: (n) => `À partir de la page ${n}`,
       missedQ: 'Si je manque des jours',
       spreadShort: 'Finir à temps',
-      extendShort: 'Garder la même portion',
+      extendShort: 'Même portion',
       dayStart: 'Le jour commence',
       fromFajr: 'Au Fajr',
       fromMidnight: 'À minuit',

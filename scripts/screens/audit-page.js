@@ -244,7 +244,13 @@ function __audit({ lang, mode }) {
       if (a.contains(b) || b.contains(a)) continue;
       // Inline runs of one paragraph (coloured words inside a text) flow line after line,
       // so their boxes overlap by design.
-      if (a.parentElement === b.parentElement && getComputedStyle(a).display === 'inline' && getComputedStyle(b).display === 'inline') continue;
+      // (Runs nested in runs too, like the ayah number inside an ayah: the same paragraph is their nearest non-inline box.)
+      const block = (el) => {
+        let p = el.parentElement;
+        while (p && getComputedStyle(p).display === 'inline') p = p.parentElement;
+        return p;
+      };
+      if (getComputedStyle(a).display === 'inline' && getComputedStyle(b).display === 'inline' && block(a) === block(b)) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       if (w > 2 && h > 3) add('overlap', a, `overlaps «${ownText(b).slice(0, 30)}» at ${testPath(b)} (${Math.round(w)}×${Math.round(h)})`);

@@ -15,13 +15,15 @@ import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { azkarWindow, reminderAt } from './azkarTime';
 import { dateKey } from './sessions';
 import type { PrayerId, SessionKind, Settings } from './types';
+import { describe, todayOf, wirdDay } from './wird';
 
 /** Longest title or body that still fits one line of a heads-up banner on a narrow phone. */
 export const BANNER_LINE_MAX = 24;
 export const MAX_SCHEDULED = 60;
 
 /** sunrise-notify: the short takbir; sunrise-vibrate: a silent vibration. */
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate';
+/** wird: the daily khatma reminder. */
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -80,6 +82,18 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         title: kind === 'm' ? t.notif.morningTitle : t.notif.eveningTitle,
         body: kind === 'm' ? t.notif.morningBody : t.notif.eveningBody,
       });
+    }
+
+    // The khatma reminder, with the pages of that day's portion as the plan now stands
+    // (re-planned whenever a portion is marked read, so a read day drops out).
+    const w = settings.wird;
+    if (w.plan && w.reminder.on) {
+      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(w.reminder.minute / 60), w.reminder.minute % 60);
+      const today = todayOf(w.plan, wirdDay(at, w.dayStart, times.fajr));
+      if (!today.done && !today.finished) {
+        const info = describe(w.plan.startAyah, today.portion);
+        plan.push({ id: `${dk}:wird`, at, kind: 'wird', title: t.wird.notif.title, body: t.wird.pagesRange(info.fromPage, info.toPage) });
+      }
     }
   }
 

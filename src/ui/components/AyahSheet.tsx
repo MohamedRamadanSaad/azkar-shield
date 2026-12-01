@@ -86,7 +86,7 @@ export function AyahSheet({ ayah, onClose }: Props) {
         </Pressable>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
-        <Text testID="ayah-sheet-text" accessibilityLanguage="ar" style={[styles.ayah, ARABIC_TEXT, { color: c.ink }]}>
+        <Text testID="ayah-sheet-quran" accessibilityLanguage="ar" style={[styles.ayah, ARABIC_TEXT, { color: c.ink }]}>
           {ayah.text} <Text style={{ color: c.accent }}>{ayahMark(ayah.aya)}</Text>
         </Text>
         <View style={styles.actions}>
@@ -122,7 +122,7 @@ export function AyahSheet({ ayah, onClose }: Props) {
             </View>
           </View>
         ) : note ? (
-          <Pressable testID="ayah-note-view" onPress={() => (setDraft(note.text), setEditing(true))} style={[styles.box, { borderColor: c.line }]}>
+          <Pressable testID="ayah-note-original" onPress={() => (setDraft(note.text), setEditing(true))} style={[styles.box, { borderColor: c.line }]}>
             <Text style={[styles.boxTitle, { color: c.ink }]}>{t.wird.sheet.myNote}</Text>
             <Text style={[styles.noteText, { color: c.ink }]}>{note.text}</Text>
           </Pressable>
@@ -130,7 +130,7 @@ export function AyahSheet({ ayah, onClose }: Props) {
 
         <View style={[styles.box, { borderColor: c.line, backgroundColor: c.bg }]}>
           <Text style={[styles.boxTitle, { color: c.accent }]}>{t.wird.sheet.tafsir}</Text>
-          <Text testID="ayah-tafsir" accessibilityLanguage="ar" style={[styles.tafsir, ARABIC_TEXT, { color: c.ink }]}>
+          <Text testID="ayah-tafsir-arabic" accessibilityLanguage="ar" style={[styles.tafsir, ARABIC_TEXT, { color: c.ink }]}>
             {tafsir === null ? t.wird.reader.loading : tafsir}
           </Text>
           <Text style={[styles.small, { color: c.muted }]}>{t.wird.sheet.tafsirSource}</Text>
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 0 },
-  scrollBody: { gap: 12, paddingBottom: 6 },
+  scrollBody: { gap: 12, paddingBottom: 6, paddingHorizontal: 6 },
   ayah: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 44 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minHeight: 58, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },

@@ -225,9 +225,16 @@ export function azkarKindOf(data: unknown): SessionKind | null {
   return kind === 'azkar-m' ? 'm' : kind === 'azkar-e' ? 'e' : null;
 }
 
-/** Source of "open these azkar" requests from tapped notifications (cold start included). */
+/** What a tapped notification opens: the morning or evening azkar, or the wird. */
+export type OpenTarget = SessionKind | 'wird';
+
+export function openTargetOf(data: unknown): OpenTarget | null {
+  return (data as { kind?: unknown } | null)?.kind === 'wird' ? 'wird' : azkarKindOf(data);
+}
+
+/** Source of "open this" requests from tapped notifications (cold start included). */
 export interface AzkarOpenSource {
-  subscribe(onOpen: (kind: SessionKind) => void): () => void;
+  subscribe(onOpen: (target: OpenTarget) => void): () => void;
 }
 
 type ResponseApi = Pick<typeof Notifications, 'addNotificationResponseReceivedListener' | 'getLastNotificationResponseAsync' | 'clearLastNotificationResponseAsync'>;
@@ -237,8 +244,8 @@ export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSo
     subscribe(onOpen) {
       let alive = true;
       const handle = (data: unknown) => {
-        const kind = azkarKindOf(data);
-        if (alive && kind) onOpen(kind);
+        const target = openTargetOf(data);
+        if (alive && target) onOpen(target);
       };
       // The app may have been started by the tap itself.
       api

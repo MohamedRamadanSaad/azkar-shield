@@ -63,7 +63,6 @@ export function QuranReaderScreen({ ayahs, portion, at, onBack }: Props) {
   const [open, setOpen] = useState<AyahText | null>(null);
   const [top, setTop] = useState<AyahText | null>(null);
   const list = useRef<FlatList<Segment>>(null);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const large = settings.wird.large;
   const plan = settings.wird.plan;
   const c = night ? { ...tokens, bg: NIGHT.bg, card: NIGHT.bg, ink: NIGHT.ink, muted: NIGHT.muted, line: NIGHT.line, accent: NIGHT.accent } : tokens;
@@ -83,19 +82,23 @@ export function QuranReaderScreen({ ayahs, portion, at, onBack }: Props) {
 
   const segments = useMemo(() => segmentsOf(rows ?? []), [rows]);
   const startIndex = useMemo(() => (at === undefined ? 0 : Math.max(0, segments.findIndex((s) => s.rows.some((r) => r.g === at)))), [segments, at]);
-  useEffect(() => () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-  }, []);
+  // The bookmark is written when the reader closes, not on every scroll: each settings
+  // change re-plans the notifications.
+  const lastSeen = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      const g = lastSeen.current;
+      if (g === null) return;
+      updateSettings((s) => (s.wird.plan && s.wird.plan.bookmark !== g ? { ...s, wird: { ...s.wird, plan: { ...s.wird.plan, bookmark: g } } } : s));
+    },
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const onViewable = useRef(({ viewableItems }: { viewableItems: { item: Segment; isViewable: boolean }[] }) => {
     const first = viewableItems.find((v) => v.isViewable)?.item;
     if (!first) return;
     setTop(first.rows[0]);
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    const g = first.rows[0].g;
-    saveTimer.current = setTimeout(() => {
-      updateSettings((s) => (s.wird.plan && s.wird.plan.bookmark !== g ? { ...s, wird: { ...s.wird, plan: { ...s.wird.plan, bookmark: g } } } : s));
-    }, 900);
+    lastSeen.current = first.rows[0].g;
   }).current;
   const viewConfig = useRef({ itemVisiblePercentThreshold: 30 }).current;
 
@@ -103,6 +106,7 @@ export function QuranReaderScreen({ ayahs, portion, at, onBack }: Props) {
   const markRead = () => {
     if (!portion) return;
     const day = wirdDayNow();
+    lastSeen.current = null; // applyRead moves the bookmark to the end of the portion
     updateSettings((s) => ({ ...s, wird: applyRead(s.wird, portion, day) }));
     onBack();
   };
@@ -131,7 +135,6 @@ export function QuranReaderScreen({ ayahs, portion, at, onBack }: Props) {
                 key={r.g}
                 testID={`ayah-${r.g}`}
                 onPress={() => setOpen(r)}
-                accessibilityRole="button"
                 accessibilityLabel={t.wird.sheet.title(suraName(r.sura, lang), r.aya)}
                 style={lit ? { backgroundColor: hl } : undefined}
               >
@@ -159,7 +162,7 @@ export function QuranReaderScreen({ ayahs, portion, at, onBack }: Props) {
             {head ? (lang === 'ar' ? `سورة ${suraName(head.sura, lang)}` : suraName(head.sura, lang)) : t.wird.title}
           </Text>
           {head ? (
-            <Text numberOfLines={1} style={[styles.hSub, { color: c.muted }]}>
+            <Text numberOfLines={2} style={[styles.hSub, { color: c.muted }]}>
               {[t.wird.juzChip(juzOf(head.g)), t.wird.hizb(hizbOf(head.g)), t.wird.reader.page(head.page)].join(lang === 'ar' ? '، ' : ' · ')}
             </Text>
           ) : null}

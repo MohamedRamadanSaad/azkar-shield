@@ -11,11 +11,12 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 import { buildSnapshot, type Snapshot } from '../domain/snapshot';
 import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
-import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, type WidgetSize } from './ShieldWidgets';
+import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, WirdWidget, type WidgetSize } from './ShieldWidgets';
 
 export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} size={size} />;
+  if (name === WIDGET_NAMES.wird) return <WirdWidget snapshot={snapshot} size={size} />;
   return <ShieldWidget snapshot={snapshot} />;
 }
 

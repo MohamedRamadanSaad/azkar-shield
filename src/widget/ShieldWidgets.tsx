@@ -26,7 +26,10 @@ import { pinSvg } from '../art/pin';
 import { arcSvg, skySvg } from '../art/sky';
 import { boardSvg, shieldSvg } from './svg';
 
-export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard' } as const;
+export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird' } as const;
+
+/** Opens the app on the wird (handled by AppShell through Linking). */
+export const WIRD_URI = 'muslimshield://wird';
 
 export interface WidgetPalette {
   readonly bg: ColorProp;
@@ -440,6 +443,45 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
         />
       </FlexWidget>
       <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={sc(18, kb)} timeSize={sc(19, kb)} width={size?.width} />
+    </FlexWidget>
+  );
+}
+
+/**
+ * «ورد الختمة» widget: today's portion (from – to, pages), or that it is read
+ * with tomorrow's pages, and the khatma's progress. A tap opens the wird.
+ */
+export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
+  const C = paletteOf(snapshot);
+  const w = snapshot.wird;
+  const k = widgetScale(size, 150);
+  const align = snapshot.lang === 'ar' ? ('flex-end' as const) : ('flex-start' as const);
+  const fill = Math.round(Math.max(0, Math.min(1, w.progress)) * 1000);
+  return (
+    <FlexWidget
+      clickAction="OPEN_URI"
+      clickActionData={{ uri: WIRD_URI }}
+      accessibilityLabel={`${w.title} ${w.line}`}
+      style={{ ...card(C, snapshot.theme), flexDirection: 'column', justifyContent: 'center', alignItems: align, paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round(12 * k) }}
+    >
+      <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', justifyContent: 'space-between', alignItems: 'center' }}>
+        {ordered(snapshot, [
+          <TextWidget key="t" text={w.title} maxLines={1} style={{ fontSize: Math.round(15 * k), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />,
+          <TextWidget key="p" text={w.percentLabel} maxLines={1} style={{ fontSize: Math.round(13 * k), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />,
+        ])}
+      </FlexWidget>
+      <TextWidget text={w.line} maxLines={2} style={{ marginTop: Math.round(6 * k), fontSize: Math.round(18 * k), color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: snapshot.lang === 'ar' ? 'right' : 'left' }} />
+      {w.sub ? <TextWidget text={w.sub} maxLines={1} style={{ marginTop: 2, fontSize: Math.round(13 * k), color: C.muted, fontFamily: FONT }} /> : <FlexWidget style={{ height: 1 }} />}
+      {w.state === 'none' ? (
+        <FlexWidget style={{ height: 1 }} />
+      ) : (
+        <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: 6, marginTop: Math.round(10 * k), borderRadius: 3, backgroundColor: C.panel }}>
+          {ordered(snapshot, [
+            <FlexWidget key="f" style={{ flex: Math.max(1, fill), height: 6, borderRadius: 3, backgroundColor: C.accent }} />,
+            <FlexWidget key="r" style={{ flex: Math.max(1, 1000 - fill), height: 6 }} />,
+          ])}
+        </FlexWidget>
+      )}
     </FlexWidget>
   );
 }

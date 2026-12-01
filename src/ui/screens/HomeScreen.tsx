@@ -24,11 +24,13 @@ import { flashOpacity, useBreath } from '../useBreath';
 
 interface Props {
   onOpenAzkar: (kind: SessionKind, essential?: boolean) => void;
+  /** Opens «ورد الختمة»; its card shows only while a khatma plan is active. */
+  onOpenWird?: () => void;
   /** Exact-alarm permission; the warning shows only when some prayer alerts. */
   exactAlarms?: ExactAlarmControl;
 }
 
-export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c } = ui;
@@ -172,6 +174,23 @@ export function HomeScreen({ onOpenAzkar, exactAlarms }: Props) {
         <AzkarCard testID="open-morning" kind="m" ui={ui} done={morning.doneCount} total={morning.total} onPress={() => onOpenAzkar('m')} />
         <AzkarCard testID="open-evening" kind="e" ui={ui} done={evening.doneCount} total={evening.total} onPress={() => onOpenAzkar('e')} />
       </View>
+
+      {onOpenWird && snapshot.wird.state !== 'none' ? (
+        <Pressable testID="home-wird" accessibilityRole="button" accessibilityLabel={`${snapshot.wird.title}${t.common.comma}${snapshot.wird.line}`} onPress={onOpenWird} style={[softCard(c, 20), s.wirdCard]}>
+          <View style={s.rowBetween}>
+            <View style={s.wirdHead}>
+              <Icon name="quran" size={20} color={c.accent} />
+              <Text style={[s.wirdTitle, { color: c.ink }]}>{snapshot.wird.title}</Text>
+            </View>
+            <Text style={[s.muted, { color: c.muted }]}>{snapshot.wird.percentLabel}</Text>
+          </View>
+          {snapshot.wird.line ? <Text style={[s.wirdLine, { color: c.ink }]}>{snapshot.wird.line}</Text> : null}
+          {snapshot.wird.state === 'today' ? <Text style={[s.muted, { color: c.muted }]}>{snapshot.wird.sub}</Text> : null}
+          <View style={[s.wirdTrack, { backgroundColor: c.track }]}>
+            <View style={[s.wirdFill, { backgroundColor: c.accent, width: `${Math.max(2, snapshot.wird.progress * 100)}%` }]} />
+          </View>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -213,6 +232,12 @@ function eveningLook(c: Tokens) {
 }
 
 const styles = StyleSheet.create({
+  wirdCard: { padding: 16, gap: 6 },
+  wirdHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wirdTitle: { fontFamily: FONTS.bold, fontSize: 16 },
+  wirdLine: { fontFamily: FONTS.semibold, fontSize: 14.5 },
+  wirdTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
+  wirdFill: { height: 6, borderRadius: 3 },
   content: { padding: 20, paddingTop: 8, paddingBottom: 32, gap: 16 },
   header: { gap: 4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },

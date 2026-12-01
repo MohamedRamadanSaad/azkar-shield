@@ -89,6 +89,7 @@ body{{margin:0;background:linear-gradient(160deg,#2f5a35,#173d22 60%,#0f2a17);mi
 <div class="w" style="width:{z['w']//2}px;height:{z['w']//2}px">{node(z["shield"])}</div>
 <div class="w" style="width:{z['w']}px;height:{z['medium']}px">{node(z["times"])}</div>
 <div class="w" style="width:{z['w']}px;height:{z['large']}px">{node(z["board"])}</div>
+{''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("wird", "wirdDone") if k in z)}
 {FIT}</body></html>'''
     path=os.path.join(out,f"widgets@{z['name']}-{tag}.html")
     open(path,'w').write(page)

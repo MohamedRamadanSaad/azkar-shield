@@ -5,7 +5,7 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { describe, type Portion } from '../domain/wird';
@@ -83,7 +83,16 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   };
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
-  useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
+  useEffect(() => azkarOpens?.subscribe((target) => setRoute(target === 'wird' ? { name: 'wird' } : { name: 'azkar', kind: target, essential: false })), [azkarOpens]);
+  // The wird widget opens muslimshield://wird (cold start included).
+  useEffect(() => {
+    const open = (url: string | null | undefined) => {
+      if (url && /^muslimshield:\/\/wird/.test(url)) setRoute({ name: 'wird' });
+    };
+    Linking.getInitialURL().then(open).catch(() => undefined);
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    return () => sub.remove();
+  }, []);
   // Android back from settings opened elsewhere returns there.
   useEffect(() => {
     // A chapter of حصن المسلم goes back to its list.
@@ -202,7 +211,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           />
         ) : null}
         <View style={styles.body}>
-          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} exactAlarms={exactAlarms} />}
+          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} onOpenWird={() => go({ name: 'wird' })} exactAlarms={exactAlarms} />}
           {route.name === 'azkar' && (
             <AzkarScreen
               key={`${route.kind}-${route.essential ? 'e' : 'a'}`}

@@ -43,10 +43,8 @@ describe('wird screen', () => {
   });
 
   it('shows the finished khatma with an empty place for the khatm dua', async () => {
-    const settings = withPlan(plan30({ read: 6236, lastDoneDay: '2026-11-19', lastDone: { from: 6000, to: 6236 } }), {
-      wird: { ...DEFAULT_SETTINGS.wird, history: [{ started: '2026-10-21', finished: '2026-11-19', days: 30 }] },
-    });
-    settings.wird = { ...settings.wird, plan: plan30({ read: 6236, lastDoneDay: '2026-11-19', lastDone: { from: 6000, to: 6236 } }) };
+    const done = plan30({ read: 6236, lastDoneDay: '2026-11-19', lastDone: { from: 6000, to: 6236 } });
+    const settings: Settings = { ...DEFAULT_SETTINGS, wird: { ...DEFAULT_SETTINGS.wird, plan: done, history: [{ started: '2026-10-21', finished: '2026-11-19', days: 30 }] } };
     await renderWithApp(<WirdScreen {...noop} />, { settings });
     expect(await screen.findByTestId('wird-done')).toBeTruthy();
     expect(screen.getByTestId('wird-dua-slot')).toBeTruthy();
@@ -83,7 +81,7 @@ describe('Quran reader', () => {
     expect(await screen.findByTestId('ayah-sheet')).toBeTruthy();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const sample = require('../../scripts/quran/sample.json') as { g: number; tafsir: string }[];
-    await waitFor(() => expect(screen.getByTestId('ayah-tafsir').props.children).toBe(sample.find((r) => r.g === 1)!.tafsir));
+    await waitFor(() => expect(screen.getByTestId('ayah-tafsir-arabic').props.children).toBe(sample.find((r) => r.g === 1)!.tafsir));
     await fireEvent.press(screen.getByTestId('ayah-mark'));
     await waitFor(() => expect(lastSaved(services).quranMarks).toEqual([1]));
     await fireEvent.press(screen.getByTestId('ayah-note'));
@@ -123,5 +121,17 @@ describe('shell', () => {
     expect(screen.getByTestId('more-wird-badge')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('more-wird'));
     expect(await screen.findByTestId('wird-screen')).toBeTruthy();
+  });
+
+  it('shows today\'s wird on Home while a plan is active, and opens it', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: withPlan(plan30()) });
+    await fireEvent.press(await screen.findByTestId('home-wird'));
+    expect(await screen.findByTestId('wird-today')).toBeTruthy();
+  });
+
+  it('has no wird card on Home without a plan', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-screen');
+    expect(screen.queryByTestId('home-wird')).toBeNull();
   });
 });
