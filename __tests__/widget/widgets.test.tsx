@@ -201,10 +201,10 @@ describe('widget task handler (app closed)', () => {
 describe('updateWidgets', () => {
   beforeEach(() => (requestWidgetUpdate as jest.Mock).mockClear());
 
-  it('updates all three widgets on Android', async () => {
+  it('updates all four widgets on Android', async () => {
     await updateWidgets(buildSnapshot(new Date(2026, 10, 19, 9), DEFAULT_SETTINGS, EMPTY_PROGRESS), 'android');
     const calls = (requestWidgetUpdate as jest.Mock).mock.calls.map((c) => c[0]);
-    expect(calls.map((c) => c.widgetName).sort()).toEqual([WIDGET_NAMES.board, WIDGET_NAMES.shield, WIDGET_NAMES.times].sort());
+    expect(calls.map((c) => c.widgetName).sort()).toEqual([WIDGET_NAMES.board, WIDGET_NAMES.shield, WIDGET_NAMES.times, WIDGET_NAMES.wird].sort());
     const board = calls.find((c) => c.widgetName === WIDGET_NAMES.board);
     expect(board.renderWidget().type).toBe(BoardWidget);
   });

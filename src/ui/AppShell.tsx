@@ -5,9 +5,10 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
+import { describe, type Portion } from '../domain/wird';
 import type { HeadingSource } from '../services/heading';
 import type { AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
@@ -25,6 +26,11 @@ import { HisnChapterScreen } from './screens/HisnChapterScreen';
 import { HisnScreen } from './screens/HisnScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { QiblaScreen } from './screens/QiblaScreen';
+import { QuranNotesScreen } from './screens/QuranNotesScreen';
+import { QuranReaderScreen } from './screens/QuranReaderScreen';
+import { SourcesScreen } from './screens/SourcesScreen';
+import { WirdScreen } from './screens/WirdScreen';
+import { WirdSetupScreen } from './screens/WirdSetupScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
 import { MisbahaScreen } from './screens/MisbahaScreen';
 import { StatsScreen } from './screens/StatsScreen';
@@ -47,6 +53,11 @@ export type Route =
   | { name: 'stats' }
   | { name: 'qibla' }
   | { name: 'calendar' }
+  | { name: 'wird' }
+  | { name: 'wirdSetup' }
+  | { name: 'quranRead'; ayahs: readonly number[]; portion?: Portion; at?: number; back: Route }
+  | { name: 'quranNotes' }
+  | { name: 'sources'; back: Route }
   | { name: 'settings'; back?: Route };
 
 interface Props {
@@ -61,7 +72,7 @@ interface Props {
 }
 
 export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens }: Props) {
-  const { snapshot, updateSettings } = useApp();
+  const { snapshot, settings, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const [moreOpen, setMoreOpen] = useState(false);
@@ -72,16 +83,27 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   };
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
-  useEffect(() => azkarOpens?.subscribe((kind) => setRoute({ name: 'azkar', kind, essential: false })), [azkarOpens]);
+  useEffect(() => azkarOpens?.subscribe((target) => setRoute(target === 'wird' ? { name: 'wird' } : { name: 'azkar', kind: target, essential: false })), [azkarOpens]);
+  // The wird widget opens muslimshield://wird (cold start included).
+  useEffect(() => {
+    const open = (url: string | null | undefined) => {
+      if (url && /^muslimshield:\/\/wird/.test(url)) setRoute({ name: 'wird' });
+    };
+    Linking.getInitialURL().then(open).catch(() => undefined);
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    return () => sub.remove();
+  }, []);
   // Android back from settings opened elsewhere returns there.
   useEffect(() => {
     // A chapter of حصن المسلم goes back to its list.
     const back: Route | undefined =
-      route.name === 'settings' || route.name === 'hadithCat' || route.name === 'hadithRead'
+      route.name === 'settings' || route.name === 'hadithCat' || route.name === 'hadithRead' || route.name === 'quranRead' || route.name === 'sources'
         ? route.back
         : route.name === 'hisnChapter'
           ? { name: 'hisn' }
-          : undefined;
+          : route.name === 'wirdSetup' || route.name === 'quranNotes'
+            ? { name: 'wird' }
+            : undefined;
     if (!back) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       setRoute(back);
@@ -110,6 +132,11 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
       case 'calendar':
       case 'stats':
       case 'qibla':
+      case 'wird':
+      case 'wirdSetup':
+      case 'quranRead':
+      case 'quranNotes':
+      case 'sources':
         return 'more';
       default:
         return r.name;
@@ -124,7 +151,9 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
     }
     go({ name: key } as Route);
   };
+  const wirdRoutes = ['wird', 'wirdSetup', 'quranRead', 'quranNotes'];
   const moreItems = [
+    { key: 'wird', label: t.wird.title, icon: 'quran' as const, badge: settings.wird.plan ? undefined : t.wird.newBadge, selected: wirdRoutes.includes(route.name), onPress: () => go({ name: 'wird' }) },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
@@ -142,9 +171,19 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
               ? t.tabs.hadith
               : route.name === 'hadithRead'
                 ? t.hadith.hadith
-                : t.tabs[route.name];
+                : route.name === 'wird' || route.name === 'quranRead'
+                  ? t.wird.title
+                  : route.name === 'wirdSetup'
+                    ? settings.wird.plan
+                      ? t.wird.settings
+                      : t.wird.setup.title
+                    : route.name === 'quranNotes'
+                      ? t.wird.list.title
+                      : route.name === 'sources'
+                        ? t.sources.title
+                        : t.tabs[route.name];
   // The reader and a Hisn chapter draw their own header.
-  const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter';
+  const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter' || route.name === 'quranRead';
 
   return (
     <SparkleProvider>
@@ -161,16 +200,18 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             onBack={
               route.name === 'settings' && route.back
                 ? () => setRoute(route.back!)
-                : route.name === 'hadithCat' || route.name === 'hadithRead'
+                : route.name === 'hadithCat' || route.name === 'hadithRead' || route.name === 'sources'
                   ? () => setRoute(route.back)
-                  : undefined
+                  : route.name === 'wirdSetup' || route.name === 'quranNotes'
+                    ? () => setRoute({ name: 'wird' })
+                    : undefined
             }
             backA11y={t.common.back}
             rtl={rtl}
           />
         ) : null}
         <View style={styles.body}>
-          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} exactAlarms={exactAlarms} />}
+          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} onOpenWird={() => go({ name: 'wird' })} exactAlarms={exactAlarms} />}
           {route.name === 'azkar' && (
             <AzkarScreen
               key={`${route.kind}-${route.essential ? 'e' : 'a'}`}
@@ -203,6 +244,22 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           {route.name === 'stats' && <StatsScreen />}
           {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
           {route.name === 'calendar' && <CalendarScreen />}
+          {route.name === 'wird' && (
+            <WirdScreen
+              onRead={(portion, at) => {
+                const plan = settings.wird.plan;
+                if (!plan || !portion) return;
+                go({ name: 'quranRead', ayahs: describe(plan.startAyah, portion).ayahs, portion, at, back: { name: 'wird' } });
+              }}
+              onSetup={() => go({ name: 'wirdSetup' })}
+              onNotes={() => go({ name: 'quranNotes' })}
+              onSources={() => go({ name: 'sources', back: { name: 'wird' } })}
+            />
+          )}
+          {route.name === 'wirdSetup' && <WirdSetupScreen onStarted={() => setRoute({ name: 'wird' })} />}
+          {route.name === 'quranRead' && <QuranReaderScreen key={`${route.ayahs[0]}-${route.at ?? ''}`} ayahs={route.ayahs} portion={route.portion} at={route.at} onBack={() => setRoute(route.back)} />}
+          {route.name === 'quranNotes' && <QuranNotesScreen onOpen={(ayahs, at) => go({ name: 'quranRead', ayahs, at, back: { name: 'quranNotes' } })} />}
+          {route.name === 'sources' && <SourcesScreen />}
           {route.name === 'settings' && (
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
           )}

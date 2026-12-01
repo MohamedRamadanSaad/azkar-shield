@@ -1,0 +1,179 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`wird widget shows today's portion and progress, and opens the wird 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [],
+          "props": {
+            "allowFontScaling": true,
+            "color": "#C9CED8",
+            "fontFamily": "IBMPlexSansArabic",
+            "fontSize": 11,
+            "fontWeight": "bold",
+            "maxLines": 1,
+            "text": "٠٪",
+          },
+          "type": "TextWidget",
+        },
+        {
+          "children": [],
+          "props": {
+            "gravity": 8388611,
+            "orientation": "VERTICAL",
+            "weight": 1,
+          },
+          "type": "LinearLayoutWidget",
+        },
+        {
+          "children": [],
+          "props": {
+            "allowFontScaling": true,
+            "color": "#F6DC8C",
+            "fontFamily": "IBMPlexSansArabic",
+            "fontSize": 13,
+            "fontWeight": "bold",
+            "maxLines": 1,
+            "text": "ورد اليوم",
+          },
+          "type": "TextWidget",
+        },
+      ],
+      "props": {
+        "gravity": 8388627,
+        "orientation": "HORIZONTAL",
+        "width": "match_parent",
+      },
+      "type": "LinearLayoutWidget",
+    },
+    {
+      "children": [],
+      "props": {
+        "allowFontScaling": true,
+        "color": "#FFFFFF",
+        "fontFamily": "IBMPlexSansArabic",
+        "fontSize": 16,
+        "fontWeight": "bold",
+        "margin": {
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+          "top": 5,
+        },
+        "maxLines": 2,
+        "text": "الفاتحة ١ – البقرة ١٤١",
+        "textAlign": "right",
+      },
+      "type": "TextWidget",
+    },
+    {
+      "children": [],
+      "props": {
+        "allowFontScaling": true,
+        "color": "#C9CED8",
+        "fontFamily": "IBMPlexSansArabic",
+        "fontSize": 11,
+        "margin": {
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+          "top": 2,
+        },
+        "maxLines": 1,
+        "text": "الصفحات ١–٢١",
+      },
+      "type": "TextWidget",
+    },
+    {
+      "children": [
+        {
+          "children": [],
+          "props": {
+            "gravity": 8388611,
+            "height": 6,
+            "orientation": "VERTICAL",
+            "weight": 1000,
+          },
+          "type": "LinearLayoutWidget",
+        },
+        {
+          "children": [],
+          "props": {
+            "backgroundColor": "#F6DC8C",
+            "borderRadius": {
+              "bottomLeft": 3,
+              "bottomRight": 3,
+              "topLeft": 3,
+              "topRight": 3,
+            },
+            "gravity": 8388611,
+            "height": 6,
+            "orientation": "VERTICAL",
+            "weight": 1,
+          },
+          "type": "LinearLayoutWidget",
+        },
+      ],
+      "props": {
+        "backgroundColor": "#bf4a4f5a",
+        "borderRadius": {
+          "bottomLeft": 3,
+          "bottomRight": 3,
+          "topLeft": 3,
+          "topRight": 3,
+        },
+        "gravity": 8388611,
+        "height": 6,
+        "margin": {
+          "bottom": 0,
+          "left": 0,
+          "right": 0,
+          "top": 9,
+        },
+        "orientation": "HORIZONTAL",
+        "width": "match_parent",
+      },
+      "type": "LinearLayoutWidget",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "ورد اليوم الفاتحة ١ – البقرة ١٤١",
+    "backgroundColor": "#f0262a32",
+    "borderColor": {
+      "bottom": "#14ffffff",
+      "left": "#14ffffff",
+      "right": "#14ffffff",
+      "top": "#14ffffff",
+    },
+    "borderRadius": {
+      "bottomLeft": 26,
+      "bottomRight": 26,
+      "topLeft": 26,
+      "topRight": 26,
+    },
+    "borderWidth": {
+      "bottom": 0,
+      "left": 0,
+      "right": 0,
+      "top": 0,
+    },
+    "clickAction": "OPEN_URI",
+    "clickActionData": {
+      "uri": "muslimshield://wird",
+    },
+    "gravity": 8388629,
+    "height": "match_parent",
+    "orientation": "VERTICAL",
+    "padding": {
+      "bottom": 10,
+      "left": 14,
+      "right": 14,
+      "top": 10,
+    },
+    "width": "match_parent",
+  },
+  "type": "LinearLayoutWidget",
+}
+`;

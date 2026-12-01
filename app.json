@@ -2,6 +2,7 @@
   "expo": {
     "name": "درع المسلم",
     "slug": "azkar-shield",
+    "scheme": "muslimshield",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -129,6 +130,17 @@
               "minHeight": "180dp",
               "targetCellWidth": 4,
               "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000
+            },
+            {
+              "name": "AzkarWird",
+              "label": "درع المسلم: ورد الختمة",
+              "description": "ورد اليوم وتقدّم الختمة",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000
             }

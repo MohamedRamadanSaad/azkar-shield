@@ -16,6 +16,8 @@ import { PRAYER_IDS, addDays, computeDayTimes, nextPrayer } from './prayerTimes'
 import { summarize, type SessionSummary } from './progress';
 import { activeSession, type ActiveSession } from './sessions';
 import type { IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
+import { SURAS } from '../data/quranMeta';
+import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
 
 export interface PrayerRow {
   readonly id: PrayerId;
@@ -58,6 +60,41 @@ export interface Snapshot {
   readonly refreshAtMs: number;
   /** Sun or moon on their arc, for the sky picture. */
   readonly sky: SkyState;
+  /** The wird card of the khatma widget. */
+  readonly wird: WirdCard;
+}
+
+export interface WirdCard {
+  /** none: no plan; today: a portion to read; done: today's is read; finished: the khatma is complete. */
+  readonly state: 'none' | 'today' | 'done' | 'finished';
+  readonly title: string;
+  readonly line: string;
+  readonly sub: string;
+  /** 0 … 1 */
+  readonly progress: number;
+  readonly percentLabel: string;
+}
+
+/** The wird widget's card, for the wird day `now` falls in. */
+export function wirdCard(now: Date, w: WirdSettings, fajr: Date, lang: Lang): WirdCard {
+  const t = strings(lang);
+  const f = fmt(lang);
+  if (!w.plan) return { state: 'none', title: t.wird.title, line: t.wird.widget.start, sub: '', progress: 0, percentLabel: '' };
+  const plan = w.plan;
+  const today = todayOf(plan, wirdDay(now, w.dayStart, fajr));
+  const pct = f.percent(today.progress * 100);
+  if (today.finished) return { state: 'finished', title: t.wird.done.title, line: t.wird.done.accept, sub: '', progress: 1, percentLabel: pct };
+  const name = (sura: number) => (lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
+  const range = (from: number, to: number) => {
+    const d = describe(plan.startAyah, { from, to });
+    return { line: t.wird.range(t.wird.ref(name(d.first.sura), d.first.aya), t.wird.ref(name(d.last.sura), d.last.aya)), pages: t.wird.pagesRange(d.fromPage, d.toPage) };
+  };
+  if (today.done) {
+    const next = nextPortion(plan, plan.read);
+    return { state: 'done', title: t.wird.doneToday, line: next ? t.wird.widget.tomorrow(range(next.from, next.to).pages) : '', sub: t.wird.progress(pct), progress: today.progress, percentLabel: pct };
+  }
+  const r = range(today.portion.from, today.portion.to);
+  return { state: 'today', title: t.wird.today, line: r.line, sub: r.pages, progress: today.progress, percentLabel: pct };
 }
 
 export function sessionTitle(kind: SessionKind, lang: Lang = 'ar'): string {
@@ -135,5 +172,6 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     },
     refreshAtMs,
     sky: skyState(now, settings.location, today),
+    wird: wirdCard(now, settings.wird, today.fajr, lang),
   };
 }

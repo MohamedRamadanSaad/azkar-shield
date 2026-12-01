@@ -9,6 +9,8 @@ import { AZKAR } from '../data/azkar';
 import { userAzkar } from '../domain/azkarCounts';
 import { EMPTY_PROGRESS, createProgressReducer, summarize, type SessionSummary } from '../domain/progress';
 import { sessionEnd } from '../domain/notificationPlan';
+import { wirdDay } from '../domain/wird';
+import { noQuran, type QuranText } from '../services/quranText';
 import { computeDayTimes } from '../domain/prayerTimes';
 import { bucketForTap, recentKeys } from '../domain/sessions';
 import { DEFAULT_SETTINGS } from '../domain/settings';
@@ -29,6 +31,8 @@ export interface AppServices {
   updateWidgets: (snapshot: Snapshot) => Promise<void>;
   /** Statistics database (SQLite in the app, in-memory in tests). */
   stats: StatsStore;
+  /** The bundled Quran text and التفسير الميسر (SQLite in the app, a few pages in tests). */
+  quran: QuranText;
 }
 
 const noop = async () => undefined;
@@ -42,6 +46,7 @@ export const defaultServices: AppServices = {
   dismissNudges: () => undefined,
   updateWidgets: noop,
   stats: memoryStatsStore(),
+  quran: noQuran,
 };
 
 interface AppContextValue {
@@ -62,6 +67,9 @@ interface AppContextValue {
   /** Call while a list of azkar is on screen: silences its vibrating reminder. */
   openedAzkar: (kind: SessionKind) => void;
   updateSettings: (change: (s: Settings) => Settings) => void;
+  /** The wird day now: before Fajr, with the wird day starting at Fajr, it is still yesterday. */
+  wirdDayNow: () => string;
+  quran: QuranText;
   stats: StatsStore;
   /** Bumps whenever stats were written, so the stats screen can reload. */
   statsVersion: number;
@@ -212,6 +220,11 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       reset: (kind) => dispatch({ type: 'reset', key: bucketFor(kind) }),
       openedAzkar: (kind) => svc.dismissNudges(sessionEnd(kind, clockRef.current(), settings).getTime()),
       updateSettings: (change) => setSettings((s) => change(s)),
+      wirdDayNow: () => {
+        const t = clockRef.current();
+        return wirdDay(t, settings.wird.dayStart, computeDayTimes(t, settings.location, settings.offsets, settings.method).fajr);
+      },
+      quran: svc.quran,
       stats: svc.stats,
       statsVersion,
       extraToday,

@@ -1,0 +1,30 @@
+name: Quran source (Tanzil)
+
+# Fetches the Quran text and metadata from the Tanzil Project unchanged
+# (scripts/quran/fetch.sh) and commits them under scripts/quran/source/.
+# Runs when the fetch script or this workflow changes on a feature branch, or
+# by hand. The commit uses the workflow token, so it starts no other workflow.
+on:
+  push:
+    branches: ['feature/**']
+    paths: ['scripts/quran/fetch.sh', '.github/workflows/quran-source.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/quran/fetch.sh
+      - name: Commit the source files if they changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/quran/source
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Quran source: Tanzil Uthmani text and metadata, unchanged"
+          git push
