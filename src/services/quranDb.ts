@@ -9,7 +9,7 @@ import { QURAN_SOURCE, TAFSIR_SOURCE } from '../data/quranMeta';
 import type { AyahText, MushafLine, QuranText } from './quranText';
 
 // Both checksums: a new text or a new tafsir gives a new file name, so the old copy is not reused.
-const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}.db`;
+const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}.db`;
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 function db(): Promise<SQLite.SQLiteDatabase> {
@@ -43,8 +43,8 @@ export const sqliteQuran: QuranText = {
   },
   async page(n) {
     const d = await db();
-    const rows = await d.getAllAsync<{ kind: MushafLine['k']; sura: number | null; text: string | null; pieces: string | null; width: number }>(
-      `SELECT kind, sura, text, pieces, width FROM mushaf WHERE riwaya = ? AND page = ? ORDER BY line`,
+    const rows = await d.getAllAsync<{ kind: MushafLine['k']; sura: number | null; text: string | null; pieces: string | null; width: number; shown: string | null; shown_width: number | null }>(
+      `SELECT kind, sura, text, pieces, width, shown, shown_width FROM mushaf WHERE riwaya = ? AND page = ? ORDER BY line`,
       QURAN_SOURCE.riwaya,
       n,
     );
@@ -53,7 +53,9 @@ export const sqliteQuran: QuranText = {
         ? { k: 'sura', s: r.sura ?? 0, t: r.text ?? '', w: r.width }
         : r.kind === 'bsm'
           ? { k: 'bsm', t: r.text ?? '', w: r.width }
-          : { k: 'txt', p: JSON.parse(r.pieces ?? '[]'), w: r.width },
+          : r.shown
+            ? { k: 'txt', p: JSON.parse(r.pieces ?? '[]'), w: r.width, d: JSON.parse(r.shown), dw: r.shown_width ?? r.width }
+            : { k: 'txt', p: JSON.parse(r.pieces ?? '[]'), w: r.width },
     );
   },
   async tafsir(g) {

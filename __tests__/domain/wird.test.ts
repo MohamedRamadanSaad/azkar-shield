@@ -208,3 +208,43 @@ describe('stored settings', () => {
     expect(cleanWird(undefined).history).toEqual([]);
   });
 });
+
+describe('kashida (how the mushaf lines are drawn)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const sample = require('../../scripts/quran/sample.json') as { pages: { page: number; lines: { k: string; p?: [number, string][]; d?: [number, string][] }[] }[] };
+  it('only adds tatweels: the drawn line without them is the Complex line', () => {
+    let drawn = 0;
+    for (const pg of sample.pages)
+      for (const l of pg.lines) {
+        if (!l.d || !l.p) continue;
+        drawn++;
+        expect(l.d.map(([g]) => g)).toEqual(l.p.map(([g]) => g));
+        l.d.forEach(([, t], j) => {
+          const orig = l.p![j][1];
+          let i = 0;
+          for (const ch of t) if (i < orig.length && ch === orig[i]) i++;
+          else expect(ch).toBe('ـ');
+          expect(i).toBe(orig.length);
+        });
+      }
+    expect(drawn).toBeGreaterThan(50);
+  });
+
+  it('never stretches the Name of Allah', () => {
+    const bare = (w: string) => w.replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '');
+    let seen = 0;
+    for (const pg of sample.pages)
+      for (const l of pg.lines) {
+        if (!l.d || !l.p) continue;
+        const drawn = l.d.flatMap(([, t]) => t.split(' ').filter(Boolean));
+        const orig = l.p.flatMap(([, t]) => t.split(' ').filter(Boolean));
+        drawn.forEach((w, k) => {
+          if (!bare(w).includes('لله')) return;
+          seen++;
+          expect(w).toBe(orig[k]);
+        });
+      }
+    expect(seen).toBeGreaterThan(5);
+  });
+;
+});

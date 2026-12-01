@@ -380,18 +380,41 @@ function ToggleRow({ c, label, value, onChange, testID }: { c: MushafColors; lab
   );
 }
 
-function Stepper({ c, label, value, onMinus, onPlus, testID }: { c: MushafColors; label: string; value: string; onMinus: () => void; onPlus: () => void; testID: string }) {
+function Stepper({
+  c,
+  label,
+  value,
+  onMinus,
+  onPlus,
+  onLongMinus,
+  onLongPlus,
+  testID,
+  labelTestID,
+}: {
+  c: MushafColors;
+  label: string;
+  value: string;
+  onMinus: () => void;
+  onPlus: () => void;
+  /** A long press steps further (ten ayahs for the end of a range). */
+  onLongMinus?: () => void;
+  onLongPlus?: () => void;
+  testID: string;
+  labelTestID?: string;
+}) {
   return (
     <View style={styles.toggleRow}>
-      <Text style={[styles.rowLabel, { color: c.ink }]}>{label}</Text>
+      <Text testID={labelTestID} style={[styles.rowLabel, { color: c.ink }]}>
+        {label}
+      </Text>
       <View style={styles.stepper}>
-        <Pressable testID={`${testID}-minus`} accessibilityRole="button" accessibilityLabel="−" onPress={onMinus} style={[styles.stepBtn, { backgroundColor: c.chip }]}>
+        <Pressable testID={`${testID}-minus`} accessibilityRole="button" accessibilityLabel="−" onPress={onMinus} onLongPress={onLongMinus} style={[styles.stepBtn, { backgroundColor: c.chip }]}>
           <Text style={[styles.stepSign, { color: c.ink }]}>−</Text>
         </Pressable>
         <Text testID={`${testID}-value`} style={[styles.stepValue, { color: c.green }]}>
           {value}
         </Text>
-        <Pressable testID={`${testID}-plus`} accessibilityRole="button" accessibilityLabel="+" onPress={onPlus} style={[styles.stepBtn, { backgroundColor: c.chip }]}>
+        <Pressable testID={`${testID}-plus`} accessibilityRole="button" accessibilityLabel="+" onPress={onPlus} onLongPress={onLongPlus} style={[styles.stepBtn, { backgroundColor: c.chip }]}>
           <Text style={[styles.stepSign, { color: c.ink }]}>+</Text>
         </Pressable>
       </View>
@@ -459,14 +482,17 @@ function ListenSheet(p: {
         />
         <Text testID="listen-from" style={[styles.refLine, { color: c.muted }]}>{`${t.quran.listen.from}: ${p.from === null ? '' : p.ayahLabel(from)}`}</Text>
         {l.scope === 'range' ? (
-          <View style={styles.rangeRow}>
-            <Text testID="listen-to" numberOfLines={2} style={[styles.refLine, { color: c.ink, flex: 1 }]}>{`${t.quran.listen.to}: ${p.ayahLabel(end)}`}</Text>
-            {[-10, -1, 1, 10].map((d) => (
-              <Pressable key={d} testID={`to-${d}`} accessibilityRole="button" accessibilityLabel={`${d > 0 ? '+' : '−'}${Math.abs(d)}`} onPress={() => moveTo(d)} style={[styles.stepBtn, { backgroundColor: c.chip }]}>
-                <Text style={[styles.stepSmall, { color: c.ink }]}>{`${d > 0 ? '+' : '−'}${arNum(Math.abs(d))}`}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Stepper
+            c={c}
+            label={`${t.quran.listen.to}: ${p.ayahLabel(end)}`}
+            labelTestID="listen-to"
+            value={arNum(refOf(end).aya)}
+            testID="listen-end"
+            onMinus={() => moveTo(-1)}
+            onPlus={() => moveTo(1)}
+            onLongMinus={() => moveTo(-10)}
+            onLongPlus={() => moveTo(10)}
+          />
         ) : null}
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.learn}</Text>
@@ -638,7 +664,6 @@ const styles = StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepBtn: { minWidth: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   stepSign: { fontFamily: FONTS.bold, fontSize: 20 },
-  stepSmall: { fontFamily: FONTS.semibold, fontSize: 13 },
   stepValue: { fontFamily: FONTS.bold, fontSize: 14, minWidth: 70, textAlign: 'center' },
   listenBody: { gap: 10, paddingBottom: 8 },
   section: { fontFamily: FONTS.bold, fontSize: 13.5, paddingTop: 4 },
@@ -646,7 +671,6 @@ const styles = StyleSheet.create({
   chip: { minHeight: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: FONTS.semibold, fontSize: 13 },
   refLine: { fontFamily: FONTS.regular, fontSize: 13 },
-  rangeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   hint: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center', paddingHorizontal: 6 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10, marginBottom: 8, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
   playerText: { flex: 1, gap: 1 },

@@ -120,6 +120,11 @@ describe('mushaf', () => {
     await fireEvent.press(screen.getByTestId('pause-plus'));
     await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ reciter: 'husary', scope: 'range', repeatAyah: 2, pause: 1 }));
     expect(screen.getByTestId('listen-to').props.children).toBe('إلى: سورة الفاتحة، الآية ٧');
+    await fireEvent.press(screen.getByTestId('listen-end-minus'));
+    expect(screen.getByTestId('listen-end-value').props.children).toBe('٦');
+    await fireEvent(screen.getByTestId('listen-end-plus'), 'longPress');
+    // Ten ayahs on: past al-Fatiha's end, into al-Baqara.
+    expect(screen.getByTestId('listen-end-value').props.children).toBe('٩');
     // Playing on in the background and saving on the phone are on by default.
     expect(screen.getByTestId('listen-background').props.value).toBe(true);
     await fireEvent(screen.getByTestId('listen-keep'), 'valueChange', false);

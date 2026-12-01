@@ -29,7 +29,14 @@ export type MushafLine =
    * and its number) stays in its text for the font to draw. `w` is the line's
    * natural width in em of the Complex's font.
    */
-  | { readonly k: 'txt'; readonly p: readonly (readonly [number, string])[]; readonly w: number };
+  | {
+      readonly k: 'txt';
+      readonly p: readonly (readonly [number, string])[];
+      readonly w: number;
+      /** How the line is drawn: the same pieces with tatweels added (kashida), and its width; absent when not stretched. */
+      readonly d?: readonly (readonly [number, string])[];
+      readonly dw?: number;
+    };
 
 export interface QuranText {
   /** The ayahs asked for, in the order asked. */
