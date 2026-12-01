@@ -295,6 +295,20 @@ describe('shell', () => {
     expect(await screen.findByTestId('quran-index')).toBeTruthy();
   });
 
+  it('full screen hides the tab bar in the app and brings it back', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-quran'));
+    await fireEvent.press(await screen.findByTestId('quran-sura-1'));
+    expect(await screen.findByTestId('mushaf-screen')).toBeTruthy();
+    await layout();
+    expect(screen.getByTestId('tab-home')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('mushaf-full'));
+    expect(screen.queryByTestId('tab-home')).toBeNull();
+    await fireEvent.press(screen.getByTestId('mushaf-full-exit'));
+    expect(screen.getByTestId('tab-home')).toBeTruthy();
+  });
+
   it('shows today\'s wird on Home while a plan is active, and opens it', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: withPlan(plan30()) });
     await fireEvent.press(await screen.findByTestId('home-wird'));
