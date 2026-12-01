@@ -58,7 +58,7 @@ export type Route =
   | { name: 'wird' }
   | { name: 'wirdSetup' }
   | { name: 'quran' }
-  | { name: 'mushaf'; page?: number; at?: number; portion?: Portion; back: Route }
+  | { name: 'mushaf'; page?: number; at?: number; portion?: Portion; recite?: { id: string; fromStart?: boolean }; back: Route }
   | { name: 'quranNotes' }
   | { name: 'sources'; back: Route }
   | { name: 'settings'; back?: Route };
@@ -268,10 +268,11 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           {route.name === 'quran' && <QuranScreen onOpen={(target) => go({ name: 'mushaf', ...target, back: { name: 'quran' } })} />}
           {route.name === 'mushaf' && (
             <MushafScreen
-              key={`${route.page ?? ''}-${route.at ?? ''}`}
+              key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}`}
               page={route.page}
               at={route.at}
               portion={route.portion}
+              recite={route.recite}
               onBack={() => setRoute(route.back)}
               onIndex={route.portion ? undefined : () => setRoute({ name: 'quran' })}
             />

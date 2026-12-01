@@ -73,6 +73,18 @@ describe('listen controller', () => {
     expect(c.state().active).toBe(false);
   });
 
+  it('says when a plan was recited to its end, not when it was stopped', () => {
+    const a = fakePort();
+    const c = createListenController(a.port, fakeTimers().timers);
+    const onDone = jest.fn();
+    c.start({ from: 0, to: 0, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { onDone });
+    a.finish();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    c.start({ from: 0, to: 1, repeatAyah: 1, repeatRange: 1 }, 'minshawi', 0, { onDone });
+    c.stop();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('resumes after a pause in the silence with the next ayah', () => {
     const a = fakePort();
     const t = fakeTimers();

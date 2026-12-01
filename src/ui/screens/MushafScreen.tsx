@@ -10,11 +10,12 @@
  */
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { PAUSE_STEPS, RECITERS, planOf, type ListenSettings } from '../../domain/quranSettings';
 import { toggleMark } from '../../domain/quranNotes';
+import { afterDone, MAX_COUNT, restart, sessionOf, STOP_AT, type Recitation, type StopAt } from '../../domain/recitations';
 import { applyRead, juzOf, pageOf, refOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
 import { fmt } from '../../i18n/format';
 import { listenController, type ListenState } from '../../services/quranListen';
@@ -41,6 +42,8 @@ interface Props {
   readonly onBack: () => void;
   /** The index (suras, juz, marks); absent in wird mode. */
   readonly onIndex?: () => void;
+  /** A saved recitation to play as the screen opens (its id), and whether to start it over. */
+  readonly recite?: { readonly id: string; readonly fromStart?: boolean };
 }
 
 const arNum = (n: number) => fmt('ar').num(n);
@@ -55,9 +58,9 @@ const lastOfSura = (g: number) => {
   return s.start + s.ayas - 1;
 };
 
-export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: Props) {
+export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, recite }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
-  const { t, tokens, rtl, lang } = useUi();
+  const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
   const [view, setView] = useState(q.view);
@@ -174,6 +177,46 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
       artist: t.quran.listen.reciters[l.reciter] ?? '',
     });
     setListenFrom(null);
+  };
+
+  // --- Saved recitations («تلاوات») ---
+  const shortRef = useCallback((g: number) => `${suraName(refOf(g).sura, lang)} ${f.num(refOf(g).aya)}`, [lang, f]);
+  const rangeText = (a: number, b: number) => t.quran.rec.range(shortRef(a), refOf(a).sura === refOf(b).sura ? f.num(refOf(b).aya) : shortRef(b));
+  const [saving, setSaving] = useState<{ from: number; to: number } | null>(null);
+  const [finished, setFinished] = useState<{ r: Recitation; from: number; to: number } | null>(null);
+  const playRecitation = (r: Recitation, again = false) => {
+    const sess = again && finished ? { from: finished.from, to: finished.to } : sessionOf(r);
+    const l = settings.quran.listen;
+    listenController().start(
+      planOf(sess.from, sess.to, { ...l, scope: 'range', reciter: r.reciter, repeatAyah: r.repeatAyah, repeatRange: r.repeatRange, pause: r.pause }),
+      r.reciter,
+      r.pause,
+      {
+        keep: l.keep,
+        background: l.background,
+        title: ayahLabel,
+        artist: t.quran.listen.reciters[r.reciter] ?? '',
+        // Only a recitation heard to its end moves where the next one starts; a repeat does not.
+        onDone: () => {
+          if (!again) updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: st.quran.recitations.map((x) => (x.id === r.id ? afterDone(x, sess, wirdDayNow()) : x)) } }));
+          setFinished({ r, from: sess.from, to: sess.to });
+        },
+      },
+    );
+    setFinished(null);
+    if (pageOf(sess.from) !== pageRef.current) setGoTo({ page: pageOf(sess.from), at: Date.now() });
+  };
+  useEffect(() => {
+    if (!recite) return;
+    const r = settings.quran.recitations.find((x) => x.id === recite.id);
+    if (!r) return;
+    const use = recite.fromStart ? restart(r) : r;
+    if (recite.fromStart) updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: st.quran.recitations.map((x) => (x.id === r.id ? use : x)) } }));
+    playRecitation(use);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const saveRecitation = (rec: Recitation) => {
+    updateSettings((st) => ({ ...st, quran: { ...st.quran, recitations: [...st.quran.recitations, rec] } }));
+    setSaving(null);
   };
 
   const plain = selected ? `${selected.text}${ayahMark(selected.aya)}\n[${ayahLabel(selected.g)}]` : '';
@@ -386,8 +429,151 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
           listenController().stop();
           setListenFrom(null);
         }}
+        onSave={(from, to) => {
+          setListenFrom(null);
+          setSaving({ from, to });
+        }}
       />
+
+      <SaveRecitationSheet
+        c={c}
+        range={saving}
+        listen={settings.quran.listen}
+        rangeText={rangeText}
+        shortRef={shortRef}
+        defaultName={saving ? rangeText(saving.from, saving.to) : ''}
+        onClose={() => setSaving(null)}
+        onSave={saveRecitation}
+      />
+
+      {finished ? (
+        <View testID="recitation-done" style={[styles.doneCard, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Text style={[styles.doneTitle, { color: c.ink }]}>{t.quran.rec.done}</Text>
+          <Text style={[styles.refLine, { color: c.ink }]}>{t.quran.rec.doneWhat(finished.r.name, rangeText(finished.from, finished.to))}</Text>
+          {finished.r.continues ? (
+            <Text testID="recitation-next" style={[styles.refLine, styles.donePanel, { color: c.ink, backgroundColor: c.panel }]}>
+              {(() => {
+                const nx = sessionOf(afterDone(finished.r, finished, ''));
+                return t.quran.rec.next(rangeText(nx.from, nx.to));
+              })()}
+            </Text>
+          ) : null}
+          <View style={styles.recDoneRow}>
+            <Pressable testID="recitation-ok" accessibilityRole="button" onPress={() => setFinished(null)} style={[styles.doneBtn, { flex: 2, backgroundColor: c.green }]}>
+              <Text style={[styles.markText, { color: c.onGreen }]}>{t.quran.rec.ok}</Text>
+            </Pressable>
+            <Pressable testID="recitation-again" accessibilityRole="button" onPress={() => playRecitation(finished.r, true)} style={[styles.doneBtn, { flex: 1, borderColor: c.line, borderWidth: 1.5 }]}>
+              <Text style={[styles.doneAgain, { color: c.green }]}>{t.quran.rec.again}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+/** «حفظ كتلاوة»: the recitation's settings kept under a name; the same ayahs every time, or continuing in the same rhythm. */
+function SaveRecitationSheet(p: {
+  c: MushafColors;
+  range: { from: number; to: number } | null;
+  listen: ListenSettings;
+  rangeText: (a: number, b: number) => string;
+  shortRef: (g: number) => string;
+  defaultName: string;
+  onClose: () => void;
+  onSave: (r: Recitation) => void;
+}) {
+  const { t, rtl } = useUi();
+  const { c } = p;
+  const [name, setName] = useState('');
+  const [continues, setContinues] = useState(true);
+  const [count, setCount] = useState(10);
+  const [stopAt, setStopAt] = useState<StopAt>('none');
+  useEffect(() => {
+    if (!p.range) return;
+    setName(p.defaultName);
+    setCount(Math.min(MAX_COUNT, p.range.to - p.range.from + 1));
+  }, [p.range]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!p.range) return <BottomSheet visible={false} onClose={p.onClose} background={c.card} rtl={rtl} testID="save-recitation">{null}</BottomSheet>;
+  const { from, to } = p.range;
+  const l = p.listen;
+  const save = () =>
+    p.onSave({
+      id: `r${Date.now().toString(36)}`,
+      name: name.trim() || p.defaultName,
+      reciter: l.reciter,
+      repeatAyah: l.repeatAyah,
+      repeatRange: l.repeatRange,
+      pause: l.pause,
+      from,
+      to,
+      continues,
+      count,
+      stopAt,
+      next: from,
+    });
+  const facts = [
+    t.quran.listen.reciters[l.reciter],
+    l.repeatAyah > 1 ? t.quran.rec.repeatFact(t.quran.listen.times(l.repeatAyah)) : null,
+    l.pause ? t.quran.rec.pauseFact(t.quran.listen.pauseValue(l.pause)) : null,
+    p.rangeText(from, to),
+  ]
+    .filter(Boolean)
+    .join(t.common.comma);
+  return (
+    <BottomSheet visible onClose={p.onClose} background={c.card} rtl={rtl} testID="save-recitation">
+      <ScrollView contentContainerStyle={styles.listenBody} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.rec.saveTitle}</Text>
+        <Text style={[styles.section, { color: c.green }]}>{t.quran.rec.name}</Text>
+        <TextInput testID="recitation-name" value={name} onChangeText={setName} maxLength={80} style={[styles.input, { color: c.ink, borderColor: c.line }]} />
+        <Text style={[styles.hintStart, { color: c.muted }]}>{facts}</Text>
+        <Text style={[styles.section, { color: c.green }]}>{t.quran.rec.whenDone}</Text>
+        <Choice c={c} on={!continues} title={t.quran.rec.sameTitle} sub={t.quran.rec.sameSub(p.rangeText(from, to))} testID="recitation-same" onPress={() => setContinues(false)} />
+        <Choice c={c} on={continues} title={t.quran.rec.contTitle} sub={t.quran.rec.contSub(p.shortRef(Math.min(from + count, TOTAL_AYAHS - 1)))} testID="recitation-continue" onPress={() => setContinues(true)} />
+        {continues ? (
+          <>
+            <Text style={[styles.section, { color: c.green }]}>{t.quran.rec.each}</Text>
+            <Stepper
+              c={c}
+              label={t.quran.rec.count}
+              value={t.quran.ayatCount(count)}
+              testID="recitation-count"
+              onMinus={() => setCount(Math.max(1, count - 1))}
+              onPlus={() => setCount(Math.min(MAX_COUNT, count + 1))}
+              onLongMinus={() => setCount(Math.max(1, count - 10))}
+              onLongPlus={() => setCount(Math.min(MAX_COUNT, count + 10))}
+            />
+            <Text style={[styles.rowLabel, { color: c.ink }]}>{t.quran.rec.stopLabel}</Text>
+            <View style={styles.wrap}>
+              {STOP_AT.map((u) => {
+                const on = u === stopAt;
+                return (
+                  <Pressable key={u} testID={`stop-${u}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setStopAt(u)} style={[styles.chip, { backgroundColor: on ? c.green : c.chip }]}>
+                    <Text style={[styles.chipText, { color: on ? c.onGreen : c.ink }]}>{t.quran.rec.stopAt[u]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[styles.hintStart, { color: c.muted }]}>{t.quran.rec.stopHint}</Text>
+          </>
+        ) : null}
+        <Pressable testID="recitation-save" accessibilityRole="button" onPress={save} style={[styles.markBtn, { backgroundColor: c.green }]}>
+          <Text style={[styles.markText, { color: c.onGreen }]}>{t.quran.rec.save}</Text>
+        </Pressable>
+      </ScrollView>
+    </BottomSheet>
+  );
+}
+
+function Choice({ c, on, title, sub, onPress, testID }: { c: MushafColors; on: boolean; title: string; sub: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress} style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.panel : c.card }]}>
+      <View style={[styles.radio, { borderColor: c.green }]}>{on ? <View style={[styles.radioDot, { backgroundColor: c.green }]} /> : null}</View>
+      <View style={styles.flex1}>
+        <Text style={[styles.choiceTitle, { color: c.ink }]}>{title}</Text>
+        <Text style={[styles.refLine, { color: c.muted }]}>{sub}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -484,6 +670,8 @@ function ListenSheet(p: {
   to: number | null;
   /** Close the sheet and pick the ayahs on the page. */
   onPick: () => void;
+  /** Save these settings and ayahs as a recitation. */
+  onSave: (from: number, to: number) => void;
   settings: ListenSettings;
   onChange: (patch: Partial<ListenSettings>) => void;
   onClose: () => void;
@@ -602,6 +790,14 @@ function ListenSheet(p: {
         <Pressable testID="listen-start" accessibilityRole="button" onPress={() => p.onStart(from, l.scope === 'range' ? end : null)} style={[styles.markBtn, { backgroundColor: c.green }]}>
           <Text style={[styles.markText, { color: c.onGreen }]}>{t.quran.listen.start}</Text>
         </Pressable>
+        <Pressable
+          testID="listen-save"
+          accessibilityRole="button"
+          onPress={() => p.onSave(from, l.scope === 'range' ? end : l.scope === 'one' ? from : lastOfSura(from))}
+          style={[styles.markBtn, { borderWidth: 1.5, borderColor: c.green }]}
+        >
+          <Text style={[styles.markText, { color: c.green }]}>{t.quran.listen.saveAs}</Text>
+        </Pressable>
         {p.active ? (
           <Pressable testID="listen-stop" accessibilityRole="button" onPress={p.onStop} style={[styles.markBtn, { backgroundColor: c.chip }]}>
             <Text style={[styles.markText, { color: c.ink }]}>{t.quran.listen.stop}</Text>
@@ -719,6 +915,18 @@ const styles = StyleSheet.create({
   stepSign: { fontFamily: FONTS.bold, fontSize: 20 },
   stepValue: { fontFamily: FONTS.bold, fontSize: 14, minWidth: 70, textAlign: 'center' },
   listenBody: { gap: 10, paddingBottom: 8 },
+  doneCard: { position: 'absolute', left: 10, right: 10, bottom: 10, borderRadius: 20, borderWidth: 1.5, padding: 14, gap: 8, elevation: 6, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  doneTitle: { fontFamily: FONTS.bold, fontSize: 16 },
+  donePanel: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  recDoneRow: { flexDirection: 'row', gap: 8 },
+  doneBtn: { minHeight: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  doneAgain: { fontFamily: FONTS.bold, fontSize: 13, textAlign: 'center' },
+  input: { minHeight: MIN_TOUCH + 4, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 12, fontFamily: FONTS.regular, fontSize: 15 },
+  hintStart: { fontFamily: FONTS.regular, fontSize: 12.5, paddingHorizontal: 3 },
+  choice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderWidth: 1.5, borderRadius: 14, padding: 12 },
+  choiceTitle: { fontFamily: FONTS.bold, fontSize: 14.5 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  radioDot: { width: 12, height: 12, borderRadius: 6 },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex1: { flex: 1, gap: 4 },
   pickBar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 6, borderRadius: 14, paddingStart: 14, paddingEnd: 4, minHeight: MIN_TOUCH + 4 },

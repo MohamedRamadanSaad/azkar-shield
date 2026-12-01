@@ -168,6 +168,52 @@ describe('recitation and the open page', () => {
   });
 });
 
+describe('saved recitations («تلاوات»)', () => {
+  const rec = {
+    id: 'r1', name: 'حفظ جزء عمّ', reciter: 'minshawi' as const, repeatAyah: 3, repeatRange: 1, pause: 5,
+    from: 7, to: 16, continues: true, count: 10, stopAt: 'sura' as const, next: 17,
+    last: { from: 7, to: 16, day: '2026-11-18' },
+  };
+  const withRec = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, recitations: [rec] } };
+
+  it('lists a recitation with where it stopped and where it goes on', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<QuranScreen onOpen={onOpen} />, { settings: withRec });
+    await fireEvent.press(await screen.findByTestId('quran-tab-recs'));
+    expect(screen.getByTestId('recitation-state-r1').props.children).toBe('آخر مرة: البقرة ١ إلى ١٠\nهذه المرة: البقرة ١١ إلى ٢٠');
+    await fireEvent.press(screen.getByTestId('recitation-play-r1'));
+    expect(onOpen).toHaveBeenCalledWith({ at: 17, recite: { id: 'r1' } });
+    await fireEvent.press(screen.getByTestId('recitation-restart-r1'));
+    expect(onOpen).toHaveBeenLastCalledWith({ at: 7, recite: { id: 'r1', fromStart: true } });
+  });
+
+  it('saves the settings as a recitation that continues in the same rhythm', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, {
+      settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, listen: { ...DEFAULT_SETTINGS.quran.listen, scope: 'range', repeatAyah: 2 } } },
+    });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-listen'));
+    await fireEvent.press(await screen.findByTestId('listen-save'));
+    await fireEvent.changeText(await screen.findByTestId('recitation-name'), 'الفاتحة');
+    await fireEvent.press(screen.getByTestId('recitation-count-minus'));
+    await fireEvent.press(screen.getByTestId('stop-sura'));
+    await fireEvent.press(screen.getByTestId('recitation-save'));
+    await waitFor(() =>
+      expect(lastSaved(services).quran.recitations).toEqual([
+        expect.objectContaining({ name: 'الفاتحة', from: 0, to: 6, continues: true, count: 6, stopAt: 'sura', next: 0, repeatAyah: 2, reciter: 'minshawi' }),
+      ]),
+    );
+  });
+
+  it('deletes a recitation after a second tap', async () => {
+    const { services } = await renderWithApp(<QuranScreen onOpen={jest.fn()} />, { settings: withRec });
+    await fireEvent.press(await screen.findByTestId('quran-tab-recs'));
+    await fireEvent.press(screen.getByTestId('recitation-delete-r1'));
+    await fireEvent.press(screen.getByTestId('recitation-delete-confirm-r1'));
+    await waitFor(() => expect(lastSaved(services).quran.recitations).toEqual([]));
+  });
+});
+
 describe('mushaf header', () => {
   it('names both ajza on a page where a juz starts below the top', async () => {
     await renderWithApp(<MushafScreen page={62} onBack={jest.fn()} />);

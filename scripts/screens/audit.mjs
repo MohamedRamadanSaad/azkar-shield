@@ -26,7 +26,7 @@ mkdirSync(out, { recursive: true });
 const SIZES = (process.env.SIZES || '320x568 360x640 360x780 393x852 412x915').split(' ').map((s) => s.split('x').map(Number));
 const LANGS = (process.env.LANGS || 'ar en fr de pt').split(' ');
 const THEMES = (process.env.THEMES || 'dark light').split(' ');
-const PAGES = (process.env.PAGES || 'home azkar azkar-urgent azkar-done misbaha misbaha-list misbaha-edit stats stats-missed stats-qada stats-since stats-debt hisn hisn-chapter hadith hadith-cat hadith-read hadith-read-tr home-wird wird wird-missed wird-done wird-setup wird-setup-amount quran quran-sheet quran-tafsir quran-listen quran-pick quran-options mushaf mushaf-night mushaf-scroll quran-index quran-juz quran-notes sources more qibla calendar settings settings-end settings-azkar places methods counts').split(' ');
+const PAGES = (process.env.PAGES || 'home azkar azkar-urgent azkar-done misbaha misbaha-list misbaha-edit stats stats-missed stats-qada stats-since stats-debt hisn hisn-chapter hadith hadith-cat hadith-read hadith-read-tr home-wird wird wird-missed wird-done wird-setup wird-setup-amount quran quran-sheet quran-tafsir quran-listen quran-save quran-pick quran-options mushaf mushaf-night mushaf-scroll quran-index quran-recs quran-juz quran-notes sources more qibla calendar settings settings-end settings-azkar places methods counts').split(' ');
 // Location variants checked on the screens that show the place.
 const VARIANTS = { home: ['', 'gps', 'long'], settings: ['', 'gps', 'long'], qibla: ['', 'gps', 'long'] };
 const WIDGETS = process.env.WIDGETS !== '0';

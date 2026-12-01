@@ -48,6 +48,8 @@ export interface ListenOptions {
   /** The media controls' title for an ayah, and the reciter's name. */
   readonly title?: (g: number) => string;
   readonly artist?: string;
+  /** Called when the plan has been recited to its end (not when stopped). */
+  readonly onDone?: () => void;
 }
 
 /** Where the files come from: the saved copy or the internet. Tests pass their own. */
@@ -108,7 +110,11 @@ export function createListenController(
       (took) => {
         if (mine !== token || !s.plan) return;
         const next = nextStep(s.plan, step);
-        if (!next) return set({ ...IDLE });
+        if (!next) {
+          set({ ...IDLE });
+          opts.onDone?.();
+          return;
+        }
         const secs = pauseAfter(s.pause, took);
         if (secs <= 0) return playStep(next);
         pending = next;

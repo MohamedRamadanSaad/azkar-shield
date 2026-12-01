@@ -81,7 +81,13 @@ const settings = {
     { g: 2, text: 'الرحمن الرحيم', at: '2026-11-20' },
   ],
   quranMarks: [150, 6230],
-  quran: { ...DEFAULT_SETTINGS.quran, page: 22, night: page === 'mushaf-night', view: page === 'mushaf-scroll' ? ('scroll' as const) : ('pages' as const) },
+  quran: {
+    ...DEFAULT_SETTINGS.quran,
+    recitations: [
+      { id: 'g1', name: 'حفظ جزء عمّ', reciter: 'minshawi' as const, repeatAyah: 3, repeatRange: 1, pause: 5, from: 5672, to: 5681, continues: true, count: 10, stopAt: 'sura' as const, next: 5692, last: { from: 5682, to: 5691, day: '2026-11-27' } },
+      { id: 'g2', name: 'الملك قبل النوم', reciter: 'husary' as const, repeatAyah: 1, repeatRange: 1, pause: 0, from: 5241, to: 5270, continues: false, count: 30, stopAt: 'none' as const, next: 5241 },
+    ],
+    page: 22, night: page === 'mushaf-night', view: page === 'mushaf-scroll' ? ('scroll' as const) : ('pages' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
   location,
@@ -296,6 +302,7 @@ function Page() {
     case 'quran-sheet':
     case 'quran-tafsir':
     case 'quran-listen':
+    case 'quran-save':
     case 'quran-pick':
     case 'quran-options': {
       // Page 22 of the sample: the start of juz 2 (al-Baqara 142), in wird mode.
@@ -307,6 +314,8 @@ function Page() {
           {page === 'quran-tafsir' ? <Press id="menu-tafsir" /> : null}
           {page === 'quran-listen' || page === 'quran-pick' ? <Press id="mushaf-listen" /> : null}
           {page === 'quran-pick' ? <Press id="listen-pick" /> : null}
+          {page === 'quran-save' ? <Press id="mushaf-listen" /> : null}
+          {page === 'quran-save' ? <Press id="listen-save" /> : null}
           {page === 'quran-options' ? <Press id="mushaf-options" /> : null}
         </Frame>
       );
@@ -320,11 +329,13 @@ function Page() {
         </Frame>
       );
     case 'quran-index':
+    case 'quran-recs':
     case 'quran-juz':
       return (
         <Frame tab="quran">
           <QuranScreen onOpen={noop} />
           {page === 'quran-juz' ? <Press id="quran-tab-juz" /> : null}
+          {page === 'quran-recs' ? <Press id="quran-tab-recs" /> : null}
         </Frame>
       );
     case 'quran-notes':
