@@ -1,4 +1,5 @@
 /** Default settings and a defensive merge for stored settings. */
+import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { cleanCounts } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
@@ -54,6 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wird: DEFAULT_WIRD,
   quranNotes: [],
   quranMarks: [],
+  quran: DEFAULT_QURAN,
   vibration: { adhan: true, notifications: true, zikrDone: true },
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
@@ -123,6 +125,7 @@ export function mergeSettings(raw: unknown): Settings {
     wird: cleanWird(s.wird),
     quranNotes: cleanNotes(s.quranNotes),
     quranMarks: cleanMarks(s.quranMarks),
+    quran: cleanQuran(s.quran),
     muezzin: migrateMuezzin(s.muezzin),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',

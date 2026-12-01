@@ -59,14 +59,15 @@ describe('Google Play build', () => {
         'android.permission.USE_EXACT_ALARM',
         'android.permission.ACTIVITY_RECOGNITION',
         'android.permission.RECORD_AUDIO',
-        'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'com.google.android.gms.permission.AD_ID',
       ]),
     );
-    // The adhan preview plays in the foreground only: no microphone, no background media service.
+    // No microphone. The Quran recitation plays on in the background (Mohamed, 1 Dec 2026), so the
+    // media-playback foreground service is declared; Play Console needs its foreground-service declaration.
     const audio = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-audio');
-    expect(audio[1]).toMatchObject({ recordAudioAndroid: false, enableBackgroundPlayback: false });
+    expect(audio[1]).toMatchObject({ recordAudioAndroid: false, enableBackgroundPlayback: true, microphonePermission: false });
+    expect(android.blockedPermissions).not.toContain('android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK');
     expect(android.package.startsWith('com.example')).toBe(false);
   });
 });

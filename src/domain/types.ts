@@ -159,6 +159,8 @@ export interface Settings {
   /** Notes and marks on ayahs (domain/quranNotes). */
   readonly quranNotes: readonly import('./quranNotes').QuranNote[];
   readonly quranMarks: readonly number[];
+  /** «القرآن الكريم»: view, last page, night, recitation (domain/quranSettings). */
+  readonly quran: import('./quranSettings').QuranSettings;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

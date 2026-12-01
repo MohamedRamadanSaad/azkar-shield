@@ -5,24 +5,16 @@
  */
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { PAGE_STARTS } from '../../data/quranMeta';
-import { pageOf, refOf, TOTAL_AYAHS } from '../../domain/wird';
+import { pageOf, refOf } from '../../domain/wird';
 import { useApp } from '../../state/AppState';
 import { Segmented } from '../components/Segmented';
 import { keyDate, suraName } from '../quranUi';
 import { FONTS, softCard } from '../theme';
 import { useUi } from '../useUi';
 
-/** The ayahs of the page holding `g`, to open the reader there. */
-export const pageAyahs = (g: number): number[] => {
-  const p = pageOf(g);
-  const from = PAGE_STARTS[p - 1];
-  const to = p < PAGE_STARTS.length ? PAGE_STARTS[p] : TOTAL_AYAHS;
-  return Array.from({ length: to - from }, (_, i) => from + i);
-};
-
 interface Props {
-  onOpen: (ayahs: readonly number[], at: number) => void;
+  /** Opens the mushaf at an ayah. */
+  onOpen: (at: number) => void;
 }
 
 export function QuranNotesScreen({ onOpen }: Props) {
@@ -55,7 +47,7 @@ export function QuranNotesScreen({ onOpen }: Props) {
       {tab === 'notes' ? (
         notes.length ? (
           notes.map((n) => (
-            <Pressable key={n.g} testID={`note-${n.g}`} accessibilityRole="button" onPress={() => onOpen(pageAyahs(n.g), n.g)} style={[softCard(c, 18), styles.card]}>
+            <Pressable key={n.g} testID={`note-${n.g}`} accessibilityRole="button" onPress={() => onOpen(n.g)} style={[softCard(c, 18), styles.card]}>
               <View style={styles.between}>
                 <Text style={[styles.ref, { color: c.accent }]}>{ref(n.g)}</Text>
                 <Text style={[styles.small, { color: c.muted }]}>{f.gregorianFull(keyDate(n.at))}</Text>
@@ -71,7 +63,7 @@ export function QuranNotesScreen({ onOpen }: Props) {
       ) : marks.length ? (
         <View style={[softCard(c, 18), styles.list]}>
           {marks.map((g, i) => (
-            <Pressable key={g} testID={`mark-${g}`} accessibilityRole="button" onPress={() => onOpen(pageAyahs(g), g)} style={[styles.markRow, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
+            <Pressable key={g} testID={`mark-${g}`} accessibilityRole="button" onPress={() => onOpen(g)} style={[styles.markRow, i > 0 && { borderTopWidth: 1, borderTopColor: c.line }]}>
               <Text style={[styles.ref, { color: c.ink }]}>{ref(g)}</Text>
               <Text style={[styles.small, { color: c.muted }]}>{t.wird.reader.page(pageOf(g))}</Text>
             </Pressable>

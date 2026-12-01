@@ -4,7 +4,8 @@ import type { Settings } from '../../src/domain/types';
 import { newPlan, type WirdPlan } from '../../src/domain/wird';
 import { AppShell } from '../../src/ui/AppShell';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
-import { QuranReaderScreen } from '../../src/ui/screens/QuranReaderScreen';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { QuranScreen } from '../../src/ui/screens/QuranScreen';
 import { SourcesScreen } from '../../src/ui/screens/SourcesScreen';
 import { WirdScreen } from '../../src/ui/screens/WirdScreen';
 import { WirdSetupScreen } from '../../src/ui/screens/WirdSetupScreen';
@@ -73,30 +74,91 @@ describe('wird setup', () => {
   });
 });
 
-describe('Quran reader', () => {
-  it('shows the sura header and the Tanzil text, and the ayah sheet with tafsir, mark and note', async () => {
-    const { services } = await renderWithApp(<QuranReaderScreen ayahs={[0, 1, 2, 3, 4, 5, 6]} onBack={jest.fn()} />);
-    expect((await screen.findAllByText('سورة الفاتحة')).length).toBe(2);
-    await fireEvent.press(screen.getByTestId('ayah-1'));
+/** FlatList pages only render once the mushaf view has a size. */
+const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
+
+describe('mushaf', () => {
+  it('shows the page with its side mark, and the ayah menu with tafsir, mark and note', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} onIndex={jest.fn()} />);
+    await layout();
+    expect(await screen.findByTestId('mushaf-page-1')).toBeTruthy();
+    expect(screen.getByTestId('mushaf-sura').props.children).toBe('سورة الفاتحة');
+    expect(screen.getByText('يمين')).toBeTruthy();
+    await fireEvent.press(await screen.findByTestId('ayah-1'));
+    expect(await screen.findByTestId('ayah-menu')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('menu-mark'));
+    await waitFor(() => expect(lastSaved(services).quranMarks).toEqual([1]));
+    await fireEvent.press(screen.getByTestId('menu-tafsir'));
     expect(await screen.findByTestId('ayah-sheet')).toBeTruthy();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const sample = require('../../scripts/quran/sample.json') as { g: number; tafsir: string }[];
+    const sample = (require('../../scripts/quran/sample.json') as { ayahs: { g: number; tafsir: string }[] }).ayahs;
     await waitFor(() => expect(screen.getByTestId('ayah-tafsir-arabic').props.children).toBe(sample.find((r) => r.g === 1)!.tafsir));
-    await fireEvent.press(screen.getByTestId('ayah-mark'));
-    await waitFor(() => expect(lastSaved(services).quranMarks).toEqual([1]));
-    await fireEvent.press(screen.getByTestId('ayah-note'));
-    await fireEvent.changeText(screen.getByTestId('ayah-note-input'), 'ملاحظة تجربة');
-    await fireEvent.press(screen.getByTestId('ayah-note-save'));
-    await waitFor(() => expect(lastSaved(services).quranNotes).toEqual([{ g: 1, text: 'ملاحظة تجربة', at: '2026-11-19' }]));
   });
 
-  it('marks the wird portion read from the end of the reader', async () => {
+  it('opens the note editor straight from the menu', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
+    await layout();
+    await fireEvent.press(await screen.findByTestId('ayah-2'));
+    await fireEvent.press(await screen.findByTestId('menu-note'));
+    await fireEvent.changeText(await screen.findByTestId('ayah-note-input'), 'ملاحظة تجربة');
+    await fireEvent.press(screen.getByTestId('ayah-note-save'));
+    await waitFor(() => expect(lastSaved(services).quranNotes).toEqual([{ g: 2, text: 'ملاحظة تجربة', at: '2026-11-19' }]));
+  });
+
+  it('saves the view mode and the listening settings', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-options'));
+    await fireEvent.press(await screen.findByTestId('view-scroll'));
+    await waitFor(() => expect(lastSaved(services).quran.view).toBe('scroll'));
+    await fireEvent.press(screen.getByTestId('mushaf-listen'));
+    await fireEvent.press(await screen.findByTestId('reciter-husary'));
+    await fireEvent.press(screen.getByTestId('scope-range'));
+    await fireEvent.press(screen.getByTestId('repeat-ayah-plus'));
+    await fireEvent.press(screen.getByTestId('pause-plus'));
+    await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ reciter: 'husary', scope: 'range', repeatAyah: 2, pause: 1 }));
+    expect(screen.getByTestId('listen-to').props.children).toBe('إلى: سورة الفاتحة، الآية ٧');
+    // Playing on in the background and saving on the phone are on by default.
+    expect(screen.getByTestId('listen-background').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('listen-keep'), 'valueChange', false);
+    await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ keep: false, background: true }));
+  });
+
+  it('marks the wird portion read', async () => {
     const onBack = jest.fn();
     const plan = plan30({ startAyah: 0, mode: { kind: 'days', days: 604 } });
-    const { services } = await renderWithApp(<QuranReaderScreen ayahs={[0, 1, 2, 3, 4, 5, 6]} portion={{ from: 0, to: 7 }} onBack={onBack} />, { settings: withPlan(plan) });
+    const { services } = await renderWithApp(<MushafScreen at={0} portion={{ from: 0, to: 7 }} onBack={onBack} />, { settings: withPlan(plan) });
     await fireEvent.press(await screen.findByTestId('reader-mark-read'));
     expect(onBack).toHaveBeenCalled();
     await waitFor(() => expect(lastSaved(services).wird.plan?.read).toBe(7));
+  });
+});
+
+describe('mushaf header', () => {
+  it('names both ajza on a page where a juz starts below the top', async () => {
+    await renderWithApp(<MushafScreen page={62} onBack={jest.fn()} />);
+    expect(await screen.findByText('صفحة ٦٢، الجزء الثالث / الرابع')).toBeTruthy();
+  });
+});
+
+describe('Quran index', () => {
+  it('finds a sura by name without the article, and goes to a page number', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<QuranScreen onOpen={onOpen} />);
+    await fireEvent.changeText(await screen.findByTestId('quran-search'), 'بقره');
+    await fireEvent.press(await screen.findByTestId('quran-sura-2'));
+    expect(onOpen).toHaveBeenCalledWith({ at: 7 });
+    await fireEvent.changeText(screen.getByTestId('quran-search'), '٥٠');
+    await fireEvent.press(await screen.findByTestId('quran-go-page'));
+    expect(onOpen).toHaveBeenLastCalledWith({ page: 50 });
+  });
+
+  it('lists the ajza from their first ayah', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<QuranScreen onOpen={onOpen} />);
+    await fireEvent.press(await screen.findByTestId('quran-tab-juz'));
+    await fireEvent.press(await screen.findByTestId('quran-juz-2'));
+    expect(onOpen).toHaveBeenCalledWith({ at: 148 });
   });
 });
 
@@ -105,12 +167,13 @@ describe('notes and sources', () => {
     const onOpen = jest.fn();
     await renderWithApp(<QuranNotesScreen onOpen={onOpen} />, { settings: { ...DEFAULT_SETTINGS, quranNotes: [{ g: 10, text: 'تدبر', at: '2026-11-18' }] } });
     await fireEvent.press(await screen.findByTestId('note-10'));
-    expect(onOpen).toHaveBeenCalledWith([7, 8, 9, 10, 11], 10);
+    expect(onOpen).toHaveBeenCalledWith(10);
   });
 
   it('names the Quran text source and version', async () => {
     await renderWithApp(<SourcesScreen />);
-    expect(await screen.findByText('مشروع تنزيل، الرسم العثماني، الإصدار ١٫١')).toBeTruthy();
+    expect(await screen.findByText('مجمع الملك فهد لطباعة المصحف الشريف، خط حفص العثماني، الإصدار ٣٫٠')).toBeTruthy();
+    expect(screen.getByTestId('source-audio')).toBeTruthy();
   });
 });
 
@@ -121,6 +184,17 @@ describe('shell', () => {
     expect(screen.getByTestId('more-wird-badge')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('more-wird'));
     expect(await screen.findByTestId('wird-screen')).toBeTruthy();
+  });
+
+  it('opens «القرآن الكريم» from «المزيد» and a sura in the mushaf', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('tab-more').catch(() => screen.getByText('المزيد')));
+    expect(screen.getByTestId('more-quran-badge')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('more-quran'));
+    await fireEvent.press(await screen.findByTestId('quran-sura-1'));
+    expect(await screen.findByTestId('mushaf-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('mushaf-index'));
+    expect(await screen.findByTestId('quran-index')).toBeTruthy();
   });
 
   it('shows today\'s wird on Home while a plan is active, and opens it', async () => {

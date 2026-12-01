@@ -6,6 +6,7 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HADEETHENC } from '../../data/hadeethenc';
 import { QURAN_SOURCE, TAFSIR_SOURCE } from '../../data/quranMeta';
+import { AUDIO_SOURCE } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
@@ -19,6 +20,7 @@ export function SourcesScreen() {
       <Text style={[styles.sub, { color: c.muted }]}>{s.sub}</Text>
       <Item c={c} icon="quran" title={s.quran} name={s.quranName(ver(QURAN_SOURCE.textVersion))} body={s.quranBody} url={QURAN_SOURCE.url} testID="source-quran" />
       <Item c={c} icon="scroll" title={s.tafsir} name={`${lang === 'ar' ? TAFSIR_SOURCE.name : t.wird.sheet.tafsirSource} (${f.num(Number(TAFSIR_SOURCE.updated.slice(-4)))})`} body={s.tafsirBody} url={TAFSIR_SOURCE.url} testID="source-tafsir" />
+      <Item c={c} icon="quran" title={s.audio} name={AUDIO_SOURCE.name} body={s.audioBody} url={AUDIO_SOURCE.url} testID="source-audio" />
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />
       <Item c={c} icon="hisn" title={s.hisn} name={s.hisnName} body={s.hisnBody} testID="source-hisn" />
       <Item c={c} icon="globe" title={s.fonts} name={s.fontsName} body={s.fontsBody} testID="source-fonts" />

@@ -36,26 +36,44 @@ function expectCovers(ps: readonly Portion[]) {
   });
 }
 
-describe('the Tanzil text', () => {
-  it('is word for word the pinned text (its checksum), and its source is recorded', () => {
-    const xml = readFileSync(join(__dirname, '../../scripts/quran/source/quran-uthmani.xml'), 'utf8');
-    expect(xml).toContain('Tanzil Quran Text (Uthmani, Version 1.1)');
-    expect(xml).toContain('CHANGING IT IS NOT ALLOWED');
-    const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    const lines: string[] = [];
-    for (const s of xml.matchAll(/<sura index="(\d+)"[^>]*>([\s\S]*?)<\/sura>/g)) {
-      for (const a of s[2].matchAll(/<aya ([^>]*?)\/>/g)) {
-        const at = Object.fromEntries([...a[1].matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], unescape(m[2])]));
-        lines.push(`${s[1]}|${at.index}|${at.bismillah ?? ''}|${at.text}\n`);
-      }
-    }
-    expect(lines).toHaveLength(6236);
-    const sum = createHash('sha256').update(lines.join('')).digest('hex');
-    expect(sum).toBe(readFileSync(join(__dirname, '../../scripts/quran/CHECKSUM'), 'utf8').trim());
-    expect(QURAN_SOURCE.checksum).toBe(sum);
-    expect(QURAN_SOURCE).toMatchObject({ name: 'Tanzil Project', url: 'https://tanzil.net', textVersion: '1.1', licence: 'CC BY 3.0' });
+describe('the Quran text (King Fahd Complex)', () => {
+  const mushaf = JSON.parse(readFileSync(join(__dirname, '../../scripts/quran/mushaf.json'), 'utf8')) as {
+    page: number;
+    lines: { k: string; s?: number; t?: string; p?: [number, string][] }[];
+  }[];
+
+  it('comes from the Complex\'s published file, unchanged, and its checksum is pinned', () => {
+    const zip = readFileSync(join(__dirname, '../../scripts/quran/source/kfgqpc-hafs-3.0.zip'));
+    // The SHA-256 the Complex publishes at qurancomplex.gov.sa/fonts/hafs.
+    expect(createHash('sha256').update(zip).digest('hex')).toBe('db6329e457b912e012160ec1eaa5cf15bd2116f47ea0f466a6c8951ea5f95c29');
+    expect(QURAN_SOURCE.checksum).toBe(readFileSync(join(__dirname, '../../scripts/quran/CHECKSUM'), 'utf8').trim());
+    expect(QURAN_SOURCE).toMatchObject({ name: 'King Fahd Glorious Quran Printing Complex', textVersion: '3.0', metadataLicence: 'CC BY 3.0' });
   });
 
+  it('sets 604 pages of 15 lines (8 on the first two), every ayah once and in order', () => {
+    expect(mushaf).toHaveLength(604);
+    expect(mushaf.map((p) => p.lines.length).filter((n) => n !== 15)).toEqual([8, 8]);
+    const gs = mushaf.flatMap((p) => p.lines.flatMap((l) => (l.p ?? []).map(([g]) => g)));
+    const distinct = gs.filter((g, i) => i === 0 || g !== gs[i - 1]);
+    expect(distinct).toEqual(Array.from({ length: 6236 }, (_, i) => i));
+    expect(mushaf.flatMap((p) => p.lines.filter((l) => l.k === 'sura').map((l) => l.s))).toEqual(Array.from({ length: 114 }, (_, i) => i + 1));
+  });
+
+  it('starts pages and juz where the Madinah mushaf does', () => {
+    expect(PAGE_STARTS[1]).toBe(ayahIndex(2, 1));
+    expect(PAGE_STARTS[61]).toBe(ayahIndex(3, 92)); // «لَن تَنَالُوا۟ ٱلْبِرَّ»
+    expect(PAGE_STARTS[121]).toBe(ayahIndex(5, 84));
+    expect(PAGE_STARTS[603]).toBe(ayahIndex(112, 1));
+    // Juz 4 starts at the Complex's quarter sign (۞) before آل عمران 93.
+    expect(JUZ_STARTS[3]).toBe(ayahIndex(3, 93));
+  });
+
+  it('names the suras as the indexes do, maddah kept', () => {
+    expect([2, 13, 33, 75, 77, 81, 83].map((i) => SURAS[i].name)).toEqual(['آل عمران', 'إبراهيم', 'سبأ', 'الإنسان', 'النبأ', 'الانفطار', 'الانشقاق']);
+  });
+});
+
+describe('the mushaf divisions', () => {
   it('has the divisions of the Madinah mushaf', () => {
     expect([SURAS.length, PAGE_STARTS.length, QUARTER_STARTS.length, JUZ_STARTS.length, TOTAL_AYAHS]).toEqual([114, 604, 240, 30, 6236]);
     expect(JUZ_STARTS[1]).toBe(ayahIndex(2, 142));

@@ -18,10 +18,11 @@ import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
 import { memoryQuran } from '../../src/services/quranText';
-import { PAGE_STARTS } from '../../src/data/quranMeta';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
-import { QuranReaderScreen } from '../../src/ui/screens/QuranReaderScreen';
+import { QuranColorIcon, WirdColorIcon } from '../../src/ui/components/ColorIcons';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { QuranScreen } from '../../src/ui/screens/QuranScreen';
 import { SourcesScreen } from '../../src/ui/screens/SourcesScreen';
 import { WirdScreen } from '../../src/ui/screens/WirdScreen';
 import { WirdSetupScreen } from '../../src/ui/screens/WirdSetupScreen';
@@ -80,6 +81,7 @@ const settings = {
     { g: 2, text: 'الرحمن الرحيم', at: '2026-11-20' },
   ],
   quranMarks: [150, 6230],
+  quran: { ...DEFAULT_SETTINGS.quran, page: 22, night: page === 'mushaf-night', view: page === 'mushaf-scroll' ? ('scroll' as const) : ('pages' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
   location,
@@ -163,14 +165,14 @@ const services = {
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
-function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar' | 'wird'; children: React.ReactNode; top?: boolean; more?: boolean }) {
+function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {top ? (
         <TopBar
-          title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : t.tabs[tab]}
+          title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : t.tabs[tab]}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -189,7 +191,8 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             onClose={noop}
             tokens={tokens}
             items={[
-              { key: 'wird', label: t.wird.title, icon: 'quran', badge: t.wird.newBadge, selected: false, onPress: noop },
+              { key: 'quran', label: t.quran.title, icon: 'quran', art: <QuranColorIcon />, badge: t.quran.newBadge, selected: false, onPress: noop },
+              { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: t.wird.newBadge, selected: false, onPress: noop },
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', selected: tab === 'calendar', onPress: noop },
               { key: 'stats', label: t.tabs.stats, icon: 'stats', selected: tab === 'stats', onPress: noop },
               { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', selected: tab === 'qibla', onPress: noop },
@@ -206,7 +209,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' },
           { key: 'more', label: t.tabs.more, icon: 'more' },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'quran' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -290,17 +293,38 @@ function Page() {
         </Frame>
       );
     case 'quran':
-    case 'quran-sheet': {
-      // Pages 22–23 of the sample: the start of juz 2 (al-Baqara 142).
-      const ayahs = Array.from({ length: PAGE_STARTS[23] - PAGE_STARTS[21] }, (_, i) => PAGE_STARTS[21] + i);
+    case 'quran-sheet':
+    case 'quran-tafsir':
+    case 'quran-listen':
+    case 'quran-options': {
+      // Page 22 of the sample: the start of juz 2 (al-Baqara 142), in wird mode.
       const portion = todayOf(wirdPlan!, '2026-11-28').portion;
       return (
         <Frame tab="wird" top={false}>
-          <QuranReaderScreen ayahs={ayahs} portion={portion} onBack={noop} />
-          {page === 'quran-sheet' ? <Press id="ayah-149" /> : null}
+          <MushafScreen page={22} portion={portion} onBack={noop} />
+          {page === 'quran-sheet' || page === 'quran-tafsir' ? <Press id="ayah-149" /> : null}
+          {page === 'quran-tafsir' ? <Press id="menu-tafsir" /> : null}
+          {page === 'quran-listen' ? <Press id="mushaf-listen" /> : null}
+          {page === 'quran-options' ? <Press id="mushaf-options" /> : null}
         </Frame>
       );
     }
+    case 'mushaf':
+    case 'mushaf-night':
+    case 'mushaf-scroll':
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page === 'mushaf' ? 1 : 603} onBack={noop} onIndex={noop} />
+        </Frame>
+      );
+    case 'quran-index':
+    case 'quran-juz':
+      return (
+        <Frame tab="quran">
+          <QuranScreen onOpen={noop} />
+          {page === 'quran-juz' ? <Press id="quran-tab-juz" /> : null}
+        </Frame>
+      );
     case 'quran-notes':
       return <Frame tab="wird"><QuranNotesScreen onOpen={noop} /></Frame>;
     case 'sources':
@@ -347,7 +371,9 @@ function Page() {
 function Root() {
   const [a] = useAmiri({ Amiri_400Regular, Amiri_700Bold });
   const [p] = usePlex({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
-  if (!a || !p) return null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf') });
+  if (!a || !p || !m) return null;
   return (
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
       <AppProvider services={services} clock={() => NOW}>

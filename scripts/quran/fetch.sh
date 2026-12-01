@@ -22,7 +22,15 @@ curl -fsSL -o quran-data.xml 'https://tanzil.net/res/text/metadata/quran-data.xm
 # terms for translations: "for non-commercial purposes only"; this app is free,
 # with no ads or purchases. Copied unchanged, like the text.
 curl -fsSL -o ar.muyassar.txt 'https://tanzil.net/trans/ar.muyassar'
+# King Fahd Glorious Quran Printing Complex: the Hafs Uthmanic font v3.0 and the
+# digitally signed Word copy of the full Quran text that matches it, from
+# https://qurancomplex.gov.sa/fonts/hafs. Its licence: free to use, copy and
+# distribute; no selling, modifying or reverse engineering. Kept unchanged, and
+# checked against the SHA-256 the Complex publishes on that page.
+curl -fsSL -o kfgqpc-hafs-3.0.zip 'https://qurancomplex.gov.sa/files/fonts/hafs-3.0.zip'
+echo 'db6329e457b912e012160ec1eaa5cf15bd2116f47ea0f466a6c8951ea5f95c29  kfgqpc-hafs-3.0.zip' | sha256sum -c -
+unzip -l kfgqpc-hafs-3.0.zip
 grep -q 'Tanzil Quran Text (Uthmani, Version' quran-uthmani.xml
 grep -q 'license="cc-by"' quran-data.xml
 grep -q 'ID: ar.muyassar' ar.muyassar.txt
-sha256sum quran-uthmani.xml quran-data.xml ar.muyassar.txt
+sha256sum quran-uthmani.xml quran-data.xml ar.muyassar.txt kfgqpc-hafs-3.0.zip

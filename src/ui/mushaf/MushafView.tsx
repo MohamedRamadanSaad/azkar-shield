@@ -1,0 +1,172 @@
+/**
+ * The mushaf: its 604 pages, swiped one by one like a book (the next page on
+ * the left) or stacked one under another, each with its page number and the
+ * right/left book glyph under it. Pages are read from the database as they come
+ * into view and kept for the session.
+ *
+ * Used by «القرآن الكريم» (free reading from any page) and by the wird reader
+ * (today's portion, with «قرأت ورد اليوم» outside this view).
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import type { MushafLine, QuranText } from '../../services/quranText';
+import { useApp } from '../../state/AppState';
+import { MushafPage, type Tints } from './MushafPage';
+import { PageSide, type MushafColors } from './mushafArt';
+
+export const TOTAL_MUSHAF_PAGES = 604;
+const FOOTER_H = 44;
+const GAP = 10;
+
+const cache = new Map<number, MushafLine[]>();
+const loading = new Map<number, Promise<MushafLine[]>>();
+/** A page's lines, from memory when already read. */
+export function loadPage(quran: QuranText, n: number): Promise<MushafLine[]> {
+  const hit = cache.get(n);
+  if (hit) return Promise.resolve(hit);
+  let p = loading.get(n);
+  if (!p) {
+    p = quran.page(n).then((lines) => {
+      if (lines.length) cache.set(n, lines);
+      loading.delete(n);
+      return lines;
+    });
+    loading.set(n, p);
+  }
+  return p;
+}
+
+export type MushafMode = 'pages' | 'scroll';
+
+interface Props {
+  readonly page: number;
+  readonly mode: MushafMode;
+  readonly c: MushafColors;
+  readonly tints: Tints;
+  readonly onAyah: (g: number) => void;
+  readonly onPage: (page: number) => void;
+  readonly ayahLabel: (g: number) => string;
+  readonly pageNumber: (n: number) => string;
+  readonly sideLabel: (n: number) => string;
+  /** Ask the view to move to this page (e.g. when recitation turns the page); `at` makes repeated asks distinct. */
+  readonly goTo?: { readonly page: number; readonly at: number } | null;
+}
+
+export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo }: Props) {
+  const { quran } = useApp();
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const list = useRef<FlatList<number>>(null);
+  // The next page is on the left: the pager is laid out left to right whatever the app's
+  // direction (an RTL horizontal list scrolls differently on each platform), with the pages
+  // listed last to first so page 1 is at the right end.
+  const flip = mode === 'pages';
+  const data = useMemo(() => Array.from({ length: TOTAL_MUSHAF_PAGES }, (_, i) => (flip ? TOTAL_MUSHAF_PAGES - i : i + 1)), [flip]);
+  const indexOf = useCallback((n: number) => (flip ? TOTAL_MUSHAF_PAGES - n : n - 1), [flip]);
+  const pageH = size ? (mode === 'pages' ? size.h - FOOTER_H : Math.max(size.h - FOOTER_H, size.w * 1.55)) : 0;
+  const itemLen = size ? (mode === 'pages' ? size.w : pageH + FOOTER_H + GAP) : 0;
+
+  const onViewable = useRef(({ viewableItems }: { viewableItems: { item: number; isViewable: boolean }[] }) => {
+    const first = viewableItems.find((v) => v.isViewable)?.item;
+    if (first) onPageRef.current(first);
+  }).current;
+  const onPageRef = useRef(onPage);
+  onPageRef.current = onPage;
+  const viewConfig = useRef({ itemVisiblePercentThreshold: 55 }).current;
+
+  useEffect(() => {
+    if (goTo && list.current && size) list.current.scrollToIndex({ index: indexOf(goTo.page), animated: true });
+  }, [goTo, size, indexOf]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: number }) => (
+      <PageItem
+        n={item}
+        quran={quran}
+        w={size?.w ?? 0}
+        h={pageH}
+        c={c}
+        tints={tints}
+        onAyah={onAyah}
+        ayahLabel={ayahLabel}
+        pageNumber={pageNumber}
+        sideLabel={sideLabel}
+        gap={mode === 'scroll' ? GAP : 0}
+      />
+    ),
+    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode],
+  );
+
+  return (
+    <View testID="mushaf-view" style={styles.root} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {size ? (
+        <FlatList
+          key={mode}
+          ref={list}
+          testID="mushaf-list"
+          data={data}
+          keyExtractor={String}
+          renderItem={renderItem}
+          horizontal={mode === 'pages'}
+          style={flip ? styles.ltr : undefined}
+          pagingEnabled={mode === 'pages'}
+          showsHorizontalScrollIndicator={false}
+          getItemLayout={(_, index) => ({ length: itemLen, offset: itemLen * index, index })}
+          initialScrollIndex={indexOf(Math.max(1, Math.min(TOTAL_MUSHAF_PAGES, page)))}
+          onScrollToIndexFailed={(e) => setTimeout(() => list.current?.scrollToIndex({ index: e.index, animated: false }), 80)}
+          initialNumToRender={mode === 'pages' ? 1 : 2}
+          maxToRenderPerBatch={2}
+          windowSize={mode === 'pages' ? 3 : 5}
+          onViewableItemsChanged={onViewable}
+          viewabilityConfig={viewConfig}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function PageItem(p: {
+  n: number;
+  quran: QuranText;
+  w: number;
+  h: number;
+  c: MushafColors;
+  tints: Tints;
+  onAyah: (g: number) => void;
+  ayahLabel: (g: number) => string;
+  pageNumber: (n: number) => string;
+  sideLabel: (n: number) => string;
+  gap: number;
+}) {
+  const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
+  useEffect(() => {
+    let live = true;
+    if (!lines)
+      loadPage(p.quran, p.n)
+        .then((l) => live && setLines(l))
+        .catch(() => live && setLines([]));
+    return () => {
+      live = false;
+    };
+  }, [p.n, p.quran, lines]);
+  return (
+    <View style={{ width: p.w, height: p.h + FOOTER_H + p.gap, paddingBottom: p.gap }}>
+      <View style={[styles.pageWrap, { height: p.h }]}>
+        {lines ? (
+          <MushafPage page={p.n} lines={lines} width={p.w - 20} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
+        ) : (
+          <ActivityIndicator color={p.c.green} />
+        )}
+      </View>
+      <View style={styles.footer}>
+        <PageSide page={p.n} c={p.c} number={p.pageNumber(p.n)} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  ltr: { direction: 'ltr' },
+  pageWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 8 },
+  footer: { height: FOOTER_H, alignItems: 'center', justifyContent: 'center' },
+});
