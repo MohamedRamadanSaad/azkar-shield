@@ -45,3 +45,14 @@ jest.mock('expo-file-system', () => {
   class Directory extends Node {}
   return { File, Directory, Paths: { document: new Directory('file:///doc'), cache: new Directory('file:///cache') } };
 });
+
+// The native pager is not in jest: its pages render as plain views.
+jest.mock('react-native-pager-view', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const PagerView = React.forwardRef((props, ref) => {
+    React.useImperativeHandle(ref, () => ({ setPage: jest.fn(), setPageWithoutAnimation: jest.fn() }));
+    return React.createElement(View, { testID: props.testID, style: props.style }, props.children);
+  });
+  return { __esModule: true, default: PagerView };
+});

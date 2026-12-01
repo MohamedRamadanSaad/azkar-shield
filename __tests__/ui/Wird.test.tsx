@@ -82,6 +82,8 @@ describe('mushaf', () => {
     const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} onIndex={jest.fn()} />);
     await layout();
     expect(await screen.findByTestId('mushaf-page-1')).toBeTruthy();
+    // On the phone the pages are in the native right-to-left pager.
+    expect(screen.getByTestId('mushaf-pager')).toBeTruthy();
     expect(screen.getByTestId('mushaf-sura').props.children).toBe('سورة الفاتحة');
     expect(screen.getByText('يمين')).toBeTruthy();
     await fireEvent.press(await screen.findByTestId('ayah-1'));
