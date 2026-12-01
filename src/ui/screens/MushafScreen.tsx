@@ -147,10 +147,10 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
           <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
         </Pressable>
         <View style={styles.headText}>
-          <Text testID="mushaf-sura" numberOfLines={1} style={[styles.hTitle, { color: c.ink }]}>
+          <Text testID="mushaf-sura" numberOfLines={2} style={[styles.hTitle, { color: c.ink }]}>
             {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
           </Text>
-          <Text numberOfLines={1} style={[styles.hSub, { color: c.muted }]}>
+          <Text numberOfLines={2} style={[styles.hSub, { color: c.muted }]}>
             {t.quran.pageJuz(page, juzOf(PAGE_STARTS[page - 1]))}
           </Text>
         </View>
@@ -215,10 +215,12 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex }: P
         {selected ? (
           <>
             <Text style={[styles.menuTitle, { color: c.green }]}>{ayahLabel(selected.g)}</Text>
-            <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" numberOfLines={3} style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
-              {selected.text}
-              {ayahMark(selected.aya)}
-            </Text>
+            <ScrollView style={styles.menuAyahBox} nestedScrollEnabled>
+              <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
+                {selected.text}
+                {ayahMark(selected.aya)}
+              </Text>
+            </ScrollView>
             <View style={styles.grid}>
               <MenuItem c={c} icon="hisn" label={t.quran.menu.tafsir} testID="menu-tafsir" onPress={() => setSheet({ ayah: selected, note: false })} />
               <MenuItem
@@ -320,7 +322,7 @@ function MenuItem({ c, icon, label, onPress, testID, active }: { c: MushafColors
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={[styles.menuItem, { backgroundColor: active ? c.hl : c.panel, borderColor: c.line }]}>
       <Icon name={icon} size={21} color={c.green} fill={active && icon === 'bookmark' ? c.green : 'none'} />
-      <Text numberOfLines={2} style={[styles.menuLabel, { color: c.ink }]}>
+      <Text numberOfLines={4} style={[styles.menuLabel, { color: c.ink }]}>
         {label}
       </Text>
     </Pressable>
@@ -580,29 +582,30 @@ const styles = StyleSheet.create({
   markBtn: { minHeight: MIN_TOUCH + 4, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   markText: { fontFamily: FONTS.bold, fontSize: 15.5, textAlign: 'center' },
   menuTitle: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center' },
-  menuAyah: { fontFamily: FONTS.mushaf, fontSize: 21, lineHeight: 40 },
+  menuAyahBox: { maxHeight: 150, flexGrow: 0 },
+  menuAyah: { fontFamily: FONTS.mushaf, fontSize: 21, lineHeight: 46, paddingVertical: 4, paddingHorizontal: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center', paddingBottom: 4 },
-  menuItem: { width: '31%', minHeight: 72, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
-  menuLabel: { fontFamily: FONTS.medium, fontSize: 12.5, textAlign: 'center' },
+  menuItem: { width: '31%', minHeight: 80, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 5, padding: 6 },
+  menuLabel: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 17, textAlign: 'center', paddingHorizontal: 2 },
   sheetTitle: { fontFamily: FONTS.bold, fontSize: 17, textAlign: 'center' },
   seg: { flexDirection: 'row', borderRadius: RADIUS.control, padding: 3, gap: 3 },
-  segItem: { flex: 1, minHeight: MIN_TOUCH - 4, borderRadius: RADIUS.control - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  segItem: { flex: 1, minHeight: MIN_TOUCH, borderRadius: RADIUS.control - 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   segText: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: MIN_TOUCH },
   rowLabel: { flex: 1, fontFamily: FONTS.medium, fontSize: 14.5 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepBtn: { minWidth: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  stepBtn: { minWidth: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   stepSign: { fontFamily: FONTS.bold, fontSize: 20 },
   stepSmall: { fontFamily: FONTS.semibold, fontSize: 13 },
   stepValue: { fontFamily: FONTS.bold, fontSize: 14, minWidth: 70, textAlign: 'center' },
   listenBody: { gap: 10, paddingBottom: 8 },
   section: { fontFamily: FONTS.bold, fontSize: 13.5, paddingTop: 4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 38, borderRadius: 19, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: FONTS.semibold, fontSize: 13 },
   refLine: { fontFamily: FONTS.regular, fontSize: 13 },
   rangeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  hint: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center' },
+  hint: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center', paddingHorizontal: 6 },
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 10, marginBottom: 8, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8 },
   playerText: { flex: 1, gap: 1 },
   playerTitle: { fontFamily: FONTS.bold, fontSize: 13.5 },

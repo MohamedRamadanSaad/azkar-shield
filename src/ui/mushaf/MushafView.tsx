@@ -8,7 +8,7 @@
  * (today's portion, with «قرأت ورد اليوم» outside this view).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, I18nManager, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { MushafPage, type Tints } from './MushafPage';
@@ -56,7 +56,12 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
   const { quran } = useApp();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const list = useRef<FlatList<number>>(null);
-  const data = useMemo(() => Array.from({ length: TOTAL_MUSHAF_PAGES }, (_, i) => i + 1), []);
+  // The next page is on the left: the pager is laid out left to right whatever the app's
+  // direction (an RTL horizontal list scrolls differently on each platform), with the pages
+  // listed last to first so page 1 is at the right end.
+  const flip = mode === 'pages';
+  const data = useMemo(() => Array.from({ length: TOTAL_MUSHAF_PAGES }, (_, i) => (flip ? TOTAL_MUSHAF_PAGES - i : i + 1)), [flip]);
+  const indexOf = useCallback((n: number) => (flip ? TOTAL_MUSHAF_PAGES - n : n - 1), [flip]);
   const pageH = size ? (mode === 'pages' ? size.h - FOOTER_H : Math.max(size.h - FOOTER_H, size.w * 1.55)) : 0;
   const itemLen = size ? (mode === 'pages' ? size.w : pageH + FOOTER_H + GAP) : 0;
 
@@ -69,8 +74,8 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
   const viewConfig = useRef({ itemVisiblePercentThreshold: 55 }).current;
 
   useEffect(() => {
-    if (goTo && list.current && size) list.current.scrollToIndex({ index: goTo.page - 1, animated: true });
-  }, [goTo, size]);
+    if (goTo && list.current && size) list.current.scrollToIndex({ index: indexOf(goTo.page), animated: true });
+  }, [goTo, size, indexOf]);
 
   const renderItem = useCallback(
     ({ item }: { item: number }) => (
@@ -102,12 +107,11 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
           keyExtractor={String}
           renderItem={renderItem}
           horizontal={mode === 'pages'}
+          style={flip ? styles.ltr : undefined}
           pagingEnabled={mode === 'pages'}
-          // The next page is on the left: an RTL layout already runs that way; otherwise flip the list.
-          inverted={mode === 'pages' && !I18nManager.isRTL}
           showsHorizontalScrollIndicator={false}
           getItemLayout={(_, index) => ({ length: itemLen, offset: itemLen * index, index })}
-          initialScrollIndex={Math.max(0, Math.min(TOTAL_MUSHAF_PAGES - 1, page - 1))}
+          initialScrollIndex={indexOf(Math.max(1, Math.min(TOTAL_MUSHAF_PAGES, page)))}
           onScrollToIndexFailed={(e) => setTimeout(() => list.current?.scrollToIndex({ index: e.index, animated: false }), 80)}
           initialNumToRender={mode === 'pages' ? 1 : 2}
           maxToRenderPerBatch={2}
@@ -162,6 +166,7 @@ function PageItem(p: {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  ltr: { direction: 'ltr' },
   pageWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 8 },
   footer: { height: FOOTER_H, alignItems: 'center', justifyContent: 'center' },
 });

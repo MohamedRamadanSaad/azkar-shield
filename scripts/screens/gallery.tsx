@@ -371,7 +371,9 @@ function Page() {
 function Root() {
   const [a] = useAmiri({ Amiri_400Regular, Amiri_700Bold });
   const [p] = usePlex({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
-  if (!a || !p) return null;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf') });
+  if (!a || !p || !m) return null;
   return (
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
       <AppProvider services={services} clock={() => NOW}>
