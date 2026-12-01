@@ -460,6 +460,12 @@ export const fr: Strings = {
       again: 'Répéter les mêmes versets',
     },
   },
+  crash: {
+    title: 'L’application s’est fermée soudainement la dernière fois',
+    body: 'Un rapport sur la cause de la fermeture a été enregistré. Il ne contient aucune donnée personnelle. Envoyez-le au développeur pour qu’il corrige le problème.',
+    send: 'Envoyer le rapport',
+    later: 'Pas maintenant',
+  },
   sources: {
     title: 'Sources',
     sub: 'D’où vient chaque texte de l’application, et avec quelle autorisation',
@@ -468,7 +474,7 @@ export const fr: Strings = {
     quranBody: 'Le texte et la police tels que le Complexe les publie, sans aucune modification, selon les lignes et les pages du Mushaf de Médine. Les données des sourates et des quarts de hizb proviennent du projet Tanzil (Creative Commons Attribution 3.0) et sont vérifiées d’après les repères du Complexe.',
     audio: 'Récitation',
     audioName: 'Islamic Network (alquran.cloud)',
-    audioBody: 'Récitations verset par verset de cheikh Mohamed Siddiq al-Minshawi et de cheikh Mahmoud Khalil al-Husary, diffusées depuis Internet et non enregistrées dans l’application. La source les met gratuitement à disposition pour une rediffusion non commerciale, ainsi que pour l’écoute personnelle et l’enseignement.',
+    audioBody: 'Récitations verset par verset de cheikh Mohamed Siddiq al-Minshawi et de cheikh Mahmoud Khalil al-Husary, diffusées depuis Internet, et chaque verset est enregistré sur le téléphone après son écoute si vous le choisissez dans les réglages de la récitation. La source les met gratuitement à disposition pour une rediffusion non commerciale, ainsi que pour l’écoute personnelle et l’enseignement.',
     tafsir: 'At-Tafsir al-Muyassar',
     tafsirBody: 'Rédigé par le Complexe du Roi Fahd pour l’impression du Noble Coran, dans l’édition du projet Tanzil, que Tanzil met à disposition pour un usage non commercial. L’application est gratuite, sans publicité ni achats.',
     hadith: 'Hadiths',

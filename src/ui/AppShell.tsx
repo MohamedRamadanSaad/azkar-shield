@@ -5,7 +5,8 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
+import { prayerVibration } from '../../modules/prayer-vibration';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { describe, type Portion } from '../domain/wird';
@@ -98,6 +99,22 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
     const sub = Linking.addEventListener('url', (e) => open(e.url));
     return () => sub.remove();
   }, []);
+  // The app closed by itself last time: offer to send why (once).
+  useEffect(() => {
+    const report = prayerVibration.crashReport();
+    if (!report) return;
+    const done = () => prayerVibration.clearCrash();
+    Alert.alert(t.crash.title, t.crash.body, [
+      { text: t.crash.later, style: 'cancel', onPress: done },
+      {
+        text: t.crash.send,
+        onPress: () => {
+          done();
+          Share.share({ message: report }).catch(() => undefined);
+        },
+      },
+    ]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Android back from settings opened elsewhere returns there.
   useEffect(() => {
     // A chapter of حصن المسلم goes back to its list.

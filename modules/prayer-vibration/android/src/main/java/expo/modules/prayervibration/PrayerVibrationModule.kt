@@ -12,6 +12,20 @@ class PrayerVibrationModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PrayerVibration")
 
+    // Keep why the app closed by itself, to offer it on the next launch (CrashLog).
+    OnCreate {
+      appContext.reactContext?.let { CrashLog.install(it) }
+    }
+
+    Function("crashReport") {
+      CrashLog.install(context)
+      CrashLog.report(context)
+    }
+
+    Function("clearCrash") {
+      CrashLog.clear(context)
+    }
+
     Function("schedule") { times: List<Double> ->
       PrayerVibrationScheduler.schedule(context, times.map { it.toLong() })
     }
