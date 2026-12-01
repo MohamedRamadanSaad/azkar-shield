@@ -11,7 +11,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { PAUSE_STEPS, RECITERS, planOf, type ListenSettings } from '../../domain/quranSettings';
@@ -282,7 +281,6 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
   const btn = [styles.hBtn, { backgroundColor: c.chip }];
   return (
     <View testID="mushaf-screen" style={[styles.root, { backgroundColor: c.bg }]}>
-      {full ? <StatusBar hidden /> : null}
       {full ? null : (
         <View style={styles.header}>
           <Pressable testID="mushaf-back" accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={btn}>
@@ -331,37 +329,22 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
       ) : null}
 
       <View style={styles.viewWrap}>
-        <MushafView page={page} mode={view} c={c} tints={tints} onAyah={onAyah} onPage={onPage} ayahLabel={ayahLabel} pageNumber={pageNumber} sideLabel={sideLabel} goTo={goTo} full={full} />
-        {/* Full screen: beside the page number, under the page. */}
-        {full ? null : (
-          <Pressable
-            testID="mushaf-full"
-            accessibilityRole="button"
-            accessibilityLabel={t.quran.full}
-            onPress={() => setFull(true)}
-            hitSlop={6}
-            style={[styles.fullEnter, { backgroundColor: c.chip }]}
-          >
-            <FullGlyph color={c.ink} expand />
-          </Pressable>
-        )}
+        <MushafView page={page} mode={view} c={c} tints={tints} onAyah={onAyah} onPage={onPage} ayahLabel={ayahLabel} pageNumber={pageNumber} sideLabel={sideLabel} goTo={goTo} />
+        {/* Full screen on and off: beside the page number, under the page (never over the text). */}
+        <Pressable
+          testID={full ? 'mushaf-full-exit' : 'mushaf-full'}
+          accessibilityRole="button"
+          accessibilityLabel={full ? t.quran.exitFull : t.quran.full}
+          onPress={() => setFull(!full)}
+          hitSlop={6}
+          style={[styles.fullEnter, { backgroundColor: c.chip }]}
+        >
+          <FullGlyph color={c.ink} expand={!full} />
+        </Pressable>
       </View>
 
-      {full ? (
-        <Pressable
-          testID="mushaf-full-exit"
-          accessibilityRole="button"
-          accessibilityLabel={t.quran.exitFull}
-          onPress={() => setFull(false)}
-          hitSlop={8}
-          style={[styles.fullExit, { backgroundColor: c.chip }]}
-        >
-          <FullGlyph color={c.ink} />
-        </Pressable>
-      ) : null}
-
       {listen.active ? (
-        <PlayerBar floating={full} c={c} state={listen} label={listen.step ? ayahLabel(listen.step.g) : ''} onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])} />
+        <PlayerBar c={c} state={listen} label={listen.step ? ayahLabel(listen.step.g) : ''} onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])} />
       ) : null}
 
       {portion && !full ? (
@@ -600,7 +583,7 @@ function SaveRecitationSheet(p: {
     .join(t.common.comma);
   return (
     <BottomSheet visible onClose={p.onClose} background={c.card} rtl={rtl} testID="save-recitation">
-      <ScrollView contentContainerStyle={styles.listenBody} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.listenBody} keyboardShouldPersistTaps="handled">
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.rec.saveTitle}</Text>
         <Text style={[styles.section, { color: c.green }]}>{t.quran.rec.name}</Text>
         <TextInput testID="recitation-name" value={name} onChangeText={setName} maxLength={80} style={[styles.input, { color: c.ink, borderColor: c.line }]} />
@@ -795,7 +778,7 @@ function ListenSheet(p: {
   const pauseIdx = Math.max(0, PAUSE_STEPS.indexOf(l.pause));
   return (
     <BottomSheet visible={p.from !== null} onClose={p.onClose} background={c.card} rtl={rtl} testID="listen-sheet">
-      <ScrollView contentContainerStyle={styles.listenBody}>
+      <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.listenBody}>
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.listen.title}</Text>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.reciter}</Text>
@@ -929,8 +912,8 @@ function ListenSheet(p: {
   );
 }
 
-/** The player: one slim row (the ayah and reciter, previous, play or pause, next, stop); floats over the page in full screen. */
-export function PlayerBar({ c, state, label, onSettings, floating }: { c: MushafColors; state: ListenState; label: string; onSettings: () => void; floating?: boolean }) {
+/** The player: one slim row (the ayah and reciter or round, previous, play or pause, next, stop). */
+export function PlayerBar({ c, state, label, onSettings }: { c: MushafColors; state: ListenState; label: string; onSettings: () => void }) {
   const { t, lang } = useUi();
   const ctl = listenController();
   const plan = state.plan;
@@ -941,7 +924,7 @@ export function PlayerBar({ c, state, label, onSettings, floating }: { c: Mushaf
   const sub = state.failed ? t.quran.listen.failed : state.waiting ? t.quran.listen.waiting : label;
   const who = round || t.quran.listen.reciters[state.reciter];
   return (
-    <View testID="player-bar" style={[styles.player, floating && styles.playerFloat, { backgroundColor: c.deep }]}>
+    <View testID="player-bar" style={[styles.player, { backgroundColor: c.deep }]}>
       {/* The text opens the recitation settings. */}
       <Pressable testID="player-settings" accessibilityRole="button" accessibilityLabel={t.quran.listen.settings} onPress={onSettings} style={styles.playerText}>
         <Text testID="player-now" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.playerSub, { color: '#FFFFFF' }]}>
@@ -1128,6 +1111,8 @@ const styles = StyleSheet.create({
     minWidth: 70,
     textAlign: 'center',
   },
+  // A scroll view in a sheet with a max height must shrink, or its end runs under the phone's navigation bar.
+  sheetScroll: { flexShrink: 1 },
   listenBody: { gap: 10, paddingBottom: 8 },
   doneCard: {
     position: 'absolute',
@@ -1238,29 +1223,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     minHeight: 48,
   },
-  playerFloat: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 8,
-    opacity: 0.94,
-  },
   playerText: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center' },
   playerTitle: { fontFamily: FONTS.regular, fontSize: 11 },
   playerSub: { fontFamily: FONTS.semibold, fontSize: 12.5 },
   viewWrap: { flex: 1 },
   fullEnter: { position: 'absolute', bottom: 0, end: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
-  fullExit: {
-    position: 'absolute',
-    top: 10,
-    end: 10,
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
-    borderRadius: MIN_TOUCH / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    opacity: 0.85,
-  },
   playerBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   round: {
     width: MIN_TOUCH,

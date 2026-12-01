@@ -197,7 +197,13 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
 
   return (
     <SparkleProvider>
-      <View style={[styles.root, { paddingTop: fullScreen && route.name === 'mushaf' ? 0 : insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }]}>
+      <View
+        style={[
+          styles.root,
+          // Full-screen mushaf: no tab bar, so the page keeps clear of the phone's navigation bar itself.
+          { paddingTop: insets.top, paddingBottom: fullScreen && route.name === 'mushaf' ? insets.bottom : 0, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' },
+        ]}
+      >
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
         {!ownHeader ? (
           <TopBar

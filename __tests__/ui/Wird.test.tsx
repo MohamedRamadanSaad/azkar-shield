@@ -218,14 +218,13 @@ describe('saved recitations («تلاوات»)', () => {
 });
 
 describe('full screen', () => {
-  it('hides the header and the page footer, and comes back', async () => {
+  it('hides the header (the page number stays under the page), and comes back', async () => {
     const onFull = jest.fn();
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} onFull={onFull} />);
     await layout();
-    expect(screen.getByTestId('page-side-1')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('mushaf-full'));
     expect(screen.queryByTestId('mushaf-sura')).toBeNull();
-    expect(screen.queryByTestId('page-side-1')).toBeNull();
+    expect(screen.getByTestId('page-side-1')).toBeTruthy();
     expect(onFull).toHaveBeenLastCalledWith(true);
     await fireEvent.press(screen.getByTestId('mushaf-full-exit'));
     expect(screen.getByTestId('mushaf-sura')).toBeTruthy();
@@ -294,6 +293,20 @@ describe('shell', () => {
     expect(await screen.findByTestId('mushaf-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('mushaf-index'));
     expect(await screen.findByTestId('quran-index')).toBeTruthy();
+  });
+
+  it('full screen hides the tab bar in the app and brings it back', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-quran'));
+    await fireEvent.press(await screen.findByTestId('quran-sura-1'));
+    expect(await screen.findByTestId('mushaf-screen')).toBeTruthy();
+    await layout();
+    expect(screen.getByTestId('tab-home')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('mushaf-full'));
+    expect(screen.queryByTestId('tab-home')).toBeNull();
+    await fireEvent.press(screen.getByTestId('mushaf-full-exit'));
+    expect(screen.getByTestId('tab-home')).toBeTruthy();
   });
 
   it('shows today\'s wird on Home while a plan is active, and opens it', async () => {

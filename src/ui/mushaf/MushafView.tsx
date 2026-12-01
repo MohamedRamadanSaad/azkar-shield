@@ -8,11 +8,11 @@
  * (today's portion, with «قرأت ورد اليوم» outside this view).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
-import { MushafPage, type Tints } from './MushafPage';
+import { FRAME_INSET_X, FRAME_INSET_Y, MushafPage, REFERENCE_EM, type Tints } from './MushafPage';
 import { PageSide, type MushafColors } from './mushafArt';
 
 export const TOTAL_MUSHAF_PAGES = 604;
@@ -146,6 +146,13 @@ function PageItem(p: {
   footerH: number;
 }) {
   const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
+  // The height 15 lines need at the size the width allows (line height 1.7 × the font), frame included.
+  const needH = useMemo(() => {
+    if (!lines) return 0;
+    const em = lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM;
+    const fs = (p.w - 20 - 2 * FRAME_INSET_X) / (em * 1.02);
+    return Math.ceil(15 * fs * 1.7 + 2 * FRAME_INSET_Y);
+  }, [lines, p.w]);
   useEffect(() => {
     let live = true;
     if (!lines)
@@ -158,13 +165,20 @@ function PageItem(p: {
   }, [p.n, p.quran, lines]);
   return (
     <View style={{ width: p.w, height: p.h + p.footerH + p.gap, paddingBottom: p.gap }}>
-      <View style={[styles.pageWrap, { height: p.h }]}>
-        {lines ? (
-          <MushafPage page={p.n} lines={lines} width={p.w - 20} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
-        ) : (
-          <ActivityIndicator color={p.c.green} />
-        )}
-      </View>
+      {lines && needH > p.h - 8 ? (
+        // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
+        <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
+          <MushafPage page={p.n} lines={lines} width={p.w - 20} height={needH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
+        </ScrollView>
+      ) : (
+        <View style={[styles.pageWrap, { height: p.h }]}>
+          {lines ? (
+            <MushafPage page={p.n} lines={lines} width={p.w - 20} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
+          ) : (
+            <ActivityIndicator color={p.c.green} />
+          )}
+        </View>
+      )}
       {p.footerH ? (
         <View style={styles.footer}>
           <PageSide page={p.n} c={p.c} number={p.pageNumber(p.n)} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
@@ -178,5 +192,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   ltr: { direction: 'ltr' },
   pageWrap: { alignItems: 'center', justifyContent: 'center', paddingTop: 8 },
+  pageScroll: { alignItems: 'center', paddingTop: 8, paddingBottom: 8 },
   footer: { height: FOOTER_H, alignItems: 'center', justifyContent: 'center' },
 });

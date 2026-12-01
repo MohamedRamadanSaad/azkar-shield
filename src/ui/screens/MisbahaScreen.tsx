@@ -303,6 +303,8 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
   const valid = text.trim().length > 0 && n !== null && everyN !== null;
   return (
     <BottomSheet visible={item !== null} onClose={onClose} background={c.card} rtl={rtl} testID="misbaha-edit-sheet">
+        {/* The fields scroll on short phones, so the buttons stay above the navigation bar. */}
+        <ScrollView style={styles.sheetFields} contentContainerStyle={styles.sheetFieldsBody} keyboardShouldPersistTaps="handled">
           <Text style={[styles.sheetTitle, { color: c.ink }]}>{item === 'new' ? m.newTitle : m.editTitle}</Text>
           <Text style={[styles.fieldLabel, { color: c.muted }]}>{m.textLabel}</Text>
           <TextInput
@@ -338,6 +340,7 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
             />
             <Text style={[styles.everyHint, { color: c.muted }]}>{m.everyHint}</Text>
           </View>
+        </ScrollView>
           <View style={styles.sheetActions}>
             {onDelete ? (
               <Pressable testID="misbaha-edit-delete" accessibilityRole="button" onPress={onDelete} style={styles.deleteBtn}>
@@ -364,6 +367,8 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
 }
 
 const styles = StyleSheet.create({
+  sheetFields: { flexShrink: 1 },
+  sheetFieldsBody: { gap: 10 },
   root: { flex: 1 },
   segWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   counterView: { flex: 1 },
@@ -410,7 +415,7 @@ const styles = StyleSheet.create({
   fieldText: { minHeight: 96, paddingVertical: 10, textAlignVertical: 'top', fontFamily: FONTS.quran, fontSize: 20 },
   fieldTarget: { minHeight: MIN_TOUCH, width: 120, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold },
   everyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  everyHint: { flex: 1, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
+  everyHint: { flex: 1, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18, paddingHorizontal: 4 },
   // Wraps on a narrow phone with long labels (French «Enregistrer»).
   sheetActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
   deleteBtn: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },

@@ -462,6 +462,7 @@ export const de: Strings = {
     quranName: (v) => `König-Fahd-Komplex zum Druck des edlen Qur’an · uthmanische Hafs-Schrift, Version ${v}`,
     quranBody: 'Text und Schrift genau so, wie der Komplex sie veröffentlicht, ohne jede Änderung, nach den Zeilen und Seiten des Medina-Mushafs. Die Angaben zu den Suren und Hizb-Vierteln stammen aus dem Tanzil-Projekt (Creative Commons Attribution 3.0) und sind mit den Zeichen des Komplexes abgeglichen.',
     audio: 'Rezitation',
+    audioName: 'Islamic Network (alquran.cloud)',
     audioBody: 'Rezitationen Vers für Vers von Scheich Muhammad Siddiq al-Minshawi und Scheich Mahmoud Khalil al-Husary, aus dem Internet abgespielt und nicht in der App gespeichert. Die Quelle stellt sie kostenlos für die nichtkommerzielle Weiterverbreitung sowie zum persönlichen Hören und für Lehrzwecke bereit.',
     tafsir: 'At-Tafsir al-Muyassar',
     tafsirBody: 'Verfasst vom König-Fahd-Komplex zum Druck des edlen Qur’an, in der Ausgabe des Tanzil-Projekts, die Tanzil für die nichtkommerzielle Nutzung bereitstellt. Die App ist kostenlos, ohne Werbung und ohne Käufe.',
