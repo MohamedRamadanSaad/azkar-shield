@@ -218,14 +218,13 @@ describe('saved recitations («تلاوات»)', () => {
 });
 
 describe('full screen', () => {
-  it('hides the header and the page footer, and comes back', async () => {
+  it('hides the header (the page number stays under the page), and comes back', async () => {
     const onFull = jest.fn();
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} onFull={onFull} />);
     await layout();
-    expect(screen.getByTestId('page-side-1')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('mushaf-full'));
     expect(screen.queryByTestId('mushaf-sura')).toBeNull();
-    expect(screen.queryByTestId('page-side-1')).toBeNull();
+    expect(screen.getByTestId('page-side-1')).toBeTruthy();
     expect(onFull).toHaveBeenLastCalledWith(true);
     await fireEvent.press(screen.getByTestId('mushaf-full-exit'));
     expect(screen.getByTestId('mushaf-sura')).toBeTruthy();

@@ -9,7 +9,7 @@ import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansA
 import { registerRootComponent } from 'expo';
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
@@ -22,6 +22,7 @@ import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
 import { QuranColorIcon, WirdColorIcon } from '../../src/ui/components/ColorIcons';
 import { MushafScreen, PlayerBar } from '../../src/ui/screens/MushafScreen';
+import { AppShell } from '../../src/ui/AppShell';
 import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
 import { suraName } from '../../src/ui/quranUi';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
@@ -176,8 +177,9 @@ const asyncNoop = async () => undefined;
 function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {top ? (
         <TopBar
           title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : t.tabs[tab]}
@@ -221,7 +223,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
-        bottomInset={0}
+        bottomInset={insets.bottom}
       />
     </View>
   );
@@ -335,6 +337,18 @@ function Page() {
         </Frame>
       );
     }
+    case 'app-mushaf':
+    case 'app-mushaf-full':
+      // The real app shell (its insets, tab bar and routes), opened at the mushaf from «المزيد».
+      return (
+        <>
+          <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} />
+          <Press id="tab-more" />
+          <Press id="more-quran" />
+          <Press id="quran-continue" />
+          {page === 'app-mushaf-full' ? <Press id="mushaf-full" /> : null}
+        </>
+      );
     case 'quran-player':
       // The slim player as it shows while reciting (state built here: the gallery plays no sound).
       return (
@@ -407,6 +421,23 @@ function Page() {
 }
 
 
+/**
+ * The phone's own bars, as an Android phone with three-button navigation draws them: the status
+ * bar on top and the navigation bar at the bottom. Screens get them as safe-area insets, exactly
+ * like on the device, and the audit fails anything of the app's drawn under them.
+ */
+const SYSTEM_BARS = { top: 28, bottom: 48, left: 0, right: 0 };
+function SystemBars() {
+  // Fixed and on top of everything, sheets included, like the phone's own bars.
+  const bar = { position: 'fixed' as 'absolute', left: 0, right: 0, zIndex: 100000, backgroundColor: 'rgba(60,60,60,0.55)', pointerEvents: 'none' as const };
+  return (
+    <>
+      <View testID="system-status-bar" style={[bar, { top: 0, height: SYSTEM_BARS.top }]} />
+      <View testID="system-nav-bar" style={[bar, { bottom: 0, height: SYSTEM_BARS.bottom }]} />
+    </>
+  );
+}
+
 function Root() {
   const [a] = useAmiri({ Amiri_400Regular, Amiri_700Bold });
   const [p] = usePlex({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
@@ -414,11 +445,15 @@ function Root() {
   const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf') });
   if (!a || !p || !m) return null;
   return (
-    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <AppProvider services={services} clock={() => NOW}>
-        <Page />
-      </AppProvider>
-    </SafeAreaProvider>
+    // The insets are given directly (a provider would measure the browser's, which are zero).
+    <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }}>
+      <SafeAreaInsetsContext.Provider value={SYSTEM_BARS}>
+        <AppProvider services={services} clock={() => NOW}>
+          <Page />
+        </AppProvider>
+        <SystemBars />
+      </SafeAreaInsetsContext.Provider>
+    </SafeAreaFrameContext.Provider>
   );
 }
 registerRootComponent(Root);

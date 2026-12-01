@@ -10,6 +10,8 @@
  *   wrong-script     Arabic letters in another language, or Latin in Arabic
  *   align            Arabic text not against the right edge (or Latin not left)
  *   small-target     a tappable control under 44 × 44
+ *   under-system-bar text or a control drawn under the phone's status bar or navigation bar
+ *                    (the gallery draws them as the device does, from the safe-area insets)
  *   low-contrast     text colour too close to its background
  * Arabic stays Arabic where it is the original (adhkar, tasbeeh texts, Quran):
  * those elements carry a testID matching ARABIC_ORIGINAL.
@@ -116,6 +118,33 @@ function __audit({ lang, mode }) {
   // Digits drawn twice on purpose (a two-colour day number, top and bottom halves) are one text.
   const LAYERED = /-num-(top|bottom)$/;
   const texts = all.filter((el) => ownText(el) && !['SCRIPT', 'STYLE', 'svg', 'text', 'tspan'].includes(el.tagName) && !LAYERED.test(el.getAttribute('data-testid') || ''));
+  // The phone's own bars (the gallery draws them from the safe-area insets, as the device does):
+  // nothing of the app's may sit under them.
+  const bars = ['system-status-bar', 'system-nav-bar'].map((id) => document.querySelector(`[data-testid="${id}"]`)).filter(Boolean).map((b) => b.getBoundingClientRect());
+  if (bars.length) {
+    const controls = all.filter((el) => el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab' || el.tagName === 'INPUT');
+    // What is on screen of an element: its box cut by every scrolling or clipping ancestor.
+    const shown = (el) => {
+      let r = el.getBoundingClientRect();
+      let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (!/(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) continue;
+        const c = a.getBoundingClientRect();
+        box = { left: Math.max(box.left, c.left), top: Math.max(box.top, c.top), right: Math.min(box.right, c.right), bottom: Math.min(box.bottom, c.bottom) };
+      }
+      return box;
+    };
+    for (const el of [...texts, ...controls]) {
+      if (hasAncestorId(el, /^system-(status|nav)-bar$/)) continue;
+      const r = shown(el);
+      for (const b of bars) {
+        const w = Math.min(r.right, b.right) - Math.max(r.left, b.left);
+        const h = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
+        if (w > 2 && h > 2) add('under-system-bar', el, `${Math.round(h)} px under the phone's ${b.top < 10 ? 'status' : 'navigation'} bar`);
+      }
+    }
+  }
   // A text another element is drawn over (behind a sheet, under the tab bar) is not on screen.
   const onTop = (el, ink) => {
     const x = Math.min(Math.max((ink.left + ink.right) / 2, 0), vw - 1);
