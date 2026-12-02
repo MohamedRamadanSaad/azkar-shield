@@ -38,6 +38,7 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
+import { sectionColor, tintOf } from '../components/ColorTile';
 import { MissedSinceSheet } from '../components/MissedSinceSheet';
 import { QadaSheet, type QadaItem } from '../components/QadaSheet';
 import { Sapphire } from '../components/Sapphire';
@@ -218,8 +219,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         </Pressable>
       </View>
       <View style={[softCard(c, 20), styles.wide]} testID="tile-finish" accessible accessibilityLabel={t.stats.valueA11y(t.stats.morningFinish, finishLabel)}>
-        <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
-          <Icon name="sun" size={18} color={c.accent} />
+        <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor('sun', c.accent), c.mode === 'dark') }]}>
+          <Icon name="sun" size={18} color={sectionColor('sun', c.accent)} strokeWidth={2.1} />
         </View>
         <Text style={[styles.tileLabel, styles.grow, { color: c.muted }]}>{t.stats.morningFinish}</Text>
         <Text style={[finish === null ? styles.wideValueSoft : styles.wideValue, { color: finish === null ? c.muted : c.ink }]}>{finishLabel}</Text>
@@ -229,8 +230,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         const value = d === null ? t.stats.noFinish : f.duration(d);
         return (
           <View key={kind} style={[softCard(c, 20), styles.wide]} testID={`tile-duration-${kind}`} accessible accessibilityLabel={t.stats.valueA11y(t.stats.duration[kind], value)}>
-            <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
-              <Icon name={kind === 'm' ? 'sun' : 'moon'} size={18} color={c.accent} />
+            <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor(kind === 'm' ? 'sun' : 'moon', c.accent), c.mode === 'dark') }]}>
+              <Icon name={kind === 'm' ? 'sun' : 'moon'} size={18} color={sectionColor(kind === 'm' ? 'sun' : 'moon', c.accent)} strokeWidth={2.1} />
             </View>
             <View style={styles.wideLabel}>
               <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.duration[kind]}</Text>
@@ -258,8 +259,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
       </View>
 
       <View style={[softCard(c, 20), styles.wide]} testID="stat-compare">
-        <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
-          <Icon name="stats" size={18} color={c.accent} />
+        <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor('stats', c.accent), c.mode === 'dark') }]}>
+          <Icon name="stats" size={18} color={sectionColor('stats', c.accent)} strokeWidth={2.1} />
         </View>
         <View style={styles.grow}>
           <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.compare}</Text>
@@ -283,8 +284,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
       <View style={[softCard(c, 20), styles.block]} testID="stat-weekday">
         <View style={styles.row}>
-          <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
-            <Icon name="calendar" size={18} color={c.accent} />
+          <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor('calendar', c.accent), c.mode === 'dark') }]}>
+            <Icon name="calendar" size={18} color={sectionColor('calendar', c.accent)} strokeWidth={2.1} />
           </View>
           <View style={styles.grow}>
             <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.bestDay}</Text>
@@ -305,7 +306,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         </View>
         {/* Where counting starts: a day and its first session. */}
         <Pressable testID="missed-since" accessibilityRole="button" onPress={() => setPickingSince(true)} style={[styles.sinceBtn, { borderColor: c.line, backgroundColor: c.bg }]}>
-          <Icon name="calendar" size={16} color={c.accent} />
+          <Icon name="calendar" size={16} color={sectionColor('calendar', c.accent)} strokeWidth={2.1} />
           <Text style={[styles.cardText, styles.grow, { color: c.ink }]}>
             {since && sinceDate ? t.stats.missedFrom(f.gregorian(sinceDate), t.sessions[since.kind]) : t.stats.missedPick}
           </Text>
@@ -393,7 +394,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
                     style={({ pressed }) => [styles.missedDay, { borderColor: c.line }, pressed && styles.pressed]}
                     testID={`missed-day-${i}`}
                   >
-                    <Icon name={w.kind === 'm' ? 'sun' : 'moon'} size={16} color={c.accent} />
+                    <Icon name={w.kind === 'm' ? 'sun' : 'moon'} size={16} color={sectionColor(w.kind === 'm' ? 'sun' : 'moon', c.accent)} strokeWidth={2.1} />
                     <View style={styles.grow}>
                       <Text style={[styles.cardText, { color: c.ink }]}>{f.gregorian(new Date(y, mo - 1, d))}</Text>
                       <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedKind[w.kind]}</Text>
@@ -625,8 +626,8 @@ function Tile({
 }) {
   return (
     <View testID={testID} style={[softCard(c, 20), styles.tile]} accessible accessibilityLabel={valueA11y(label, spoken(n, format))}>
-      <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
-        <Icon name={icon} size={18} color={c.accent} />
+      <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor(icon, c.accent), c.mode === 'dark') }]}>
+        <Icon name={icon} size={18} color={sectionColor(icon, c.accent)} strokeWidth={2.1} />
       </View>
       <Text testID={`${testID}-value`} style={[styles.tileValue, { color: n === 0 ? c.muted : c.ink }]}>{statValue(n, format)}</Text>
       <Text style={[styles.tileLabel, { color: c.muted }]} numberOfLines={2}>{label}</Text>

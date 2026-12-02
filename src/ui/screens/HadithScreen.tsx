@@ -135,7 +135,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith }: Props) {
                   onPress={() => onOpenCategory(r.id)}
                   style={[styles.tile, { backgroundColor: c.card, borderColor: c.line }]}
                 >
-                  <ColorTile icon={look.icon} color={look.tint} size={52} iconSize={26} />
+                  <ColorTile icon={look.icon} color={look.tint} size={48} iconSize={30} />
                   <Text testID={`hadith-arabic-root-${r.id}`} style={[styles.tileTitle, { color: c.ink }]}>
                     {r.title}
                   </Text>

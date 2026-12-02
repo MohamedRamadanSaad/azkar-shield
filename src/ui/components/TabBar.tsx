@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
-import { SECTION_COLORS } from './ColorTile';
+import { SECTION_COLORS, lighter } from './ColorTile';
 import { Icon, type IconName } from './Icon';
 
 export interface TabItem<K extends string> {
@@ -54,11 +54,24 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
 
   return (
     <View
+      testID="tab-bar"
       accessibilityRole="tablist"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.bar, { backgroundColor: tokens.card, borderTopColor: tokens.line, paddingBottom: Math.max(bottomInset, 8) }]}
     >
-      {tabW ? <Animated.View testID="tab-pill" pointerEvents="none" style={[styles.pill, { backgroundColor: colorOf(items[index]) ?? tokens.tabActiveBg, transform: [{ translateX: x }] }]} /> : null}
+      {tabW ? (
+        <Animated.View
+          testID="tab-pill"
+          pointerEvents="none"
+          style={[
+            styles.pill,
+            {
+              backgroundColor: colorOf(items[index]) ? (tokens.mode === 'dark' ? `${colorOf(items[index])}40` : lighter(colorOf(items[index])!, 0.84)) : tokens.tabActiveBg,
+              transform: [{ translateX: x }],
+            },
+          ]}
+        />
+      ) : null}
       {items.map((item) => {
         const selected = item.key === active;
         return (
@@ -72,7 +85,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             style={styles.tab}
           >
             <View style={styles.iconBox}>
-              <Icon name={item.icon} size={22} color={colorOf(item) ? (selected ? '#FFFFFF' : colorOf(item)!) : selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 2} />
+              <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
               {item.label}

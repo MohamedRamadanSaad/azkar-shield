@@ -15,6 +15,7 @@ import { FONTS, sessionPalette, type Tokens } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
+import { sectionColor } from './ColorTile';
 import { TapCounter } from './TapCounter';
 
 export interface QadaItem {
@@ -73,7 +74,7 @@ export function QadaSheet({ item, onClose, onDone, tokens: c, t, f, lang, rtl, f
     <BottomSheet visible onClose={onClose} background={c.card} rtl={rtl} maxHeight="88%" testID="qada-sheet">
       <Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{t.stats.qadaTitle}</Text>
       <View style={styles.when}>
-        <Icon name={item.kind === 'm' ? 'sun' : 'moon'} size={16} color={c.accent} />
+        <Icon name={item.kind === 'm' ? 'sun' : 'moon'} size={16} color={sectionColor(item.kind === 'm' ? 'sun' : 'moon', c.accent)} strokeWidth={2.1} />
         <Text style={[styles.meta, { color: c.muted }]}>{`${f.gregorian(new Date(y, m - 1, d))} · ${t.stats.missedKind[item.kind]}`}</Text>
       </View>
       <Text testID="qada-zikr-title" style={[styles.zikrTitle, { color: c.ink }]}>{zikrTitle(item.index, item.kind, lang)}</Text>

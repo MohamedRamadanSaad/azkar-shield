@@ -102,7 +102,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
       <ScrollView key={id} testID="hadith-reader" contentContainerStyle={styles.body}>
         {path.length ? (
           <View style={styles.pathRow}>
-            <Icon name={look.icon} size={16} color={look.tint} />
+            <Icon name={look.icon} size={16} color={look.tint} strokeWidth={2.1} />
             <Text testID="hadith-arabic-reader-path" style={[styles.path, { color: c.muted }]}>
               {path.map((p) => p.title).join(sep)}
             </Text>
@@ -208,13 +208,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
           </Section>
         ) : null}
 
-        <SourceNote
-          c={c}
-          source={t.hadith.source}
-          version={t.hadith.version(data.meta.version, data.meta.updated)}
-          translation={x ? trVersion : undefined}
-          terms={t.hadith.terms}
-        />
+        <SourceNote c={c} source={t.hadith.source} version={t.hadith.version(data.meta.version, data.meta.updated)} translation={x ? trVersion : undefined} terms={t.hadith.terms} />
         <Pressable testID="hadith-link" accessibilityRole="link" onPress={() => Linking.openURL(hadithUrl(id, lang, !!x)).catch(() => undefined)} style={styles.link}>
           <Icon name="link" size={16} color={c.accent} />
           <Text style={[styles.linkText, { color: c.accent }]}>{t.hadith.sourceLink}</Text>

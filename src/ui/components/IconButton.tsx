@@ -16,7 +16,7 @@ type Props = {
 export function IconButton({ icon, onPress, label, background, color, testID, size = 20 }: Props) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.btn, { backgroundColor: background }]}>
-      <Icon name={icon} size={size} color={color} />
+      <Icon name={icon} size={size} color={color} strokeWidth={2.1} />
     </Pressable>
   );
 }

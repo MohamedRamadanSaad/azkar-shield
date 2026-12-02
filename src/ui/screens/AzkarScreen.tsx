@@ -22,6 +22,7 @@ import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { IconButton } from '../components/IconButton';
+import { SECTION_COLORS } from '../components/ColorTile';
 import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
 import { MedallionBoard } from '../components/MedallionBoard';
@@ -259,10 +260,10 @@ export function AzkarScreen({ initialKind, initialEssential = false, onOpenSetti
           label={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
           onPress={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
           background={pal.card}
-          color={pal.ink}
+          color={tokens.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon}
         />
         {onOpenSettings ? (
-          <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={pal.ink} />
+          <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={SECTION_COLORS.settings} />
         ) : null}
       </View>
       {timeLeft !== null && !pillFits ? (
