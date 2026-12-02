@@ -6,7 +6,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 import { Chevron } from './Chevron';
-import { Icon } from './Icon';
+import { ColorTile, SECTION_COLORS } from './ColorTile';
 
 interface Props {
   title: string;
@@ -38,12 +38,12 @@ export function TopBar(p: Props) {
         </Text>
       </View>
       <View style={styles.actions}>
-        <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={[btn, styles.square]}>
-          <Icon name={t.mode === 'dark' ? 'sun' : 'moon'} size={20} color={t.ink} />
+        <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={styles.tileBtn}>
+          <ColorTile icon={t.mode === 'dark' ? 'sun' : 'moon'} color={t.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon} size={44} iconSize={21} />
         </Pressable>
         {p.onOpenSettings ? (
-          <Pressable testID="open-settings" accessibilityRole="button" accessibilityLabel={p.settingsA11y} onPress={p.onOpenSettings} style={[btn, styles.square]}>
-            <Icon name="settings" size={20} color={t.ink} />
+          <Pressable testID="open-settings" accessibilityRole="button" accessibilityLabel={p.settingsA11y} onPress={p.onOpenSettings} style={styles.tileBtn}>
+            <ColorTile icon="settings" color={SECTION_COLORS.settings} size={44} iconSize={21} />
           </Pressable>
         ) : null}
       </View>
@@ -52,6 +52,7 @@ export function TopBar(p: Props) {
 }
 
 const styles = StyleSheet.create({
+  tileBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   title: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24 },

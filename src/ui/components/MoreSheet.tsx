@@ -7,12 +7,15 @@
 import { useEffect, type ReactNode } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
+import { ColorTile } from './ColorTile';
 import { Icon, type IconName } from './Icon';
 
 export interface MoreItem {
   key: string;
   label: string;
   icon: IconName;
+  /** The section's colour: a white icon on a square of it (design ب). */
+  color?: string;
   /** A coloured drawing in place of the line icon. */
   art?: ReactNode;
   /** A small label on the tile, e.g. «جديد». */
@@ -51,7 +54,7 @@ export function MoreSheet({ items, title, closeLabel, onClose, tokens: c }: Prop
             onPress={it.onPress}
             style={[styles.tile, it.selected && { backgroundColor: c.accentSoft }]}
           >
-            {it.art ?? <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={it.selected ? 2.3 : 1.9} />}
+            {it.art ?? (it.color ? <ColorTile icon={it.icon} color={it.color} size={42} /> : <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={it.selected ? 2.3 : 1.9} />)}
             <Text numberOfLines={2} style={[styles.label, { color: it.selected ? c.ink : c.muted }]}>
               {it.label}
             </Text>

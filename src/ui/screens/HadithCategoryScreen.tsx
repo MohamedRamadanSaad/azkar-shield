@@ -7,7 +7,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { categoryPath } from '../../domain/hadith';
 import { useApp } from '../../state/AppState';
 import { HadithRow, rootLook } from '../components/HadithBits';
-import { Icon } from '../components/Icon';
+import { ColorTile } from '../components/ColorTile';
 import { hadithData } from '../hadithData';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
@@ -33,9 +33,7 @@ export function HadithCategoryScreen({ id, onOpenCategory, onOpenHadith }: Props
   const head = (
     <View style={styles.head}>
       <View style={styles.titleRow}>
-        <View style={[styles.icon, { backgroundColor: `${look.tint}1F` }]}>
-          <Icon name={look.icon} size={26} color={look.tint} strokeWidth={1.9} />
-        </View>
+        <ColorTile icon={look.icon} color={look.tint} size={48} iconSize={24} />
         <View style={styles.titleText}>
           {path.length > 1 ? (
             <Text testID="hadith-arabic-path" style={[styles.path, { color: c.muted }]}>
@@ -107,7 +105,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
   head: { gap: 12, paddingTop: 8, paddingBottom: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   titleText: { flex: 1, minWidth: 0, gap: 2 },
   path: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 18 },
   title: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 30 },
