@@ -7,7 +7,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
-import { ColorTile } from './ColorTile';
+import { ColorTile, SECTION_COLORS } from './ColorTile';
+
+const SECTION_LOOK = SECTION_COLORS as Record<string, string | undefined>;
 import { Icon, type IconName } from './Icon';
 
 export interface MoreItem {
@@ -54,7 +56,12 @@ export function MoreSheet({ items, title, closeLabel, onClose, tokens: c }: Prop
             onPress={it.onPress}
             style={[styles.tile, it.selected && { backgroundColor: c.accentSoft }]}
           >
-            {it.art ?? (it.color ? <ColorTile icon={it.icon} color={it.color} size={42} /> : <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={it.selected ? 2.3 : 1.9} />)}
+            {it.art ??
+              ((it.color ?? SECTION_LOOK[it.icon]) ? (
+                <ColorTile icon={it.icon} color={(it.color ?? SECTION_LOOK[it.icon])!} size={42} />
+              ) : (
+                <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={it.selected ? 2.3 : 1.9} />
+              ))}
             <Text numberOfLines={2} style={[styles.label, { color: it.selected ? c.ink : c.muted }]}>
               {it.label}
             </Text>
