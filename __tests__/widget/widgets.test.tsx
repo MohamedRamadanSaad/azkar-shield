@@ -331,10 +331,25 @@ describe('widget: own text size, real bold, filling the height, pending azkar in
     buildSnapshot(new Date(2026, 10, 19, h), settings, { buckets: { [key]: AZKAR.map((z, i) => (i < done ? z.repeat : 0)) } });
   const sizesOf = (tree: Node, text: string) => flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === text)?.props.fontSize as number;
 
-  it('shades Fajr to Asr while the morning azkar are pending, Maghrib and Isha for the evening, only with the "!"', () => {
-    expect(at(13).missed).toEqual(['fajr', 'sunrise', 'dhuhr', 'asr']);
+  it('from Fajr to Maghrib shades Fajr to Asr while the morning azkar are not said; from Maghrib to Fajr, Maghrib and Isha for the evening', () => {
+    const MORNING = ['fajr', 'sunrise', 'dhuhr', 'asr'];
+    const EVENING = ['maghrib', 'isha'];
+    const atMin = (h: number, m: number, buckets: Record<string, number[]> = {}) => buildSnapshot(new Date(2026, 10, 19, h, m), ALERT, { buckets });
+    const all = AZKAR.map((z) => z.repeat);
+    // Right after Fajr, before any reminder.
+    expect(atMin(5, 0).missed).toEqual(MORNING);
+    expect(at(13).missed).toEqual(MORNING);
+    // After Asr the shield shows the evening, but the morning stays red until Maghrib (Mohamed, 3 PM).
+    expect(atMin(15, 0).missed).toEqual(MORNING);
+    expect(atMin(15, 0, { 'm:2026-11-19': all }).missed).toEqual([]);
     expect(at(13, ALERT, AZKAR.length).missed).toEqual([]);
-    expect(at(20, ALERT, 0, 'e:2026-11-19').missed).toEqual(['maghrib', 'isha']);
+    // From Maghrib, the evening.
+    expect(atMin(20, 0).missed).toEqual(EVENING);
+    expect(atMin(20, 0, { 'e:2026-11-19': all }).missed).toEqual([]);
+    // After midnight, before Fajr: yesterday's evening.
+    expect(atMin(2, 0).missed).toEqual(EVENING);
+    expect(atMin(2, 0, { 'e:2026-11-18': all }).missed).toEqual([]);
+    // Off with the widget alert switch.
     expect(at(13, QUIET).missed).toEqual([]);
   });
 
