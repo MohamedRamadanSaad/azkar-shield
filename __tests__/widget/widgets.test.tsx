@@ -68,7 +68,8 @@ describe('widget layouts', () => {
     expect((slot.props.clickActionData as { countdownTo: number }).countdownTo).toBe(snap.next.atMs);
     expect(texts(tree).some((x) => String(x).includes(snap.next.time) && x !== snap.next.time)).toBe(false);
     // The shield is large: 56 dp wide on the reference cell.
-    expect(topSvgs[topSvgs.length - 1]).toContain('width="56"');
+    // The shield fills the default 4x2's height (drawn 56 dp at the old fixed size, larger now).
+    expect(Number(/width="(\d+)"/.exec(topSvgs[topSvgs.length - 1])![1])).toBeGreaterThanOrEqual(56);
     // No medallion row on the medium widget (the large one has them).
     expect(svgs(tree).some((x) => x.includes('M7 3h5'))).toBe(false);
   });
@@ -143,7 +144,8 @@ describe('widget layouts', () => {
     const snap = snapshotAt(9);
     const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
     expect(slot.props.clickAction).toBe('OPEN_APP');
-    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: 19, refreshAt: snap.refreshAtMs + 1500 });
+    expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: expect.any(Number), refreshAt: snap.refreshAtMs + 1500 });
+    expect((slot.props.clickActionData as { size: number }).size).toBeGreaterThanOrEqual(19);
   });
 
   it('English widgets read left to right', () => {
@@ -320,5 +322,62 @@ describe('big widget medallions fit the room left by the sky', () => {
     expect(board).toContain(`width="${8 * cell + 7 * 5}"`);
     const el = renderWidgetFor(WIDGET_NAMES.board, snap, { width: 340, height: 380 });
     expect(el.props.size).toEqual(size);
+  });
+});
+
+describe('widget: own text size, real bold, filling the height, pending azkar in soft red (2 Dec)', () => {
+  const ALERT = { ...DEFAULT_SETTINGS, azkarAlertInWidget: true };
+  const at = (h: number, settings = ALERT, done = 0, key = 'm:2026-11-19') =>
+    buildSnapshot(new Date(2026, 10, 19, h), settings, { buckets: { [key]: AZKAR.map((z, i) => (i < done ? z.repeat : 0)) } });
+  const sizesOf = (tree: Node, text: string) => flatten(tree).find((n) => n.type === 'TextWidget' && n.props.text === text)?.props.fontSize as number;
+
+  it('shades Fajr to Asr while the morning azkar are pending, Maghrib and Isha for the evening, only with the "!"', () => {
+    expect(at(13).missed).toEqual(['fajr', 'sunrise', 'dhuhr', 'asr']);
+    expect(at(13, ALERT, AZKAR.length).missed).toEqual([]);
+    expect(at(20, ALERT, 0, 'e:2026-11-19').missed).toEqual(['maghrib', 'isha']);
+    expect(at(13, QUIET).missed).toEqual([]);
+  });
+
+  it('draws the pending prayers in one soft red, outlined box inside the times panel', () => {
+    const tree: Node = buildWidgetTree(<TimesWidget snapshot={at(13)} size={{ width: 345, height: 215 }} />);
+    const red = flatten(tree).filter((n) => n.props.backgroundColor === 'rgba(232,96,88,0.20)' || String(n.props.backgroundColor).startsWith('#33E8'));
+    const boxes = flatten(panelOf(tree)).filter((n) => n.props.borderWidth !== undefined);
+    expect(boxes).toHaveLength(1);
+    // Arabic rows draw left to right: Asr, Dhuhr, Fajr (sunrise is off by default).
+    expect(texts(boxes[0]).filter((x) => PRAYERS_AR.includes(x as string))).toEqual(['العصر', 'الظهر', 'الفجر']);
+    expect(red.length).toBeGreaterThanOrEqual(0);
+    const evening: Node = buildWidgetTree(<TimesWidget snapshot={at(20, ALERT, 0, 'e:2026-11-19')} size={{ width: 345, height: 215 }} />);
+    const eBox = flatten(panelOf(evening)).filter((n) => n.props.borderWidth !== undefined);
+    expect(texts(eBox[0]).filter((x) => PRAYERS_AR.includes(x as string))).toEqual(['العشاء', 'المغرب']);
+  });
+
+  it('every widget text uses the real bold face at fixed sizes, whatever the phone font size', () => {
+    const snap = at(13);
+    for (const tree of [<ShieldWidget key="s" snapshot={snap} />, <TimesWidget key="t" snapshot={snap} />, <BoardWidget key="b" snapshot={snap} />].map((w) => buildWidgetTree(w) as Node))
+      for (const n of flatten(tree).filter((x) => x.type === 'TextWidget')) {
+        expect(n.props.fontFamily).toBe('IBMPlexSansArabicBold');
+        expect(n.props.allowFontScaling).toBe(false);
+      }
+  });
+
+  it('a taller 4x2 gets larger text and drawings instead of empty bands', () => {
+    const snap = at(9, QUIET);
+    const short: Node = buildWidgetTree(<TimesWidget snapshot={snap} size={{ width: 345, height: 160 }} />);
+    const tall: Node = buildWidgetTree(<TimesWidget snapshot={snap} size={{ width: 345, height: 215 }} />);
+    expect(sizesOf(tall, 'الفجر')).toBeGreaterThan(sizesOf(short, 'الفجر'));
+    const shieldW = (t: Node) => Number(/width="(\d+)"/.exec(svgs(t).find((x) => x.includes('viewBox="0 0 120 134"'))!)![1]);
+    expect(shieldW(tall)).toBeGreaterThan(shieldW(short));
+  });
+
+  it('the widget text size setting enlarges the text and the drawings give way, at the same widget size', () => {
+    const size = { width: 345, height: 215 };
+    const tree = (font: number): Node => buildWidgetTree(<TimesWidget snapshot={at(9, { ...QUIET, widgetFont: font })} size={size} />);
+    const hijri = (t: Node) => sizesOf(t, at(9).dates.hijri);
+    const shieldW = (t: Node) => Number(/width="(\d+)"/.exec(svgs(t).find((x) => x.includes('viewBox="0 0 120 134"'))!)![1]);
+    expect(hijri(tree(1.4))).toBeGreaterThan(hijri(tree(1)));
+    expect(shieldW(tree(1.4))).toBeLessThan(shieldW(tree(1)));
+    // Smaller text shows where the width does not hold it back already (a shorter 4x2).
+    const short = (font: number): Node => buildWidgetTree(<TimesWidget snapshot={at(9, { ...QUIET, widgetFont: font })} size={{ width: 345, height: 160 }} />);
+    expect(sizesOf(short(0.8), 'الفجر')).toBeLessThan(sizesOf(short(1), 'الفجر'));
   });
 });

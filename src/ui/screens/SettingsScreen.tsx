@@ -8,7 +8,8 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { METHODS, PRAYER_IDS } from '../../domain/prayerTimes';
-import { withAlert, withOffset } from '../../domain/settings';
+import { WIDGET_FONT, cleanWidgetFont, withAlert, withOffset } from '../../domain/settings';
+import { fmt } from '../../i18n/format';
 import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
@@ -338,6 +339,35 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             colors={seg}
           />
         </View>
+        <View style={[row, divider]}>
+          <View style={styles.grow}>
+            <Text style={title}>{t.settings.widgetFont}</Text>
+            <Text style={hint}>{t.settings.widgetFontHint}</Text>
+          </View>
+          <View style={styles.stepper}>
+            <Pressable
+              testID="widget-font-down"
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.widgetFontDown}
+              disabled={settings.widgetFont <= WIDGET_FONT.min}
+              onPress={() => updateSettings((s) => ({ ...s, widgetFont: cleanWidgetFont(s.widgetFont - WIDGET_FONT.step) }))}
+              style={[stepBtn, settings.widgetFont <= WIDGET_FONT.min && styles.stepOff]}
+            >
+              <Text style={stepText}>−</Text>
+            </Pressable>
+            <Text testID="widget-font" style={[styles.value, styles.offsetValue, { color: c.accent }]}>{fmt(lang).percent(Math.round(settings.widgetFont * 100))}</Text>
+            <Pressable
+              testID="widget-font-up"
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.widgetFontUp}
+              disabled={settings.widgetFont >= WIDGET_FONT.max}
+              onPress={() => updateSettings((s) => ({ ...s, widgetFont: cleanWidgetFont(s.widgetFont + WIDGET_FONT.step) }))}
+              style={[stepBtn, settings.widgetFont >= WIDGET_FONT.max && styles.stepOff]}
+            >
+              <Text style={stepText}>+</Text>
+            </Pressable>
+          </View>
+        </View>
         <SwitchRow
           tokens={c}
           title={t.settings.sunriseInWidget}
@@ -405,6 +435,7 @@ const styles = StyleSheet.create({
   error: { fontFamily: FONTS.regular, fontSize: 12, color: '#B3261E' },
   linkBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  stepOff: { opacity: 0.35 },
   stepBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontFamily: FONTS.bold, fontSize: 20 },
   offsetValue: { minWidth: 56, textAlign: 'center' },

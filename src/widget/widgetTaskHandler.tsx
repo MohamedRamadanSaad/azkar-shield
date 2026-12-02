@@ -17,7 +17,7 @@ export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetS
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.wird) return <WirdWidget snapshot={snapshot} size={size} />;
-  return <ShieldWidget snapshot={snapshot} />;
+  return <ShieldWidget snapshot={snapshot} size={size} />;
 }
 
 export async function currentSnapshot(now: Date = new Date()): Promise<Snapshot> {
