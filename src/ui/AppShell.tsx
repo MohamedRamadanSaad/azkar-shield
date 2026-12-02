@@ -59,7 +59,7 @@ export type Route =
   | { name: 'wird' }
   | { name: 'wirdSetup' }
   | { name: 'quran' }
-  | { name: 'mushaf'; page?: number; at?: number; portion?: Portion; recite?: { id: string; fromStart?: boolean }; back: Route }
+  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; back: Route }
   | { name: 'quranNotes' }
   | { name: 'sources'; back: Route }
   | { name: 'settings'; back?: Route };
@@ -296,6 +296,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
               key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}`}
               page={route.page}
               at={route.at}
+              mark={route.mark}
               portion={route.portion}
               recite={route.recite}
               onFull={setFullScreen}

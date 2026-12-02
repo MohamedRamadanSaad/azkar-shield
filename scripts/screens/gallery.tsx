@@ -388,6 +388,13 @@ function Page() {
           {page === 'mushaf-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
+    case 'mushaf-found':
+      // Opened from «اختيار آية محددة»: al-Baqara 142 (page 22) marked.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen at={148} mark onBack={noop} onIndex={noop} />
+        </Frame>
+      );
     case 'quran-index':
     case 'quran-recs':
     case 'quran-juz':

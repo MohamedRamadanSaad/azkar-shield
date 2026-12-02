@@ -37,6 +37,8 @@ interface Props {
   readonly page?: number;
   /** Ayah to open at. */
   readonly at?: number;
+  /** Mark the ayah opened at (from «اختيار آية محددة») until another ayah is tapped. */
+  readonly mark?: boolean;
   /** Today's wird portion: shows «قرأت ورد اليوم» and keeps the plan's bookmark. */
   readonly portion?: Portion;
   readonly onBack: () => void;
@@ -60,7 +62,7 @@ const lastOfSura = (g: number) => {
   return s.start + s.ayas - 1;
 };
 
-export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, recite, onFull }: Props) {
+export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, onFull }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
@@ -69,6 +71,7 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
   const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? q.page));
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
+  const [found, setFound] = useState<number | null>(mark && at !== undefined ? at : null);
   const [sheet, setSheet] = useState<{ ayah: AyahText; note: boolean } | null>(null);
   const [options, setOptions] = useState(false);
   const [full, setFull] = useState(false);
@@ -147,13 +150,14 @@ export function MushafScreen({ page: openPage, at, portion, onBack, onIndex, rec
 
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
-  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange }), [selected, playing, marks, pickRange?.[0]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found }), [selected, playing, marks, pickRange?.[0], found]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const scopeRef = useRef(q.listen.scope);
   scopeRef.current = settings.quran.listen.scope;
   const onAyah = useCallback(
     (g: number) => {
+      setFound(null);
       const pk = pickRef.current;
       if (pk) {
         // Like choosing dates: the first tap is the first ayah, the second the last.

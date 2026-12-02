@@ -256,7 +256,7 @@ describe('Quran index', () => {
     await renderWithApp(<QuranScreen onOpen={onOpen} />);
     await fireEvent.press(await screen.findByTestId('quran-tab-juz'));
     await fireEvent.press(await screen.findByTestId('quran-juz-2'));
-    expect(onOpen).toHaveBeenCalledWith({ at: 148 });
+    expect(onOpen).toHaveBeenCalledWith({ at: 148, mark: true });
   });
 });
 
