@@ -53,11 +53,15 @@ export function ColorTile({ icon, color, size = 44, iconSize = Math.round(size *
         </Defs>
         <Rect x={0} y={0} width={size} height={size} rx={r} ry={r} fill={`url(#${id})`} />
       </Svg>
-      <Icon name={icon} size={iconSize} color="#FFFFFF" strokeWidth={2.1} />
+      {/* Its own layer above the gradient: a web renderer paints positioned layers over plain ones. */}
+      <View style={[StyleSheet.absoluteFill, styles.center]}>
+        <Icon name={icon} size={iconSize} color="#FFFFFF" strokeWidth={2.1} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center' },
   box: { alignItems: 'center', justifyContent: 'center', elevation: 3, shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
 });

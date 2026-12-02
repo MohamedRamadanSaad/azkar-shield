@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
+import { SECTION_COLORS } from './ColorTile';
 import { Icon, type IconName } from './Icon';
 
 export interface TabItem<K extends string> {
@@ -24,12 +25,18 @@ interface Props<K extends string> {
   bottomInset: number;
 }
 
+/** A tab's colour: its own, or its section's (design ب). */
+const colorOf = (item?: TabItem<string>): string | undefined => item && (item.color ?? (SECTION_COLORS as Record<string, string>)[item.icon]);
+
 const PILL_W = 56;
 const PILL_H = 32;
 
 export function TabBar<K extends string>({ items, active, onChange, tokens, rtl, bottomInset }: Props<K>) {
   const [width, setWidth] = useState(0);
-  const index = Math.max(0, items.findIndex((i) => i.key === active));
+  const index = Math.max(
+    0,
+    items.findIndex((i) => i.key === active),
+  );
   const tabW = width / Math.max(1, items.length);
   const x = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
@@ -51,13 +58,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.bar, { backgroundColor: tokens.card, borderTopColor: tokens.line, paddingBottom: Math.max(bottomInset, 8) }]}
     >
-      {tabW ? (
-        <Animated.View
-          testID="tab-pill"
-          pointerEvents="none"
-          style={[styles.pill, { backgroundColor: items[index]?.color ?? tokens.tabActiveBg, transform: [{ translateX: x }] }]}
-        />
-      ) : null}
+      {tabW ? <Animated.View testID="tab-pill" pointerEvents="none" style={[styles.pill, { backgroundColor: colorOf(items[index]) ?? tokens.tabActiveBg, transform: [{ translateX: x }] }]} /> : null}
       {items.map((item) => {
         const selected = item.key === active;
         return (
@@ -71,7 +72,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             style={styles.tab}
           >
             <View style={styles.iconBox}>
-              <Icon name={item.icon} size={22} color={item.color ? (selected ? '#FFFFFF' : item.color) : selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 2} />
+              <Icon name={item.icon} size={22} color={colorOf(item) ? (selected ? '#FFFFFF' : colorOf(item)!) : selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 2} />
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
               {item.label}
