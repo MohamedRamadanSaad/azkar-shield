@@ -14,8 +14,8 @@ import { azkarAlert, type AzkarAlertLevel } from './azkarTime';
 import { skyState, type SkyState } from './sky';
 import { PRAYER_IDS, addDays, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
-import { activeSession, type ActiveSession } from './sessions';
-import type { IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
+import { activeSession, sessionKey, type ActiveSession } from './sessions';
+import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
 import { SURAS } from '../data/quranMeta';
 import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
 
@@ -31,6 +31,20 @@ export const SKY_REFRESH_MS = 30 * 60000;
 /** The prayers each session's shading covers on the widget (Mohamed, 2 Dec). */
 const MORNING_ROW = ['fajr', 'sunrise', 'dhuhr', 'asr'] as const;
 const EVENING_ROW = ['maghrib', 'isha'] as const;
+
+/**
+ * The soft red on the widget (Mohamed, 2 Dec, 15:05): from Fajr until Maghrib, Fajr to Asr
+ * while today's morning azkar are not all said; from Maghrib until the next Fajr, Maghrib
+ * and Isha while that evening's are not. Unlike the "!" it does not wait for a reminder
+ * time, and the morning stays red after Asr, when the shield has moved on to the evening.
+ */
+export function missedRow(now: Date, today: DayTimes, progress: ProgressState, azkar: ReturnType<typeof userAzkar>): readonly (PrayerId | 'sunrise')[] {
+  const t = now.getTime();
+  if (t >= today.fajr.getTime() && t < today.maghrib.getTime()) return summarize(progress, sessionKey('m', now), azkar).complete ? [] : MORNING_ROW;
+  // After midnight, before Fajr, the evening is yesterday's.
+  const day = t < today.fajr.getTime() ? addDays(now, -1) : now;
+  return summarize(progress, sessionKey('e', day), azkar).complete ? [] : EVENING_ROW;
+}
 
 export interface Snapshot {
   readonly lang: Lang;
@@ -162,7 +176,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     area: locationArea(settings.location, lang),
     theme: settings.widgetTheme,
     font: settings.widgetFont ?? 1,
-    missed: alert.level === 'none' ? [] : session.kind === 'm' ? MORNING_ROW : EVENING_ROW,
+    missed: settings.azkarAlertInWidget ? missedRow(now, today, progress, azkar) : [],
     prayers: PRAYER_IDS.map((id) => ({
       id,
       name: t.prayers[id],
