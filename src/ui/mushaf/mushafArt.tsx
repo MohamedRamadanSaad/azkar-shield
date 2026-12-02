@@ -37,12 +37,12 @@ export interface MushafColors {
 export const MUSHAF_DAY: MushafColors = {
   bg: '#EEF3EA', page: '#FBF7E9', panel: '#F4F8EE', green: '#1E6B45', deep: '#134B30', gold: '#C2A04E',
   ink: '#1A1A17', muted: '#5B6B5F', line: '#D9E3D2', chip: '#E2ECDD', hl: '#D3E7CF', play: '#F6E3A8',
-  mark: '#EEF4E6', found: '#F7D3A6', card: '#FFFFFF', onGreen: '#FFFFFF', shade: 'rgba(19,75,48,0.12)',
+  mark: '#EEF4E6', found: '#C9E6BD', card: '#FFFFFF', onGreen: '#FFFFFF', shade: 'rgba(19,75,48,0.12)',
 };
 export const MUSHAF_NIGHT: MushafColors = {
   bg: '#0B120E', page: '#111915', panel: '#14201A', green: '#3FAE7A', deep: '#2B8A5E', gold: '#B89A55',
   ink: '#ECE6D2', muted: '#9DB0A5', line: '#25352C', chip: '#1A2A22', hl: '#1F3D2E', play: '#4A3E1C',
-  mark: '#18261F', found: '#55391D', card: '#16221C', onGreen: '#0B120E', shade: 'rgba(0,0,0,0.40)',
+  mark: '#18261F', found: '#24482F', card: '#16221C', onGreen: '#0B120E', shade: 'rgba(0,0,0,0.40)',
 };
 
 /** Odd pages are right-hand pages in the mushaf (al-Fatiha on the right). */

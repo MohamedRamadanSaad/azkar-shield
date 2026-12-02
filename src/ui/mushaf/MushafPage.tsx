@@ -135,5 +135,6 @@ const styles = StyleSheet.create({
   // The mushaf runs right to left whatever the interface language.
   row: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between' },
   word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center' },
-  space: { flexGrow: 1, alignSelf: 'stretch', marginVertical: 4, minWidth: 2 },
+  // Full line height, so a tinted ayah reads as one band with no light notches between its words.
+  space: { flexGrow: 1, alignSelf: 'stretch', minWidth: 2 },
 });
