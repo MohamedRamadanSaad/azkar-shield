@@ -84,7 +84,7 @@ index df7e6a6..6e7fbcc 100644
 +                    countdown.setTextColor(clocks[i], c);
 +                }
 +                if (data.hasKey("size")) {
-+                    countdown.setTextViewTextSize(clocks[i], TypedValue.COMPLEX_UNIT_SP, (float) data.getDouble("size"));
++                    countdown.setTextViewTextSize(clocks[i], TypedValue.COMPLEX_UNIT_DIP, (float) data.getDouble("size"));
 +                }
 +            }
 +            widgetView.addView(R.id.rn_widget_clickable_container, countdown);

@@ -8,9 +8,9 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
         {
           "children": [],
           "props": {
-            "allowFontScaling": true,
+            "allowFontScaling": false,
             "color": "#C9CED8",
-            "fontFamily": "IBMPlexSansArabic",
+            "fontFamily": "IBMPlexSansArabicBold",
             "fontSize": 11,
             "fontWeight": "bold",
             "maxLines": 1,
@@ -30,9 +30,9 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
         {
           "children": [],
           "props": {
-            "allowFontScaling": true,
+            "allowFontScaling": false,
             "color": "#F6DC8C",
-            "fontFamily": "IBMPlexSansArabic",
+            "fontFamily": "IBMPlexSansArabicBold",
             "fontSize": 13,
             "fontWeight": "bold",
             "maxLines": 1,
@@ -51,9 +51,9 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
     {
       "children": [],
       "props": {
-        "allowFontScaling": true,
+        "allowFontScaling": false,
         "color": "#FFFFFF",
-        "fontFamily": "IBMPlexSansArabic",
+        "fontFamily": "IBMPlexSansArabicBold",
         "fontSize": 16,
         "fontWeight": "bold",
         "margin": {
@@ -71,9 +71,9 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
     {
       "children": [],
       "props": {
-        "allowFontScaling": true,
+        "allowFontScaling": false,
         "color": "#C9CED8",
-        "fontFamily": "IBMPlexSansArabic",
+        "fontFamily": "IBMPlexSansArabicBold",
         "fontSize": 11,
         "margin": {
           "bottom": 0,

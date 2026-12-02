@@ -20,6 +20,8 @@ const SIZES = [
   { name: 'phone', w: 340, medium: 170, large: 330 },
   { name: 'large-phone', w: 368, medium: 183, large: 300 },
   { name: 'tall', w: 368, medium: 200, large: 420 },
+  // A Galaxy S24 Ultra 4x2 (Mohamed's phone, 2 Dec): taller than the drawing used to fill.
+  { name: 's24u', w: 345, medium: 215, large: 440 },
 ];
 const LANGS = (process.env.WIDGET_LANGS || 'ar en fr de pt').split(' ') as Lang[];
 const THEMES: WidgetTheme[] = ['dark', 'light'];
@@ -30,14 +32,25 @@ const PLACES = {
   long: { latitude: 50.1109, longitude: 8.6821, label: 'فرانكفورت', placeId: 'frankfurt' },
 };
 
+// Plus the soft red of pending azkar (morning at 13:00, evening at 20:00, with the "!"), and the widget's own text size at both ends.
+const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number }> = {
+  '': {},
+  gps: { location: PLACES.gps },
+  long: { location: PLACES.long },
+  missedm: { alert: true, at: new Date(2026, 10, 28, 13, 0) },
+  missede: { alert: true, at: new Date(2026, 10, 28, 20, 0) },
+  font14: { alert: true, at: new Date(2026, 10, 28, 13, 0), font: 1.4 },
+  font08: { font: 0.8 },
+};
+
 it('dumps widget trees', () => {
   const out = [];
   for (const lang of LANGS)
     for (const theme of THEMES)
-      for (const [variant, location] of Object.entries(PLACES)) {
-        const s = { ...DEFAULT_SETTINGS, language: lang, widgetTheme: theme, location, azkarAlertInWidget: false };
+      for (const [variant, v] of Object.entries(VARIANTS)) {
+        const s = { ...DEFAULT_SETTINGS, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1 };
         // 06:54: before sunrise, the morning session open, the longest next-prayer label in most languages.
-        const snap = buildSnapshot(new Date(2026, 10, 28, 4, 54), s, { buckets: { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) } });
+        const snap = buildSnapshot(v.at ?? new Date(2026, 10, 28, 4, 54), s, { buckets: { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) } });
         // The wird widget: today's portion (a long one, al-Baqara into Al Imran), and today read.
         const plan = newPlan({ startDate: '2026-11-27', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
         const wired = { ...s, wird: { ...s.wird, plan: { ...plan, read: todayOf(plan, '2026-11-27').portion.to } } };
@@ -51,7 +64,7 @@ it('dumps widget trees', () => {
             lang,
             theme,
             variant,
-            shield: buildWidgetTree(<ShieldWidget snapshot={snap} />),
+            shield: buildWidgetTree(<ShieldWidget snapshot={snap} size={{ width: Math.floor(z.w / 2), height: Math.floor(z.w / 2) }} />),
             times: buildWidgetTree(<TimesWidget snapshot={snap} size={{ width: z.w, height: z.medium }} />),
             board: buildWidgetTree(<BoardWidget snapshot={snap} size={{ width: z.w, height: z.large }} />),
             wird: buildWidgetTree(<WirdWidget snapshot={wirdSnap} size={{ width: z.w, height: z.medium }} />),

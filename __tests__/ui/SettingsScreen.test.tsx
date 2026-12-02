@@ -254,6 +254,20 @@ describe('SettingsScreen', () => {
     await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'light' })));
   });
 
+  it('sets the widget text size on its own, from 80% to 140%, and redraws the widgets', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('widget-font').props.children).toBe('١٠٠٪');
+    services.updateWidgets.mockClear();
+    await fireEvent.press(screen.getByTestId('widget-font-up'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetFont: 1.1 })));
+    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ font: 1.1 })));
+    for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('widget-font-up'));
+    expect(screen.getByTestId('widget-font').props.children).toBe('١٤٠٪');
+    for (let i = 0; i < 9; i++) await fireEvent.press(screen.getByTestId('widget-font-down'));
+    expect(screen.getByTestId('widget-font').props.children).toBe('٨٠٪');
+  });
+
   it('warns when exact alarms are blocked, and re-plans the adhan once allowed', async () => {
     const exactAlarms = { check: jest.fn(async () => false), request: jest.fn(async () => true) };
     const { services } = await renderWithApp(

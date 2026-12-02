@@ -51,13 +51,14 @@ def node(n,parent_h=None):
         # Android: a TextView without maxLines wraps when its parent is narrower than the text.
         ws='white-space:nowrap;' if lines == 1 else 'white-space:normal;min-width:0;'
         # A TextView is never wider than its parent (wrap_content is measured AT_MOST the parent's width).
-        return f'<span dir="auto"{fit} style="{s}max-width:100%;font-family:Plex;font-size:{p.get("fontSize",14)}px;font-weight:{fw};color:{col(p.get("color"))};{ws}line-height:1.35;{clip}{"text-align:"+ta+";" if ta else ""}">{html.escape(p["text"])}</span>'
+        return f'<span dir="auto"{fit} style="{s}max-width:100%;font-family:Plex;font-size:{p.get("fontSize",14)}px;font-weight:{fw};color:{col(p.get("color"))};{ws}line-height:1.64;{clip}{"text-align:"+ta+";" if ta else ""}">{html.escape(p["text"])}</span>'
     if ty=='SvgWidget':
         svg=p.get('svgString') or p.get('svg') or ''
         return f'<div style="{s}display:flex">{svg.replace("<svg ","<svg style=\"width:100%;height:100%\" ",1)}</div>'
     cd=(p.get('clickActionData') or {})
     if isinstance(cd,dict) and 'countdownTo' in cd:
-        return f'<div style="{s}display:flex;{grav(p.get("gravity"),False)}"><span style="font-family:Plex;font-weight:700;font-size:{cd["size"]}px;color:{cd["color"]}">01:55</span></div>'
+        # The native Chronometer is centred in its slot (gravity="center" in the patched layout).
+        return f'<div style="{s}display:flex;justify-content:center;align-items:center;"><span style="font-family:Plex;font-weight:700;font-size:{cd["size"]}px;color:{cd["color"]}">01:55</span></div>'
     if ty in ('OverlapWidget','FrameLayoutWidget'):
         # A FrameLayout: every child drawn over the same box, from its top-left corner.
         inner=''.join(f'<div style="position:absolute;inset:0;display:flex">{node(c)}</div>' for c in n.get('children') or [])

@@ -59,10 +59,14 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: { adhan: true, notifications: true, zikrDone: true },
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
+  widgetFont: 1,
   language: 'ar',
   appearance: 'light',
   themeId: DEFAULT_THEME_ID,
 };
+
+/** Widget text size steps (Settings → Widget). */
+export const WIDGET_FONT = { min: 0.8, max: 1.4, step: 0.1 } as const;
 
 const ALERT_MODES: readonly AlertMode[] = ['adhan', 'notify', 'silent'];
 
@@ -70,6 +74,13 @@ const clamp = (n: unknown, min: number, max: number, fallback: number): number =
   const v = Number(n);
   return Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
 };
+
+/** The widget text size, on its 0.1 steps, within its range (1 when unset or broken). */
+export function cleanWidgetFont(n: unknown): number {
+  const v = Number(n);
+  if (n === undefined || n === null || !Number.isFinite(v)) return 1;
+  return Math.round(Math.max(WIDGET_FONT.min, Math.min(WIDGET_FONT.max, v)) * 10) / 10;
+}
 
 export function mergeSettings(raw: unknown): Settings {
   const s = (raw ?? {}) as Partial<Settings>;
@@ -128,6 +139,7 @@ export function mergeSettings(raw: unknown): Settings {
     quran: cleanQuran(s.quran),
     muezzin: migrateMuezzin(s.muezzin),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
+    widgetFont: cleanWidgetFont(s.widgetFont),
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',
     appearance: s.appearance && APPEARANCES.includes(s.appearance) ? s.appearance : 'light',
     themeId: typeof s.themeId === 'string' && /^[a-z-]{2,32}$/.test(s.themeId) ? s.themeId : DEFAULT_THEME_ID,

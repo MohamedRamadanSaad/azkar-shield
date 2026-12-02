@@ -171,6 +171,8 @@ export interface Settings {
   readonly themeId: string;
   /** Home-screen widget look. */
   readonly widgetTheme: WidgetTheme;
+  /** Widget text size, its own (not the phone's or the app's): 0.8 … 1.4, 1 = as designed. */
+  readonly widgetFont: number;
   readonly vibration: VibrationSettings;
 }
 

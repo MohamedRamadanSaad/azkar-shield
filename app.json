@@ -97,7 +97,8 @@
         "react-native-android-widget",
         {
           "fonts": [
-            "./assets/fonts/IBMPlexSansArabic.ttf"
+            "./assets/fonts/IBMPlexSansArabic.ttf",
+            "./assets/fonts/IBMPlexSansArabicBold.ttf"
           ],
           "widgets": [
             {

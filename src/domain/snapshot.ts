@@ -28,6 +28,10 @@ export interface PrayerRow {
 
 export const SKY_REFRESH_MS = 30 * 60000;
 
+/** The prayers each session's shading covers on the widget (Mohamed, 2 Dec). */
+const MORNING_ROW = ['fajr', 'sunrise', 'dhuhr', 'asr'] as const;
+const EVENING_ROW = ['maghrib', 'isha'] as const;
+
 export interface Snapshot {
   readonly lang: Lang;
   readonly session: ActiveSession;
@@ -41,6 +45,10 @@ export interface Snapshot {
   /** The region the place lies in (empty when unknown), shown after it in the medium widget. */
   readonly area: string;
   readonly theme: WidgetTheme;
+  /** Widget text size (Settings → Widget), 1 = as designed. */
+  readonly font: number;
+  /** Prayers to shade in soft red: the pending session's (Fajr to Asr for the morning, Maghrib and Isha for the evening), while its "!" shows. */
+  readonly missed: readonly (PrayerId | 'sunrise')[];
   readonly prayers: readonly PrayerRow[];
   readonly title: string;
   readonly cheer: string;
@@ -153,6 +161,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     place: locationLabel(settings.location, lang),
     area: locationArea(settings.location, lang),
     theme: settings.widgetTheme,
+    font: settings.widgetFont ?? 1,
+    missed: alert.level === 'none' ? [] : session.kind === 'm' ? MORNING_ROW : EVENING_ROW,
     prayers: PRAYER_IDS.map((id) => ({
       id,
       name: t.prayers[id],
