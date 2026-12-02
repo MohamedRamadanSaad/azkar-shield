@@ -14,6 +14,8 @@ interface Native {
   dismissNudges(until: number): void;
   crashReport(): string | null;
   clearCrash(): void;
+  batteryUnrestricted(): boolean;
+  openSystemPage(page: 'notifications' | 'channel' | 'battery' | 'app', channel: string | null): boolean;
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
@@ -36,6 +38,22 @@ export const prayerVibration = {
   /** The azkar were opened: stop vibrating, and drop every reminder ending by `until`. */
   dismissNudges(until: number): void {
     native?.dismissNudges(until);
+  },
+  /** False when Android's battery saver may hold the app back (alarms can then come late or not at all). */
+  batteryUnrestricted(): boolean {
+    try {
+      return native?.batteryUnrestricted() ?? true;
+    } catch {
+      return true;
+    }
+  },
+  /** Opens a system settings page for this app: its notifications, one channel, or its battery page. */
+  openSystemPage(page: 'notifications' | 'channel' | 'battery' | 'app', channel: string | null = null): boolean {
+    try {
+      return native?.openSystemPage(page, channel) ?? false;
+    } catch {
+      return false;
+    }
   },
   /** Why the app closed by itself last time (not offered yet), or null. */
   crashReport(): string | null {

@@ -13,6 +13,7 @@ import { fmt } from '../../i18n/format';
 import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
+import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { LanguageTiles } from '../components/LanguageTiles';
 import { MethodPicker } from '../components/MethodPicker';
@@ -32,9 +33,11 @@ interface Props {
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
+  /** «فحص الأذان»'s checks and actions (tests pass their own). */
+  adhanCheck?: AdhanCheckDeps;
 }
 
-export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms }: Props) {
+export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, adhanCheck }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
   // Three theme cards a row, two on narrow phones so the names keep one line.
@@ -154,6 +157,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       </View>
 
       <Text style={h2}>{t.settings.alerts}</Text>
+      <AdhanCheckCard settings={settings} reschedule={() => updateSettings((s) => ({ ...s }))} deps={adhanCheck} />
       <View style={card}>
         {PRAYER_IDS.map((id) => (
           <Fragment key={id}>

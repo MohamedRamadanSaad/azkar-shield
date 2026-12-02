@@ -22,6 +22,29 @@ class PrayerVibrationModule : Module() {
       CrashLog.report(context)
     }
 
+    // «فحص الأذان»: whether the battery saver may hold the app back, and the system pages
+    // that fix what blocks the adhan (no special permission needed for any of them).
+    Function("batteryUnrestricted") {
+      val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager
+      pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+    }
+
+    Function("openSystemPage") { page: String, channel: String? ->
+      val pkg = context.packageName
+      val intent = when (page) {
+        "notifications" -> android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+          .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg)
+        "channel" -> android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+          .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg)
+          .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, channel ?: "")
+        "battery" -> android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+          .setData(android.net.Uri.parse("package:$pkg"))
+        else -> android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+          .setData(android.net.Uri.parse("package:$pkg"))
+      }.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+      runCatching { context.startActivity(intent) }.isSuccess
+    }
+
     Function("clearCrash") {
       CrashLog.clear(context)
     }

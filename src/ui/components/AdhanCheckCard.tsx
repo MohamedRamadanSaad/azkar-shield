@@ -1,0 +1,131 @@
+/**
+ * «فحص الأذان» in Settings (Mohamed, 2 Dec): whether the next adhan will show, what on
+ * the phone can stop it, a button to fix each, and a test that posts it in a few seconds.
+ * Checked again whenever the app comes back to the front (after fixing something in the
+ * system settings).
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { prayerVibration } from '../../../modules/prayer-vibration';
+import type { Settings } from '../../domain/types';
+import { adhanOk, checkAdhan, testAdhan, type AdhanCheck } from '../../services/adhanCheck';
+import { askExactAlarms } from '../../services/notifications';
+import { FONTS, MIN_TOUCH } from '../theme';
+import { useUi } from '../useUi';
+import { Icon } from './Icon';
+
+export interface AdhanCheckDeps {
+  readonly run: (s: Settings) => Promise<AdhanCheck>;
+  readonly test: (s: Settings) => Promise<boolean>;
+  readonly open: (page: 'notifications' | 'channel' | 'battery', channel: string | null) => void;
+  readonly allowExact: () => Promise<unknown>;
+}
+
+const DEFAULT_DEPS: AdhanCheckDeps = {
+  run: (s) => checkAdhan(s),
+  test: (s) => testAdhan(s),
+  open: (page, channel) => prayerVibration.openSystemPage(page, channel),
+  allowExact: () => askExactAlarms(),
+};
+
+interface Props {
+  readonly settings: Settings;
+  /** Plans every alert again (the settings re-saved). */
+  readonly reschedule: () => void;
+  readonly deps?: AdhanCheckDeps;
+}
+
+export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS }: Props) {
+  const { t, f, tokens: c } = useUi();
+  const s = t.settings.adhanCheck;
+  const [check, setCheck] = useState<AdhanCheck | null>(null);
+  const [tested, setTested] = useState(false);
+
+  const refresh = useCallback(() => {
+    deps
+      .run(settings)
+      .then(setCheck)
+      .catch(() => undefined);
+  }, [deps, settings]);
+  useEffect(refresh, [refresh]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && refresh());
+    return () => sub?.remove();
+  }, [refresh]);
+
+  if (!check) return null;
+  const ok = adhanOk(check);
+  const problems: { key: string; text: string; fix: string; onFix: () => void }[] = [];
+  if (!check.notifications) problems.push({ key: 'notifications', text: s.notificationsOff, fix: s.open, onFix: () => deps.open('notifications', null) });
+  if (check.channel && !check.channel.ok) problems.push({ key: 'channel', text: s.channelOff, fix: s.open, onFix: () => deps.open('channel', check.channel?.id ?? null) });
+  if (!check.exact) problems.push({ key: 'exact', text: s.exactOff, fix: s.allow, onFix: () => deps.allowExact().finally(refresh) });
+  if (!check.battery) problems.push({ key: 'battery', text: s.batteryOn, fix: s.open, onFix: () => deps.open('battery', null) });
+  if (check.next && !check.next.scheduled)
+    problems.push({
+      key: 'schedule',
+      text: s.notScheduled,
+      fix: s.reschedule,
+      onFix: () => {
+        reschedule();
+        setTimeout(refresh, 800);
+      },
+    });
+
+  return (
+    <View testID="adhan-check" style={[styles.card, { backgroundColor: c.card, borderColor: ok ? c.line : '#E5484D' }]}>
+      <View style={styles.head}>
+        <View style={[styles.dot, { backgroundColor: ok ? '#16A34A' : '#E5484D' }]}>
+          <Icon name={ok ? 'check' : 'close'} size={14} color="#FFFFFF" strokeWidth={2.6} />
+        </View>
+        <View style={styles.flex}>
+          <Text testID="adhan-check-title" style={[styles.title, { color: c.ink }]}>
+            {check.allSilent ? s.allSilent : ok ? s.ready : s.blocked}
+          </Text>
+          {check.next ? (
+            <Text style={[styles.sub, { color: c.muted }]}>
+              {s.next(t.prayers[check.next.prayer], f.clock(check.next.at))}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {problems.map((p) => (
+        <View key={p.key} testID={`adhan-check-${p.key}`} style={[styles.problem, { borderTopColor: c.line }]}>
+          <Text style={[styles.problemText, { color: c.ink }]}>{p.text}</Text>
+          <Pressable testID={`adhan-check-fix-${p.key}`} accessibilityRole="button" onPress={p.onFix} style={[styles.fix, { borderColor: c.accent }]}>
+            <Text style={[styles.fixText, { color: c.accent }]}>{p.fix}</Text>
+          </Pressable>
+        </View>
+      ))}
+      {check.next ? (
+        <Pressable
+          testID="adhan-check-test"
+          accessibilityRole="button"
+          onPress={() =>
+            deps
+              .test(settings)
+              .then(setTested)
+              .catch(() => undefined)
+          }
+          style={[styles.test, { backgroundColor: c.accent }]}
+        >
+          <Text style={[styles.testText, { color: c.onAccent }]}>{tested ? s.testSent : s.test}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 20, borderWidth: 1.5, padding: 14, gap: 10, marginBottom: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  flex: { flex: 1 },
+  title: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'justify', writingDirection: 'auto' },
+  sub: { fontFamily: FONTS.regular, fontSize: 13, textAlign: 'justify', writingDirection: 'auto' },
+  problem: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 8 },
+  problemText: { fontFamily: FONTS.medium, fontSize: 14, lineHeight: 21, textAlign: 'justify', writingDirection: 'auto' },
+  fix: { alignSelf: 'flex-start', minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, justifyContent: 'center' },
+  fixText: { fontFamily: FONTS.bold, fontSize: 14 },
+  test: { minHeight: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  testText: { fontFamily: FONTS.bold, fontSize: 15 },
+});
