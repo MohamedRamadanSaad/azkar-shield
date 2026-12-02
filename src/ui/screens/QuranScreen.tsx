@@ -3,12 +3,13 @@
  * sura by name or number or go to a page number, and browse suras, the 30 ajza
  * and the marked ayahs. Everything opens the shared MushafScreen.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { JUZ_STARTS, PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { sessionOf } from '../../domain/recitations';
 import { pageOf, refOf } from '../../domain/wird';
 import { useApp } from '../../state/AppState';
+import { AyahPickSheet } from '../components/AyahPickSheet';
 import { Icon } from '../components/Icon';
 import { ARABIC_TEXT, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
@@ -44,6 +45,8 @@ export function QuranScreen({ onOpen }: Props) {
   const [tab, setTab] = useState<Tab>('suras');
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
+  /** The sura whose «اختيار آية محددة» dialog is open (0-based). */
+  const [picking, setPicking] = useState<number | null>(null);
   const last = settings.quran.page;
   const lastRef = refOf(PAGE_STARTS[last - 1]);
 
@@ -80,14 +83,7 @@ export function QuranScreen({ onOpen }: Props) {
 
       <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
         <Icon name="search" size={18} color={c.muted} />
-        <TextInput
-          testID="quran-search"
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t.quran.search}
-          placeholderTextColor={c.muted}
-          style={[styles.input, { color: c.ink }]}
-        />
+        <TextInput testID="quran-search" value={query} onChangeText={setQuery} placeholder={t.quran.search} placeholderTextColor={c.muted} style={[styles.input, { color: c.ink }]} />
       </View>
       {n !== null && n >= 1 && n <= PAGE_STARTS.length ? (
         <Pressable testID="quran-go-page" accessibilityRole="button" onPress={() => onOpen({ page: n })} style={[styles.goPage, { borderColor: c.accent }]}>
@@ -99,7 +95,14 @@ export function QuranScreen({ onOpen }: Props) {
         {tabs.map((x) => {
           const on = x.key === tab;
           return (
-            <Pressable key={x.key} testID={`quran-tab-${x.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(x.key)} style={[styles.tab, on && { backgroundColor: c.accent }]}>
+            <Pressable
+              key={x.key}
+              testID={`quran-tab-${x.key}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => setTab(x.key)}
+              style={[styles.tab, on && { backgroundColor: c.accent }]}
+            >
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.tabText, { color: on ? c.onAccent : c.ink }]}>
                 {x.label}
               </Text>
@@ -110,7 +113,7 @@ export function QuranScreen({ onOpen }: Props) {
     </View>
   );
 
-  const row = (key: string, testID: string, num: number, title: string, sub: string, onPress: () => void, titleArabic = false) => (
+  const row = (key: string, testID: string, num: number, title: string, sub: string, onPress: () => void, titleArabic = false, end?: ReactNode) => (
     <Pressable key={key} testID={testID} accessibilityRole="button" onPress={onPress} style={[styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
       <View style={[styles.num, { backgroundColor: c.accentSoft }]}>
         <Text style={[styles.numText, { color: c.accent }]}>{f.num(num)}</Text>
@@ -123,23 +126,51 @@ export function QuranScreen({ onOpen }: Props) {
           {sub}
         </Text>
       </View>
+      {end}
     </Pressable>
   );
+  // «اختيار آية محددة» at the end of a sura's row (Mohamed, 2 Dec).
+  const pickButton = (n: number, title: string) => (
+    <Pressable
+      testID={`quran-sura-pick-${n}`}
+      accessibilityRole="button"
+      accessibilityLabel={t.quran.pick.buttonA11y(title)}
+      onPress={() => setPicking(n - 1)}
+      style={[styles.pickBtn, { borderColor: c.accent }]}
+    >
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.pickText, { color: c.accent }]}>
+        {t.quran.pick.button}
+      </Text>
+    </Pressable>
+  );
+  const picker = <AyahPickSheet sura={picking} onOpen={(g) => onOpen({ at: g })} onClose={() => setPicking(null)} />;
 
   if (tab === 'suras')
     return (
-      <FlatList
-        testID="quran-index"
-        data={suras}
-        keyExtractor={(s) => String(s.n)}
-        ListHeaderComponent={header}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.body}
-        ListEmptyComponent={n === null ? <Text style={[styles.empty, { color: c.muted }]}>{t.quran.noResults}</Text> : undefined}
-        renderItem={({ item: s }) =>
-          row(`s${s.n}`, `quran-sura-${s.n}`, s.n, lang === 'ar' ? t.quran.suraName(s.name) : s.tname, `${t.quran.ayatCount(s.ayas)}، ${t.quran.pageOf(pageOf(s.start))}`, () => onOpen({ at: s.start }))
-        }
-      />
+      <>
+        <FlatList
+          testID="quran-index"
+          data={suras}
+          keyExtractor={(s) => String(s.n)}
+          ListHeaderComponent={header}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.body}
+          ListEmptyComponent={n === null ? <Text style={[styles.empty, { color: c.muted }]}>{t.quran.noResults}</Text> : undefined}
+          renderItem={({ item: s }) =>
+            row(
+              `s${s.n}`,
+              `quran-sura-${s.n}`,
+              s.n,
+              lang === 'ar' ? t.quran.suraName(s.name) : s.tname,
+              `${t.quran.ayatCount(s.ayas)}، ${t.quran.pageOf(pageOf(s.start))}`,
+              () => onOpen({ at: s.start }),
+              false,
+              pickButton(s.n, lang === 'ar' ? t.quran.suraName(s.name) : s.tname),
+            )
+          }
+        />
+        {picker}
+      </>
     );
   if (tab === 'juz')
     return (
@@ -182,7 +213,13 @@ export function QuranScreen({ onOpen }: Props) {
                 <Text style={[styles.rowTitle, styles.flex, { color: c.ink }]} numberOfLines={2}>
                   {r.name}
                 </Text>
-                <Pressable testID={`recitation-delete-${r.id}`} accessibilityRole="button" accessibilityLabel={t.quran.rec.delete} onPress={() => setRemoving(removing === r.id ? null : r.id)} style={styles.more}>
+                <Pressable
+                  testID={`recitation-delete-${r.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.quran.rec.delete}
+                  onPress={() => setRemoving(removing === r.id ? null : r.id)}
+                  style={styles.more}
+                >
                   <Icon name="close" size={18} color={c.muted} />
                 </Pressable>
               </View>
@@ -196,9 +233,7 @@ export function QuranScreen({ onOpen }: Props) {
                   <Text style={[styles.recBtnText, { color: '#FFFFFF' }]}>{t.quran.rec.delete}</Text>
                 </Pressable>
               ) : null}
-              <Text style={[styles.rowSub, { color: c.muted }]}>
-                {[r.continues ? t.quran.rec.continues : t.quran.rec.same, t.quran.listen.reciters[r.reciter]].join(t.common.comma)}
-              </Text>
+              <Text style={[styles.rowSub, { color: c.muted }]}>{[r.continues ? t.quran.rec.continues : t.quran.rec.same, t.quran.listen.reciters[r.reciter]].join(t.common.comma)}</Text>
               <View style={styles.facts}>
                 {facts.map((x) => (
                   <Text key={x} style={[styles.fact, { backgroundColor: c.accentSoft, color: c.ink }]}>
@@ -212,11 +247,21 @@ export function QuranScreen({ onOpen }: Props) {
                 </Text>
               ) : null}
               <View style={styles.recRow}>
-                <Pressable testID={`recitation-play-${r.id}`} accessibilityRole="button" onPress={() => onOpen({ at: sess.from, recite: { id: r.id } })} style={[styles.recBtn, { flex: 2, backgroundColor: c.accent }]}>
+                <Pressable
+                  testID={`recitation-play-${r.id}`}
+                  accessibilityRole="button"
+                  onPress={() => onOpen({ at: sess.from, recite: { id: r.id } })}
+                  style={[styles.recBtn, { flex: 2, backgroundColor: c.accent }]}
+                >
                   <Text style={[styles.recBtnText, { color: c.onAccent }]}>{r.continues ? t.quran.rec.continue : t.quran.rec.listen}</Text>
                 </Pressable>
                 {r.continues && r.next !== r.from ? (
-                  <Pressable testID={`recitation-restart-${r.id}`} accessibilityRole="button" onPress={() => onOpen({ at: r.from, recite: { id: r.id, fromStart: true } })} style={[styles.recBtn, { flex: 1, borderWidth: 1.5, borderColor: c.line }]}>
+                  <Pressable
+                    testID={`recitation-restart-${r.id}`}
+                    accessibilityRole="button"
+                    onPress={() => onOpen({ at: r.from, recite: { id: r.id, fromStart: true } })}
+                    style={[styles.recBtn, { flex: 1, borderWidth: 1.5, borderColor: c.line }]}
+                  >
                     <Text style={[styles.recBtnText, { color: c.accent }]}>{t.quran.rec.fromStart}</Text>
                   </Pressable>
                 ) : null}
@@ -245,6 +290,8 @@ export function QuranScreen({ onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
+  pickBtn: { width: 84, minHeight: MIN_TOUCH, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  pickText: { fontFamily: FONTS.bold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   body: { paddingHorizontal: 16, paddingBottom: 32, gap: 8 },
   headWrap: { gap: 10, paddingBottom: 4 },
   flex: { flex: 1, gap: 2 },

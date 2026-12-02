@@ -160,6 +160,26 @@ function Press({ id }: { id: string }) {
   return null;
 }
 
+/** Types into a text field (as a person would: React sees an input event), once it exists. */
+function Type({ id, text, after = 0 }: { id: string; text: string; after?: number }) {
+  useEffect(() => {
+    let tries = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector(`[data-testid="${id}"]`) as HTMLInputElement | null;
+      if (el || ++tries > 30) {
+        clearInterval(t);
+        if (!el) return;
+        setTimeout(() => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, text);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }, after);
+      }
+    }, 200);
+    return () => clearInterval(t);
+  }, [id, text, after]);
+  return null;
+}
+
 const services = {
   loadSettings: async () => settings,
   saveSettings: async () => undefined,
@@ -371,9 +391,13 @@ function Page() {
     case 'quran-index':
     case 'quran-recs':
     case 'quran-juz':
+    case 'quran-ayah-pick':
+    case 'quran-ayah-find':
       return (
         <Frame tab="quran">
           <QuranScreen onOpen={noop} />
+          {page === 'quran-ayah-pick' || page === 'quran-ayah-find' ? <Press id="quran-sura-pick-2" /> : null}
+          {page === 'quran-ayah-find' ? <Type id="ayah-pick-search" text="٢٥٥" after={300} /> : null}
           {page === 'quran-juz' ? <Press id="quran-tab-juz" /> : null}
           {page === 'quran-recs' ? <Press id="quran-tab-recs" /> : null}
         </Frame>
