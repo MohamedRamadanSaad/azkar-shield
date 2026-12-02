@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -417,12 +417,32 @@ function Page() {
     case 'settings-end':
     case 'settings-azkar':
     case 'settings-widget':
+    case 'settings-adhan':
       return (
         <Frame tab="home">
-          <SettingsScreen onRequestLocation={async () => null} onPreviewAdhan={asyncNoop} onStopPreview={asyncNoop} />
+          <SettingsScreen
+            onRequestLocation={async () => null}
+            onPreviewAdhan={asyncNoop}
+            onStopPreview={asyncNoop}
+            adhanCheck={{
+              // Every problem at once, to check the card's layout in every language.
+              run: async () => ({
+                notifications: page !== 'settings-adhan',
+                exact: page !== 'settings-adhan',
+                channel: { id: 'adhan', ok: page !== 'settings-adhan' },
+                battery: page !== 'settings-adhan',
+                next: { at: new Date(2026, 10, 28, 14, 43), prayer: 'asr', scheduled: page !== 'settings-adhan' },
+                allSilent: false,
+              }),
+              test: async () => true,
+              open: noop,
+              allowExact: async () => true,
+            }}
+          />
           {page === 'settings-end' ? <ScrollTo id="privacy-policy" /> : null}
           {page === 'settings-azkar' ? <ScrollTo id="reminder-m" /> : null}
           {page === 'settings-widget' ? <ScrollTo id="widget-theme" /> : null}
+          {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
         </Frame>
       );
     case 'places':

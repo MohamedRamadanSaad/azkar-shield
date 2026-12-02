@@ -158,6 +158,9 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       title: p.title,
       body: p.body,
       sound: soundFor(p, settings, os),
+      // The highest priority an app can ask for, so the adhan comes first among the notifications
+      // (the channel is already MAX importance; this also ranks it on older Android).
+      ...(isPrayerAlert(p) ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
       ...(vibrates(p, settings) ? { vibrate: VIBRATION_PATTERN } : {}),
       data: { kind: p.kind, prayer: p.prayer ?? null },
     },
