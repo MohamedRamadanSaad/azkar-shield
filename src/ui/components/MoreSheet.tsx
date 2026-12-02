@@ -58,9 +58,9 @@ export function MoreSheet({ items, title, closeLabel, onClose, tokens: c }: Prop
           >
             {it.art ??
               ((it.color ?? SECTION_LOOK[it.icon]) ? (
-                <ColorTile icon={it.icon} color={(it.color ?? SECTION_LOOK[it.icon])!} size={42} />
+                <ColorTile icon={it.icon} color={(it.color ?? SECTION_LOOK[it.icon])!} size={34} iconSize={26} />
               ) : (
-                <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={it.selected ? 2.3 : 1.9} />
+                <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={2.1} />
               ))}
             <Text numberOfLines={2} style={[styles.label, { color: it.selected ? c.ink : c.muted }]}>
               {it.label}

@@ -33,7 +33,7 @@ export function HadithCategoryScreen({ id, onOpenCategory, onOpenHadith }: Props
   const head = (
     <View style={styles.head}>
       <View style={styles.titleRow}>
-        <ColorTile icon={look.icon} color={look.tint} size={48} iconSize={24} />
+        <ColorTile icon={look.icon} color={look.tint} size={48} iconSize={30} />
         <View style={styles.titleText}>
           {path.length > 1 ? (
             <Text testID="hadith-arabic-path" style={[styles.path, { color: c.muted }]}>

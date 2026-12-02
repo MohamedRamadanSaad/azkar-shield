@@ -26,6 +26,7 @@ import { AyahSheet } from '../components/AyahSheet';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
+import { sectionColor } from '../components/ColorTile';
 import { isRightPage, MUSHAF_DAY, MUSHAF_NIGHT, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
@@ -307,7 +308,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             <Headphones color={c.ink} />
           </Pressable>
           <Pressable testID="mushaf-options" accessibilityRole="button" accessibilityLabel={t.quran.view} onPress={() => setOptions(true)} style={btn}>
-            <Icon name="settings" size={19} color={c.ink} />
+            <Icon name="settings" size={19} color={sectionColor('settings', c.ink)} strokeWidth={2.1} />
           </Pressable>
         </View>
       )}

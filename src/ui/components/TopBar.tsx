@@ -39,11 +39,11 @@ export function TopBar(p: Props) {
       </View>
       <View style={styles.actions}>
         <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={styles.tileBtn}>
-          <ColorTile icon={t.mode === 'dark' ? 'sun' : 'moon'} color={t.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon} size={44} iconSize={21} />
+          <ColorTile icon={t.mode === 'dark' ? 'sun' : 'moon'} color={t.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon} size={44} iconSize={21} background={t.card} />
         </Pressable>
         {p.onOpenSettings ? (
           <Pressable testID="open-settings" accessibilityRole="button" accessibilityLabel={p.settingsA11y} onPress={p.onOpenSettings} style={styles.tileBtn}>
-            <ColorTile icon="settings" color={SECTION_COLORS.settings} size={44} iconSize={21} />
+            <ColorTile icon="settings" color={SECTION_COLORS.settings} size={44} iconSize={21} background={t.card} />
           </Pressable>
         ) : null}
       </View>
