@@ -27,6 +27,8 @@ export interface Tints {
   readonly marks?: ReadonlySet<number>;
   /** Ayahs picked for a recitation (first to last), while picking them on the page. */
   readonly range?: readonly [number, number] | null;
+  /** The ayah the mushaf was opened at from «اختيار آية محددة». */
+  readonly found?: number | null;
 }
 
 interface Token {
@@ -67,7 +69,9 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
       ? c.play
       : tints.selected === g || (tints.range && g >= tints.range[0] && g <= tints.range[1])
         ? c.hl
-        : tints.marks?.has(g)
+        : tints.found === g
+          ? c.found
+          : tints.marks?.has(g)
           ? c.mark
           : undefined;
 

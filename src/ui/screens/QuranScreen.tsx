@@ -19,7 +19,7 @@ type Tab = 'suras' | 'juz' | 'marks' | 'recs';
 
 interface Props {
   /** Open the mushaf at a page or an ayah, or play a saved recitation there. */
-  readonly onOpen: (target: { page?: number; at?: number; recite?: { id: string; fromStart?: boolean } }) => void;
+  readonly onOpen: (target: { page?: number; at?: number; mark?: boolean; recite?: { id: string; fromStart?: boolean } }) => void;
 }
 
 /** Western and Arabic-Indic digits to a number. */
@@ -143,7 +143,7 @@ export function QuranScreen({ onOpen }: Props) {
       </Text>
     </Pressable>
   );
-  const picker = <AyahPickSheet sura={picking} onOpen={(g) => onOpen({ at: g })} onClose={() => setPicking(null)} />;
+  const picker = <AyahPickSheet sura={picking} onOpen={(g) => onOpen({ at: g, mark: true })} onClose={() => setPicking(null)} />;
 
   if (tab === 'suras')
     return (
@@ -183,7 +183,7 @@ export function QuranScreen({ onOpen }: Props) {
         contentContainerStyle={styles.body}
         renderItem={({ item: j }) => {
           const r = refOf(j.g);
-          return row(`j${j.n}`, `quran-juz-${j.n}`, j.n, t.quran.juzName(j.n), `${t.quran.juzFrom(suraName(r.sura, lang), r.aya)}، ${t.quran.pageOf(pageOf(j.g))}`, () => onOpen({ at: j.g }));
+          return row(`j${j.n}`, `quran-juz-${j.n}`, j.n, t.quran.juzName(j.n), `${t.quran.juzFrom(suraName(r.sura, lang), r.aya)}، ${t.quran.pageOf(pageOf(j.g))}`, () => onOpen({ at: j.g, mark: true }));
         }}
       />
     );
