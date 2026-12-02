@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
-index df7e6a6..6e7fbcc 100644
+index df7e6a6..2a06fdd 100644
 --- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 +++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 @@ -1,15 +1,19 @@
@@ -138,42 +138,56 @@ index df7e6a6..6e7fbcc 100644
          intent.setComponent(new ComponentName(appContext, RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName)));
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_glow.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_glow.xml
 new file mode 100644
-index 0000000..9d03bd0
+index 0000000..798cdeb
 --- /dev/null
 +++ b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_glow.xml
-@@ -0,0 +1,7 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<!-- Flash frame around text (patched in by درع المسلم): a faint amber wash inside a soft amber outline. -->
-+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-+    <corners android:radius="10dp" />
-+    <solid android:color="#26F2994A" />
-+    <stroke android:width="1.5dp" android:color="#B3F2994A" />
-+</shape>
-diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml
-new file mode 100644
-index 0000000..8547e4a
---- /dev/null
-+++ b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml
 @@ -0,0 +1,19 @@
 +<?xml version="1.0" encoding="utf-8"?>
-+<!-- Flash ring around the shield (patched in by درع المسلم): three soft amber rings, brightest inside. -->
++<!-- Flash frame around text (patched in by درع المسلم): soft amber, well-rounded corners and a
++     feathered edge (a faint outer line, a brighter inner one), so it never reads as a box. -->
 +<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 +    <item>
-+        <shape android:shape="oval">
-+            <stroke android:width="2dp" android:color="#33F2994A" />
++        <shape android:shape="rectangle">
++            <corners android:radius="16dp" />
++            <solid android:color="#14F2994A" />
++            <stroke android:width="2.5dp" android:color="#29F2994A" />
 +        </shape>
 +    </item>
-+    <item android:top="1.5dp" android:bottom="1.5dp" android:left="1.5dp" android:right="1.5dp">
-+        <shape android:shape="oval">
-+            <stroke android:width="2dp" android:color="#66F2994A" />
-+        </shape>
-+    </item>
-+    <item android:top="3dp" android:bottom="3dp" android:left="3dp" android:right="3dp">
-+        <shape android:shape="oval">
-+            <stroke android:width="1.5dp" android:color="#CCF2994A" />
++    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
++        <shape android:shape="rectangle">
++            <corners android:radius="14dp" />
++            <solid android:color="#1FF2994A" />
++            <stroke android:width="1.2dp" android:color="#8CF2994A" />
 +        </shape>
 +    </item>
 +</layer-list>
+diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml
+new file mode 100644
+index 0000000..eb784be
+--- /dev/null
++++ b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml
+@@ -0,0 +1,21 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Shield flash (patched in by درع المسلم): the shield's own outline (src/art/shield.ts, 120 x 134)
++     glowing red: a wide soft red edge, a bright red rim and a faint red wash over the body.
++     Laid exactly over the shield (fitCenter, like the SVG), so the body itself lights up and goes out. -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="120dp"
++    android:height="134dp"
++    android:viewportWidth="120"
++    android:viewportHeight="134">
++    <path
++        android:pathData="M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 C31.5 116.6 12 96.4 12 64.4 L12 22 C28.7 21.3 46.1 14.3 60 6 Z"
++        android:strokeColor="#40FF3B30"
++        android:strokeWidth="11"
++        android:strokeLineJoin="round" />
++    <path
++        android:pathData="M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 C31.5 116.6 12 96.4 12 64.4 L12 22 C28.7 21.3 46.1 14.3 60 6 Z"
++        android:fillColor="#38FF3B30"
++        android:strokeColor="#F2FF3B30"
++        android:strokeWidth="4.5"
++        android:strokeLineJoin="round" />
++</vector>
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_lamp_dim.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_lamp_dim.xml
 new file mode 100644
 index 0000000..e26520e
@@ -360,13 +374,13 @@ index 0000000..82582bc
 +</FrameLayout>
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_halo.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_halo.xml
 new file mode 100644
-index 0000000..024a5e0
+index 0000000..4cecd6f
 --- /dev/null
 +++ b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_halo.xml
 @@ -0,0 +1,27 @@
 +<?xml version="1.0" encoding="utf-8"?>
-+<!-- Flash overlay (patched in by درع المسلم): the launcher crossfades the halo with
-+     nothing, so it breathes without waking the app. -->
++<!-- Flash overlay (patched in by درع المسلم): the launcher crossfades the shield's red glow
++     with nothing, so the shield lights up and goes out without waking the app. -->
 +<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:id="@+id/rn_widget_pulse_positioner"
 +    android:layout_width="match_parent"
@@ -383,7 +397,7 @@ index 0000000..024a5e0
 +        <ImageView
 +            android:layout_width="match_parent"
 +            android:layout_height="match_parent"
-+            android:scaleType="fitXY"
++            android:scaleType="fitCenter"
 +            android:src="@drawable/rn_widget_halo" />
 +
 +        <FrameLayout

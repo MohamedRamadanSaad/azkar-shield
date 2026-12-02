@@ -137,10 +137,25 @@ const urgentOf = (s: Snapshot) => s.azkarAlert.level === 'urgent' && s.azkarAler
 export type FlashStyle = 'glow' | 'halo';
 
 /** Wraps a piece of the widget so it flashes while the azkar time runs out. */
-export function Flash({ snapshot, kind, on = true, padding = 0, children }: { snapshot: Snapshot; kind: FlashStyle; on?: boolean; padding?: number; children: ReactElement }) {
+export function Flash({
+  snapshot,
+  kind,
+  on = true,
+  padding = 0,
+  size,
+  children,
+}: {
+  snapshot: Snapshot;
+  kind: FlashStyle;
+  on?: boolean;
+  padding?: number;
+  /** The slot's exact size: the shield's glow is drawn in the shield's own outline, so it must sit on it exactly. */
+  size?: { width: number; height: number };
+  children: ReactElement;
+}) {
   if (!on || !urgentOf(snapshot)) return children;
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={{ pulse: kind }} accessibilityLabel={snapshot.azkarAlert.endsLabel} style={{ padding }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ pulse: kind }} accessibilityLabel={snapshot.azkarAlert.endsLabel} style={{ padding, ...(size ?? {}) }}>
       {children}
     </FlexWidget>
   );
@@ -354,7 +369,7 @@ export function ShieldWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wi
   const shieldW = Math.max(40, Math.min(86, Math.floor((H - 16 - 6 - textH) / (96 / 86)), W - 16));
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
-      <Flash snapshot={snapshot} kind="halo" padding={3}>
+      <Flash snapshot={snapshot} kind="halo" size={{ width: shieldW, height: Math.round((shieldW * 96) / 86) }}>
         <SvgWidget svg={shieldSvg(snapshot.summary.percent, shieldW, snapshot.theme, snapshot.percentLabel)} style={{ height: Math.round((shieldW * 96) / 86), width: shieldW }} />
       </Flash>
       <TextWidget allowFontScaling={false} text={snapshot.title} maxLines={1} style={{ fontSize: fitSize(snapshot.title, W - 20, titleSize), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
@@ -470,7 +485,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: topH, alignItems: 'center' }}>
       {ordered(snapshot, [
         <FlexWidget key="shield" style={{ width: L.iconW, alignItems: 'center' }}>
-          <Flash snapshot={snapshot} kind="halo" padding={1}>
+          <Flash snapshot={snapshot} kind="halo" size={{ width: L.iconW, height: Math.round(L.iconW * 1.1) }}>
             <SvgWidget svg={shieldSvg(snapshot.summary.percent, L.iconW, snapshot.theme, snapshot.percentLabel)} style={{ height: Math.round(L.iconW * 1.1), width: L.iconW }} />
           </Flash>
         </FlexWidget>,
@@ -554,7 +569,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const shieldBlock = (
     <FlexWidget key="shield" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
       {ordered(snapshot, [
-        <Flash key="s" snapshot={snapshot} kind="halo" padding={2}>
+        <Flash key="s" snapshot={snapshot} kind="halo" size={{ width: sc(50, kb), height: sc(56, kb) }}>
           <SvgWidget svg={shieldSvg(snapshot.summary.percent, sc(50, kb), snapshot.theme, snapshot.percentLabel)} style={{ height: sc(56, kb), width: sc(50, kb) }} />
         </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),

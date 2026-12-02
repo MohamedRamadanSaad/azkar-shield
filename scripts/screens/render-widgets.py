@@ -67,6 +67,18 @@ def node(n,parent_h=None):
     # LinearLayout squeezes children to the space left (CSS flex items would refuse to shrink below their content).
     s+=f"display:flex;min-width:0;flex-direction:{'row' if horiz else 'column'};"+grav(p.get('gravity'),horiz)
     inner=''.join(node(c,horiz) for c in n.get('children') or [])
+    # The native flash (lit frame of the crossfade), drawn over its slot as the launcher does.
+    pulse=cd.get('pulse') if isinstance(cd,dict) else None
+    if pulse=='halo':
+        P='M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 C31.5 116.6 12 96.4 12 64.4 L12 22 C28.7 21.3 46.1 14.3 60 6 Z'
+        over=(f'<svg viewBox="0 0 120 134" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">'
+              f'<path d="{P}" fill="none" stroke="#FF3B30" stroke-opacity="0.25" stroke-width="11" stroke-linejoin="round"/>'
+              f'<path d="{P}" fill="#FF3B30" fill-opacity="0.22" stroke="#FF3B30" stroke-opacity="0.95" stroke-width="4.5" stroke-linejoin="round"/></svg>')
+        return f'<div style="{s}position:relative;">{inner}{over}</div>'
+    if pulse=='glow':
+        over=('<div style="position:absolute;inset:0;border-radius:16px;background:rgba(242,153,74,0.08);border:2.5px solid rgba(242,153,74,0.16);pointer-events:none">'
+              '<div style="position:absolute;inset:2px;border-radius:14px;background:rgba(242,153,74,0.12);border:1.2px solid rgba(242,153,74,0.55)"></div></div>')
+        return f'<div style="{s}position:relative;">{inner}{over}</div>'
     return f'<div style="{s}">{inner}</div>'
 
 import glob
