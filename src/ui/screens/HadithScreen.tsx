@@ -9,6 +9,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { searchHadiths, type Hadith } from '../../domain/hadith';
 import { useApp } from '../../state/AppState';
 import { HadithRow, SourceNote, rootLook } from '../components/HadithBits';
+import { ColorTile } from '../components/ColorTile';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { hadithData } from '../hadithData';
@@ -134,9 +135,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith }: Props) {
                   onPress={() => onOpenCategory(r.id)}
                   style={[styles.tile, { backgroundColor: c.card, borderColor: c.line }]}
                 >
-                  <View style={[styles.tileIcon, { backgroundColor: `${look.tint}1F` }]}>
-                    <Icon name={look.icon} size={26} color={look.tint} strokeWidth={1.9} />
-                  </View>
+                  <ColorTile icon={look.icon} color={look.tint} size={52} iconSize={26} />
                   <Text testID={`hadith-arabic-root-${r.id}`} style={[styles.tileTitle, { color: c.ink }]}>
                     {r.title}
                   </Text>
@@ -163,7 +162,6 @@ const styles = StyleSheet.create({
   topics: { paddingHorizontal: 16, paddingBottom: 20, gap: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexGrow: 1, flexBasis: '45%', minWidth: 140, borderRadius: 18, borderWidth: 1, padding: 14, gap: 8, minHeight: 128 },
-  tileIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tileTitle: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
   tileCount: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 18 },
   list: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },

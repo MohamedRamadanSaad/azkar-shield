@@ -26,15 +26,15 @@ export function GradeChip({ grade, c, label, testID }: { grade: string; c: Token
   );
 }
 
-/** The seven roots: an icon and a tint each, the same in every theme. */
+/** The seven roots: an icon and a bright colour each (design ب), the same in every theme. */
 export const ROOT_LOOK: Readonly<Record<number, { icon: IconName; tint: string }>> = {
-  1: { icon: 'quran', tint: '#0F8A5F' },
-  2: { icon: 'scroll', tint: '#0E7C86' },
-  3: { icon: 'creed', tint: '#4F5BD5' },
-  4: { icon: 'scale', tint: '#B7791F' },
-  5: { icon: 'heart', tint: '#C2416B' },
-  6: { icon: 'dawah', tint: '#2F7BC8' },
-  7: { icon: 'history', tint: '#8B5E3C' },
+  1: { icon: 'quran', tint: '#16A34A' },
+  2: { icon: 'scroll', tint: '#0891B2' },
+  3: { icon: 'creed', tint: '#7C3AED' },
+  4: { icon: 'scale', tint: '#F59E0B' },
+  5: { icon: 'heart', tint: '#E11D48' },
+  6: { icon: 'dawah', tint: '#2563EB' },
+  7: { icon: 'history', tint: '#B45309' },
 };
 export const rootLook = (id: number) => ROOT_LOOK[id] ?? { icon: 'hadith' as IconName, tint: '#0F8A5F' };
 

@@ -11,6 +11,8 @@ export interface TabItem<K extends string> {
   key: K;
   label: string;
   icon: IconName;
+  /** The section's colour (design ب): the icon in it, and the selected pill filled with it. */
+  color?: string;
 }
 
 interface Props<K extends string> {
@@ -53,7 +55,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
         <Animated.View
           testID="tab-pill"
           pointerEvents="none"
-          style={[styles.pill, { backgroundColor: tokens.tabActiveBg, transform: [{ translateX: x }] }]}
+          style={[styles.pill, { backgroundColor: items[index]?.color ?? tokens.tabActiveBg, transform: [{ translateX: x }] }]}
         />
       ) : null}
       {items.map((item) => {
@@ -69,7 +71,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             style={styles.tab}
           >
             <View style={styles.iconBox}>
-              <Icon name={item.icon} size={22} color={selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 1.9} />
+              <Icon name={item.icon} size={22} color={item.color ? (selected ? '#FFFFFF' : item.color) : selected ? tokens.accent : tokens.muted} strokeWidth={selected ? 2.3 : 2} />
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
               {item.label}

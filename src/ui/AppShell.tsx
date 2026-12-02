@@ -14,6 +14,7 @@ import type { HeadingSource } from '../services/heading';
 import type { AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
+import { SECTION_COLORS } from './components/ColorTile';
 import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -135,12 +136,12 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   }, [route]);
 
   const tabs: TabItem<TabKey>[] = [
-    { key: 'home', label: t.tabs.home, icon: 'home' },
-    { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
-    { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
-    { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' },
-    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' },
-    { key: 'more', label: t.tabs.more, icon: 'more' },
+    { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
+    { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
+    { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
+    { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith },
+    { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
   ];
   const tabOf = (r: Route): TabKey => {
     switch (r.name) {
@@ -179,9 +180,9 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const moreItems = [
     { key: 'quran', label: t.quran.title, icon: 'quran' as const, art: <QuranColorIcon />, badge: settings.quran.page > 1 ? undefined : t.quran.newBadge, selected: route.name === 'quran' || (route.name === 'mushaf' && !fromWird), onPress: () => go({ name: 'quran' }) },
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.plan ? undefined : t.wird.newBadge, selected: wirdRoutes.includes(route.name) || fromWird, onPress: () => go({ name: 'wird' }) },
-    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
-    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
-    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
+    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
+    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
+    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
   ];
   const title =
     route.name === 'settings'

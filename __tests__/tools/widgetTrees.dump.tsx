@@ -33,7 +33,7 @@ const PLACES = {
 };
 
 // Plus the soft red of pending azkar (morning at 13:00, evening at 20:00, with the "!"), and the widget's own text size at both ends.
-const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number }> = {
+const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean }> = {
   '': {},
   gps: { location: PLACES.gps },
   long: { location: PLACES.long },
@@ -41,6 +41,8 @@ const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]
   missede: { alert: true, at: new Date(2026, 10, 28, 20, 0) },
   font14: { alert: true, at: new Date(2026, 10, 28, 13, 0), font: 1.4 },
   font08: { font: 0.8 },
+  // The evening azkar time running out (before Maghrib, «before» reminder): the shield, Maghrib and the countdown flash.
+  urgent: { alert: true, at: new Date(2026, 10, 28, 16, 50), urgent: true },
 };
 
 it('dumps widget trees', () => {
@@ -48,7 +50,7 @@ it('dumps widget trees', () => {
   for (const lang of LANGS)
     for (const theme of THEMES)
       for (const [variant, v] of Object.entries(VARIANTS)) {
-        const s = { ...DEFAULT_SETTINGS, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1 };
+        const s = { ...DEFAULT_SETTINGS, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1, ...(v.urgent ? { reminders: { ...DEFAULT_SETTINGS.reminders, e: { ...DEFAULT_SETTINGS.reminders.e, anchor: 'before' as const, minutes: 30 } } } : {}) };
         // 06:54: before sunrise, the morning session open, the longest next-prayer label in most languages.
         const snap = buildSnapshot(v.at ?? new Date(2026, 10, 28, 4, 54), s, { buckets: { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) } });
         // The wird widget: today's portion (a long one, al-Baqara into Al Imran), and today read.
