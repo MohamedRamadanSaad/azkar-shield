@@ -19,6 +19,19 @@ import { FONTS } from '../theme';
 import type { MushafLook } from '../../domain/quranSettings';
 import { MushafFrame, PlainSuraHeader, SuraHeader, type MushafColors } from './mushafArt';
 
+/**
+ * Room for marks that overhang their word. Android clips a Text's glyphs to its box, and in the
+ * Hafs font the pause marks (ۚ ۖ ۗ), the madd and other high marks often reach past the word's own
+ * width (scripts/quran/overhang.py: 20,892 of 77,432 words, 99% by at most 0.11 em). So every word
+ * carries a no-break space (0.22 em in this font) at each end inside its Text, and a negative
+ * margin of the same width, so the marks draw inside the box while the line keeps its spacing.
+ * The sajda overline (U+06E4, 26 words) reaches up to 0.73 em: those words carry four.
+ */
+export const MARK_ROOM_EM = 0.22;
+const NBSP = '\u00A0';
+const SAJDA_LINE = '\u06E4';
+export const markRoom = (word: string) => (word.includes(SAJDA_LINE) ? 4 : 1);
+
 /** Width in em of a full line when the page's lines are unknown (90th percentile of the mushaf). */
 export const REFERENCE_EM = 18.3;
 /** The frame band, rule and inner padding, on each side. */
@@ -117,6 +130,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const bg = tint(t.g);
                   const next = tokens[j + 1];
                   const gapBg = next && next.g === t.g ? bg : undefined;
+                  const room = markRoom(t.text);
                   return [
                     <Text
                       key={`w${j}`}
@@ -124,9 +138,15 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                       accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                       onPress={() => onAyah(t.g)}
                       suppressHighlighting
-                      style={[styles.word, { fontSize: lineFs, lineHeight: lineH, color: c.ink }, bg && { backgroundColor: bg }]}
+                      style={[
+                        styles.word,
+                        { fontSize: lineFs, lineHeight: lineH, color: c.ink, marginHorizontal: -room * MARK_ROOM_EM * lineFs },
+                        bg && { backgroundColor: bg },
+                      ]}
                     >
+                      {NBSP.repeat(room)}
                       {t.text}
+                      {NBSP.repeat(room)}
                     </Text>,
                     next && !centred ? <View key={`s${j}`} style={[styles.space, gapBg && { backgroundColor: gapBg }]} /> : null,
                   ];
@@ -159,7 +179,8 @@ const styles = StyleSheet.create({
   line: { alignItems: 'center', justifyContent: 'center' },
   // The mushaf runs right to left whatever the interface language.
   row: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between' },
-  word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center' },
+  // Words above the gaps (zIndex), so a tinted gap never covers a mark reaching into it.
+  word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center', zIndex: 1 },
   // Full line height, so a tinted ayah reads as one band with no light notches between its words.
   space: { flexGrow: 1, alignSelf: 'stretch', minWidth: 2 },
 });

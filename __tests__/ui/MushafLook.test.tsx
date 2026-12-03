@@ -9,6 +9,7 @@ import { StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors } from '../../src/ui/mushaf/mushafArt';
+import { MARK_ROOM_EM, markRoom } from '../../src/ui/mushaf/MushafPage';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp } from '../helpers';
 
@@ -98,5 +99,23 @@ describe('MushafScreen in the plain look', () => {
       await fireEvent.press(screen.getAllByTestId('ayah-150')[0]);
     });
     expect(bg(150)).toBe(MUSHAF_PLAIN_DAY.hl);
+  });
+});
+
+describe('marks that reach past their word (Mohamed, 3 Dec: «ج» and the madd cut on the phone)', () => {
+  it('gives each word room for its marks at both ends, without moving the line', async () => {
+    await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    const word = (await screen.findAllByTestId('ayah-149'))[0];
+    const kids = [word.props.children].flat();
+    expect(kids[0]).toBe(' ');
+    expect(kids[kids.length - 1]).toBe(' ');
+    const st = StyleSheet.flatten(word.props.style);
+    expect(st.marginHorizontal).toBeCloseTo(-MARK_ROOM_EM * st.fontSize, 5);
+  });
+
+  it('gives the sajda overline (U+06E4) four times the room', () => {
+    expect(markRoom('سُجَّدࣰاۤ')).toBe(4);
+    expect(markRoom('ٱلۡجَنَّـةَۖ')).toBe(1);
   });
 });
