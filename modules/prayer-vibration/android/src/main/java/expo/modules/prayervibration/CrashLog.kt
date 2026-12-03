@@ -15,7 +15,8 @@ import java.io.File
  * - every uncaught exception on any thread (Java and Kotlin crashes, and JavaScript errors,
  *   which React Native rethrows as native exceptions), written to a file before the app dies;
  * - Android's own record of the last exits (Android 11+), for native crashes, ANRs and the
- *   system killing the app, with the native trace when Android keeps one.
+ *   system killing the app while it was on screen or playing, with the native trace when Android
+ *   keeps one. Background low-memory kills are normal and never reported.
  * Each report is offered once.
  */
 object CrashLog {
@@ -73,7 +74,7 @@ object CrashLog {
   @RequiresApi(Build.VERSION_CODES.R)
   private fun exit(ctx: Context): String? {
     val seen = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(SEEN, 0)
-    val e = exits(ctx).firstOrNull { it.timestamp > seen && it.reason in BAD } ?: return null
+    val e = exits(ctx).firstOrNull { it.timestamp > seen && worth(it.reason, it.importance) } ?: return null
     val trace = if (e.reason == ApplicationExitInfo.REASON_CRASH_NATIVE || e.reason == ApplicationExitInfo.REASON_ANR) {
       runCatching { e.traceInputStream?.bufferedReader()?.use { it.readText().take(MAX) } }.getOrNull()
     } else null
@@ -81,14 +82,28 @@ object CrashLog {
       (trace?.let { "\n$it" } ?: "")
   }
 
+  /** Real failures, wherever the app was. */
   private val BAD = setOf(
     ApplicationExitInfo.REASON_CRASH,
     ApplicationExitInfo.REASON_CRASH_NATIVE,
     ApplicationExitInfo.REASON_ANR,
-    ApplicationExitInfo.REASON_LOW_MEMORY,
-    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
     ApplicationExitInfo.REASON_INITIALIZATION_FAILURE,
   )
+
+  /** Android freeing memory: normal for an app in the background, worth a report only while it was seen or heard. */
+  private val KILLED = setOf(
+    ApplicationExitInfo.REASON_LOW_MEMORY,
+    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+  )
+
+  /**
+   * Whether an exit is worth the "send report" prompt. A low-memory kill of a cached app in the
+   * background (importance 300+, e.g. overnight) is ordinary Android housekeeping, not a fault, and
+   * asking about it every morning only trains people to ignore the prompt. It counts only when the
+   * app was on screen or playing a recitation (importance up to perceptible, 230).
+   */
+  private fun worth(reason: Int, importance: Int) =
+    reason in BAD || (reason in KILLED && importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_PERCEPTIBLE)
 
   private fun name(r: Int) = when (r) {
     ApplicationExitInfo.REASON_CRASH -> "crash"
