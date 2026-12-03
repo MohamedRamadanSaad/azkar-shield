@@ -22,7 +22,7 @@ function deSeconds(s: number): string {
 
 export const de: Strings = {
   appName: 'Schild des Muslims',
-  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hadith: 'Hadithe', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
+  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hadith: 'Hadithe', quran: 'Qur’an', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
   prayers: { fajr: 'Fadschr', sunrise: 'Sonnenaufgang', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' },
   methods: {
     ummalqura: 'Umm al-Qura',

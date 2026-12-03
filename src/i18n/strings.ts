@@ -47,7 +47,7 @@ const JUZ_ORDINAL_AR_GEN = (n: number) => (JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').nu
 
 const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',
@@ -812,7 +812,7 @@ export type Strings = typeof ar;
 
 export const en: Strings = {
   appName: 'Muslim Shield',
-  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
+  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',

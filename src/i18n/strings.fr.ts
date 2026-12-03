@@ -27,7 +27,7 @@ function frSeconds(s: number): string {
 
 export const fr: Strings = {
   appName: 'Le Bouclier du musulman',
-  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hadith: 'Hadiths', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
+  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
   prayers: { fajr: 'Fajr', sunrise: 'Chourouq', dhuhr: 'Dhouhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Icha' },
   methods: {
     ummalqura: 'Umm al-Qura',

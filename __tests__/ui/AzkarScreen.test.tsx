@@ -342,11 +342,11 @@ describe('AzkarScreen toolbar and settings sheet', () => {
     expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark' }));
   });
 
-  it('asks to open the full settings, telling which azkar to come back to', async () => {
-    const onOpenSettings = jest.fn();
-    await renderWithApp(<AzkarScreen initialKind="e" onOpenSettings={onOpenSettings} />);
-    await fireEvent.press(await screen.findByTestId('open-azkar-settings'));
-    expect(onOpenSettings).toHaveBeenCalledWith('e');
+  it('has no settings button: settings live in «المزيد» (Mohamed, 3 Dec)', async () => {
+    await renderWithApp(<AzkarScreen initialKind="e" />);
+    await screen.findByTestId('azkar-screen');
+    expect(screen.queryByTestId('open-azkar-settings')).toBeNull();
+    expect(screen.queryByTestId('open-settings')).toBeNull();
   });
 
   it('taps lightly when a dhikr count completes, only if that vibration is on', async () => {

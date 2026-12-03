@@ -32,7 +32,7 @@ function ptSeconds(s: number): string {
 
 export const pt: Strings = {
   appName: 'Escudo do Muçulmano',
-  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', hadith: 'Hadiths', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
+  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', hadith: 'Hadiths', quran: 'Alcorão', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
   prayers: { fajr: 'Fajr', sunrise: 'Nascer do sol', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
