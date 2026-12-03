@@ -70,5 +70,12 @@
     ],
     "globalSetup": "./jest.global-setup.js",
     "testTimeout": 20000
+  },
+  "expo": {
+    "autolinking": {
+      "buildFromSource": [
+        "expo-audio"
+      ]
+    }
   }
 }
