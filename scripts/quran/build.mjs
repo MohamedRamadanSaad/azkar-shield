@@ -294,7 +294,8 @@ export const AYAH_WEIGHTS: readonly number[] = ${JSON.stringify(weights)};
 writeFileSync(join(ROOT, 'src', 'data', 'quranMeta.ts'), ts);
 
 // --- A few pages for the screen gallery and the tests ----------------------
-const samplePages = new Set([1, 2, 3, 22, 23, 582, 583, 603, 604]);
+// 78 and 79: a page with long lines in this font and one with short lines (Mohamed, 3 Dec: their sizes).
+const samplePages = new Set([1, 2, 3, 22, 23, 78, 79, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
     .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsir[g].text }))

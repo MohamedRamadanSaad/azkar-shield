@@ -9,13 +9,14 @@ import { StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors } from '../../src/ui/mushaf/mushafArt';
-import { MARK_ROOM_EM, markRoom } from '../../src/ui/mushaf/MushafPage';
+import { MARK_ROOM_EM, MIN_PITCH, markRoom } from '../../src/ui/mushaf/MushafPage';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp } from '../helpers';
 
 const plain = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look: 'plain' as const } };
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
-const bg = (g: number) => [screen.getAllByTestId(`ayah-${g}`)[0].props.style].flat(3).find((x) => x && x.backgroundColor)?.backgroundColor;
+// The tint is on the word's box (the line's height), the parent of the pressable word.
+const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].parent?.props.style)?.backgroundColor;
 // al-Baqara 142 is ayah 148 (0-based over the whole mushaf), on page 22.
 const B142 = 148;
 
@@ -110,12 +111,36 @@ describe('marks that reach past their word (Mohamed, 3 Dec: «ج» and the madd 
     const kids = [word.props.children].flat();
     expect(kids[0]).toBe(' ');
     expect(kids[kids.length - 1]).toBe(' ');
-    const st = StyleSheet.flatten(word.props.style);
-    expect(st.marginHorizontal).toBeCloseTo(-MARK_ROOM_EM * st.fontSize, 5);
+    const fontSize = StyleSheet.flatten(word.props.style).fontSize;
+    expect(StyleSheet.flatten(word.parent?.props.style).marginHorizontal).toBeCloseTo(-MARK_ROOM_EM * fontSize, 5);
   });
 
   it('gives the sajda overline (U+06E4) four times the room', () => {
     expect(markRoom('سُجَّدࣰاۤ')).toBe(4);
     expect(markRoom('ٱلۡجَنَّـةَۖ')).toBe(1);
+  });
+});
+
+describe('page size (Mohamed, 3 Dec: page 79 big but scrolling, page 78 smaller)', () => {
+  // His phone (Galaxy S24 Ultra): the mushaf view is about 412 × 670.
+  const phone = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 412, height: 670 } } });
+  const sizeOf = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].props.style).fontSize as number;
+
+  it.each(['green', 'plain'] as const)('fits page 79 on the screen at its big size, without scrolling (%s)', async (look) => {
+    await renderWithApp(<MushafScreen page={79} onBack={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look } } });
+    await phone();
+    await screen.findAllByTestId('ayah-504');
+    expect(screen.queryByTestId('mushaf-page-scroll-79')).toBeNull();
+    // Lines at least MIN_PITCH font sizes apart, the word box the line's height.
+    const box = StyleSheet.flatten(screen.getAllByTestId('ayah-504')[0].parent?.props.style).height as number;
+    expect(box / sizeOf(504)).toBeGreaterThanOrEqual(MIN_PITCH - 1e-6);
+    expect(sizeOf(504)).toBeGreaterThan(24);
+  });
+
+  it('keeps the words of a line at the font’s own height (marks never cut by a close pitch)', async () => {
+    await renderWithApp(<MushafScreen page={78} onBack={jest.fn()} />, { settings: plain });
+    await phone();
+    const word = (await screen.findAllByTestId('ayah-499'))[0];
+    expect(StyleSheet.flatten(word.props.style).lineHeight).toBeUndefined();
   });
 });

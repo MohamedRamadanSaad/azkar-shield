@@ -293,7 +293,11 @@ function __audit({ lang, mode }) {
       if (getComputedStyle(a).display === 'inline' && getComputedStyle(b).display === 'inline' && block(a) === block(b)) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
-      if (w > 2 && h > 3) add('overlap', a, `overlaps «${ownText(b).slice(0, 30)}» at ${testPath(b)} (${Math.round(w)}×${Math.round(h)})`);
+      // Mushaf lines sit 1.5 font sizes apart while each word keeps the font's full height (1.76),
+      // so the boxes of neighbouring lines overlap by design by up to 0.26 of the font (15% of a box; more in the browser, whose line box is taller).
+      const inPage = (el) => !!el.closest('[data-testid^="mushaf-page-"]');
+      const slack = inPage(a) && inPage(b) ? 0.22 * Math.min(ra.bottom - ra.top, rb.bottom - rb.top) : 0;
+      if (w > 2 && h > 3 + slack) add('overlap', a, `overlaps «${ownText(b).slice(0, 30)}» at ${testPath(b)} (${Math.round(w)}×${Math.round(h)})`);
     }
   }
 
