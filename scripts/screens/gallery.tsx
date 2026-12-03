@@ -90,7 +90,7 @@ const settings = {
       { id: 'g1', name: 'حفظ جزء عمّ', reciter: 'minshawi' as const, repeatAyah: 3, repeatRange: 1, pause: 5, from: 5672, to: 5681, continues: true, count: 10, stopAt: 'sura' as const, next: 5692, last: { from: 5682, to: 5691, day: '2026-11-27' } },
       { id: 'g2', name: 'الملك قبل النوم', reciter: 'husary' as const, repeatAyah: 1, repeatRange: 1, pause: 0, from: 5241, to: 5270, continues: false, count: 30, stopAt: 'none' as const, next: 5241 },
     ],
-    page: 22, night: page === 'mushaf-night', view: page === 'mushaf-scroll' ? ('scroll' as const) : ('pages' as const) },
+    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
   location,
@@ -341,19 +341,25 @@ function Page() {
     case 'quran-listen':
     case 'quran-save':
     case 'quran-pick':
-    case 'quran-options': {
+    case 'quran-options':
+    case 'quran-plain':
+    case 'quran-plain-sheet':
+    case 'quran-plain-tafsir':
+    case 'quran-plain-listen':
+    case 'quran-plain-pick':
+    case 'quran-plain-options': {
       // Page 22 of the sample: the start of juz 2 (al-Baqara 142), in wird mode.
       const portion = todayOf(wirdPlan!, '2026-11-28').portion;
       return (
         <Frame tab="wird" top={false}>
           <MushafScreen page={22} portion={portion} onBack={noop} />
-          {page === 'quran-sheet' || page === 'quran-tafsir' ? <Press id="ayah-149" /> : null}
-          {page === 'quran-tafsir' ? <Press id="menu-tafsir" /> : null}
-          {page === 'quran-listen' || page === 'quran-pick' ? <Press id="mushaf-listen" /> : null}
-          {page === 'quran-pick' ? <Press id="scope-range" /> : null}
+          {page === 'quran-sheet' || page === 'quran-tafsir' || page === 'quran-plain-sheet' || page === 'quran-plain-tafsir' ? <Press id="ayah-149" /> : null}
+          {page === 'quran-tafsir' || page === 'quran-plain-tafsir' ? <Press id="menu-tafsir" /> : null}
+          {page === 'quran-listen' || page === 'quran-pick' || page === 'quran-plain-listen' || page === 'quran-plain-pick' ? <Press id="mushaf-listen" /> : null}
+          {page === 'quran-pick' || page === 'quran-plain-pick' ? <Press id="scope-range" /> : null}
           {page === 'quran-save' ? <Press id="mushaf-listen" /> : null}
           {page === 'quran-save' ? <Press id="listen-save" /> : null}
-          {page === 'quran-options' ? <Press id="mushaf-options" /> : null}
+          {page === 'quran-options' || page === 'quran-plain-options' ? <Press id="mushaf-options" /> : null}
         </Frame>
       );
     }
@@ -388,6 +394,18 @@ function Page() {
           {page === 'mushaf-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
+    case 'mushaf-plain':
+    case 'mushaf-plain-full':
+    case 'mushaf-plain-night':
+    case 'mushaf-plain-scroll':
+      // The plain look (no frame): an-Naba (page 582, its sura header), its next page by night.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page === 'mushaf-plain-night' ? 583 : 582} onBack={noop} onIndex={noop} />
+          {page === 'mushaf-plain-full' ? <Press id="mushaf-full" /> : null}
+        </Frame>
+      );
+    case 'mushaf-plain-found':
     case 'mushaf-found':
       // Opened from «اختيار آية محددة»: al-Baqara 142 (page 22) marked.
       return (

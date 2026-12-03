@@ -6,6 +6,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { listenController } from '../../src/services/quranListen';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { renderWithApp } from '../helpers';
 
 type Status = { currentIndex: number; trackCount: number; duration: number; isLoaded: boolean; didJustFinish: boolean; playing: boolean };
@@ -57,9 +58,13 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-it('plays on from al-Fatiha into al-Baqarah and follows to page 2', async () => {
+// LOOK: the same run in the plain look is ListenCrossingPlain.test.tsx (its own module registry,
+// since the player is one for the app's whole run).
+const LOOK = (process.env.MUSHAF_LOOK as 'green' | 'plain' | undefined) ?? 'green';
+it(`plays on from al-Fatiha into al-Baqarah and follows to page 2 (${LOOK} look)`, async () => {
+  const look = LOOK;
   const errors = jest.spyOn(console, 'error');
-  await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
+  await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, look } } });
   await layout();
   await fireEvent.press(screen.getAllByTestId('ayah-0')[0]);
   await fireEvent.press(await screen.findByTestId('menu-listen'));

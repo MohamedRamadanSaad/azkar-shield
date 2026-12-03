@@ -380,6 +380,11 @@ export const de: Strings = {
     view: 'Ansicht',
     viewPages: 'Seite für Seite',
     viewScroll: 'Seiten untereinander',
+    look: 'Mushaf-Stil',
+    lookGreen: 'Grüner Haram',
+    lookPlain: 'Ohne Rahmen',
+    /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
+    quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Nachtmodus',
     full: 'Vollbild',
     exitFull: 'Vollbild beenden',

@@ -7,19 +7,28 @@
  * pages are centred. Tapping a word opens its ayah; the ayah the menu is
  * on, the ayah being recited and marked ayahs are tinted.
  *
+ * Two looks: the green frame, or plain (no frame, the lines nearly as wide as the screen and a
+ * beige cartouche). Only the drawing changes: tints, taps and sizes work the same in both.
+ *
  * Shared by «القرآن الكريم» and «ورد الختمة» (through MushafView).
  */
 import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MushafLine } from '../../services/quranText';
 import { FONTS } from '../theme';
-import { MushafFrame, SuraHeader, type MushafColors } from './mushafArt';
+import type { MushafLook } from '../../domain/quranSettings';
+import { MushafFrame, PlainSuraHeader, SuraHeader, type MushafColors } from './mushafArt';
 
 /** Width in em of a full line when the page's lines are unknown (90th percentile of the mushaf). */
 export const REFERENCE_EM = 18.3;
 /** The frame band, rule and inner padding, on each side. */
 export const FRAME_INSET_X = 7 + 1.5 + 9;
 export const FRAME_INSET_Y = 7 + 1.5 + 6;
+/** The plain page's side and top margins (no frame). */
+export const PLAIN_INSET_X = 4;
+export const PLAIN_INSET_Y = 4;
+/** The insets of a look: from the page's edge to its lines. */
+export const insetsOf = (look: MushafLook) => (look === 'plain' ? { x: PLAIN_INSET_X, y: PLAIN_INSET_Y } : { x: FRAME_INSET_X, y: FRAME_INSET_Y });
 
 export interface Tints {
   readonly selected?: number | null;
@@ -52,13 +61,18 @@ interface Props {
   readonly tints: Tints;
   readonly onAyah: (g: number) => void;
   readonly ayahLabel: (g: number) => string;
+  readonly look?: MushafLook;
 }
 
-export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel }: Props) {
+export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green' }: Props) {
   const opening = page <= 2;
-  const textWidth = width - 2 * FRAME_INSET_X;
+  const plain = look === 'plain';
+  const inset = insetsOf(look);
+  // Inside the green frame the lines keep 9 of the inset as padding (the band and rule are the rest).
+  const padX = plain ? inset.x : FRAME_INSET_X - 7 - 1.5;
+  const textWidth = width - 2 * inset.x;
   const rows = opening ? 15 : Math.max(15, lines.length);
-  const lineH = (height - 2 * FRAME_INSET_Y) / rows;
+  const lineH = (height - 2 * inset.y) / rows;
   // The page's widest drawn line sets the size, so every line fills the width with its own kashida.
   const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / 1.7));
@@ -75,15 +89,13 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
           ? c.mark
           : undefined;
 
-  return (
-    <View style={{ width, height }}>
-      <MushafFrame page={page} c={c} testID={`mushaf-page-${page}`}>
-        <View style={[styles.body, opening && styles.opening]}>
+  const body = (
+        <View style={[styles.body, opening && styles.opening, plain && styles.plainBody]}>
           {lines.map((l, i) => {
             if (l.k === 'sura')
               return (
-                <View key={i} style={[styles.line, { height: lineH, paddingHorizontal: FRAME_INSET_X - 7 - 1.5 }]}>
-                  <SuraHeader text={l.t} c={c} height={lineH} />
+                <View key={i} style={[styles.line, { height: lineH, paddingHorizontal: padX }]}>
+                  {plain ? <PlainSuraHeader text={l.t} c={c} height={lineH} /> : <SuraHeader text={l.t} c={c} height={lineH} />}
                 </View>
               );
             if (l.k === 'bsm')
@@ -99,7 +111,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
             return (
               <View
                 key={i}
-                style={[styles.line, styles.row, { height: lineH, paddingHorizontal: FRAME_INSET_X - 7 - 1.5 }, centred && { justifyContent: 'center', gap: fs * 0.32 }]}
+                style={[styles.line, styles.row, { height: lineH, paddingHorizontal: padX }, centred && { justifyContent: 'center', gap: fs * 0.32 }]}
               >
                 {tokens.map((t, j) => {
                   const bg = tint(t.g);
@@ -123,13 +135,26 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
             );
           })}
         </View>
-      </MushafFrame>
+  );
+  return (
+    <View style={{ width, height }}>
+      {plain ? (
+        <View testID={`mushaf-page-${page}`} style={[styles.plainPage, { backgroundColor: c.page }]}>
+          {body}
+        </View>
+      ) : (
+        <MushafFrame page={page} c={c} testID={`mushaf-page-${page}`}>
+          {body}
+        </MushafFrame>
+      )}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
   body: { flex: 1, paddingVertical: 6 },
+  plainBody: { paddingVertical: PLAIN_INSET_Y },
+  plainPage: { flex: 1 },
   opening: { justifyContent: 'center' },
   line: { alignItems: 'center', justifyContent: 'center' },
   // The mushaf runs right to left whatever the interface language.
