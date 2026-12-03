@@ -404,6 +404,16 @@ function Page() {
           {page === 'mushaf-plain-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
+    case 'mushaf-p78':
+    case 'mushaf-p79':
+    case 'mushaf-plain-p78':
+    case 'mushaf-plain-p79':
+      // A page with long lines in this font (78) and one with short lines (79): the size each takes.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page.endsWith('78') ? 78 : 79} onBack={noop} onIndex={noop} />
+        </Frame>
+      );
     case 'mushaf-plain-found':
     case 'mushaf-found':
       // Opened from «اختيار آية محددة»: al-Baqara 142 (page 22) marked.

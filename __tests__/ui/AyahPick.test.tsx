@@ -4,6 +4,7 @@
  * number or by a word with where it lies, and opens the mushaf where chosen.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SURAS } from '../../src/data/quranMeta';
 import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
@@ -80,7 +81,8 @@ describe('اختيار آية محددة', () => {
   it('the mushaf opens with the chosen ayah marked, until another ayah is tapped', async () => {
     await renderWithApp(<MushafScreen at={baqara(142)} mark onBack={jest.fn()} />);
     fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
-    const bg = (g: number) => [screen.getAllByTestId(`ayah-${g}`)[0].props.style].flat(3).find((x) => x && x.backgroundColor)?.backgroundColor;
+    // The tint is on the word's box (the line's height), the parent of the pressable word.
+const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].parent?.props.style)?.backgroundColor;
     await waitFor(() => expect(bg(baqara(142))).toBe(MUSHAF_DAY.found));
     expect(bg(baqara(143))).toBeUndefined();
     await fireEvent.press(screen.getAllByTestId(`ayah-${baqara(143)}`)[0]);
@@ -91,7 +93,6 @@ describe('اختيار آية محددة', () => {
     await renderWithApp(<MushafScreen at={baqara(142)} onBack={jest.fn()} />);
     fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
     await screen.findAllByTestId(`ayah-${baqara(142)}`);
-    const style = [screen.getAllByTestId(`ayah-${baqara(142)}`)[0].props.style].flat(3);
-    expect(style.find((x) => x && x.backgroundColor)).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getAllByTestId(`ayah-${baqara(142)}`)[0].parent?.props.style)?.backgroundColor).toBeUndefined();
   });
 });

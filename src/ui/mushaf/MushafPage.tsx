@@ -32,6 +32,18 @@ const NBSP = '\u00A0';
 const SAJDA_LINE = '\u06E4';
 export const markRoom = (word: string) => (word.includes(SAJDA_LINE) ? 4 : 1);
 
+/**
+ * The line pitch: 15 lines a page, each at least 1.5 font sizes apart (it was 1.7). The words
+ * themselves keep the font's full height (1.76 em: ascent 1.17, descent 0.59) centred on their
+ * line, so a closer pitch never cuts the marks: in the Hafs font half the lines reach 1.05 em
+ * above the baseline and 0.45 below (1.5 together), so neighbouring lines meet only where a tall
+ * mark stands under a deep tail, as in print. The tint is the line's own height (a band of the
+ * pitch), drawn by the word's box; the glyphs overflow it.
+ * Mohamed, 3 Dec: a page whose lines are short in this font (like page 79) took a big size and
+ * scrolled; now it fits the screen at nearly that size, and scrolls only on very short screens.
+ */
+export const MIN_PITCH = 1.5;
+
 /** Width in em of a full line when the page's lines are unknown (90th percentile of the mushaf). */
 export const REFERENCE_EM = 18.3;
 /** The frame band, rule and inner padding, on each side. */
@@ -88,7 +100,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const lineH = (height - 2 * inset.y) / rows;
   // The page's widest drawn line sets the size, so every line fills the width with its own kashida.
   const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
-  const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / 1.7));
+  const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
   const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p) : [])), [lines]);
 
   const tint = (g: number) =>
@@ -132,22 +144,20 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const gapBg = next && next.g === t.g ? bg : undefined;
                   const room = markRoom(t.text);
                   return [
-                    <Text
-                      key={`w${j}`}
-                      testID={j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
-                      accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
-                      onPress={() => onAyah(t.g)}
-                      suppressHighlighting
-                      style={[
-                        styles.word,
-                        { fontSize: lineFs, lineHeight: lineH, color: c.ink, marginHorizontal: -room * MARK_ROOM_EM * lineFs },
-                        bg && { backgroundColor: bg },
-                      ]}
-                    >
-                      {NBSP.repeat(room)}
-                      {t.text}
-                      {NBSP.repeat(room)}
-                    </Text>,
+                    // The box is the line's height and carries the tint; the word inside keeps the font's full height.
+                    <View key={`w${j}`} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }, bg && { backgroundColor: bg }]}>
+                      <Text
+                        testID={j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
+                        accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
+                        onPress={() => onAyah(t.g)}
+                        suppressHighlighting
+                        style={[styles.word, { fontSize: lineFs, color: c.ink }]}
+                      >
+                        {NBSP.repeat(room)}
+                        {t.text}
+                        {NBSP.repeat(room)}
+                      </Text>
+                    </View>,
                     next && !centred ? <View key={`s${j}`} style={[styles.space, gapBg && { backgroundColor: gapBg }]} /> : null,
                   ];
                 })}
@@ -179,8 +189,10 @@ const styles = StyleSheet.create({
   line: { alignItems: 'center', justifyContent: 'center' },
   // The mushaf runs right to left whatever the interface language.
   row: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between' },
-  // Words above the gaps (zIndex), so a tinted gap never covers a mark reaching into it.
-  word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center', zIndex: 1 },
+  word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center' },
+  // Words above the gaps (zIndex), so a tinted gap never covers a mark reaching into it; the word
+  // overflows its box above and below (a closer pitch than the font's height).
+  wordBox: { justifyContent: 'center', overflow: 'visible', zIndex: 1 },
   // Full line height, so a tinted ayah reads as one band with no light notches between its words.
   space: { flexGrow: 1, alignSelf: 'stretch', minWidth: 2 },
 });

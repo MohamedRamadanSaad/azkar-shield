@@ -13,7 +13,7 @@ import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
 import type { MushafLook } from '../../domain/quranSettings';
-import { insetsOf, MushafPage, REFERENCE_EM, type Tints } from './MushafPage';
+import { insetsOf, MIN_PITCH, MushafPage, REFERENCE_EM, type Tints } from './MushafPage';
 import { PageSide, PlainPageFoot, type MushafColors } from './mushafArt';
 
 export const TOTAL_MUSHAF_PAGES = 604;
@@ -157,14 +157,17 @@ function PageItem(p: {
   const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
   // The plain page nearly reaches the screen's edges; the framed page keeps 10 on each side for its band.
   const pageW = p.w - (p.look === 'plain' ? 10 : 20);
-  // The height 15 lines need at the size the width allows (line height 1.7 × the font), frame included.
+  // The height 15 lines need at the size the width allows (MIN_PITCH × the font apart), frame included.
   const needH = useMemo(() => {
     if (!lines) return 0;
     const inset = insetsOf(p.look);
     const em = lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM;
     const fs = (pageW - 2 * inset.x) / (em * 1.02);
-    return Math.ceil(15 * fs * 1.7 + 2 * inset.y);
+    return Math.ceil(15 * fs * MIN_PITCH + 2 * inset.y);
   }, [lines, pageW, p.look]);
+  // Only when even the close pitch does not fit (very short screens) the page scrolls, and then
+  // at the roomier 1.7 it had: scrolling anyway, the lines may breathe.
+  const scrollH = Math.ceil(((needH - 2 * insetsOf(p.look).y) * 1.7) / MIN_PITCH + 2 * insetsOf(p.look).y);
   useEffect(() => {
     let live = true;
     if (!lines)
@@ -180,7 +183,7 @@ function PageItem(p: {
       {lines && needH > p.h - 8 ? (
         // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
         <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
-          <MushafPage page={p.n} lines={lines} width={pageW} height={needH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} />
+          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} />
         </ScrollView>
       ) : (
         <View style={[styles.pageWrap, { height: p.h }]}>
