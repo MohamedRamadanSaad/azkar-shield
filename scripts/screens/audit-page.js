@@ -60,9 +60,20 @@ function __audit({ lang, mode }) {
       .map((n) => n.textContent)
       .join('')
       .trim();
+  // The ink of a text: its characters from the first to the last that are not spaces. Spaces at
+  // the ends draw nothing (the mushaf pads each word with no-break spaces for its marks).
   const inkRect = (el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+    const first = nodes.find((n) => /\S/.test(n.textContent));
+    const last = [...nodes].reverse().find((n) => /\S/.test(n.textContent));
+    if (first && last) {
+      range.setStart(first, first.textContent.search(/\S/));
+      range.setEnd(last, last.textContent.length - last.textContent.match(/\s*$/)[0].length);
+    }
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
     if (!rects.length) return null;
     return {
