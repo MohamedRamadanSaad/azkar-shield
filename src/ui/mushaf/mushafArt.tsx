@@ -167,16 +167,18 @@ function KnotEnd({ c, h, flip }: { c: MushafColors; h: number; flip?: boolean })
 
 /** «سُورَةُ النَّبَإِ» in the plain look: a beige cartouche with a brown rule and a floral knot at each end. */
 export function PlainSuraHeader({ text, c, height }: { text: string; c: MushafColors; height: number }) {
-  const h = Math.max(30, height - 8);
+  // The whole line but a hair: the Quran font's marks rise high, so the name gets the full height.
+  const h = Math.max(28, height - 2);
+  const fs = Math.min(20, h * 0.46);
   return (
     <View style={[styles.plainHeader, { height: h, borderColor: c.green, backgroundColor: c.panel }]}>
-      <KnotEnd c={c} h={h - 8} />
-      <View style={[styles.plainName, { height: h - 10, borderRadius: (h - 10) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
-        <Text style={[styles.headerText, { color: c.ink, fontSize: Math.min(22, height * 0.5) }]} numberOfLines={1}>
+      <KnotEnd c={c} h={Math.min(24, h - 8)} />
+      <View style={[styles.plainName, { alignSelf: 'stretch', marginVertical: 2, borderRadius: (h - 7) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
+        <Text style={[styles.headerText, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
           {text}
         </Text>
       </View>
-      <KnotEnd c={c} h={h - 8} flip />
+      <KnotEnd c={c} h={Math.min(24, h - 8)} flip />
     </View>
   );
 }

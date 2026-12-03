@@ -494,7 +494,8 @@ const COUNTER = 84;
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
   lockHint: { position: 'absolute', bottom: 134, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
-  screen: { flex: 1, paddingTop: HEADER_PAD.top },
+  // The morning/evening switch is 50 tall (44 and its 3 padding), the buttons 44 and centred: 3 less on top puts them where the top bar puts its own.
+  screen: { flex: 1, paddingTop: HEADER_PAD.top - 3 },
   // The same padding as every other header, so the light/dark switch stays put when you change tab.
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: HEADER_PAD.x, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
