@@ -11,6 +11,9 @@ import { cleanRecitations } from './recitations';
 
 export type MushafView = 'pages' | 'scroll';
 
+/** How the page is drawn: the green Haram frame (default), or plain, without a frame, the text as wide as the screen. */
+export type MushafLook = 'green' | 'plain';
+
 export interface Reciter {
   readonly id: string;
   readonly edition: string;
@@ -62,6 +65,7 @@ export interface ListenSettings {
 
 export interface QuranSettings {
   readonly view: MushafView;
+  readonly look: MushafLook;
   /** The page last open (1–604). */
   readonly page: number;
   readonly night: boolean;
@@ -71,7 +75,7 @@ export interface QuranSettings {
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [] };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'green', page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [] };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -80,6 +84,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
   const l = (q.listen ?? {}) as Partial<Record<keyof ListenSettings, unknown>>;
   return {
     view: q.view === 'scroll' ? 'scroll' : 'pages',
+    look: q.look === 'plain' ? 'plain' : 'green',
     page: int(q.page, 1, 604, 1),
     night: q.night === true,
     listen: {

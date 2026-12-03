@@ -20,10 +20,11 @@ import { memoryStatsStore } from '../../src/services/statsDb';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
-import { QuranColorIcon, WirdColorIcon } from '../../src/ui/components/ColorIcons';
+import { WirdColorIcon } from '../../src/ui/components/ColorIcons';
 import { MushafScreen, PlayerBar } from '../../src/ui/screens/MushafScreen';
 import { AppShell } from '../../src/ui/AppShell';
 import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
+import { SECTION_COLORS } from '../../src/ui/components/ColorTile';
 import { suraName } from '../../src/ui/quranUi';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
 import { SourcesScreen } from '../../src/ui/screens/SourcesScreen';
@@ -90,7 +91,7 @@ const settings = {
       { id: 'g1', name: 'حفظ جزء عمّ', reciter: 'minshawi' as const, repeatAyah: 3, repeatRange: 1, pause: 5, from: 5672, to: 5681, continues: true, count: 10, stopAt: 'sura' as const, next: 5692, last: { from: 5682, to: 5691, day: '2026-11-27' } },
       { id: 'g2', name: 'الملك قبل النوم', reciter: 'husary' as const, repeatAyah: 1, repeatRange: 1, pause: 0, from: 5241, to: 5270, continues: false, count: 30, stopAt: 'none' as const, next: 5241 },
     ],
-    page: 22, night: page === 'mushaf-night', view: page === 'mushaf-scroll' ? ('scroll' as const) : ('pages' as const) },
+    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
   location,
@@ -206,8 +207,6 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
-          onOpenSettings={noop}
-          settingsA11y={t.topBar.settings}
           backA11y={t.common.back}
           rtl={rtl}
         />
@@ -221,25 +220,26 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             onClose={noop}
             tokens={tokens}
             items={[
-              { key: 'quran', label: t.quran.title, icon: 'quran', art: <QuranColorIcon />, badge: t.quran.newBadge, selected: false, onPress: noop },
               { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: t.wird.newBadge, selected: false, onPress: noop },
-              { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', selected: tab === 'calendar', onPress: noop },
-              { key: 'stats', label: t.tabs.stats, icon: 'stats', selected: tab === 'stats', onPress: noop },
-              { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', selected: tab === 'qibla', onPress: noop },
+              { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
+              { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
+              { key: 'stats', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
+              { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
+              { key: 'settings', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
             ]}
           />
         ) : null}
       </View>
       <TabBar
         items={[
-          { key: 'home', label: t.tabs.home, icon: 'home' },
-          { key: 'azkar', label: t.tabs.azkar, icon: 'azkar' },
-          { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha' },
-          { key: 'hisn', label: t.tabs.hisn, icon: 'hisn' },
-          { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' },
-          { key: 'more', label: t.tabs.more, icon: 'more' },
+          { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
+          { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
+          { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
+          { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
+          { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
+          { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'quran' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -269,7 +269,7 @@ function Page() {
     case 'azkar-done':
       return (
         <Frame tab="azkar" top={false}>
-          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} onOpenSettings={noop} />
+          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} />
         </Frame>
       );
     case 'misbaha':
@@ -341,30 +341,35 @@ function Page() {
     case 'quran-listen':
     case 'quran-save':
     case 'quran-pick':
-    case 'quran-options': {
+    case 'quran-options':
+    case 'quran-plain':
+    case 'quran-plain-sheet':
+    case 'quran-plain-tafsir':
+    case 'quran-plain-listen':
+    case 'quran-plain-pick':
+    case 'quran-plain-options': {
       // Page 22 of the sample: the start of juz 2 (al-Baqara 142), in wird mode.
       const portion = todayOf(wirdPlan!, '2026-11-28').portion;
       return (
         <Frame tab="wird" top={false}>
           <MushafScreen page={22} portion={portion} onBack={noop} />
-          {page === 'quran-sheet' || page === 'quran-tafsir' ? <Press id="ayah-149" /> : null}
-          {page === 'quran-tafsir' ? <Press id="menu-tafsir" /> : null}
-          {page === 'quran-listen' || page === 'quran-pick' ? <Press id="mushaf-listen" /> : null}
-          {page === 'quran-pick' ? <Press id="scope-range" /> : null}
+          {page === 'quran-sheet' || page === 'quran-tafsir' || page === 'quran-plain-sheet' || page === 'quran-plain-tafsir' ? <Press id="ayah-149" /> : null}
+          {page === 'quran-tafsir' || page === 'quran-plain-tafsir' ? <Press id="menu-tafsir" /> : null}
+          {page === 'quran-listen' || page === 'quran-pick' || page === 'quran-plain-listen' || page === 'quran-plain-pick' ? <Press id="mushaf-listen" /> : null}
+          {page === 'quran-pick' || page === 'quran-plain-pick' ? <Press id="scope-range" /> : null}
           {page === 'quran-save' ? <Press id="mushaf-listen" /> : null}
           {page === 'quran-save' ? <Press id="listen-save" /> : null}
-          {page === 'quran-options' ? <Press id="mushaf-options" /> : null}
+          {page === 'quran-options' || page === 'quran-plain-options' ? <Press id="mushaf-options" /> : null}
         </Frame>
       );
     }
     case 'app-mushaf':
     case 'app-mushaf-full':
-      // The real app shell (its insets, tab bar and routes), opened at the mushaf from «المزيد».
+      // The real app shell (its insets, tab bar and routes), opened at the mushaf from the Quran tab.
       return (
         <>
           <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} />
-          <Press id="tab-more" />
-          <Press id="more-quran" />
+          <Press id="tab-quran" />
           <Press id="quran-continue" />
           {page === 'app-mushaf-full' ? <Press id="mushaf-full" /> : null}
         </>
@@ -388,6 +393,18 @@ function Page() {
           {page === 'mushaf-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
+    case 'mushaf-plain':
+    case 'mushaf-plain-full':
+    case 'mushaf-plain-night':
+    case 'mushaf-plain-scroll':
+      // The plain look (no frame): an-Naba (page 582, its sura header), its next page by night.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page === 'mushaf-plain-night' ? 583 : 582} onBack={noop} onIndex={noop} />
+          {page === 'mushaf-plain-full' ? <Press id="mushaf-full" /> : null}
+        </Frame>
+      );
+    case 'mushaf-plain-found':
     case 'mushaf-found':
       // Opened from «اختيار آية محددة»: al-Baqara 142 (page 22) marked.
       return (

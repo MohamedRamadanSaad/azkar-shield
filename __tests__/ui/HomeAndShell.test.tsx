@@ -63,39 +63,22 @@ describe('AppShell', () => {
     expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
   });
 
-  it('opens the full settings from the azkar, from the top, and comes back to the same azkar', async () => {
+  it('opens the settings from «المزيد», its last item, with no settings button in any header', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-screen');
+    expect(screen.queryByTestId('open-settings')).toBeNull();
     await fireEvent.press(await screen.findByTestId('open-evening'));
-    await fireEvent.press(screen.getByTestId('open-azkar-settings'));
+    expect(screen.queryByTestId('open-azkar-settings')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    const keys = screen.getAllByTestId(/^more-[a-z]+$/).map((n) => n.props.testID).filter((k) => k !== 'more-sheet');
+    expect(keys).toEqual(['more-wird', 'more-hadith', 'more-calendar', 'more-stats', 'more-qibla', 'more-settings']);
+    await fireEvent.press(screen.getByTestId('more-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
     // the whole settings, starting with the general section
     expect(screen.getByTestId('theme-emerald')).toBeTruthy();
     expect(screen.getByTestId('reminder-e')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('top-back'));
-    expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
-  });
-
-  it('opens the evening azkar when its reminder is tapped', async () => {
-    let open: ((k: 'm' | 'e') => void) | null = null;
-    const azkarOpens = { subscribe: (cb: (k: 'm' | 'e') => void) => ((open = cb), () => undefined) };
-    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} azkarOpens={azkarOpens} />);
-    await screen.findByTestId('home-screen');
-    await act(async () => open!('e'));
-    expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('kind-e').props.accessibilityState.selected).toBe(true);
-  });
-
-  it('navigates the tabs, opens calendar and stats from «المزيد», and settings from the header', async () => {
-    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
-    expect(await screen.findByTestId('home-screen')).toBeTruthy();
-    // The bar: home, azkar, misbaha, Hisn al-Muslim, hadiths, more; the qibla lives in «المزيد».
-    expect(['home', 'azkar', 'misbaha', 'hisn', 'hadith', 'more'].every((k) => screen.queryByTestId(`tab-${k}`))).toBe(true);
-    expect(screen.queryByTestId('tab-stats')).toBeNull();
-    expect(screen.queryByTestId('tab-qibla')).toBeNull();
-    await fireEvent.press(screen.getByTestId('tab-azkar'));
-    expect(screen.getByTestId('azkar-screen')).toBeTruthy();
-    expect(screen.getByTestId('tab-azkar').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('tab-more').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('tab-home'));
     await fireEvent.press(screen.getByTestId('tab-more'));
     expect(screen.getByTestId('more-sheet')).toBeTruthy();
     expect(screen.getByTestId('tab-more').props.accessibilityState.selected).toBe(true);
@@ -116,7 +99,8 @@ describe('AppShell', () => {
     await fireEvent.press(screen.getByTestId('tab-more'));
     await fireEvent.press(screen.getByTestId('more-calendar'));
     expect(screen.getByTestId('calendar-screen')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('open-settings'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
     expect(screen.getByText('الإعدادات')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
@@ -150,14 +134,15 @@ describe('AppShell', () => {
   it('الأحاديث: opens a topic, a section, reads a hadith, stars it, and finds it under favourites', async () => {
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
-    await fireEvent.press(screen.getByTestId('tab-hadith'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-hadith'));
     expect(screen.getByTestId('hadith-topics')).toBeTruthy();
     expect(screen.getByTestId('hadith-source')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hadith-root-5'));
     expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('الفضائل والآداب');
     await fireEvent.press(screen.getByTestId('hadith-sub-268'));
     expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('فقه الأدعية والأذكار');
-    expect(screen.getByTestId('tab-hadith').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('tab-more').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('hadith-sub-301'));
     expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('أذكار الصباح والمساء');
     await fireEvent.press(screen.getByTestId('hadith-row-6274'));
@@ -168,7 +153,8 @@ describe('AppShell', () => {
     // Back (header arrow) returns to the section, then the topic.
     await fireEvent.press(screen.getByTestId('top-back'));
     expect(screen.getByTestId('hadith-arabic-category-title').props.children).toBe('أذكار الصباح والمساء');
-    await fireEvent.press(screen.getByTestId('tab-hadith'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-hadith'));
     expect(screen.getByTestId('hadith-continue')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hadith-tab-fav'));
     expect(screen.getByTestId('hadith-row-6274')).toBeTruthy();
@@ -183,13 +169,14 @@ describe('AppShell', () => {
     await screen.findByTestId('home-screen');
     // The language lives in settings only; the header has no language button.
     expect(screen.queryByTestId('toggle-language')).toBeNull();
-    await fireEvent.press(screen.getByTestId('open-settings'));
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    await fireEvent.press(screen.getByTestId('more-settings'));
     expect(screen.getByTestId('language-ar').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('language-en'));
     await fireEvent.press(screen.getByTestId('tab-home'));
     expect(await screen.findByText('Muslim Shield')).toBeTruthy();
     expect(screen.getByText('Next prayer')).toBeTruthy();
-    expect(screen.getByTestId('tab-hadith').props.accessibilityLabel).toBe('Hadith');
+    expect(screen.getByTestId('tab-quran').props.accessibilityLabel).toBe('Quran');
     await fireEvent.press(screen.getByTestId('toggle-dark'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'en', appearance: 'dark' })));
   });

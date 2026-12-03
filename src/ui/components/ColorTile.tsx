@@ -7,7 +7,7 @@ import { Icon, type IconName } from './Icon';
 
 /** One colour per section, the same in the tab bar, «المزيد», headers and lists. */
 export const SECTION_COLORS = {
-  home: '#16A34A',
+  home: '#16A34A', quran: '#047857',
   azkar: '#F59E0B',
   misbaha: '#8B5CF6',
   hisn: '#0EA5E9',

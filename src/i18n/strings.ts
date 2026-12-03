@@ -47,7 +47,7 @@ const JUZ_ORDINAL_AR_GEN = (n: number) => (JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').nu
 
 const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',
@@ -411,6 +411,11 @@ const ar = {
     view: 'طريقة العرض',
     viewPages: 'صفحة صفحة',
     viewScroll: 'صفحات تحت بعض',
+    look: 'شكل المصحف',
+    lookGreen: 'الحرم الأخضر',
+    lookPlain: 'بلا إطار',
+    /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
+    quarterMark: (hizb: number, rub: number) => `${['', 'ربع ', 'نصف ', 'ثلاثة أرباع '][rub - 1] ?? ''}الحزب ${fmt('ar').num(hizb)}`,
     night: 'الوضع الليلي',
     full: 'ملء الشاشة',
     exitFull: 'الخروج من ملء الشاشة',
@@ -807,7 +812,7 @@ export type Strings = typeof ar;
 
 export const en: Strings = {
   appName: 'Muslim Shield',
-  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
+  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1164,6 +1169,10 @@ export const en: Strings = {
     view: 'View',
     viewPages: 'Page by page',
     viewScroll: 'Pages one under another',
+    look: 'Mushaf style',
+    lookGreen: 'Green Haram',
+    lookPlain: 'No frame',
+    quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Night mode',
     full: 'Full screen',
     exitFull: 'Leave full screen',

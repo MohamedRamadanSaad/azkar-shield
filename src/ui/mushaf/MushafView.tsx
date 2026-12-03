@@ -12,8 +12,9 @@ import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react
 import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
-import { FRAME_INSET_X, FRAME_INSET_Y, MushafPage, REFERENCE_EM, type Tints } from './MushafPage';
-import { PageSide, type MushafColors } from './mushafArt';
+import type { MushafLook } from '../../domain/quranSettings';
+import { insetsOf, MushafPage, REFERENCE_EM, type Tints } from './MushafPage';
+import { PageSide, PlainPageFoot, type MushafColors } from './mushafArt';
 
 export const TOTAL_MUSHAF_PAGES = 604;
 const FOOTER_H = 44;
@@ -53,9 +54,13 @@ interface Props {
   readonly goTo?: { readonly page: number; readonly at: number } | null;
   /** Full screen: the page alone, without the number and side marker under it. */
   readonly full?: boolean;
+  /** Green frame (default) or plain. */
+  readonly look?: MushafLook;
+  /** The plain look's footer: where the page starts in its hizb («ثلاثة أرباع الحزب ٥٦»). */
+  readonly quarterLabel?: (n: number) => string;
 }
 
-export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false }: Props) {
+export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', quarterLabel }: Props) {
   const footerH = full ? 0 : FOOTER_H;
   const { quran } = useApp();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -96,9 +101,11 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
         sideLabel={sideLabel}
         gap={mode === 'scroll' ? GAP : 0}
         footerH={footerH}
+        look={look}
+        quarterLabel={quarterLabel}
       />
     ),
-    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH],
+    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH, look, quarterLabel],
   );
 
   return (
@@ -144,15 +151,20 @@ function PageItem(p: {
   sideLabel: (n: number) => string;
   gap: number;
   footerH: number;
+  look: MushafLook;
+  quarterLabel?: (n: number) => string;
 }) {
   const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
+  // The plain page nearly reaches the screen's edges; the framed page keeps 10 on each side for its band.
+  const pageW = p.w - (p.look === 'plain' ? 10 : 20);
   // The height 15 lines need at the size the width allows (line height 1.7 × the font), frame included.
   const needH = useMemo(() => {
     if (!lines) return 0;
+    const inset = insetsOf(p.look);
     const em = lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM;
-    const fs = (p.w - 20 - 2 * FRAME_INSET_X) / (em * 1.02);
-    return Math.ceil(15 * fs * 1.7 + 2 * FRAME_INSET_Y);
-  }, [lines, p.w]);
+    const fs = (pageW - 2 * inset.x) / (em * 1.02);
+    return Math.ceil(15 * fs * 1.7 + 2 * inset.y);
+  }, [lines, pageW, p.look]);
   useEffect(() => {
     let live = true;
     if (!lines)
@@ -168,12 +180,12 @@ function PageItem(p: {
       {lines && needH > p.h - 8 ? (
         // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
         <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
-          <MushafPage page={p.n} lines={lines} width={p.w - 20} height={needH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
+          <MushafPage page={p.n} lines={lines} width={pageW} height={needH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} />
         </ScrollView>
       ) : (
         <View style={[styles.pageWrap, { height: p.h }]}>
           {lines ? (
-            <MushafPage page={p.n} lines={lines} width={p.w - 20} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} />
+            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} />
           ) : (
             <ActivityIndicator color={p.c.green} />
           )}
@@ -181,7 +193,11 @@ function PageItem(p: {
       )}
       {p.footerH ? (
         <View style={styles.footer}>
-          <PageSide page={p.n} c={p.c} number={p.pageNumber(p.n)} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
+          {p.look === 'plain' ? (
+            <PlainPageFoot c={p.c} number={p.pageNumber(p.n)} quarter={p.quarterLabel?.(p.n) ?? ''} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
+          ) : (
+            <PageSide page={p.n} c={p.c} number={p.pageNumber(p.n)} side={p.sideLabel(p.n)} testID={`page-side-${p.n}`} />
+          )}
         </View>
       ) : null}
     </View>

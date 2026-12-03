@@ -22,7 +22,7 @@ function deSeconds(s: number): string {
 
 export const de: Strings = {
   appName: 'Schild des Muslims',
-  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hadith: 'Hadithe', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
+  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hadith: 'Hadithe', quran: 'Qur’an', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
   prayers: { fajr: 'Fadschr', sunrise: 'Sonnenaufgang', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -380,6 +380,11 @@ export const de: Strings = {
     view: 'Ansicht',
     viewPages: 'Seite für Seite',
     viewScroll: 'Seiten untereinander',
+    look: 'Mushaf-Stil',
+    lookGreen: 'Grüner Haram',
+    lookPlain: 'Ohne Rahmen',
+    /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
+    quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Nachtmodus',
     full: 'Vollbild',
     exitFull: 'Vollbild beenden',

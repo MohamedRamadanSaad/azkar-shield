@@ -31,7 +31,7 @@ import { QiblaScreen } from './screens/QiblaScreen';
 import { QuranNotesScreen } from './screens/QuranNotesScreen';
 import { MushafScreen } from './screens/MushafScreen';
 import { QuranScreen } from './screens/QuranScreen';
-import { QuranColorIcon, WirdColorIcon } from './components/ColorIcons';
+import { WirdColorIcon } from './components/ColorIcons';
 import { SourcesScreen } from './screens/SourcesScreen';
 import { WirdScreen } from './screens/WirdScreen';
 import { WirdSetupScreen } from './screens/WirdSetupScreen';
@@ -44,7 +44,7 @@ import { useUi } from './useUi';
  * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
  * qibla moved there too when «الأحاديث» joined the bar beside حصن المسلم (30 Nov).
  */
-export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'more';
+export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'quran' | 'more';
 export type Route =
   | { name: 'home' }
   | { name: 'azkar'; kind: SessionKind; essential?: boolean }
@@ -140,25 +140,28 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
     { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
-    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith },
+    // The Quran in the bar, the hadith in «المزيد» (Mohamed, 3 Dec).
+    { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
     { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
   ];
   const tabOf = (r: Route): TabKey => {
     switch (r.name) {
-      case 'settings':
-        return 'home';
       case 'hisnChapter':
         return 'hisn';
+      case 'quran':
+        return 'quran';
+      case 'mushaf':
+        // Read from the wird plan, the mushaf belongs to «ورد الختمة» in «المزيد».
+        return r.portion ? 'more' : 'quran';
+      case 'settings':
+      case 'hadith':
       case 'hadithCat':
       case 'hadithRead':
-        return 'hadith';
       case 'calendar':
       case 'stats':
       case 'qibla':
       case 'wird':
       case 'wirdSetup':
-      case 'quran':
-      case 'mushaf':
       case 'quranNotes':
       case 'sources':
         return 'more';
@@ -178,11 +181,13 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
   const wirdRoutes = ['wird', 'wirdSetup', 'quranNotes'];
   const fromWird = route.name === 'mushaf' && !!route.portion;
   const moreItems = [
-    { key: 'quran', label: t.quran.title, icon: 'quran' as const, art: <QuranColorIcon />, badge: settings.quran.page > 1 ? undefined : t.quran.newBadge, selected: route.name === 'quran' || (route.name === 'mushaf' && !fromWird), onPress: () => go({ name: 'quran' }) },
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.plan ? undefined : t.wird.newBadge, selected: wirdRoutes.includes(route.name) || fromWird, onPress: () => go({ name: 'wird' }) },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: ['hadith', 'hadithCat', 'hadithRead'].includes(route.name), onPress: () => go({ name: 'hadith' }) },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
+    // Settings left every header (Mohamed, 3 Dec): it is here, last.
+    { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
   const title =
     route.name === 'settings'
@@ -229,8 +234,6 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
             tokens={tokens}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
-            onOpenSettings={route.name === 'settings' ? undefined : () => go({ name: 'settings' })}
-            settingsA11y={t.topBar.settings}
             onBack={
               route.name === 'settings' && route.back
                 ? () => setRoute(route.back!)
@@ -251,7 +254,6 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
               key={`${route.kind}-${route.essential ? 'e' : 'a'}`}
               initialKind={route.kind}
               initialEssential={route.essential}
-              onOpenSettings={(kind) => setRoute({ name: 'settings', back: { name: 'azkar', kind, essential: route.essential } })}
             />
           )}
           {route.name === 'misbaha' && <MisbahaScreen />}

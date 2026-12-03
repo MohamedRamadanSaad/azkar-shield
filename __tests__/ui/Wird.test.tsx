@@ -284,21 +284,24 @@ describe('shell', () => {
     expect(await screen.findByTestId('wird-screen')).toBeTruthy();
   });
 
-  it('opens «القرآن الكريم» from «المزيد» and a sura in the mushaf', async () => {
+  it('opens «القرآن الكريم» from its tab and a sura in the mushaf, the tab staying lit', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
-    await fireEvent.press(await screen.findByTestId('tab-more').catch(() => screen.getByText('المزيد')));
-    expect(screen.getByTestId('more-quran-badge')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('more-quran'));
+    await fireEvent.press(await screen.findByTestId('tab-quran'));
+    expect(screen.getByTestId('tab-quran').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('tab-more'));
+    // The Quran left «المزيد» for the tab bar.
+    expect(screen.queryByTestId('more-quran')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tab-quran'));
     await fireEvent.press(await screen.findByTestId('quran-sura-1'));
     expect(await screen.findByTestId('mushaf-screen')).toBeTruthy();
+    expect(screen.getByTestId('tab-quran').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('mushaf-index'));
     expect(await screen.findByTestId('quran-index')).toBeTruthy();
   });
 
   it('full screen hides the tab bar in the app and brings it back', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
-    await fireEvent.press(await screen.findByTestId('tab-more'));
-    await fireEvent.press(screen.getByTestId('more-quran'));
+    await fireEvent.press(await screen.findByTestId('tab-quran'));
     await fireEvent.press(await screen.findByTestId('quran-sura-1'));
     expect(await screen.findByTestId('mushaf-screen')).toBeTruthy();
     await layout();

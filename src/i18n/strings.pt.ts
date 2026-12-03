@@ -32,7 +32,7 @@ function ptSeconds(s: number): string {
 
 export const pt: Strings = {
   appName: 'Escudo do Muçulmano',
-  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', hadith: 'Hadiths', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
+  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', hadith: 'Hadiths', quran: 'Alcorão', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
   prayers: { fajr: 'Fajr', sunrise: 'Nascer do sol', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -394,6 +394,11 @@ export const pt: Strings = {
     view: 'Visualização',
     viewPages: 'Página a página',
     viewScroll: 'Páginas umas por baixo das outras',
+    look: 'Estilo do Mushaf',
+    lookGreen: 'Haram verde',
+    lookPlain: 'Sem moldura',
+    /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
+    quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Modo noturno',
     full: 'Ecrã inteiro',
     exitFull: 'Sair do ecrã inteiro',

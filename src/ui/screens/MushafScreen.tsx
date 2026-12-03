@@ -13,7 +13,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
-import { PAUSE_STEPS, RECITERS, planOf, type ListenSettings } from '../../domain/quranSettings';
+import { PAUSE_STEPS, RECITERS, planOf, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
+import { ayahPlace } from '../../domain/ayahPick';
 import { toggleMark } from '../../domain/quranNotes';
 import { afterDone, MAX_COUNT, restart, sessionOf, STOP_AT, type Recitation, type StopAt } from '../../domain/recitations';
 import { applyRead, juzOf, pageOf, refOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
@@ -27,7 +28,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { sectionColor } from '../components/ColorTile';
-import { isRightPage, MUSHAF_DAY, MUSHAF_NIGHT, type MushafColors } from '../mushaf/mushafArt';
+import { isRightPage, mushafColors, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
@@ -69,6 +70,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
   const [view, setView] = useState(q.view);
+  const [look, setLook] = useState<MushafLook>(q.look);
   const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? q.page));
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
@@ -91,7 +93,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   };
   const [listen, setListen] = useState<ListenState>(() => listenController().state());
   const [copied, setCopied] = useState(false);
-  const c: MushafColors = night ? MUSHAF_NIGHT : MUSHAF_DAY;
+  const c: MushafColors = mushafColors(look, night);
   const plan = settings.wird.plan;
 
   // Recitation: follow the recited ayah, and stop when the screen closes.
@@ -185,6 +187,10 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   );
   const pageNumber = useCallback((n: number) => arNum(n), []);
   const sideLabel = useCallback((n: number) => (isRightPage(n) ? t.quran.right : t.quran.left), [t]);
+  const quarterLabel = useCallback((n: number) => {
+    const at = ayahPlace(PAGE_STARTS[n - 1]);
+    return t.quran.quarterMark(at.hizb, at.rub);
+  }, [t]);
 
   const first = refOf(PAGE_STARTS[page - 1]);
   const setQuran = (patch: Partial<typeof q>) => updateSettings((s) => ({ ...s, quran: { ...s.quran, ...patch } }));
@@ -334,7 +340,20 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       ) : null}
 
       <View style={styles.viewWrap}>
-        <MushafView page={page} mode={view} c={c} tints={tints} onAyah={onAyah} onPage={onPage} ayahLabel={ayahLabel} pageNumber={pageNumber} sideLabel={sideLabel} goTo={goTo} />
+        <MushafView
+          page={page}
+          mode={view}
+          look={look}
+          c={c}
+          tints={tints}
+          onAyah={onAyah}
+          onPage={onPage}
+          ayahLabel={ayahLabel}
+          pageNumber={pageNumber}
+          sideLabel={sideLabel}
+          quarterLabel={quarterLabel}
+          goTo={goTo}
+        />
         {/* Full screen on and off: beside the page number, under the page (never over the text). */}
         <Pressable
           testID={full ? 'mushaf-full-exit' : 'mushaf-full'}
@@ -452,6 +471,19 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           onChange={(v) => {
             setView(v);
             setQuran({ view: v });
+          }}
+        />
+        <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.look}</Text>
+        <Segmented
+          c={c}
+          value={look}
+          items={[
+            { value: 'green', label: t.quran.lookGreen, testID: 'look-green' },
+            { value: 'plain', label: t.quran.lookPlain, testID: 'look-plain' },
+          ]}
+          onChange={(v) => {
+            setLook(v);
+            setQuran({ look: v });
           }}
         />
         <ToggleRow

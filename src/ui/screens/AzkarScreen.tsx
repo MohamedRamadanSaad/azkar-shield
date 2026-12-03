@@ -22,6 +22,7 @@ import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { IconButton } from '../components/IconButton';
+import { HEADER_PAD } from '../components/TopBar';
 import { SECTION_COLORS } from '../components/ColorTile';
 import { LockToggle } from '../components/LockToggle';
 import { Fireworks } from '../components/Fireworks';
@@ -44,10 +45,9 @@ interface Props {
   /** Open with the essentials filter on. */
   initialEssential?: boolean;
   /** Opens the full settings (from the top), returning here afterwards. */
-  onOpenSettings?: (kind: SessionKind) => void;
 }
 
-export function AzkarScreen({ initialKind, initialEssential = false, onOpenSettings }: Props) {
+export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
   const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock, openedAzkar } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
@@ -262,9 +262,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, onOpenSetti
           background={pal.card}
           color={tokens.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon}
         />
-        {onOpenSettings ? (
-          <IconButton testID="open-azkar-settings" icon="settings" label={t.topBar.settings} onPress={() => onOpenSettings(kind)} background={pal.card} color={SECTION_COLORS.settings} />
-        ) : null}
       </View>
       {timeLeft !== null && !pillFits ? (
         <View style={styles.timeLeftRow}>
@@ -497,8 +494,10 @@ const COUNTER = 84;
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
   lockHint: { position: 'absolute', bottom: 134, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
-  screen: { flex: 1, paddingTop: 8 },
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8 },
+  // The morning/evening switch is 50 tall (44 and its 3 padding), the buttons 44 and centred: 3 less on top puts them where the top bar puts its own.
+  screen: { flex: 1, paddingTop: HEADER_PAD.top - 3 },
+  // The same padding as every other header, so the light/dark switch stays put when you change tab.
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: HEADER_PAD.x, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
   tabs: { flexDirection: 'row', alignSelf: 'flex-end', borderRadius: 10, padding: 2 },
   tab: { minHeight: 32, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

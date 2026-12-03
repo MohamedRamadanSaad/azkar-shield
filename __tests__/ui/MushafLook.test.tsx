@@ -1,0 +1,102 @@
+/**
+ * «شكل المصحف» (Mohamed, 3 Dec): the plain look (no frame) is a choice beside the green frame,
+ * the green stays the default, and everything on the page works the same in both: the ayah
+ * menu and the tafsir, marks, the found ayah, picking ayahs for a recitation, and the
+ * footer's page number, hizb quarter and side.
+ */
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
+import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors } from '../../src/ui/mushaf/mushafArt';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { renderWithApp } from '../helpers';
+
+const plain = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look: 'plain' as const } };
+const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
+const bg = (g: number) => [screen.getAllByTestId(`ayah-${g}`)[0].props.style].flat(3).find((x) => x && x.backgroundColor)?.backgroundColor;
+// al-Baqara 142 is ayah 148 (0-based over the whole mushaf), on page 22.
+const B142 = 148;
+
+describe('the look setting', () => {
+  it('defaults to the green frame and keeps only known values', () => {
+    expect(DEFAULT_QURAN.look).toBe('green');
+    expect(cleanQuran({}).look).toBe('green');
+    expect(cleanQuran({ look: 'plain' }).look).toBe('plain');
+    expect(cleanQuran({ look: 'gold' }).look).toBe('green');
+  });
+
+  it('gives each look its own colours by day and night', () => {
+    expect(mushafColors('green', false)).toBe(MUSHAF_DAY);
+    expect(mushafColors('plain', false)).toBe(MUSHAF_PLAIN_DAY);
+    expect(mushafColors('plain', true)).toBe(MUSHAF_PLAIN_NIGHT);
+    // True black at night, and a light green for the found ayah in both looks (Mohamed, 2 Dec).
+    expect(MUSHAF_PLAIN_NIGHT.page).toBe('#000000');
+    expect(MUSHAF_PLAIN_DAY.found).toMatch(/^#D/);
+  });
+});
+
+describe('MushafScreen in the plain look', () => {
+  it('is chosen from the view options and saved, the green frame staying the default', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />);
+    await layout();
+    await screen.findAllByTestId(`ayah-${B142}`);
+    // Green: the page number sits beside the book glyph, without the hizb quarter.
+    expect(screen.getByTestId('page-side-22').props.accessibilityLabel).not.toContain('الحزب');
+    await fireEvent.press(screen.getByTestId('mushaf-options'));
+    await fireEvent.press(await screen.findByTestId('look-plain'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ look: 'plain' }) })));
+    // Plain: page 22 starts al-Baqara 142, the start of the hizb (۞), on a left-hand page.
+    await waitFor(() => expect(screen.getByTestId('page-side-22').props.accessibilityLabel).toBe('٢٢، الحزب ٣، يسار'));
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe(MUSHAF_PLAIN_DAY.bg);
+    await fireEvent.press(screen.getByTestId('look-green'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ look: 'green' }) })));
+  });
+
+  it('labels the hizb quarter a page starts in', async () => {
+    await renderWithApp(<MushafScreen page={23} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await screen.findAllByTestId('ayah-152');
+    expect(screen.getByTestId('page-side-23').props.accessibilityLabel).toBe('٢٣، الحزب ٣، يمين');
+  });
+
+  it('opens the ayah menu and the tafsir from a tapped word', async () => {
+    await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await fireEvent.press((await screen.findAllByTestId('ayah-149'))[0]);
+    expect(await screen.findByTestId('ayah-menu-arabic')).toBeTruthy();
+    // The ayah the menu is on is tinted.
+    expect(bg(149)).toBe(MUSHAF_PLAIN_DAY.hl);
+    await fireEvent.press(screen.getByTestId('menu-tafsir'));
+    expect(await screen.findByTestId('ayah-sheet-title')).toBeTruthy();
+    expect(screen.getByTestId('ayah-sheet-quran')).toBeTruthy();
+  });
+
+  it('marks an ayah and tints it', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await fireEvent.press((await screen.findAllByTestId('ayah-150'))[0]);
+    await fireEvent.press(await screen.findByTestId('menu-mark'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quranMarks: [150] })));
+  });
+
+  it('shows the ayah opened from «اختيار آية محددة» in light green', async () => {
+    await renderWithApp(<MushafScreen at={B142} mark onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await waitFor(() => expect(bg(B142)).toBe(MUSHAF_PLAIN_DAY.found));
+  });
+
+  it('picks the recitation’s ayahs on the page', async () => {
+    await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await screen.findAllByTestId(`ayah-${B142}`);
+    await fireEvent.press(screen.getByTestId('mushaf-listen'));
+    // Choosing «إلى آية محددة» starts picking the ayahs on the page.
+    await fireEvent.press(await screen.findByTestId('scope-range'));
+    expect(await screen.findByTestId('pick-banner')).toBeTruthy();
+    await act(async () => {
+      await fireEvent.press(screen.getAllByTestId('ayah-150')[0]);
+    });
+    expect(bg(150)).toBe(MUSHAF_PLAIN_DAY.hl);
+  });
+});

@@ -4,6 +4,11 @@
  * green band with gold rosettes at the corners, the sura header cartouche and
  * the page number with its book glyph that says whether the page is a right
  * or a left page.
+ *
+ * The plain look («بلا إطار»): no frame, the text as wide as the screen on cream paper (true
+ * black at night), the sura name in a brown and beige cartouche, and the page number with
+ * the hizb quarter and the side in one pill under the page. Its colours keep the same roles
+ * (green is its brown accent), so every control drawn with a MushafColors follows the look.
  */
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -44,6 +49,23 @@ export const MUSHAF_NIGHT: MushafColors = {
   ink: '#ECE6D2', muted: '#9DB0A5', line: '#25352C', chip: '#1A2A22', hl: '#1F3D2E', play: '#4A3E1C',
   mark: '#18261F', found: '#24482F', card: '#16221C', onGreen: '#0B120E', shade: 'rgba(0,0,0,0.40)',
 };
+
+export const MUSHAF_PLAIN_DAY: MushafColors = {
+  bg: '#FBF6EA', page: '#FBF6EA', panel: '#F3EAD7', green: '#8A5A22', deep: '#6B4416', gold: '#B8935A',
+  ink: '#1A1712', muted: '#6F604B', line: '#E8DCC4', chip: '#F1E6D2', hl: '#EBDDBF', play: '#F6E3A8',
+  mark: '#F3EBDA', found: '#D5E8C8', card: '#FFFDF7', onGreen: '#FFFFFF', shade: 'rgba(107,68,22,0.12)',
+};
+export const MUSHAF_PLAIN_NIGHT: MushafColors = {
+  bg: '#000000', page: '#000000', panel: '#16140F', green: '#D2A764', deep: '#B88B48', gold: '#A8854E',
+  ink: '#ECE4D2', muted: '#A39883', line: '#2A2620', chip: '#1E1B16', hl: '#3A3122', play: '#4A3E1C',
+  mark: '#1A1712', found: '#24402B', card: '#16140F', onGreen: '#000000', shade: 'rgba(0,0,0,0.40)',
+};
+
+/** The colours of a look, by day or night. */
+export function mushafColors(look: 'green' | 'plain', night: boolean): MushafColors {
+  if (look === 'plain') return night ? MUSHAF_PLAIN_NIGHT : MUSHAF_PLAIN_DAY;
+  return night ? MUSHAF_NIGHT : MUSHAF_DAY;
+}
 
 /** Odd pages are right-hand pages in the mushaf (al-Fatiha on the right). */
 export const isRightPage = (page: number) => page % 2 === 1;
@@ -129,6 +151,53 @@ export function PageSide({ page, c, number, side, testID }: { page: number; c: M
   );
 }
 
+/** One end of the plain cartouche: a small floral knot (flip draws the other end). */
+function KnotEnd({ c, h, flip }: { c: MushafColors; h: number; flip?: boolean }) {
+  const w = Math.round(h * 1.5);
+  return (
+    <Svg width={w} height={h} viewBox="0 0 36 24" style={flip ? styles.flip : undefined}>
+      <Path d="M36 3 H14 C8 3 4 8 1 12 C4 16 8 21 14 21 H36" fill="none" stroke={c.green} strokeWidth={1.3} />
+      <Circle cx={15} cy={12} r={4.6} fill="none" stroke={c.green} strokeWidth={1.2} />
+      <Circle cx={15} cy={12} r={1.8} fill={c.gold} />
+      <Path d="M20 12 C23 7 27 7 30 9 M20 12 C23 17 27 17 30 15 M10 12 C8 9 6 9 4 12 C6 15 8 15 10 12" fill="none" stroke={c.gold} strokeWidth={1.1} strokeLinecap="round" />
+      <Circle cx={32} cy={12} r={1.6} fill={c.green} />
+    </Svg>
+  );
+}
+
+/** «سُورَةُ النَّبَإِ» in the plain look: a beige cartouche with a brown rule and a floral knot at each end. */
+export function PlainSuraHeader({ text, c, height }: { text: string; c: MushafColors; height: number }) {
+  // The whole line but a hair: the Quran font's marks rise high, so the name gets the full height.
+  const h = Math.max(28, height - 2);
+  const fs = Math.min(20, h * 0.46);
+  return (
+    <View style={[styles.plainHeader, { height: h, borderColor: c.green, backgroundColor: c.panel }]}>
+      <KnotEnd c={c} h={Math.min(24, h - 8)} />
+      <View style={[styles.plainName, { alignSelf: 'stretch', marginVertical: 2, borderRadius: (h - 7) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
+        <Text style={[styles.headerText, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
+          {text}
+        </Text>
+      </View>
+      <KnotEnd c={c} h={Math.min(24, h - 8)} flip />
+    </View>
+  );
+}
+
+/** Under a plain page: the page number, the hizb quarter and the side (right or left page) in one pill. */
+export function PlainPageFoot({ c, number, quarter, side, testID }: { c: MushafColors; number: string; quarter: string; side: string; testID?: string }) {
+  return (
+    <View testID={testID} accessible accessibilityLabel={`${number}، ${quarter}، ${side}`} style={[styles.plainFoot, { backgroundColor: c.chip }]}>
+      <Text style={[styles.plainNum, { color: c.green }]}>{number}</Text>
+      <View style={[styles.plainSep, { backgroundColor: c.line }]} />
+      <Text style={[styles.plainFootText, { color: c.ink }]} numberOfLines={1}>
+        {quarter}
+      </Text>
+      <View style={[styles.plainSep, { backgroundColor: c.line }]} />
+      <Text style={[styles.plainFootText, { color: c.muted }]}>{side}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   band: { flex: 1, padding: 7, borderRadius: 6, overflow: 'visible' },
   inner: { flex: 1, borderWidth: 1.5, overflow: 'hidden' },
@@ -139,4 +208,11 @@ const styles = StyleSheet.create({
   num: { minWidth: 38, height: 26, paddingHorizontal: 8, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: FONTS.bold, fontSize: 14 },
   sideText: { fontFamily: FONTS.semibold, fontSize: 11 },
+  flip: { transform: [{ scaleX: -1 }] },
+  plainHeader: { alignSelf: 'stretch', borderWidth: 1.4, borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, direction: 'rtl' },
+  plainName: { flexShrink: 1, minWidth: '46%', borderWidth: 1, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  plainFoot: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 30, paddingHorizontal: 14, borderRadius: 15, direction: 'rtl', maxWidth: '92%' },
+  plainNum: { fontFamily: FONTS.bold, fontSize: 15 },
+  plainSep: { width: 1, height: 14 },
+  plainFootText: { fontFamily: FONTS.semibold, fontSize: 12.5, flexShrink: 1 },
 });
