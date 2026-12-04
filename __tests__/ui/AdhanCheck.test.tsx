@@ -25,17 +25,17 @@ describe('فحص الأذان in settings', () => {
     const d = deps(good);
     await render(d);
     expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('الأذان جاهز');
-    expect(screen.getByText('الأذان الجاي: العصر، ٢:٤٣ م')).toBeTruthy();
+    expect(screen.getByText('الأذان القادم: العصر، ٢:٤٣ م')).toBeTruthy();
     expect(screen.queryByTestId('adhan-check-notifications')).toBeNull();
     await fireEvent.press(screen.getByTestId('adhan-check-test'));
     expect(d.test).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByText('هيظهر بعد ٥ ثوانٍ، اقفل الشاشة لو تحب')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('سيظهر بعد ٥ ثوانٍ، ويمكنك إغلاق الشاشة')).toBeTruthy());
   });
 
   it('lists each problem with a fix that opens the right system page', async () => {
     const d = deps({ ...good, notifications: false, channel: { id: 'adhan_ch', ok: false }, exact: false, battery: false, next: { ...good.next!, scheduled: false } });
     const { services } = await render(d);
-    expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('في حاجة على الهاتف ممكن تمنع الأذان');
+    expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('إعداد في الهاتف قد يمنع الأذان');
     await fireEvent.press(screen.getByTestId('adhan-check-fix-notifications'));
     expect(d.open).toHaveBeenLastCalledWith('notifications', null);
     await fireEvent.press(screen.getByTestId('adhan-check-fix-channel'));
@@ -51,7 +51,7 @@ describe('فحص الأذان in settings', () => {
 
   it('every prayer silent: says no adhan is scheduled, no test', async () => {
     await render(deps({ ...good, next: null, channel: null, allSilent: true }));
-    expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('كل الصلوات على «صامت»، فمفيش أذان مجدول');
+    expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('جميع الصلوات على «صامت»، فلا أذان مجدول');
     expect(screen.queryByTestId('adhan-check-test')).toBeNull();
   });
 });
