@@ -298,7 +298,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             <View style={[styles.radio, { borderColor: settings.adhanSource === 'file' ? c.accent : c.muted }]}>{settings.adhanSource === 'file' ? <View style={[styles.radioDot, { backgroundColor: c.accent }]} /> : null}</View>
             <View style={styles.grow}>
               <Text style={title}>{t.settings.adhanFile}</Text>
-              <Text numberOfLines={1} style={hint}>
+              <Text numberOfLines={1} ellipsizeMode="middle" style={hint}>
                 {settings.adhanFile ? settings.adhanFile.name || t.settings.adhanFileHint : t.settings.preAlarm.notPicked}
               </Text>
             </View>

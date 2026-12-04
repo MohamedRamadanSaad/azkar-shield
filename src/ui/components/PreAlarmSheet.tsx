@@ -115,7 +115,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
                 </View>
                 <View style={styles.grow}>
                   <Text style={[styles.choiceTitle, { color: c.ink }]}>{t.settings.preAlarm.sounds[sound]}</Text>
-                  <Text numberOfLines={1} style={[styles.hint, { color: c.muted }]}>
+                  <Text numberOfLines={2} style={[styles.hint, { color: c.muted }]}>
                     {sub}
                   </Text>
                 </View>

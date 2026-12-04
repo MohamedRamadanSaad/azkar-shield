@@ -627,7 +627,7 @@ export const de: Strings = {
       sound: 'Ton',
       sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Klingelton des Telefons', file: 'Audiodatei' },
       soundHints: { adhan: 'Der in den Einstellungen gewählte Muezzin', takbir: 'Die ersten zwei Takbire des gewählten Muezzins', ringtone: 'Aus den Klingeltönen des Telefons', file: 'Aus den Dateien des Telefons' },
-      notPicked: 'Noch nicht gewählt',
+      notPicked: 'Nicht gewählt',
       pick: 'Wählen',
       duration: 'Dauer',
       seconds: (n) => (n === 0 ? 'Ganz' : n < 60 ? `${n} s` : n === 60 ? '1 Min.' : `${n / 60} Min.`),

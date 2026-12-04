@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
@@ -445,6 +445,9 @@ function Page() {
     case 'settings-azkar':
     case 'settings-widget':
     case 'settings-adhan':
+    case 'settings-prayers':
+    case 'settings-sound':
+    case 'settings-prealarm':
       return (
         <Frame tab="home">
           <SettingsScreen
@@ -470,6 +473,9 @@ function Page() {
           {page === 'settings-azkar' ? <ScrollTo id="reminder-m" /> : null}
           {page === 'settings-widget' ? <ScrollTo id="widget-theme" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
+          {page === 'settings-prayers' ? <ScrollTo id="alert-fajr" /> : null}
+          {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
+          {page === 'settings-prealarm' ? <Press id="pre-alarm-asr" /> : null}
         </Frame>
       );
     case 'places':
