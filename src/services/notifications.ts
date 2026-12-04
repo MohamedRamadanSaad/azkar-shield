@@ -15,7 +15,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
-import { nudgesFor, planNotifications, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
+import { alarmItems, customAdhan, nudgesFor, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import type { SessionKind, Settings } from '../domain/types';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
@@ -26,6 +26,9 @@ export const CHANNELS = {
   azkarStill: 'azkar_still',
   /** Sunrise as a silent vibration. */
   vibrateOnly: 'vibrate_only',
+  /** The adhan when the app plays the sound itself (the user's file, or cut short): the notification stays quiet. */
+  adhanQuiet: 'adhan_quiet',
+  adhanQuietStill: 'adhan_quiet_still',
 } as const;
 
 /** Suffix of the sound channels that do not vibrate. */
@@ -36,6 +39,7 @@ export const VIBRATION_PATTERN = [0, 500, 300, 500];
 export interface VibrationSink {
   schedule(times: number[]): void;
   scheduleNudges(nudges: readonly Nudge[]): void;
+  scheduleAlarms(items: readonly AlarmPlan[]): void;
 }
 
 type NotificationsApi = Pick<
@@ -100,6 +104,19 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     importance: Notifications.AndroidImportance.HIGH,
     enableVibrate: false,
   });
+  await api.setNotificationChannelAsync(CHANNELS.adhanQuiet, {
+    name: 'الأذان بصوت من اختيارك',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: null,
+    enableVibrate: true,
+    vibrationPattern: VIBRATION_PATTERN,
+  });
+  await api.setNotificationChannelAsync(CHANNELS.adhanQuietStill, {
+    name: 'الأذان بصوت من اختيارك بلا اهتزاز',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: null,
+    enableVibrate: false,
+  });
   await api.setNotificationChannelAsync(CHANNELS.vibrateOnly, {
     name: 'اهتزاز فقط',
     importance: Notifications.AndroidImportance.HIGH,
@@ -127,6 +144,7 @@ export function vibrates(p: PlannedNotification, settings: Settings): boolean {
 
 export function channelFor(p: PlannedNotification, settings: Settings): string {
   const still = vibrates(p, settings) ? '' : STILL;
+  if (p.kind === 'adhan' && customAdhan(settings)) return still ? CHANNELS.adhanQuietStill : CHANNELS.adhanQuiet;
   if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, 'adhan') + still;
   if (p.kind === 'notify') return soundBase(settings.muezzin, p.prayer, 'short') + still;
   if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + still;
@@ -146,6 +164,7 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
   if (p.kind === 'sunrise-vibrate') return false;
+  if (p.kind === 'adhan' && customAdhan(settings)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
   const base = soundBase(settings.muezzin, p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
   return os === 'ios' ? iosSoundFile(base) : androidSoundFile(base);
@@ -212,14 +231,17 @@ export async function reschedule(
 ): Promise<number> {
   const plan = planNotifications(now, settings);
   await api.cancelAllScheduledNotificationsAsync();
-  for (const p of plan) {
+  // Pre-prayer alarms are played by the app itself (below), not by a notification.
+  const notified = plan.filter((p) => p.kind !== 'pre');
+  for (const p of notified) {
     await api.scheduleNotificationAsync(toRequest(p, settings, os));
   }
   if (os === 'android') {
     vibration.schedule(vibrationTimes(plan, settings));
     vibration.scheduleNudges(nudgesFor(plan, settings));
+    vibration.scheduleAlarms(alarmItems(plan, settings));
   }
-  return plan.length;
+  return notified.length;
 }
 
 /** Which azkar a tapped notification asks to open, if any. */

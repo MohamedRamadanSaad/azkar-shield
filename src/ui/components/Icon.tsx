@@ -2,6 +2,13 @@
 import Svg, { Path } from 'react-native-svg';
 
 export const ICONS = {
+  bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+  bellOff: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0M4 4l16 16',
+  music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6',
+  mic: 'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM5 10a7 7 0 0 0 14 0M12 17v5',
+  play: 'M6 4l14 8-14 8z',
+  power: 'M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10',
   home: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',
   azkar: 'M12 2.8l2.6 2.6h3.6v3.6L20.8 12l-2.6 2.6v3.6h-3.6L12 20.8l-2.6-2.6H5.8v-3.6L3.2 12l2.6-2.6V5.8h3.6zM12 8.5v7M8.5 12h7',
   // Prayer beads on a loop with a tassel (eight beads, open at the bottom).

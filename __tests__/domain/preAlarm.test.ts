@@ -1,0 +1,73 @@
+/**
+ * 4 Dec (Mohamed): an alarm before each prayer, with its sound and length, and the adhan
+ * from the user's own file or cut short. These are played by the app itself (AlarmSound),
+ * never by a notification channel.
+ */
+import { alarmItems, customAdhan, planNotifications } from '../../src/domain/notificationPlan';
+import { computeDayTimes } from '../../src/domain/prayerTimes';
+import { DEFAULT_PRE_ALARM, DEFAULT_SETTINGS, cleanPreAlarm, mergeSettings } from '../../src/domain/settings';
+import type { Settings } from '../../src/domain/types';
+import { CHANNELS, channelFor, reschedule, soundFor, toRequest } from '../../src/services/notifications';
+
+const NOW = new Date(2026, 10, 19, 13, 0);
+const withAlarm = (over: Partial<Settings['preAlarms']['asr']> = {}): Settings => ({ ...DEFAULT_SETTINGS, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, asr: { ...DEFAULT_PRE_ALARM, on: true, ...over } } });
+
+describe('المنبّه قبل الصلاة', () => {
+  it('is off by default, 10 minutes before, a takbir for a minute', () => {
+    expect(DEFAULT_PRE_ALARM).toEqual({ on: false, minutes: 10, sound: 'takbir', pick: null, seconds: 60 });
+    expect(DEFAULT_SETTINGS.adhanSeconds).toBe(0);
+    expect(DEFAULT_SETTINGS.adhanSource).toBe('muezzin');
+  });
+
+  it('cleans stored values: unknown minutes fall back, a ringtone never picked becomes a takbir', () => {
+    expect(cleanPreAlarm({ on: true, minutes: 7, sound: 'ringtone', pick: null, seconds: 45 })).toEqual({ on: true, minutes: 10, sound: 'takbir', pick: null, seconds: 60 });
+    expect(cleanPreAlarm({ on: true, minutes: 20, sound: 'file', pick: { uri: 'file:///a.mp3', name: 'a' }, seconds: 0 }).sound).toBe('file');
+    expect(mergeSettings({ adhanSource: 'file', adhanFile: null } as never).adhanSource).toBe('muezzin');
+  });
+
+  it('plans the alarm the chosen minutes before the prayer, with its own title', () => {
+    const s = withAlarm({ minutes: 15 });
+    const plan = planNotifications(NOW, s, 1);
+    const asr = computeDayTimes(NOW, s.location, s.offsets, s.method).asr;
+    const pre = plan.find((p) => p.kind === 'pre' && p.prayer === 'asr')!;
+    expect(pre.at.getTime()).toBe(asr.getTime() - 15 * 60_000);
+    expect(pre.title).toBe('١٥ دقائق على صلاة العصر');
+    expect(plan.filter((p) => p.kind === 'pre')).toHaveLength(1);
+  });
+
+  it('turns the alarm into a sound item: the takbir, the adhan, or the picked uri, for its seconds', () => {
+    const plan = planNotifications(NOW, withAlarm(), 1);
+    expect(alarmItems(plan, withAlarm())[0]).toMatchObject({ kind: 'raw', source: 'adhan_mulla_short', seconds: 60 });
+    expect(alarmItems(plan, withAlarm({ sound: 'adhan', seconds: 0 }))[0]).toMatchObject({ kind: 'raw', source: 'adhan_mulla', seconds: 0 });
+    const ring = withAlarm({ sound: 'ringtone', pick: { uri: 'content://media/ringtone/7', name: 'Bell' }, seconds: 30 });
+    expect(alarmItems(plan, ring)[0]).toMatchObject({ kind: 'uri', source: 'content://media/ringtone/7', seconds: 30 });
+  });
+
+  it('the adhan itself is played by the app when it is a file or cut short, and its notification goes quiet', () => {
+    const file: Settings = { ...DEFAULT_SETTINGS, adhanSource: 'file', adhanFile: { uri: 'file:///sounds/1.mp3', name: 'أذان' } };
+    const cut: Settings = { ...DEFAULT_SETTINGS, adhanSeconds: 180 };
+    expect(customAdhan(DEFAULT_SETTINGS)).toBe(false);
+    expect(customAdhan(file)).toBe(true);
+    expect(customAdhan(cut)).toBe(true);
+    const plan = planNotifications(NOW, cut, 1);
+    const adhan = plan.find((p) => p.kind === 'adhan')!;
+    expect(alarmItems(plan, cut).find((i) => i.id === adhan.id)).toMatchObject({ kind: 'raw', seconds: 180 });
+    expect(alarmItems(plan, file).find((i) => i.id === adhan.id)).toMatchObject({ kind: 'uri', source: 'file:///sounds/1.mp3', seconds: 0 });
+    expect(channelFor(adhan, cut)).toBe(CHANNELS.adhanQuiet);
+    expect(soundFor(adhan, cut, 'android')).toBe(false);
+    expect(channelFor(adhan, DEFAULT_SETTINGS)).toBe('adhan_mulla');
+    expect(toRequest(adhan, file, 'android').content.sound).toBe(false);
+  });
+
+  it('reschedule hands the alarms to the native player and does not schedule them as notifications', async () => {
+    const api = { setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(), cancelAllScheduledNotificationsAsync: jest.fn(), scheduleNotificationAsync: jest.fn() };
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
+    const n = await reschedule(withAlarm(), NOW, api as never, 'android', sink);
+    const ids = api.scheduleNotificationAsync.mock.calls.map((c) => c[0].identifier as string);
+    expect(ids.some((id) => id.endsWith(':pre'))).toBe(false);
+    expect(n).toBe(ids.length);
+    const items = sink.scheduleAlarms.mock.calls[0][0];
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((i: { id: string }) => i.id.endsWith(':asr:pre'))).toBe(true);
+  });
+});

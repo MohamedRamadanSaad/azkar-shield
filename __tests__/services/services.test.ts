@@ -125,7 +125,7 @@ describe('notifications service', () => {
     await ensureChannels(api as never, 'ios');
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 4);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 6);
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: true }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr_still', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: false }));
   });
@@ -173,7 +173,7 @@ describe('vibration at prayer time', () => {
 
   it('hands every prayer alert time to the muted-phone vibrator, and nothing when off', async () => {
     const api = fakeApi();
-    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn() };
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
     const now = new Date(2026, 10, 19, 1);
     await reschedule(tobar, now, api as never, 'android', sink);
     const times: number[] = sink.schedule.mock.calls[0][0];
@@ -192,7 +192,7 @@ describe('vibration at prayer time', () => {
 
   it('arms the vibrating azkar reminders only when chosen, each until its azkar time ends', async () => {
     const api = fakeApi();
-    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn() };
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
     const now = new Date(2026, 10, 19, 1);
     await reschedule(tobar, now, api as never, 'android', sink);
     expect(sink.scheduleNudges).toHaveBeenLastCalledWith([]);

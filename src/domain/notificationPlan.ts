@@ -14,6 +14,7 @@ import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { azkarWindow, reminderAt } from './azkarTime';
 import { dateKey } from './sessions';
+import { soundBase } from '../data/muezzins';
 import type { PrayerId, SessionKind, Settings } from './types';
 import { describe, todayOf, wirdDay } from './wird';
 
@@ -22,8 +23,8 @@ export const BANNER_LINE_MAX = 24;
 export const MAX_SCHEDULED = 60;
 
 /** sunrise-notify: the short takbir; sunrise-vibrate: a silent vibration. */
-/** wird: the daily khatma reminder. */
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird';
+/** wird: the daily khatma reminder. pre: the alarm minutes before a prayer (played by the app itself). */
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -49,6 +50,17 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     const dk = dateKey(day);
 
     for (const id of PRAYER_IDS) {
+      const pre = settings.preAlarms[id];
+      if (pre.on) {
+        plan.push({
+          id: `${dk}:${id}:pre`,
+          at: new Date(times[id].getTime() - pre.minutes * 60_000),
+          kind: 'pre',
+          prayer: id,
+          title: t.notif.preTitle(t.prayers[id], f.num(pre.minutes)),
+          body: t.notif.preBody(t.prayers[id], f.clock(times[id])),
+        });
+      }
       const mode = settings.alerts[id];
       if (mode === 'silent') continue;
       plan.push({
@@ -101,6 +113,46 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     .filter((p) => p.at.getTime() > now.getTime())
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(0, MAX_SCHEDULED);
+}
+
+/** One sound the app plays itself (modules/prayer-vibration AlarmSound): see AlarmItem there. */
+export interface AlarmPlan {
+  readonly id: string;
+  readonly at: number;
+  readonly kind: 'raw' | 'uri';
+  readonly source: string;
+  readonly seconds: number;
+  readonly title: string;
+  readonly body: string;
+}
+
+/** Whether the adhan is played by the app rather than by its notification: a file of the user's, or cut short. */
+export function customAdhan(settings: Settings): boolean {
+  return (settings.adhanSource === 'file' && settings.adhanFile !== null) || settings.adhanSeconds > 0;
+}
+
+/**
+ * The sounds the app plays itself: every pre-prayer alarm, and the adhan when it is the
+ * user's own file or must stop after some minutes (a notification channel can do neither).
+ */
+export function alarmItems(plan: readonly PlannedNotification[], settings: Settings): AlarmPlan[] {
+  const items: AlarmPlan[] = [];
+  const adhanSound = (prayer: PrayerId | undefined): Pick<AlarmPlan, 'kind' | 'source'> =>
+    settings.adhanSource === 'file' && settings.adhanFile ? { kind: 'uri', source: settings.adhanFile.uri } : { kind: 'raw', source: soundBase(settings.muezzin, prayer, 'adhan') };
+  for (const p of plan) {
+    if (p.kind === 'pre' && p.prayer) {
+      const pre = settings.preAlarms[p.prayer];
+      const sound =
+        pre.sound === 'adhan' ? adhanSound(p.prayer)
+        : pre.sound === 'takbir' ? { kind: 'raw' as const, source: soundBase(settings.muezzin, undefined, 'short') }
+        : pre.pick ? { kind: 'uri' as const, source: pre.pick.uri }
+        : { kind: 'raw' as const, source: soundBase(settings.muezzin, undefined, 'short') };
+      items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.seconds, title: p.title, body: p.body });
+    } else if (p.kind === 'adhan' && customAdhan(settings)) {
+      items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body });
+    }
+  }
+  return items;
 }
 
 /** A vibrating reminder: from `at` until `until` (epoch ms), unless the azkar are opened first. */

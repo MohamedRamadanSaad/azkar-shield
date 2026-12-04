@@ -1,5 +1,10 @@
 package expo.modules.prayervibration
 
+import android.app.Activity
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -9,6 +14,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * It also arms the vibrating azkar reminders (AzkarNudge).
  */
 class PrayerVibrationModule : Module() {
+  private var ringtonePromise: Promise? = null
+
   override fun definition() = ModuleDefinition {
     Name("PrayerVibration")
 
@@ -62,6 +69,58 @@ class PrayerVibrationModule : Module() {
     }
 
     // The vibrating azkar reminder: a light tap each second from `at` until `until`.
+    // Pre-prayer alarms and custom adhan playback (AlarmSound): a JSON array of items.
+    Function("scheduleAlarms") { json: String ->
+      appContext.reactContext?.let { AlarmSound.schedule(it, json) }
+    }
+
+    Function("playSound") { json: String ->
+      appContext.reactContext?.let { AlarmSoundService.play(it, json) }
+    }
+
+    Function("stopSound") {
+      appContext.reactContext?.let { AlarmSoundService.stop(it) }
+    }
+
+    // The system ringtone picker; resolves to {uri, title} or null when dismissed.
+    AsyncFunction("pickRingtone") { current: String?, promise: Promise ->
+      val activity = appContext.currentActivity ?: run { promise.resolve(null); return@AsyncFunction }
+      ringtonePromise?.resolve(null)
+      ringtonePromise = promise
+      val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+        .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختر الرنة")
+      if (!current.isNullOrEmpty()) intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(current))
+      try {
+        activity.startActivityForResult(intent, RINGTONE_REQUEST)
+      } catch (e: Exception) {
+        ringtonePromise = null
+        promise.resolve(null)
+      }
+    }
+
+    OnActivityResult { _, payload ->
+      if (payload.requestCode != RINGTONE_REQUEST) return@OnActivityResult
+      val promise = ringtonePromise ?: return@OnActivityResult
+      ringtonePromise = null
+      val uri: Uri? = if (payload.resultCode == Activity.RESULT_OK) {
+        @Suppress("DEPRECATION")
+        payload.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+      } else null
+      if (uri == null) {
+        promise.resolve(null)
+      } else {
+        val title = try {
+          appContext.reactContext?.let { RingtoneManager.getRingtone(it, uri)?.getTitle(it) }
+        } catch (_: Exception) {
+          null
+        }
+        promise.resolve(mapOf("uri" to uri.toString(), "title" to (title ?: "")))
+      }
+    }
+
     Function("scheduleNudges") { ats: List<Double>, untils: List<Double> ->
       AzkarNudge.schedule(context, ats.zip(untils).map { (at, until) -> at.toLong() to until.toLong() })
     }
@@ -74,4 +133,8 @@ class PrayerVibrationModule : Module() {
 
   private val context
     get() = requireNotNull(appContext.reactContext) { "React context is not available" }
+
+  companion object {
+    private const val RINGTONE_REQUEST = 0x5c10
+  }
 }

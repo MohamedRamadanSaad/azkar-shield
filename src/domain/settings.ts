@@ -9,7 +9,7 @@ import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PrayerId, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
+import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PickedSound, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
 import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
@@ -28,9 +28,20 @@ const MUEZZIN_MOVES: Record<string, MuezzinId> = { added: 'qassas', chime: 'mull
 export const DEFAULT_FONT_SIZE = 19;
 const V1_DEFAULT_FONT_SIZE = 22;
 
+export const PRE_ALARM_MINUTES: readonly number[] = [5, 10, 15, 20];
+export const PRE_ALARM_SECONDS: readonly number[] = [30, 60, 120, 0];
+export const ADHAN_SECONDS: readonly number[] = [120, 180, 240, 0];
+export const PRE_ALARM_SOUNDS: readonly PreAlarmSound[] = ['adhan', 'takbir', 'ringtone', 'file'];
+export const DEFAULT_PRE_ALARM: PreAlarm = { on: false, minutes: 10, sound: 'takbir', pick: null, seconds: 60 };
+const NO_PRE_ALARMS: Record<PrayerId, PreAlarm> = { fajr: DEFAULT_PRE_ALARM, dhuhr: DEFAULT_PRE_ALARM, asr: DEFAULT_PRE_ALARM, maghrib: DEFAULT_PRE_ALARM, isha: DEFAULT_PRE_ALARM };
+
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
   alerts: { fajr: 'adhan', dhuhr: 'adhan', asr: 'adhan', maghrib: 'adhan', isha: 'adhan' },
+  adhanSource: 'muezzin',
+  adhanFile: null,
+  adhanSeconds: 0,
+  preAlarms: NO_PRE_ALARMS,
   reminders: {
     m: { on: true, anchor: 'after', minutes: 15 },
     e: { on: true, anchor: 'after', minutes: 15 },
@@ -139,12 +150,40 @@ export function mergeSettings(raw: unknown): Settings {
     quranMarks: cleanMarks(s.quranMarks),
     quran: cleanQuran(s.quran),
     muezzin: migrateMuezzin(s.muezzin),
+    adhanSource: s.adhanSource === 'file' && cleanPick(s.adhanFile) ? 'file' : 'muezzin',
+    adhanFile: cleanPick(s.adhanFile),
+    adhanSeconds: ADHAN_SECONDS.includes(s.adhanSeconds as number) ? (s.adhanSeconds as number) : 0,
+    preAlarms: cleanPreAlarms(s.preAlarms),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',
     appearance: s.appearance && APPEARANCES.includes(s.appearance) ? s.appearance : 'light',
     themeId: typeof s.themeId === 'string' && /^[a-z-]{2,32}$/.test(s.themeId) ? s.themeId : DEFAULT_THEME_ID,
   };
+}
+
+function cleanPick(p: unknown): PickedSound | null {
+  const o = p as { uri?: unknown; name?: unknown } | null | undefined;
+  return o && typeof o.uri === 'string' && o.uri.length > 0 ? { uri: o.uri, name: typeof o.name === 'string' ? o.name : '' } : null;
+}
+
+export function cleanPreAlarm(p: unknown): PreAlarm {
+  const o = (p ?? {}) as Partial<PreAlarm>;
+  const sound = PRE_ALARM_SOUNDS.includes(o.sound as PreAlarmSound) ? (o.sound as PreAlarmSound) : DEFAULT_PRE_ALARM.sound;
+  const pick = cleanPick(o.pick);
+  return {
+    on: o.on === true,
+    minutes: PRE_ALARM_MINUTES.includes(o.minutes as number) ? (o.minutes as number) : DEFAULT_PRE_ALARM.minutes,
+    // A ringtone or file that was never picked falls back to the takbir.
+    sound: (sound === 'ringtone' || sound === 'file') && !pick ? 'takbir' : sound,
+    pick,
+    seconds: PRE_ALARM_SECONDS.includes(o.seconds as number) ? (o.seconds as number) : DEFAULT_PRE_ALARM.seconds,
+  };
+}
+
+function cleanPreAlarms(p: unknown): Record<PrayerId, PreAlarm> {
+  const o = (p ?? {}) as Partial<Record<PrayerId, unknown>>;
+  return { fajr: cleanPreAlarm(o.fajr), dhuhr: cleanPreAlarm(o.dhuhr), asr: cleanPreAlarm(o.asr), maghrib: cleanPreAlarm(o.maghrib), isha: cleanPreAlarm(o.isha) };
 }
 
 /** Settings before v4 had one switch per reminder and one shared "minutes after". */

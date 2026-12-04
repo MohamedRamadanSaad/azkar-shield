@@ -7,10 +7,11 @@ import { Fragment, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
-import { METHODS, PRAYER_IDS } from '../../domain/prayerTimes';
-import { WIDGET_FONT, cleanWidgetFont, withAlert, withOffset } from '../../domain/settings';
+import { METHODS, PRAYER_IDS, computeDayTimes } from '../../domain/prayerTimes';
+import { ADHAN_SECONDS, WIDGET_FONT, cleanWidgetFont, withAlert, withOffset } from '../../domain/settings';
+import { forgetSound, pickAudioFile, pickRingtone } from '../../services/soundPick';
 import { fmt } from '../../i18n/format';
-import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, SunriseAlert, WidgetTheme } from '../../domain/types';
+import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, PrayerId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
@@ -18,6 +19,8 @@ import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { LanguageTiles } from '../components/LanguageTiles';
 import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
+import { Icon } from '../components/Icon';
+import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
 import { THEMES, themeName } from '../themes';
@@ -35,9 +38,13 @@ interface Props {
   exactAlarms?: ExactAlarmControl;
   /** «فحص الأذان»'s checks and actions (tests pass their own). */
   adhanCheck?: AdhanCheckDeps;
+  /** The ringtone and file pickers (tests pass their own). */
+  pickers?: SoundPickers;
 }
 
-export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, adhanCheck }: Props) {
+const DEFAULT_PICKERS: SoundPickers = { ringtone: pickRingtone, file: pickAudioFile };
+
+export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, adhanCheck, pickers = DEFAULT_PICKERS }: Props) {
   const { settings, snapshot, updateSettings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
   // Three theme cards a row, two on narrow phones so the names keep one line.
@@ -48,6 +55,14 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [locError, setLocError] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickingMethod, setPickingMethod] = useState(false);
+  const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
+  const todayTimes = computeDayTimes(new Date(), settings.location, settings.offsets, settings.method);
+  const pickAdhanFile = async () => {
+    const picked = await pickers.file();
+    if (!picked) return;
+    forgetSound(settings.adhanFile);
+    updateSettings((s) => ({ ...s, adhanSource: 'file', adhanFile: picked }));
+  };
   /**
    * A row's choices sit beside its title when they fit, else under it at full
    * width (long French or German labels on a narrow phone). About 7.5 dp per
@@ -164,7 +179,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
           <View style={[row, divider, !alertBeside && styles.rowStack]}>
             <View style={!alertBeside && styles.stackHead}>
               <Text style={title}>{t.prayers[id]}</Text>
-              <Text style={hint}>{timeOf(id)}</Text>
+              <Text style={hint}>{settings.preAlarms[id].on ? `${timeOf(id)}${t.common.comma}${t.settings.preAlarm.summary(f.num(settings.preAlarms[id].minutes))}` : timeOf(id)}</Text>
             </View>
             <Segmented
               testID={`alert-${id}`}
@@ -175,6 +190,16 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
               colors={seg}
               fill={!alertBeside}
             />
+            <Pressable
+              testID={`pre-alarm-${id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.preAlarm.bellA11y(t.prayers[id])}
+              accessibilityState={{ selected: settings.preAlarms[id].on }}
+              onPress={() => setAlarmFor(id)}
+              style={[styles.bell, settings.preAlarms[id].on ? { backgroundColor: c.accentSoft } : { borderWidth: 1, borderColor: c.line }]}
+            >
+              <Icon name={settings.preAlarms[id].on ? 'bell' : 'bellOff'} size={19} color={settings.preAlarms[id].on ? c.accent : c.muted} />
+            </Pressable>
           </View>
           {id === 'fajr' ? (
             // Sunrise is not a prayer: no adhan, only a takbir, a vibration or nothing.
@@ -231,7 +256,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <Text style={h2}>{t.settings.muezzin}</Text>
       <View style={card}>
         {MUEZZINS.map((m, i) => {
-          const selected = settings.muezzin === m.id;
+          const selected = settings.muezzin === m.id && settings.adhanSource !== 'file';
           const isPlaying = playing === m.id;
           return (
             <View key={m.id} style={[row, i < MUEZZINS.length - 1 && divider]}>
@@ -240,7 +265,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 accessibilityLabel={`${m.name[lang]}${t.common.comma}${m.place[lang]}`}
-                onPress={() => updateSettings((s) => ({ ...s, muezzin: m.id }))}
+                onPress={() => updateSettings((s) => ({ ...s, muezzin: m.id, adhanSource: 'muezzin' }))}
                 style={styles.muezzinPick}
               >
                 <View style={[styles.radio, { borderColor: selected ? c.accent : c.muted }]}>{selected ? <View style={[styles.radioDot, { backgroundColor: c.accent }]} /> : null}</View>
@@ -261,7 +286,50 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             </View>
           );
         })}
+        <View style={row}>
+          <Pressable
+            testID="adhan-file"
+            accessibilityRole="radio"
+            accessibilityState={{ selected: settings.adhanSource === 'file' }}
+            accessibilityLabel={t.settings.adhanFile}
+            onPress={() => (settings.adhanFile ? updateSettings((s) => ({ ...s, adhanSource: 'file' })) : void pickAdhanFile())}
+            style={styles.muezzinPick}
+          >
+            <View style={[styles.radio, { borderColor: settings.adhanSource === 'file' ? c.accent : c.muted }]}>{settings.adhanSource === 'file' ? <View style={[styles.radioDot, { backgroundColor: c.accent }]} /> : null}</View>
+            <View style={styles.grow}>
+              <Text style={title}>{t.settings.adhanFile}</Text>
+              <Text numberOfLines={1} style={hint}>
+                {settings.adhanFile ? settings.adhanFile.name || t.settings.adhanFileHint : t.settings.preAlarm.notPicked}
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable testID="adhan-file-pick" accessibilityRole="button" accessibilityLabel={t.settings.adhanFilePick} onPress={() => void pickAdhanFile()} style={[styles.previewBtn, { borderColor: c.accent }]}>
+            <Text style={[styles.previewText, { color: c.accent }]}>{t.settings.adhanFilePick}</Text>
+          </Pressable>
+        </View>
       </View>
+      <View style={card}>
+        <View style={[row, styles.rowStack]}>
+          <View style={styles.durationHead}>
+            <Text style={title}>{t.settings.adhanDuration}</Text>
+            <Text style={hint}>{t.settings.adhanDurationHint}</Text>
+          </View>
+          <Segmented testID="adhan-seconds" label={t.settings.adhanDuration} value={String(settings.adhanSeconds)} onChange={(v) => updateSettings((s) => ({ ...s, adhanSeconds: Number(v) }))} options={ADHAN_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />
+        </View>
+      </View>
+      <View style={[card, styles.dim]}>
+        <View style={row}>
+          <View style={[styles.radio, { borderColor: c.line, alignItems: 'center', justifyContent: 'center' }]}>
+            <Icon name="mic" size={12} color={c.muted} />
+          </View>
+          <View style={styles.grow}>
+            <Text style={[title, { color: c.muted }]}>{t.settings.adhanRecord}</Text>
+            <Text style={hint}>{t.settings.adhanRecordHint}</Text>
+          </View>
+        </View>
+      </View>
+
+      <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : new Date()} onClose={() => setAlarmFor(null)} pickers={pickers} />
 
       <AzkarSettingsPanel />
 
@@ -443,6 +511,9 @@ const styles = StyleSheet.create({
   stepBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontFamily: FONTS.bold, fontSize: 20 },
   offsetValue: { minWidth: 56, textAlign: 'center' },
+  bell: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginStart: 6 },
+  dim: { opacity: 0.7 },
+  durationHead: { marginBottom: 10 },
   muezzinPick: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: MIN_TOUCH, paddingVertical: 8 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5 },

@@ -48,6 +48,24 @@ export type TimeId = PrayerId | 'sunrise';
 export type DayTimes = Record<TimeId, Date>;
 
 export type AlertMode = 'adhan' | 'notify' | 'silent';
+
+export type AdhanSource = 'muezzin' | 'file';
+/** A sound of the phone: its uri and a name to show. */
+export interface PickedSound {
+  readonly uri: string;
+  readonly name: string;
+}
+export type PreAlarmSound = 'adhan' | 'takbir' | 'ringtone' | 'file';
+export interface PreAlarm {
+  readonly on: boolean;
+  /** 5, 10, 15 or 20 minutes before the prayer. */
+  readonly minutes: number;
+  readonly sound: PreAlarmSound;
+  /** The ringtone or file, when the sound is one of those. */
+  readonly pick: PickedSound | null;
+  /** Stop after this many seconds; 0 plays it whole. */
+  readonly seconds: number;
+}
 /** Sunrise is not a prayer: no adhan, but a takbir, a vibration, or nothing. */
 export type SunriseAlert = 'notify' | 'vibrate' | 'silent';
 
@@ -163,6 +181,13 @@ export interface Settings {
   readonly quran: import('./quranSettings').QuranSettings;
   /** Selected muezzin for the adhan sound. */
   readonly muezzin: MuezzinId;
+  /** The adhan's recording: the muezzin's, or a sound file the user picked from the phone. */
+  readonly adhanSource: AdhanSource;
+  readonly adhanFile: PickedSound | null;
+  /** Stop the adhan after this many seconds; 0 plays it whole (the default). */
+  readonly adhanSeconds: number;
+  /** An alarm before each prayer (Mohamed, 4 Dec): minutes before, its sound, and how long. */
+  readonly preAlarms: Record<PrayerId, PreAlarm>;
   /** Interface language; Arabic is right-to-left, English left-to-right. */
   readonly language: Lang;
   /** Light or dark appearance for the whole app. */

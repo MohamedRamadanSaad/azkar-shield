@@ -9,9 +9,11 @@ class PrayerVibrationReceiver : BroadcastReceiver() {
     when (intent.action) {
       PrayerVibrationScheduler.ACTION -> PrayerVibrationScheduler.vibrateIfMuted(context)
       AzkarNudge.ACTION_START, AzkarNudge.ACTION_CONTINUE -> AzkarNudge.onAlarm(context, intent.getLongExtra(AzkarNudge.EXTRA_UNTIL, 0L))
+      AlarmSound.ACTION -> AlarmSound.onAlarm(context, intent.getStringExtra(AlarmSound.EXTRA_ITEM))
       Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
         PrayerVibrationScheduler.restore(context)
         AzkarNudge.restore(context)
+        AlarmSound.restore(context)
       }
     }
   }

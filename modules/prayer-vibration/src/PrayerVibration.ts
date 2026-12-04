@@ -11,6 +11,10 @@ interface Native {
   cancel(): void;
   isMuted(): boolean;
   scheduleNudges(ats: number[], untils: number[]): void;
+  scheduleAlarms(json: string): void;
+  playSound(json: string): void;
+  stopSound(): void;
+  pickRingtone(current: string | null): Promise<{ uri: string; title: string } | null>;
   dismissNudges(until: number): void;
   crashReport(): string | null;
   clearCrash(): void;
@@ -19,6 +23,20 @@ interface Native {
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
+
+/** One sound the app plays itself at a moment (AlarmSound.kt). */
+export interface AlarmItem {
+  readonly id: string;
+  /** Epoch milliseconds. */
+  readonly at: number;
+  /** "raw": a sound shipped in res/raw, by name; "uri": a ringtone or a file of the phone. */
+  readonly kind: 'raw' | 'uri';
+  readonly source: string;
+  /** Stop after this many seconds; 0 plays it whole. */
+  readonly seconds: number;
+  readonly title: string;
+  readonly body: string;
+}
 
 export const prayerVibration = {
   available: native !== null,
@@ -34,6 +52,29 @@ export const prayerVibration = {
       nudges.map((n) => n.at),
       nudges.map((n) => n.until),
     );
+  },
+  /** Arms the pre-prayer alarms and custom adhan playbacks (replacing the previous ones). */
+  scheduleAlarms(items: readonly AlarmItem[]): void {
+    native?.scheduleAlarms(JSON.stringify(items));
+  },
+  /** Plays one sound now, as the alarm would (a preview); `stopSound` ends it. */
+  playSound(item: Omit<AlarmItem, 'id' | 'at'>): void {
+    native?.playSound(JSON.stringify({ ...item, id: 'preview', at: 0 }));
+  },
+  stopSound(): void {
+    try {
+      native?.stopSound();
+    } catch {
+      // nothing playing
+    }
+  },
+  /** The phone's ringtone picker; null when there is none or the user backed out. */
+  async pickRingtone(current: string | null = null): Promise<{ uri: string; title: string } | null> {
+    try {
+      return (await native?.pickRingtone(current)) ?? null;
+    } catch {
+      return null;
+    }
   },
   /** The azkar were opened: stop vibrating, and drop every reminder ending by `until`. */
   dismissNudges(until: number): void {
