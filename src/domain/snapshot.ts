@@ -159,7 +159,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     session,
     summary,
     // The widget's medallions follow the user's reading order.
-    cells: orderedIndices(settings.order).map((i) => ({ icon: azkar[i].icon, lit: summary.lit[i], essential: azkar[i].essential })),
+    cells: orderedIndices(settings.order, azkar).map((i) => ({ icon: azkar[i].icon, lit: summary.lit[i], essential: azkar[i].essential })),
     next: {
       id: upcoming.id,
       name: t.prayers[upcoming.id],

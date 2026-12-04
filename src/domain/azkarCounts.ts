@@ -15,6 +15,7 @@ const DEFAULTS = new Map(AZKAR.map((z) => [z.id, z.repeat]));
 export const defaultRepeat = (id: string): number => DEFAULTS.get(id) ?? 1;
 
 const NO_COUNTS: RepeatCounts = {};
+const NO_HIDDEN: readonly string[] = [];
 const cache = new WeakMap<RepeatCounts, Map<string, readonly Zikr[]>>();
 
 /**
@@ -22,10 +23,10 @@ const cache = new WeakMap<RepeatCounts, Map<string, readonly Zikr[]>>();
  * essentials (the ones «مستعجل؟» shows) instead of the marked ones. The same
  * array comes back when nothing changed. Indices always stay those of AZKAR.
  */
-export function azkarFor(counts: RepeatCounts | undefined, essentials: readonly string[] | null = null): readonly Zikr[] {
+export function azkarFor(counts: RepeatCounts | undefined, essentials: readonly string[] | null = null, hidden: readonly string[] = NO_HIDDEN): readonly Zikr[] {
   const c = counts && Object.keys(counts).length > 0 ? counts : NO_COUNTS;
-  if (c === NO_COUNTS && !essentials) return AZKAR;
-  const key = essentials ? essentials.join(',') : '';
+  if (c === NO_COUNTS && !essentials && hidden.length === 0) return AZKAR;
+  const key = `${essentials ? essentials.join(',') : ''}|${hidden.join(',')}`;
   let byEssentials = cache.get(c);
   if (!byEssentials) {
     byEssentials = new Map();
@@ -34,7 +35,10 @@ export function azkarFor(counts: RepeatCounts | undefined, essentials: readonly 
   const hit = byEssentials.get(key);
   if (hit) return hit;
   const chosen = essentials ? new Set(essentials) : null;
+  const off = new Set(hidden);
   const list = AZKAR.map((z) => {
+    // A hidden zikr keeps its place (progress and records stay aligned) with nothing to count.
+    if (off.has(z.id)) return { ...z, repeat: 0, essential: false, hidden: true };
     const repeat = c[z.id] && c[z.id] !== z.repeat ? c[z.id] : z.repeat;
     const essential = chosen ? chosen.has(z.id) : z.essential;
     return repeat === z.repeat && essential === z.essential ? z : { ...z, repeat, essential };
@@ -44,7 +48,21 @@ export function azkarFor(counts: RepeatCounts | undefined, essentials: readonly 
 }
 
 /** The azkar as this user has them: their counts and their essentials. */
-export const userAzkar = (s: { readonly counts: RepeatCounts; readonly essentials: readonly string[] | null }): readonly Zikr[] => azkarFor(s.counts, s.essentials);
+export const userAzkar = (s: { readonly counts: RepeatCounts; readonly essentials: readonly string[] | null; readonly hidden?: readonly string[] }): readonly Zikr[] => azkarFor(s.counts, s.essentials, s.hidden ?? NO_HIDDEN);
+
+/** Known ids, each once, in the book's order; never every zikr (at least one stays on). */
+export function cleanHidden(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const chosen = new Set(raw.filter((id): id is string => typeof id === 'string' && DEFAULTS.has(id)));
+  const out = AZKAR.filter((z) => chosen.has(z.id)).map((z) => z.id);
+  return out.length >= AZKAR.length ? out.slice(0, AZKAR.length - 1) : out;
+}
+
+/** Switches one zikr off or back on; the last one on stays on. */
+export function toggleHidden(hidden: readonly string[], id: string): string[] {
+  const next = hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id];
+  return cleanHidden(next);
+}
 
 /** Keeps known ids with whole counts in range that differ from the default. */
 export function cleanCounts(raw: unknown): RepeatCounts {

@@ -8,8 +8,8 @@
  */
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { defaultRepeat, parseCount, userAzkar, withCount } from '../../domain/azkarCounts';
-import { moveInOrder, orderedIndices, toggleEssential } from '../../domain/essentials';
+import { defaultRepeat, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
+import { allOrderedIndices, moveInOrder, toggleEssential } from '../../domain/essentials';
 import { Icon } from './Icon';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
@@ -31,35 +31,53 @@ interface RowProps {
   starred: boolean;
   /** The only star left: it stays on. */
   starLocked: boolean;
+  /** Switched off: not shown in the azkar, nothing to count. */
+  hidden: boolean;
+  /** The only zikr left on: it stays on. */
+  hideLocked: boolean;
   onCommit: (n: number) => void;
   onMove: (step: -1 | 1) => void;
   onStar: () => void;
+  onToggle: () => void;
 }
 
-function CountField({ id, index, position, last, value, starred, starLocked, onCommit, onMove, onStar }: RowProps) {
+const ON = '#1E8A5A';
+const OFF = '#C8463B';
+
+function CountField({ id, index, position, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle }: RowProps) {
   const { t, f, lang, tokens: c } = useUi();
   const [text, setText] = useState(f.num(value));
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = value !== defaultRepeat(id);
   const title = zikrTitle(index, 'm', lang);
   return (
-    <View style={[styles.row, { borderBottomColor: c.line }]} testID={`count-row-${id}`}>
-      <Text style={[styles.num, { color: c.muted }]}>{f.num(position + 1)}</Text>
+    <View style={[styles.row, { borderBottomColor: c.line }, hidden && styles.hiddenRow]} testID={`count-row-${id}`}>
+      <Pressable
+        testID={`count-power-${id}`}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: !hidden, disabled: hideLocked }}
+        accessibilityLabel={t.counts.powerA11y(title)}
+        accessibilityHint={hideLocked ? t.counts.lastOn : undefined}
+        disabled={hideLocked}
+        onPress={onToggle}
+        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+        style={[styles.power, { backgroundColor: hidden ? OFF : ON }]}
+      >
+        <Icon name="power" size={16} color="#FFFFFF" strokeWidth={2.4} />
+      </Pressable>
       <View style={styles.grow}>
         <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
-        {changed ? (
-          <Text testID={`count-original-${id}`} style={[styles.hint, { color: c.muted }]}>
-            {t.counts.original(f.num(defaultRepeat(id)))}
-          </Text>
-        ) : null}
+        <Text testID={`count-sub-${id}`} style={[styles.hint, { color: c.muted }]}>
+          {hidden ? t.counts.hiddenHint : changed ? `${t.counts.position(f.num(position + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(position + 1))}
+        </Text>
       </View>
       <Pressable
         testID={`count-star-${id}`}
         accessibilityRole="switch"
-        accessibilityState={{ checked: starred, disabled: starLocked }}
+        accessibilityState={{ checked: starred, disabled: starLocked || hidden }}
         accessibilityLabel={t.counts.starA11y(title)}
         accessibilityHint={starLocked ? t.counts.lastStar : undefined}
-        disabled={starLocked}
+        disabled={starLocked || hidden}
         onPress={onStar}
         hitSlop={{ top: 6, bottom: 6 }}
         style={styles.star}
@@ -95,6 +113,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, onC
       <TextInput
         testID={`count-input-${id}`}
         accessibilityLabel={t.counts.inputA11y(title)}
+        editable={!hidden}
         value={text}
         keyboardType="number-pad"
         maxLength={4}
@@ -116,12 +135,14 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
   const { settings, updateSettings } = useApp();
   const { t, rtl, tokens: c } = useUi();
   const azkar = userAzkar(settings);
-  const order = orderedIndices(settings.order);
+  const order = allOrderedIndices(settings.order);
   const stars = azkar.filter((z) => z.essential).length;
-  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null;
+  const shown = azkar.filter((z) => !z.hidden).length;
+  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null || settings.hidden.length > 0;
   const commit = (id: string, n: number) => updateSettings((s) => ({ ...s, counts: withCount(s.counts, id, n) }));
   const move = (id: string, step: -1 | 1) => updateSettings((s) => ({ ...s, order: moveInOrder(s.order, id, step) }));
   const star = (id: string) => updateSettings((s) => ({ ...s, essentials: toggleEssential(userAzkar(s), id) }));
+  const toggle = (id: string) => updateSettings((s) => ({ ...s, hidden: toggleHidden(s.hidden, id) }));
 
   return (
     <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
@@ -145,9 +166,12 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
                   value={z.repeat}
                   starred={z.essential}
                   starLocked={z.essential && stars === 1}
+                  hidden={z.hidden === true}
+                  hideLocked={!z.hidden && shown === 1}
                   onCommit={(n) => commit(z.id, n)}
                   onMove={(step) => move(z.id, step)}
                   onStar={() => star(z.id)}
+                  onToggle={() => toggle(z.id)}
                 />
               );
             })}
@@ -156,7 +180,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
             <Pressable
               testID="counts-reset"
               accessibilityRole="button"
-              onPress={() => updateSettings((s) => ({ ...s, counts: {}, order: [], essentials: null }))}
+              onPress={() => updateSettings((s) => ({ ...s, counts: {}, order: [], essentials: null, hidden: [] }))}
               style={[styles.reset, { borderColor: c.accent }]}
             >
               <Text style={[styles.resetText, { color: c.accent }]}>{t.counts.reset}</Text>
@@ -174,7 +198,8 @@ const styles = StyleSheet.create({
   note: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
   list: { flexGrow: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 64, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  num: { fontFamily: FONTS.semibold, fontSize: 13, minWidth: 20, textAlign: 'center' },
+  power: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  hiddenRow: { opacity: 0.6 },
   star: { width: 36, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   arrows: { width: 40, gap: 2 },
   arrow: { height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },

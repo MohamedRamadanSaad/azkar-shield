@@ -1,0 +1,73 @@
+/**
+ * 4 Dec (Mohamed): a green/red power button beside each zikr in «إعدادات الأذكار». Red
+ * switches the zikr off: it leaves the azkar, the strip and the widget, and the session
+ * completes without it; nothing is deleted, and the last zikr on cannot be switched off.
+ */
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { AZKAR } from '../../src/data/azkar';
+import { cleanHidden, toggleHidden, userAzkar } from '../../src/domain/azkarCounts';
+import { essentialIndices, orderedIndices, visibleIndices } from '../../src/domain/essentials';
+import { summarize } from '../../src/domain/progress';
+import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
+import { AzkarSettingsPanel } from '../../src/ui/components/AzkarSettingsPanel';
+import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import { renderWithApp } from '../helpers';
+
+describe('إيقاف ذكر', () => {
+  it('a hidden zikr keeps its index with repeat 0 and leaves every shown list', () => {
+    const azkar = userAzkar({ counts: {}, essentials: null, hidden: ['z02'] });
+    expect(azkar).toHaveLength(AZKAR.length);
+    expect(azkar[1]).toMatchObject({ id: 'z02', repeat: 0, hidden: true, essential: false });
+    expect(orderedIndices([], azkar)).not.toContain(1);
+    expect(essentialIndices(azkar)).not.toContain(1);
+    expect(visibleIndices(false, azkar)).toHaveLength(AZKAR.length - 1);
+  });
+
+  it('the session completes without it, and the totals leave it out', () => {
+    const azkar = userAzkar({ counts: {}, essentials: null, hidden: ['z01'] });
+    const counts = azkar.map((z) => z.repeat);
+    const s = summarize({ buckets: { k: counts } } as never, 'k' as never, azkar);
+    expect(s.total).toBe(AZKAR.length - 1);
+    expect(s.complete).toBe(true);
+    const none = summarize({ buckets: {} } as never, 'k' as never, azkar);
+    expect(none.doneCount).toBe(0);
+    expect(none.lit[0]).toBe(true);
+  });
+
+  it('never hides every zikr, and unknown ids are dropped', () => {
+    expect(cleanHidden(['nope', 'z03', 'z03'])).toEqual(['z03']);
+    expect(cleanHidden(AZKAR.map((z) => z.id))).toHaveLength(AZKAR.length - 1);
+    expect(toggleHidden(['z03'], 'z03')).toEqual([]);
+    expect(mergeSettings({ hidden: ['z05', 'x'] } as never).hidden).toEqual(['z05']);
+  });
+
+  it('the power button switches a zikr off and on, under «إعدادات الأذكار»', async () => {
+    const { services } = await renderWithApp(<AzkarSettingsPanel />);
+    expect(screen.getByText('إعدادات الأذكار')).toBeTruthy();
+    expect(within(screen.getByTestId('azkar-settings')).getByTestId('counts-open')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    const power = screen.getByTestId('count-power-z04');
+    expect(power.props.accessibilityState).toEqual({ checked: true, disabled: false });
+    await fireEvent.press(power);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z04'] })));
+    expect(screen.getByTestId('count-power-z04').props.accessibilityState.checked).toBe(false);
+    expect(screen.getByTestId('count-sub-z04').props.children).toBe('متوقف، لا يظهر في الأذكار');
+    expect(screen.getByTestId('count-star-z04').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('count-power-z04'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
+  });
+
+  it('the last zikr on stays on', async () => {
+    const all = AZKAR.map((z) => z.id).filter((id) => id !== 'z09');
+    await renderWithApp(<AzkarSettingsPanel />, { settings: { ...DEFAULT_SETTINGS, hidden: all } });
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    expect(screen.getByTestId('count-power-z09').props.accessibilityState).toEqual({ checked: true, disabled: true });
+  });
+
+  it('the azkar screen skips a hidden zikr', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, hidden: ['z01'] } });
+    await screen.findByTestId('azkar-screen');
+    expect(screen.queryByText('أول سورة البقرة')).toBeNull();
+    expect(screen.getByText('آية الكرسي')).toBeTruthy();
+  });
+});

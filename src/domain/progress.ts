@@ -91,9 +91,15 @@ export function summarize(state: ProgressState, key: SessionKey, azkar: readonly
   const stored = state.buckets[key];
   // A count above the target (the target was lowered) reads as done.
   const counts = azkar.map((z, i) => Math.min(z.repeat, stored?.[i] ?? 0));
+  // A switched-off zikr reads as done (nothing to count) and is left out of the totals.
   const lit = azkar.map((z, i) => counts[i] >= z.repeat);
-  const doneCount = lit.filter(Boolean).length;
-  const total = azkar.length;
+  let total = 0;
+  let doneCount = 0;
+  azkar.forEach((z, i) => {
+    if (z.hidden) return;
+    total++;
+    if (lit[i]) doneCount++;
+  });
   return {
     counts,
     lit,

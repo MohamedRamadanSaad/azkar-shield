@@ -16,7 +16,7 @@ describe('change each zikr\'s count', () => {
     await fireEvent.changeText(screen.getByTestId('count-input-z31'), '33');
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ counts: { z31: 33 } })));
     expect(screen.getByTestId('count-input-z31').props.value).toBe('٣٣');
-    expect(screen.getByTestId('count-original-z31').props.children).toBe('الأصلي: ١٠٠');
+    expect(screen.getByTestId('count-sub-z31').props.children).toBe('الذكر ٣١، الأصلي: ١٠٠');
     expect(screen.getByTestId('counts-open-hint').props.children).toBe('أذكار بعدد مغيَّر: ١');
 
     // Empty or out of range is not saved; leaving the field puts the count back.
@@ -46,7 +46,7 @@ describe('change each zikr\'s count', () => {
     await fireEvent.press(screen.getByTestId('count-star-z09'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ essentials: expect.arrayContaining(['z09']) })));
     expect(screen.getByTestId('count-star-z09').props.accessibilityState.checked).toBe(true);
-    expect(screen.getByTestId('counts-open-hint').props.children).toBe('الترتيب أو أذكار «مستعجل؟» معدّلة');
+    expect(screen.getByTestId('counts-open-hint').props.children).toBe('الترتيب أو «مستعجل؟» أو الأذكار الظاهرة معدّلة');
 
     await fireEvent.press(screen.getByTestId('counts-reset'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ counts: {}, order: [], essentials: null })));

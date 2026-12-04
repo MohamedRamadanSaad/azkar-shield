@@ -96,14 +96,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
           />
         ) : null}
       </SettingsCard>
-      <SettingsCard tokens={c}>
-        <Pressable testID="counts-open" accessibilityRole="button" onPress={() => setEditing(true)}>
-          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : settings.order.length > 0 || settings.essentials ? t.counts.hintCustom : t.counts.hintNone} hintTestID="counts-open-hint" last>
-            <Text style={[styles.chevron, { color: c.accent }]}>{t.common.edit}</Text>
-          </SettingRow>
-        </Pressable>
-      </SettingsCard>
-      {/* Last, as asked: the reminder keeps tapping until the azkar are opened. */}
+      {/* The reminder keeps tapping until the azkar are opened. */}
       <SettingsCard tokens={c}>
         <SwitchRow
           tokens={c}
@@ -114,6 +107,15 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
           testID="azkar-nudge"
           last
         />
+      </SettingsCard>
+      {/* «إعدادات الأذكار» (Mohamed, 4 Dec): what the azkar are, apart from when they are reminded. */}
+      <SectionTitle tokens={c}>{t.settings.azkarSettings}</SectionTitle>
+      <SettingsCard tokens={c} testID="azkar-settings">
+        <Pressable testID="counts-open" accessibilityRole="button" onPress={() => setEditing(true)}>
+          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : settings.order.length > 0 || settings.essentials || settings.hidden.length > 0 ? t.counts.hintCustom : t.counts.hintNone} hintTestID="counts-open-hint" last>
+            <Text style={[styles.chevron, { color: c.accent }]}>{t.common.edit}</Text>
+          </SettingRow>
+        </Pressable>
       </SettingsCard>
       <CountsEditor visible={editing} onClose={() => setEditing(false)} />
     </View>

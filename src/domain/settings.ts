@@ -1,7 +1,7 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
-import { cleanCounts } from './azkarCounts';
+import { cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
 import { cleanMarks, cleanNotes } from './quranNotes';
@@ -59,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   missedSince: null,
   counts: {},
   order: [],
+  hidden: [],
   essentials: null,
   hisnFavorites: [],
   hisnLast: null,
@@ -140,6 +141,7 @@ export function mergeSettings(raw: unknown): Settings {
         : null,
     counts: cleanCounts(s.counts),
     order: cleanOrder(s.order),
+    hidden: cleanHidden(s.hidden),
     essentials: cleanEssentials(s.essentials),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,

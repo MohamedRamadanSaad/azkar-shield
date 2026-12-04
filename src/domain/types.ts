@@ -40,6 +40,8 @@ export interface Zikr {
   readonly virtue: Virtue;
   /** Another wording shown under the text, e.g. the fuller Ibrahimi salah after the short one. */
   readonly alternative?: { readonly label: string; readonly text: string };
+  /** Switched off by the user (Mohamed, 4 Dec): kept in the list with repeat 0, never shown or counted. */
+  readonly hidden?: boolean;
 }
 
 export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
@@ -162,6 +164,8 @@ export interface Settings {
   readonly counts: Readonly<Record<string, number>>;
   /** The user's reading order, by zikr id; [] keeps the book's order (see domain/essentials). */
   readonly order: readonly string[];
+  /** The azkar the user switched off, by id (the red power button in «إعدادات الأذكار»). */
+  readonly hidden: readonly string[];
   /** The azkar «مستعجل؟» shows, by zikr id; null keeps the marked ones. */
   readonly essentials: readonly string[] | null;
   /** حصن المسلم: starred chapter ids, oldest first. */

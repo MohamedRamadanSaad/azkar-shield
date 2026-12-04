@@ -36,9 +36,10 @@ export function cleanEssentials(raw: unknown): string[] | null {
 }
 
 const orderCache = new WeakMap<readonly string[], readonly number[]>();
+const shownCache = new WeakMap<readonly Zikr[], WeakMap<readonly number[], readonly number[]>>();
 
-/** AZKAR indices in the user's reading order. */
-export function orderedIndices(order: readonly string[] = []): readonly number[] {
+/** AZKAR indices in the user's reading order, the switched-off ones included (the editor's list). */
+export function allOrderedIndices(order: readonly string[] = []): readonly number[] {
   if (order.length === 0) return ALL_INDICES;
   const hit = orderCache.get(order);
   if (hit) return hit;
@@ -48,11 +49,27 @@ export function orderedIndices(order: readonly string[] = []): readonly number[]
   return out;
 }
 
+/** AZKAR indices in the user's reading order, without the azkar switched off. */
+export function orderedIndices(order: readonly string[] = [], azkar: readonly Zikr[] = AZKAR): readonly number[] {
+  const all = allOrderedIndices(order);
+  if (azkar === AZKAR) return all;
+  let byOrder = shownCache.get(azkar);
+  if (!byOrder) {
+    byOrder = new WeakMap();
+    shownCache.set(azkar, byOrder);
+  }
+  const hit = byOrder.get(all);
+  if (hit) return hit;
+  const out = all.filter((i) => !azkar[i].hidden);
+  byOrder.set(all, out);
+  return out;
+}
+
 const essentialCache = new WeakMap<readonly Zikr[], WeakMap<readonly number[], readonly number[]>>();
 
 /** The essentials, in the user's order. */
 export function essentialIndices(azkar: readonly Zikr[] = AZKAR, order: readonly string[] = []): readonly number[] {
-  const all = orderedIndices(order);
+  const all = orderedIndices(order, azkar);
   let byOrder = essentialCache.get(azkar);
   if (!byOrder) {
     byOrder = new WeakMap();
@@ -67,12 +84,12 @@ export function essentialIndices(azkar: readonly Zikr[] = AZKAR, order: readonly
 
 /** What the reader goes through: everything, or the essentials («مستعجل؟»). */
 export function visibleIndices(essentialOnly: boolean, azkar: readonly Zikr[] = AZKAR, order: readonly string[] = []): readonly number[] {
-  return essentialOnly ? essentialIndices(azkar, order) : orderedIndices(order);
+  return essentialOnly ? essentialIndices(azkar, order) : orderedIndices(order, azkar);
 }
 
 /** Moves one zikr a place earlier (-1) or later (+1) in the user's order. */
 export function moveInOrder(order: readonly string[], id: string, step: -1 | 1): string[] {
-  const ids = orderedIndices(order).map((i) => AZKAR[i].id);
+  const ids = allOrderedIndices(order).map((i) => AZKAR[i].id);
   const at = ids.indexOf(id);
   const to = at + step;
   if (at < 0 || to < 0 || to >= ids.length) return cleanOrder(ids);

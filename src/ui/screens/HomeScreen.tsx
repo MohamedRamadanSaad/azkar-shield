@@ -144,7 +144,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
           testID="home-board"
           lit={snapshot.summary.lit}
           azkar={azkar}
-          indices={orderedIndices(settings.order)}
+          indices={orderedIndices(settings.order, azkar)}
           kind={snapshot.session.kind}
           palette={NIGHT}
           columns={8}
