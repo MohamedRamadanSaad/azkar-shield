@@ -2,8 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import { AZKAR } from '../../src/data/azkar';
 import { EMPTY_PROGRESS } from '../../src/domain/progress';
-import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
-import { tokensFor } from '../../src/ui/theme';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { buildSnapshot } from '../../src/domain/snapshot';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
@@ -169,7 +168,7 @@ describe('widget layouts', () => {
       expect(white.length).toBeLessThanOrEqual(1);
     }
     const times: Node = buildWidgetTree(<TimesWidget snapshot={snap} />);
-    expect(flatten(times).some((n) => n.props.backgroundColor === tokensFor(DEFAULT_THEME_ID, 'light').accent)).toBe(true);
+    expect(flatten(times).some((n) => n.props.backgroundColor === '#0B6E4F')).toBe(true);
     expect(slots(times)[0].props.clickActionData).toMatchObject({ color: '#1B1F27' });
   });
 
