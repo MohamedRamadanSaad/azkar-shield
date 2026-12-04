@@ -1,4 +1,5 @@
 /** Default settings and a defensive merge for stored settings. */
+import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { cleanCounts } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
@@ -20,7 +21,7 @@ export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'si
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
 export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
-export const DEFAULT_THEME_ID = 'emerald';
+export const DEFAULT_THEME_ID = DESIGN.theme;
 /** Voices removed in v3 and what replaces them. */
 const MUEZZIN_MOVES: Record<string, MuezzinId> = { added: 'qassas', chime: 'mulla' };
 /** Reading size for the azkar text. Version 1 used 22, which read too large. */

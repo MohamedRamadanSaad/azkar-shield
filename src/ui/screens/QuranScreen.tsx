@@ -6,11 +6,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { JUZ_STARTS, PAGE_STARTS, SURAS } from '../../data/quranMeta';
+import { DESIGN } from '../../domain/design';
 import { sessionOf } from '../../domain/recitations';
 import { pageOf, refOf } from '../../domain/wird';
 import { useApp } from '../../state/AppState';
 import { AyahPickSheet } from '../components/AyahPickSheet';
 import { Icon } from '../components/Icon';
+import { AyahHits } from '../components/QuranSearch';
+import { StarNumber } from '../components/StarNumber';
 import { ARABIC_TEXT, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
@@ -70,15 +73,15 @@ export function QuranScreen({ onOpen }: Props) {
 
   const header = (
     <View style={styles.headWrap}>
-      <Pressable testID="quran-continue" accessibilityRole="button" onPress={() => onOpen({ page: last })} style={[styles.continue, { backgroundColor: '#1E6B45' }]}>
+      <Pressable testID="quran-continue" accessibilityRole="button" onPress={() => onOpen({ page: last })} style={[styles.continue, { backgroundColor: c.accent }]}>
         <View style={styles.flex}>
-          <Text style={styles.contTitle}>{t.quran.continue}</Text>
-          <Text numberOfLines={1} style={styles.contSub}>
+          <Text style={[styles.contTitle, { color: c.onAccent }]}>{t.quran.continue}</Text>
+          <Text numberOfLines={1} style={[styles.contSub, { color: c.onAccent }]}>
             {t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}
           </Text>
-          <Text style={styles.contSub}>{t.quran.pageOf(last)}</Text>
+          <Text style={[styles.contSub, { color: c.onAccent }]}>{t.quran.pageOf(last)}</Text>
         </View>
-        <Icon name="quran" size={30} color="#F4E3A6" />
+        <Icon name="quran" size={30} color={DESIGN.gold} />
       </Pressable>
 
       <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
@@ -90,6 +93,7 @@ export function QuranScreen({ onOpen }: Props) {
           <Text style={[styles.goText, { color: c.accent }]}>{t.quran.goToPage(n)}</Text>
         </Pressable>
       ) : null}
+      {tab === 'suras' ? <AyahHits query={query} c={{ bg: c.bg, card: c.card, ink: c.ink, muted: c.muted, line: c.line, accent: c.accent, onAccent: c.onAccent, chip: c.accentSoft }} onOpen={(g) => onOpen({ at: g, mark: true })} /> : null}
 
       <View style={[styles.tabs, { backgroundColor: c.card }]}>
         {tabs.map((x) => {
@@ -129,20 +133,30 @@ export function QuranScreen({ onOpen }: Props) {
       {end}
     </Pressable>
   );
-  // «اختيار آية محددة» at the end of a sura's row (Mohamed, 2 Dec).
-  const pickButton = (n: number, title: string) => (
-    <Pressable
-      testID={`quran-sura-pick-${n}`}
-      accessibilityRole="button"
-      accessibilityLabel={t.quran.pick.buttonA11y(title)}
-      onPress={() => setPicking(n - 1)}
-      style={[styles.pickBtn, { borderColor: c.accent }]}
-    >
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.pickText, { color: c.accent }]}>
-        {t.quran.pick.button}
-      </Text>
-    </Pressable>
-  );
+  // The sura list as in the printed indexes (Mohamed's picture, 4 Dec): a starred number,
+  // the name in the Quran font, Makki or Madani and the ayah count under it, and the page at the end.
+  const suraRow = (n: number, name: string, tname: string, ayas: number, place: 'makki' | 'madani', start: number) => {
+    const title = lang === 'ar' ? t.quran.suraName(name) : tname;
+    return (
+      <Pressable key={`s${n}`} testID={`quran-sura-${n}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen({ at: start })} style={[styles.suraRow, { borderBottomColor: c.line }]}>
+        <StarNumber text={f.num(n)} color={c.accent} fill={c.accentSoft} gold={DESIGN.gold} />
+        <View style={styles.flex}>
+          <Text numberOfLines={1} style={[styles.suraName, { color: c.ink }]}>
+            {lang === 'ar' ? name : tname}
+          </Text>
+          <Text numberOfLines={1} style={[styles.rowSub, { color: c.muted }]}>
+            {[t.quran.place[place], t.quran.ayatCount(ayas)].join(t.common.comma)}
+          </Text>
+        </View>
+        <View style={styles.suraEnd}>
+          <Text style={[styles.suraPage, { color: c.muted }]}>{t.quran.pageOf(pageOf(start))}</Text>
+          <Pressable testID={`quran-sura-pick-${n}`} accessibilityRole="button" accessibilityLabel={t.quran.pick.buttonA11y(title)} onPress={() => setPicking(n - 1)} hitSlop={8} style={styles.pickLink}>
+            <Text style={[styles.pickLinkText, { color: c.accent }]}>{t.quran.pick.short}</Text>
+          </Pressable>
+        </View>
+      </Pressable>
+    );
+  };
   const picker = <AyahPickSheet sura={picking} onOpen={(g) => onOpen({ at: g, mark: true })} onClose={() => setPicking(null)} />;
 
   if (tab === 'suras')
@@ -156,18 +170,7 @@ export function QuranScreen({ onOpen }: Props) {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.body}
           ListEmptyComponent={n === null ? <Text style={[styles.empty, { color: c.muted }]}>{t.quran.noResults}</Text> : undefined}
-          renderItem={({ item: s }) =>
-            row(
-              `s${s.n}`,
-              `quran-sura-${s.n}`,
-              s.n,
-              lang === 'ar' ? t.quran.suraName(s.name) : s.tname,
-              `${t.quran.ayatCount(s.ayas)}، ${t.quran.pageOf(pageOf(s.start))}`,
-              () => onOpen({ at: s.start }),
-              false,
-              pickButton(s.n, lang === 'ar' ? t.quran.suraName(s.name) : s.tname),
-            )
-          }
+          renderItem={({ item: s }) => suraRow(s.n, s.name, s.tname, s.ayas, s.place, s.start)}
         />
         {picker}
       </>
@@ -290,14 +293,12 @@ export function QuranScreen({ onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
-  pickBtn: { width: 84, minHeight: MIN_TOUCH, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  pickText: { fontFamily: FONTS.bold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   body: { paddingHorizontal: 16, paddingBottom: 32, gap: 8 },
   headWrap: { gap: 10, paddingBottom: 4 },
   flex: { flex: 1, gap: 2 },
-  continue: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 16 },
-  contTitle: { fontFamily: FONTS.bold, fontSize: 17, color: '#FFFFFF' },
-  contSub: { fontFamily: FONTS.regular, fontSize: 13, color: '#DCEBDD' },
+  continue: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: RADIUS.card, padding: 16 },
+  contTitle: { fontFamily: FONTS.bold, fontSize: 17 },
+  contSub: { fontFamily: FONTS.regular, fontSize: 13, opacity: 0.88 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: 12, minHeight: MIN_TOUCH + 2 },
   input: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH, fontFamily: FONTS.regular, fontSize: 15, paddingVertical: 8 },
   goPage: { borderWidth: 1.5, borderRadius: RADIUS.control, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
@@ -305,10 +306,16 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', borderRadius: RADIUS.control, padding: 3, gap: 3 },
   tab: { flex: 1, minHeight: MIN_TOUCH, paddingHorizontal: 3, borderRadius: RADIUS.control - 2, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontFamily: FONTS.semibold, fontSize: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, minHeight: 60 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Math.min(16, RADIUS.card), paddingHorizontal: 12, paddingVertical: 10, minHeight: 60 },
+  suraRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingVertical: 8, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth },
+  suraName: { fontFamily: FONTS.quranBold, fontSize: 21, lineHeight: 30 },
+  suraEnd: { alignItems: 'flex-end', gap: 2, minWidth: 64 },
+  suraPage: { fontFamily: FONTS.medium, fontSize: 13 },
+  pickLink: { minHeight: 28, justifyContent: 'center' },
+  pickLinkText: { fontFamily: FONTS.semibold, fontSize: 12 },
   num: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: FONTS.bold, fontSize: 14 },
-  rowTitle: { fontFamily: FONTS.semibold, fontSize: 15.5 },
+  rowTitle: { fontFamily: DESIGN.quranTitles ? FONTS.quranBold : FONTS.semibold, fontSize: DESIGN.quranTitles ? 18 : 15.5 },
   rowSub: { fontFamily: FONTS.regular, fontSize: 12.5 },
   recCard: { borderWidth: 1.5, borderRadius: 20, padding: 14, gap: 8 },
   recHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -12,7 +12,9 @@ import { cleanRecitations } from './recitations';
 export type MushafView = 'pages' | 'scroll';
 
 /** How the page is drawn: the green Haram frame (default), or plain, without a frame, the text as wide as the screen. */
-export type MushafLook = 'green' | 'plain';
+/** The mushaf's look: four framed designs named after printed mushafs, or no frame at all. */
+export type MushafLook = 'green' | 'blue' | 'red' | 'egypt' | 'plain';
+export const MUSHAF_LOOKS: readonly MushafLook[] = ['green', 'blue', 'red', 'egypt', 'plain'];
 
 export interface Reciter {
   readonly id: string;
@@ -84,7 +86,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
   const l = (q.listen ?? {}) as Partial<Record<keyof ListenSettings, unknown>>;
   return {
     view: q.view === 'scroll' ? 'scroll' : 'pages',
-    look: q.look === 'plain' ? 'plain' : 'green',
+    look: MUSHAF_LOOKS.includes(q.look as MushafLook) ? (q.look as MushafLook) : 'green',
     page: int(q.page, 1, 604, 1),
     night: q.night === true,
     listen: {

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
-import { PAUSE_STEPS, RECITERS, planOf, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
+import { MUSHAF_LOOKS, PAUSE_STEPS, RECITERS, planOf, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
 import { ayahPlace } from '../../domain/ayahPick';
 import { toggleMark } from '../../domain/quranNotes';
 import { afterDone, MAX_COUNT, restart, sessionOf, STOP_AT, type Recitation, type StopAt } from '../../domain/recitations';
@@ -24,6 +24,7 @@ import { clearSaved, savedBytes } from '../../services/recitationCache';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
+import { QuranSearchSheet } from '../components/QuranSearch';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
@@ -77,6 +78,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [found, setFound] = useState<number | null>(mark && at !== undefined ? at : null);
   const [sheet, setSheet] = useState<{ ayah: AyahText; note: boolean } | null>(null);
   const [options, setOptions] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [full, setFull] = useState(false);
   useEffect(() => {
     onFull?.(full);
@@ -310,6 +312,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               <Icon name="quran" size={19} color={c.ink} />
             </Pressable>
           ) : null}
+          <Pressable testID="mushaf-search" accessibilityRole="button" accessibilityLabel={t.quran.searchAyat} onPress={() => setSearching(true)} style={btn}>
+            <Icon name="search" size={19} color={c.ink} />
+          </Pressable>
           <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => openListen(PAGE_STARTS[page - 1])} style={btn}>
             <Headphones color={c.ink} />
           </Pressable>
@@ -455,6 +460,19 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       />
 
       {/* View options */}
+      <QuranSearchSheet
+        visible={searching}
+        c={{ bg: c.bg, card: c.card, ink: c.ink, muted: c.muted, line: c.line, accent: c.green, onAccent: c.onGreen, chip: c.chip }}
+        onClose={() => setSearching(false)}
+        onOpen={(g) => {
+          // Open the ayah's page and mark it, as the index's search does.
+          setSearching(false);
+          setSelected(null);
+          setFound(g);
+          onPage(pageOf(g));
+          setGoTo({ page: pageOf(g), at: Date.now() });
+        }}
+      />
       <BottomSheet visible={options} onClose={() => setOptions(false)} background={c.card} rtl={rtl} testID="mushaf-options-sheet">
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.view}</Text>
         <Segmented
@@ -474,13 +492,11 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           }}
         />
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.look}</Text>
-        <Segmented
+        <LookPicker
           c={c}
           value={look}
-          items={[
-            { value: 'green', label: t.quran.lookGreen, testID: 'look-green' },
-            { value: 'plain', label: t.quran.lookPlain, testID: 'look-plain' },
-          ]}
+          night={night}
+          labels={{ green: t.quran.lookGreen, blue: t.quran.lookBlue, red: t.quran.lookRed, egypt: t.quran.lookEgypt, plain: t.quran.lookPlain }}
           onChange={(v) => {
             setLook(v);
             setQuran({ look: v });
@@ -728,6 +744,28 @@ function Segmented<V extends string>({ c, value, items, onChange }: { c: MushafC
           >
             <Text numberOfLines={2} style={[styles.segText, { color: on ? c.onGreen : c.ink }]}>
               {it.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The five looks as small page swatches: the frame colour of each, and the name under it. */
+function LookPicker({ c, value, night, labels, onChange }: { c: MushafColors; value: MushafLook; night: boolean; labels: Record<MushafLook, string>; onChange: (v: MushafLook) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={styles.looks}>
+      {MUSHAF_LOOKS.map((k) => {
+        const lc = mushafColors(k, night);
+        const on = k === value;
+        return (
+          <Pressable key={k} testID={`look-${k}`} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={labels[k]} onPress={() => onChange(k)} style={styles.lookItem}>
+            <View style={[styles.lookSwatch, { backgroundColor: lc.page, borderColor: on ? c.green : c.line, borderWidth: on ? 2.5 : 1 }]}>
+              {k === 'plain' ? <View style={[styles.lookRule, { backgroundColor: lc.green }]} /> : <View style={[styles.lookFrame, { borderColor: lc.green }]} />}
+            </View>
+            <Text numberOfLines={2} style={[styles.lookLabel, { color: on ? c.green : c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
+              {labels[k]}
             </Text>
           </Pressable>
         );
@@ -1040,6 +1078,12 @@ function Headphones({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  looks: { flexDirection: 'row', gap: 6 },
+  lookItem: { flex: 1, alignItems: 'center', gap: 6, minHeight: MIN_TOUCH + 24, paddingVertical: 4 },
+  lookSwatch: { width: 44, height: 56, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  lookFrame: { width: 32, height: 44, borderWidth: 2.5, borderRadius: 3 },
+  lookRule: { width: 30, height: 2, borderRadius: 1 },
+  lookLabel: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

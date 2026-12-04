@@ -3,6 +3,7 @@
  * titles and the adhkar, and «أكمل من حيث توقفت» for the chapter opened last.
  * The star by each chapter adds it to the favourites (kept in the settings).
  */
+import { DESIGN } from '../../domain/design';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { HISN } from '../../data/hisn';
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, borderWidth: 1, paddingVertical: 6, paddingHorizontal: 6 },
   rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
-  rowTitle: { flex: 1, fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
+  rowTitle: { flex: 1, fontFamily: DESIGN.quranTitles ? FONTS.quranBold : FONTS.semibold, fontSize: DESIGN.quranTitles ? 17.5 : 15, lineHeight: 24 },
   star: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   empty: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, textAlign: 'center', marginTop: 40, paddingHorizontal: 24 },
 });

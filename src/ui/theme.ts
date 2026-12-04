@@ -3,6 +3,8 @@
  * never from hard-coded values, so every theme and dark mode apply everywhere.
  * Gold (the shield) and sapphire (the gems) are brand colours and never change.
  */
+import { StyleSheet } from 'react-native';
+import { DESIGN } from '../domain/design';
 import type { Appearance, SessionKind } from '../domain/types';
 import { themeById, type AccentSet } from './themes';
 
@@ -165,11 +167,18 @@ export function readableOn(bg: string): string {
   return contrastRatio(INK.white, bg) >= WHITE_TEXT_MIN ? INK.white : INK.black;
 }
 
-export const RADIUS = { card: 24, control: 14, pill: 999 } as const;
+export const RADIUS = { card: DESIGN.radius.card, control: DESIGN.radius.control, pill: 999 } as const;
 export const MIN_TOUCH = 44;
 
 /** Soft elevated card: rounded, a faint shadow, no hard border. */
 export function softCard(t: Tokens, radius: number = RADIUS.card) {
+  if (DESIGN.flat)
+    return {
+      backgroundColor: t.card,
+      borderRadius: radius,
+      borderWidth: DESIGN.cardBorder ? 1 : StyleSheet.hairlineWidth,
+      borderColor: t.line,
+    } as const;
   return {
     backgroundColor: t.card,
     borderRadius: radius,

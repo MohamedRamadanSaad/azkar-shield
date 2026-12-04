@@ -9,7 +9,8 @@ name: Android APK
 # account's artifact storage quota.
 on:
   push:
-    branches: [main]
+    # main, and the design branches Mohamed compares as separate APKs (design/1, design/2, …).
+    branches: [main, 'design/**']
   workflow_dispatch:
 
 permissions:
@@ -68,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v1.0.${{ github.run_number }}" azkar-shield-*.apk muslim-shield-*.aab \
-            --title "درع المسلم 1.0.${{ github.run_number }}" \
-            --notes "نسخة أندرويد مبنية من ${{ github.sha }}. ملف APK للتثبيت المباشر، وملف AAB لمتجر Google Play (يُعاد توقيعه بمفتاح الرفع قبل الرفع)." \
+            --title "درع المسلم 1.0.${{ github.run_number }}${{ github.ref_name != 'main' && format(' ({0})', github.ref_name) || '' }}" \
+            ${{ github.ref_name != 'main' && '--prerelease' || '' }} \
+            --notes "نسخة أندرويد مبنية من ${{ github.sha }} (الفرع ${{ github.ref_name }}). ملف APK للتثبيت المباشر، وملف AAB لمتجر Google Play (يُعاد توقيعه بمفتاح الرفع قبل الرفع)." \
             --target "${{ github.sha }}"

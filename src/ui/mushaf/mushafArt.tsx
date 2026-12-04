@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, Pattern, Rect } from 'react-native-svg';
+import type { MushafLook } from '../../domain/quranSettings';
 import { FONTS } from '../theme';
 
 export interface MushafColors {
@@ -61,10 +62,48 @@ export const MUSHAF_PLAIN_NIGHT: MushafColors = {
   mark: '#1A1712', found: '#24402B', card: '#16140F', onGreen: '#000000', shade: 'rgba(0,0,0,0.40)',
 };
 
+// مصحف المدينة: the blue edition, ivory paper, a deep blue frame and gold details.
+export const MUSHAF_BLUE_DAY: MushafColors = {
+  ...MUSHAF_DAY, bg: '#E9EFF3', page: '#FBF8EE', panel: '#EEF3F6', green: '#1F4F7A', deep: '#153858', gold: '#C2A04E',
+  muted: '#54657A', line: '#D3DEE8', chip: '#DDE7EF', hl: '#D2E3EF', mark: '#EAF1F6', found: '#C9E6BD', shade: 'rgba(21,56,88,0.12)',
+};
+export const MUSHAF_BLUE_NIGHT: MushafColors = {
+  ...MUSHAF_NIGHT, bg: '#0A1016', page: '#10171E', panel: '#131D26', green: '#5B9BD5', deep: '#3F7CB4', gold: '#B89A55',
+  muted: '#9AAEC2', line: '#22303D', chip: '#182532', hl: '#1D3346', mark: '#16222C', found: '#24482F', shade: 'rgba(0,0,0,0.40)',
+};
+// مصحف الأقصى: the red edition, a deep red frame with gold on warm paper.
+export const MUSHAF_RED_DAY: MushafColors = {
+  ...MUSHAF_DAY, bg: '#F3ECE8', page: '#FBF6EC', panel: '#F6EFEA', green: '#8E2B1E', deep: '#6A1F15', gold: '#C2A04E',
+  muted: '#6C5A55', line: '#E6D8D2', chip: '#EFE0DA', hl: '#F0DAD3', mark: '#F5ECE8', found: '#C9E6BD', shade: 'rgba(106,31,21,0.12)',
+};
+export const MUSHAF_RED_NIGHT: MushafColors = {
+  ...MUSHAF_NIGHT, bg: '#120C0B', page: '#191211', panel: '#1F1614', green: '#D1655A', deep: '#B04A3E', gold: '#B89A55',
+  muted: '#B3A09B', line: '#352624', chip: '#2A1D1B', hl: '#3F2622', mark: '#241917', found: '#24482F', shade: 'rgba(0,0,0,0.40)',
+};
+// المصحف المصري: the Cairo editions, yellowed paper with brown and dark gold ornament.
+export const MUSHAF_EGYPT_DAY: MushafColors = {
+  ...MUSHAF_DAY, bg: '#EFE6D2', page: '#F8EFD6', panel: '#F3E9D3', green: '#7A4A1E', deep: '#5A3512', gold: '#A8791E',
+  ink: '#1F170E', muted: '#6B5A42', line: '#E2D4B4', chip: '#EADDC0', hl: '#EBDAB3', mark: '#F1E6CC', found: '#D5E8C8', card: '#FFFBF0', shade: 'rgba(90,53,18,0.12)',
+};
+export const MUSHAF_EGYPT_NIGHT: MushafColors = {
+  ...MUSHAF_NIGHT, bg: '#120F0A', page: '#1A1610', panel: '#1F1A12', green: '#D8A45A', deep: '#B9853F', gold: '#B08A3E',
+  ink: '#EEE4CC', muted: '#AE9F82', line: '#342C1E', chip: '#272013', hl: '#3E321C', mark: '#241E14', found: '#24402B', card: '#1C1710', shade: 'rgba(0,0,0,0.40)',
+};
+
 /** The colours of a look, by day or night. */
-export function mushafColors(look: 'green' | 'plain', night: boolean): MushafColors {
-  if (look === 'plain') return night ? MUSHAF_PLAIN_NIGHT : MUSHAF_PLAIN_DAY;
-  return night ? MUSHAF_NIGHT : MUSHAF_DAY;
+export function mushafColors(look: MushafLook, night: boolean): MushafColors {
+  switch (look) {
+    case 'plain':
+      return night ? MUSHAF_PLAIN_NIGHT : MUSHAF_PLAIN_DAY;
+    case 'blue':
+      return night ? MUSHAF_BLUE_NIGHT : MUSHAF_BLUE_DAY;
+    case 'red':
+      return night ? MUSHAF_RED_NIGHT : MUSHAF_RED_DAY;
+    case 'egypt':
+      return night ? MUSHAF_EGYPT_NIGHT : MUSHAF_EGYPT_DAY;
+    default:
+      return night ? MUSHAF_NIGHT : MUSHAF_DAY;
+  }
 }
 
 /** Odd pages are right-hand pages in the mushaf (al-Fatiha on the right). */
