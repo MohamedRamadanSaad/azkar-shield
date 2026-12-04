@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { zikrTitle } from '../../src/i18n/zikr';
 import { QADA_CLOSE_MS } from '../../src/ui/components/QadaSheet';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
@@ -226,16 +226,16 @@ describe('stats day cell legibility', () => {
   });
 
   it('writes the number white on the night half and dark on the gold half', () => {
-    const light = tokensFor('emerald', 'light');
+    const light = tokensFor(DEFAULT_THEME_ID, 'light');
     expect(dayLook('evening', { today: true, future: false }, light)).toMatchObject({ top: '#FFFFFF', topBg: '#1E2330', bottom: light.ink, bottomBg: light.card });
     expect(dayLook('full', { today: false, future: false }, light)).toMatchObject({ top: '#FFFFFF', bottom: '#2E2106', outline: null });
     expect(dayLook('morning', { today: false, future: false }, light)).toMatchObject({ top: light.ink, bottom: '#2E2106' });
-    const dark = tokensFor('emerald', 'dark');
+    const dark = tokensFor(DEFAULT_THEME_ID, 'dark');
     expect(dayLook('evening', { today: false, future: false }, dark)).toMatchObject({ top: '#141B2B', topBg: '#C9D2E3', bottom: dark.ink });
   });
 
   it('tells missed, future and today apart', () => {
-    const c = tokensFor('emerald', 'light');
+    const c = tokensFor(DEFAULT_THEME_ID, 'light');
     const missed = dayLook('none', { today: false, future: false }, c);
     const future = dayLook('none', { today: false, future: true }, c);
     const todayNone = dayLook('none', { today: true, future: false }, c);
@@ -251,7 +251,7 @@ describe('stats day cell legibility', () => {
     // today, evening done: white digits over the night half
     await waitFor(() => expect(screen.getByTestId('stat-day-2026-11-23-num-top')).toBeTruthy());
     expect(screen.getByTestId('stat-day-2026-11-23-num-top').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#FFFFFF' })]));
-    expect(screen.getByTestId('stat-day-2026-11-23').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ borderColor: '#0B6E4F' })]));
+    expect(screen.getByTestId('stat-day-2026-11-23').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ borderColor: tokensFor(DEFAULT_THEME_ID, 'light').accent })]));
     // full day: white top, gold ink bottom
     expect(screen.getByTestId('stat-day-2026-11-21-num-top').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#FFFFFF' })]));
     expect(screen.getByTestId('stat-day-2026-11-21-num-bottom').props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: '#2E2106' })]));
@@ -356,7 +356,7 @@ describe('CalendarScreen', () => {
     // The Hijri year stands out in the theme's accent colour.
     const year = screen.getAllByTestId('hijri-year')[0];
     expect(year.props.children).toBe('١٤٤٨ هـ');
-    expect(year.props.style.color).toBe(tokensFor('emerald', 'light').accent);
+    expect(year.props.style.color).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accent);
     expect(textOf('cal-subtitle')).toBe('نوفمبر – ديسمبر ٢٠٢٦ م');
     const day = screen.getByTestId('cal-day-2026-11-23');
     expect(day.props.accessibilityLabel).toContain('الاثنين ١٣ جمادى الآخرة ١٤٤٨ هـ، ٢٣ نوفمبر ٢٠٢٦ م');
