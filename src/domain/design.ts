@@ -33,5 +33,5 @@ export const DESIGNS: Record<DesignId, Design> = {
 };
 
 /** The design this build ships with. Branches design/1, design/2 and design/3 set it. */
-export const DESIGN_ID: DesignId = 'haram';
+export const DESIGN_ID: DesignId = 'madani';
 export const DESIGN: Design = DESIGNS[DESIGN_ID];
