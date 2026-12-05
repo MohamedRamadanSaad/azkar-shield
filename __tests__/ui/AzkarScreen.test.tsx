@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
 
@@ -164,6 +164,33 @@ describe('AzkarScreen', () => {
     expect(screen.getByTestId('more-good')).toBeTruthy();
     expect(screen.getByText(/لم يأتِ أحد بأفضل مما جاء به/)).toBeTruthy();
     expect(screen.getByText('متفق عليه')).toBeTruthy();
+  });
+
+  it('«تصفح الأذكار من جديد»: browses the finished list without resetting it (Mohamed, 5 Dec)', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, {
+      progress: progressWith({ 'm:2026-11-19': fullBucket() }),
+    });
+    expect(await screen.findByTestId('done-view')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('browse-again'));
+    // The cards are back, from the first dhikr, every count still complete.
+    expect(screen.queryByTestId('done-view')).toBeNull();
+    expect(screen.getByTestId('zikr-card')).toBeTruthy();
+    expect(titleOf()).toBe('أول سورة البقرة');
+    expect(screen.getByTestId('done-check')).toBeTruthy();
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢، أُنجز ٣٢');
+    const stillFull = () => services.saveProgress.mock.calls.every((c) => c[0].buckets['m:2026-11-19'].every((n, i) => n === fullBucket()[i]));
+    expect(stillFull()).toBe(true);
+    // A tap on the counter only turns the page; nothing is counted or reset.
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    expect(titleOf()).toBe('آية الكرسي');
+    expect(stillFull()).toBe(true);
+    // Back to the end screen on demand.
+    await fireEvent.press(screen.getByTestId('browse-back'));
+    expect(screen.getByTestId('done-view')).toBeTruthy();
+    // Switching the session leaves browsing.
+    await fireEvent.press(screen.getByTestId('browse-again'));
+    await fireEvent.press(screen.getByTestId('kind-e'));
+    expect(screen.queryByTestId('browse-back')).toBeNull();
   });
 
   it('opens an open-ended tahlil counter from the completion card and records extras', async () => {
@@ -342,11 +369,34 @@ describe('AzkarScreen toolbar and settings sheet', () => {
     expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: 'dark' }));
   });
 
-  it('has no settings button: settings live in «المزيد» (Mohamed, 3 Dec)', async () => {
+  it('has no app settings button (settings live in «المزيد»), only «إعدادات الأذكار» (Mohamed, 5 Dec)', async () => {
     await renderWithApp(<AzkarScreen initialKind="e" />);
     await screen.findByTestId('azkar-screen');
     expect(screen.queryByTestId('open-azkar-settings')).toBeNull();
     expect(screen.queryByTestId('open-settings')).toBeNull();
+    expect(screen.getByTestId('azkar-settings').props.accessibilityLabel).toBe('إعدادات الأذكار');
+  });
+
+  it('«إعدادات الأذكار»: a callout says where to tap until the first tap, then the editor opens', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />);
+    await screen.findByTestId('azkar-screen');
+    expect(screen.getByTestId('azkar-settings-callout')).toBeTruthy();
+    expect(screen.getByText('اضغط هنا لترتيب الأذكار وعددها وما يظهر منها')).toBeTruthy();
+    expect(screen.queryByTestId('counts-editor')).toBeNull();
+    await fireEvent.press(screen.getByTestId('azkar-settings'));
+    expect(screen.getByTestId('counts-editor')).toBeTruthy();
+    expect(screen.getByTestId('count-power-z01')).toBeTruthy();
+    expect(services.saveSettings.mock.calls.at(-1)![0].azkarSettingsSeen).toBe(true);
+    expect(screen.queryByTestId('azkar-settings-callout')).toBeNull();
+    await fireEvent.press(screen.getByTestId('counts-close'));
+    expect(screen.queryByTestId('counts-editor')).toBeNull();
+  });
+
+  it('keeps the callout away once it was dismissed', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, azkarSettingsSeen: true } });
+    await screen.findByTestId('azkar-screen');
+    expect(screen.queryByTestId('azkar-settings-callout')).toBeNull();
+    expect(screen.getByTestId('azkar-settings')).toBeTruthy();
   });
 
   it('taps lightly when a dhikr count completes, only if that vibration is on', async () => {

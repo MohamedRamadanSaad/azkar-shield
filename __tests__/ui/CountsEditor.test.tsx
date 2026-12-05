@@ -1,12 +1,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
+import { DEFAULT_SETTINGS as STORED_DEFAULTS } from '../../src/domain/settings';
 import { AzkarSettingsPanel } from '../../src/ui/components/AzkarSettingsPanel';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { renderWithApp } from '../helpers';
 
 describe('change each zikr\'s count', () => {
   it('opens the list from settings and saves a typed count at once', async () => {
-    const { services } = await renderWithApp(<AzkarSettingsPanel />);
+    // The stored default (hidden = DEFAULT_HIDDEN) reads as untouched; the test app's all-shown list does not.
+    const { services } = await renderWithApp(<AzkarSettingsPanel />, { settings: STORED_DEFAULTS });
     expect(screen.getByTestId('counts-open-hint').props.children).toBe('كل الأذكار بترتيبها وأعدادها الأصلية');
     await fireEvent.press(screen.getByTestId('counts-open'));
     expect(screen.getByTestId('counts-editor')).toBeTruthy();

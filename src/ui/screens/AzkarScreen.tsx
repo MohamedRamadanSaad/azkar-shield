@@ -21,6 +21,8 @@ import { zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
+import { CountsEditor } from '../components/CountsEditor';
+import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { HEADER_PAD } from '../components/TopBar';
 import { SECTION_COLORS } from '../components/ColorTile';
@@ -53,6 +55,9 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
   const [extraMode, setExtraMode] = useState(false);
+  // After «تصفح الأذكار من جديد»: the cards are shown again, counts untouched.
+  const [browsing, setBrowsing] = useState(false);
+  const [countsOpen, setCountsOpen] = useState(false);
   const summary = summaryFor(kind);
   // These azkar are open: their vibrating reminder stops (now, and on coming back to the app).
   useEffect(() => {
@@ -117,6 +122,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
   const position = Math.max(0, visible.indexOf(index));
   const remaining = Math.max(0, zikr.repeat - summary.counts[index]);
   const progress = subsetProgress(summary, visible);
+  const showDone = progress.complete && !browsing;
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const surah = splitBasmala(text);
@@ -208,6 +214,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
     const next = !essentialOnly;
     setEssentialOnly(next);
     setExtraMode(false);
+    setBrowsing(false);
     setIndex(firstOpen(kind, next));
   };
 
@@ -216,6 +223,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
     pendingNext.current = null;
     setKind(k);
     setExtraMode(false);
+    setBrowsing(false);
     setIndex(firstOpen(k, essentialOnly));
   };
 
@@ -226,9 +234,21 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
       { text: t.azkar.resetYes, style: 'destructive', onPress: restart },
     ]);
 
+  const browseAgain = () => {
+    setBrowsing(true);
+    setExtraMode(false);
+    setIndex(visible[0]);
+  };
+
+  const openCounts = () => {
+    setCountsOpen(true);
+    if (!settings.azkarSettingsSeen) updateSettings((s) => ({ ...s, azkarSettingsSeen: true }));
+  };
+
   const restart = () => {
     reset(kind);
     setExtraMode(false);
+    setBrowsing(false);
     setIndex(visible[0]);
   };
 
@@ -254,6 +274,10 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
           {timeLeft !== null && pillFits ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
         <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={confirmRestart} background={pal.card} color={pal.ink} />
+        {/* «إعدادات الأذكار»: order, counts and what shows. Accent-filled with a sliders
+            icon so it is not mistaken for the app's gear; a callout points at it until
+            the first tap. */}
+        <IconButton testID="azkar-settings" icon="sliders" label={t.azkar.settingsBtn} onPress={openCounts} background={pal.accent} color={pal.onAccent} />
         <IconButton
           testID="toggle-dark"
           icon={tokens.mode === 'dark' ? 'sun' : 'moon'}
@@ -263,6 +287,15 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
           color={tokens.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon}
         />
       </View>
+      {!settings.azkarSettingsSeen ? (
+        <Pressable testID="azkar-settings-callout" accessibilityRole="button" accessibilityLabel={t.azkar.settingsHint} onPress={openCounts} style={styles.calloutRow}>
+          <View style={[styles.callout, { backgroundColor: pal.accent }]}>
+            <Icon name="sliders" size={16} color={pal.onAccent} strokeWidth={2.1} />
+            <Text numberOfLines={2} style={[styles.calloutText, { color: pal.onAccent }]}>{t.azkar.settingsHint}</Text>
+          </View>
+          <View style={[styles.calloutTip, { borderBottomColor: pal.accent }]} />
+        </Pressable>
+      ) : null}
       {timeLeft !== null && !pillFits ? (
         <View style={styles.timeLeftRow}>
           <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} />
@@ -282,7 +315,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
           <Text numberOfLines={1} style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        {progress.complete ? (
+        {showDone ? (
           <View style={styles.spacer} />
         ) : (
           <MedallionStrip
@@ -302,7 +335,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
         )}
       </View>
 
-      {progress.complete && extraMode ? (
+      {showDone && extraMode ? (
         <View testID="extra-view" style={[styles.card, styles.center, { backgroundColor: pal.card }]}>
           <Text style={[styles.doneTitle, { color: pal.ink, fontSize: 22 }]}>{t.azkar.extraTitle}</Text>
           <Text style={[styles.zikrText, styles.centerText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
@@ -320,7 +353,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
           />
           <Text testID="extra-count" style={[styles.small, { color: pal.muted }]}>{t.azkar.extraCount(extraToday)}</Text>
         </View>
-      ) : progress.complete ? (
+      ) : showDone ? (
         <View style={styles.celebrate}>
           <ScrollView testID="done-view" style={[styles.card, { backgroundColor: pal.card }]} contentContainerStyle={styles.done}>
             <MedallionBoard
@@ -339,6 +372,9 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
             />
             <Text style={[styles.doneTitle, { color: pal.ink }]}>{t.azkar.completeTitle}</Text>
             <Text testID="done-text" style={[styles.doneText, { color: pal.muted }]}>{t.azkar.completeText(doneName, doneIndices.length)}</Text>
+            <Pressable testID="browse-again" accessibilityRole="button" onPress={browseAgain} style={[styles.secondary, { borderColor: pal.accent }]}>
+              <Text style={[styles.secondaryText, { color: pal.chipInk }]}>{t.azkar.browseAgain}</Text>
+            </Pressable>
             {essentialOnly && !allDone ? (
               <Pressable testID="continue-all" accessibilityRole="button" onPress={toggleEssential} style={[styles.secondary, { borderColor: pal.accent }]}>
                 <Text style={[styles.secondaryText, { color: pal.chipInk }]}>{t.azkar.continueAll}</Text>
@@ -457,6 +493,11 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
             ) : null}
             </View>
             </Animated.View>
+            {browsing && progress.complete ? (
+              <Pressable testID="browse-back" accessibilityRole="button" onPress={() => setBrowsing(false)} style={[styles.browseBack, { backgroundColor: pal.chip }]}>
+                <Text numberOfLines={1} style={[styles.browseBackText, { color: pal.chipInk }]}>{t.azkar.browseBack}</Text>
+              </Pressable>
+            ) : null}
             {lockHint ? (
               <Text testID="tap-lock-hint" numberOfLines={2} style={[styles.lockHint, { backgroundColor: pal.ink, color: pal.bg }]}>
                 {lockHint}
@@ -484,6 +525,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
           </View>
         </>
       )}
+      <CountsEditor visible={countsOpen} onClose={() => setCountsOpen(false)} />
     </View>
   );
 }
@@ -493,6 +535,12 @@ const COUNTER = 84;
 
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
+  calloutRow: { paddingHorizontal: HEADER_PAD.x, paddingTop: 6, alignItems: 'flex-end' },
+  calloutTip: { position: 'absolute', top: 0, end: HEADER_PAD.x + 44 + 8 + 14, width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  callout: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 300, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.control },
+  calloutText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 19 },
+  browseBack: { alignSelf: 'center', marginBottom: 6, paddingHorizontal: 14, minHeight: 32, justifyContent: 'center', borderRadius: RADIUS.pill },
+  browseBackText: { fontFamily: FONTS.semibold, fontSize: 13 },
   lockHint: { position: 'absolute', bottom: 134, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
   // The morning/evening switch is 50 tall (44 and its 3 padding), the buttons 44 and centred: 3 less on top puts them where the top bar puts its own.
   screen: { flex: 1, paddingTop: HEADER_PAD.top - 3 },

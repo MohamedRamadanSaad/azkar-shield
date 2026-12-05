@@ -1,3 +1,4 @@
+import { DEFAULT_THEME_ID } from '../../src/domain/settings';
 /**
  * Colour rules for every theme × appearance: text on each coloured button is
  * white or near-black (whichever reads better) at WCAG AA, and the accents
@@ -44,6 +45,9 @@ describe('readableOn', () => {
 describe('theme palettes', () => {
   it('keeps the emerald default first and adds the lavender and purple themes', () => {
     expect(THEMES[0].id).toBe('emerald');
+    // A fresh install starts navy (Mohamed, 5 Dec); the list still begins with emerald.
+    expect(DEFAULT_THEME_ID).toBe('navy-ivory');
+    expect(THEMES.some((th) => th.id === DEFAULT_THEME_ID)).toBe(true);
     const ids = THEMES.map((t) => t.id);
     expect(ids).toEqual(expect.arrayContaining(['lavender', 'purple']));
     expect(new Set(ids).size).toBe(ids.length);

@@ -317,18 +317,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
           <Segmented testID="adhan-seconds" label={t.settings.adhanDuration} value={String(settings.adhanSeconds)} onChange={(v) => updateSettings((s) => ({ ...s, adhanSeconds: Number(v) }))} options={ADHAN_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />
         </View>
       </View>
-      <View style={[card, styles.dim]}>
-        <View style={row}>
-          <View style={[styles.radio, { borderColor: c.line, alignItems: 'center', justifyContent: 'center' }]}>
-            <Icon name="mic" size={12} color={c.muted} />
-          </View>
-          <View style={styles.grow}>
-            <Text style={[title, { color: c.muted }]}>{t.settings.adhanRecord}</Text>
-            <Text style={hint}>{t.settings.adhanRecordHint}</Text>
-          </View>
-        </View>
-      </View>
-
       <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : new Date()} onClose={() => setAlarmFor(null)} pickers={pickers} />
 
       <AzkarSettingsPanel />
@@ -512,7 +500,6 @@ const styles = StyleSheet.create({
   stepText: { fontFamily: FONTS.bold, fontSize: 20 },
   offsetValue: { minWidth: 56, textAlign: 'center' },
   bell: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginStart: 6 },
-  dim: { opacity: 0.7 },
   durationHead: { marginBottom: 10 },
   muezzinPick: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: MIN_TOUCH, paddingVertical: 8 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

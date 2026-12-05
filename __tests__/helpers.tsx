@@ -14,6 +14,13 @@ import { memoryStatsStore } from '../src/services/statsDb';
 /** 19 Nov 2026, Riyadh. Fajr 4:51, Dhuhr 11:39, Asr 14:44, Maghrib 17:05, Isha 18:35. */
 export const at = (h: number, m = 0, day = 19) => new Date(2026, 10, day, h, m);
 
+/**
+ * Since 5 Dec the stored default hides the azkar that حصن المسلم does not list
+ * (DEFAULT_HIDDEN). The screen tests were written against the full list of 32,
+ * so the test app starts with every dhikr shown unless a test passes settings.
+ */
+export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: [] };
+
 export function fullBucket(): number[] {
   return AZKAR.map((z) => z.repeat);
 }
@@ -34,7 +41,7 @@ export function makeServices(opts: RenderOptions = {}) {
   const services = {
     loadProgress: jest.fn(async () => opts.progress ?? EMPTY_PROGRESS),
     saveProgress: jest.fn(async (_state: ProgressState) => undefined),
-    loadSettings: jest.fn(async () => opts.settings ?? DEFAULT_SETTINGS),
+    loadSettings: jest.fn(async () => opts.settings ?? ALL_SHOWN),
     saveSettings: jest.fn(async (_settings: Settings) => undefined),
     reschedule: jest.fn(async (_settings: Settings, _now: Date) => undefined),
     dismissNudges: jest.fn((_until: number) => undefined),

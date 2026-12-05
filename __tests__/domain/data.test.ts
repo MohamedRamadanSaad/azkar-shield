@@ -1,4 +1,7 @@
 import { AZKAR } from '../../src/data/azkar';
+import { HISN } from '../../src/data/hisn';
+import { DEFAULT_HIDDEN } from '../../src/domain/azkarCounts';
+import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 import { GEM_OUTLINE, ICON_KEYS, ICON_NAMES, STAR_PATH, iconPath } from '../../src/data/icons';
 
 describe('azkar data', () => {
@@ -24,7 +27,7 @@ describe('azkar data', () => {
     expect(byTitle['كلمات الله التامات']).toBe(3);
     expect(byTitle['من غضبه وعقابه']).toBe(7);
     expect(byTitle['من كل شيطان وهامة']).toBe(7);
-    expect(byTitle['اللهم بك أصبحنا']).toBe(3);
+    expect(byTitle['اللهم بك أصبحنا']).toBe(1); // حصن المسلم: مرة واحدة
     expect(byTitle['سيد الاستغفار']).toBe(1);
     expect(byTitle['الإشهاد']).toBe(4);
     expect(byTitle['بسم الله']).toBe(3);
@@ -33,6 +36,39 @@ describe('azkar data', () => {
     expect(byTitle['التسبيح']).toBe(100);
     expect(byTitle['التهليل']).toBe(100);
     for (const z of AZKAR) expect(z.repeat).toBeGreaterThanOrEqual(1);
+  });
+
+  // Mohamed, 5 Dec: the default count of every dhikr that حصن المسلم lists in
+  // its morning and evening chapters is the count printed there (the user's
+  // order is kept); the azkar the book does not list start switched off.
+  it('takes its default counts from حصن المسلم and hides what the book does not list', () => {
+    const morning = HISN.find((c) => c.id === 27)!;
+    const evening = HISN.find((c) => c.id === 28)!;
+    const hisnCount = (text: string) => [...morning.items, ...evening.items].find((it) => it.text.startsWith(text))?.count;
+    const byId = Object.fromEntries(AZKAR.map((z) => [z.id, z.repeat]));
+    expect(hisnCount('أَصْبَحْنَا وَأَصْبَحَ المُلْكُ لِلَّهِ، وَالحَمْدُ')).toBe(byId.z07);
+    expect(hisnCount('اللَّهُمَّ بِكَ أَصْبَحْنَا')).toBe(byId.z08);
+    expect(hisnCount('اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ')).toBe(byId.z10);
+    expect(hisnCount('اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ')).toBe(byId.z11);
+    expect(hisnCount('اللَّهُمَّ عَافِنِي فِي بَدَنِي')).toBe(byId.z15);
+    expect(hisnCount('يَا حَيُّ يَا قَيُّومُ')).toBe(byId.z21);
+    expect(hisnCount('أَصْبَحْنَا عَلَى فِطْرَةِ الإِسْلَامِ')).toBe(byId.z22);
+    expect(hisnCount('اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا')).toBe(byId.z27);
+    expect(hisnCount('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ')).toBe(byId.z29);
+    expect(hisnCount('حَسْبِيَ اللَّهُ')).toBe(byId.z16);
+    expect(hisnCount('بِسْمِ اللَّهِ الذِي لَا يَضُرُّ')).toBe(byId.z19);
+    expect(hisnCount('رَضِيتُ بِاللَّهِ')).toBe(byId.z24);
+    expect(hisnCount('أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ')).toBe(byId.z29);
+    expect(hisnCount('اللَّهُمَّ صَلِّ وَسَلِّمْ')).toBe(byId.z30);
+    expect(hisnCount('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ')).toBe(byId.z31);
+    expect(DEFAULT_HIDDEN).toEqual(['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28']);
+    expect(DEFAULT_SETTINGS.hidden).toEqual(DEFAULT_HIDDEN);
+    // Saved settings from before this change take the new default; an explicit list is kept.
+    const { hidden: _h, ...legacy } = DEFAULT_SETTINGS;
+    expect(mergeSettings(legacy).hidden).toEqual(DEFAULT_HIDDEN);
+    expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: [] }).hidden).toEqual([]);
+    // The app still ships 32 azkar in Mohamed's order; 24 show by default.
+    expect(AZKAR.filter((z) => !DEFAULT_HIDDEN.includes(z.id))).toHaveLength(24);
   });
 
   it('has non-empty texts and evening variants that really differ', () => {

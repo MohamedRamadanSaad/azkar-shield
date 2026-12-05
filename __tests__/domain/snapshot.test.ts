@@ -1,6 +1,6 @@
 import { AZKAR } from '../../src/data/azkar';
 import { EMPTY_PROGRESS, summarize } from '../../src/domain/progress';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
 import { buildSnapshot, cheerFor } from '../../src/domain/snapshot';
 import type { SessionKey } from '../../src/domain/types';
 

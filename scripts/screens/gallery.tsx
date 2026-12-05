@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
  */
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
@@ -98,6 +98,8 @@ const settings = {
   method: flags.includes('long') ? ('germany' as const) : DEFAULT_SETTINGS.method,
   reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } },
   tapAnywhere: true,
+  // The «إعدادات الأذكار» callout shows on the plain azkar page; the other azkar pages hide it.
+  azkarSettingsSeen: page !== 'azkar',
   hisnFavorites: [29, 36, 98],
   hisnLast: 36,
   hadithFavorites: [6274],
@@ -106,7 +108,7 @@ const settings = {
 const key = 'm:2026-11-28';
 const progress = {
   buckets: {
-    [key]: AZKAR.map((z, i) => (page === 'azkar-done' ? (z.essential ? z.repeat : 0) : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
+    [key]: AZKAR.map((z, i) => (page === 'azkar-done' ? (z.essential ? z.repeat : 0) : page === 'azkar-done-all' || page === 'azkar-browse' ? z.repeat : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
   },
 };
 const misbaha: MisbahaState = {
@@ -267,9 +269,13 @@ function Page() {
     case 'azkar':
     case 'azkar-urgent':
     case 'azkar-done':
+    case 'azkar-done-all':
+    case 'azkar-browse':
+    case 'azkar-seen':
       return (
         <Frame tab="azkar" top={false}>
           <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} />
+          {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
         </Frame>
       );
     case 'misbaha':

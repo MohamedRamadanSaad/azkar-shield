@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import { AZKAR } from '../../src/data/azkar';
 import { EMPTY_PROGRESS } from '../../src/domain/progress';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
 import { buildSnapshot } from '../../src/domain/snapshot';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
@@ -187,7 +187,9 @@ describe('widget task handler (app closed)', () => {
     const counts = AZKAR.map((z, i) => (i < 4 ? z.repeat : 0));
     await saveProgress({ buckets: { 'm:2026-11-19': counts } });
     const snap = await currentSnapshot(new Date(2026, 10, 19, 10));
-    expect(snap.summary.doneCount).toBe(4);
+    // Fresh install: z01 and z03 start switched off (not in حصن المسلم), so 2 of the 4 count.
+    expect(snap.summary.doneCount).toBe(2);
+    expect(snap.cells).toHaveLength(24);
   });
 
   it('renders on add/update and ignores delete', async () => {

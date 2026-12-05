@@ -16,6 +16,13 @@ export const defaultRepeat = (id: string): number => DEFAULTS.get(id) ?? 1;
 
 const NO_COUNTS: RepeatCounts = {};
 const NO_HIDDEN: readonly string[] = [];
+/**
+ * Off by default (Mohamed, 5 Dec): the azkar of the app that حصن المسلم does not list in its
+ * morning and evening chapters. They stay in the list and can be switched on in «إعدادات الأذكار».
+ * z01 أول البقرة، z03 خواتيم البقرة، z12 تمام النعمة (ابن السني)، z13 الهم والحزن، z14 التوكل،
+ * z25 من غضبه وعقابه، z26 من كل شيطان وهامة، z28 يا رب لك الحمد.
+ */
+export const DEFAULT_HIDDEN: readonly string[] = ['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28'];
 const cache = new WeakMap<RepeatCounts, Map<string, readonly Zikr[]>>();
 
 /**

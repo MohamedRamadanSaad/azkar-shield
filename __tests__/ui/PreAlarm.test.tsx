@@ -40,6 +40,8 @@ describe('المنبّه قبل الصلاة في الإعدادات', () => {
   it('the adhan can be a file from the phone, and plays whole by default', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} pickers={pickers} />);
     expect(screen.getByTestId('adhan-seconds-0').props.accessibilityState).toEqual({ selected: true });
+    // No «تسجيل أذان بصوتك» row: dropped for good (Mohamed, 5 Dec).
+    expect(screen.queryByText(/تسجيل أذان/)).toBeNull();
     await fireEvent.press(screen.getByTestId('adhan-file-pick'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ adhanSource: 'file', adhanFile: { uri: 'file:///sounds/9.mp3', name: 'adhan-makkah.mp3' } })));
     expect(await screen.findByText('adhan-makkah.mp3')).toBeTruthy();

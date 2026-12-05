@@ -27,7 +27,7 @@ export interface Design {
 }
 
 export const DESIGNS: Record<DesignId, Design> = {
-  haram: { id: 'haram', nameAr: 'الحرم', theme: 'emerald', radius: { card: 24, control: 14 }, flat: false, cardBorder: false, quranTitles: false, gold: '#C8941E' },
+  haram: { id: 'haram', nameAr: 'الحرم', theme: 'navy-ivory' /* كحلي، بقرار محمد ٥ ديسمبر */, radius: { card: 24, control: 14 }, flat: false, cardBorder: false, quranTitles: false, gold: '#C8941E' },
   madani: { id: 'madani', nameAr: 'المدني', theme: 'navy-ivory', radius: { card: 14, control: 10 }, flat: true, cardBorder: true, quranTitles: true, gold: '#B8862F' },
   hadi: { id: 'hadi', nameAr: 'الهادئ', theme: 'olive-cream', radius: { card: 12, control: 10 }, flat: true, cardBorder: false, quranTitles: false, gold: '#9A8B5A' },
 };

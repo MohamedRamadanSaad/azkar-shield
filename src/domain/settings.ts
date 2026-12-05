@@ -1,7 +1,7 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
-import { cleanCounts, cleanHidden } from './azkarCounts';
+import { DEFAULT_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
 import { cleanMarks, cleanNotes } from './quranNotes';
@@ -54,12 +54,13 @@ export const DEFAULT_SETTINGS: Settings = {
   method: 'ummalqura',
   fontSize: DEFAULT_FONT_SIZE,
   tapAnywhere: false,
+  azkarSettingsSeen: false,
   countDirection: 'down',
   averagesSince: null,
   missedSince: null,
   counts: {},
   order: [],
-  hidden: [],
+  hidden: DEFAULT_HIDDEN,
   essentials: null,
   hisnFavorites: [],
   hisnLast: null,
@@ -133,6 +134,7 @@ export function mergeSettings(raw: unknown): Settings {
     method: isCalcMethod(s.method) ? s.method : (RENAMED_METHODS[String(s.method)] ?? 'ummalqura'),
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
+    azkarSettingsSeen: s.azkarSettingsSeen === true,
     countDirection: s.countDirection === 'up' ? 'up' : 'down',
     averagesSince: typeof s.averagesSince === 'number' && Number.isFinite(s.averagesSince) ? s.averagesSince : null,
     missedSince:
@@ -141,7 +143,8 @@ export function mergeSettings(raw: unknown): Settings {
         : null,
     counts: cleanCounts(s.counts),
     order: cleanOrder(s.order),
-    hidden: cleanHidden(s.hidden),
+    // Settings saved before 5 Dec have no `hidden`: they take the Hisn-based default.
+    hidden: s.hidden === undefined ? DEFAULT_HIDDEN : cleanHidden(s.hidden),
     essentials: cleanEssentials(s.essentials),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,

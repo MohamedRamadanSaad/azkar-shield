@@ -4,6 +4,9 @@
  * - essential: الأذكار الأساسية، وعليها ياقوتة زرقاء ويظهرها فلتر "الأساسية".
  * - virtue: الثواب كما ورد، مع المصدر ودرجة الإسناد حين يكون فيه كلام.
  * النصوص القرآنية يجب مراجعتها على مصدر مصحف معتمد قبل النشر.
+ * - repeat (من ٥ ديسمبر، بقرار محمد): العدد الافتراضي هو عدد حصن المسلم في بابي أذكار الصباح والمساء
+ *   حيث ورد الذكر فيهما، والترتيب ترتيب التطبيق. الأذكار التي ليست في البابين تبدأ موقوفة
+ *   (DEFAULT_HIDDEN في domain/azkarCounts) ويمكن تشغيلها من إعدادات الأذكار.
  */
 import type { Zikr } from '../domain/types';
 
@@ -134,7 +137,7 @@ export const AZKAR: readonly Zikr[] = [
     "icon": "hourglass",
     "essential": false,
     "kind": "zikr",
-    "repeat": 3,
+    "repeat": 1,
     "title": {
       "m": "اللهم بك أصبحنا",
       "e": "اللهم بك أمسينا"
@@ -188,7 +191,7 @@ export const AZKAR: readonly Zikr[] = [
     "icon": "gift",
     "essential": false,
     "kind": "zikr",
-    "repeat": 3,
+    "repeat": 1,
     "title": {
       "m": "شكر النعمة"
     },
@@ -360,7 +363,7 @@ export const AZKAR: readonly Zikr[] = [
     "icon": "lifebuoy",
     "essential": false,
     "kind": "zikr",
-    "repeat": 3,
+    "repeat": 1,
     "title": {
       "m": "يا حي يا قيوم"
     },
@@ -377,7 +380,7 @@ export const AZKAR: readonly Zikr[] = [
     "icon": "seedling",
     "essential": false,
     "kind": "zikr",
-    "repeat": 3,
+    "repeat": 1,
     "title": {
       "m": "فطرة الإسلام"
     },
@@ -465,7 +468,7 @@ export const AZKAR: readonly Zikr[] = [
     "icon": "lamp",
     "essential": false,
     "kind": "dua",
-    "repeat": 3,
+    "repeat": 1,
     "title": {
       "m": "علمًا نافعًا"
     },
