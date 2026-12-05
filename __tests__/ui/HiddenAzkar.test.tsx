@@ -89,6 +89,24 @@ describe('إيقاف ذكر', () => {
     expect(screen.getByTestId('count-power-z09').props.accessibilityState.checked).toBe(false);
   });
 
+  it('«إلغاء» puts the azkar settings back as they were when the sheet opened; «تم» keeps them (Mohamed, 5 Dec)', async () => {
+    const { services } = await renderWithApp(<AzkarSettingsPanel />, { settings: DEFAULT_SETTINGS });
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    await screen.findByTestId('counts-editor');
+    await fireEvent.press(screen.getByTestId('count-power-z09'));
+    await fireEvent.press(screen.getByTestId('count-star-z04'));
+    await waitFor(() => expect(services.saveSettings.mock.calls.at(-1)![0].hidden).toContain('z09'));
+    await fireEvent.press(screen.getByTestId('counts-cancel'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: DEFAULT_HIDDEN, essentials: null })));
+    expect(screen.queryByTestId('counts-editor')).toBeNull();
+    // Re-open, change, and close with «تم»: the change stays.
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    await screen.findByTestId('counts-editor');
+    await fireEvent.press(screen.getByTestId('count-power-z09'));
+    await fireEvent.press(screen.getByTestId('counts-close'));
+    await waitFor(() => expect(services.saveSettings.mock.calls.at(-1)![0].hidden).toContain('z09'));
+  });
+
   it('the last zikr on stays on', async () => {
     const all = AZKAR.map((z) => z.id).filter((id) => id !== 'z09');
     await renderWithApp(<AzkarSettingsPanel />, { settings: { ...DEFAULT_SETTINGS, hidden: all } });

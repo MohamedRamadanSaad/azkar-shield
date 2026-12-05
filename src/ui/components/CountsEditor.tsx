@@ -8,9 +8,10 @@
  *   leaving a field empty or invalid puts the current count back. Changed
  *   counts show the original under the title.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
+import type { Settings } from '../../domain/types';
 import { DEFAULT_HIDDEN, defaultRepeat, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
 
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -142,9 +143,22 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
   const { t, f, rtl, lang, tokens: c } = useUi();
   // The zikr whose text is open over the list.
   const [preview, setPreview] = useState<string | null>(null);
+  // What the azkar settings were when the sheet opened: «إلغاء» puts them back (Mohamed, 5 Dec).
+  const opened = useRef<Pick<Settings, 'counts' | 'order' | 'essentials' | 'hidden'> | null>(null);
   useEffect(() => {
-    if (!visible) setPreview(null);
-  }, [visible]);
+    if (visible) {
+      opened.current = { counts: settings.counts, order: settings.order, essentials: settings.essentials, hidden: settings.hidden };
+    } else {
+      setPreview(null);
+      opened.current = null;
+    }
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = opened.current !== null && (opened.current.counts !== settings.counts || opened.current.order !== settings.order || opened.current.essentials !== settings.essentials || opened.current.hidden !== settings.hidden);
+  const cancel = () => {
+    const was = opened.current;
+    if (was) updateSettings((s) => ({ ...s, ...was }));
+    onClose();
+  };
   const azkar = userAzkar(settings);
   const order = allOrderedIndices(settings.order);
   const stars = azkar.filter((z) => z.essential).length;
@@ -164,8 +178,11 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
     <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{t.counts.title}</Text>
+            <Pressable testID="counts-cancel" accessibilityRole="button" accessibilityLabel={t.counts.cancelA11y} onPress={cancel} style={styles.close}>
+              <Text style={[styles.closeText, { color: dirty ? OFF : c.muted }]}>{t.counts.cancel}</Text>
+            </Pressable>
             <Pressable testID="counts-close" accessibilityRole="button" onPress={onClose} style={styles.close}>
-              <Text style={[styles.closeText, { color: c.accent }]}>{t.common.close}</Text>
+              <Text style={[styles.closeText, { color: c.accent }]}>{t.counts.done}</Text>
             </Pressable>
           </View>
           <Text style={[styles.note, { color: c.muted }]}>{t.counts.note}</Text>
