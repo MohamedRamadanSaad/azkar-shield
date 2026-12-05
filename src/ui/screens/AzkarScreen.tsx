@@ -107,6 +107,9 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
   // text needs a wider phone. Otherwise the countdown gets its own row.
   const { width: screenW, height: screenH, fontScale } = useScreenSize();
   const pillFits = timeLeftInHeader(screenW, fontScale);
+  // «إعدادات الأذكار» sits beside the night button; on narrow phones a third icon
+  // would squeeze the Morning/Evening switch, so there it moves to the filter row.
+  const settingsInTop = screenW >= 360;
   // Short phones: a smaller counter leaves the text more room.
   const shortScreen = screenH < 700;
   // A soft fade at the card's foot while more text lies below.
@@ -252,6 +255,18 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
     setIndex(visible[0]);
   };
 
+  const settingsButton = <IconButton testID="azkar-settings" icon="sliders" label={t.azkar.settingsBtn} onPress={openCounts} background={pal.accent} color={pal.onAccent} />;
+  // Points at the button until the first tap: second from the end in the top bar, last in the filter row.
+  const callout = !settings.azkarSettingsSeen ? (
+    <Pressable testID="azkar-settings-callout" accessibilityRole="button" accessibilityLabel={t.azkar.settingsHint} onPress={openCounts} style={styles.calloutRow}>
+      <View style={[styles.callout, { backgroundColor: pal.accent }]}>
+        <Icon name="sliders" size={16} color={pal.onAccent} strokeWidth={2.1} />
+        <Text style={[styles.calloutText, { color: pal.onAccent }]}>{t.azkar.settingsHint}</Text>
+      </View>
+      <View style={[styles.calloutTip, { borderBottomColor: pal.accent, end: HEADER_PAD.x + 14 + (settingsInTop ? MIN_TOUCH + 8 : 0) }]} />
+    </Pressable>
+  ) : null;
+
   return (
     <View style={[styles.screen, { backgroundColor: pal.bg }]} testID="azkar-screen">
       {/* Row 1: the session, restart and app controls (no back arrow: the tab bar
@@ -277,7 +292,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
         {/* «إعدادات الأذكار»: order, counts and what shows. Accent-filled with a sliders
             icon so it is not mistaken for the app's gear; a callout points at it until
             the first tap. */}
-        <IconButton testID="azkar-settings" icon="sliders" label={t.azkar.settingsBtn} onPress={openCounts} background={pal.accent} color={pal.onAccent} />
+        {settingsInTop ? settingsButton : null}
         <IconButton
           testID="toggle-dark"
           icon={tokens.mode === 'dark' ? 'sun' : 'moon'}
@@ -287,15 +302,7 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
           color={tokens.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon}
         />
       </View>
-      {!settings.azkarSettingsSeen ? (
-        <Pressable testID="azkar-settings-callout" accessibilityRole="button" accessibilityLabel={t.azkar.settingsHint} onPress={openCounts} style={styles.calloutRow}>
-          <View style={[styles.callout, { backgroundColor: pal.accent }]}>
-            <Icon name="sliders" size={16} color={pal.onAccent} strokeWidth={2.1} />
-            <Text numberOfLines={2} style={[styles.calloutText, { color: pal.onAccent }]}>{t.azkar.settingsHint}</Text>
-          </View>
-          <View style={[styles.calloutTip, { borderBottomColor: pal.accent }]} />
-        </Pressable>
-      ) : null}
+      {settingsInTop ? callout : null}
       {timeLeft !== null && !pillFits ? (
         <View style={styles.timeLeftRow}>
           <AzkarTimeLeft shape="row" endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} />
@@ -333,7 +340,9 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
             onPick={goToPosition}
           />
         )}
+        {settingsInTop ? null : settingsButton}
       </View>
+      {settingsInTop ? null : callout}
 
       {showDone && extraMode ? (
         <View testID="extra-view" style={[styles.card, styles.center, { backgroundColor: pal.card }]}>
@@ -536,8 +545,8 @@ const COUNTER = 84;
 const styles = StyleSheet.create({
   celebrate: { flex: 1 },
   calloutRow: { paddingHorizontal: HEADER_PAD.x, paddingTop: 6, alignItems: 'flex-end' },
-  calloutTip: { position: 'absolute', top: 0, end: HEADER_PAD.x + 44 + 8 + 14, width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
-  callout: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 300, paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.control },
+  calloutTip: { position: 'absolute', top: 0, width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  callout: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.control },
   calloutText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 19 },
   browseBack: { alignSelf: 'center', marginBottom: 6, paddingHorizontal: 14, minHeight: 32, justifyContent: 'center', borderRadius: RADIUS.pill },
   browseBackText: { fontFamily: FONTS.semibold, fontSize: 13 },

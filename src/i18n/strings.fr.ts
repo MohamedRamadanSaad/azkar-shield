@@ -637,7 +637,7 @@ export const fr: Strings = {
       sound: 'Son',
       sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
       soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
-      notPicked: 'Pas encore choisi',
+      notPicked: 'Non choisi',
       pick: 'Choisir',
       duration: 'Durée',
       seconds: (n) => (n === 0 ? 'Entier' : n < 60 ? `${n} s` : n === 60 ? '1 min' : `${n / 60} min`),

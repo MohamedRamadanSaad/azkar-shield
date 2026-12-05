@@ -17,8 +17,9 @@ import { flashOpacity, useBreath } from '../useBreath';
 import { AMBER } from './AzkarAlertBanner';
 import { useCountdown } from './LiveCountdown';
 
-/** Narrowest screen (dp, at normal text size) whose azkar header fits the pill. */
-export const TIME_LEFT_HEADER_MIN_WIDTH = 400;
+/** Narrowest screen (dp, at normal text size) whose azkar header fits the pill
+ * (since 5 Dec the header also holds the «إعدادات الأذكار» button, 52 dp more). */
+export const TIME_LEFT_HEADER_MIN_WIDTH = 452;
 
 /** Whether the countdown fits in the azkar header (else it gets its own row). */
 export const timeLeftInHeader = (screenWidth: number, fontScale: number) => screenWidth >= TIME_LEFT_HEADER_MIN_WIDTH * Math.max(1, fontScale);

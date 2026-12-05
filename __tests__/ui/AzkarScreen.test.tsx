@@ -537,10 +537,12 @@ describe('azkar header countdown', () => {
   });
 
   it('sits in the header only on wide phones (narrower ones and large text get their own row)', () => {
-    expect(timeLeftInHeader(412, 1)).toBe(true);
+    // Tablets and the widest phones; since the header gained «إعدادات الأذكار» (5 Dec) a 412 dp phone gets its own row.
+    expect(timeLeftInHeader(480, 1)).toBe(true);
+    expect(timeLeftInHeader(412, 1)).toBe(false);
     expect(timeLeftInHeader(393, 1)).toBe(false);
     expect(timeLeftInHeader(360, 1)).toBe(false);
-    expect(timeLeftInHeader(412, 1.3)).toBe(false);
+    expect(timeLeftInHeader(480, 1.3)).toBe(false);
   });
 
   it('ticks on the real second, whatever the counter does', async () => {
