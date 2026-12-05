@@ -2,12 +2,15 @@
  * «ترتيب الأذكار وعددها»: every zikr, in the user's order, with
  * - up and down arrows that move it a place (the reader follows this order);
  * - a star that puts it in «مستعجل؟» (the last star cannot be taken off);
+ * - a tap on the title opens the zikr's text with its on/off button (Mohamed, 5 Dec);
+ * - «إظهار الكل» switches every zikr on at once;
  * - a number field the user types. A valid count (1–1000) is saved at once;
  *   leaving a field empty or invalid puts the current count back. Changed
  *   counts show the original under the title.
  */
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AZKAR } from '../../data/azkar';
 import { DEFAULT_HIDDEN, defaultRepeat, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
 
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -41,12 +44,13 @@ interface RowProps {
   onMove: (step: -1 | 1) => void;
   onStar: () => void;
   onToggle: () => void;
+  onPreview: () => void;
 }
 
 const ON = '#1E8A5A';
 const OFF = '#C8463B';
 
-function CountField({ id, index, position, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle }: RowProps) {
+function CountField({ id, index, position, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle, onPreview }: RowProps) {
   const { t, f, lang, tokens: c } = useUi();
   const [text, setText] = useState(f.num(value));
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,12 +71,12 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
       >
         <Icon name="power" size={16} color="#FFFFFF" strokeWidth={2.4} />
       </Pressable>
-      <View style={styles.grow}>
+      <Pressable testID={`count-title-${id}`} accessibilityRole="button" accessibilityLabel={t.counts.previewA11y(title)} onPress={onPreview} style={styles.grow}>
         <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
         <Text testID={`count-sub-${id}`} style={[styles.hint, { color: c.muted }]}>
           {hidden ? t.counts.hiddenHint : changed ? `${t.counts.position(f.num(position + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(position + 1))}
         </Text>
-      </View>
+      </Pressable>
       <Pressable
         testID={`count-star-${id}`}
         accessibilityRole="switch"
@@ -135,7 +139,12 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
 
 export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { settings, updateSettings } = useApp();
-  const { t, rtl, tokens: c } = useUi();
+  const { t, f, rtl, lang, tokens: c } = useUi();
+  // The zikr whose text is open over the list.
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!visible) setPreview(null);
+  }, [visible]);
   const azkar = userAzkar(settings);
   const order = allOrderedIndices(settings.order);
   const stars = azkar.filter((z) => z.essential).length;
@@ -145,6 +154,11 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
   const move = (id: string, step: -1 | 1) => updateSettings((s) => ({ ...s, order: moveInOrder(s.order, id, step) }));
   const star = (id: string) => updateSettings((s) => ({ ...s, essentials: toggleEssential(userAzkar(s), id) }));
   const toggle = (id: string) => updateSettings((s) => ({ ...s, hidden: toggleHidden(s.hidden, id) }));
+  const allShown = settings.hidden.length === 0;
+  // Checked: every zikr on. Unchecked again: back to the book's default (DEFAULT_HIDDEN).
+  const showAll = () => updateSettings((s) => ({ ...s, hidden: s.hidden.length === 0 ? DEFAULT_HIDDEN : [] }));
+  const previewIndex = preview === null ? -1 : AZKAR.findIndex((z) => z.id === preview);
+  const previewZikr = previewIndex >= 0 ? azkar[previewIndex] : null;
 
   return (
     <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
@@ -155,6 +169,21 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
             </Pressable>
           </View>
           <Text style={[styles.note, { color: c.muted }]}>{t.counts.note}</Text>
+          <Pressable
+            testID="counts-show-all"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: allShown }}
+            onPress={showAll}
+            style={[styles.showAll, { borderColor: c.line, backgroundColor: c.bg }]}
+          >
+            <View style={[styles.box, { borderColor: allShown ? c.accent : c.muted, backgroundColor: allShown ? c.accent : 'transparent' }]}>
+              {allShown ? <Icon name="check" size={16} color={c.onAccent} strokeWidth={2.6} /> : null}
+            </View>
+            <View style={styles.grow}>
+              <Text style={[styles.title, { color: c.ink }]}>{t.counts.showAll}</Text>
+              <Text testID="counts-show-all-hint" style={[styles.hint, { color: c.muted }]}>{t.counts.showAllHint(f.num(shown), f.num(azkar.length))}</Text>
+            </View>
+          </Pressable>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {order.map((i, pos) => {
               const z = azkar[i];
@@ -174,6 +203,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
                   onMove={(step) => move(z.id, step)}
                   onStar={() => star(z.id)}
                   onToggle={() => toggle(z.id)}
+                  onPreview={() => setPreview(z.id)}
                 />
               );
             })}
@@ -187,6 +217,37 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
             >
               <Text style={[styles.resetText, { color: c.accent }]}>{t.counts.reset}</Text>
             </Pressable>
+          ) : null}
+          {previewZikr ? (
+            <View testID="counts-preview" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
+              <Pressable testID="counts-preview-backdrop" accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPreview(null)} />
+              <View style={[styles.preview, { backgroundColor: c.card, borderColor: c.line }]}>
+                <View style={styles.header}>
+                  <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{zikrTitle(previewIndex, 'm', lang)}</Text>
+                  <Pressable testID="counts-preview-close" accessibilityRole="button" onPress={() => setPreview(null)} style={styles.close}>
+                    <Text style={[styles.closeText, { color: c.accent }]}>{t.common.close}</Text>
+                  </Pressable>
+                </View>
+                <ScrollView style={styles.previewScroll} contentContainerStyle={styles.previewScrollIn}>
+                  <Text testID="counts-preview-arabic-text" style={[styles.previewText, { color: c.ink }]}>{AZKAR[previewIndex].text.m}</Text>
+                  {AZKAR[previewIndex].text.e && AZKAR[previewIndex].text.e !== AZKAR[previewIndex].text.m ? (
+                    <Text style={[styles.previewText, styles.previewEvening, { color: c.muted }]}>{AZKAR[previewIndex].text.e}</Text>
+                  ) : null}
+                </ScrollView>
+                <Pressable
+                  testID="counts-preview-toggle"
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: !previewZikr.hidden, disabled: !previewZikr.hidden && shown === 1 }}
+                  disabled={!previewZikr.hidden && shown === 1}
+                  onPress={() => toggle(previewZikr.id)}
+                  style={[styles.previewToggle, { backgroundColor: previewZikr.hidden ? OFF : ON }]}
+                >
+                  <Icon name="power" size={18} color="#FFFFFF" strokeWidth={2.4} />
+                  <Text style={styles.previewToggleText}>{previewZikr.hidden ? t.counts.previewToggleOn : t.counts.previewToggleOff}</Text>
+                </Pressable>
+                <Text testID="counts-preview-state" style={[styles.hint, styles.previewState, { color: c.muted }]}>{previewZikr.hidden ? t.counts.previewOff : t.counts.previewOn}</Text>
+              </View>
+            </View>
           ) : null}
     </BottomSheet>
   );
@@ -212,4 +273,15 @@ const styles = StyleSheet.create({
   input: { width: 64, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold, fontSize: 17, paddingVertical: 4 },
   reset: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   resetText: { fontFamily: FONTS.semibold, fontSize: 14 },
+  showAll: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH + 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.control, borderWidth: 1 },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  previewWrap: { justifyContent: 'center', padding: 12, backgroundColor: 'rgba(0,0,0,0.35)' },
+  preview: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 10, maxHeight: '92%', flexShrink: 1 },
+  previewScroll: { flexGrow: 0, flexShrink: 1 },
+  previewScrollIn: { paddingBottom: 4, paddingHorizontal: 6 },
+  previewText: { fontFamily: FONTS.quran, fontSize: 20, lineHeight: 36 },
+  previewEvening: { marginTop: 10, fontSize: 17, lineHeight: 31 },
+  previewToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: MIN_TOUCH, borderRadius: RADIUS.pill },
+  previewToggleText: { fontFamily: FONTS.bold, fontSize: 15, color: '#FFFFFF' },
+  previewState: { textAlign: 'center' },
 });

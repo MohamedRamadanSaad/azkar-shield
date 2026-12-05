@@ -5,7 +5,7 @@
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { cleanHidden, toggleHidden, userAzkar } from '../../src/domain/azkarCounts';
+import { DEFAULT_HIDDEN, cleanHidden, toggleHidden, userAzkar } from '../../src/domain/azkarCounts';
 import { essentialIndices, orderedIndices, visibleIndices } from '../../src/domain/essentials';
 import { summarize } from '../../src/domain/progress';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
@@ -55,6 +55,38 @@ describe('إيقاف ذكر', () => {
     expect(screen.getByTestId('count-star-z04').props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId('count-power-z04'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
+  });
+
+  it('«إظهار الكل» switches every zikr on, and off again to the book\'s default (Mohamed, 5 Dec)', async () => {
+    const { services } = await renderWithApp(<AzkarSettingsPanel />, { settings: DEFAULT_SETTINGS });
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    const box = await screen.findByTestId('counts-show-all');
+    expect(box.props.accessibilityState).toEqual({ checked: false });
+    expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٢٤ من ٣٢');
+    await fireEvent.press(box);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
+    expect(screen.getByTestId('counts-show-all').props.accessibilityState).toEqual({ checked: true });
+    expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٣٢ من ٣٢');
+    await fireEvent.press(screen.getByTestId('counts-show-all'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: DEFAULT_HIDDEN })));
+  });
+
+  it('a tap on the title opens the zikr\'s text with its on/off button (Mohamed, 5 Dec)', async () => {
+    const { services } = await renderWithApp(<AzkarSettingsPanel />);
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    expect(screen.queryByTestId('counts-preview')).toBeNull();
+    await fireEvent.press(screen.getByTestId('count-title-z09'));
+    const pv = await screen.findByTestId('counts-preview');
+    expect(within(pv).getByText('سيد الاستغفار')).toBeTruthy();
+    expect(screen.getByTestId('counts-preview-arabic-text').props.children).toBe(AZKAR[8].text.m);
+    expect(screen.getByTestId('counts-preview-state').props.children).toBe('يظهر في الأذكار');
+    await fireEvent.press(screen.getByTestId('counts-preview-toggle'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z09'] })));
+    expect(screen.getByTestId('counts-preview-state').props.children).toBe('متوقف');
+    expect(within(pv).getByText('تشغيل الذكر')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('counts-preview-close'));
+    expect(screen.queryByTestId('counts-preview')).toBeNull();
+    expect(screen.getByTestId('count-power-z09').props.accessibilityState.checked).toBe(false);
   });
 
   it('the last zikr on stays on', async () => {

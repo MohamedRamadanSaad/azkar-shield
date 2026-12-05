@@ -166,6 +166,23 @@ describe('AzkarScreen', () => {
     expect(screen.getByText('متفق عليه')).toBeTruthy();
   });
 
+  it('the «الثواب» tab shows the note of حصن المسلم as printed, for the azkar the book lists (Mohamed, 5 Dec)', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" />);
+    await screen.findByTestId('azkar-screen');
+    // z01 (أول البقرة) is not in the book: the app's own virtue stays.
+    await fireEvent.press(screen.getByTestId('tab-virtue'));
+    expect(screen.getByTestId('virtue-text')).toBeTruthy();
+    expect(screen.queryByTestId('virtue-hisn')).toBeNull();
+    await fireEvent.press(screen.getByTestId('next'));
+    // z02 (آية الكرسي): the book's note alone, with its takhrij numbers.
+    await fireEvent.press(screen.getByTestId('tab-virtue'));
+    expect(screen.queryByTestId('virtue-text')).toBeNull();
+    const note = screen.getByTestId('virtue-hisn').props.children as string;
+    expect(note).toBe(AZKAR[1].hisn);
+    expect(note).toContain('الحاكم 1/ 562');
+    expect(screen.getByText('من حصن المسلم')).toBeTruthy();
+  });
+
   it('«تصفح الأذكار من جديد»: browses the finished list without resetting it (Mohamed, 5 Dec)', async () => {
     const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, {
       progress: progressWith({ 'm:2026-11-19': fullBucket() }),
@@ -278,8 +295,9 @@ describe('AzkarScreen', () => {
     expect(screen.queryByTestId('virtue-text')).toBeNull();
     await fireEvent.press(screen.getByTestId('tab-virtue'));
     expect(screen.queryByTestId('zikr-text')).toBeNull();
-    expect(String(screen.getByTestId('virtue-text').props.children)).toContain('فهو من أهل الجنة');
-    expect(screen.getByTestId('virtue-source').props.children).toBe('البخاري');
+    // Since 5 Dec the Arabic tab carries the note of حصن المسلم as printed.
+    expect(String(screen.getByTestId('virtue-hisn').props.children)).toContain('دخل الجنة');
+    expect(String(screen.getByTestId('virtue-hisn').props.children)).toContain('البخاري 7/ 150');
   });
 
   it('marks essential azkar with a sapphire, and only them', async () => {

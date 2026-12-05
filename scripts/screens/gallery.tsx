@@ -91,6 +91,11 @@ const settings = {
       { id: 'g1', name: 'حفظ جزء عمّ', reciter: 'minshawi' as const, repeatAyah: 3, repeatRange: 1, pause: 5, from: 5672, to: 5681, continues: true, count: 10, stopAt: 'sura' as const, next: 5692, last: { from: 5682, to: 5691, day: '2026-11-27' } },
       { id: 'g2', name: 'الملك قبل النوم', reciter: 'husary' as const, repeatAyah: 1, repeatRange: 1, pause: 0, from: 5241, to: 5270, continues: false, count: 30, stopAt: 'none' as const, next: 5241 },
     ],
+    history: [
+      { g: 150, at: Date.now() - 2 * 3600e3 },
+      { g: 1 , at: Date.now() - 26 * 3600e3 },
+      { g: 5672, at: Date.now() - 3 * 86400e3 },
+    ],
     page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
@@ -433,6 +438,7 @@ function Page() {
     case 'quran-juz':
     case 'quran-ayah-pick':
     case 'quran-ayah-find':
+    case 'quran-history':
       return (
         <Frame tab="quran">
           <QuranScreen onOpen={noop} />
@@ -440,6 +446,7 @@ function Page() {
           {page === 'quran-ayah-find' ? <Type id="ayah-pick-search" text="٢٥٥" after={300} /> : null}
           {page === 'quran-juz' ? <Press id="quran-tab-juz" /> : null}
           {page === 'quran-recs' ? <Press id="quran-tab-recs" /> : null}
+          {page === 'quran-history' ? <Press id="quran-history" /> : null}
         </Frame>
       );
     case 'quran-notes':
@@ -506,7 +513,13 @@ function Page() {
         </Frame>
       );
     case 'counts':
-      return <CountsEditor visible onClose={noop} />;
+    case 'counts-preview':
+      return (
+        <>
+          <CountsEditor visible onClose={noop} />
+          {page === 'counts-preview' ? <Press id="count-title-z09" /> : null}
+        </>
+      );
     default:
       return <Frame tab="home"><HomeScreen onOpenAzkar={noop} /></Frame>;
   }

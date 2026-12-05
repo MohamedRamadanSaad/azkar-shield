@@ -8,6 +8,7 @@
  * The open page (and the wird bookmark) are saved when the screen closes, not
  * on every swipe: each settings change re-plans the notifications.
  */
+import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -127,7 +128,16 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     if (p !== pageRef.current) setGoTo({ page: p, at: Date.now() });
   }, [playing, listen.playing]);
 
-  // Saved on close only.
+  // The reading's start goes to «القراءات السابقة» once, when the screen opens.
+  useEffect(() => {
+    const g = at ?? PAGE_STARTS[page - 1];
+    updateSettings((s) => ({ ...s, quran: { ...s.quran, history: recordReading(s.quran.history, g, Date.now()) } }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // The page is saved as it turns (the app may be swiped away before the screen closes:
+  // Mohamed found «أكمل القراءة» stuck on an old page, 5 Dec) and once more on close.
+  useEffect(() => {
+    updateSettings((s) => (s.quran.page === page ? s : { ...s, quran: { ...s.quran, page } }));
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useRef<number | null>(null);
   useEffect(
     () => () => {

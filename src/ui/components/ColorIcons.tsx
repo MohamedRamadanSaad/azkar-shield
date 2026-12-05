@@ -3,7 +3,40 @@
  * icons: «القرآن الكريم» is a green bound mushaf with a gold frame and rosette,
  * «ورد الختمة» the same mushaf open with a gold ribbon. Original drawings.
  */
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { FONTS } from '../theme';
+
+/**
+ * «القرآن الكريم» as Mohamed asked (5 Dec): a closed mushaf with the title written on
+ * its cover in the Quran typeface. Arabic inside an SVG falls apart on Android, so the
+ * words are a normal Text laid over the drawn cover. `color` tints the cover (the
+ * section's green in the tab bar); the title and frame stay gold.
+ */
+export function MushafCoverIcon({ size = 28, color = '#1E6B45', title = 'القرآن\nالكريم' }: { size?: number; color?: string; title?: string }) {
+  const fontSize = Math.max(5, Math.round(size * 0.19));
+  return (
+    <View style={{ width: size, height: size }} accessible={false}>
+      <Svg width={size} height={size} viewBox="0 0 64 64">
+        <Path d="M16 9 h33 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-33 z" fill="#F3ECD6" />
+        <Path d="M50 11 v42M52 12 v40" stroke="#D9CDA8" strokeWidth={1} />
+        <Rect x={9} y={6} width={41} height={52} rx={4} fill={color} />
+        <Rect x={9} y={6} width={6} height={52} rx={3} fill="rgba(0,0,0,0.28)" />
+        <Rect x={18} y={10} width={28} height={44} rx={2.5} fill="none" stroke="#E2C66E" strokeWidth={1.8} />
+        <Path d="M32 10.5 l3 3 -3 3 -3 -3 zM32 47.5 l3 3 -3 3 -3 -3 z" fill="#E2C66E" />
+      </Svg>
+      <View style={[StyleSheet.absoluteFill, coverStyles.words]} pointerEvents="none">
+        <Text allowFontScaling={false} numberOfLines={2} style={[coverStyles.title, { fontSize, lineHeight: Math.round(fontSize * 1.25) }]}>{title}</Text>
+      </View>
+    </View>
+  );
+}
+
+const coverStyles = StyleSheet.create({
+  // Centred on the cover's framed panel (the spine takes the first 15% of the width).
+  words: { alignItems: 'center', justifyContent: 'center', paddingStart: '26%', paddingEnd: '12%' },
+  title: { fontFamily: FONTS.quranBold, color: '#F4DF9A', textAlign: 'center', includeFontPadding: false, writingDirection: 'rtl' },
+});
 
 export function QuranColorIcon({ size = 28 }: { size?: number }) {
   return (

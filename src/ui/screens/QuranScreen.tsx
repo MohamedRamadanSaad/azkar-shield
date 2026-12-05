@@ -11,6 +11,8 @@ import { sessionOf } from '../../domain/recitations';
 import { pageOf, refOf } from '../../domain/wird';
 import { useApp } from '../../state/AppState';
 import { AyahPickSheet } from '../components/AyahPickSheet';
+import { BottomSheet } from '../components/BottomSheet';
+import { MushafCoverIcon } from '../components/ColorIcons';
 import { Icon } from '../components/Icon';
 import { AyahHits } from '../components/QuranSearch';
 import { StarNumber } from '../components/StarNumber';
@@ -44,8 +46,10 @@ const fold = (s: string) =>
 
 export function QuranScreen({ onOpen }: Props) {
   const { settings, updateSettings } = useApp();
-  const { t, tokens: c, lang, f } = useUi();
+  const { t, tokens: c, lang, f, rtl } = useUi();
   const [tab, setTab] = useState<Tab>('suras');
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const history = settings.quran.history;
   const [query, setQuery] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
   /** The sura whose «اختيار آية محددة» dialog is open (0-based). */
@@ -71,18 +75,102 @@ export function QuranScreen({ onOpen }: Props) {
     { key: 'recs', label: t.quran.tabRecitations },
   ];
 
+  // «اليوم» / «أمس» / the date, for the readings list.
+  const dayLabel = (d: Date) => {
+    const now = new Date();
+    const dayStart = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((dayStart(now) - dayStart(d)) / 86400000);
+    return diff === 0 ? t.quran.historyToday : diff === 1 ? t.quran.historyYesterday : f.gregorian(d);
+  };
   const header = (
     <View style={styles.headWrap}>
-      <Pressable testID="quran-continue" accessibilityRole="button" onPress={() => onOpen({ page: last })} style={[styles.continue, { backgroundColor: c.accent }]}>
-        <View style={styles.flex}>
-          <Text style={[styles.contTitle, { color: c.onAccent }]}>{t.quran.continue}</Text>
-          <Text numberOfLines={1} style={[styles.contSub, { color: c.onAccent }]}>
-            {t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}
-          </Text>
-          <Text style={[styles.contSub, { color: c.onAccent }]}>{t.quran.pageOf(last)}</Text>
+      {/* Two plain buttons (Mohamed, 5 Dec: the old banner read as an advert): «أكمل القراءة»
+          filled, with a chevron and «اضغط للمتابعة»; «القراءات السابقة» outlined beside it. */}
+      <View style={styles.headRow}>
+        <Pressable
+          testID="quran-continue"
+          accessibilityRole="button"
+          accessibilityLabel={`${t.quran.continue}${t.common.comma}${t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}`}
+          onPress={() => onOpen({ page: last })}
+          style={({ pressed }) => [styles.continue, { backgroundColor: c.accent, borderColor: DESIGN.gold, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <MushafCoverIcon size={46} />
+          <View style={styles.flex}>
+            <Text style={[styles.contTitle, { color: c.onAccent }]}>{t.quran.continue}</Text>
+            <Text numberOfLines={2} style={[styles.contSub, { color: c.onAccent }]}>
+              {`${t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}${t.common.comma}${t.quran.pageOf(last)}`}
+            </Text>
+            <Text numberOfLines={2} style={[styles.contTap, { color: c.onAccent }]}>{t.quran.continueTap}</Text>
+          </View>
+          <View style={[styles.contGo, { backgroundColor: c.onAccent }]}>
+            <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={20} color={c.accent} strokeWidth={2.6} />
+          </View>
+        </Pressable>
+        <Pressable
+          testID="quran-history"
+          accessibilityRole="button"
+          accessibilityLabel={t.quran.history}
+          onPress={() => setHistoryOpen(true)}
+          style={({ pressed }) => [styles.historyBtn, { borderColor: c.accent, backgroundColor: pressed ? c.chip : c.card }]}
+        >
+          <Icon name="clock" size={22} color={c.accent} strokeWidth={2.1} />
+          <Text numberOfLines={1} style={[styles.historyText, styles.flex, { color: c.accent }]}>{t.quran.history}</Text>
+          {history.length ? (
+            <View style={[styles.historyBadge, { backgroundColor: c.accent }]}>
+              <Text style={[styles.historyBadgeText, { color: c.onAccent }]}>{f.num(history.length)}</Text>
+            </View>
+          ) : null}
+          <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.accent} strokeWidth={2.2} />
+        </Pressable>
+      </View>
+
+      <BottomSheet visible={historyOpen} onClose={() => setHistoryOpen(false)} background={c.card} rtl={rtl} testID="quran-history-sheet">
+        <View style={styles.sheetHead}>
+          <View style={styles.flex}>
+            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.history}</Text>
+            <Text style={[styles.histWhen, { color: c.muted }]}>{t.quran.historyHint}</Text>
+          </View>
+          <Pressable testID="quran-history-close" accessibilityRole="button" onPress={() => setHistoryOpen(false)} style={styles.histClear}>
+            <Text style={[styles.histClearText, { color: c.accent }]}>{t.common.close}</Text>
+          </Pressable>
         </View>
-        <Icon name="quran" size={30} color={DESIGN.gold} />
-      </Pressable>
+        {history.length === 0 ? (
+          <Text testID="quran-history-empty" style={[styles.histEmpty, { color: c.muted }]}>{t.quran.historyEmpty}</Text>
+        ) : (
+          <FlatList
+            data={history}
+            keyExtractor={(h) => String(h.at)}
+            style={styles.histList}
+            renderItem={({ item: h, index }) => {
+              const r = refOf(h.g);
+              const d = new Date(h.at);
+              return (
+                <Pressable
+                  testID={`quran-history-${index}`}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setHistoryOpen(false);
+                    onOpen({ at: h.g });
+                  }}
+                  style={[styles.histRow, { borderBottomColor: c.line }]}
+                >
+                  <StarNumber text={f.num(pageOf(h.g))} size={40} color={c.accent} fill={c.accentSoft} gold={DESIGN.gold} />
+                  <View style={styles.flex}>
+                    <Text numberOfLines={1} style={[styles.rowTitle, { color: c.ink }]}>{t.wird.sheet.title(suraName(r.sura, lang), r.aya)}</Text>
+                    <Text numberOfLines={1} style={[styles.histWhen, { color: c.muted }]}>{`${dayLabel(d)}${t.common.comma}${f.clock(d)}`}</Text>
+                  </View>
+                  <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
+                </Pressable>
+              );
+            }}
+          />
+        )}
+        {history.length ? (
+          <Pressable testID="quran-history-clear" accessibilityRole="button" onPress={() => updateSettings((s) => ({ ...s, quran: { ...s.quran, history: [] } }))} style={styles.histClear}>
+            <Text style={[styles.histClearText, { color: c.muted }]}>{t.quran.historyClear}</Text>
+          </Pressable>
+        ) : null}
+      </BottomSheet>
 
       <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
         <Icon name="search" size={18} color={c.muted} />
@@ -141,10 +229,10 @@ export function QuranScreen({ onOpen }: Props) {
       <Pressable key={`s${n}`} testID={`quran-sura-${n}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen({ at: start })} style={[styles.suraRow, { borderBottomColor: c.line }]}>
         <StarNumber text={f.num(n)} color={c.accent} fill={c.accentSoft} gold={DESIGN.gold} />
         <View style={styles.flex}>
-          <Text numberOfLines={1} style={[styles.suraName, { color: c.ink }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.suraName, { color: c.ink }]}>
             {lang === 'ar' ? name : tname}
           </Text>
-          <Text numberOfLines={1} style={[styles.rowSub, { color: c.muted }]}>
+          <Text numberOfLines={2} style={[styles.rowSub, { color: c.muted }]}>
             {[t.quran.place[place], t.quran.ayatCount(ayas)].join(t.common.comma)}
           </Text>
         </View>
@@ -296,7 +384,22 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingBottom: 32, gap: 8 },
   headWrap: { gap: 10, paddingBottom: 4 },
   flex: { flex: 1, gap: 2 },
-  continue: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: RADIUS.card, padding: 16 },
+  headRow: { gap: 8 },
+  continue: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: RADIUS.card, borderWidth: 1.5, paddingVertical: 12, paddingStart: 12, paddingEnd: 10 },
+  contTap: { fontFamily: FONTS.semibold, fontSize: 12, opacity: 0.95, marginTop: 2 },
+  contGo: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  historyBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH + 4, borderRadius: RADIUS.control, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 6 },
+  historyText: { fontFamily: FONTS.semibold, fontSize: 14.5 },
+  historyBadge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  historyBadgeText: { fontFamily: FONTS.bold, fontSize: 11 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sheetTitle: { fontFamily: FONTS.bold, fontSize: 18 },
+  histList: { flexGrow: 0 },
+  histRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  histWhen: { fontFamily: FONTS.regular, fontSize: 12 },
+  histEmpty: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22, paddingVertical: 12 },
+  histClear: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  histClearText: { fontFamily: FONTS.semibold, fontSize: 14 },
   contTitle: { fontFamily: FONTS.bold, fontSize: 17 },
   contSub: { fontFamily: FONTS.regular, fontSize: 13, opacity: 0.88 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: 12, minHeight: MIN_TOUCH + 2 },
@@ -308,7 +411,7 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: FONTS.semibold, fontSize: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: Math.min(16, RADIUS.card), paddingHorizontal: 12, paddingVertical: 10, minHeight: 60 },
   suraRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingVertical: 8, minHeight: 64, borderBottomWidth: StyleSheet.hairlineWidth },
-  suraName: { fontFamily: FONTS.quranBold, fontSize: 21, lineHeight: 30 },
+  suraName: { fontFamily: FONTS.quranBold, fontSize: 21, lineHeight: 36 },
   suraEnd: { alignItems: 'flex-end', gap: 2, minWidth: 64 },
   suraPage: { fontFamily: FONTS.medium, fontSize: 13 },
   pickLink: { minHeight: 28, justifyContent: 'center' },

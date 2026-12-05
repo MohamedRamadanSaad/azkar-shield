@@ -7,6 +7,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
 import { SECTION_COLORS, lighter } from './ColorTile';
 import { Icon, type IconName } from './Icon';
+import { MushafCoverIcon } from './ColorIcons';
 
 export interface TabItem<K extends string> {
   key: K;
@@ -85,7 +86,11 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             style={styles.tab}
           >
             <View style={styles.iconBox}>
-              <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
+              {item.icon === 'quran' ? (
+                <MushafCoverIcon size={26} color={colorOf(item) ?? tokens.accent} />
+              ) : (
+                <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
+              )}
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
               {item.label}

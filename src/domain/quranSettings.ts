@@ -7,6 +7,7 @@
  * reciters or their estates for free, non-commercial redistribution; streaming
  * and embedding for personal and educational use. This app is free with no ads.
  */
+import { cleanHistory } from './readingHistory';
 import { cleanRecitations } from './recitations';
 
 export type MushafView = 'pages' | 'scroll';
@@ -74,10 +75,12 @@ export interface QuranSettings {
   readonly listen: ListenSettings;
   /** Saved recitations («تلاوات»). */
   readonly recitations: readonly import('./recitations').Recitation[];
+  /** «القراءات السابقة»: where each reading started, newest first. */
+  readonly history: readonly import('./readingHistory').Reading[];
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'green', page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [] };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'green', page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [] };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -100,6 +103,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
       keep: l.keep !== false,
     },
     recitations: cleanRecitations(q.recitations),
+    history: cleanHistory(q.history),
   };
 }
 

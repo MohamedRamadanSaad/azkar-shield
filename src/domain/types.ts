@@ -38,6 +38,12 @@ export interface Zikr {
   readonly title: Variant;
   readonly text: Variant;
   readonly virtue: Virtue;
+  /**
+   * The note printed under the dhikr in حصن المسلم (reward and takhrij), verbatim, for the
+   * azkar the book lists in its morning and evening chapters (Mohamed, 5 Dec). Shown in
+   * place of `virtue` in Arabic; the other languages show it under their translated virtue.
+   */
+  readonly hisn?: string;
   /** Another wording shown under the text, e.g. the fuller Ibrahimi salah after the short one. */
   readonly alternative?: { readonly label: string; readonly text: string };
   /** Switched off by the user (Mohamed, 4 Dec): kept in the list with repeat 0, never shown or counted. */

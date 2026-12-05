@@ -460,8 +460,20 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
             <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textPad}>
               {tab === 'virtue' ? (
                 <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
-                  <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
-                  <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
+                  {/* Arabic shows the note of حصن المسلم as printed (Mohamed, 5 Dec); the other
+                      languages keep their translated virtue and add the book's note under it. */}
+                  {zikr.hisn && !en ? null : (
+                    <>
+                      <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
+                      <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
+                    </>
+                  )}
+                  {zikr.hisn ? (
+                    <>
+                      <Text style={[styles.virtueTitle, { color: pal.chipInk }, en ? styles.hisnGap : null]}>{t.azkar.hisnNote}</Text>
+                      <Text testID="virtue-hisn" style={[styles.virtueText, { color: pal.ink }]}>{zikr.hisn}</Text>
+                    </>
+                  ) : null}
                 </View>
               ) : null}
               {tab === 'zikr' && surah.basmala ? (
@@ -592,6 +604,7 @@ const styles = StyleSheet.create({
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
+  hisnGap: { marginTop: 8 },
   foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   position: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center', paddingHorizontal: 14 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingTop: 4, paddingBottom: 10 },

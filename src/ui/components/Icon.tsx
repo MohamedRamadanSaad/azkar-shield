@@ -29,6 +29,10 @@ export const ICONS = {
   plus: 'M12 5v14M5 12h14',
   restart: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7',
   close: 'M6 6l12 12M18 6 6 18',
+  /** Chevrons for «go» affordances; `back`/`forward` are logical and flipped for RTL by the caller. */
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
+  chevronRight: 'M9 5l7 7-7 7',
+  chevronLeft: 'M15 5l-7 7 7 7',
   up: 'M6 15l6-6 6 6',
   down: 'M6 9l6 6 6-6',
   hisn: 'M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6zM8.5 10.5c1.2-.5 2.4-.5 3.5.4 1.1-.9 2.3-.9 3.5-.4v4.6c-1.2-.5-2.4-.5-3.5.4-1.1-.9-2.3-.9-3.5-.4zM12 10.9v4.6',
