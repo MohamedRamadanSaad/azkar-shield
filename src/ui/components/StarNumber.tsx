@@ -38,7 +38,7 @@ export function StarNumber({ text, color, fill, gold = '#C2A04E', size = 46, tes
         <Path d={d} transform="translate(1 1)" fill={fill} stroke={gold} strokeWidth={1.6} strokeLinejoin="round" />
         <Path d={starPath(size - 12)} transform="translate(6 6)" fill="none" stroke={color} strokeWidth={0.8} opacity={0.55} />
       </Svg>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.num, { color, fontSize: size * 0.3, lineHeight: size * 0.42 }]}>
+      <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.num, { color, fontSize: size * 0.3, lineHeight: size * 0.42 }]}>
         {text}
       </Text>
     </View>

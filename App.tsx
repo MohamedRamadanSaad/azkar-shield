@@ -67,6 +67,8 @@ export default function App() {
   const services = useMemo<Partial<AppServices>>(
     () => ({
       reschedule: async (settings: Settings, now: Date) => {
+        // The first-launch tour asks for notifications on its adhan card; the system prompt waits for it.
+        if (!settings.onboarded) return;
         if (await ensurePermission()) await reschedule(settings, now);
       },
       dismissNudges: (until: number) => prayerVibration.dismissNudges(until),
@@ -90,6 +92,7 @@ export default function App() {
       <AppProvider services={services}>
         <AppShell
           onRequestLocation={getDeviceLocation}
+          onAskNotifications={() => ensurePermission()}
           exactAlarms={EXACT_ALARMS}
           onPreviewAdhan={(id) => { playPreview(id).catch(() => undefined); }}
           onStopPreview={stopPreview}

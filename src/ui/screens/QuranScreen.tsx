@@ -195,7 +195,7 @@ export function QuranScreen({ onOpen }: Props) {
               onPress={() => setTab(x.key)}
               style={[styles.tab, on && { backgroundColor: c.accent }]}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.tabText, { color: on ? c.onAccent : c.ink }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.tabText, { color: on ? c.onAccent : c.ink }]}>
                 {x.label}
               </Text>
             </Pressable>
@@ -229,7 +229,7 @@ export function QuranScreen({ onOpen }: Props) {
       <Pressable key={`s${n}`} testID={`quran-sura-${n}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen({ at: start })} style={[styles.suraRow, { borderBottomColor: c.line }]}>
         <StarNumber text={f.num(n)} color={c.accent} fill={c.accentSoft} gold={DESIGN.gold} />
         <View style={styles.flex}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.suraName, { color: c.ink }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.suraName, { color: c.ink }]}>
             {lang === 'ar' ? name : tname}
           </Text>
           <Text numberOfLines={2} style={[styles.rowSub, { color: c.muted }]}>

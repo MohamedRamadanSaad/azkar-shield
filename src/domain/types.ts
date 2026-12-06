@@ -162,6 +162,8 @@ export interface Settings {
   readonly tapAnywhere: boolean;
   /** The «إعدادات الأذكار» callout on the azkar screen was dismissed. */
   readonly azkarSettingsSeen: boolean;
+  /** The first-launch tour (location, azkar, Quran, adhan, widgets) was finished or skipped. */
+  readonly onboarded: boolean;
   /** How the counter reads: down to zero (default) or up to the target. */
   readonly countDirection: 'down' | 'up';
   /** Epoch ms from which the stats averages count (set by their reset); null counts everything. */

@@ -126,7 +126,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
             if (l.k === 'bsm')
               return (
                 <View key={i} style={[styles.line, { height: lineH, justifyContent: 'center' }]}>
-                  <Text style={[styles.word, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
+                  <Text allowFontScaling={false} style={[styles.word, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
                 </View>
               );
             const tokens = tokenLines[i];
@@ -147,6 +147,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                     // The box is the line's height and carries the tint; the word inside keeps the font's full height.
                     <View key={`w${j}`} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }, bg && { backgroundColor: bg }]}>
                       <Text
+                        allowFontScaling={false}
                         testID={j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
                         accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                         onPress={() => onAyah(t.g)}

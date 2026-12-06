@@ -19,7 +19,7 @@ export const at = (h: number, m = 0, day = 19) => new Date(2026, 10, day, h, m);
  * (DEFAULT_HIDDEN). The screen tests were written against the full list of 32,
  * so the test app starts with every dhikr shown unless a test passes settings.
  */
-export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: [] };
+export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: [], onboarded: true };
 
 export function fullBucket(): number[] {
   return AZKAR.map((z) => z.repeat);

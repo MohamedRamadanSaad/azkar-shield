@@ -8,6 +8,7 @@
  *   node scripts/screens/audit.mjs [out-dir]          (default /tmp/audit)
  *   PAGES="home stats" LANGS="ar pt" node scripts/screens/audit.mjs
  *   SHOTS=all … also keeps a screenshot of every render, not only those with errors
+ *   FONTSCALES="1 1.3 1.6" … the phone's font-size settings to check (default 1 and 1.3)
  *
  * Exits with 1 when there are errors (warnings are listed but do not fail).
  */
@@ -30,6 +31,7 @@ const PAGES = (process.env.PAGES || 'home azkar azkar-urgent azkar-done misbaha 
 // Location variants checked on the screens that show the place.
 const VARIANTS = { home: ['', 'gps', 'long'], settings: ['', 'gps', 'long'], qibla: ['', 'gps', 'long'] };
 const WIDGETS = process.env.WIDGETS !== '0';
+const FONTSCALES = (process.env.FONTSCALES || '1 1.3').split(' ').map(Number);
 const CONCURRENCY = Number(process.env.CONCURRENCY || 4);
 
 // ---- build the web gallery once ---------------------------------------------------------------
@@ -166,11 +168,13 @@ for (const [w, h] of SIZES)
   for (const lang of LANGS)
     for (const theme of THEMES)
       for (const page of PAGES)
-        for (const v of VARIANTS[page] || ['']) {
-          const flags = [lang === 'ar' ? '' : lang, theme === 'light' ? 'light' : '', v].filter(Boolean);
-          const hash = [page, ...flags].join('-');
-          jobs.push({ name: `${hash}@${w}x${h}`, url: `file://${web}/index.html#${hash}`, w, h, lang, theme, page: [page, v].filter(Boolean).join('/') });
-        }
+        for (const v of VARIANTS[page] || [''])
+          for (const fs of FONTSCALES) {
+            const fsFlag = fs === 1 ? '' : `fs${Math.round(fs * 100)}`;
+            const flags = [lang === 'ar' ? '' : lang, theme === 'light' ? 'light' : '', v, fsFlag].filter(Boolean);
+            const hash = [page, ...flags].join('-');
+            jobs.push({ name: `${hash}@${w}x${h}`, url: `file://${web}/index.html#${hash}`, w, h, lang, theme, page: [page, v, fsFlag].filter(Boolean).join('/') });
+          }
 for (const f of widgetPages) {
   const m = f.match(/widgets@(.+)-(ar|en|fr|de|pt)-(dark|light)(?:-(\w+))?\.html$/);
   if (!m) continue;

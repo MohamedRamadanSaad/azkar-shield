@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: DEFAULT_FONT_SIZE,
   tapAnywhere: false,
   azkarSettingsSeen: false,
+  onboarded: false,
   countDirection: 'down',
   averagesSince: null,
   missedSince: null,
@@ -135,6 +136,8 @@ export function mergeSettings(raw: unknown): Settings {
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
     azkarSettingsSeen: s.azkarSettingsSeen === true,
+    // Settings saved by an earlier version (before the tour existed) belong to someone already using the app.
+    onboarded: s.onboarded === true || (s.onboarded === undefined && typeof s.settingsVersion === 'number'),
     countDirection: s.countDirection === 'up' ? 'up' : 'down',
     averagesSince: typeof s.averagesSince === 'number' && Number.isFinite(s.averagesSince) ? s.averagesSince : null,
     missedSince:

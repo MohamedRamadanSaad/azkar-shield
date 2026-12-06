@@ -53,7 +53,8 @@ const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) ||
 const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'gps', 'long'];
 const parts = hash.split('-');
 const flags = parts.filter((x) => FLAGS.includes(x));
-const page = parts.filter((x) => !FLAGS.includes(x)).join('-');
+// «fsNNN» is the phone's font-size setting, read by the react-native shim.
+const page = parts.filter((x) => !FLAGS.includes(x) && !/^fs\d+$/.test(x)).join('-');
 const light = flags.includes('light');
 const uiLang: Lang = (['en', 'fr', 'de', 'pt'] as const).find((l) => flags.includes(l)) ?? 'ar';
 /**
@@ -79,6 +80,8 @@ const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('qu
   : null;
 const settings = {
   ...DEFAULT_SETTINGS,
+  // The first-launch tour covers the app shell; only the onboarding pages show it.
+  onboarded: !page.startsWith('onboarding'),
   wird: { ...DEFAULT_SETTINGS.wird, plan: page === 'wird-setup' || page === 'wird-setup-amount' ? null : wirdPlan, history: page === 'wird-done' ? [{ started: '2026-10-20', finished: '2026-11-18', days: 30 }, { started: '2026-11-21', finished: '2026-11-28', days: 8 }] : [] },
   quranNotes: [
     { g: 149, text: uiLang !== 'ar' ? 'A middle nation: balance in everything.' : 'أمة وسطًا: العدل والخيار، وشهادة على الناس.', at: '2026-11-27' },
@@ -149,6 +152,21 @@ function ScrollTo({ id }: { id: string }) {
     }, 200);
     return () => clearInterval(t);
   }, [id]);
+  return null;
+}
+
+function PressN({ id, n }: { id: string; n: number }) {
+  // Presses a control n times, a little apart, so a step-by-step flow can be walked to a given step.
+  useEffect(() => {
+    let done = 0;
+    if (!n) return;
+    const t = setInterval(() => {
+      const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+      if (el) { el.click(); done += 1; }
+      if (done >= n) clearInterval(t);
+    }, 250);
+    return () => clearInterval(t);
+  }, [id, n]);
   return null;
 }
 
@@ -311,7 +329,13 @@ function Page() {
         </Frame>
       );
     case 'calendar':
-      return <Frame tab="calendar"><CalendarScreen /></Frame>;
+    case 'calendar-greg':
+      return (
+        <Frame tab="calendar">
+          <CalendarScreen />
+          {page === 'calendar-greg' ? <Press id="calendar-lead-greg" /> : null}
+        </Frame>
+      );
     case 'hisn':
       return <Frame tab="hisn"><HisnScreen onOpen={noop} /></Frame>;
     case 'hisn-chapter':
@@ -374,6 +398,17 @@ function Page() {
         </Frame>
       );
     }
+    case 'onboarding':
+    case 'onboarding-location':
+    case 'onboarding-quran':
+    case 'onboarding-widget':
+      // The first-launch tour over the real shell, moved to the card the page names.
+      return (
+        <>
+          <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} />
+          <PressN id="onboarding-next" n={page === 'onboarding' ? 0 : page === 'onboarding-location' ? 1 : page === 'onboarding-quran' ? 3 : 5} />
+        </>
+      );
     case 'app-mushaf':
     case 'app-mushaf-full':
       // The real app shell (its insets, tab bar and routes), opened at the mushaf from the Quran tab.

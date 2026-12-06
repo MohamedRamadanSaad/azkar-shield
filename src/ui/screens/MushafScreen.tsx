@@ -35,6 +35,7 @@ import { MushafView } from '../mushaf/MushafView';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
+import { useScreenSize } from '../useScreen';
 
 interface Props {
   /** Page to open (1–604); `at` wins when given. */
@@ -301,20 +302,29 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     onBack();
   };
 
-  const btn = [styles.hBtn, { backgroundColor: c.chip }];
+  // The header holds up to five buttons beside the sura's name. On narrow phones (and with a larger
+  // system font) the name had about 46 dp at 320 and was cut (6 Dec): the buttons get smaller and
+  // closer, the subtitle drops the juz, and the two lines shrink to fit rather than wrap.
+  const { width: screenW, fontScale } = useScreenSize();
+  const headBtns = onIndex ? 5 : 4;
+  const hb = screenW < 340 ? 36 : screenW < 400 ? 40 : MIN_TOUCH;
+  const hGap = screenW < 340 ? 2 : screenW < 400 ? 4 : 6;
+  const titleRoom = screenW - 24 - headBtns * hb - headBtns * hGap;
+  const compactSub = titleRoom < 150 * Math.min(fontScale, 1.3);
+  const btn = [styles.hBtn, { backgroundColor: c.chip, width: hb, height: hb }];
   return (
     <View testID="mushaf-screen" style={[styles.root, { backgroundColor: c.bg }]}>
       {full ? null : (
-        <View style={styles.header}>
+        <View style={[styles.header, { gap: hGap }]}>
           <Pressable testID="mushaf-back" accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={btn}>
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.headText}>
-            <Text testID="mushaf-sura" numberOfLines={2} style={[styles.hTitle, { color: c.ink }]}>
+            <Text testID="mushaf-sura" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.hTitle, { color: c.ink }]}>
               {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
             </Text>
-            <Text numberOfLines={2} style={[styles.hSub, { color: c.muted }]}>
-              {t.quran.pageJuz(page, ...juzSpan(page))}
+            <Text testID="mushaf-head-sub" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.hSub, { color: c.muted }]}>
+              {compactSub ? t.wird.reader.page(page) : t.quran.pageJuz(page, ...juzSpan(page))}
             </Text>
           </View>
           {onIndex ? (

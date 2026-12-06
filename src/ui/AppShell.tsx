@@ -39,6 +39,7 @@ import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen
 import { MisbahaScreen } from './screens/MisbahaScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { useUi } from './useUi';
+import { Onboarding } from './components/Onboarding';
 
 /**
  * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
@@ -67,6 +68,8 @@ export type Route =
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
+  /** Asks for notifications (the tour's adhan card). */
+  onAskNotifications?: () => Promise<boolean>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
@@ -76,7 +79,7 @@ interface Props {
   azkarOpens?: AzkarOpenSource;
 }
 
-export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens }: Props) {
+export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens }: Props) {
   const { snapshot, settings, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -315,6 +318,7 @@ export function AppShell({ onRequestLocation, onPreviewAdhan, onStopPreview, exa
           {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
+        {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
       </View>
     </SparkleProvider>
   );

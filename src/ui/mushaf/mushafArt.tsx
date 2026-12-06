@@ -155,7 +155,7 @@ export function SuraHeader({ text, c, height }: { text: string; c: MushafColors;
   return (
     <View style={[styles.header, { height: Math.max(30, height - 6), borderColor: c.gold, backgroundColor: c.green }]}>
       <Rosette size={Math.min(26, height - 10)} c={c} />
-      <Text style={[styles.headerText, { color: c.onGreen, fontSize: Math.min(22, height * 0.5) }]} numberOfLines={1}>
+      <Text allowFontScaling={false} style={[styles.headerText, { color: c.onGreen, fontSize: Math.min(22, height * 0.5) }]} numberOfLines={1}>
         {text}
       </Text>
       <Rosette size={Math.min(26, height - 10)} c={c} />
@@ -177,7 +177,7 @@ export function PageSide({ page, c, number, side, testID }: { page: number; c: M
   );
   const num = (
     <View style={[styles.num, { borderColor: c.gold, backgroundColor: c.panel }]}>
-      <Text style={[styles.numText, { color: c.green }]}>{number}</Text>
+      <Text allowFontScaling={false} style={[styles.numText, { color: c.green }]}>{number}</Text>
     </View>
   );
   // The book is drawn on the side it names (the row runs right to left).
@@ -185,7 +185,7 @@ export function PageSide({ page, c, number, side, testID }: { page: number; c: M
     <View testID={testID} accessible accessibilityLabel={`${number}، ${side}`} style={styles.side}>
       {right ? book : num}
       {right ? num : book}
-      <Text style={[styles.sideText, { color: c.muted }]}>{side}</Text>
+      <Text allowFontScaling={false} style={[styles.sideText, { color: c.muted }]}>{side}</Text>
     </View>
   );
 }
@@ -213,7 +213,7 @@ export function PlainSuraHeader({ text, c, height }: { text: string; c: MushafCo
     <View style={[styles.plainHeader, { height: h, borderColor: c.green, backgroundColor: c.panel }]}>
       <KnotEnd c={c} h={Math.min(24, h - 8)} />
       <View style={[styles.plainName, { alignSelf: 'stretch', marginVertical: 2, borderRadius: (h - 7) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
-        <Text style={[styles.headerText, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
+        <Text allowFontScaling={false} style={[styles.headerText, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
           {text}
         </Text>
       </View>
@@ -226,13 +226,13 @@ export function PlainSuraHeader({ text, c, height }: { text: string; c: MushafCo
 export function PlainPageFoot({ c, number, quarter, side, testID }: { c: MushafColors; number: string; quarter: string; side: string; testID?: string }) {
   return (
     <View testID={testID} accessible accessibilityLabel={`${number}، ${quarter}، ${side}`} style={[styles.plainFoot, { backgroundColor: c.chip }]}>
-      <Text style={[styles.plainNum, { color: c.green }]}>{number}</Text>
+      <Text allowFontScaling={false} style={[styles.plainNum, { color: c.green }]}>{number}</Text>
       <View style={[styles.plainSep, { backgroundColor: c.line }]} />
-      <Text style={[styles.plainFootText, { color: c.ink }]} numberOfLines={1}>
+      <Text allowFontScaling={false} style={[styles.plainFootText, { color: c.ink }]} numberOfLines={1}>
         {quarter}
       </Text>
       <View style={[styles.plainSep, { backgroundColor: c.line }]} />
-      <Text style={[styles.plainFootText, { color: c.muted }]}>{side}</Text>
+      <Text allowFontScaling={false} style={[styles.plainFootText, { color: c.muted }]}>{side}</Text>
     </View>
   );
 }
