@@ -5,7 +5,7 @@
  * Tapping outside, or Android back, closes it.
  */
 import { useEffect, type ReactNode } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
 import { ColorTile, SECTION_COLORS } from './ColorTile';
 
@@ -35,6 +35,9 @@ interface Props {
 }
 
 export function MoreSheet({ items, title, closeLabel, onClose, tokens: c }: Props) {
+  // Three rows since «عن التطبيق» and the share tile (8 Dec): on short phones the tiles sit closer.
+  const { height } = useWindowDimensions();
+  const tight = height < 700;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -54,7 +57,7 @@ export function MoreSheet({ items, title, closeLabel, onClose, tokens: c }: Prop
             accessibilityRole="button"
             accessibilityState={{ selected: it.selected }}
             onPress={it.onPress}
-            style={[styles.tile, it.selected && { backgroundColor: c.accentSoft }]}
+            style={[styles.tile, tight && styles.tileTight, it.selected && { backgroundColor: c.accentSoft }]}
           >
             {it.art ??
               ((it.color ?? SECTION_LOOK[it.icon]) ? (
@@ -62,7 +65,7 @@ export function MoreSheet({ items, title, closeLabel, onClose, tokens: c }: Prop
               ) : (
                 <Icon name={it.icon} size={24} color={it.selected ? c.accent : c.muted} strokeWidth={2.1} />
               ))}
-            <Text numberOfLines={2} style={[styles.label, { color: it.selected ? c.ink : c.muted }]}>
+            <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={[styles.label, { color: it.selected ? c.ink : c.muted }]}>
               {it.label}
             </Text>
             {it.badge ? (
@@ -96,6 +99,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   tile: { width: '33.33%', alignItems: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: 14 },
+  tileTight: { paddingVertical: 8, gap: 4 },
   label: { fontFamily: FONTS.semibold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   badge: { position: 'absolute', top: 6, end: 10, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: FONTS.bold, fontSize: 10 },

@@ -561,6 +561,18 @@ export const de: Strings = {
     report: 'Einen Fehler in einem Text entdeckt? Wir melden ihn der Quelle selbst und ändern ihre Texte nie in der App.',
     open: 'Quellen',
   },
+  about: {
+    title: 'Über die App',
+    intention: 'Diese App ist in der Hoffnung auf Allahs Wohlgefallen entstanden, als fortdauernde Spende für ihren Urheber und seine Eltern, so Allah will.',
+    free: 'Völlig kostenlos, ohne Werbung und Abo, und sie sammelt keine Daten über dich.',
+    ask: 'Bitte vergiss uns nicht in einem aufrichtigen Bittgebet in unserer Abwesenheit: für den Urheber der App, seine Eltern, Familie und Kinder, alle Helfer und alle Muslime.',
+    hadithLabel: 'Der Vorzug des Bittgebets für andere in ihrer Abwesenheit',
+    hadithSource: 'Überliefert von Muslim, nach Abu ad-Darda (möge Allah mit ihm zufrieden sein), laut der Hadith-Enzyklopädie. Bedeutung: „Das Bittgebet des Muslims für seinen Bruder in dessen Abwesenheit wird erhört. An seinem Kopf steht ein beauftragter Engel: Immer wenn er für seinen Bruder Gutes erbittet, sagt der Engel: Amin, und dir das Gleiche.“',
+    hadithOpen: 'Hadith und Erklärung lesen',
+    share: 'App teilen',
+    rate: 'App bewerten',
+    shareMessage: (url) => `Schild des Muslims: Morgen- und Abend-Azkar, Gebetszeiten und Adhan, der Koran und Hisn al-Muslim. Kostenlos, ohne Werbung.\n${url}`,
+  },
   more: {
     title: 'Mehr',
     close: 'Schließen',

@@ -575,6 +575,18 @@ export const pt: Strings = {
     report: 'Encontrou um erro num texto? Comunicamo-lo à própria fonte e nunca alteramos os seus textos dentro da app.',
     open: 'Fontes',
   },
+  about: {
+    title: 'Sobre',
+    intention: 'Esta aplicação foi feita buscando a satisfação de Allah, como uma caridade contínua para o seu autor e os seus pais, se Allah quiser.',
+    free: 'Totalmente gratuita, sem anúncios nem assinaturas, e não recolhe dados sobre si.',
+    ask: 'Não se esqueça de nós numa súplica sincera na nossa ausência: pelo autor da aplicação, os seus pais, família e filhos, todos os que ajudaram, e todos os muçulmanos.',
+    hadithLabel: 'O mérito da súplica pelos outros na sua ausência',
+    hadithSource: 'Relatado por Muslim, de Abu ad-Darda (que Allah esteja satisfeito com ele), segundo a Enciclopédia de Hadiths. Sentido: «A súplica do muçulmano pelo seu irmão na sua ausência é atendida. Junto à sua cabeça está um anjo encarregado: sempre que suplica o bem para o seu irmão, o anjo diz: Amin, e para ti o mesmo.»',
+    hadithOpen: 'Ler o hadith e a sua explicação',
+    share: 'Partilhar a aplicação',
+    rate: 'Avaliar a aplicação',
+    shareMessage: (url) => `Escudo do Muçulmano: azkar da manhã e da tarde, horários de oração e adhan, o Alcorão e a Fortaleza do Muçulmano. Gratuita, sem anúncios.\n${url}`,
+  },
   more: {
     title: 'Mais',
     close: 'Fechar',

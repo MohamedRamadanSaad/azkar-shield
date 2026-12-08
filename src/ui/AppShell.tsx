@@ -33,6 +33,7 @@ import { MushafScreen } from './screens/MushafScreen';
 import { QuranScreen } from './screens/QuranScreen';
 import { WirdColorIcon } from './components/ColorIcons';
 import { SourcesScreen } from './screens/SourcesScreen';
+import { AboutScreen, shareApp } from './screens/AboutScreen';
 import { WirdScreen } from './screens/WirdScreen';
 import { WirdSetupScreen } from './screens/WirdSetupScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
@@ -64,6 +65,7 @@ export type Route =
   | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; back: Route }
   | { name: 'quranNotes' }
   | { name: 'sources'; back: Route }
+  | { name: 'about' }
   | { name: 'settings'; back?: Route };
 
 interface Props {
@@ -167,6 +169,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       case 'wirdSetup':
       case 'quranNotes':
       case 'sources':
+      case 'about':
         return 'more';
       default:
         return r.name;
@@ -189,6 +192,19 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
+    // About the app (no developer's name: made for the reward, asking for a dua) and sharing it (Mohamed, 8 Dec).
+    { key: 'about', label: t.about.title, icon: 'heart' as const, color: SECTION_COLORS.heart, selected: route.name === 'about', onPress: () => go({ name: 'about' }) },
+    {
+      key: 'share',
+      label: t.about.share,
+      icon: 'share' as const,
+      color: SECTION_COLORS.share,
+      selected: false,
+      onPress: () => {
+        setMoreOpen(false);
+        void shareApp(t.about.shareMessage);
+      },
+    },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
@@ -217,7 +233,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                       ? t.wird.list.title
                       : route.name === 'sources'
                         ? t.sources.title
-                        : t.tabs[route.name];
+                        : route.name === 'about'
+                          ? t.about.title
+                          : t.tabs[route.name];
   // The reader and a Hisn chapter draw their own header.
   const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter' || route.name === 'mushaf';
 
@@ -321,6 +339,12 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           )}
           {route.name === 'quranNotes' && <QuranNotesScreen onOpen={(at) => go({ name: 'mushaf', at, back: { name: 'quranNotes' } })} />}
           {route.name === 'sources' && <SourcesScreen />}
+          {route.name === 'about' && (
+            <AboutScreen
+              onOpenHadith={(id) => go({ name: 'hadithRead', id, list: [id], back: { name: 'about' } })}
+              onSources={() => go({ name: 'sources', back: { name: 'about' } })}
+            />
+          )}
           {route.name === 'settings' && (
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
           )}

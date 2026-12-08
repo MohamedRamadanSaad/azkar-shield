@@ -566,6 +566,18 @@ export const fr: Strings = {
     report: 'Vous avez repéré une erreur dans un texte ? Nous la signalons à la source elle-même, et nous ne modifions jamais ses textes dans l’application.',
     open: 'Sources',
   },
+  about: {
+    title: 'À propos',
+    intention: 'Cette application est faite en recherchant l’agrément d’Allah, comme une aumône continue pour son auteur et ses parents, si Allah le veut.',
+    free: 'Entièrement gratuite, sans publicité ni abonnement, et elle ne collecte aucune donnée sur vous.',
+    ask: 'N’oubliez pas de faire une invocation sincère pour nous en notre absence : pour l’auteur de l’application, ses parents, sa famille et ses enfants, tous ceux qui ont aidé, et tous les musulmans.',
+    hadithLabel: 'Le mérite de l’invocation en l’absence d’autrui',
+    hadithSource: 'Rapporté par Muslim, d’après Abû ad-Dardâ’ (qu’Allah l’agrée), selon l’Encyclopédie des hadiths. Sens : « L’invocation du musulman pour son frère en son absence est exaucée. Près de sa tête se tient un ange chargé : chaque fois qu’il invoque un bien pour son frère, l’ange dit : Amîn, et pour toi de même. »',
+    hadithOpen: 'Lire le hadith et son explication',
+    share: 'Partager l’application',
+    rate: 'Noter l’application',
+    shareMessage: (url) => `Le Bouclier du musulman : azkar du matin et du soir, heures de prière et adhan, le Coran et la Citadelle du musulman. Gratuit, sans publicité.\n${url}`,
+  },
   more: {
     title: 'Plus',
     close: 'Fermer',

@@ -27,6 +27,7 @@ import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
 import { SECTION_COLORS } from '../../src/ui/components/ColorTile';
 import { suraName } from '../../src/ui/quranUi';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
+import { AboutScreen } from '../../src/ui/screens/AboutScreen';
 import { SourcesScreen } from '../../src/ui/screens/SourcesScreen';
 import { WirdScreen } from '../../src/ui/screens/WirdScreen';
 import { WirdSetupScreen } from '../../src/ui/screens/WirdSetupScreen';
@@ -250,6 +251,8 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'stats', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
               { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
+              { key: 'about', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
+              { key: 'share', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
               { key: 'settings', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
             ]}
           />
@@ -498,6 +501,8 @@ function Page() {
       return <Frame tab="wird"><QuranNotesScreen onOpen={noop} /></Frame>;
     case 'sources':
       return <Frame tab="wird"><SourcesScreen /></Frame>;
+    case 'about':
+      return <Frame tab="home"><AboutScreen onOpenHadith={noop} onSources={noop} /></Frame>;
     case 'settings':
     case 'settings-end':
     case 'settings-azkar':
