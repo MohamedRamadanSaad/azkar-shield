@@ -18,6 +18,7 @@ import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { PrayerSheet } from '../components/PrayerSheet';
+import { StoppedWarning, type StopProbe } from '../components/StoppedWarning';
 import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
 import { pickAudioFile, pickRingtone } from '../../services/soundPick';
 import { Sapphire } from '../components/Sapphire';
@@ -37,13 +38,15 @@ interface Props {
   onOpenSettings?: () => void;
   /** The ringtone and file pickers of the alarm before a prayer (tests pass their own). */
   pickers?: SoundPickers;
+  /** Whether the phone force-stopped the app (tests pass their own). */
+  stopProbe?: StopProbe;
   /** Opens «ورد الختمة»; its card shows only while a khatma plan is active. */
   onOpenWird?: () => void;
   /** Exact-alarm permission; the warning shows only when some prayer alerts. */
   exactAlarms?: ExactAlarmControl;
 }
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, pickers = DEFAULT_PICKERS }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c } = ui;
@@ -77,6 +80,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={s.content} testID="home-screen">
+      <StoppedWarning probe={stopProbe} onFix={onOpenSettings} />
       {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
       <View style={s.header}>
         <View style={s.rowBetween}>

@@ -20,6 +20,11 @@ interface Native {
   clearCrash(): void;
   batteryUnrestricted(): boolean;
   openSystemPage(page: 'notifications' | 'channel' | 'battery' | 'app', channel: string | null): boolean;
+  deviceMaker(): string;
+  openAutostart(): boolean;
+  openBatteryList(): boolean;
+  stoppedAt(): number;
+  ackStopped(at: number): void;
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
@@ -86,6 +91,45 @@ export const prayerVibration = {
       return native?.batteryUnrestricted() ?? true;
     } catch {
       return true;
+    }
+  },
+  /** The phone's maker, lower case («xiaomi», «samsung»…); '' when unknown. */
+  deviceMaker(): string {
+    try {
+      return native?.deviceMaker() ?? '';
+    } catch {
+      return '';
+    }
+  },
+  /** Opens the maker's «auto start» page; false when this phone has none the app knows. */
+  openAutostart(): boolean {
+    try {
+      return native?.openAutostart() ?? false;
+    } catch {
+      return false;
+    }
+  },
+  /** Opens the list of apps and their battery optimisation (or the app's page). */
+  openBatteryList(): boolean {
+    try {
+      return native?.openBatteryList() ?? false;
+    } catch {
+      return false;
+    }
+  },
+  /** When the app was force-stopped (which clears its alarms) since last acknowledged; 0 when not. */
+  stoppedAt(): number {
+    try {
+      return native?.stoppedAt() ?? 0;
+    } catch {
+      return 0;
+    }
+  },
+  ackStopped(at: number): void {
+    try {
+      native?.ackStopped(at);
+    } catch {
+      // nothing to keep
     }
   },
   /** Opens a system settings page for this app: its notifications, one channel, or its battery page. */

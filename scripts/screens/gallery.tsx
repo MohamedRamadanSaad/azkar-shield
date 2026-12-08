@@ -313,6 +313,17 @@ function Page() {
           {page === 'misbaha-lock' ? <PressN id="misbaha-lock" n={1} /> : null}
         </Frame>
       );
+    case 'home-stopped':
+      // The phone force-stopped the app and an adhan fell then (8 Dec): the warning, Xiaomi steps.
+      return (
+        <Frame tab="home">
+          <HomeScreen
+            onOpenAzkar={noop}
+            onOpenSettings={noop}
+            stopProbe={{ stoppedAt: () => NOW.getTime() - 7 * 3600_000, ack: noop, keep: { maker: () => 'xiaomi', openAutostart: () => true, openBattery: () => true } }}
+          />
+        </Frame>
+      );
     case 'home-prayer':
       // A prayer row tapped on the home page: its settings sheet.
       return (

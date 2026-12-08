@@ -52,6 +52,27 @@ class PrayerVibrationModule : Module() {
       runCatching { context.startActivity(intent) }.isSuccess
     }
 
+    // Phones that force-stop the app when it is swiped away (KeepAlive.kt).
+    Function("deviceMaker") {
+      KeepAlive.maker()
+    }
+
+    Function("openAutostart") {
+      KeepAlive.openAutostart(context)
+    }
+
+    Function("openBatteryList") {
+      KeepAlive.openBatteryList(context)
+    }
+
+    Function("stoppedAt") {
+      KeepAlive.stoppedAt(context).toDouble()
+    }
+
+    Function("ackStopped") { at: Double ->
+      KeepAlive.ackStopped(context, at.toLong())
+    }
+
     Function("clearCrash") {
       CrashLog.clear(context)
     }

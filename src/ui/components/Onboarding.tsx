@@ -11,6 +11,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useScreenSize } from '../useScreen';
+import { makerGroup } from '../../domain/keepAlive';
+import { KEEP_ALIVE_DEPS, KeepAliveTips, type KeepAliveDeps } from './KeepAliveTips';
 import type { DeviceLocation } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
@@ -25,14 +27,16 @@ export const ONBOARDING_STEPS: readonly Step[] = ['welcome', 'location', 'azkar'
 interface Props {
   readonly onRequestLocation: () => Promise<DeviceLocation | null>;
   readonly onAskNotifications?: () => Promise<boolean>;
+  readonly keepDeps?: KeepAliveDeps;
 }
 
 const ART = 116;
 
-export function Onboarding({ onRequestLocation, onAskNotifications }: Props) {
+export function Onboarding({ onRequestLocation, onAskNotifications, keepDeps = KEEP_ALIVE_DEPS }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, rtl, tokens: c } = useUi();
   const o = t.onboarding;
+  const keepGroup = makerGroup(keepDeps.maker());
   const insets = useSafeAreaInsets();
   // On short phones and with a large system font the card's text pushed the location button below
   // the fold (audit, 6 Dec): the artwork shrinks there, and the texts grow at most a little.
@@ -151,6 +155,8 @@ export function Onboarding({ onRequestLocation, onAskNotifications }: Props) {
               </Pressable>
             )}
             {notif === 'failed' ? <Text style={[styles.note, { color: c.muted }]}>{o.notifFailed}</Text> : null}
+            {/* Phones that stop apps in the background: their own settings, so the adhan keeps working (8 Dec). */}
+            {keepGroup !== 'other' ? <KeepAliveTips deps={keepDeps} testID="onboarding-keep" /> : null}
           </View>
         ) : null}
       </ScrollView>

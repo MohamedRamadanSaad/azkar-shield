@@ -13,6 +13,7 @@ import { askExactAlarms } from '../../services/notifications';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { Icon } from './Icon';
+import { KeepAliveTips, type KeepAliveDeps } from './KeepAliveTips';
 
 export interface AdhanCheckDeps {
   readonly run: (s: Settings) => Promise<AdhanCheck>;
@@ -33,9 +34,10 @@ interface Props {
   /** Plans every alert again (the settings re-saved). */
   readonly reschedule: () => void;
   readonly deps?: AdhanCheckDeps;
+  readonly keepDeps?: KeepAliveDeps;
 }
 
-export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS }: Props) {
+export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keepDeps }: Props) {
   const { t, f, tokens: c } = useUi();
   const s = t.settings.adhanCheck;
   const [check, setCheck] = useState<AdhanCheck | null>(null);
@@ -96,6 +98,10 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS }: Pr
           </Pressable>
         </View>
       ))}
+      {/* Always: the maker's own settings that keep the adhan while the app is closed (8 Dec). */}
+      <View style={[styles.problem, { borderTopColor: c.line }]}>
+        <KeepAliveTips deps={keepDeps} testID="adhan-check-keep" />
+      </View>
       {check.next ? (
         <Pressable
           testID="adhan-check-test"

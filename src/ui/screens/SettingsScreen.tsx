@@ -163,7 +163,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                       <View key={col} style={[styles.swatch, { backgroundColor: col }]} />
                     ))}
                   </View>
-                  <Text numberOfLines={2} style={[styles.themeName, { color: c.ink }]}>{themeName(th, lang)}</Text>
+                  <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={[styles.themeName, { color: c.ink }]}>{themeName(th, lang)}</Text>
                 </Pressable>
               );
             })}
@@ -298,7 +298,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             <View style={[styles.radio, { borderColor: settings.adhanSource === 'file' ? c.accent : c.muted }]}>{settings.adhanSource === 'file' ? <View style={[styles.radioDot, { backgroundColor: c.accent }]} /> : null}</View>
             <View style={styles.grow}>
               <Text style={title}>{t.settings.adhanFile}</Text>
-              <Text numberOfLines={1} ellipsizeMode="middle" style={hint}>
+              <Text numberOfLines={1} ellipsizeMode="middle" adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1} style={hint}>
                 {settings.adhanFile ? settings.adhanFile.name || t.settings.adhanFileHint : t.settings.preAlarm.notPicked}
               </Text>
             </View>
