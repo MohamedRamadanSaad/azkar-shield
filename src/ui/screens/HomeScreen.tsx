@@ -1,12 +1,13 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
 import { essentialIndices, orderedIndices } from '../../domain/essentials';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
-import type { SessionKind } from '../../domain/types';
+import type { PrayerId, SessionKind } from '../../domain/types';
+import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { tintHijriYear } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
@@ -16,21 +17,33 @@ import { Icon } from '../components/Icon';
 import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
+import { PrayerSheet } from '../components/PrayerSheet';
+import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
+import { pickAudioFile, pickRingtone } from '../../services/soundPick';
 import { Sapphire } from '../components/Sapphire';
 import { Shield } from '../components/Shield';
 import { FONTS, GOLD, NIGHT, RADIUS, softCard, type Tokens } from '../theme';
 import { locationLabel, useUi, type Ui } from '../useUi';
 import { flashOpacity, useBreath } from '../useBreath';
 
+const DEFAULT_PICKERS: SoundPickers = { ringtone: pickRingtone, file: pickAudioFile };
+
 interface Props {
-  onOpenAzkar: (kind: SessionKind, essential?: boolean) => void;
+  /** Opens the azkar; `at` opens that dhikr directly (a medal on the board). */
+  onOpenAzkar: (kind: SessionKind, essential?: boolean, at?: number) => void;
+  /** Opens the calendar on today, Hijri or Gregorian first (the dates at the top). */
+  onOpenCalendar?: (lead: 'hijri' | 'greg') => void;
+  /** Opens the settings page (the place line, «جميع الإعدادات»). */
+  onOpenSettings?: () => void;
+  /** The ringtone and file pickers of the alarm before a prayer (tests pass their own). */
+  pickers?: SoundPickers;
   /** Opens «ورد الختمة»; its card shows only while a khatma plan is active. */
   onOpenWird?: () => void;
   /** Exact-alarm permission; the warning shows only when some prayer alerts. */
   exactAlarms?: ExactAlarmControl;
 }
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, pickers = DEFAULT_PICKERS }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c } = ui;
@@ -55,17 +68,29 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
     return skyState(now, settings.location, times);
   }, [now, settings.location, settings.offsets, settings.method]);
   const s = styles;
+  // Fast actions (Mohamed, 8 Dec): every part of the home page opens what it shows.
+  const [prayerFor, setPrayerFor] = useState<PrayerId | null>(null);
+  const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
+  const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method), [now, settings.location, settings.offsets, settings.method]);
+  const timeOf = (id: PrayerId) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
+  const pressed = ({ pressed: p }: { pressed: boolean }) => (p ? s.pressedSoft : null);
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={s.content} testID="home-screen">
       {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
       <View style={s.header}>
         <View style={s.rowBetween}>
-          <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>
-          <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
+          <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={pressed} hitSlop={8}>
+            <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>
+          </Pressable>
+          <Pressable testID="home-place-open" accessibilityRole="button" accessibilityLabel={t.home.openPlace(locationLabel(settings))} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.placeTap, pressed(st)]} hitSlop={8}>
+            <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
+          </Pressable>
         </View>
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
-        <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.accent)}</Text>
+        <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={pressed}>
+          <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.accent)}</Text>
+        </Pressable>
       </View>
 
       {/* First thing under the date: the azkar of this time are not read yet. It shows
@@ -79,7 +104,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
         onPress={() => onOpenAzkar(snapshot.session.kind)}
       />
 
-      <View style={[s.nextCard, { backgroundColor: c.accent }]} accessible accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
+      <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
         <View style={[s.rowBetween, s.skyRow]}>
           <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
           <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
@@ -92,33 +117,39 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
           <Text testID="next-countdown" style={[s.nextLabel, { color: c.onAccent }]}>{countdown.phrase}</Text>
           <Animated.Text testID="next-clock" style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
         {snapshot.prayers.map((p, i) => (
-          <View
+          <Pressable
             key={p.id}
             testID={`prayer-row-${p.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={t.home.prayerA11y(p.name, p.time)}
             accessibilityState={{ selected: p.isNext }}
-            style={[s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }]]}
+            onPress={() => setPrayerFor(p.id)}
+            style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
           >
             {rowFlash(p.id)}
             <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
-            <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
-          </View>
+            <View style={s.timeCell}>
+              {settings.preAlarms[p.id].on ? <Icon name="bell" size={14} color={c.accent} /> : null}
+              <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
+            </View>
+          </Pressable>
         )).flatMap((row, i) =>
           snapshot.prayers[i].id === 'fajr'
             ? [
                 row,
                 // Sunrise sits between Fajr and Dhuhr, quieter: it is not a prayer.
-                <View key="sunrise" testID="prayer-row-sunrise" style={[s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+                <Pressable key="sunrise" testID="prayer-row-sunrise" accessibilityRole="button" accessibilityLabel={t.home.prayerA11y(snapshot.sunrise.name, snapshot.sunrise.time)} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }, st.pressed && { backgroundColor: c.highlightRow }]}>
                   {rowFlash('sunrise')}
                   <View style={s.sunriseName}>
                     <Icon name="sun" size={16} color={c.muted} />
                     <Text style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
                   </View>
                   <Text style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
-                </View>,
+                </Pressable>,
               ]
             : [row],
         )}
@@ -153,6 +184,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
           sparkle
           essentialHint={t.azkar.essentialHint}
           a11yLabel={(d, n) => t.home.doneOf(d, n)}
+          onPressMedal={(i) => onOpenAzkar(snapshot.session.kind, false, i)}
+          medalLabel={(i) => t.home.openZikr(zikrTitle(i, snapshot.session.kind, lang))}
         />
       </Pressable>
 
@@ -191,6 +224,25 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms }: Props) {
           </View>
         </Pressable>
       ) : null}
+
+      <PrayerSheet
+        prayer={prayerFor}
+        time={prayerFor ? timeOf(prayerFor) : ''}
+        onClose={() => setPrayerFor(null)}
+        onPreAlarm={(id) => {
+          setPrayerFor(null);
+          setAlarmFor(id);
+        }}
+        onAllSettings={
+          onOpenSettings
+            ? () => {
+                setPrayerFor(null);
+                onOpenSettings();
+              }
+            : undefined
+        }
+      />
+      <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : now} onClose={() => setAlarmFor(null)} pickers={pickers} />
     </ScrollView>
   );
 }
@@ -271,6 +323,9 @@ const styles = StyleSheet.create({
   azkarRow: { flexDirection: 'row', gap: 12 },
   azkarCard: { flex: 1, padding: 16, gap: 8, minHeight: 140 },
   pressed: { transform: [{ scale: 0.98 }] },
+  pressedSoft: { opacity: 0.7 },
+  placeTap: { flexShrink: 1 },
+  timeCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   azkarTitle: { fontFamily: FONTS.bold, fontSize: 17 },
   azkarSub: { fontFamily: FONTS.regular, fontSize: 13 },

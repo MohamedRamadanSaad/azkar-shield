@@ -46,17 +46,22 @@ interface Props {
   initialKind: SessionKind;
   /** Open with the essentials filter on. */
   initialEssential?: boolean;
-  /** Opens the full settings (from the top), returning here afterwards. */
+  /** Open on this dhikr (a medal tapped on the home page), even when it is already done. */
+  initialAt?: number;
 }
 
-export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
+export function AzkarScreen({ initialKind, initialEssential = false, initialAt }: Props) {
   const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock, openedAzkar } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
   const [extraMode, setExtraMode] = useState(false);
   // After «تصفح الأذكار من جديد»: the cards are shown again, counts untouched.
-  const [browsing, setBrowsing] = useState(false);
+  // A medal tapped on the home page opens its dhikr; if the session is already done, it opens browsing.
+  // (Only then: an open session still ends on the closing screen once it is finished.)
+  const [browsing, setBrowsing] = useState(
+    () => initialAt !== undefined && subsetProgress(summaryFor(initialKind), visibleIndices(initialEssential, userAzkar(settings), settings.order)).complete,
+  );
   const [countsOpen, setCountsOpen] = useState(false);
   const summary = summaryFor(kind);
   // These azkar are open: their vibrating reminder stops (now, and on coming back to the app).
@@ -82,7 +87,9 @@ export function AzkarScreen({ initialKind, initialEssential = false }: Props) {
     const next = nextIncompleteIn(summaryFor(k), list);
     return next === -1 ? list[0] : next;
   };
-  const [index, setIndex] = useState(() => firstOpen(initialKind, initialEssential));
+  const [index, setIndex] = useState(() =>
+    initialAt !== undefined && visibleIndices(initialEssential, azkar, settings.order).includes(initialAt) ? initialAt : firstOpen(initialKind, initialEssential),
+  );
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The dhikr the auto-advance is about to open, while it waits. */
   const pendingNext = useRef<number | null>(null);

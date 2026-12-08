@@ -48,7 +48,7 @@ import { Onboarding } from './components/Onboarding';
 export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'quran' | 'more';
 export type Route =
   | { name: 'home' }
-  | { name: 'azkar'; kind: SessionKind; essential?: boolean }
+  | { name: 'azkar'; kind: SessionKind; essential?: boolean; at?: number }
   | { name: 'misbaha' }
   | { name: 'hisn' }
   | { name: 'hisnChapter'; id: number }
@@ -57,7 +57,7 @@ export type Route =
   | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
   | { name: 'stats' }
   | { name: 'qibla' }
-  | { name: 'calendar' }
+  | { name: 'calendar'; lead?: 'hijri' | 'greg' }
   | { name: 'wird' }
   | { name: 'wirdSetup' }
   | { name: 'quran' }
@@ -92,7 +92,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     setRoute(r);
   };
   const insets = useSafeAreaInsets();
-  const openAzkar = (kind: SessionKind, essential = false) => setRoute({ name: 'azkar', kind, essential });
+  const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
   useEffect(() => azkarOpens?.subscribe((target) => setRoute(target === 'wird' ? { name: 'wird' } : { name: 'azkar', kind: target, essential: false })), [azkarOpens]);
   // The wird widget opens muslimshield://wird (cold start included).
   useEffect(() => {
@@ -251,12 +251,21 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           />
         ) : null}
         <View style={styles.body}>
-          {route.name === 'home' && <HomeScreen onOpenAzkar={openAzkar} onOpenWird={() => go({ name: 'wird' })} exactAlarms={exactAlarms} />}
+          {route.name === 'home' && (
+            <HomeScreen
+              onOpenAzkar={openAzkar}
+              onOpenWird={() => go({ name: 'wird' })}
+              onOpenCalendar={(lead) => go({ name: 'calendar', lead })}
+              onOpenSettings={() => go({ name: 'settings', back: { name: 'home' } })}
+              exactAlarms={exactAlarms}
+            />
+          )}
           {route.name === 'azkar' && (
             <AzkarScreen
-              key={`${route.kind}-${route.essential ? 'e' : 'a'}`}
+              key={`${route.kind}-${route.essential ? 'e' : 'a'}-${route.at ?? ''}`}
               initialKind={route.kind}
               initialEssential={route.essential}
+              initialAt={route.at}
             />
           )}
           {route.name === 'misbaha' && <MisbahaScreen />}
@@ -282,7 +291,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           )}
           {route.name === 'stats' && <StatsScreen />}
           {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
-          {route.name === 'calendar' && <CalendarScreen />}
+          {route.name === 'calendar' && <CalendarScreen key={route.lead ?? 'tab'} initialLead={route.lead} openToday={!!route.lead} />}
           {route.name === 'wird' && (
             <WirdScreen
               onRead={(portion, at) => {

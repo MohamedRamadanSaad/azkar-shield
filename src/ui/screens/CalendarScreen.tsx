@@ -57,13 +57,15 @@ export function monthDays(anchor: Date, lead: Lead): Date[] {
   return days;
 }
 
-export function CalendarScreen() {
+/** `initialLead`: which calendar leads when opened (the Hijri or Gregorian date tapped on the home page). It always opens on today. */
+export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { initialLead?: Lead; openToday?: boolean } = {}) {
   const { now } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
-  const [lead, setLead] = useState<Lead>('hijri');
+  const [lead, setLead] = useState<Lead>(initialLead);
   const [anchor, setAnchor] = useState(() => new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12));
   const [selected, setSelected] = useState(() => dayKey(now));
-  const [tipOpen, setTipOpen] = useState(false);
+  // Opened from the home page's date: today's card is already open.
+  const [tipOpen, setTipOpen] = useState(openToday);
   const [gridW, setGridW] = useState(0);
 
   const days = useMemo(() => monthDays(anchor, lead), [anchor, lead]);
@@ -137,7 +139,7 @@ export function CalendarScreen() {
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.titles}>
-            <Text testID="cal-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, { color: c.ink }]}>{tintHijriYear(title, lang, c.accent)}</Text>
+            <Text testID="cal-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.title, { color: c.ink }]}>{tintHijriYear(title, lang, c.accent)}</Text>
             <Text testID="cal-subtitle" style={[styles.small, { color: c.muted }]}>{tintHijriYear(subtitle, lang, c.accent)}</Text>
           </View>
           <Pressable testID="cal-next" accessibilityRole="button" accessibilityLabel={t.calendar.next} onPress={() => shift(1)} style={styles.navBtn}>
@@ -177,14 +179,15 @@ export function CalendarScreen() {
                     onPress={() => pick(key)}
                     style={styles.cell}
                   >
+                    {/* The day boxes are sized from the grid width: their numbers keep their size with a large system font (8 Dec). */}
                     <View style={[styles.day, { backgroundColor: isToday ? c.tabActiveBg : c.bg, borderColor: isSel ? c.accent : 'transparent' }]}>
                       <View style={styles.numRow}>
-                        <Text style={[styles.primary, { color: c.ink }, isToday && styles.bold]}>{primary}</Text>
-                        <Text style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? cellEra.hijri : cellEra.greg}</Text>
+                        <Text allowFontScaling={false} style={[styles.primary, { color: c.ink }, isToday && styles.bold]}>{primary}</Text>
+                        <Text allowFontScaling={false} style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? cellEra.hijri : cellEra.greg}</Text>
                       </View>
                       <View style={styles.numRow}>
-                        <Text style={[styles.secondary, { color: c.muted }]}>{secondary}</Text>
-                        <Text style={[styles.eraSmall, { color: c.muted }]}>{lead === 'hijri' ? cellEra.greg : cellEra.hijri}</Text>
+                        <Text allowFontScaling={false} style={[styles.secondary, { color: c.muted }]}>{secondary}</Text>
+                        <Text allowFontScaling={false} style={[styles.eraSmall, { color: c.muted }]}>{lead === 'hijri' ? cellEra.greg : cellEra.hijri}</Text>
                       </View>
                       <View style={styles.dots}>
                         {kinds.map((k) => (

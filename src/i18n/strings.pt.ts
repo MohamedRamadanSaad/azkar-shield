@@ -85,6 +85,13 @@ export const pt: Strings = {
   common: { comma: ', ', back: 'Voltar', close: 'Fechar', edit: 'Editar', today: 'Hoje', now: 'Agora', on: 'Ligado', off: 'Desligado' },
   topBar: { dark: 'Modo escuro', light: 'Modo claro', settings: 'Definições' },
   home: {
+    preAlarmOff: 'Sem alarme antes',
+    allSettings: 'Todas as definições',
+    openGregorian: (d) => `${d}, abrir o calendário gregoriano`,
+    openHijri: (d) => `${d}, abrir o calendário da Hégira`,
+    openPlace: (p) => `${p}, mudar o local e o método`,
+    prayerA11y: (name, time) => `${name} ${time}, abrir as definições`,
+    openZikr: (title) => `Abrir ${title}`,
     nextPrayer: 'Próxima oração',
     shieldA11y: (title, pct) => `${title}, ${pct}`,
     doneOf: (done, total) => `${fmt('pt').outOf(done, total)} adhkar`,
@@ -602,6 +609,9 @@ export const pt: Strings = {
     inputA11y: (title) => `Repetições de ${title}`,
   },
   misbaha: {
+    tapAnywhere: 'Contar tocando no cartão',
+    tapAnywhereOn: 'Toque em qualquer lugar para contar',
+    tapAnywhereOff: 'O cartão não conta; use o botão',
     counter: 'Contador',
     list: 'Tasbihat',
     position: (i, n) => `${i} de ${n}`,

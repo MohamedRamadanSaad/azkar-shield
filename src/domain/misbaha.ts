@@ -32,6 +32,8 @@ export interface MisbahaState {
   readonly autoAdvance: boolean;
   /** A light vibration with every count (a round always vibrates). */
   readonly tapHaptics: boolean;
+  /** Lock open: a tap anywhere on the tasbeeh card counts, like the azkar card (8 Dec). */
+  readonly tapAnywhere: boolean;
   /** Counts per day (YYYY-MM-DD, all tasbeehat together), for the statistics. */
   readonly daily: Readonly<Record<string, number>>;
 }
@@ -52,7 +54,7 @@ export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
   fresh('t8', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 100),
 ];
 
-export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, daily: {} };
+export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, tapAnywhere: false, daily: {} };
 
 export type MisbahaAction =
   | { type: 'tap'; now: number }
@@ -62,7 +64,7 @@ export type MisbahaAction =
   | { type: 'add'; id: string; text: string; target: number; vibrateEvery?: number }
   | { type: 'edit'; id: string; text: string; target: number; vibrateEvery?: number }
   | { type: 'remove'; id: string }
-  | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics'>> }
+  | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics' | 'tapAnywhere'>> }
   | { type: 'hydrate'; state: unknown };
 
 const wrap = (i: number, n: number) => (n === 0 ? 0 : ((i % n) + n) % n);
@@ -149,12 +151,13 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
         vibrateEvery: num(o.vibrateEvery, 0, MAX_TARGET, 0),
       });
     }
-  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, daily: cleanDaily(r.daily) };
+  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, tapAnywhere: r.tapAnywhere === true, daily: cleanDaily(r.daily) };
   return {
     items,
     active: num(r.active, 0, Math.max(0, items.length - 1), 0),
     autoAdvance: r.autoAdvance === true,
     tapHaptics: r.tapHaptics !== false,
+    tapAnywhere: r.tapAnywhere === true,
     daily: cleanDaily(r.daily),
   };
 }

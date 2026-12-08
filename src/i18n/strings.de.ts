@@ -75,6 +75,13 @@ export const de: Strings = {
   common: { comma: ', ', back: 'Zurück', close: 'Schließen', edit: 'Bearbeiten', today: 'Heute', now: 'Jetzt', on: 'An', off: 'Aus' },
   topBar: { dark: 'Dunkler Modus', light: 'Heller Modus', settings: 'Einstellungen' },
   home: {
+    preAlarmOff: 'Kein Wecker davor',
+    allSettings: 'Alle Einstellungen',
+    openGregorian: (d) => `${d}, gregorianischen Kalender öffnen`,
+    openHijri: (d) => `${d}, Hidschri-Kalender öffnen`,
+    openPlace: (p) => `${p}, Ort und Methode ändern`,
+    prayerA11y: (name, time) => `${name} ${time}, Einstellungen öffnen`,
+    openZikr: (title) => `${title} öffnen`,
     nextPrayer: 'Nächstes Gebet',
     shieldA11y: (title, pct) => `${title}, ${pct}`,
     doneOf: (done, total) => `${done} von ${total} Adhkar`,
@@ -588,6 +595,9 @@ export const de: Strings = {
     inputA11y: (title) => `Wiederholungen für ${title}`,
   },
   misbaha: {
+    tapAnywhere: 'Durch Tippen auf die Karte zählen',
+    tapAnywhereOn: 'Überall tippen zum Zählen',
+    tapAnywhereOff: 'Die Karte zählt nicht; nur die Taste',
     counter: 'Zähler',
     list: 'Tasbihat',
     position: (i, n) => `${i} von ${n}`,

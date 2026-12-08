@@ -302,10 +302,20 @@ function Page() {
         </Frame>
       );
     case 'misbaha':
+    case 'misbaha-lock':
     case 'misbaha-list':
       return (
         <Frame tab="misbaha">
-          <MisbahaScreen initialView={page === 'misbaha' ? 'counter' : 'list'} load={async () => misbaha} save={asyncNoop} />
+          <MisbahaScreen initialView={page === 'misbaha-list' ? 'list' : 'counter'} load={async () => misbaha} save={asyncNoop} />
+          {page === 'misbaha-lock' ? <PressN id="misbaha-lock" n={1} /> : null}
+        </Frame>
+      );
+    case 'home-prayer':
+      // A prayer row tapped on the home page: its settings sheet.
+      return (
+        <Frame tab="home">
+          <HomeScreen onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} />
+          <PressN id="prayer-row-asr" n={1} />
         </Frame>
       );
     case 'stats':

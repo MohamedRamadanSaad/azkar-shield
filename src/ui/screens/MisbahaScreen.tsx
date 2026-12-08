@@ -12,10 +12,12 @@ import { loadMisbaha, saveMisbaha } from '../../services/storage';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon } from '../components/Icon';
+import { LockToggle } from '../components/LockToggle';
 import { Segmented } from '../components/Segmented';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
 import { ZERO } from './StatsScreen';
+import { LOCK_HINT_MS } from './AzkarScreen';
 import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
 
@@ -58,6 +60,8 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
   const [options, setOptions] = useState(false);
   const [roundFlash, setRoundFlash] = useState(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [lockHint, setLockHint] = useState<string | null>(null);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -68,6 +72,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
     return () => {
       alive = false;
       if (flashTimer.current) clearTimeout(flashTimer.current);
+      if (hintTimer.current) clearTimeout(hintTimer.current);
     };
   }, [load]);
   useEffect(() => {
@@ -96,6 +101,17 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
     }
   };
+
+  // Lock open (8 Dec, like the azkar card): a tap anywhere on the tasbeeh counts, not only the button.
+  const tapAnywhere = state.tapAnywhere;
+  const toggleLock = () => {
+    const next = !tapAnywhere;
+    dispatch({ type: 'set', patch: { tapAnywhere: next } });
+    setLockHint(next ? m.tapAnywhereOn : m.tapAnywhereOff);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setLockHint(null), LOCK_HINT_MS);
+  };
+  const narrow = screenW < 360;
 
   const seg = { track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.muted };
   const startDir = rtl ? 'right' : 'left';
@@ -134,20 +150,26 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
             </View>
 
             <ScrollView style={styles.textBox} contentContainerStyle={styles.textInner} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width - 48, h: e.nativeEvent.layout.height - 24 })}>
-              <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.75) }]}>
-                {cur.text}
-              </Text>
+              <Pressable testID="misbaha-text-tap" accessible={false} disabled={!tapAnywhere} onPress={tap} style={styles.textTap}>
+                <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.75) }]}>
+                  {cur.text}
+                </Text>
+              </Pressable>
             </ScrollView>
 
-            <View style={styles.statsRow}>
-              <Text testID="misbaha-total" style={[styles.stat, { color: c.muted }]}>{m.total(f.num(cur.total))}</Text>
-              <Text testID="misbaha-cycles" style={[styles.stat, { color: c.muted }]}>{m.cycles(f.num(cur.cycles))}</Text>
-            </View>
-            {roundFlash ? (
-              <Text testID="misbaha-round" style={[styles.round, { color: c.accent }]}>{m.roundDone}</Text>
-            ) : (
-              <View style={styles.roundSpace} />
-            )}
+            <Pressable testID="misbaha-card-tap" accessible={false} disabled={!tapAnywhere} onPress={tap}>
+              <View style={styles.statsRow}>
+                <Text testID="misbaha-total" style={[styles.stat, { color: c.muted }]}>{m.total(f.num(cur.total))}</Text>
+                <Text testID="misbaha-cycles" style={[styles.stat, { color: c.muted }]}>{m.cycles(f.num(cur.cycles))}</Text>
+              </View>
+              {roundFlash ? (
+                <Text testID="misbaha-round" style={[styles.round, { color: c.accent }]}>{m.roundDone}</Text>
+              ) : lockHint ? (
+                <Text testID="misbaha-lock-hint" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.round, styles.hint, { color: c.muted }]}>{lockHint}</Text>
+              ) : (
+                <View style={styles.roundSpace} />
+              )}
+            </Pressable>
 
             <View style={[styles.dock, { backgroundColor: c.card }]}>
               <SideButton tokens={c} testID="misbaha-reset" icon="restart" label={m.reset} a11y={m.resetA11y} onPress={() => dispatch({ type: 'reset' })} />
@@ -157,11 +179,13 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
                 total={cur.target}
                 palette={c}
                 onPress={tap}
-                size={132}
+                size={narrow ? 112 : 132}
                 countUp
                 ofLabel={m.of}
                 labels={{ tap: m.tap, done: m.tap, tapA11y: () => m.tapA11y(f.num(cur.count), f.num(cur.target)), doneA11y: m.roundDone, num: (n) => f.num(n) }}
               />
+              {/* The tap lock on the counter's end side, as on the azkar card. */}
+              <LockToggle testID="misbaha-lock" open={tapAnywhere} onToggle={toggleLock} palette={{ ...c, card: c.cardAlt }} size={44} label={m.tapAnywhere} hint={tapAnywhere ? m.tapAnywhereOn : m.tapAnywhereOff} />
               <SideButton tokens={c} testID="misbaha-options" icon="settings" label={m.options} a11y={m.options} onPress={() => setOptions(true)} active={state.autoAdvance} />
             </View>
           </View>
@@ -384,7 +408,9 @@ const styles = StyleSheet.create({
   round: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center', height: 24, lineHeight: 24 },
   roundSpace: { height: 24 },
   dock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 14, paddingHorizontal: 12, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: 6 },
-  side: { alignItems: 'center', gap: 6, minWidth: 72 },
+  side: { alignItems: 'center', gap: 6, minWidth: 64 },
+  textTap: { flexGrow: 1, justifyContent: 'center' },
+  hint: { fontFamily: FONTS.medium, fontSize: 13, paddingHorizontal: 16 },
   sideCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   sideLabel: { fontFamily: FONTS.medium, fontSize: 13 },
   list: { padding: 16, gap: 12, paddingBottom: 32 },

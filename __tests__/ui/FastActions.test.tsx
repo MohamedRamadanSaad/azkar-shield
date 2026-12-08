@@ -1,0 +1,127 @@
+/**
+ * Fast actions on the home page (Mohamed, 8 Dec): a prayer opens its settings, a medal
+ * opens its dhikr, the dates open the calendar on today; and the misbaha's tap lock.
+ */
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AZKAR } from '../../src/data/azkar';
+import { DEFAULT_MISBAHA, sanitizeMisbaha, type MisbahaState } from '../../src/domain/misbaha';
+import { AppShell } from '../../src/ui/AppShell';
+import { HomeScreen } from '../../src/ui/screens/HomeScreen';
+import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
+import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
+
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning' },
+  ImpactFeedbackStyle: { Light: 'light' },
+}));
+
+const press = async (id: string) => {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId(id));
+  });
+};
+const shell = () => <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
+
+describe('home fast actions', () => {
+  it('opens a prayer’s settings from its row and changes them there', async () => {
+    const view = await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} pickers={{ ringtone: jest.fn(), file: jest.fn() }} />, { now: at(13) });
+    await press('prayer-row-asr');
+    expect(screen.getByTestId('prayer-sheet-title').props.children).toBe('العصر');
+    // Alert type: silent.
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('صامت'));
+    });
+    await waitFor(() => expect(view.services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ alerts: expect.objectContaining({ asr: 'silent' }) })));
+    // One minute later.
+    await press('prayer-sheet-later');
+    await waitFor(() => expect(view.services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ offsets: expect.objectContaining({ asr: 1 }) })));
+    // The alarm before it: the sheet hands over to the alarm sheet.
+    await press('prayer-sheet-prealarm');
+    expect(screen.queryByTestId('prayer-sheet-title')).toBeNull();
+    expect(await screen.findByText('منبّه قبل صلاة العصر')).toBeTruthy();
+  });
+
+  it('opens the next prayer’s settings from the big card', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(14, 6) });
+    await press('next-card');
+    expect(screen.getByTestId('prayer-sheet-title').props.children).toBe('العصر');
+  });
+
+  it('opens the dhikr of a tapped medal', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<HomeScreen onOpenAzkar={onOpen} />, { now: at(13) });
+    await press('medal-press-5');
+    expect(onOpen).toHaveBeenLastCalledWith('m', false, 5);
+  });
+
+  it('opens the calendar from the dates and the settings from the place', async () => {
+    const onCal = jest.fn();
+    const onSet = jest.fn();
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} onOpenCalendar={onCal} onOpenSettings={onSet} />, { now: at(13) });
+    await press('home-hijri-open');
+    expect(onCal).toHaveBeenLastCalledWith('hijri');
+    await press('home-gregorian-open');
+    expect(onCal).toHaveBeenLastCalledWith('greg');
+    await press('home-place-open');
+    expect(onSet).toHaveBeenCalled();
+  });
+
+  it('in the app: the Hijri date opens the calendar on today with its card open', async () => {
+    await renderWithApp(shell(), { now: at(13) });
+    await screen.findByTestId('home-hijri-open');
+    await press('home-hijri-open');
+    const grid = await screen.findByTestId('cal-grid');
+    await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
+    expect(screen.getByTestId('cal-tooltip')).toBeTruthy();
+    // Hijri leads: the card's second line is the Gregorian date.
+    expect(screen.getByTestId('cal-tooltip-sub')).toBeTruthy();
+  });
+
+  it('in the app: a medal opens that dhikr, also when the session is already done', async () => {
+    const view = await renderWithApp(shell(), { now: at(13) });
+    await screen.findByTestId('medal-press-7');
+    await press('medal-press-7');
+    expect(await screen.findByTestId('progress-label')).toBeTruthy();
+    expect(screen.getByTestId('progress-label').props.children).toContain('٨ من');
+    await view.unmount();
+
+    await renderWithApp(shell(), { now: at(13), progress: progressWith({ 'm:2026-11-19': fullBucket() }) });
+    await screen.findByTestId('medal-press-3');
+    await press('medal-press-3');
+    // Not the closing screen: the card of that dhikr, in browsing.
+    expect(await screen.findByTestId('progress-label')).toBeTruthy();
+    expect(screen.getByTestId('progress-label').props.children).toContain(`٤ من ${new Intl.NumberFormat('ar-EG').format(AZKAR.length)}`);
+  });
+});
+
+describe('misbaha tap lock', () => {
+  const one: MisbahaState = { ...DEFAULT_MISBAHA, items: [{ id: 'a', text: 'سبحان الله', target: 33, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery: 0 }] };
+
+  it('counts on the card only while the lock is open, and saves the choice', async () => {
+    const save = jest.fn(async (_: MisbahaState) => undefined);
+    await renderWithApp(<MisbahaScreen load={async () => one} save={save} />);
+    await waitFor(() => expect(screen.getByTestId('misbaha-text').props.children).toBe('سبحان الله'));
+    // Closed: tapping the text does nothing.
+    await press('misbaha-text-tap');
+    expect(screen.getByTestId('misbaha-total').props.children).toBe('المجموع: ٠');
+    // Open: the text and the area under it count.
+    await press('misbaha-lock');
+    expect(screen.getByTestId('misbaha-lock-hint').props.children).toBe('اضغط في أي مكان للتسبيح');
+    await press('misbaha-text-tap');
+    await press('misbaha-card-tap');
+    expect(screen.getByTestId('misbaha-total').props.children).toBe('المجموع: ٢');
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ tapAnywhere: true })));
+    // Closed again.
+    await press('misbaha-lock');
+    await press('misbaha-text-tap');
+    expect(screen.getByTestId('misbaha-total').props.children).toBe('المجموع: ٢');
+  });
+
+  it('keeps the lock across launches and reads old saves as closed', () => {
+    expect(sanitizeMisbaha({ ...one, tapAnywhere: true }).tapAnywhere).toBe(true);
+    const { tapAnywhere: _drop, ...old } = one;
+    expect(sanitizeMisbaha(old).tapAnywhere).toBe(false);
+  });
+});
