@@ -712,7 +712,7 @@ export const pt: Strings = {
       sound: 'Som',
       sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
       soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
-      notPicked: 'Não escolhido',
+      notPicked: 'Nenhum',
       pick: 'Escolher',
       duration: 'Duração',
       seconds: (n) => (n === 0 ? 'Inteiro' : n < 60 ? `${n} s` : n === 60 ? '1 min' : `${n / 60} min`),
@@ -752,6 +752,7 @@ export const pt: Strings = {
         title: 'Para o adhan tocar com a aplicação fechada',
         autostart: 'Início automático',
         battery: 'Bateria',
+        batteryHint: 'O botão «Bateria» abre a página da aplicação nas Definições: toque em «Bateria» e escolha «Sem restrições».',
         steps: {
           xiaomi: 'Em Xiaomi, Redmi e Poco: ative o «Início automático» da aplicação e defina a poupança de bateria como «Sem restrições». Bloqueá-la nas aplicações recentes também ajuda.',
           huawei: 'Em Huawei e Honor: em «Arranque de aplicações», defina a aplicação como «Gerir manualmente» e permita o arranque automático e a execução em segundo plano.',

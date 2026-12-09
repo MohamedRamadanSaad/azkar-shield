@@ -48,6 +48,7 @@ export function KeepAliveTips({ deps = KEEP_ALIVE_DEPS, withTitle = true, testID
           <Text style={[styles.btnText, { color: c.accent }]}>{k.battery}</Text>
         </Pressable>
       </View>
+      <Text testID={`${testID}-hint`} style={[styles.hint, { color: c.muted }]}>{k.batteryHint}</Text>
     </View>
   );
 }
@@ -58,5 +59,6 @@ const styles = StyleSheet.create({
   text: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22, writingDirection: 'auto' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   btn: { minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, justifyContent: 'center' },
+  hint: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20, writingDirection: 'auto' },
   btnText: { fontFamily: FONTS.bold, fontSize: 14 },
 });

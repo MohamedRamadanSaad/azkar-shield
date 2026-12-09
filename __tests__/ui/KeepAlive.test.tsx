@@ -62,6 +62,11 @@ describe('«فحص الأذان»: the maker’s settings', () => {
     expect(screen.queryByTestId('adhan-check-keep-autostart')).toBeNull();
   });
 
+  it('says where «Unrestricted» is: the battery button opens the app page (9 Dec)', async () => {
+    await renderWithApp(<AdhanCheckCard settings={DEFAULT_SETTINGS} reschedule={jest.fn()} deps={checkDeps} keepDeps={keep('samsung')} />);
+    expect((await screen.findByTestId('adhan-check-keep-hint')).props.children).toContain('غير مقيّدة');
+  });
+
   it('when a maker has no page the app knows, auto start falls back to the battery list', async () => {
     const k = { ...keep('oppo'), openAutostart: jest.fn(() => false) };
     await renderWithApp(<AdhanCheckCard settings={DEFAULT_SETTINGS} reschedule={jest.fn()} deps={checkDeps} keepDeps={k} />);

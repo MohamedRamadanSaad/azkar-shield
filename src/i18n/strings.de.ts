@@ -738,6 +738,7 @@ export const de: Strings = {
         title: 'Damit der Adhan bei geschlossener App ertönt',
         autostart: 'Autostart',
         battery: 'Akku',
+        batteryHint: 'Die Schaltfläche „Akku“ öffnet die Seite der App in den Einstellungen: Tippen Sie dort auf „Akku“ und wählen Sie „Nicht eingeschränkt“.',
         steps: {
           xiaomi: 'Bei Xiaomi, Redmi und Poco: «Autostart» für die App einschalten und den Akkusparer auf «Keine Einschränkungen» setzen. Die App in den letzten Apps zu sperren hilft ebenfalls.',
           huawei: 'Bei Huawei und Honor: unter «App-Start» die App auf «Manuell verwalten» stellen und Autostart sowie Hintergrundaktivität erlauben.',

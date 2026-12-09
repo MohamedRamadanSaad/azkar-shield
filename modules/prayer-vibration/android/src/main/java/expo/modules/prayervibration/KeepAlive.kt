@@ -49,17 +49,26 @@ object KeepAlive {
     return false
   }
 
-  /** The list of apps and their battery optimisation (no special permission needed). */
+  /**
+   * The app's own page in the phone's settings, where «Battery» → «Unrestricted» is. Mohamed (9 Dec):
+   * the battery optimisation list did not show the app, because most phones list only the
+   * optimised or the exempt apps until «All apps» is chosen. The app's page always has it.
+   */
   fun openBatteryList(ctx: Context): Boolean {
-    val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    if (runCatching { ctx.startActivity(list) }.isSuccess) return true
     val app = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    return runCatching { ctx.startActivity(app) }.isSuccess
+    if (runCatching { ctx.startActivity(app) }.isSuccess) return true
+    val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return runCatching { ctx.startActivity(list) }.isSuccess
   }
 
   /**
    * When the app was last force-stopped (by the user, or by the phone on a swipe from recents),
    * after the last time this was acknowledged; 0 when not (or before Android 11, which keeps no record).
+   *
+   * Android records a plain swipe from recents with the same reason as a force stop
+   * (REASON_USER_REQUESTED, described «remove task»). On most phones that swipe only ends the
+   * process and the alarms stay, so it is not a stop (Mohamed, 9 Dec: the warning kept coming back).
+   * Android 15 says outright whether this launch came out of the force-stopped state.
    */
   fun stoppedAt(ctx: Context): Long {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
@@ -68,9 +77,15 @@ object KeepAlive {
     val exits = runCatching { am.getHistoricalProcessExitReasons(ctx.packageName, 0, 10) }.getOrDefault(emptyList())
     // An app update also ends the process «at the user's request» on older Android: not a stop.
     val update = Regex("update|replace|install|pkg|package", RegexOption.IGNORE_CASE)
-    return exits.firstOrNull {
+    val swipe = Regex("remove task", RegexOption.IGNORE_CASE)
+    val stops = exits.filter {
       it.timestamp > seen && it.reason == ApplicationExitInfo.REASON_USER_REQUESTED && !update.containsMatchIn(it.description ?: "")
-    }?.timestamp ?: 0
+    }
+    if (Build.VERSION.SDK_INT >= 35) {
+      val forced = runCatching { am.getHistoricalProcessStartReasons(1).firstOrNull()?.wasForceStopped() }.getOrNull()
+      if (forced != null) return if (forced) stops.firstOrNull()?.timestamp ?: 0 else 0
+    }
+    return stops.firstOrNull { !swipe.containsMatchIn(it.description ?: "") }?.timestamp ?: 0
   }
 
   fun ackStopped(ctx: Context, at: Long) {

@@ -771,6 +771,7 @@ const ar = {
         title: 'ليعمل الأذان والتطبيق مغلق',
         autostart: 'التشغيل التلقائي',
         battery: 'البطارية',
+        batteryHint: 'زر «البطارية» يفتح صفحة التطبيق في الإعدادات: اضغط فيها «البطارية» واختر «غير مقيّدة» أو «بلا قيود».',
         steps: {
           xiaomi: 'في هواتف شاومي وريدمي وبوكو: فعّل «التشغيل التلقائي» للتطبيق، واجعل توفير البطارية له «بلا قيود». ويُفضَّل قفله في قائمة التطبيقات الأخيرة حتى لا يُغلق عند مسحها.',
           huawei: 'في هواتف هواوي وأونر: من «تشغيل التطبيقات» اجعل التطبيق «إدارة يدوية»، وفعّل التشغيل التلقائي والتشغيل في الخلفية.',
@@ -1655,6 +1656,7 @@ export const en: Strings = {
         title: 'So the adhan sounds with the app closed',
         autostart: 'Auto start',
         battery: 'Battery',
+        batteryHint: 'The «Battery» button opens the app\'s page in Settings: tap «Battery» there and choose «Unrestricted».',
         steps: {
           xiaomi: 'On Xiaomi, Redmi and Poco: turn on «Autostart» for the app and set its battery saver to «No restrictions». Locking it in the recent apps also stops it being closed when you clear them.',
           huawei: 'On Huawei and Honor: under «App launch», set the app to «Manage manually» and allow auto-launch and running in the background.',

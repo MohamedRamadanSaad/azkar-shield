@@ -744,6 +744,7 @@ export const fr: Strings = {
         title: 'Pour que l’adhan sonne application fermée',
         autostart: 'Démarrage auto',
         battery: 'Batterie',
+        batteryHint: 'Le bouton « Batterie » ouvre la page de l\'application dans les Paramètres : touchez « Batterie » puis choisissez « Non restreinte ».',
         steps: {
           xiaomi: 'Sur Xiaomi, Redmi et Poco : activez le « Démarrage automatique » de l’application et réglez son économiseur de batterie sur « Aucune restriction ». Verrouillez-la aussi dans les applications récentes.',
           huawei: 'Sur Huawei et Honor : dans « Lancement d’applications », passez l’application en « Gestion manuelle » et autorisez le lancement automatique et l’exécution en arrière-plan.',
