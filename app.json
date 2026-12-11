@@ -40,6 +40,19 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F2347",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#0F2347",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ],
       "expo-font",
       [
         "expo-localization",

@@ -7,7 +7,9 @@ import {
   useFonts as usePlexFonts,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, AppState as RNAppState, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
+import { AppState as RNAppState, Linking, View } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import type { Settings } from './src/domain/types';
 import { playPreview, stopPreview } from './src/services/adhanPreview';
@@ -30,8 +32,17 @@ import { updateWidgets } from './src/services/widgetSync';
 import { sqliteQuran } from './src/services/quranDb';
 import { AppProvider, type AppServices } from './src/state/AppState';
 import { AppShell } from './src/ui/AppShell';
+import { IntroSplash, SPLASH_NAVY } from './src/ui/components/IntroSplash';
 
 configureNotificationHandler();
+
+// The system splash stays up until the opening screen is drawn over the app, in the same navy.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+/** Opened from a notification or a widget link: the opening screen steps aside at once. */
+const OPENED_FROM_SOMETHING: Promise<boolean> = Promise.all([
+  Notifications.getLastNotificationResponseAsync().catch(() => null),
+  Linking.getInitialURL().catch(() => null),
+]).then(([response, url]) => !!response || !!url);
 
 const EXACT_ALARMS = { check: () => exactAlarmsAllowed(), request: () => askExactAlarms() };
 const AZKAR_OPENS = notificationOpens();
@@ -47,6 +58,7 @@ export default function App() {
   // The King Fahd Complex's Hafs font for the mushaf pages (bundled unchanged, as its licence asks).
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const [mushafLoaded] = useAmiriFonts({ KFGQPCHafs: require('./assets/fonts/KFGQPC-Hafs-V30.ttf') });
+  const [intro, setIntro] = useState(true);
 
   useEffect(() => {
     ensureChannels().catch(() => undefined);
@@ -80,11 +92,8 @@ export default function App() {
   );
 
   if (!plexLoaded || !amiriLoaded || !mushafLoaded) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator />
-      </View>
-    );
+    // Under the system splash, in its colour.
+    return <View style={{ flex: 1, backgroundColor: SPLASH_NAVY }} />;
   }
 
   return (
@@ -100,6 +109,15 @@ export default function App() {
           tilt={deviceTilt}
           azkarOpens={AZKAR_OPENS}
         />
+        {intro ? (
+          <IntroSplash
+            skip={OPENED_FROM_SOMETHING}
+            onShown={() => {
+              SplashScreen.hide();
+            }}
+            onDone={() => setIntro(false)}
+          />
+        ) : null}
       </AppProvider>
     </SafeAreaProvider>
   );

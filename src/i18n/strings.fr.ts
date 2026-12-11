@@ -179,6 +179,12 @@ export const fr: Strings = {
     next: (title) => `Chapitre suivant : ${title}`,
     source: 'Tiré du livre « La Citadelle du musulman » (Hisn al-Muslim) de Saʿid ibn ʿAli ibn Wahf al-Qahtani, qu’Allah lui fasse miséricorde',
   },
+  splash: {
+    tagline: 'Vos adhkar, votre rempart quotidien, avec la permission d’Allah',
+    duaMeaning: 'Ô Allah, aide-moi à me souvenir de Toi, à Te remercier et à T’adorer de la meilleure manière',
+    duaSource: 'Conseil du Prophète ﷺ à Mu‘adh pour après chaque prière ; Abu Dawud, an-Nasa’i et Ahmad ; authentique',
+    skip: 'Passer l’écran d’accueil',
+  },
   riyadh: {
     title: 'Riyad as-Salihin',
     subtitle: (chapters, hadiths) => `De l’imam an-Nawawi, qu’Allah lui fasse miséricorde · ${chapters} chapitres, ${hadiths} hadiths, avec enseignements et orientations`,

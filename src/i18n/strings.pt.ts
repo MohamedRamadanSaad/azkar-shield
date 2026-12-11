@@ -188,6 +188,12 @@ export const pt: Strings = {
     next: (title) => `Capítulo seguinte: ${title}`,
     source: 'Do livro «Fortaleza do Muçulmano» (Hisn al-Muslim), de Saʿid ibn ʿAli ibn Wahf al-Qahtani, que Allah tenha misericórdia dele',
   },
+  splash: {
+    tagline: 'Os seus adhkar, o seu escudo diário, com a permissão de Allah',
+    duaMeaning: 'Ó Allah, ajuda-me a lembrar de Ti, a Te agradecer e a adorar-Te da melhor forma',
+    duaSource: 'Conselho do Profeta ﷺ a Mu‘adh para depois de cada oração; Abu Dawud, an-Nasa’i e Ahmad; autêntico',
+    skip: 'Saltar o ecrã de abertura',
+  },
   riyadh: {
     title: 'Riyad as-Salihin',
     subtitle: (chapters, hadiths) => `Do imam an-Nawawi, que Allah tenha misericórdia dele · ${chapters} capítulos, ${hadiths} hadiths, com ensinamentos e orientações`,

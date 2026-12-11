@@ -17,6 +17,7 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import { RiyadhDrawer } from '../../src/ui/components/RiyadhDrawer';
+import { IntroSplash } from '../../src/ui/components/IntroSplash';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
@@ -385,6 +386,8 @@ function Page() {
       return <Frame tab="riyadh"><RiyadhBookScreen book={2} onOpen={noop} /></Frame>;
     case 'riyadh-sickbook':
       return <Frame tab="riyadh"><RiyadhBookScreen book={7} onOpen={noop} /></Frame>;
+    case 'splash':
+      return <IntroSplash frozenAt={1} onDone={noop} />;
     case 'riyadh-drawer':
     case 'riyadh-drawer-search':
       return (

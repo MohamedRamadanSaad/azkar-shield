@@ -201,6 +201,12 @@ const ar = {
     next: (title: string) => `الباب التالي: ${title}`,
     source: 'من كتاب حصن المسلم لسعيد بن علي بن وهف القحطاني رحمه الله',
   },
+  splash: {
+    tagline: 'أذكارك حصنك اليومي بإذن الله',
+    duaMeaning: '',
+    duaSource: 'من وصية النبي ﷺ لمعاذ رضي الله عنه دبر كل صلاة، رواه أبو داود والنسائي وأحمد، وهو صحيح',
+    skip: 'تخطي شاشة البداية',
+  },
   riyadh: {
     title: 'رياض الصالحين',
     subtitle: (chapters: string, hadiths: string) => `للإمام النووي رحمه الله، ${chapters} بابًا و${hadiths} حديثًا، مع فوائد وهدايات`,
@@ -1157,6 +1163,12 @@ export const en: Strings = {
     prev: (title) => `Previous chapter: ${title}`,
     next: (title) => `Next chapter: ${title}`,
     source: 'From the book Hisn al-Muslim by Saʿid ibn ʿAli ibn Wahf al-Qahtani',
+  },
+  splash: {
+    tagline: 'Your adhkar, your daily shield, by Allah’s leave',
+    duaMeaning: 'O Allah, help me remember You, thank You, and excellently worship You',
+    duaSource: 'The Prophet’s ﷺ counsel to Mu‘adh for after every prayer; Abu Dawud, an-Nasa’i and Ahmad; authentic',
+    skip: 'Skip the opening screen',
   },
   riyadh: {
     title: 'Riyad as-Salihin',

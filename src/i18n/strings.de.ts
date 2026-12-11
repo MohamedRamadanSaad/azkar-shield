@@ -174,6 +174,12 @@ export const de: Strings = {
     next: (title) => `Nächstes Kapitel: ${title}`,
     source: 'Aus dem Buch „Die Festung des Muslims“ (Hisn al-Muslim) von Saʿid ibn ʿAli ibn Wahf al-Qahtani, möge Allah sich seiner erbarmen',
   },
+  splash: {
+    tagline: 'Deine Adhkar, dein täglicher Schutz, mit Allahs Erlaubnis',
+    duaMeaning: 'O Allah, verhilf mir dazu, Dir zu gedenken, Dir zu danken und Dich auf beste Weise anzubeten',
+    duaSource: 'Rat des Propheten ﷺ an Mu‘adh für nach jedem Gebet; Abu Dawud, an-Nasa’i und Ahmad; authentisch',
+    skip: 'Startbildschirm überspringen',
+  },
   riyadh: {
     title: 'Riyad as-Salihin',
     subtitle: (chapters, hadiths) => `Von Imam an-Nawawi, möge Allah sich seiner erbarmen · ${chapters} Kapitel, ${hadiths} Hadithe, mit Lehren und Wegweisungen`,
