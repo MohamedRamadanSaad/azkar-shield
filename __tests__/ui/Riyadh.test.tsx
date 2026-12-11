@@ -6,7 +6,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { AppShell } from '../../src/ui/AppShell';
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
-import { RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
+import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { at, renderWithApp } from '../helpers';
 
@@ -32,17 +32,46 @@ const saved = (svc: { saveSettings: jest.Mock }) => svc.saveSettings.mock.calls[
 const shell = () => <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
 
 describe('رياض الصالحين', () => {
-  it('opens from «المزيد», lists the chapters, and opens one', async () => {
+  it('opens from «المزيد» on the contents: the books, then a book’s chapters, then a chapter, and back', async () => {
     await renderWithApp(shell(), { now: at(13) });
     await press('tab-more');
     await press('more-riyadh');
     expect(screen.getAllByText('رياض الصالحين').length).toBeGreaterThan(0);
+    // The contents (Mohamed, 11 Dec 13:04): the books, not the 372 chapters.
+    expect(screen.getByTestId('riyadh-booktitle-0').props.children).toBe('عن الكتاب');
+    expect(screen.getByTestId('riyadh-booktitle-1').props.children).toBe('الأبواب الأولى');
+    expect(screen.getByTestId('riyadh-booktitle-2').props.children).toBe('كتاب الأدب');
+    expect(screen.getByText('٨٣ بابًا، الأحاديث من ١ إلى ٦٨٠')).toBeTruthy();
+    expect(screen.queryByTestId('riyadh-row-5')).toBeNull();
+    await press('riyadh-book-1');
+    expect(screen.getByTestId('riyadh-bookhead').props.children).toBe('الأبواب الأولى');
     expect(screen.getByTestId('riyadh-arabic-title-5').props.children).toContain('باب الإخلاص');
     await press('riyadh-row-5');
     expect(screen.getByTestId('riyadh-arabic-chapter-title').props.children).toContain('باب الإخلاص');
     expect(screen.getByTestId('riyadh-hadith-1')).toBeTruthy();
     await press('riyadh-next');
     expect(screen.getByTestId('riyadh-arabic-chapter-title').props.children).toContain('باب التوبة');
+    // Back goes up one level at a time: the chapter's book, then the contents.
+    await press('top-back');
+    expect(screen.getByTestId('riyadh-bookhead').props.children).toBe('الأبواب الأولى');
+    await press('top-back');
+    expect(screen.getByTestId('riyadh-book-2')).toBeTruthy();
+  });
+
+  it('opens a book with its chapters, and counts them in Arabic', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<RiyadhBookScreen book={2} onOpen={onOpen} />, { now: at(13) });
+    expect(screen.getByTestId('riyadh-bookhead').props.children).toBe('كتاب الأدب');
+    expect(screen.getByText('١٦ بابًا، الأحاديث من ٦٨١ إلى ٧٢٧')).toBeTruthy();
+    await press('riyadh-row-88');
+    expect(onOpen).toHaveBeenCalledWith(88);
+  });
+
+  it('opens a book from the contents', async () => {
+    const onBook = jest.fn();
+    await renderWithApp(<RiyadhScreen onOpen={jest.fn()} onBook={onBook} />, { now: at(13) });
+    await press('riyadh-book-15');
+    expect(onBook).toHaveBeenCalledWith(15);
   });
 
   it('stars a chapter and a hadith, and lists them in the favourites', async () => {
@@ -72,7 +101,7 @@ describe('رياض الصالحين', () => {
   it('lists the favourites and the notes', async () => {
     const settings = { ...DEFAULT_SETTINGS, riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [6], favHadiths: [1], notes: { '7': 'الصبر' } } };
     const onOpen = jest.fn();
-    await renderWithApp(<RiyadhScreen onOpen={onOpen} />, { now: at(13), settings });
+    await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} />, { now: at(13), settings });
     await press('riyadh-tab-fav');
     expect(screen.getByTestId('riyadh-row-6')).toBeTruthy();
     await press('riyadh-hit-1');
@@ -84,7 +113,7 @@ describe('رياض الصالحين', () => {
 
   it('searches chapter titles and the hadiths', async () => {
     const onOpen = jest.fn();
-    await renderWithApp(<RiyadhScreen onOpen={onOpen} />, { now: at(13) });
+    await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} />, { now: at(13) });
     await act(async () => {
       fireEvent.changeText(screen.getByTestId('riyadh-search'), 'انما الاعمال بالنيات');
     });

@@ -1,14 +1,15 @@
 /**
- * رياض الصالحين (Mohamed, 11 Dec): the book's chapters grouped by its books, with
+ * رياض الصالحين (Mohamed, 11 Dec): a contents page of the book's books (كتب), each opening
+ * its chapters (Mohamed, 11 Dec 13:04: «الكتب ثم الأبواب، ترتيب الفهرس»), with
  * «الأبواب / المفضلة / ملاحظاتي», a search over the chapter titles, the hadiths and the
  * hadith numbers, and «أكمل من حيث توقفت». Everything the well-known Riyad app has
  * (favourite chapters and hadiths, notes with export and import), in this app's style.
  */
 import { useMemo, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { RIYADH_SOURCE, RIYADH_TITLES_EN, RIYADH_TOC } from '../../data/riyadhToc';
+import { FlatList, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { RIYADH_BOOKS_EN, RIYADH_SOURCE, RIYADH_TITLES_EN, RIYADH_TOC } from '../../data/riyadhToc';
 import { riyadhArabic } from '../../data/riyadhLoad';
-import { bareTitle, groupByBook, hadithSnippet, pageHadiths, searchHadiths, searchTitles, toggleIn, type RiyadhTocEntry } from '../../domain/riyadh';
+import { bareTitle, hadithSnippet, pageHadiths, riyadhBooks, searchHadiths, searchTitles, toggleIn, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
 import { useApp } from '../../state/AppState';
 import { exportRiyadhNotes, importRiyadhNotes } from '../../services/riyadhNotesFile';
 import { HisnBadge } from '../components/HisnBadge';
@@ -21,16 +22,32 @@ import { useUi } from '../useUi';
 export const RIYADH_STAR = '#2F6FE0';
 const CHAPTERS = RIYADH_TOC.filter((e) => e.n !== undefined).length;
 export const RIYADH_BY_PAGE = new Map(RIYADH_TOC.map((e) => [e.p, e]));
+export const RIYADH_BOOKS = riyadhBooks(RIYADH_TOC);
+
+type Ui = ReturnType<typeof useUi>;
+
+/** A contents entry's name in the app's language: the site's English name outside Arabic. */
+export function bookTitle(b: RiyadhBook, t: Ui['t'], lang: string): string {
+  if (b.book === null) return t.riyadh.intro;
+  if (b.book === '') return t.riyadh.firstChapters;
+  return lang === 'ar' ? b.book : (RIYADH_BOOKS_EN[b.book] ?? b.book);
+}
+
+function bookMeta(b: RiyadhBook, t: Ui['t'], f: Ui['f']): string {
+  if (b.book === null || b.first === undefined || b.last === undefined) return t.riyadh.introMeta;
+  return t.riyadh.bookMeta(t.riyadh.chapterCount(b.chapters, f.num(b.chapters)), t.riyadh.hadithRange(f.num(b.first), f.num(b.last)));
+}
 
 type Tab = 'all' | 'fav' | 'notes';
 
 interface Props {
   onOpen: (page: number, hadith?: number) => void;
+  onBook: (book: number) => void;
 }
 
-type Row = { kind: 'chapter'; e: RiyadhTocEntry } | { kind: 'hadith'; page: number; n: number; snippet: string } | { kind: 'note'; e: RiyadhTocEntry; text: string };
+type Row = { kind: 'book'; b: RiyadhBook } | { kind: 'chapter'; e: RiyadhTocEntry } | { kind: 'hadith'; page: number; n: number; snippet: string } | { kind: 'note'; e: RiyadhTocEntry; text: string };
 
-export function RiyadhScreen({ onOpen }: Props) {
+export function RiyadhScreen({ onOpen, onBook }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const r = settings.riyadh;
@@ -77,11 +94,10 @@ export function RiyadhScreen({ onOpen }: Props) {
         .map((x): Row => ({ kind: 'note', e: x.e, text: x.text }));
       return rows.length ? [{ title: '', data: rows }] : [];
     }
-    return groupByBook(RIYADH_TOC).map((g) => ({ title: g.book === null ? t.riyadh.intro : g.book || t.riyadh.chapters, data: g.items.map((e): Row => ({ kind: 'chapter', e })) }));
+    return [{ title: '', data: RIYADH_BOOKS.map((b): Row => ({ kind: 'book', b })) }];
   }, [query, tab, r.favPages, r.favHadiths, r.notes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const last = r.last ? RIYADH_BY_PAGE.get(r.last) : undefined;
-  const toggleChapter = (p: number) => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, favPages: toggleIn(s.riyadh.favPages, p) } }));
 
   const doExport = () => {
     void exportRiyadhNotes(r);
@@ -112,46 +128,32 @@ export function RiyadhScreen({ onOpen }: Props) {
         </Pressable>
       );
     }
-    const e = item.e;
-    const fav = r.favPages.includes(e.p);
-    const title = titleOf(e);
-    return (
-      <View style={[styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
-        <Pressable testID={`riyadh-row-${e.p}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen(e.p)} style={styles.rowMain}>
-          {e.n !== undefined ? (
-            <HisnBadge label={f.num(e.n)} fill={c.accentSoft} stroke={c.accent} ink={c.ink} />
-          ) : (
-            <View style={[styles.introDot, { backgroundColor: c.accentSoft }]}>
-              <Icon name="riyadh" size={20} color={SECTION_COLORS.riyadh} />
-            </View>
-          )}
+    if (item.kind === 'book') {
+      const b = item.b;
+      const title = bookTitle(b, t, lang);
+      const arabic = lang !== 'ar' && /[\u0600-\u06FF]/.test(title);
+      return (
+        <Pressable
+          testID={`riyadh-book-${b.i}`}
+          accessibilityRole="button"
+          accessibilityLabel={t.riyadh.bookA11y(title)}
+          onPress={() => onBook(b.i)}
+          style={[styles.row, styles.bookRow, { backgroundColor: c.card, borderColor: c.line }]}
+        >
+          <View style={[styles.introDot, { backgroundColor: c.accentSoft }]}>
+            <Icon name="riyadh" size={22} color={SECTION_COLORS.riyadh} />
+          </View>
           <View style={styles.rowText}>
-            <Text testID={titleArabic ? `riyadh-arabic-title-${e.p}` : `riyadh-title-${e.p}`} style={[styles.rowTitle, { color: c.ink }]}>
+            <Text testID={arabic ? `riyadh-arabic-booktitle-${b.i}` : `riyadh-booktitle-${b.i}`} style={[styles.rowTitle, { color: c.ink }]}>
               {title}
             </Text>
-            {item.kind === 'note' ? (
-              <Text testID={`riyadh-arabic-note-${e.p}`} style={[styles.rowMeta, { color: c.muted }]}>
-                {item.text.length > 90 ? `${item.text.slice(0, 90)} …` : item.text}
-              </Text>
-            ) : e.h ? (
-              <Text style={[styles.rowMeta, { color: c.muted }]}>{t.riyadh.hadithRange(f.num(e.h[0]), f.num(e.h[1]))}</Text>
-            ) : null}
+            <Text style={[styles.rowMeta, { color: c.muted }]}>{bookMeta(b, t, f)}</Text>
           </View>
+          <Icon name={lang === 'ar' ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
         </Pressable>
-        {item.kind === 'chapter' && e.n !== undefined ? (
-          <Pressable
-            testID={`riyadh-star-${e.p}`}
-            accessibilityRole="button"
-            accessibilityLabel={fav ? t.riyadh.favRemove(title) : t.riyadh.favAdd(title)}
-            accessibilityState={{ selected: fav }}
-            onPress={() => toggleChapter(e.p)}
-            style={styles.star}
-          >
-            <Icon name="star" size={24} color={fav ? RIYADH_STAR : c.muted} fill={fav ? RIYADH_STAR : 'none'} strokeWidth={1.8} />
-          </Pressable>
-        ) : null}
-      </View>
-    );
+      );
+    }
+    return <ChapterRow e={item.e} note={item.kind === 'note' ? item.text : undefined} star={item.kind === 'chapter'} onOpen={onOpen} />;
   };
 
   const empty = query ? t.riyadh.noResults : tab === 'fav' ? t.riyadh.emptyFav : tab === 'notes' ? t.riyadh.emptyNotes : '';
@@ -168,7 +170,7 @@ export function RiyadhScreen({ onOpen }: Props) {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'all', label: t.riyadh.chapters },
+            { value: 'all', label: t.riyadh.index },
             { value: 'fav', label: t.riyadh.favorites(f.num(r.favPages.length + r.favHadiths.length)) },
             { value: 'notes', label: t.riyadh.notes(f.num(Object.keys(r.notes).length)) },
           ]}
@@ -221,7 +223,7 @@ export function RiyadhScreen({ onOpen }: Props) {
       <SectionList
         testID="riyadh-list"
         sections={sections}
-        keyExtractor={(item, i) => (item.kind === 'hadith' ? `h${item.n}` : `${item.kind}${item.e.p}-${i}`)}
+        keyExtractor={(item, i) => (item.kind === 'hadith' ? `h${item.n}` : item.kind === 'book' ? `b${item.b.i}` : `${item.kind}${item.e.p}-${i}`)}
         renderItem={renderItem}
         renderSectionHeader={({ section }) =>
           section.title ? (
@@ -233,10 +235,82 @@ export function RiyadhScreen({ onOpen }: Props) {
         stickySectionHeadersEnabled={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
-        initialNumToRender={14}
+        initialNumToRender={24}
         ListEmptyComponent={empty ? <Text style={[styles.empty, { color: c.muted }]}>{empty}</Text> : undefined}
       />
     </View>
+  );
+}
+
+/** One chapter in a list: its number, title and hadith range (or the note), and its star. */
+function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?: string; star?: boolean; onOpen: (page: number) => void }) {
+  const { settings, updateSettings } = useApp();
+  const { t, f, tokens: c, lang } = useUi();
+  const fav = settings.riyadh.favPages.includes(e.p);
+  const title = bareTitle(lang === 'ar' ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const toggle = () => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, favPages: toggleIn(s.riyadh.favPages, e.p) } }));
+  return (
+    <View style={[styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
+      <Pressable testID={`riyadh-row-${e.p}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen(e.p)} style={styles.rowMain}>
+        {e.n !== undefined ? (
+          <HisnBadge label={f.num(e.n)} fill={c.accentSoft} stroke={c.accent} ink={c.ink} />
+        ) : (
+          <View style={[styles.introDot, { backgroundColor: c.accentSoft }]}>
+            <Icon name="riyadh" size={20} color={SECTION_COLORS.riyadh} />
+          </View>
+        )}
+        <View style={styles.rowText}>
+          <Text testID={lang === 'ar' ? `riyadh-arabic-title-${e.p}` : `riyadh-title-${e.p}`} style={[styles.rowTitle, { color: c.ink }]}>
+            {title}
+          </Text>
+          {note !== undefined ? (
+            <Text testID={`riyadh-arabic-note-${e.p}`} style={[styles.rowMeta, { color: c.muted }]}>
+              {note.length > 90 ? `${note.slice(0, 90)} …` : note}
+            </Text>
+          ) : e.h ? (
+            <Text style={[styles.rowMeta, { color: c.muted }]}>{t.riyadh.hadithRange(f.num(e.h[0]), f.num(e.h[1]))}</Text>
+          ) : null}
+        </View>
+      </Pressable>
+      {star && e.n !== undefined ? (
+        <Pressable
+          testID={`riyadh-star-${e.p}`}
+          accessibilityRole="button"
+          accessibilityLabel={fav ? t.riyadh.favRemove(title) : t.riyadh.favAdd(title)}
+          accessibilityState={{ selected: fav }}
+          onPress={toggle}
+          style={styles.star}
+        >
+          <Icon name="star" size={24} color={fav ? RIYADH_STAR : c.muted} fill={fav ? RIYADH_STAR : 'none'} strokeWidth={1.8} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** One book of the contents: its name, its size, and its chapters. */
+export function RiyadhBookScreen({ book, onOpen }: { book: number; onOpen: (page: number) => void }) {
+  const { t, f, tokens: c, lang } = useUi();
+  const b = RIYADH_BOOKS[book] ?? RIYADH_BOOKS[0];
+  const title = bookTitle(b, t, lang);
+  const arabic = lang !== 'ar' && /[\u0600-\u06FF]/.test(title);
+  return (
+    <FlatList
+      testID="riyadh-book"
+      data={b.items}
+      keyExtractor={(e) => String(e.p)}
+      renderItem={({ item }) => <ChapterRow e={item} onOpen={onOpen} />}
+      ListHeaderComponent={
+        <View style={styles.bookHead}>
+          <Text testID={arabic ? 'riyadh-arabic-bookhead' : 'riyadh-bookhead'} accessibilityRole="header" style={[styles.bookName, { color: c.ink }]}>
+            {title}
+          </Text>
+          <Text style={[styles.subtitle, { color: c.muted }]}>{bookMeta(b, t, f)}</Text>
+        </View>
+      }
+      contentContainerStyle={styles.list}
+      initialNumToRender={14}
+    />
   );
 }
 
@@ -260,6 +334,9 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   rowMeta: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
+  bookRow: { gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 10 },
+  bookHead: { gap: 4, paddingTop: 4, paddingBottom: 6 },
+  bookName: { fontFamily: FONTS.bold, fontSize: 19, lineHeight: 30 },
   introDot: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   star: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   hit: { borderRadius: 16, borderWidth: 1, padding: 12, gap: 4, minHeight: MIN_TOUCH },

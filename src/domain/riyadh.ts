@@ -153,6 +153,38 @@ export function groupByBook(toc: readonly RiyadhTocEntry[]): { book: string | nu
   return out;
 }
 
+/** One entry of the book's contents: the introduction, the opening chapters (1–83, which
+ * the author put under no book), or one of its books, with its chapters and hadith range. */
+export interface RiyadhBook {
+  /** Position in the contents, used in the route. */
+  readonly i: number;
+  /** null for the introduction, '' for the opening chapters, else the book's own heading. */
+  readonly book: string | null;
+  readonly items: readonly RiyadhTocEntry[];
+  /** Number of numbered chapters. */
+  readonly chapters: number;
+  readonly first?: number;
+  readonly last?: number;
+}
+
+export function riyadhBooks(toc: readonly RiyadhTocEntry[]): RiyadhBook[] {
+  return groupByBook(toc).map((g, i) => {
+    const ranges = g.items.filter((e) => e.h).map((e) => e.h!);
+    return {
+      i,
+      book: g.book,
+      items: g.items,
+      chapters: g.items.filter((e) => e.n !== undefined).length,
+      ...(ranges.length ? { first: ranges[0][0], last: ranges[ranges.length - 1][1] } : {}),
+    };
+  });
+}
+
+/** The contents entry a page belongs to (0 when the page is unknown). */
+export function bookIndexOf(books: readonly RiyadhBook[], page: number): number {
+  return books.find((b) => b.items.some((e) => e.p === page))?.i ?? 0;
+}
+
 export interface RiyadhHit {
   readonly page: number;
   /** The hadith's number in the book when the hit is a hadith. */

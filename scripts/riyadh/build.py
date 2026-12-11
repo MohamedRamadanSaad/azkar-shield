@@ -199,6 +199,17 @@ def postprocess(pages_by_lang):
     """
     fixes = []
     for lang, pages in pages_by_lang.items():
+        # Some books' headings («كتاب الأذكار») sit as the last paragraph of the page before
+        # the book starts. The heading moves to the top of the page it opens, unchanged.
+        for pg, nxt in zip(pages, pages[1:]):
+            last = pg['b'][-1]
+            if last[0] != 'p' or not all(isinstance(x, str) for x in last[1:]):
+                continue
+            t = text_of(last).strip()
+            if len(t) < 120 and (t.startswith('كتاب') or re.match(r'(?i)^(the )?book\b', t)):
+                pg['b'].pop()
+                nxt['b'].insert(0, ['t', *last[1:]])
+                fixes.append((lang, nxt['p'], 'book heading moved'))
         for pg in pages:
             titles = [i for i, b in enumerate(pg['b']) if b[0] == 't']
             for i in titles[:-1]:
@@ -474,6 +485,15 @@ def build(fetch, from_ts=False):
         for bl in pg['b']:
             if bl[0] == 't':
                 en_titles[pg['p']] = text_of(bl).strip()
+    # The English name of each book, by its Arabic name: the 'k' block on the same page.
+    ar_books = {pg['p']: text_of(bl).strip() for pg in pages_by_lang['ar'] for bl in pg['b'] if bl[0] == 'k'}
+    books_en = {}
+    for pg in pages_by_lang['en']:
+        for bl in pg['b']:
+            if bl[0] == 'k' and pg['p'] in ar_books:
+                books_en[ar_books[pg['p']]] = text_of(bl).strip()
+    if set(books_en) != set(ar_books.values()):
+        sys.exit(f'English book names missing: {set(ar_books.values()) - set(books_en)}')
     source = {
         'name': 'رياض الصالحين مع فوائد وهدايات',
         'publisher': 'IslamHouse.com - IslamEnc.com',
@@ -488,7 +508,8 @@ def build(fetch, from_ts=False):
         fh.write("import type { RiyadhSource, RiyadhTocEntry } from '../domain/riyadh';\n\n")
         fh.write(f'export const RIYADH_SOURCE: RiyadhSource = {ts_value(source)};\n\n')
         fh.write(f'export const RIYADH_TOC: RiyadhTocEntry[] = {ts_value(toc_out)};\n\n')
-        fh.write(f'export const RIYADH_TITLES_EN: Record<number, string> = {ts_value(en_titles)};\n')
+        fh.write(f'export const RIYADH_TITLES_EN: Record<number, string> = {ts_value(en_titles)};\n\n')
+        fh.write(f'export const RIYADH_BOOKS_EN: Record<string, string> = {ts_value(books_en)};\n')
     for lang in LANGS:
         name = 'riyadh.ts' if lang == 'ar' else f'riyadh.{lang}.ts'
         with open(os.path.join(ROOT, 'src/data', name), 'w', encoding='utf-8') as fh:

@@ -14,7 +14,7 @@ import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
+import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
@@ -374,11 +374,15 @@ function Page() {
     case 'riyadh-search':
       return (
         <Frame tab="riyadh">
-          <RiyadhScreen onOpen={noop} />
+          <RiyadhScreen onOpen={noop} onBook={noop} />
           {page === 'riyadh-fav' ? <Press id="riyadh-tab-fav" /> : page === 'riyadh-notes' ? <Press id="riyadh-tab-notes" /> : null}
           {page === 'riyadh-search' ? <Type id="riyadh-search" text="الصبر" /> : null}
         </Frame>
       );
+    case 'riyadh-book':
+      return <Frame tab="riyadh"><RiyadhBookScreen book={2} onOpen={noop} /></Frame>;
+    case 'riyadh-sickbook':
+      return <Frame tab="riyadh"><RiyadhBookScreen book={7} onOpen={noop} /></Frame>;
     case 'riyadh-chapter':
       return <Frame tab="riyadh"><RiyadhChapterScreen page={5} onOpen={noop} /></Frame>;
     case 'riyadh-chapter-2':

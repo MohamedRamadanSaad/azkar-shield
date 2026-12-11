@@ -3,16 +3,18 @@
  */
 import { RIYADH_PAGES } from '../../src/data/riyadh';
 import { RIYADH_PAGES as EN } from '../../src/data/riyadh.en';
-import { RIYADH_SOURCE, RIYADH_TITLES_EN, RIYADH_TOC } from '../../src/data/riyadhToc';
+import { RIYADH_BOOKS_EN, RIYADH_SOURCE, RIYADH_TITLES_EN, RIYADH_TOC } from '../../src/data/riyadhToc';
 import {
   bareTitle,
   blockText,
+  bookIndexOf,
   cleanRiyadh,
   DEFAULT_RIYADH,
   exportNotes,
   groupByBook,
   hadithNumber,
   pageHadiths,
+  riyadhBooks,
   importNotes,
   searchHadiths,
   searchTitles,
@@ -57,6 +59,32 @@ describe('the book', () => {
     expect(groups[1].items[0].n).toBe(1);
     expect(groups.slice(2).map((g) => g.book)).toEqual(expect.arrayContaining(['كتاب الأدب', 'كتاب الفضائل', 'كتاب المنثورات والمُلَح']));
     expect(groups.slice(2).every((g) => g.book!.startsWith('كتاب'))).toBe(true);
+  });
+
+  it('has the site’s eighteen books, each heading on the page it opens', () => {
+    const books = riyadhBooks(RIYADH_TOC);
+    const named = books.filter((b) => b.book);
+    // The site put five headings at the end of the page before; they open their own books now.
+    expect(named.map((b) => b.book)).toEqual(
+      expect.arrayContaining(['كتاب آداب السفر', 'كتاب الصلاة عَلَى رَسُول الله صلى الله عليه وسلم', 'كتاب الأذكــار', 'كتاب الدّعوات', 'كتاب الأمور المنهي عنها']),
+    );
+    expect(named).toHaveLength(18);
+    expect(books.find((b) => b.book === 'كتاب حمد الله تعالى وشكره')).toMatchObject({ chapters: 1, first: 1393, last: 1396 });
+    expect(books.find((b) => b.book === 'كتاب آداب السفر')).toMatchObject({ chapters: 14, first: 956, last: 990 });
+    // Every chapter is in exactly one book, and the books follow one another.
+    expect(books.reduce((n, b) => n + b.chapters, 0)).toBe(372);
+    for (const [a, b] of books.slice(1).map((b, i) => [books[i], b])) if (a.last && b.first) expect(b.first).toBe(a.last + 1);
+    expect(named.every((b) => RIYADH_BOOKS_EN[b.book!])).toBe(true);
+    // No book heading is left at the end of a page.
+    for (const pg of RIYADH_PAGES) expect(blockText(pg.b[pg.b.length - 1]).trim()).not.toMatch(/^كتاب [^(]{0,100}$/);
+  });
+
+  it('finds the contents entry of a page', () => {
+    const books = riyadhBooks(RIYADH_TOC);
+    expect(bookIndexOf(books, 1)).toBe(0);
+    expect(bookIndexOf(books, 5)).toBe(1);
+    expect(books[bookIndexOf(books, 170)].book).toBe('كتاب آداب السفر');
+    expect(bookIndexOf(books, 9999)).toBe(0);
   });
 
   it('has an English page and title for every chapter', () => {
