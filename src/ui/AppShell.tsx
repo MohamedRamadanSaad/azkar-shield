@@ -37,6 +37,7 @@ import { SourcesScreen } from './screens/SourcesScreen';
 import { AboutScreen, shareApp } from './screens/AboutScreen';
 import { RiyadhChapterScreen } from './screens/RiyadhChapterScreen';
 import { RIYADH_BOOKS, RiyadhBookScreen, RiyadhScreen } from './screens/RiyadhScreen';
+import { RiyadhDrawer } from './components/RiyadhDrawer';
 import { WirdScreen } from './screens/WirdScreen';
 import { WirdSetupScreen } from './screens/WirdSetupScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
@@ -94,6 +95,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [riyadhMenu, setRiyadhMenu] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const go = (r: Route) => {
     setMoreOpen(false);
@@ -286,6 +288,11 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                     : undefined
             }
             backA11y={t.common.back}
+            menu={
+              route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter'
+                ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
+                : undefined
+            }
             rtl={rtl}
           />
         ) : null}
@@ -311,6 +318,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} />}
+          <RiyadhDrawer
+            visible={riyadhMenu && (route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter')}
+            onClose={() => setRiyadhMenu(false)}
+            page={route.name === 'riyadhChapter' ? route.page : undefined}
+            book={route.name === 'riyadhBook' ? route.book : undefined}
+            onOpen={(page) => go({ name: 'riyadhChapter', page })}
+          />
           {route.name === 'riyadhBook' && <RiyadhBookScreen book={route.book} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
           {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
           {route.name === 'hadith' && (

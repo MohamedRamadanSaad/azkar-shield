@@ -16,6 +16,7 @@ import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
+import { RiyadhDrawer } from '../../src/ui/components/RiyadhDrawer';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
@@ -238,6 +239,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           onToggleDark={() => updateSettings((s) => s)}
           backA11y={t.common.back}
           rtl={rtl}
+          menu={tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
         />
       ) : null}
       <View style={{ flex: 1 }}>
@@ -383,6 +385,15 @@ function Page() {
       return <Frame tab="riyadh"><RiyadhBookScreen book={2} onOpen={noop} /></Frame>;
     case 'riyadh-sickbook':
       return <Frame tab="riyadh"><RiyadhBookScreen book={7} onOpen={noop} /></Frame>;
+    case 'riyadh-drawer':
+    case 'riyadh-drawer-search':
+      return (
+        <Frame tab="riyadh">
+          <RiyadhChapterScreen page={93} onOpen={noop} />
+          <RiyadhDrawer visible page={93} onClose={noop} onOpen={noop} />
+          {page === 'riyadh-drawer-search' ? <Type id="drawer-search" text="الصبر" /> : null}
+        </Frame>
+      );
     case 'riyadh-chapter':
       return <Frame tab="riyadh"><RiyadhChapterScreen page={5} onOpen={noop} /></Frame>;
     case 'riyadh-chapter-2':

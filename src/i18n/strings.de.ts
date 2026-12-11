@@ -183,6 +183,8 @@ export const de: Strings = {
     chapterCount: (n, s) => (n === 1 ? '1 Kapitel' : `${s} Kapitel`),
     introMeta: 'Vorwort des Kommentators, Biografie des Verfassers und Stellenwert des Buches',
     bookA11y: (title) => `${title} öffnen`,
+    menuA11y: 'Inhalt: Bücher und Kapitel',
+    drawerSearch: 'Kapitel oder Kapitelnummer suchen',
     bookMeta: (count, range) => `${count}, ${range}`,
     favorites: (n) => `Favoriten (${n})`,
     notes: (n) => `Notizen (${n})`,

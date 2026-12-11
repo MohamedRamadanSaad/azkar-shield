@@ -20,6 +20,8 @@ interface Props {
   onBack?: () => void;
   backA11y?: string;
   rtl?: boolean;
+  /** A screen's own menu (رياض الصالحين's contents), beside the light/dark switch. */
+  menu?: { onPress: () => void; a11y: string; testID: string; color: string };
 }
 
 export function TopBar(p: Props) {
@@ -39,6 +41,11 @@ export function TopBar(p: Props) {
         </Text>
       </View>
       <View style={styles.actions}>
+        {p.menu ? (
+          <Pressable testID={p.menu.testID} accessibilityRole="button" accessibilityLabel={p.menu.a11y} onPress={p.menu.onPress} style={styles.tileBtn}>
+            <ColorTile icon="contents" color={p.menu.color} size={44} iconSize={21} background={t.card} />
+          </Pressable>
+        ) : null}
         <Pressable testID="toggle-dark" accessibilityRole="button" accessibilityLabel={p.darkA11y} onPress={p.onToggleDark} style={styles.tileBtn}>
           <ColorTile icon={t.mode === 'dark' ? 'sun' : 'moon'} color={t.mode === 'dark' ? SECTION_COLORS.sun : SECTION_COLORS.moon} size={44} iconSize={21} background={t.card} />
         </Pressable>

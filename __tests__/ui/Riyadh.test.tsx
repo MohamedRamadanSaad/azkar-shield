@@ -58,6 +58,39 @@ describe('رياض الصالحين', () => {
     expect(screen.getByTestId('riyadh-book-2')).toBeTruthy();
   });
 
+  it('has a side menu with the books as drop-downs, the open chapter marked, and search', async () => {
+    await renderWithApp(shell(), { now: at(13) });
+    await press('tab-more');
+    await press('more-riyadh');
+    await press('riyadh-book-2');
+    await press('riyadh-row-89');
+    // Opens on the chapter's book, open, with the chapter marked.
+    await press('riyadh-menu');
+    expect(screen.getByTestId('riyadh-drawer')).toBeTruthy();
+    expect(screen.getByTestId('drawer-book-2').props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByTestId('drawer-ch-89').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByTestId('drawer-ch-5')).toBeNull();
+    // A book opens and closes like a drop-down.
+    await press('drawer-book-1');
+    expect(screen.getByTestId('drawer-ch-5')).toBeTruthy();
+    await press('drawer-book-1');
+    expect(screen.queryByTestId('drawer-ch-5')).toBeNull();
+    // Choosing a chapter opens it and closes the menu.
+    await press('drawer-book-1');
+    await press('drawer-ch-5');
+    expect(screen.queryByTestId('riyadh-drawer')).toBeNull();
+    expect(screen.getByTestId('riyadh-arabic-chapter-title').props.children).toContain('باب الإخلاص');
+    // The search finds a chapter by its words.
+    await press('riyadh-menu');
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('drawer-search'), 'الحياء');
+    });
+    expect(screen.getByTestId('drawer-ch-88')).toBeTruthy();
+    expect(screen.queryByTestId('drawer-book-2')).toBeNull();
+    await press('drawer-close');
+    await waitFor(() => expect(screen.queryByTestId('riyadh-drawer')).toBeNull());
+  });
+
   it('opens a book with its chapters, and counts them in Arabic', async () => {
     const onOpen = jest.fn();
     await renderWithApp(<RiyadhBookScreen book={2} onOpen={onOpen} />, { now: at(13) });

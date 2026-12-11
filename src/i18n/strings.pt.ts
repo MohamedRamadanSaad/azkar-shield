@@ -197,6 +197,8 @@ export const pt: Strings = {
     chapterCount: (n, s) => (n === 1 ? '1 capítulo' : `${s} capítulos`),
     introMeta: 'Prefácio do comentador, biografia do autor e importância do livro',
     bookA11y: (title) => `Abrir ${title}`,
+    menuA11y: 'Índice: livros e capítulos',
+    drawerSearch: 'Procurar um capítulo ou o seu número',
     bookMeta: (count, range) => `${count} – ${range}`,
     favorites: (n) => `Favoritos (${n})`,
     notes: (n) => `Notas (${n})`,
