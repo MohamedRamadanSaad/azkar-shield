@@ -2,14 +2,17 @@ name: Riyadh probe
 on:
   push:
     branches: ['probe/**']
+    paths: ['scripts/riyadh/**', '.github/workflows/riyadh-probe.yml']
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: bash scripts/riyadh/probe.sh out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe
-          path: out
+      - run: bash scripts/riyadh/probe.sh probe-out
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe-out && git commit -qm "probe output" && git push
