@@ -1,0 +1,31 @@
+name: Riyadh as-Salihin data
+
+# Builds src/data/riyadh*.ts from «رياض الصالحين مع فوائد وهدايات» (riyadh.islamenc.com,
+# IslamHouse.com - IslamEnc.com) with scripts/riyadh/build.py, which copies every text
+# unchanged and checks the hadith numbering. Run it by hand from the Actions tab when the
+# site changes. The commit uses the workflow token, so it does not start an app build.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['data/riyadh']
+    paths: ['scripts/riyadh/**', '.github/workflows/riyadh.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/riyadh/build.py --fetch
+      - name: Commit the data if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/riyadh*.ts src/data/riyadhToc.ts
+          if git diff --cached --quiet; then echo "No change"; else git commit -m "Riyadh as-Salihin data" && git push; fi
