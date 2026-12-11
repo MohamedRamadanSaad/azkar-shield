@@ -71,7 +71,7 @@ describe('AppShell', () => {
     expect(screen.queryByTestId('open-azkar-settings')).toBeNull();
     await fireEvent.press(screen.getByTestId('tab-more'));
     const keys = screen.getAllByTestId(/^more-[a-z]+$/).map((n) => n.props.testID).filter((k) => k !== 'more-sheet');
-    expect(keys).toEqual(['more-wird', 'more-hadith', 'more-riyadh', 'more-calendar', 'more-stats', 'more-qibla', 'more-about', 'more-share', 'more-settings']);
+    expect(keys).toEqual(['more-wird', 'more-hadith', 'more-riyadh', 'more-calendar', 'more-qibla', 'more-stats', 'more-about', 'more-share', 'more-settings']);
     await fireEvent.press(screen.getByTestId('more-settings'));
     expect(screen.getByTestId('settings-screen')).toBeTruthy();
     // the whole settings, starting with the general section

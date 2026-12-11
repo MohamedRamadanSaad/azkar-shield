@@ -205,8 +205,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
     { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, selected: route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter', onPress: () => go({ name: 'riyadh' }) },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
-    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
+    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     // About the app (no developer's name: made for the reward, asking for a dua) and sharing it (Mohamed, 8 Dec).
     { key: 'about', label: t.about.title, icon: 'heart' as const, color: SECTION_COLORS.heart, selected: route.name === 'about', onPress: () => go({ name: 'about' }) },
     {
