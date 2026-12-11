@@ -3,6 +3,7 @@
  * with the version and a link to the source. Errors in a text are reported
  * to its source; the app never edits them.
  */
+import { RIYADH_SOURCE } from '../../data/riyadhToc';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HADEETHENC } from '../../data/hadeethenc';
 import { QURAN_SOURCE, TAFSIR_SOURCE } from '../../data/quranMeta';
@@ -23,6 +24,7 @@ export function SourcesScreen() {
       <Item c={c} icon="quran" title={s.audio} name={s.audioName} body={s.audioBody} url={AUDIO_SOURCE.url} testID="source-audio" />
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />
       <Item c={c} icon="hisn" title={s.hisn} name={s.hisnName} body={s.hisnBody} testID="source-hisn" />
+      <Item c={c} icon="riyadh" title={s.riyadh} name={s.riyadhName(RIYADH_SOURCE.retrieved.split('-').reverse().map((n) => f.num(Number(n))).join('/'))} body={s.riyadhBody} url={RIYADH_SOURCE.url} testID="source-riyadh" />
       <Item c={c} icon="globe" title={s.fonts} name={s.fontsName} body={s.fontsBody} testID="source-fonts" />
       <Text style={[styles.report, { color: c.muted, borderColor: c.line }]}>{s.report}</Text>
     </ScrollView>

@@ -12,6 +12,7 @@ export const SECTION_COLORS = {
   misbaha: '#8B5CF6',
   hisn: '#0EA5E9',
   hadith: '#2563EB',
+  riyadh: '#65A30D',
   more: '#64748B',
   calendar: '#EF4444',
   stats: '#6366F1',

@@ -1,0 +1,131 @@
+/**
+ * رياض الصالحين (Mohamed, 11 Dec): from «المزيد», the chapters by book, favourites,
+ * notes, search, and a chapter with its hadiths, guidance and listening.
+ */
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Share } from 'react-native';
+import { AppShell } from '../../src/ui/AppShell';
+import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
+import { RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { at, renderWithApp } from '../helpers';
+
+jest.mock('../../src/services/riyadhAudio', () => {
+  let cb: ((s: string) => void) | null = null;
+  return {
+    playRiyadhAudio: jest.fn(async () => cb?.('playing')),
+    stopRiyadhAudio: jest.fn(() => cb?.('idle')),
+    onRiyadhAudio: (f: ((s: string) => void) | null) => {
+      cb = f;
+    },
+  };
+});
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const audio = require('../../src/services/riyadhAudio') as { playRiyadhAudio: jest.Mock; stopRiyadhAudio: jest.Mock };
+
+const press = async (id: string) => {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId(id));
+  });
+};
+const saved = (svc: { saveSettings: jest.Mock }) => svc.saveSettings.mock.calls[svc.saveSettings.mock.calls.length - 1][0];
+const shell = () => <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
+
+describe('رياض الصالحين', () => {
+  it('opens from «المزيد», lists the chapters, and opens one', async () => {
+    await renderWithApp(shell(), { now: at(13) });
+    await press('tab-more');
+    await press('more-riyadh');
+    expect(screen.getAllByText('رياض الصالحين').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('riyadh-arabic-title-5').props.children).toContain('باب الإخلاص');
+    await press('riyadh-row-5');
+    expect(screen.getByTestId('riyadh-arabic-chapter-title').props.children).toContain('باب الإخلاص');
+    expect(screen.getByTestId('riyadh-hadith-1')).toBeTruthy();
+    await press('riyadh-next');
+    expect(screen.getByTestId('riyadh-arabic-chapter-title').props.children).toContain('باب التوبة');
+  });
+
+  it('stars a chapter and a hadith, and lists them in the favourites', async () => {
+    const onOpen = jest.fn();
+    const { services } = await renderWithApp(<RiyadhChapterScreen page={5} onOpen={onOpen} />, { now: at(13) });
+    await press('riyadh-chapter-star');
+    await press('riyadh-hstar-1');
+    await waitFor(() => expect(saved(services).riyadh.favPages).toEqual([5]));
+    await waitFor(() => expect(saved(services).riyadh.favHadiths).toEqual([1]));
+    await waitFor(() => expect(saved(services).riyadh.last).toBe(5));
+  });
+
+  it('saves a note on a chapter, shows it, and deletes it', async () => {
+    const { services } = await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
+    await press('riyadh-note');
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('riyadh-note-input'), 'أراجع نيتي');
+    });
+    await press('riyadh-note-save');
+    await waitFor(() => expect(saved(services).riyadh.notes).toEqual({ '5': 'أراجع نيتي' }));
+    expect(screen.getByTestId('riyadh-note-shown')).toBeTruthy();
+    await press('riyadh-note');
+    await press('riyadh-note-delete');
+    await waitFor(() => expect(saved(services).riyadh.notes).toEqual({}));
+  });
+
+  it('lists the favourites and the notes', async () => {
+    const settings = { ...DEFAULT_SETTINGS, riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [6], favHadiths: [1], notes: { '7': 'الصبر' } } };
+    const onOpen = jest.fn();
+    await renderWithApp(<RiyadhScreen onOpen={onOpen} />, { now: at(13), settings });
+    await press('riyadh-tab-fav');
+    expect(screen.getByTestId('riyadh-row-6')).toBeTruthy();
+    await press('riyadh-hit-1');
+    expect(onOpen).toHaveBeenCalledWith(5, 1);
+    await press('riyadh-tab-notes');
+    expect(screen.getByTestId('riyadh-row-7')).toBeTruthy();
+    expect(screen.getByText('الصبر')).toBeTruthy();
+  });
+
+  it('searches chapter titles and the hadiths', async () => {
+    const onOpen = jest.fn();
+    await renderWithApp(<RiyadhScreen onOpen={onOpen} />, { now: at(13) });
+    await act(async () => {
+      fireEvent.changeText(screen.getByTestId('riyadh-search'), 'انما الاعمال بالنيات');
+    });
+    await press('riyadh-hit-1');
+    expect(onOpen).toHaveBeenCalledWith(5, 1);
+  });
+
+  it('listens to the chapter and stops', async () => {
+    await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
+    await press('riyadh-listen');
+    expect(audio.playRiyadhAudio).toHaveBeenCalledWith(expect.stringMatching(/\.mp3$/));
+    await press('riyadh-listen');
+    expect(audio.stopRiyadhAudio).toHaveBeenCalled();
+  });
+
+  it('in English: the Arabic of each hadith above its translation', async () => {
+    const settings = { ...DEFAULT_SETTINGS, language: 'en' as const };
+    await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13), settings });
+    expect(screen.getByTestId('riyadh-arabic-q-1')).toBeTruthy();
+    expect(JSON.stringify(screen.getByTestId('riyadh-qt-1').props.children)).toMatch(/[A-Za-z]/);
+  });
+
+  it('shares a hadith with the badge’s number and its source, not the site’s typo, and keeps «وفي رواية» with it', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    await renderWithApp(<RiyadhChapterScreen page={44} onOpen={jest.fn()} />, { now: at(13) });
+    await press('riyadh-share-326');
+    const msg = share.mock.calls[0][0].message as string;
+    expect(msg).not.toMatch(/^\s*15\/321/);
+    expect(msg).toContain('الحديث ٣٢٦');
+    expect(msg).toContain('النووي');
+    share.mockClear();
+    await renderWithApp(<RiyadhChapterScreen page={200} onOpen={jest.fn()} />, { now: at(13) });
+    expect(screen.getByTestId('riyadh-arabic-qx-1102-0')).toBeTruthy();
+    await press('riyadh-share-1102');
+    expect(share.mock.calls[0][0].message).toMatch(/وفي رواية/);
+    share.mockRestore();
+  });
+
+  it('changes the text size within its limits', async () => {
+    const { services } = await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
+    for (let i = 0; i < 6; i++) await press('riyadh-larger');
+    await waitFor(() => expect(saved(services).riyadh.font).toBe(4));
+  });
+});

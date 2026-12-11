@@ -7,6 +7,7 @@ import { cleanHadithIds } from './hadith';
 import { cleanMarks, cleanNotes } from './quranNotes';
 import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
+import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
 import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PickedSound, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
@@ -65,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   essentials: null,
   hisnFavorites: [],
   hisnLast: null,
+  riyadh: DEFAULT_RIYADH,
   hadithFavorites: [],
   hadithLast: null,
   wird: DEFAULT_WIRD,
@@ -151,6 +153,7 @@ export function mergeSettings(raw: unknown): Settings {
     essentials: cleanEssentials(s.essentials),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
+    riyadh: cleanRiyadh(s.riyadh),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),
     hadithLast: cleanHadithIds([s.hadithLast])[0] ?? null,
     wird: cleanWird(s.wird),

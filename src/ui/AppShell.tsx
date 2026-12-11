@@ -34,6 +34,8 @@ import { QuranScreen } from './screens/QuranScreen';
 import { WirdColorIcon } from './components/ColorIcons';
 import { SourcesScreen } from './screens/SourcesScreen';
 import { AboutScreen, shareApp } from './screens/AboutScreen';
+import { RiyadhChapterScreen } from './screens/RiyadhChapterScreen';
+import { RiyadhScreen } from './screens/RiyadhScreen';
 import { WirdScreen } from './screens/WirdScreen';
 import { WirdSetupScreen } from './screens/WirdSetupScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
@@ -54,6 +56,8 @@ export type Route =
   | { name: 'hisn' }
   | { name: 'hisnChapter'; id: number }
   | { name: 'hadith' }
+  | { name: 'riyadh' }
+  | { name: 'riyadhChapter'; page: number; hadith?: number }
   | { name: 'hadithCat'; id: number; back: Route }
   | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
   | { name: 'stats' }
@@ -129,6 +133,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         ? route.back
         : route.name === 'hisnChapter'
           ? { name: 'hisn' }
+          : route.name === 'riyadhChapter'
+            ? { name: 'riyadh' }
           : route.name === 'wirdSetup' || route.name === 'quranNotes'
             ? { name: 'wird' }
             : undefined;
@@ -162,6 +168,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       case 'hadith':
       case 'hadithCat':
       case 'hadithRead':
+      case 'riyadh':
+      case 'riyadhChapter':
       case 'calendar':
       case 'stats':
       case 'qibla':
@@ -189,6 +197,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const moreItems = [
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.plan ? undefined : t.wird.newBadge, selected: wirdRoutes.includes(route.name) || fromWird, onPress: () => go({ name: 'wird' }) },
     { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: ['hadith', 'hadithCat', 'hadithRead'].includes(route.name), onPress: () => go({ name: 'hadith' }) },
+    // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
+    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, selected: route.name === 'riyadh' || route.name === 'riyadhChapter', onPress: () => go({ name: 'riyadh' }) },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
@@ -235,6 +245,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                         ? t.sources.title
                         : route.name === 'about'
                           ? t.about.title
+                          : route.name === 'riyadh' || route.name === 'riyadhChapter'
+                            ? t.riyadh.title
                           : t.tabs[route.name];
   // The reader and a Hisn chapter draw their own header.
   const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter' || route.name === 'mushaf';
@@ -262,6 +274,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                   ? () => setRoute(route.back)
                   : route.name === 'wirdSetup' || route.name === 'quranNotes'
                     ? () => setRoute({ name: 'wird' })
+                    : route.name === 'riyadhChapter'
+                      ? () => setRoute({ name: 'riyadh' })
                     : undefined
             }
             backA11y={t.common.back}
@@ -289,6 +303,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'misbaha' && <MisbahaScreen />}
           {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
+          {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} />}
+          {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
           {route.name === 'hadith' && (
             <HadithScreen
               onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}

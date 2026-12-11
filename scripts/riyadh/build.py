@@ -172,13 +172,207 @@ def page_blocks(body):
                 kind = 'h'
         elif tag in ('h2', 'h3'):
             kind = 's'
-        elif "class='special'" in attrs or 'class="special"' in attrs or re.match(r'^\d+/\d+', plain):
+        elif "class='special'" in attrs or 'class="special"' in attrs or re.match(r'^\d+\s*/\s*\d+', plain):
             kind = 'q'
         else:
             kind = 'p'
         blocks.append([kind] + segs)
     audio = re.search(r'(https://[^"\']+\.mp3)', body[: a + 200] if a > 0 else body)
     return blocks, (audio.group(1) if audio else None)
+
+
+def text_of(b):
+    return ''.join(s[1] if isinstance(s, list) else s for s in b[1:])
+
+
+HEAD_NUM = re.compile(r'^\s*(?:(\d+)\s*/\s*)?(\d+)\s*[ـ\-–]')
+
+
+def postprocess(pages_by_lang):
+    """Book headings, hadiths the markup missed, and each hadith's number in the book.
+
+    The site shows a book heading («كتاب الأدب») as a title before the chapter's title.
+    A hadith is sometimes a plain paragraph («1793 ــ عن …», «2/ 458 ــ …»): taken as one when
+    its number is the next in the book. The book number of each hadith goes in the page's
+    `h`, in order: the number the text gives, or the next in sequence where the text repeats
+    or skips one (a typo on the site, «3/134» for 1134). The text itself is never changed.
+    """
+    fixes = []
+    for lang, pages in pages_by_lang.items():
+        for pg in pages:
+            titles = [i for i, b in enumerate(pg['b']) if b[0] == 't']
+            for i in titles[:-1]:
+                t = text_of(pg['b'][i]).strip()
+                if t.startswith('كتاب') or re.match(r'(?i)^(the )?book', t):
+                    pg['b'][i][0] = 'k'
+    last = 0
+    for pg in pages_by_lang['ar']:
+        nums = []
+        for b in pg['b']:
+            if b[0] == 'p':
+                m = HEAD_NUM.match(text_of(b))
+                if m and pg['p'] > 4 and int(m.group(2)) == last + 1:
+                    b[0] = 'q'
+            if b[0] != 'q':
+                continue
+            m = HEAD_NUM.match(text_of(b)) or re.match(r'^\s*(?:(\d+)\s*/\s*)?(\d+)', text_of(b))
+            said = int(m.group(2)) if m else None
+            n = said if said == last + 1 else last + 1
+            if said != n:
+                fixes.append((pg['p'], said, n))
+            nums.append(n)
+            last = n
+        if nums:
+            pg['h'] = nums
+    by_page = {pg['p']: pg.get('h', []) for pg in pages_by_lang['ar']}
+
+    def en_number(b):
+        # The English site writes «74/1»: the book's number first, then the chapter's.
+        m = re.match(r'^\s*(\d+)\s*(?:/\s*(\d+))?\s*[ـ\-–]', text_of(b))
+        return int(m.group(1)) if m else None
+
+    for lang, pages in pages_by_lang.items():
+        if lang == 'ar':
+            continue
+        for pg in pages:
+            want = by_page.get(pg['p'], [])
+            for b in pg['b']:
+                if b[0] == 'p' and en_number(b) in want:
+                    b[0] = 'q'
+            qs = [b for b in pg['b'] if b[0] == 'q']
+            got = [en_number(b) for b in qs]
+            if got == want or (len(qs) == len(want) and None in got):
+                if want:
+                    pg['h'] = want
+                continue
+            # Number each English hadith by its own book number; one the Arabic page lacks is left plain.
+            nums = []
+            for b in qs:
+                n = en_number(b)
+                if n in want and n not in nums:
+                    nums.append(n)
+                else:
+                    b[0] = 'p'
+            pg['h'] = nums
+            fixes.append((lang, pg['p'], 'en-matched', len(nums), len(want)))
+    return fixes
+
+
+# ---- Quran text: the verses as the King Fahd Complex's mushaf has them ------------------------
+# The site's verses often lack sukun and tanween marks (a reviewer found about half), and its
+# parentheses mark other things too (book names, years, words explained). A span is a verse
+# when it is in {…}, or in (…) with a sura reference right after it. A verse with a reference
+# whose words match the mushaf is shown in the mushaf's own text (mark 'm'); a verse that does
+# not match keeps the site's words (mark 'v'); anything else in parentheses is plain ('b').
+_MARKS = re.compile('[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ]')
+
+
+def _skeleton(word):
+    w = _MARKS.sub('', word)
+    w = re.sub('[ٱأإآ]', 'ا', w).replace('ى', 'ي').replace('ة', 'ه')
+    return re.sub('[اويءئؤ]', '', w)
+
+
+def _words(text):
+    return [w for w in re.split(r'\s+', text) if _MARKS.sub('', w) and re.search('[ء-ي]', w)]
+
+
+def _suras():
+    import sqlite3
+    meta = open(os.path.join(ROOT, 'src/data/quranMeta.ts'), encoding='utf-8').read()
+    suras = json.loads(re.search(r'export const SURAS[^=]*= (\[.*?\]);', meta).group(1))
+    db = sqlite3.connect(os.path.join(ROOT, 'assets/quran/quran.db'))
+    ayahs = {(s, a): t for s, a, t in db.execute("select sura, aya, text from ayahs where riwaya='hafs'")}
+    names = {}
+    for i, su in enumerate(suras, 1):
+        names[_skeleton(su['name'].replace(' ', ''))] = i
+    return names, ayahs
+
+
+REF = re.compile(r'^\[\s*([^\]:]+?)\s*:\s*([\d٠-٩]+)\s*(?:[-–ـ]+\s*([\d٠-٩]+))?\s*\]')
+
+
+def _num(x):
+    return int(x.translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')))
+
+
+def quran_pass(pages):
+    names, ayahs = _suras()
+    order = sorted(ayahs)
+    flat, owner = [], []
+    for key in order:
+        for w in ayahs[key].split():
+            flat.append(_skeleton(w))
+            owner.append(key)
+    first = {}
+    for i, w in enumerate(flat):
+        first.setdefault(w, []).append(i)
+
+    def _find_anywhere(want):
+        # The ayahs (whole) that hold the words in order, when they appear once in the mushaf.
+        hits = []
+        for i in first.get(want[0], []):
+            if flat[i:i + len(want)] == want:
+                hits.append(i)
+        if len(hits) != 1:
+            return None
+        i = hits[0]
+        keys = sorted(set(owner[i:i + len(want)]))
+        return [w for k in keys for w in ayahs[k].split()]
+
+    stats = {'mushaf': 0, 'kept': 0, 'plain': 0, 'unknown_ref': 0}
+    for pg in pages:
+        for b in pg['b']:
+            spans = b[1:]
+            for i, sp in enumerate(spans):
+                if not (isinstance(sp, list) and sp[0] == 'v'):
+                    continue
+                text = sp[1].strip()
+                nxt = next((x for x in spans[i + 1:] if not (isinstance(x, str) and not x.strip())), None)
+                ref = REF.match(nxt[1].strip()) if isinstance(nxt, list) and nxt[0] == 'r' else None
+                if not text.startswith(('{', '﴿')) and not ref:
+                    sp[0] = 'b'
+                    stats['plain'] += 1
+                    continue
+                inner = text.strip('{}()﴿﴾ .،')
+                ws = _words(inner)
+                if not ws:
+                    stats['kept'] += 1
+                    continue
+                want = [_skeleton(w) for w in ws]
+                sura = names.get(_skeleton(ref.group(1).replace(' ', ''))) if ref else None
+                src_words = []
+                if sura:
+                    a1 = _num(ref.group(2))
+                    a2 = _num(ref.group(3)) if ref.group(3) else a1
+                    for a in range(a1, a2 + 1):
+                        if (sura, a) in ayahs:
+                            src_words += ayahs[(sura, a)].split()
+                if not src_words:
+                    # No usable reference: look for the words anywhere in the mushaf (3 words or more).
+                    found = _find_anywhere(want) if len(want) >= 3 else None
+                    if not found:
+                        stats['kept' if not ref else 'unknown_ref'] += 1
+                        continue
+                    src_words = found
+                have = [_skeleton(w) for w in src_words]
+                best = None
+                for start in range(len(have)):
+                    for span_len in (len(want) - 1, len(want), len(want) + 1):
+                        if span_len <= 0 or start + span_len > len(have):
+                            continue
+                        window = have[start:start + span_len]
+                        same = sum(1 for x, y in zip(window, want) if x == y)
+                        score = same / max(len(want), span_len)
+                        if best is None or score > best[0]:
+                            best = (score, start, span_len)
+                if best and best[0] >= 0.8:
+                    sp[0] = 'm'
+                    sp[1] = '﴿' + ' '.join(src_words[best[1]:best[1] + best[2]]) + '﴾'
+                    stats['mushaf'] += 1
+                else:
+                    stats['kept'] += 1
+    return stats
 
 
 def hadith_numbers(blocks):
@@ -202,70 +396,91 @@ def ts_value(v):
     return json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 
 
-def build(fetch):
-    home = cached('home-ar.html', f'{BASE}/') if fetch or os.path.exists(os.path.join(CACHE, 'home-ar.html')) else None
-    if home is None:
-        sys.exit('No downloaded copy: run with --fetch')
-    entries = toc(home)
-    if len(entries) < 370:
-        sys.exit(f'Contents look short: {len(entries)} entries')
-    pages_by_lang = {}
-    for lang in LANGS:
-        pages = []
-        for page, _ in entries:
-            name = f'{lang}-{page}.html'
-            path = os.path.join(CACHE, name)
-            if not fetch and not os.path.exists(path):
-                sys.exit(f'Missing {name}: run with --fetch')
-            body = cached(name, f'{BASE}/{lang}/page/{page}')
-            blocks, audio = page_blocks(body)
-            if not blocks:
-                sys.exit(f'Empty page {lang} {page}')
-            pages.append({'p': page, 'b': blocks, **({'a': audio} if audio and lang == 'ar' else {})})
-        pages_by_lang[lang] = pages
+def load_ts(lang):
+    name = 'riyadh.ts' if lang == 'ar' else f'riyadh.{lang}.ts'
+    with open(os.path.join(ROOT, 'src/data', name), encoding='utf-8') as fh:
+        body = fh.read().split('export const RIYADH_PAGES: RiyadhPage[] = [\n', 1)[1].rsplit('];', 1)[0]
+    return [json.loads(line.rstrip(',')) for line in body.splitlines() if line.strip()]
 
-    # Hadith numbers run 1..N without gaps in the Arabic.
-    nums = [n for pg in pages_by_lang['ar'] for n in hadith_numbers(pg['b'])]
-    dup = sorted({n for n in nums if nums.count(n) > 1})
-    expect = list(range(1, max(nums) + 1))
-    missing = sorted(set(expect) - set(nums))
-    report = {'hadiths': len(nums), 'max': max(nums), 'duplicates': dup[:40], 'missing': missing[:40]}
-    print(json.dumps(report, ensure_ascii=False))
-    if len(missing) > 20 or len(dup) > 20:
-        sys.exit('Hadith numbering looks broken')
 
-    # The book each chapter belongs to: the last «كتاب …» heading met in page order.
+def build(fetch, from_ts=False):
+    if from_ts:
+        # Re-run the structure pass on the files already built (no download).
+        with open(os.path.join(ROOT, 'src/data/riyadhToc.ts'), encoding='utf-8') as fh:
+            toc_src = fh.read()
+        old_toc = json.loads(re.search(r'RIYADH_TOC: RiyadhTocEntry\[\] = (.*);\n', toc_src).group(1))
+        entries = [(e['p'], e['t']) for e in old_toc]
+        retrieved = json.loads(re.search(r'RIYADH_SOURCE: RiyadhSource = (.*);\n', toc_src).group(1))['retrieved']
+        pages_by_lang = {lang: load_ts(lang) for lang in LANGS}
+        for pages in pages_by_lang.values():
+            for pg in pages:
+                pg.pop('h', None)
+                for bl in pg['b']:
+                    if bl[0] == 'k':
+                        bl[0] = 't'
+    else:
+        home = cached('home-ar.html', f'{BASE}/') if fetch or os.path.exists(os.path.join(CACHE, 'home-ar.html')) else None
+        if home is None:
+            sys.exit('No downloaded copy: run with --fetch')
+        entries = toc(home)
+        retrieved = date.today().isoformat()
+        if len(entries) < 370:
+            sys.exit(f'Contents look short: {len(entries)} entries')
+        pages_by_lang = {}
+        for lang in LANGS:
+            pages = []
+            for page, _ in entries:
+                name = f'{lang}-{page}.html'
+                path = os.path.join(CACHE, name)
+                if not fetch and not os.path.exists(path):
+                    sys.exit(f'Missing {name}: run with --fetch')
+                body = cached(name, f'{BASE}/{lang}/page/{page}')
+                blocks, audio = page_blocks(body)
+                if not blocks:
+                    sys.exit(f'Empty page {lang} {page}')
+                pages.append({'p': page, 'b': blocks, **({'a': audio} if audio and lang == 'ar' else {})})
+            pages_by_lang[lang] = pages
+
+    fixes = postprocess(pages_by_lang)
+    if any(isinstance(x, list) and x[0] in ('m', 'b') for pg in pages_by_lang['ar'] for bl in pg['b'] for x in bl[1:]):
+        print('quran pass already applied')
+    else:
+        print('quran', json.dumps(quran_pass(pages_by_lang['ar'])))
+    print('fixes', json.dumps(fixes, ensure_ascii=False))
+    nums = [n for pg in pages_by_lang['ar'] for n in pg.get('h', [])]
+    if nums != list(range(1, len(nums) + 1)):
+        sys.exit('Hadith numbering is not 1..N')
+    if len(nums) < 1850:
+        sys.exit(f'Too few hadiths: {len(nums)}')
+
     book = None
     toc_out = []
     for (page, title), pg in zip(entries, pages_by_lang['ar']):
-        for b in pg['b']:
-            if b[0] == 'k':
-                book = ''.join(s[1] if isinstance(s, list) else s for s in b[1:]).strip()
+        for bl in pg['b']:
+            if bl[0] == 'k':
+                book = text_of(bl).strip()
         n = chapter_number(title)
-        hs = hadith_numbers(pg['b'])
         row = {'p': page, 't': title}
         if n is not None:
             row['n'] = n
             if book:
                 row['k'] = book
-        if hs:
-            row['h'] = [min(hs), max(hs)]
+        if pg.get('h'):
+            row['h'] = [pg['h'][0], pg['h'][-1]]
         toc_out.append(row)
 
     en_titles = {}
     for pg in pages_by_lang['en']:
-        for b in pg['b']:
-            if b[0] == 't':
-                en_titles[pg['p']] = ''.join(s[1] if isinstance(s, list) else s for s in b[1:]).strip()
-                break
-
+        for bl in pg['b']:
+            if bl[0] == 't':
+                en_titles[pg['p']] = text_of(bl).strip()
     source = {
         'name': 'رياض الصالحين مع فوائد وهدايات',
         'publisher': 'IslamHouse.com - IslamEnc.com',
         'url': f'{BASE}/',
-        'retrieved': date.today().isoformat(),
+        'retrieved': retrieved,
         'pages': len(entries),
-        'hadiths': len(set(nums)),
+        'hadiths': len(nums),
     }
     head = '// Generated by scripts/riyadh/build.py from riyadh.islamenc.com. Do not edit: every text is the site\'s own.\n'
     with open(os.path.join(ROOT, 'src/data/riyadhToc.ts'), 'w', encoding='utf-8') as fh:
@@ -283,8 +498,8 @@ def build(fetch):
             for pg in pages_by_lang[lang]:
                 fh.write(ts_value(pg) + ',\n')
             fh.write('];\n')
-    print('pages', len(entries), 'hadiths', len(set(nums)))
+    print('pages', len(entries), 'hadiths', len(nums))
 
 
 if __name__ == '__main__':
-    build('--fetch' in sys.argv)
+    build('--fetch' in sys.argv, '--from-ts' in sys.argv)

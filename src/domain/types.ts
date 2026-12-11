@@ -1,3 +1,4 @@
+import type { RiyadhSettings } from './riyadh';
 /** Shared domain types. Pure TypeScript — no React Native imports here. */
 
 /** m = morning (الصباح), e = evening (المساء). */
@@ -182,6 +183,8 @@ export interface Settings {
   readonly hisnFavorites: readonly number[];
   /** حصن المسلم: the chapter opened last («أكمل من حيث توقفت»). */
   readonly hisnLast: number | null;
+  /** رياض الصالحين: favourites, notes, last page and reading size. */
+  readonly riyadh: RiyadhSettings;
   /** موسوعة الأحاديث: starred hadith ids, oldest first. */
   readonly hadithFavorites: readonly number[];
   /** موسوعة الأحاديث: the hadith opened last («أكمل من حيث توقفت»). */

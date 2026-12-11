@@ -14,6 +14,8 @@ import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
+import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
@@ -110,6 +112,7 @@ const settings = {
   // The «إعدادات الأذكار» callout shows on the plain azkar page; the other azkar pages hide it.
   azkarSettingsSeen: page !== 'azkar',
   hisnFavorites: [29, 36, 98],
+  riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6 },
   hisnLast: 36,
   hadithFavorites: [6274],
   hadithLast: 5907,
@@ -221,7 +224,7 @@ const services = {
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
 
-function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
+function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings } = useApp();
   const insets = useSafeAreaInsets();
@@ -229,7 +232,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {top ? (
         <TopBar
-          title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : t.tabs[tab]}
+          title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -248,6 +251,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             items={[
               { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
+              { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, selected: tab === 'riyadh', onPress: noop },
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'stats', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
               { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
@@ -267,7 +271,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -364,6 +368,30 @@ function Page() {
       return <Frame tab="hisn"><HisnScreen onOpen={noop} /></Frame>;
     case 'hisn-chapter':
       return <Frame tab="hisn" top={false}><HisnChapterScreen id={36} onOpen={noop} /></Frame>;
+    case 'riyadh':
+    case 'riyadh-fav':
+    case 'riyadh-notes':
+    case 'riyadh-search':
+      return (
+        <Frame tab="riyadh">
+          <RiyadhScreen onOpen={noop} />
+          {page === 'riyadh-fav' ? <Press id="riyadh-tab-fav" /> : page === 'riyadh-notes' ? <Press id="riyadh-tab-notes" /> : null}
+          {page === 'riyadh-search' ? <Type id="riyadh-search" text="الصبر" /> : null}
+        </Frame>
+      );
+    case 'riyadh-chapter':
+      return <Frame tab="riyadh"><RiyadhChapterScreen page={5} onOpen={noop} /></Frame>;
+    case 'riyadh-chapter-2':
+      return <Frame tab="riyadh"><RiyadhChapterScreen page={200} onOpen={noop} /></Frame>;
+    case 'riyadh-intro':
+      return <Frame tab="riyadh"><RiyadhChapterScreen page={2} onOpen={noop} /></Frame>;
+    case 'riyadh-note':
+      return (
+        <Frame tab="riyadh">
+          <RiyadhChapterScreen page={5} onOpen={noop} />
+          <Press id="riyadh-note" />
+        </Frame>
+      );
     case 'hadith':
       return <Frame tab="hadith"><HadithScreen onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
     case 'hadith-cat':
