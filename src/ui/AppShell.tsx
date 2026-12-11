@@ -159,7 +159,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
     // The Quran in the bar, the hadith in «المزيد» (Mohamed, 3 Dec).
     { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
-    { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
+    { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
   ];
   const tabOf = (r: Route): TabKey => {
     switch (r.name) {
@@ -205,7 +205,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.plan ? undefined : t.wird.newBadge, selected: wirdRoutes.includes(route.name) || fromWird, onPress: () => go({ name: 'wird' }) },
     { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: ['hadith', 'hadithCat', 'hadithRead'].includes(route.name), onPress: () => go({ name: 'hadith' }) },
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
-    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, selected: route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter', onPress: () => go({ name: 'riyadh' }) },
+    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter', onPress: () => {
+      if (!settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
+      go({ name: 'riyadh' });
+    } },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },

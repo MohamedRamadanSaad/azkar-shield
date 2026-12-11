@@ -149,7 +149,9 @@ describe('favourites and notes', () => {
       notes: { '5': 'نية' },
       last: 6,
       font: 4,
+      seen: false,
     });
+    expect(cleanRiyadh({ seen: true }).seen).toBe(true);
   });
 
   it('adds and removes, and saves an empty note as none', () => {

@@ -58,6 +58,18 @@ describe('رياض الصالحين', () => {
     expect(screen.getByTestId('riyadh-book-2')).toBeTruthy();
   });
 
+  it('marks رياض الصالحين as new until it is opened once: a dot on «المزيد» and a «جديد» badge', async () => {
+    const { services } = await renderWithApp(shell(), { now: at(13) });
+    expect(screen.getByTestId('tab-more-dot')).toBeTruthy();
+    await press('tab-more');
+    expect(screen.getByTestId('more-riyadh-badge')).toBeTruthy();
+    await press('more-riyadh');
+    await waitFor(() => expect(saved(services).riyadh.seen).toBe(true));
+    expect(screen.queryByTestId('tab-more-dot')).toBeNull();
+    await press('tab-more');
+    expect(screen.queryByTestId('more-riyadh-badge')).toBeNull();
+  });
+
   it('has a side menu with the books as drop-downs, the open chapter marked, and search', async () => {
     await renderWithApp(shell(), { now: at(13) });
     await press('tab-more');

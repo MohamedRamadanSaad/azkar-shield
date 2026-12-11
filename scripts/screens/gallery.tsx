@@ -227,7 +227,7 @@ const asyncNoop = async () => undefined;
 
 function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
-  const { updateSettings } = useApp();
+  const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
@@ -253,7 +253,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             items={[
               { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
-              { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, selected: tab === 'riyadh', onPress: noop },
+              { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
@@ -271,7 +271,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
           { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
-          { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
+          { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
         active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' ? 'more' : tab}
         onChange={noop}

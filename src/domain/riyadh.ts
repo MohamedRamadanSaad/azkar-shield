@@ -61,9 +61,11 @@ export interface RiyadhSettings {
   readonly last: number | null;
   /** Reading size step: 0 is the default, −2 … 4. */
   readonly font: number;
+  /** The section was opened once: its «جديد» badge and the dot on «المزيد» go. */
+  readonly seen: boolean;
 }
 
-export const DEFAULT_RIYADH: RiyadhSettings = { favPages: [], favHadiths: [], notes: {}, last: null, font: 0 };
+export const DEFAULT_RIYADH: RiyadhSettings = { favPages: [], favHadiths: [], notes: {}, last: null, font: 0, seen: false };
 
 export const RIYADH_FONT_MIN = -2;
 export const RIYADH_FONT_MAX = 4;
@@ -98,6 +100,7 @@ export function cleanRiyadh(raw: unknown): RiyadhSettings {
     notes: cleanRiyadhNotes(o.notes),
     last,
     font,
+    seen: o.seen === true,
   };
 }
 
