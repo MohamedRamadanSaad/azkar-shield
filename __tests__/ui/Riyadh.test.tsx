@@ -59,7 +59,8 @@ describe('رياض الصالحين', () => {
   });
 
   it('marks رياض الصالحين as new until it is opened once: a dot on «المزيد» and a «جديد» badge', async () => {
-    const { services } = await renderWithApp(shell(), { now: at(13) });
+    const settings = { ...DEFAULT_SETTINGS, wird: { ...DEFAULT_SETTINGS.wird, seen: true } };
+    const { services } = await renderWithApp(shell(), { now: at(13), settings });
     expect(screen.getByTestId('tab-more-dot')).toBeTruthy();
     await press('tab-more');
     expect(screen.getByTestId('more-riyadh-badge')).toBeTruthy();
@@ -68,6 +69,20 @@ describe('رياض الصالحين', () => {
     expect(screen.queryByTestId('tab-more-dot')).toBeNull();
     await press('tab-more');
     expect(screen.queryByTestId('more-riyadh-badge')).toBeNull();
+  });
+
+  it('marks ورد الختمة as new only until it is opened once, plan or no plan (Mohamed, 11 Dec)', async () => {
+    const settings = { ...DEFAULT_SETTINGS, riyadh: { ...DEFAULT_SETTINGS.riyadh, seen: true } };
+    const { services } = await renderWithApp(shell(), { now: at(13), settings });
+    expect(screen.getByTestId('tab-more-dot')).toBeTruthy();
+    await press('tab-more');
+    expect(screen.getByTestId('more-wird-badge')).toBeTruthy();
+    await press('more-wird');
+    await waitFor(() => expect(saved(services).wird.seen).toBe(true));
+    expect(saved(services).wird.plan).toBeNull();
+    expect(screen.queryByTestId('tab-more-dot')).toBeNull();
+    await press('tab-more');
+    expect(screen.queryByTestId('more-wird-badge')).toBeNull();
   });
 
   it('has a side menu with the books as drop-downs, the open chapter marked, and search', async () => {

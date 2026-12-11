@@ -203,6 +203,10 @@ describe('stored settings', () => {
   it('repairs anything malformed and keeps a valid plan', () => {
     const good = markRead(plan({ kind: 'amount', unit: 'page', amount: 5 }), { from: 0, to: 10 }, '2026-12-01').plan;
     expect(cleanWird({ plan: good, dayStart: 'midnight' }).plan).toEqual(good);
+    // «جديد» goes once the wird was opened, and for whoever already started a plan.
+    expect(cleanWird({}).seen).toBe(false);
+    expect(cleanWird({ seen: true }).seen).toBe(true);
+    expect(cleanWird({ plan: good }).seen).toBe(true);
     expect(cleanWird({ plan: { ...good, mode: { kind: 'days', days: -4 } } }).plan?.mode).toEqual({ kind: 'days', days: 1 });
     expect(cleanWird({ plan: { mode: 'x' }, reminder: { minute: 5000 } })).toMatchObject({ plan: null, dayStart: 'fajr', reminder: { minute: 1439 } });
     expect(cleanWird(undefined).history).toEqual([]);

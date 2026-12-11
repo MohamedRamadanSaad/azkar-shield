@@ -75,6 +75,8 @@ export interface WirdSettings {
   readonly reminder: { readonly on: boolean; readonly minute: number };
   /** The fixed large-text option of the reader. */
   readonly large: boolean;
+  /** «ورد الختمة» was opened once: its «جديد» badge goes (Mohamed, 11 Dec: it stayed for ever). */
+  readonly seen: boolean;
 }
 
 export const DEFAULT_WIRD: WirdSettings = {
@@ -83,6 +85,7 @@ export const DEFAULT_WIRD: WirdSettings = {
   dayStart: 'fajr',
   reminder: { on: true, minute: 21 * 60 },
   large: false,
+  seen: false,
 };
 
 export const PRESET_DAYS = [7, 15, 30, 60] as const;
@@ -445,6 +448,8 @@ export function cleanWird(raw: unknown): WirdSettings {
     dayStart: w.dayStart === 'midnight' ? 'midnight' : 'fajr',
     reminder: { on: typeof r.on === 'boolean' ? r.on : DEFAULT_WIRD.reminder.on, minute: int(r.minute, 0, 1439) ?? DEFAULT_WIRD.reminder.minute },
     large: w.large === true,
+    // Whoever already started a plan has seen it.
+    seen: w.seen === true || plan !== null || history.length > 0,
   };
 }
 

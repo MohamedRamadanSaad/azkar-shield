@@ -51,19 +51,19 @@ describe('Google Play build', () => {
     }
   });
 
-  it('names builds 1.1.1 from build 101, each part counting 1 to 10 (Mohamed, 11 Dec)', () => {
+  it('names builds 1.1.1 from build 102, each part counting 1 to 10 (Mohamed, 11 Dec)', () => {
     expect(versionName(100)).toBe('1.0.100');
-    expect(versionName(101)).toBe('1.1.1');
-    expect(versionName(110)).toBe('1.1.10');
-    expect(versionName(111)).toBe('1.2.1');
-    expect(versionName(200)).toBe('1.10.10');
-    expect(versionName(201)).toBe('2.1.1');
+    expect(versionName(102)).toBe('1.1.1');
+    expect(versionName(111)).toBe('1.1.10');
+    expect(versionName(112)).toBe('1.2.1');
+    expect(versionName(201)).toBe('1.10.10');
+    expect(versionName(202)).toBe('2.1.1');
     const prev = process.env.APP_BUILD;
     try {
-      process.env.APP_BUILD = '101';
+      process.env.APP_BUILD = '102';
       const c = appConfig({ config: { ...app.expo } });
       expect(c.version).toBe('1.1.1');
-      expect(c.android.versionCode).toBe(101);
+      expect(c.android.versionCode).toBe(102);
     } finally {
       if (prev === undefined) delete process.env.APP_BUILD;
       else process.env.APP_BUILD = prev;

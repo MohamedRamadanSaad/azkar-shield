@@ -1,10 +1,11 @@
 /**
- * The version name of a CI build (Mohamed, 11 Dec): builds up to 100 were 1.0.<build>; from
- * build 101 the name is 1.1.1, and each part counts 1 to 10 only: 1.1.1 … 1.1.10, then 1.2.1
+ * The version name of a CI build (Mohamed, 11 Dec): builds up to 100 were 1.0.<build> (101 was
+ * cancelled before it finished); from
+ * build 102 the name is 1.1.1, and each part counts 1 to 10 only: 1.1.1 … 1.1.10, then 1.2.1
  * … 1.10.10, then 2.1.1. The version code stays the build number, so Google Play always sees
  * a newer one.
  */
-const FIRST = 101;
+const FIRST = 102;
 
 function versionName(build) {
   if (build < FIRST) return `1.0.${build}`;

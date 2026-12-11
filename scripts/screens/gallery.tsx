@@ -252,7 +252,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
             onClose={noop}
             tokens={tokens}
             items={[
-              { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: t.wird.newBadge, selected: false, onPress: noop },
+              { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
               { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
               { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
