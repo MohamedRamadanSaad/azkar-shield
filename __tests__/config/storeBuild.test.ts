@@ -2,6 +2,7 @@
 const { addUploadSigning } = require('../../plugins/withUploadSigning');
 const appConfig = require('../../app.config');
 const app = require('../../app.json');
+const { versionName } = require('../../version');
 
 const GRADLE = `android {
     signingConfigs {
@@ -44,6 +45,25 @@ describe('Google Play build', () => {
       expect(c.android.package).toBe('com.mramadan.muslimshield');
       delete process.env.APP_BUILD;
       expect(appConfig({ config: base })).toBe(base);
+    } finally {
+      if (prev === undefined) delete process.env.APP_BUILD;
+      else process.env.APP_BUILD = prev;
+    }
+  });
+
+  it('names builds 1.1.1 from build 101, each part counting 1 to 10 (Mohamed, 11 Dec)', () => {
+    expect(versionName(100)).toBe('1.0.100');
+    expect(versionName(101)).toBe('1.1.1');
+    expect(versionName(110)).toBe('1.1.10');
+    expect(versionName(111)).toBe('1.2.1');
+    expect(versionName(200)).toBe('1.10.10');
+    expect(versionName(201)).toBe('2.1.1');
+    const prev = process.env.APP_BUILD;
+    try {
+      process.env.APP_BUILD = '101';
+      const c = appConfig({ config: { ...app.expo } });
+      expect(c.version).toBe('1.1.1');
+      expect(c.android.versionCode).toBe(101);
     } finally {
       if (prev === undefined) delete process.env.APP_BUILD;
       else process.env.APP_BUILD = prev;

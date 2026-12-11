@@ -62,14 +62,16 @@ jobs:
         run: ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
       - name: Name the APK and bundle
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "azkar-shield-1.0.${{ github.run_number }}.apk"
-          cp android/app/build/outputs/bundle/release/app-release.aab "muslim-shield-1.0.${{ github.run_number }}.aab"
+          V=$(node version.js ${{ github.run_number }})
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          cp android/app/build/outputs/apk/release/app-release.apk "azkar-shield-$V.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "muslim-shield-$V.aab"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" azkar-shield-*.apk muslim-shield-*.aab \
-            --title "درع المسلم 1.0.${{ github.run_number }}${{ github.ref_name != 'main' && format(' ({0})', github.ref_name) || '' }}" \
+          gh release create "v${APP_VERSION}" azkar-shield-*.apk muslim-shield-*.aab \
+            --title "درع المسلم ${APP_VERSION}${{ github.ref_name != 'main' && format(' ({0})', github.ref_name) || '' }}" \
             ${{ github.ref_name != 'main' && '--prerelease' || '' }} \
             --notes "نسخة أندرويد مبنية من ${{ github.sha }} (الفرع ${{ github.ref_name }}). ملف APK للتثبيت المباشر، وملف AAB لمتجر Google Play (يُعاد توقيعه بمفتاح الرفع قبل الرفع)." \
             --target "${{ github.sha }}"
