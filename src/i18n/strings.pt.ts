@@ -155,6 +155,7 @@ export const pt: Strings = {
     completeTitle: 'Que Allah aceite de si',
     completeText: (list, n) => `${list}: ${n} adhkar concluídos.`,
     untilEnd: (kind) => (kind === 'm' ? 'até ao nascer do sol' : 'até ao Maghrib'),
+    readNow: 'Ler agora',
     pending: (kind) => (kind === 'm' ? 'Adhkar da manhã ainda por ler' : 'Adhkar da tarde ainda por ler'),
     continueAll: 'Continuar com os restantes',
     moreTitle: 'Faça ainda mais bem',
@@ -777,6 +778,8 @@ export const pt: Strings = {
     azkarAlertHint: 'Um «!» até terminar, e uma lâmpada discreta com contagem decrescente perto do fim do tempo (com «Antes»)',
     azkarNudge: 'Vibrar até abrir os adhkar',
     azkarNudgeHint: 'Uma vibração leve a cada segundo, desde o lembrete até abrir os adhkar ou até terminar o tempo deles.',
+    kahf: 'Lembrete da surata al-Kahf à sexta-feira',
+    kahfHint: 'Uma notificação à sexta-feira que abre a surata al-Kahf no Alcorão',
     muezzin: 'Voz do adhan',
     prayerAdhan: {
       gearA11y: (name) => `Definições do adhan do ${name}`,
@@ -987,7 +990,7 @@ export const pt: Strings = {
     inDays: (n) => (n === 0 ? 'hoje' : `daqui a ${fmt('pt').days(n)}`),
     monthEvents: 'Este mês',
     noEvents: 'Nada de especial neste dia',
-    legend: { occasion: 'Ocasião', fast: 'Jejum recomendado', white: 'Dias brancos' },
+    legend: { occasion: 'Ocasião', fast: 'Jejum recomendado', white: 'Dias brancos', sunnah: 'Surata al-Kahf' },
     note: 'As datas seguem o calendário Umm al-Qura; o início do mês é atualizado automaticamente quando é anunciado o avistamento do crescente.',
     noteSighted: 'Este mês começa segundo o avistamento do crescente anunciado.',
   },
@@ -1009,6 +1012,8 @@ export const pt: Strings = {
     morningBody: 'Preencha o seu escudo da manhã',
     eveningTitle: 'Adhkar da tarde',
     eveningBody: 'Preencha o seu escudo da tarde',
+    kahfTitle: 'Sexta-feira: surata al-Kahf',
+    kahfBody: 'É recomendado ler a surata al-Kahf à sexta-feira. Toque para a abrir no Alcorão',
   },
 };
 

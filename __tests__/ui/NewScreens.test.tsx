@@ -382,8 +382,15 @@ describe('CalendarScreen', () => {
     expect(screen.queryByText('الخميس، ١٦ جمادى الآخرة ١٤٤٨ هـ')).toBeNull();
     await fireEvent.press(screen.getByTestId('cal-day-2026-11-23'));
     expect(screen.queryByTestId('cal-tooltip')).toBeNull();
-    // tapping the bubble also closes it
+    // Friday: its column is tinted, with a green dot for Surat al-Kahf (Mohamed, 12 Dec)
     await fireEvent.press(screen.getByTestId('cal-day-2026-11-27'));
+    expect(screen.getAllByText('قراءة سورة الكهف').length).toBeGreaterThan(0);
+    expect(StyleSheet.flatten(screen.getByTestId('cal-dot-2026-11-27-sunnah').props.style).backgroundColor).toBe('#16A34A');
+    expect(StyleSheet.flatten(screen.getByTestId('cal-friday-2026-11-27').props.style).backgroundColor).toBe('rgba(100,116,139,0.12)');
+    expect(screen.queryByTestId('cal-friday-2026-11-26')).toBeNull();
+    expect(screen.getByText('سورة الكهف')).toBeTruthy();
+    // tapping the bubble also closes it
+    await fireEvent.press(screen.getByTestId('cal-day-2026-11-28'));
     expect(screen.getByText('لا مناسبات في هذا اليوم')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('cal-tooltip'));
     expect(screen.queryByTestId('cal-tooltip')).toBeNull();

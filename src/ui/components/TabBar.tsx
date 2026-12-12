@@ -88,12 +88,15 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             style={styles.tab}
           >
             <View style={styles.iconBox}>
-              {item.icon === 'quran' ? (
-                <MushafCoverIcon size={26} color={colorOf(item) ?? tokens.accent} />
-              ) : (
-                <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
-              )}
-              {item.dot ? <View testID={`tab-${item.key}-dot`} style={[styles.dot, { backgroundColor: '#E5484D', borderColor: tokens.card }]} /> : null}
+              {/* The dot sits on the icon's top corner (a percentage inset drifted to the tab's edge on Android, Mohamed 12 Dec). */}
+              <View style={styles.iconWrap}>
+                {item.icon === 'quran' ? (
+                  <MushafCoverIcon size={26} color={colorOf(item) ?? tokens.accent} />
+                ) : (
+                  <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
+                )}
+                {item.dot ? <View testID={`tab-${item.key}-dot`} style={[styles.dot, { backgroundColor: '#E5484D', borderColor: tokens.card }]} /> : null}
+              </View>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.1} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
               {item.label}
@@ -109,7 +112,8 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   pill: { position: 'absolute', top: 8, start: 0, width: PILL_W, height: PILL_H, borderRadius: PILL_H / 2 },
   tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
-  dot: { position: 'absolute', top: 3, start: '50%', marginStart: 7, width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
+  iconWrap: { alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: -4, end: -7, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   iconBox: { height: PILL_H, alignItems: 'center', justifyContent: 'center' },
   // Stretched to the tab's width so a long label (French «Calendrier») shrinks to fit instead of spilling.
   label: { fontFamily: FONTS.medium, fontSize: 12, alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 2 },

@@ -9,7 +9,11 @@ import { useUi } from '../useUi';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AzkarAlertLevel } from '../../domain/azkarTime';
 import { FONTS, RADIUS } from '../theme';
+import { Icon } from './Icon';
 import { flashOpacity, useBreath } from '../useBreath';
+
+/** Dark on the amber lamp, as for the «!» (white on amber is too faint). */
+const GO_INK = '#2B1D00';
 
 export const AMBER = { lamp: '#F2994A', glow: '#F2994A', bg: '#FFF1E3', ink: '#7A3D07', darkBg: '#3A2614', darkInk: '#FFD3A8' } as const;
 
@@ -24,7 +28,7 @@ type Props = {
 };
 
 export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID = 'azkar-alert-banner' }: Props) {
-  const { t } = useUi();
+  const { t, rtl } = useUi();
   const comma = t.common.comma;
   const breath = useBreath(level === 'urgent');
 
@@ -35,7 +39,14 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
   const scale = breath.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] });
 
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={detail ? `${title}${comma}${detail}` : title} onPress={onPress} style={[styles.wrap, { backgroundColor: bg }]}>
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={detail ? `${title}${comma}${detail}` : title}
+      accessibilityHint={t.azkar.readNow}
+      onPress={onPress}
+      style={({ pressed }) => [styles.wrap, { backgroundColor: bg, borderColor: AMBER.lamp, opacity: pressed ? 0.8 : 1 }]}
+    >
       <View style={styles.mark}>
         {level === 'urgent' ? (
           <>
@@ -56,12 +67,19 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
           </Animated.Text>
         ) : null}
       </View>
+      {/* A clear button, so the banner does not read as a mere flag (Mohamed, 12 Dec). */}
+      <View testID={`${testID}-go`} style={[styles.go, { backgroundColor: AMBER.lamp }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.goText}>{t.azkar.readNow}</Text>
+        <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={14} color={GO_INK} />
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: RADIUS.card, paddingHorizontal: 16, paddingVertical: 12 },
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: RADIUS.card, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12 },
+  go: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 12, minHeight: 34, maxWidth: '45%' },
+  goText: { color: GO_INK, fontFamily: FONTS.bold, fontSize: 13 },
   mark: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', width: 30, height: 30, borderRadius: 15 },
   lamp: { width: 14, height: 14, borderRadius: 7 },

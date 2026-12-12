@@ -3,7 +3,9 @@
  * list as in the printed indexes (starred number, Makki/Madani, page), and five mushaf
  * looks: the Complex's green, Madinah blue, Al-Aqsa red, Egyptian, and no frame.
  */
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { SURAS } from '../../src/data/quranMeta';
 import { MUSHAF_LOOKS, cleanQuran } from '../../src/domain/quranSettings';
 import { isWordQuery, searchAyat } from '../../src/domain/quranSearch';
@@ -90,5 +92,26 @@ describe('أشكال المصحف الخمسة', () => {
     await fireEvent.press(screen.getByTestId('look-red'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ look: 'red' }) })));
     expect(screen.getByTestId('look-red').props.accessibilityState).toEqual({ selected: true });
+  });
+});
+
+describe('the sura list after reading', () => {
+  it('opens at the sura being read and marks it', async () => {
+    jest.useFakeTimers();
+    const spy = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
+    // Page 300 is in al-Kahf (18).
+    await renderWithApp(<QuranScreen onOpen={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, page: 300 } } });
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ index: 17, viewPosition: 0.3 }));
+    spy.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('marks the sura being read in the list', async () => {
+    await renderWithApp(<QuranScreen onOpen={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, page: 10 } } });
+    expect(screen.getByTestId('quran-sura-2').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('quran-sura-1').props.accessibilityState.selected).toBe(false);
   });
 });

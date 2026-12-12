@@ -16,6 +16,10 @@ import type { AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
 import { SECTION_COLORS } from './components/ColorTile';
+import { SURAS } from '../data/quranMeta';
+
+/** Surat al-Kahf, opened by the Friday reminder. */
+const KAHF = 18;
 import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -103,7 +107,19 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
-  useEffect(() => azkarOpens?.subscribe((target) => setRoute(target === 'wird' ? { name: 'wird' } : { name: 'azkar', kind: target, essential: false })), [azkarOpens]);
+  useEffect(
+    () =>
+      azkarOpens?.subscribe((target) =>
+        setRoute(
+          target === 'wird'
+            ? { name: 'wird' }
+            : target === 'kahf'
+              ? { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } }
+              : { name: 'azkar', kind: target, essential: false },
+        ),
+      ),
+    [azkarOpens],
+  );
   // The wird widget opens muslimshield://wird (cold start included).
   useEffect(() => {
     const open = (url: string | null | undefined) => {
@@ -309,6 +325,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               onOpenWird={() => go({ name: 'wird' })}
               onOpenCalendar={(lead) => go({ name: 'calendar', lead })}
               onOpenSettings={() => go({ name: 'settings', back: { name: 'home' } })}
+              onOpenSection={(key) => {
+                if (key === 'riyadh' && !settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
+                go({ name: key });
+              }}
               exactAlarms={exactAlarms}
             />
           )}

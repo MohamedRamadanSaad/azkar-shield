@@ -146,6 +146,7 @@ export const fr: Strings = {
     completeTitle: 'Qu’Allah l’accepte de vous',
     completeText: (list, n) => `${list} : ${n} adhkar accomplis.`,
     untilEnd: (kind) => (kind === 'm' ? 'jusqu’au lever du soleil' : 'jusqu’au Maghrib'),
+    readNow: 'Les lire',
     pending: (kind) => (kind === 'm' ? 'Adhkar du matin pas encore lus' : 'Adhkar du soir pas encore lus'),
     continueAll: 'Continuer avec le reste',
     moreTitle: 'Faites davantage de bien',
@@ -769,6 +770,8 @@ export const fr: Strings = {
     azkarAlertHint: 'Un « ! » jusqu’à ce que vous terminiez, et une lampe discrète avec un compte à rebours vers la fin du temps (avec « Avant »)',
     azkarNudge: 'Vibrer jusqu’à l’ouverture des adhkar',
     azkarNudgeHint: 'Une légère vibration chaque seconde dès le rappel, jusqu’à ce que vous ouvriez les adhkar ou que leur temps se termine.',
+    kahf: 'Rappel de la sourate al-Kahf le vendredi',
+    kahfHint: 'Une notification le vendredi qui ouvre la sourate al-Kahf',
     muezzin: 'Voix de l’adhan',
     prayerAdhan: {
       gearA11y: (name) => `Réglages de l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,
@@ -979,7 +982,7 @@ export const fr: Strings = {
     inDays: (n) => (n === 0 ? 'aujourd’hui' : `dans ${fmt('fr').days(n)}`),
     monthEvents: 'Ce mois-ci',
     noEvents: 'Rien de particulier ce jour-là',
-    legend: { occasion: 'Événement', fast: 'Jeûne recommandé', white: 'Jours blancs' },
+    legend: { occasion: 'Événement', fast: 'Jeûne recommandé', white: 'Jours blancs', sunnah: 'Sourate al-Kahf' },
     note: 'Les dates suivent le calendrier Umm al-Qura ; le début du mois est mis à jour automatiquement lorsqu’une observation du croissant est annoncée.',
     noteSighted: 'Ce mois commence selon l’observation du croissant annoncée.',
   },
@@ -994,6 +997,8 @@ export const fr: Strings = {
     morningBody: 'Remplissez votre bouclier du matin',
     eveningTitle: 'Adhkar du soir',
     eveningBody: 'Remplissez votre bouclier du soir',
+    kahfTitle: 'Vendredi : sourate al-Kahf',
+    kahfBody: 'Il est recommandé de lire la sourate al-Kahf le vendredi. Touchez pour l’ouvrir dans le Coran',
   },
 };
 

@@ -8,7 +8,7 @@
 import { DEFAULT_HIDDEN } from '../../domain/azkarCounts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { REMINDER_MINUTES } from '../../domain/settings';
+import { KAHF_MINUTES, REMINDER_MINUTES } from '../../domain/settings';
 import type { AzkarReminder, ReminderAnchor, SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { FONTS } from '../theme';
@@ -19,7 +19,7 @@ import { SectionTitle, SettingRow, SettingsCard, Stepper, SwitchRow } from './Se
 
 const STEP = 5;
 
-export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibration?: boolean }) {
+export function AzkarSettingsPanel({ showZikrVibration = false, withKahf = false }: { showZikrVibration?: boolean; withKahf?: boolean }) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c } = useUi();
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };
@@ -109,6 +109,33 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
           last
         />
       </SettingsCard>
+      {withKahf ? (
+        // Friday: Surat al-Kahf (Mohamed, 12 Dec), on by default at 9 in the morning.
+        <SettingsCard tokens={c}>
+          <SwitchRow
+            tokens={c}
+            title={t.settings.kahf}
+            hint={t.settings.kahfHint}
+            value={settings.kahf.on}
+            onChange={(on) => updateSettings((s) => ({ ...s, kahf: { ...s.kahf, on } }))}
+            testID="kahf-on"
+            last={!settings.kahf.on}
+          />
+          {settings.kahf.on ? (
+            <View style={styles.kahfTimes}>
+              <Segmented
+                testID="kahf-time"
+                label={t.settings.kahf}
+                value={String(settings.kahf.minute)}
+                onChange={(v) => updateSettings((s) => ({ ...s, kahf: { ...s.kahf, minute: Number(v) } }))}
+                options={KAHF_MINUTES.map((m) => ({ value: String(m), label: f.clock(new Date(2026, 0, 2, Math.floor(m / 60), m % 60)).replace(/:(00|٠٠)/, '') }))}
+                colors={seg}
+                fill
+              />
+            </View>
+          ) : null}
+        </SettingsCard>
+      ) : null}
       {/* «إعدادات الأذكار» (Mohamed, 4 Dec): what the azkar are, apart from when they are reminded. */}
       <SectionTitle tokens={c}>{t.settings.azkarSettings}</SectionTitle>
       <SettingsCard tokens={c} testID="azkar-settings">
@@ -125,6 +152,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false }: { showZikrVibr
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
+  kahfTimes: { paddingVertical: 10 },
   // Before/after and the minutes: side by side, or the minutes on a second line when narrow.
   whenRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 60, paddingVertical: 6 },
   chevron: { fontFamily: FONTS.semibold, fontSize: 14 },

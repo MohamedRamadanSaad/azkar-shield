@@ -252,10 +252,11 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, or the wird. */
-export type OpenTarget = SessionKind | 'wird';
+export type OpenTarget = SessionKind | 'wird' | 'kahf';
 
 export function openTargetOf(data: unknown): OpenTarget | null {
-  return (data as { kind?: unknown } | null)?.kind === 'wird' ? 'wird' : azkarKindOf(data);
+  const kind = (data as { kind?: unknown } | null)?.kind;
+  return kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : azkarKindOf(data);
 }
 
 /** Source of "open this" requests from tapped notifications (cold start included). */

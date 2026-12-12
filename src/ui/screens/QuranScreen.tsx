@@ -3,7 +3,7 @@
  * sura by name or number or go to a page number, and browse suras, the 30 ajza
  * and the marked ayahs. Everything opens the shared MushafScreen.
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { JUZ_STARTS, PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { DESIGN } from '../../domain/design';
@@ -65,6 +65,17 @@ export function QuranScreen({ onOpen }: Props) {
     const k = fold(query);
     return all.filter((s) => fold(s.name).includes(k) || fold(s.tname).includes(k));
   }, [query, n]);
+
+  // Back from the mushaf, the list opens at the sura being read, a third down the screen (Mohamed, 12 Dec).
+  const list = useRef<FlatList<(typeof suras)[number]>>(null);
+  const readingSura = lastRef.sura;
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (tab !== 'suras' || query.trim() || scrolled.current || readingSura <= 2) return;
+    scrolled.current = true;
+    const timer = setTimeout(() => list.current?.scrollToIndex({ index: readingSura - 1, viewPosition: 0.3, animated: false }), 0);
+    return () => clearTimeout(timer);
+  }, [tab, query, readingSura]);
 
   const marks = useMemo(() => [...settings.quranMarks].sort((a, b) => a - b), [settings.quranMarks]);
 
@@ -226,7 +237,15 @@ export function QuranScreen({ onOpen }: Props) {
   const suraRow = (n: number, name: string, tname: string, ayas: number, place: 'makki' | 'madani', start: number) => {
     const title = lang === 'ar' ? t.quran.suraName(name) : tname;
     return (
-      <Pressable key={`s${n}`} testID={`quran-sura-${n}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen({ at: start })} style={[styles.suraRow, { borderBottomColor: c.line }]}>
+      <Pressable
+        key={`s${n}`}
+        testID={`quran-sura-${n}`}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ selected: n === readingSura }}
+        onPress={() => onOpen({ at: start })}
+        style={[styles.suraRow, { borderBottomColor: c.line }, n === readingSura && { backgroundColor: c.accentSoft }]}
+      >
         <StarNumber text={f.num(n)} color={c.accent} fill={c.accentSoft} gold={DESIGN.gold} />
         <View style={styles.flex}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.suraName, { color: c.ink }]}>
@@ -251,8 +270,14 @@ export function QuranScreen({ onOpen }: Props) {
     return (
       <>
         <FlatList
+          ref={list}
           testID="quran-index"
           data={suras}
+          onScrollToIndexFailed={(info) => {
+            // Rows not laid out yet: jump near it, then aim again once they are.
+            list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+            setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.3, animated: false }), 60);
+          }}
           keyExtractor={(s) => String(s.n)}
           ListHeaderComponent={header}
           keyboardShouldPersistTaps="handled"

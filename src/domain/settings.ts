@@ -36,6 +36,18 @@ export const PRE_ALARM_SOUNDS: readonly PreAlarmSound[] = ['adhan', 'takbir', 'r
 export const DEFAULT_PRE_ALARM: PreAlarm = { on: false, minutes: 10, sound: 'takbir', pick: null, seconds: 60 };
 const NO_PRE_ALARMS: Record<PrayerId, PreAlarm> = { fajr: DEFAULT_PRE_ALARM, dhuhr: DEFAULT_PRE_ALARM, asr: DEFAULT_PRE_ALARM, maghrib: DEFAULT_PRE_ALARM, isha: DEFAULT_PRE_ALARM };
 
+/** The times offered for the Friday Kahf reminder (minutes of the day): 7, 9 and 11 in the morning, 4 in the afternoon. */
+export const KAHF_MINUTES: readonly number[] = [7 * 60, 9 * 60, 11 * 60, 16 * 60];
+export const DEFAULT_KAHF: Settings['kahf'] = { on: true, minute: 9 * 60 };
+
+function cleanKahf(raw: unknown): Settings['kahf'] {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as { on?: unknown; minute?: unknown };
+  return {
+    on: typeof o.on === 'boolean' ? o.on : DEFAULT_KAHF.on,
+    minute: KAHF_MINUTES.includes(o.minute as number) ? (o.minute as number) : DEFAULT_KAHF.minute,
+  };
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   settingsVersion: SETTINGS_VERSION,
   alerts: { fajr: 'adhan', dhuhr: 'adhan', asr: 'adhan', maghrib: 'adhan', isha: 'adhan' },
@@ -50,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   azkarAlertInWidget: true,
   azkarNudge: false,
+  kahf: DEFAULT_KAHF,
   sunrise: { alert: 'notify', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
@@ -121,6 +134,7 @@ export function mergeSettings(raw: unknown): Settings {
     reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
     azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
     azkarNudge: s.azkarNudge === true,
+    kahf: cleanKahf(s.kahf),
     sunrise: {
       alert: migrateSunrise(s),
       showInWidget: s.sunrise?.showInWidget === true,

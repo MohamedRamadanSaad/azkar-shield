@@ -336,7 +336,7 @@ function Page() {
       // A prayer row tapped on the home page: its settings sheet.
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} />
+          <HomeScreen onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} onOpenSection={noop} />
           <PressN id="prayer-row-asr" n={1} />
         </Frame>
       );
@@ -423,11 +423,11 @@ function Page() {
       // Translated in all four other languages (2952 has no German one, so hadith-read shows the note there).
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
     case 'more':
-      return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} /></Frame>;
+      return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'home-wird':
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenWird={noop} />
+          <HomeScreen onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} />
           <ScrollTo id="home-wird" />
         </Frame>
       );
@@ -633,7 +633,7 @@ function Page() {
         </>
       );
     default:
-      return <Frame tab="home"><HomeScreen onOpenAzkar={noop} /></Frame>;
+      return <Frame tab="home"><HomeScreen onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
   }
 }
 

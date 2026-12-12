@@ -84,12 +84,12 @@ describe('Islamic occasions and fasting days', () => {
     for (const [month, day] of [[10, 1], [12, 10], [12, 11], [12, 12], [12, 13]]) {
       const date = fromHijri({ year: 1448, month, day });
       expect(isForbiddenFast(toHijri(date))).toBe(true);
-      expect(eventsOn(date).filter((e) => e.kind !== 'occasion')).toEqual([]);
+      expect(eventsOn(date).filter((e) => e.kind === 'fast' || e.kind === 'white')).toEqual([]);
     }
     // 13 Dhul Hijjah is not a white-days fast.
     expect(ids(fromHijri({ year: 1448, month: 12, day: 13 })).some((x) => x.startsWith('white'))).toBe(false);
     for (let day = 1; day <= 29; day += 1) {
-      expect(eventsOn(fromHijri({ year: 1448, month: 9, day })).filter((e) => e.kind !== 'occasion')).toEqual([]);
+      expect(eventsOn(fromHijri({ year: 1448, month: 9, day })).filter((e) => e.kind === 'fast' || e.kind === 'white')).toEqual([]);
     }
   });
 

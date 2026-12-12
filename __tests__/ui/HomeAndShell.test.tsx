@@ -56,6 +56,24 @@ describe('HomeScreen', () => {
 });
 
 describe('AppShell', () => {
+  it('opens the sections from the quick links beside the Hijri date, and shows the Gregorian year', async () => {
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-screen');
+    expect(screen.getByTestId('home-gregorian').props.children).toMatch(/^[\u0600-\u06FF]+، [٠-٩]+ [\u0600-\u06FF]+ [٠-٩]{4} م$/);
+    await fireEvent.press(screen.getByTestId('home-quick-stats'));
+    expect(await screen.findByTestId('stats-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    await fireEvent.press(await screen.findByTestId('home-quick-calendar'));
+    expect(await screen.findByTestId('calendar-screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    await fireEvent.press(await screen.findByTestId('home-quick-hadith'));
+    expect(await screen.findByTestId('hadith-tab')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    await fireEvent.press(await screen.findByTestId('home-quick-riyadh'));
+    // Opening رياض الصالحين here clears its «جديد» too.
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ riyadh: expect.objectContaining({ seen: true }) })));
+  });
+
   it('opens the essentials straight from the home shortcut', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('open-essentials'));
@@ -309,6 +327,9 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
     expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();
     expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
+    // It reads as a button, not a flag (Mohamed, 12 Dec).
+    expect(screen.getByTestId('azkar-alert-banner-go')).toBeTruthy();
+    expect(screen.getByText('اقرأها الآن')).toBeTruthy();
   });
 
   it('warns that the azkar are not read yet as soon as the session starts, right under the Hijri date', async () => {

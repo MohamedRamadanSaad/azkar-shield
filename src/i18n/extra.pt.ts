@@ -16,6 +16,7 @@ export const EVENT_NAMES_PT: Readonly<Record<string, string>> = {
   'ashura': 'Jejum de Ashura',
   'six-shawwal': 'Seis dias de jejum em Shawwal',
   'monday': 'Jejum de segunda-feira',
+  'kahf': 'Leitura da surata al-Kahf',
   'thursday': 'Jejum de quinta-feira',
   'white-1': 'Jejum dos dias brancos (1.º dia)',
   'white-2': 'Jejum dos dias brancos (2.º dia)',

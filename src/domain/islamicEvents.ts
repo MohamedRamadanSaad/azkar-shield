@@ -9,8 +9,8 @@ import { EVENT_NAMES_PT } from '../i18n/extra.pt';
 import { addDays, toHijri, type HijriDate } from './hijri';
 import type { Lang } from './types';
 
-/** Colour family: occasion (gold), recommended fast (green), the white days (sapphire). */
-export type EventKind = 'occasion' | 'fast' | 'white';
+/** Colour family: occasion (gold), recommended fast (accent), the white days (sapphire), a weekly sunnah (green). */
+export type EventKind = 'occasion' | 'fast' | 'white' | 'sunnah';
 
 export interface IslamicEvent {
   readonly id: string;
@@ -46,6 +46,9 @@ export function eventsOn(date: Date): IslamicEvent[] {
   if (h.month === DHUL_HIJJAH && h.day === 9) out.push(E('arafah', 'occasion', 'يوم عرفة', 'Day of Arafah'));
   if (h.month === DHUL_HIJJAH && h.day === 10) out.push(E('eid-adha', 'occasion', 'عيد الأضحى', 'Eid al-Adha'));
   if (h.month === DHUL_HIJJAH && h.day >= 11 && h.day <= 13) out.push(E('tashreeq', 'occasion', 'أيام التشريق', 'Days of Tashreeq'));
+
+  // Friday: reading Surat al-Kahf (Mohamed, 12 Dec).
+  if (date.getDay() === 5) out.push(E('kahf', 'sunnah', 'قراءة سورة الكهف', 'Reading Surat al-Kahf'));
 
   // Recommended fasts (never on forbidden days, and Ramadan is already obligatory).
   if (!forbidden && h.month !== RAMADAN) {

@@ -1,0 +1,19 @@
+{
+  "about": "Phones the store-device-tester agent checks درع المسلم on. Sizes are each phone's default screen in dp (CSS px) at the default display zoom. Keep at least 9. Refresh from Play Console (Statistics, Installs by device) when its list changes; the source of each entry is noted.",
+  "updated": "2026-12-12",
+  "fontScales": [1, 1.15, 1.3],
+  "devices": [
+    { "id": "s24-ultra", "name": "Samsung Galaxy S24 Ultra", "size": "412x891", "why": "the owner's phone" },
+    { "id": "galaxy-s", "name": "Samsung Galaxy S23/S24/S25", "size": "360x780", "why": "best-selling Samsung flagships, FHD+ at 3x" },
+    { "id": "galaxy-a-fhd", "name": "Samsung Galaxy A15/A25/A35/A55", "size": "412x892", "why": "the most installed Android line in Saudi Arabia and Egypt, FHD+ at 2.625x" },
+    { "id": "galaxy-a-hd", "name": "Samsung Galaxy A05s/A06/A16 (HD+)", "size": "360x800", "why": "budget Samsung, 720x1600 at 2x" },
+    { "id": "redmi-note", "name": "Xiaomi Redmi Note 13/14", "size": "393x873", "why": "best-selling Xiaomi, 1080x2400 at 2.75x" },
+    { "id": "redmi-c", "name": "Xiaomi Redmi 13C/14C/A3", "size": "360x804", "why": "budget Xiaomi, 720x1650 HD+" },
+    { "id": "oppo-a", "name": "Oppo A78/A58/A3", "size": "360x800", "why": "popular mid-range Oppo, 1080x2400 at 3x" },
+    { "id": "tecno-infinix", "name": "Tecno Spark / Infinix Hot", "size": "393x873", "why": "large budget screens common in Egypt, 720x1612 at 1.83x" },
+    { "id": "honor-x", "name": "Honor X8b / Huawei Nova", "size": "393x873", "why": "popular in the Gulf, 1080x2412 at 2.75x" },
+    { "id": "small", "name": "Small or old phone (Galaxy A03 Core, J-series), or a 360 dp phone with very large text", "size": "320x568", "why": "the worst case for cut text" },
+    { "id": "fold-cover", "name": "Samsung Galaxy Z Fold cover screen", "size": "344x882", "why": "narrow and tall" },
+    { "id": "tablet", "name": "Samsung Galaxy Tab A9", "size": "800x1280", "why": "tablets also install from the store" }
+  ]
+}

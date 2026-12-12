@@ -25,7 +25,7 @@ export const MAX_SCHEDULED = 60;
 
 /** sunrise-notify: the short takbir; sunrise-vibrate: a silent vibration. */
 /** wird: the daily khatma reminder. pre: the alarm minutes before a prayer (played by the app itself). */
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre';
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -95,6 +95,12 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         title: kind === 'm' ? t.notif.morningTitle : t.notif.eveningTitle,
         body: kind === 'm' ? t.notif.morningBody : t.notif.eveningBody,
       });
+    }
+
+    // Friday: Surat al-Kahf (Mohamed, 12 Dec). A tap opens it in the mushaf.
+    if (day.getDay() === 5 && settings.kahf?.on) {
+      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(settings.kahf.minute / 60), settings.kahf.minute % 60);
+      plan.push({ id: `${dk}:kahf`, at, kind: 'kahf', title: t.notif.kahfTitle, body: t.notif.kahfBody });
     }
 
     // The khatma reminder, with the pages of that day's portion as the plan now stands

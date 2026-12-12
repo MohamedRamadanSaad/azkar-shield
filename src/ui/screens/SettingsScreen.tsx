@@ -334,7 +334,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : new Date()} onClose={() => setAdhanFor(null)} pickers={pickers} />
       <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : new Date()} onClose={() => setAlarmFor(null)} pickers={pickers} />
 
-      <AzkarSettingsPanel />
+      <AzkarSettingsPanel withKahf />
 
       <Text style={h2}>{t.settings.location}</Text>
       <View style={card}>

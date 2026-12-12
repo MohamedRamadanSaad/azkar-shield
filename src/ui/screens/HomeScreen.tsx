@@ -14,6 +14,7 @@ import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FlashGlow } from '../components/FlashGlow';
 import { Icon } from '../components/Icon';
+import { SECTION_COLORS } from '../components/ColorTile';
 import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
@@ -25,6 +26,7 @@ import { Sapphire } from '../components/Sapphire';
 import { Shield } from '../components/Shield';
 import { FONTS, GOLD, NIGHT, RADIUS, softCard, type Tokens } from '../theme';
 import { locationLabel, useUi, type Ui } from '../useUi';
+import { useScreenSize } from '../useScreen';
 import { flashOpacity, useBreath } from '../useBreath';
 
 const DEFAULT_PICKERS: SoundPickers = { ringtone: pickRingtone, file: pickAudioFile };
@@ -44,12 +46,20 @@ interface Props {
   onOpenWird?: () => void;
   /** Exact-alarm permission; the warning shows only when some prayer alerts. */
   exactAlarms?: ExactAlarmControl;
+  /** The quick links at the end of the Hijri date (Mohamed, 12 Dec). */
+  onOpenSection?: (key: QuickSection) => void;
 }
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
+export type QuickSection = 'riyadh' | 'hadith' | 'calendar' | 'stats';
+const QUICK: readonly QuickSection[] = ['riyadh', 'hadith', 'calendar', 'stats'];
+
+export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c } = ui;
+  // Under 360 dp, or with the long transliterated month names, the quick links stack two by two,
+  // so the Hijri date keeps its width.
+  const narrow = useScreenSize().width < 360 || lang !== 'ar';
   const morning = summaryFor('m');
   const evening = summaryFor('e');
   const azkar = userAzkar(settings);
@@ -85,16 +95,39 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
       <View style={s.header}>
         <View style={s.rowBetween}>
           <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={pressed} hitSlop={8}>
-            <Text testID="home-gregorian" style={[s.muted, { color: c.muted }]}>{f.gregorian(now)}</Text>
+            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, { color: c.muted }]}>{f.gregorianYear(now)}</Text>
           </Pressable>
           <Pressable testID="home-place-open" accessibilityRole="button" accessibilityLabel={t.home.openPlace(locationLabel(settings))} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.placeTap, pressed(st)]} hitSlop={8}>
             <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
           </Pressable>
         </View>
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
-        <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={pressed}>
-          <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.accent)}</Text>
-        </Pressable>
+        <View style={s.hijriRow}>
+          <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={(st) => [s.hijriTap, pressed(st)]}>
+            <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.accent)}</Text>
+          </Pressable>
+          {onOpenSection ? (
+            // Quick links to the sections read most, in their colours from «المزيد».
+            <View testID="home-quick" style={[s.links, narrow && s.linksGrid]}>
+              {QUICK.map((key) => {
+                const label = key === 'riyadh' ? t.riyadh.title : t.tabs[key];
+                return (
+                  <Pressable
+                    key={key}
+                    testID={`home-quick-${key}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    onPress={() => onOpenSection(key)}
+                    hitSlop={4}
+                    style={(st) => [s.linkBtn, narrow && s.linkBtnSmall, { backgroundColor: `${SECTION_COLORS[key]}1F` }, pressed(st)]}
+                  >
+                    <Icon name={key} size={narrow ? 16 : 19} color={SECTION_COLORS[key]} strokeWidth={2.1} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
       </View>
 
       {/* First thing under the date: the azkar of this time are not read yet. It shows
@@ -299,6 +332,12 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   muted: { fontFamily: FONTS.regular, fontSize: 13, flexShrink: 1 },
   hijri: { fontFamily: FONTS.bold, fontSize: 24 },
+  hijriRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  hijriTap: { flex: 1, minWidth: 0 },
+  links: { flexDirection: 'row', gap: 6 },
+  linksGrid: { flexWrap: 'wrap', width: 66, gap: 4 },
+  linkBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  linkBtnSmall: { width: 31, height: 31, borderRadius: 10 },
   nextCard: { borderRadius: RADIUS.card, padding: 20, gap: 8 },
   skyRow: { alignItems: 'flex-start', marginBottom: -12 },
   sunriseRow: { minHeight: 44 },

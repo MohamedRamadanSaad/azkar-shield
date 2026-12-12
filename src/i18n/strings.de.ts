@@ -141,6 +141,7 @@ export const de: Strings = {
     completeTitle: 'Möge Allah es von dir annehmen',
     completeText: (list, n) => `${list} abgeschlossen: ${n} Adhkar.`,
     untilEnd: (kind) => (kind === 'm' ? 'bis Sonnenaufgang' : 'bis Maghrib'),
+    readNow: 'Jetzt lesen',
     pending: (kind) => (kind === 'm' ? 'Morgen-Adhkar noch nicht gelesen' : 'Abend-Adhkar noch nicht gelesen'),
     continueAll: 'Mit dem Rest weitermachen',
     moreTitle: 'Mehr Gutes tun',
@@ -763,6 +764,8 @@ export const de: Strings = {
     azkarAlertHint: 'Ein „!“, bis du fertig bist, und eine ruhige Lampe mit Countdown kurz vor Ende der Zeit (bei „Vor“)',
     azkarNudge: 'Vibrieren bis zum Öffnen der Adhkar',
     azkarNudgeHint: 'Ab der Erinnerung vibriert es jede Sekunde leicht, bis du die Adhkar öffnest oder ihre Zeit endet.',
+    kahf: 'Freitags-Erinnerung an Sure al-Kahf',
+    kahfHint: 'Eine Benachrichtigung am Freitag, die Sure al-Kahf im Koran öffnet',
     muezzin: 'Stimme des Adhan',
     prayerAdhan: {
       gearA11y: (name) => `Adhan-Einstellungen für ${name}`,
@@ -973,7 +976,7 @@ export const de: Strings = {
     inDays: (n) => (n === 0 ? 'Heute' : n === 1 ? 'in 1 Tag' : `in ${n} Tagen`),
     monthEvents: 'Dieser Monat',
     noEvents: 'An diesem Tag nichts Besonderes',
-    legend: { occasion: 'Anlass', fast: 'Empfohlenes Fasten', white: 'Weiße Tage' },
+    legend: { occasion: 'Anlass', fast: 'Empfohlenes Fasten', white: 'Weiße Tage', sunnah: 'Sure al-Kahf' },
     note: 'Die Daten folgen dem Umm-al-Qura-Kalender; der Monatsbeginn wird automatisch angepasst, wenn eine Mondsichtung bekannt gegeben wird.',
     noteSighted: 'Dieser Monat beginnt gemäß der bekannt gegebenen Mondsichtung.',
   },
@@ -995,6 +998,8 @@ export const de: Strings = {
     morningBody: 'Fülle deinen Morgenschild',
     eveningTitle: 'Abend-Adhkar',
     eveningBody: 'Fülle deinen Abendschild',
+    kahfTitle: 'Freitag: Sure al-Kahf',
+    kahfBody: 'Es ist empfohlen, am Freitag die Sure al-Kahf zu lesen. Tippe, um sie im Koran zu öffnen',
   },
 };
 

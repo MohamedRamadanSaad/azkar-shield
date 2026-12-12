@@ -338,3 +338,17 @@ describe('privacy policy and website links', () => {
     open.mockRestore();
   });
 });
+
+describe('the Friday Kahf reminder in settings', () => {
+  it('is on at 9 by default, its time can change, and it can be switched off', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('kahf-on').props.value).toBe(true);
+    expect(screen.getByTestId('kahf-time-540').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('kahf-time-420'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ kahf: { on: true, minute: 420 } })));
+    await fireEvent(screen.getByTestId('kahf-on'), 'valueChange', false);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ kahf: { on: false, minute: 420 } })));
+    expect(screen.queryByTestId('kahf-time')).toBeNull();
+  });
+});

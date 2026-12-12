@@ -86,6 +86,8 @@ export interface Fmt {
   gregorian(d: Date): string;
   /** «٢٣ نوفمبر ٢٠٢٦ م». */
   gregorianFull(d: Date): string;
+  /** «السبت، ١٢ ديسمبر ٢٠٢٦ م» (the home screen, Mohamed 12 Dec). */
+  gregorianYear(d: Date): string;
   /** «١٣ جمادى الآخرة ١٤٤٨ هـ». */
   hijri(d: Date): string;
   /** «١٣ جمادى الآخرة». */
@@ -136,6 +138,7 @@ const arabic: Fmt = {
   weekday: (d) => WEEKDAYS.ar[d.getDay()],
   gregorian: (d) => `${WEEKDAYS.ar[d.getDay()]}، ${arDigits(d.getDate())} ${GREG_MONTHS.ar[d.getMonth()]}`,
   gregorianFull: (d) => `${arDigits(d.getDate())} ${GREG_MONTHS.ar[d.getMonth()]} ${arDigits(d.getFullYear())} م`,
+  gregorianYear: (d) => `${WEEKDAYS.ar[d.getDay()]}، ${arDigits(d.getDate())} ${GREG_MONTHS.ar[d.getMonth()]} ${arDigits(d.getFullYear())} م`,
   hijri(d) {
     const h = toHijri(d);
     return `${arDigits(h.day)} ${HIJRI_MONTHS.ar[h.month - 1]} ${arDigits(h.year)} هـ`;
@@ -178,6 +181,7 @@ const english: Fmt = {
   weekday: (d) => WEEKDAYS.en[d.getDay()],
   gregorian: (d) => `${WEEKDAYS.en[d.getDay()]}, ${d.getDate()} ${GREG_MONTHS.en[d.getMonth()]}`,
   gregorianFull: (d) => `${d.getDate()} ${GREG_MONTHS.en[d.getMonth()]} ${d.getFullYear()} AD`,
+  gregorianYear: (d) => `${WEEKDAYS.en[d.getDay()]}, ${d.getDate()} ${GREG_MONTHS.en[d.getMonth()]} ${d.getFullYear()}`,
   hijri(d) {
     const h = toHijri(d);
     return `${h.day} ${HIJRI_MONTHS.en[h.month - 1]} ${h.year} AH`;
@@ -222,6 +226,7 @@ const french: Fmt = {
   weekday: (d) => WEEKDAYS.fr[d.getDay()],
   gregorian: (d) => `${cap(WEEKDAYS.fr[d.getDay()])} ${d.getDate() === 1 ? '1er' : d.getDate()} ${GREG_MONTHS.fr[d.getMonth()]}`,
   gregorianFull: (d) => `${d.getDate() === 1 ? '1er' : d.getDate()} ${GREG_MONTHS.fr[d.getMonth()]} ${d.getFullYear()}`,
+  gregorianYear: (d) => `${cap(WEEKDAYS.fr[d.getDay()])} ${d.getDate() === 1 ? '1er' : d.getDate()} ${GREG_MONTHS.fr[d.getMonth()]} ${d.getFullYear()}`,
   hijri(d) {
     const h = toHijri(d);
     return `${h.day} ${HIJRI_MONTHS.fr[h.month - 1]} ${h.year} H`;
@@ -259,6 +264,7 @@ const german: Fmt = {
   weekday: (d) => WEEKDAYS.de[d.getDay()],
   gregorian: (d) => `${WEEKDAYS.de[d.getDay()]}, ${d.getDate()}. ${GREG_MONTHS.de[d.getMonth()]}`,
   gregorianFull: (d) => `${d.getDate()}. ${GREG_MONTHS.de[d.getMonth()]} ${d.getFullYear()}`,
+  gregorianYear: (d) => `${WEEKDAYS.de[d.getDay()]}, ${d.getDate()}. ${GREG_MONTHS.de[d.getMonth()]} ${d.getFullYear()}`,
   hijri(d) {
     const h = toHijri(d);
     return `${h.day}. ${HIJRI_MONTHS.de[h.month - 1]} ${h.year} n. H.`;
@@ -296,6 +302,7 @@ const portuguese: Fmt = {
   weekday: (d) => WEEKDAYS.pt[d.getDay()],
   gregorian: (d) => `${cap(WEEKDAYS.pt[d.getDay()])}, ${d.getDate()} de ${GREG_MONTHS.pt[d.getMonth()]}`,
   gregorianFull: (d) => `${d.getDate()} de ${GREG_MONTHS.pt[d.getMonth()]} de ${d.getFullYear()}`,
+  gregorianYear: (d) => `${cap(WEEKDAYS.pt[d.getDay()])}, ${d.getDate()} de ${GREG_MONTHS.pt[d.getMonth()]} de ${d.getFullYear()}`,
   hijri(d) {
     const h = toHijri(d);
     return `${h.day} de ${HIJRI_MONTHS.pt[h.month - 1]} de ${h.year} H`;

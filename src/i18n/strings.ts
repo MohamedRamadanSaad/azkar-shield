@@ -168,6 +168,7 @@ const ar = {
     completeTitle: 'تقبّل الله منك',
     completeText: (list: string, n: number) => `أتممت ${list}: ${fmt('ar').num(n)} ذكرًا.`,
     untilEnd: (kind: SessionKind): string => (kind === 'm' ? 'حتى الشروق' : 'حتى المغرب'),
+    readNow: 'اقرأها الآن',
     pending: (kind: SessionKind): string => (kind === 'm' ? 'لم تقرأ أذكار الصباح بعد' : 'لم تقرأ أذكار المساء بعد'),
     continueAll: 'أكمل باقي الأذكار',
     moreTitle: 'زِد في الخير',
@@ -795,6 +796,8 @@ const ar = {
     azkarAlertHint: 'علامة «!» حتى تتمها، ومصباح هادئ وعدّ تنازلي حين يقترب آخر الوقت (مع «قبل»)',
     azkarNudge: 'تنبيه باهتزاز حتى فتح الأذكار',
     azkarNudgeHint: 'اهتزاز خفيف كل ثانية من وقت التذكير حتى تفتح الأذكار أو ينتهي وقتها.',
+    kahf: 'تذكير سورة الكهف يوم الجمعة',
+    kahfHint: 'تنبيه يوم الجمعة يفتح سورة الكهف في المصحف',
     muezzin: 'صوت الأذان',
     prayerAdhan: {
       gearA11y: (name: string) => `إعدادات أذان ${name}`,
@@ -1007,7 +1010,7 @@ const ar = {
     inDays: (n: number) => (n === 0 ? 'اليوم' : `بعد ${fmt('ar').days(n)}`),
     monthEvents: 'مناسبات الشهر',
     noEvents: 'لا مناسبات في هذا اليوم',
-    legend: { occasion: 'مناسبة', fast: 'صيام مستحب', white: 'أيام البيض' } as Record<'occasion' | 'fast' | 'white', string>,
+    legend: { occasion: 'مناسبة', fast: 'صيام مستحب', white: 'أيام البيض', sunnah: 'سورة الكهف' } as Record<'occasion' | 'fast' | 'white' | 'sunnah', string>,
     note: 'التواريخ حسب تقويم أم القرى، وتتعدّل بداية الشهر تلقائيًا عند إعلان رؤية الهلال.',
     noteSighted: 'بداية هذا الشهر حسب رؤية الهلال المعلنة.',
   },
@@ -1023,6 +1026,8 @@ const ar = {
     morningBody: 'املأ درع الصباح',
     eveningTitle: 'أذكار المساء',
     eveningBody: 'املأ درع المساء',
+    kahfTitle: 'يوم الجمعة: سورة الكهف',
+    kahfBody: 'يُستحب قراءة سورة الكهف يوم الجمعة، اضغط لتفتحها في المصحف',
   },
 };
 
@@ -1148,6 +1153,7 @@ export const en: Strings = {
     completeTitle: 'May Allah accept it from you',
     completeText: (list, n) => `You completed ${list}: ${n} azkar.`,
     untilEnd: (kind) => (kind === 'm' ? 'until sunrise' : 'until Maghrib'),
+    readNow: 'Read now',
     pending: (kind) => (kind === 'm' ? 'Morning azkar not read yet' : 'Evening azkar not read yet'),
     continueAll: 'Continue with the rest',
     moreTitle: 'Do more good',
@@ -1769,6 +1775,8 @@ export const en: Strings = {
     azkarAlertHint: 'A "!" until you finish, and a calm lamp with a countdown near the end of the time (with "Before")',
     azkarNudge: 'Vibrate until the azkar are opened',
     azkarNudgeHint: 'A light vibration every second from the reminder until you open the azkar or their time ends.',
+    kahf: 'Friday Surat al-Kahf reminder',
+    kahfHint: 'A Friday notification that opens Surat al-Kahf in the mushaf',
     muezzin: 'Adhan voice',
     prayerAdhan: {
       gearA11y: (name: string) => `${name} adhan settings`,
@@ -1979,7 +1987,7 @@ export const en: Strings = {
     inDays: (n) => (n === 0 ? 'Today' : `in ${fmt('en').days(n)}`),
     monthEvents: 'This month',
     noEvents: 'Nothing special on this day',
-    legend: { occasion: 'Occasion', fast: 'Recommended fast', white: 'White days' },
+    legend: { occasion: 'Occasion', fast: 'Recommended fast', white: 'White days', sunnah: 'Surat al-Kahf' },
     note: 'Dates follow the Umm al-Qura calendar; a month start is updated automatically when a moon sighting is announced.',
     noteSighted: 'This month starts as announced by the moon sighting.',
   },
@@ -1994,6 +2002,8 @@ export const en: Strings = {
     morningBody: 'Fill your morning shield',
     eveningTitle: 'Evening azkar',
     eveningBody: 'Fill your evening shield',
+    kahfTitle: 'Friday: Surat al-Kahf',
+    kahfBody: 'Reading Surat al-Kahf on Friday is recommended. Tap to open it in the mushaf',
   },
 };
 

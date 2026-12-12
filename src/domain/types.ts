@@ -156,6 +156,8 @@ export interface Settings {
    * that session's azkar are opened (or its time ends). Off unless chosen.
    */
   readonly azkarNudge: boolean;
+  /** A Friday reminder to read Surat al-Kahf (Mohamed, 12 Dec): on, and the minute of the day. */
+  readonly kahf: { readonly on: boolean; readonly minute: number };
   readonly sunrise: { readonly alert: SunriseAlert; readonly showInWidget: boolean };
   /** Manual per-prayer adjustment in minutes (can be negative). */
   readonly offsets: Record<PrayerId, number>;

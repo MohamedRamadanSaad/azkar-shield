@@ -23,6 +23,14 @@ import { useUi } from '../useUi';
 type Lead = 'hijri' | 'greg';
 const SAT_FIRST = [6, 0, 1, 2, 3, 4, 5];
 const SAPPHIRE_DOT = '#2F7BFF';
+/** The Friday Kahf dot (Mohamed asked for green). */
+const SUNNAH_GREEN = '#16A34A';
+const FRIDAY = 5;
+
+/** The Friday column's soft grey, on the card in either appearance (Mohamed, 12 Dec). */
+export function fridayTint(c: Tokens): string {
+  return c.mode === 'dark' ? 'rgba(148,163,184,0.16)' : 'rgba(100,116,139,0.12)';
+}
 export const DAY_ROW_HEIGHT = 66;
 
 /** Pads the month with empty cells and splits it into Saturday-first weeks. */
@@ -45,7 +53,7 @@ export function tooltipAnchor(row: number, col: number, rows: number, width: num
 }
 
 export function eventColor(kind: EventKind, c: Tokens): string {
-  return kind === 'occasion' ? GOLD.deep : kind === 'white' ? SAPPHIRE_DOT : c.accent;
+  return kind === 'occasion' ? GOLD.deep : kind === 'white' ? SAPPHIRE_DOT : kind === 'sunnah' ? SUNNAH_GREEN : c.accent;
 }
 
 /** Days of the month led by `lead` that contains `anchor`. */
@@ -153,7 +161,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
         ) : null}
         <View style={styles.week}>
           {SAT_FIRST.map((d) => (
-            <Text key={d} style={[styles.weekday, { color: c.muted }]}>{WEEKDAYS_SHORT[lang][d]}</Text>
+            <Text key={d} testID={d === FRIDAY ? 'cal-friday-head' : undefined} style={[styles.weekday, { color: c.muted }, d === FRIDAY && [styles.fridayHead, { color: c.ink }]]}>{WEEKDAYS_SHORT[lang][d]}</Text>
           ))}
         </View>
         <View style={styles.grid} testID="cal-grid" onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
@@ -180,7 +188,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
                     style={styles.cell}
                   >
                     {/* The day boxes are sized from the grid width: their numbers keep their size with a large system font (8 Dec). */}
-                    <View style={[styles.day, { backgroundColor: isToday ? c.tabActiveBg : c.bg, borderColor: isSel ? c.accent : 'transparent' }]}>
+                    <View testID={d.getDay() === FRIDAY ? `cal-friday-${key}` : undefined} style={[styles.day, { backgroundColor: isToday ? c.tabActiveBg : d.getDay() === FRIDAY ? fridayTint(c) : c.bg, borderColor: isSel ? c.accent : 'transparent' }]}>
                       <View style={styles.numRow}>
                         <Text allowFontScaling={false} style={[styles.primary, { color: c.ink }, isToday && styles.bold]}>{primary}</Text>
                         <Text allowFontScaling={false} style={[styles.era, { color: c.muted }]}>{lead === 'hijri' ? cellEra.hijri : cellEra.greg}</Text>
@@ -228,7 +236,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
           ) : null}
         </View>
         <View style={styles.legend}>
-          {(['occasion', 'fast', 'white'] as const).map((k) => (
+          {(['occasion', 'fast', 'white', 'sunnah'] as const).map((k) => (
             <View key={k} style={styles.legendItem}>
               <View style={[styles.dot, { backgroundColor: eventColor(k, c) }]} />
               <Text style={[styles.small, { color: c.muted }]}>{t.calendar.legend[k]}</Text>
@@ -281,6 +289,7 @@ const styles = StyleSheet.create({
   todayText: { fontFamily: FONTS.semibold, fontSize: 13 },
   week: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', fontFamily: FONTS.medium, fontSize: 11 },
+  fridayHead: { fontFamily: FONTS.bold },
   grid: { position: 'relative' },
   weekRow: { flexDirection: 'row', height: DAY_ROW_HEIGHT },
   cell: { flex: 1, padding: 2 },
