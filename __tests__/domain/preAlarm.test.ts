@@ -46,9 +46,9 @@ describe('المنبّه قبل الصلاة', () => {
   it('the adhan itself is played by the app when it is a file or cut short, and its notification goes quiet', () => {
     const file: Settings = { ...DEFAULT_SETTINGS, adhanSource: 'file', adhanFile: { uri: 'file:///sounds/1.mp3', name: 'أذان' } };
     const cut: Settings = { ...DEFAULT_SETTINGS, adhanSeconds: 180 };
-    expect(customAdhan(DEFAULT_SETTINGS)).toBe(false);
-    expect(customAdhan(file)).toBe(true);
-    expect(customAdhan(cut)).toBe(true);
+    expect(customAdhan(DEFAULT_SETTINGS, 'dhuhr')).toBe(false);
+    expect(customAdhan(file, 'dhuhr')).toBe(true);
+    expect(customAdhan(cut, 'dhuhr')).toBe(true);
     const plan = planNotifications(NOW, cut, 1);
     const adhan = plan.find((p) => p.kind === 'adhan')!;
     expect(alarmItems(plan, cut).find((i) => i.id === adhan.id)).toMatchObject({ kind: 'raw', seconds: 180 });

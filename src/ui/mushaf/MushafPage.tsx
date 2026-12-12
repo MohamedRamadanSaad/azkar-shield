@@ -71,6 +71,18 @@ interface Token {
 }
 
 /** The words of a text line, each with its ayah (a word never spans two ayahs). */
+/**
+ * A word and the ayah number that ends it («ٱلۡمُفۡلِحُونَ ۝٥», joined by a no-break space). The
+ * number (the font draws its circle) stays in the font's own weight when the words are bold, or the
+ * circle fills in (Quran review, 12 Dec).
+ */
+export function splitAyahNumber(w: string): readonly [string, string] {
+  const at = w.indexOf('\u06DD');
+  if (at < 0) return [w, ''];
+  const from = at > 0 && w[at - 1] === '\u00A0' ? at - 1 : at;
+  return [w.slice(0, from), w.slice(from)];
+}
+
 export function tokensOf(pieces: readonly (readonly [number, string])[]): Token[] {
   const out: Token[] = [];
   for (const [g, text] of pieces) for (const w of text.split(' ')) if (w) out.push({ g, text: w });
@@ -87,9 +99,22 @@ interface Props {
   readonly onAyah: (g: number) => void;
   readonly ayahLabel: (g: number) => string;
   readonly look?: MushafLook;
+  /** Heavier words (synthetic bold: same advance widths, so the lines still fit). */
+  readonly bold?: boolean;
 }
 
-export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green' }: Props) {
+function BoldWord({ text }: { text: string }) {
+  const [word, number] = splitAyahNumber(text);
+  if (!number) return <>{text}</>;
+  return (
+    <>
+      {word}
+      <Text style={styles.regular}>{number}</Text>
+    </>
+  );
+}
+
+export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green', bold = false }: Props) {
   const opening = page <= 2;
   const plain = look === 'plain';
   const inset = insetsOf(look);
@@ -126,7 +151,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
             if (l.k === 'bsm')
               return (
                 <View key={i} style={[styles.line, { height: lineH, justifyContent: 'center' }]}>
-                  <Text allowFontScaling={false} style={[styles.word, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
+                  <Text allowFontScaling={false} style={[styles.word, bold && styles.bold, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
                 </View>
               );
             const tokens = tokenLines[i];
@@ -152,10 +177,10 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                         accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                         onPress={() => onAyah(t.g)}
                         suppressHighlighting
-                        style={[styles.word, { fontSize: lineFs, color: c.ink }]}
+                        style={[styles.word, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                       >
                         {NBSP.repeat(room)}
-                        {t.text}
+                        {bold ? <BoldWord text={t.text} /> : t.text}
                         {NBSP.repeat(room)}
                       </Text>
                     </View>,
@@ -190,6 +215,8 @@ const styles = StyleSheet.create({
   line: { alignItems: 'center', justifyContent: 'center' },
   // The mushaf runs right to left whatever the interface language.
   row: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between' },
+  bold: { fontWeight: '700' },
+  regular: { fontWeight: '400' },
   word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center' },
   // Words above the gaps (zIndex), so a tinted gap never covers a mark reaching into it; the word
   // overflows its box above and below (a closer pitch than the font's height).

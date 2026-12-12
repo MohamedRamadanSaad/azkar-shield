@@ -1,0 +1,41 @@
+/**
+ * The forced update (Mohamed, 12 Dec). A small public file, update.json at the top of the
+ * repository, names the oldest build that may still run; an older install shows only the update
+ * screen until it is updated. Raising minBuild there forces everyone below it, without a new release.
+ * Only builds that carry this check (1.1.2 and later) can be forced.
+ */
+import type { Lang } from './types';
+
+export const UPDATE_URL = 'https://raw.githubusercontent.com/MohamedRamadanSaad/azkar-shield/main/update.json';
+
+export interface UpdateConfig {
+  /** Installs with a lower versionCode must update. */
+  readonly minBuild: number;
+  /** An optional message per language, in place of the standard one. */
+  readonly message: Partial<Record<Lang, string>>;
+}
+
+const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
+
+/** Reads the file; anything malformed forces nobody. */
+export function cleanUpdateConfig(raw: unknown): UpdateConfig | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  const minBuild = typeof o.minBuild === 'number' && Number.isInteger(o.minBuild) && o.minBuild > 0 ? o.minBuild : null;
+  if (minBuild === null) return null;
+  const message: Partial<Record<Lang, string>> = {};
+  const m = o.message;
+  if (m && typeof m === 'object') {
+    for (const l of LANGS) {
+      const v = (m as Record<string, unknown>)[l];
+      if (typeof v === 'string' && v.trim()) message[l] = v.trim();
+    }
+  }
+  return { minBuild, message };
+}
+
+/** True when this install (its versionCode) is older than the oldest allowed build. */
+export function mustUpdate(build: number | null, config: UpdateConfig | null): boolean {
+  if (!config || build === null || !Number.isFinite(build) || build < 1) return false;
+  return build < config.minBuild;
+}

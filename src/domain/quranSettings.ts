@@ -69,6 +69,8 @@ export interface ListenSettings {
 export interface QuranSettings {
   readonly view: MushafView;
   readonly look: MushafLook;
+  /** The mushaf's words drawn heavier (Mohamed, 12 Dec): the font has no bold of its own. */
+  readonly bold: boolean;
   /** The page last open (1–604). */
   readonly page: number;
   readonly night: boolean;
@@ -80,7 +82,7 @@ export interface QuranSettings {
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'green', page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [] };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [] };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -89,7 +91,9 @@ export function cleanQuran(raw: unknown): QuranSettings {
   const l = (q.listen ?? {}) as Partial<Record<keyof ListenSettings, unknown>>;
   return {
     view: q.view === 'scroll' ? 'scroll' : 'pages',
-    look: MUSHAF_LOOKS.includes(q.look as MushafLook) ? (q.look as MushafLook) : 'green',
+    // No frame is the default (Mohamed, 12 Dec): the lines reach nearer the edges, so the text is larger.
+    look: MUSHAF_LOOKS.includes(q.look as MushafLook) ? (q.look as MushafLook) : 'plain',
+    bold: q.bold !== false,
     page: int(q.page, 1, 604, 1),
     night: q.night === true,
     listen: {

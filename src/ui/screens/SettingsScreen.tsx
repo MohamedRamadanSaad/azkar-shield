@@ -8,10 +8,10 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { METHODS, PRAYER_IDS, computeDayTimes } from '../../domain/prayerTimes';
-import { ADHAN_SECONDS, WIDGET_FONT, cleanWidgetFont, withAlert, withOffset } from '../../domain/settings';
+import { ADHAN_SECONDS, WIDGET_FONT, cleanWidgetFont, withOffset } from '../../domain/settings';
 import { forgetSound, pickAudioFile, pickRingtone } from '../../services/soundPick';
 import { fmt } from '../../i18n/format';
-import type { AlertMode, Appearance, CalcMethod, DeviceLocation, MuezzinId, PrayerId, SunriseAlert, WidgetTheme } from '../../domain/types';
+import type { Appearance, CalcMethod, DeviceLocation, MuezzinId, PrayerId, SunriseAlert, WidgetTheme } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
@@ -21,6 +21,8 @@ import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
 import { Icon } from '../components/Icon';
 import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
+import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
+import { adhanOf } from '../../domain/adhanSound';
 import { SectionTitle, SettingsCard, SwitchRow } from '../components/SettingsKit';
 import { Segmented } from '../components/Segmented';
 import { THEMES, themeName } from '../themes';
@@ -56,6 +58,15 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [picking, setPicking] = useState(false);
   const [pickingMethod, setPickingMethod] = useState(false);
   const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
+  const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
+  /** «أذان، علي أحمد ملا»: the prayer's alert and, for the adhan, its voice. */
+  const alertSummary = (id: PrayerId) => {
+    const mode = t.settings.modes[settings.alerts[id]];
+    if (settings.alerts[id] !== 'adhan') return mode;
+    const a = adhanOf(settings, id);
+    const voice = a.kind === 'file' ? a.file.name || t.settings.adhanFile : (MUEZZINS.find((m) => m.id === a.muezzin)?.name[lang] ?? '');
+    return `${mode}${t.common.comma}${voice}`;
+  };
   const todayTimes = computeDayTimes(new Date(), settings.location, settings.offsets, settings.method);
   const pickAdhanFile = async () => {
     const picked = await pickers.file();
@@ -117,7 +128,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const stepBtn = [styles.stepBtn, { backgroundColor: c.bg }];
   const stepText = [styles.stepText, { color: c.ink }];
 
-  const alertBeside = besideTitle((['adhan', 'notify', 'silent'] as const).map((m) => t.settings.modes[m]));
   const sunriseBeside = besideTitle((['notify', 'vibrate', 'silent'] as const).map((m) => t.settings.sunriseModes[m]));
 
   return (
@@ -176,20 +186,24 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <View style={card}>
         {PRAYER_IDS.map((id) => (
           <Fragment key={id}>
-          <View style={[row, divider, !alertBeside && styles.rowStack]}>
-            <View style={!alertBeside && styles.stackHead}>
+          <View style={[row, divider]}>
+            <View style={styles.grow}>
               <Text style={title}>{t.prayers[id]}</Text>
               <Text style={hint}>{settings.preAlarms[id].on ? `${timeOf(id)}${t.common.comma}${t.settings.preAlarm.summary(f.num(settings.preAlarms[id].minutes))}` : timeOf(id)}</Text>
+              <Text testID={`alert-summary-${id}`} numberOfLines={2} style={[hint, { color: c.accent }]}>
+                {alertSummary(id)}
+              </Text>
             </View>
-            <Segmented
-              testID={`alert-${id}`}
-              label={t.settings.modeA11y(t.prayers[id])}
-              value={settings.alerts[id]}
-              onChange={(mode: AlertMode) => updateSettings((s) => withAlert(s, id, mode))}
-              options={(['adhan', 'notify', 'silent'] as const).map((m) => ({ value: m, label: t.settings.modes[m] }))}
-              colors={seg}
-              fill={!alertBeside}
-            />
+            <Pressable
+              testID={`adhan-settings-${id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.prayerAdhan.gearA11y(t.prayers[id])}
+              accessibilityHint={alertSummary(id)}
+              onPress={() => setAdhanFor(id)}
+              style={[styles.bell, { borderWidth: 1, borderColor: c.line }]}
+            >
+              <Icon name="settings" size={19} color={c.accent} />
+            </Pressable>
             <Pressable
               testID={`pre-alarm-${id}`}
               accessibilityRole="button"
@@ -317,6 +331,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
           <Segmented testID="adhan-seconds" label={t.settings.adhanDuration} value={String(settings.adhanSeconds)} onChange={(v) => updateSettings((s) => ({ ...s, adhanSeconds: Number(v) }))} options={ADHAN_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />
         </View>
       </View>
+      <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : new Date()} onClose={() => setAdhanFor(null)} pickers={pickers} />
       <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : new Date()} onClose={() => setAlarmFor(null)} pickers={pickers} />
 
       <AzkarSettingsPanel />

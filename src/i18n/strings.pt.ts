@@ -188,6 +188,11 @@ export const pt: Strings = {
     next: (title) => `Capítulo seguinte: ${title}`,
     source: 'Do livro «Fortaleza do Muçulmano» (Hisn al-Muslim), de Saʿid ibn ʿAli ibn Wahf al-Qahtani, que Allah tenha misericórdia dele',
   },
+  update: {
+    title: 'Atualização necessária',
+    body: 'Saiu uma nova versão do Escudo do Muçulmano com correções importantes. Atualize o aplicativo pela loja para continuar a usá-lo.',
+    button: 'Atualizar agora',
+  },
   splash: {
     tagline: 'Os seus adhkar, o seu escudo diário, com a permissão de Allah',
     duaMeaning: 'Ó Allah, ajuda-me a lembrar de Ti, a Te agradecer e a adorar-Te da melhor forma',
@@ -495,6 +500,7 @@ export const pt: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Modo noturno',
+    bold: 'Texto em negrito',
     full: 'Ecrã inteiro',
     exitFull: 'Sair do ecrã inteiro',
     menu: {
@@ -772,6 +778,17 @@ export const pt: Strings = {
     azkarNudge: 'Vibrar até abrir os adhkar',
     azkarNudgeHint: 'Uma vibração leve a cada segundo, desde o lembrete até abrir os adhkar ou até terminar o tempo deles.',
     muezzin: 'Voz do adhan',
+    prayerAdhan: {
+      gearA11y: (name) => `Definições do adhan do ${name}`,
+      title: (name) => `Adhan do ${name}`,
+      sub: (time) => `Hoje às ${time}`,
+      mode: 'Alerta na hora da oração',
+      sound: 'Voz do adhan',
+      unified: 'Igual às outras orações',
+      unifiedHint: (name) => `Som comum: ${name}`,
+      file: 'Ficheiro de áudio do telemóvel',
+      soundNote: 'Esta voz toca quando o alerta é «Adhan»',
+    },
     preAlarm: {
       bellA11y: (name) => `Alarme antes do ${name}`,
       title: (name) => `Alarme antes do ${name}`,

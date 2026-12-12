@@ -174,6 +174,11 @@ export const de: Strings = {
     next: (title) => `Nächstes Kapitel: ${title}`,
     source: 'Aus dem Buch „Die Festung des Muslims“ (Hisn al-Muslim) von Saʿid ibn ʿAli ibn Wahf al-Qahtani, möge Allah sich seiner erbarmen',
   },
+  update: {
+    title: 'Update erforderlich',
+    body: 'Eine neue Version von Schild des Muslims mit wichtigen Korrekturen ist erschienen. Aktualisiere die App im Store, um sie weiter zu nutzen.',
+    button: 'Jetzt aktualisieren',
+  },
   splash: {
     tagline: 'Deine Adhkar, dein täglicher Schutz, mit Allahs Erlaubnis',
     duaMeaning: 'O Allah, verhilf mir dazu, Dir zu gedenken, Dir zu danken und Dich auf beste Weise anzubeten',
@@ -481,6 +486,7 @@ export const de: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Nachtmodus',
+    bold: 'Fettschrift',
     full: 'Vollbild',
     exitFull: 'Vollbild beenden',
     menu: {
@@ -758,6 +764,17 @@ export const de: Strings = {
     azkarNudge: 'Vibrieren bis zum Öffnen der Adhkar',
     azkarNudgeHint: 'Ab der Erinnerung vibriert es jede Sekunde leicht, bis du die Adhkar öffnest oder ihre Zeit endet.',
     muezzin: 'Stimme des Adhan',
+    prayerAdhan: {
+      gearA11y: (name) => `Adhan-Einstellungen für ${name}`,
+      title: (name) => `Adhan zu ${name}`,
+      sub: (time) => `Heute um ${time}`,
+      mode: 'Hinweis zur Gebetszeit',
+      sound: 'Adhan-Stimme',
+      unified: 'Wie die anderen Gebete',
+      unifiedHint: (name) => `Gemeinsamer Klang: ${name}`,
+      file: 'Audiodatei vom Handy',
+      soundNote: 'Diese Stimme erklingt, wenn der Hinweis „Adhan“ ist',
+    },
     preAlarm: {
       bellA11y: (name) => `Wecker vor ${name}`,
       title: (name) => `Wecker vor ${name}`,

@@ -56,11 +56,12 @@ interface Props {
   readonly full?: boolean;
   /** Green frame (default) or plain. */
   readonly look?: MushafLook;
+  readonly bold?: boolean;
   /** The plain look's footer: where the page starts in its hizb («ثلاثة أرباع الحزب ٥٦»). */
   readonly quarterLabel?: (n: number) => string;
 }
 
-export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', quarterLabel }: Props) {
+export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel }: Props) {
   const footerH = full ? 0 : FOOTER_H;
   const { quran } = useApp();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -102,10 +103,11 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
         gap={mode === 'scroll' ? GAP : 0}
         footerH={footerH}
         look={look}
+        bold={bold}
         quarterLabel={quarterLabel}
       />
     ),
-    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH, look, quarterLabel],
+    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel],
   );
 
   return (
@@ -152,6 +154,7 @@ function PageItem(p: {
   gap: number;
   footerH: number;
   look: MushafLook;
+  bold: boolean;
   quarterLabel?: (n: number) => string;
 }) {
   const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
@@ -183,12 +186,12 @@ function PageItem(p: {
       {lines && needH > p.h - 8 ? (
         // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
         <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
-          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} />
+          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} />
         </ScrollView>
       ) : (
         <View style={[styles.pageWrap, { height: p.h }]}>
           {lines ? (
-            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} />
+            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} />
           ) : (
             <ActivityIndicator color={p.c.green} />
           )}

@@ -3,6 +3,7 @@
  * (5, 10, 15, 20), the sound (the adhan, a takbir, a ringtone of the phone, an audio file),
  * how long it plays, a test, and save. Opened from the bell beside each prayer in settings.
  */
+import { adhanOf, muezzinOf } from '../../domain/adhanSound';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { soundBase } from '../../data/muezzins';
@@ -54,9 +55,12 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const ringsAt = () => f.clock(new Date(at.getTime() - draft.minutes * 60_000));
   const needsPick = draft.sound === 'ringtone' || draft.sound === 'file';
   const sourceOf = (): { kind: 'raw' | 'uri'; source: string } => {
-    if (draft.sound === 'adhan') return settings.adhanSource === 'file' && settings.adhanFile ? { kind: 'uri', source: settings.adhanFile.uri } : { kind: 'raw', source: soundBase(settings.muezzin, prayer, 'adhan') };
+    if (draft.sound === 'adhan') {
+      const a = adhanOf(settings, prayer ?? undefined);
+      return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer ?? undefined, 'adhan') };
+    }
     if (needsPick && draft.pick) return { kind: 'uri', source: draft.pick.uri };
-    return { kind: 'raw', source: soundBase(settings.muezzin, undefined, 'short') };
+    return { kind: 'raw', source: soundBase(muezzinOf(settings, prayer ?? undefined), undefined, 'short') };
   };
   const choose = async (sound: PreAlarmSound) => {
     setPickError(false);

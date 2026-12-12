@@ -52,6 +52,38 @@ class PrayerVibrationModule : Module() {
       runCatching { context.startActivity(intent) }.isSuccess
     }
 
+    // This install's versionCode (the CI run number), for the forced update.
+    Function("buildNumber") {
+      runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else @Suppress("DEPRECATION") info.versionCode
+      }.getOrDefault(0)
+    }
+
+    // The forced update: Play's own full-screen update over the app (Play In-App Updates). False when
+    // Play has no newer version for this install (not from Play, or Play has not seen it yet): the app
+    // then opens its store page instead.
+    AsyncFunction("startUpdate") { promise: Promise ->
+      val activity = appContext.currentActivity ?: run { promise.resolve(false); return@AsyncFunction }
+      val manager = com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(activity)
+      manager.appUpdateInfo
+        .addOnSuccessListener { info ->
+          val availability = info.updateAvailability()
+          val immediate = com.google.android.play.core.install.model.AppUpdateType.IMMEDIATE
+          val ready = availability == com.google.android.play.core.install.model.UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS ||
+            (availability == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(immediate))
+          if (!ready) {
+            promise.resolve(false)
+          } else {
+            val started = runCatching {
+              manager.startUpdateFlow(info, activity, com.google.android.play.core.appupdate.AppUpdateOptions.newBuilder(immediate).build())
+            }.isSuccess
+            promise.resolve(started)
+          }
+        }
+        .addOnFailureListener { promise.resolve(false) }
+    }
+
     // Phones that force-stop the app when it is swiped away (KeepAlive.kt).
     Function("deviceMaker") {
       KeepAlive.maker()

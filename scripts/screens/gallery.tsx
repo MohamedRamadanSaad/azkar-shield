@@ -17,6 +17,7 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import { RiyadhDrawer } from '../../src/ui/components/RiyadhDrawer';
+import { ForceUpdate } from '../../src/ui/components/ForceUpdate';
 import { IntroSplash } from '../../src/ui/components/IntroSplash';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
@@ -388,6 +389,8 @@ function Page() {
       return <Frame tab="riyadh"><RiyadhBookScreen book={7} onOpen={noop} /></Frame>;
     case 'splash':
       return <IntroSplash frozenAt={1} onDone={noop} />;
+    case 'force-update':
+      return <ForceUpdate onUpdate={noop} />;
     case 'riyadh-drawer':
     case 'riyadh-drawer-search':
       return (
@@ -568,6 +571,7 @@ function Page() {
     case 'settings-prayers':
     case 'settings-sound':
     case 'settings-prealarm':
+    case 'settings-prayer-adhan':
       return (
         <Frame tab="home">
           <SettingsScreen
@@ -593,9 +597,10 @@ function Page() {
           {page === 'settings-azkar' ? <ScrollTo id="reminder-m" /> : null}
           {page === 'settings-widget' ? <ScrollTo id="widget-theme" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
-          {page === 'settings-prayers' ? <ScrollTo id="alert-fajr" /> : null}
+          {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
           {page === 'settings-prealarm' ? <Press id="pre-alarm-asr" /> : null}
+          {page === 'settings-prayer-adhan' ? <Press id="adhan-settings-maghrib" /> : null}
         </Frame>
       );
     case 'places':

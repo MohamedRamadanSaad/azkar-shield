@@ -75,6 +75,10 @@ export interface PreAlarm {
   /** Stop after this many seconds; 0 plays it whole. */
   readonly seconds: number;
 }
+/** One prayer's own adhan (Settings.prayerAdhan): one of the muezzins, or a sound file of the phone. */
+export type PrayerAdhan =
+  | { readonly source: 'muezzin'; readonly muezzin: MuezzinId }
+  | { readonly source: 'file'; readonly file: PickedSound };
 /** Sunrise is not a prayer: no adhan, but a takbir, a vibration, or nothing. */
 export type SunriseAlert = 'notify' | 'vibrate' | 'silent';
 
@@ -203,6 +207,11 @@ export interface Settings {
   readonly adhanFile: PickedSound | null;
   /** Stop the adhan after this many seconds; 0 plays it whole (the default). */
   readonly adhanSeconds: number;
+  /**
+   * Each prayer's own adhan, set from the gear beside it (a user's request, 12 Dec); null follows
+   * the unified sound above (muezzin / adhanSource / adhanFile).
+   */
+  readonly prayerAdhan: Record<PrayerId, PrayerAdhan | null>;
   /** An alarm before each prayer (Mohamed, 4 Dec): minutes before, its sound, and how long. */
   readonly preAlarms: Record<PrayerId, PreAlarm>;
   /** Interface language; Arabic is right-to-left, English left-to-right. */

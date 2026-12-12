@@ -11,6 +11,8 @@ on:
   push:
     # main, and the design branches Mohamed compares as separate APKs (design/1, design/2, …).
     branches: [main, 'design/**']
+    # Changing the forced-update file is not a new build.
+    paths-ignore: ['update.json']
   workflow_dispatch:
 
 permissions:

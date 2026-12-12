@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
-index df7e6a6..2a06fdd 100644
+index df7e6a6..be52567 100644
 --- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 +++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 @@ -1,15 +1,19 @@
@@ -30,7 +30,7 @@ index df7e6a6..2a06fdd 100644
  import com.facebook.react.bridge.WritableArray;
  import com.facebook.react.bridge.WritableMap;
  import com.reactnativeandroidwidget.builder.ClickableView;
-@@ -206,9 +211,105 @@ public class RNWidget {
+@@ -206,9 +211,111 @@ public class RNWidget {
  
          registerClickTask(widgetId, clickableIndex, clickableView, clickableRemoteView, R.id.rn_widget_clickable_area, padding);
  
@@ -88,7 +88,7 @@ index df7e6a6..2a06fdd 100644
 +                }
 +            }
 +            widgetView.addView(R.id.rn_widget_clickable_container, countdown);
-+            if (refreshAt < 0) refreshAt = target + 1500L;
++            if (refreshAt < 0) refreshAt = target + 300L;
 +        }
 +        if (refreshAt > 0) scheduleRefresh(widgetId, refreshAt);
 +    }
@@ -128,8 +128,14 @@ index df7e6a6..2a06fdd 100644
 +        );
 +        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
 +        if (alarmManager != null) {
-+            // Non-waking, inexact within a minute: no permission needed and no battery cost while asleep.
-+            alarmManager.setWindow(AlarmManager.RTC, atMillis, 60_000L, pendingIntent);
++            // Non-waking (no battery cost while asleep), but exact when the app may: since Android 12 an
++            // inexact window is stretched to ten minutes, and the countdown ran on past zero under the
++            // prayer just passed (Mohamed, 12 Dec). Asleep, the redraw comes as the screen wakes.
++            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
++                alarmManager.setExact(AlarmManager.RTC, atMillis, pendingIntent);
++            } else {
++                alarmManager.setWindow(AlarmManager.RTC, atMillis, 60_000L, pendingIntent);
++            }
 +        }
 +    }
 +

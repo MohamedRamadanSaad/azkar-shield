@@ -10,7 +10,7 @@ import { cleanChapterIds } from './hisn';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PickedSound, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
+import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
 import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanSource: 'muezzin',
   adhanFile: null,
   adhanSeconds: 0,
+  prayerAdhan: { fajr: null, dhuhr: null, asr: null, maghrib: null, isha: null },
   preAlarms: NO_PRE_ALARMS,
   reminders: {
     m: { on: true, anchor: 'after', minutes: 15 },
@@ -164,6 +165,7 @@ export function mergeSettings(raw: unknown): Settings {
     adhanSource: s.adhanSource === 'file' && cleanPick(s.adhanFile) ? 'file' : 'muezzin',
     adhanFile: cleanPick(s.adhanFile),
     adhanSeconds: ADHAN_SECONDS.includes(s.adhanSeconds as number) ? (s.adhanSeconds as number) : 0,
+    prayerAdhan: cleanPrayerAdhans(s.prayerAdhan),
     preAlarms: cleanPreAlarms(s.preAlarms),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
@@ -176,6 +178,19 @@ export function mergeSettings(raw: unknown): Settings {
 function cleanPick(p: unknown): PickedSound | null {
   const o = p as { uri?: unknown; name?: unknown } | null | undefined;
   return o && typeof o.uri === 'string' && o.uri.length > 0 ? { uri: o.uri, name: typeof o.name === 'string' ? o.name : '' } : null;
+}
+
+export function cleanPrayerAdhan(raw: unknown): PrayerAdhan | null {
+  const o = raw as { source?: unknown; muezzin?: unknown; file?: unknown } | null | undefined;
+  if (!o || typeof o !== 'object') return null;
+  if (o.source === 'muezzin' && MUEZZINS.some((m) => m.id === o.muezzin)) return { source: 'muezzin', muezzin: o.muezzin as MuezzinId };
+  const file = o.source === 'file' ? cleanPick(o.file) : null;
+  return file ? { source: 'file', file } : null;
+}
+
+function cleanPrayerAdhans(raw: unknown): Record<PrayerId, PrayerAdhan | null> {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(PRAYER_IDS.map((id) => [id, cleanPrayerAdhan(o[id])])) as Record<PrayerId, PrayerAdhan | null>;
 }
 
 export function cleanPreAlarm(p: unknown): PreAlarm {

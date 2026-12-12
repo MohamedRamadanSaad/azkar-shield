@@ -9,11 +9,12 @@ import { StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors } from '../../src/ui/mushaf/mushafArt';
-import { MARK_ROOM_EM, MIN_PITCH, markRoom } from '../../src/ui/mushaf/MushafPage';
+import { MARK_ROOM_EM, MIN_PITCH, MushafPage, markRoom, splitAyahNumber } from '../../src/ui/mushaf/MushafPage';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp } from '../helpers';
 
 const plain = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look: 'plain' as const } };
+const green = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look: 'green' as const } };
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
 // The tint is on the word's box (the line's height), the parent of the pressable word.
 const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].parent?.props.style)?.backgroundColor;
@@ -21,11 +22,17 @@ const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[
 const B142 = 148;
 
 describe('the look setting', () => {
-  it('defaults to the green frame and keeps only known values', () => {
-    expect(DEFAULT_QURAN.look).toBe('green');
-    expect(cleanQuran({}).look).toBe('green');
-    expect(cleanQuran({ look: 'plain' }).look).toBe('plain');
-    expect(cleanQuran({ look: 'gold' }).look).toBe('green');
+  it('defaults to no frame (Mohamed, 12 Dec) and keeps only known values', () => {
+    expect(DEFAULT_QURAN.look).toBe('plain');
+    expect(cleanQuran({}).look).toBe('plain');
+    expect(cleanQuran({ look: 'green' }).look).toBe('green');
+    expect(cleanQuran({ look: 'gold' }).look).toBe('plain');
+  });
+
+  it('draws the words bold by default, and keeps the choice', () => {
+    expect(DEFAULT_QURAN.bold).toBe(true);
+    expect(cleanQuran({}).bold).toBe(true);
+    expect(cleanQuran({ bold: false }).bold).toBe(false);
   });
 
   it('gives each look its own colours by day and night', () => {
@@ -39,8 +46,8 @@ describe('the look setting', () => {
 });
 
 describe('MushafScreen in the plain look', () => {
-  it('is chosen from the view options and saved, the green frame staying the default', async () => {
-    const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />);
+  it('is chosen from the view options and saved', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: green });
     await layout();
     await screen.findAllByTestId(`ayah-${B142}`);
     // Green: the page number sits beside the book glyph, without the hizb quarter.
@@ -142,5 +149,24 @@ describe('page size (Mohamed, 3 Dec: page 79 big but scrolling, page 78 smaller)
     await phone();
     const word = (await screen.findAllByTestId('ayah-499'))[0];
     expect(StyleSheet.flatten(word.props.style).lineHeight).toBeUndefined();
+  });
+});
+
+describe('bold mushaf text', () => {
+  it('leaves the ayah numbers in the font’s own weight, so their circles stay open', () => {
+    expect(splitAyahNumber('ٱلۡمُفۡلِحُونَ\u00A0۝٥')).toEqual(['ٱلۡمُفۡلِحُونَ', '\u00A0۝٥']);
+    expect(splitAyahNumber('۝٢٨٦')).toEqual(['', '۝٢٨٦']);
+    expect(splitAyahNumber('دَيۡنٍۗ')).toEqual(['دَيۡنٍۗ', '']);
+  });
+
+  it('draws the word bold and its number regular', async () => {
+    const lines = [{ k: 'txt' as const, w: 6, p: [[5, 'ٱلۡمُفۡلِحُونَ\u00A0۝٥']] as [number, string][] }];
+    await renderWithApp(
+      <MushafPage page={3} lines={lines as never} width={360} height={600} c={MUSHAF_DAY} tints={{}} onAyah={jest.fn()} ayahLabel={() => ''} bold />,
+    );
+    const word = screen.getByTestId('ayah-5');
+    expect(StyleSheet.flatten(word.props.style).fontWeight).toBe('700');
+    const number = screen.getByText('\u00A0۝٥');
+    expect(StyleSheet.flatten(number.props.style).fontWeight).toBe('400');
   });
 });

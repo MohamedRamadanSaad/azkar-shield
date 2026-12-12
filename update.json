@@ -1,0 +1,4 @@
+{
+  "minBuild": 1,
+  "about": "Installs older than minBuild (the Android versionCode, = the build number) see only the update screen. Raise it to force an update; builds before 103 (1.1.2) do not read this file. Optional: \"message\": {\"ar\": \"…\", \"en\": \"…\"}."
+}

@@ -33,6 +33,9 @@ import { sqliteQuran } from './src/services/quranDb';
 import { AppProvider, type AppServices } from './src/state/AppState';
 import { AppShell } from './src/ui/AppShell';
 import { IntroSplash, SPLASH_NAVY } from './src/ui/components/IntroSplash';
+import { ForceUpdate } from './src/ui/components/ForceUpdate';
+import { mustUpdate, type UpdateConfig } from './src/domain/appUpdate';
+import { fetchUpdateConfig, installedBuild, openUpdate } from './src/services/appUpdate';
 
 configureNotificationHandler();
 
@@ -74,6 +77,24 @@ export default function App() {
     check();
     const sub = RNAppState.addEventListener('change', (state) => state === 'active' && check());
     return () => sub.remove();
+  }, []);
+
+  // The forced update: checked at launch and whenever the app comes back (domain/appUpdate).
+  const [forced, setForced] = useState<UpdateConfig | null>(null);
+  useEffect(() => {
+    const build = installedBuild();
+    if (build === null) return;
+    let alive = true;
+    const check = () =>
+      fetchUpdateConfig().then((config) => {
+        if (alive && config) setForced(mustUpdate(build, config) ? config : null);
+      });
+    check();
+    const sub = RNAppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => {
+      alive = false;
+      sub.remove();
+    };
   }, []);
 
   const services = useMemo<Partial<AppServices>>(
@@ -118,6 +139,7 @@ export default function App() {
             onDone={() => setIntro(false)}
           />
         ) : null}
+        {forced && !intro ? <ForceUpdate messages={forced.message} onUpdate={() => { openUpdate().catch(() => undefined); }} /> : null}
       </AppProvider>
     </SafeAreaProvider>
   );

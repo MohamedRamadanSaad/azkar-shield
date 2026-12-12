@@ -3,11 +3,36 @@ import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { renderWithApp } from '../helpers';
 
 describe('SettingsScreen', () => {
-  it('shows each prayer with its alert mode selected', async () => {
+  it('shows each prayer with its alert and voice, and opens its own settings from the gear', async () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان، علي أحمد ملا');
+    await fireEvent.press(screen.getByTestId('adhan-settings-fajr'));
     expect(screen.getByTestId('alert-fajr-adhan').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('alert-fajr-silent').props.accessibilityState.selected).toBe(false);
+    expect(screen.getByTestId('prayer-adhan-unified').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('gives one prayer its own muezzin or file, and keeps the alarm before it apart', async () => {
+    const file = { uri: 'file:///sounds/a.mp3', name: 'أذان المغرب' };
+    const pickers = { ringtone: jest.fn(), file: jest.fn().mockResolvedValue(file) };
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} pickers={pickers} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('adhan-settings-asr'));
+    await fireEvent.press(screen.getByTestId('prayer-adhan-surayhi'));
+    await fireEvent.press(screen.getByTestId('prayer-adhan-save'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ prayerAdhan: expect.objectContaining({ asr: { source: 'muezzin', muezzin: 'surayhi' }, dhuhr: null }) }),
+    ));
+    expect(screen.getByTestId('alert-summary-asr').props.children).toBe('أذان، عبدالمجيد السريحي');
+
+    await fireEvent.press(screen.getByTestId('adhan-settings-maghrib'));
+    await fireEvent.press(screen.getByTestId('prayer-adhan-file'));
+    await waitFor(() => expect(screen.getByTestId('prayer-adhan-file').props.accessibilityState.selected).toBe(true));
+    await fireEvent.press(screen.getByTestId('prayer-adhan-save'));
+    await waitFor(() => expect(screen.getByTestId('alert-summary-maghrib').props.children).toBe('أذان، أذان المغرب'));
+    // The bell is still its own button.
+    expect(screen.getByTestId('pre-alarm-maghrib')).toBeTruthy();
   });
 
   it('changes an alert, saves it and re-plans notifications', async () => {
@@ -15,9 +40,11 @@ describe('SettingsScreen', () => {
     await screen.findByTestId('settings-screen');
     services.reschedule.mockClear();
 
+    await fireEvent.press(screen.getByTestId('adhan-settings-isha'));
     await fireEvent.press(screen.getByTestId('alert-isha-silent'));
-
     expect(screen.getByTestId('alert-isha-silent').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('prayer-adhan-save'));
+    expect(screen.getByTestId('alert-summary-isha').props.children).toBe('صامت');
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(
       expect.objectContaining({ alerts: expect.objectContaining({ isha: 'silent' }) }),
     ));
@@ -150,8 +177,10 @@ describe('SettingsScreen', () => {
   it('labels the short alert as takbir and explains it', async () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('alert-sunrise-notify')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('adhan-settings-fajr'));
     expect(screen.getByTestId('alert-fajr-notify')).toBeTruthy();
-    expect(screen.getAllByText('تكبير').length).toBe(6); // five prayers + sunrise
+    expect(screen.getAllByText('تكبير').length).toBe(2); // the sheet's prayer + sunrise
     expect(screen.getByText(/أول تكبيرتين/)).toBeTruthy();
   });
 

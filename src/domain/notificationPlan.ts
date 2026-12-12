@@ -8,6 +8,7 @@
  * Texts are short on purpose: a heads-up banner over another app shows only
  * one line of title and one of body, so nothing may need truncating.
  */
+import { adhanOf, muezzinOf } from './adhanSound';
 import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
 import { strings } from '../i18n/strings';
@@ -127,8 +128,8 @@ export interface AlarmPlan {
 }
 
 /** Whether the adhan is played by the app rather than by its notification: a file of the user's, or cut short. */
-export function customAdhan(settings: Settings): boolean {
-  return (settings.adhanSource === 'file' && settings.adhanFile !== null) || settings.adhanSeconds > 0;
+export function customAdhan(settings: Settings, prayer: PrayerId | undefined): boolean {
+  return adhanOf(settings, prayer).kind === 'file' || settings.adhanSeconds > 0;
 }
 
 /**
@@ -137,18 +138,20 @@ export function customAdhan(settings: Settings): boolean {
  */
 export function alarmItems(plan: readonly PlannedNotification[], settings: Settings): AlarmPlan[] {
   const items: AlarmPlan[] = [];
-  const adhanSound = (prayer: PrayerId | undefined): Pick<AlarmPlan, 'kind' | 'source'> =>
-    settings.adhanSource === 'file' && settings.adhanFile ? { kind: 'uri', source: settings.adhanFile.uri } : { kind: 'raw', source: soundBase(settings.muezzin, prayer, 'adhan') };
+  const adhanSound = (prayer: PrayerId | undefined): Pick<AlarmPlan, 'kind' | 'source'> => {
+    const a = adhanOf(settings, prayer);
+    return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer, 'adhan') };
+  };
   for (const p of plan) {
     if (p.kind === 'pre' && p.prayer) {
       const pre = settings.preAlarms[p.prayer];
       const sound =
         pre.sound === 'adhan' ? adhanSound(p.prayer)
-        : pre.sound === 'takbir' ? { kind: 'raw' as const, source: soundBase(settings.muezzin, undefined, 'short') }
+        : pre.sound === 'takbir' ? { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') }
         : pre.pick ? { kind: 'uri' as const, source: pre.pick.uri }
-        : { kind: 'raw' as const, source: soundBase(settings.muezzin, undefined, 'short') };
+        : { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') };
       items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.seconds, title: p.title, body: p.body });
-    } else if (p.kind === 'adhan' && customAdhan(settings)) {
+    } else if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) {
       items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body });
     }
   }

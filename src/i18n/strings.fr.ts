@@ -179,6 +179,11 @@ export const fr: Strings = {
     next: (title) => `Chapitre suivant : ${title}`,
     source: 'Tiré du livre « La Citadelle du musulman » (Hisn al-Muslim) de Saʿid ibn ʿAli ibn Wahf al-Qahtani, qu’Allah lui fasse miséricorde',
   },
+  update: {
+    title: 'Mise à jour nécessaire',
+    body: 'Une nouvelle version du Bouclier du musulman, avec des corrections importantes, est disponible. Mettez l’application à jour depuis le store pour continuer à l’utiliser.',
+    button: 'Mettre à jour',
+  },
   splash: {
     tagline: 'Vos adhkar, votre rempart quotidien, avec la permission d’Allah',
     duaMeaning: 'Ô Allah, aide-moi à me souvenir de Toi, à Te remercier et à T’adorer de la meilleure manière',
@@ -486,6 +491,7 @@ export const fr: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Mode nuit',
+    bold: 'Texte en gras',
     full: 'Plein écran',
     exitFull: 'Quitter le plein écran',
     menu: {
@@ -764,6 +770,17 @@ export const fr: Strings = {
     azkarNudge: 'Vibrer jusqu’à l’ouverture des adhkar',
     azkarNudgeHint: 'Une légère vibration chaque seconde dès le rappel, jusqu’à ce que vous ouvriez les adhkar ou que leur temps se termine.',
     muezzin: 'Voix de l’adhan',
+    prayerAdhan: {
+      gearA11y: (name) => `Réglages de l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,
+      title: (name) => `Adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,
+      sub: (time) => `Aujourd’hui à ${time}`,
+      mode: 'Alerte à l’heure de la prière',
+      sound: 'Voix de l’adhan',
+      unified: 'Comme les autres prières',
+      unifiedHint: (name) => `Son commun : ${name}`,
+      file: 'Fichier audio du téléphone',
+      soundNote: 'Cette voix est jouée quand l’alerte est « Adhan »',
+    },
     preAlarm: {
       bellA11y: (name) => `Alarme avant ${name}`,
       title: (name) => `Alarme avant ${name}`,

@@ -6,7 +6,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SURAS } from '../../src/data/quranMeta';
-import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
+import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
+import { mushafColors } from '../../src/ui/mushaf/mushafArt';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
 import { renderWithApp } from '../helpers';
@@ -83,10 +84,11 @@ describe('اختيار آية محددة', () => {
     fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
     // The tint is on the word's box (the line's height), the parent of the pressable word.
 const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].parent?.props.style)?.backgroundColor;
-    await waitFor(() => expect(bg(baqara(142))).toBe(MUSHAF_DAY.found));
+    const found = mushafColors(DEFAULT_QURAN.look, false).found;
+    await waitFor(() => expect(bg(baqara(142))).toBe(found));
     expect(bg(baqara(143))).toBeUndefined();
     await fireEvent.press(screen.getAllByTestId(`ayah-${baqara(143)}`)[0]);
-    expect(bg(baqara(142))).not.toBe(MUSHAF_DAY.found);
+    expect(bg(baqara(142))).not.toBe(found);
   });
 
   it('opened another way (a sura row, continue reading), nothing is marked', async () => {

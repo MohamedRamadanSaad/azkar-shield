@@ -25,6 +25,8 @@ interface Native {
   openBatteryList(): boolean;
   stoppedAt(): number;
   ackStopped(at: number): void;
+  startUpdate(): Promise<boolean>;
+  buildNumber(): number;
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
@@ -130,6 +132,23 @@ export const prayerVibration = {
       native?.ackStopped(at);
     } catch {
       // nothing to keep
+    }
+  },
+  /** This install's versionCode; null where there is no native module (iOS, tests, web). */
+  buildNumber(): number | null {
+    try {
+      const n = native?.buildNumber();
+      return typeof n === 'number' && n > 0 ? n : null;
+    } catch {
+      return null;
+    }
+  },
+  /** Play's full-screen update; false when Play has no newer version for this install. */
+  async startUpdate(): Promise<boolean> {
+    try {
+      return (await native?.startUpdate()) ?? false;
+    } catch {
+      return false;
     }
   },
   /** Opens a system settings page for this app: its notifications, one channel, or its battery page. */

@@ -74,6 +74,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
   const [view, setView] = useState(q.view);
   const [look, setLook] = useState<MushafLook>(q.look);
+  const [bold, setBold] = useState(q.bold);
   const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? q.page));
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
@@ -369,6 +370,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           page={page}
           mode={view}
           look={look}
+          bold={bold}
           c={c}
           tints={tints}
           onAyah={onAyah}
@@ -520,6 +522,16 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           onChange={(v) => {
             setLook(v);
             setQuran({ look: v });
+          }}
+        />
+        <ToggleRow
+          c={c}
+          label={t.quran.bold}
+          value={bold}
+          testID="mushaf-bold"
+          onChange={(v) => {
+            setBold(v);
+            setQuran({ bold: v });
           }}
         />
         <ToggleRow

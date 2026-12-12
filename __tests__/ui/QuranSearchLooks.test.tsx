@@ -68,9 +68,9 @@ describe('قائمة السور', () => {
 });
 
 describe('أشكال المصحف الخمسة', () => {
-  it('the setting keeps any of the five and falls back to green', () => {
+  it('the setting keeps any of the five and falls back to no frame', () => {
     for (const k of MUSHAF_LOOKS) expect(cleanQuran({ look: k }).look).toBe(k);
-    expect(cleanQuran({ look: 'pink' }).look).toBe('green');
+    expect(cleanQuran({ look: 'pink' }).look).toBe('plain');
   });
 
   it('each look has its own frame colour by day and by night, and the plain look no frame colour change', () => {

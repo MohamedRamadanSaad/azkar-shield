@@ -201,6 +201,11 @@ const ar = {
     next: (title: string) => `الباب التالي: ${title}`,
     source: 'من كتاب حصن المسلم لسعيد بن علي بن وهف القحطاني رحمه الله',
   },
+  update: {
+    title: 'يلزم تحديث التطبيق',
+    body: 'صدر إصدار جديد من درع المسلم فيه إصلاحات مهمة، فحدِّث التطبيق من المتجر لتواصل استخدامه.',
+    button: 'تحديث الآن',
+  },
   splash: {
     tagline: 'أذكارك حصنك اليومي بإذن الله',
     duaMeaning: '',
@@ -512,6 +517,7 @@ const ar = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', 'ربع ', 'نصف ', 'ثلاثة أرباع '][rub - 1] ?? ''}الحزب ${fmt('ar').num(hizb)}`,
     night: 'الوضع الليلي',
+    bold: 'خط عريض',
     full: 'ملء الشاشة',
     exitFull: 'الخروج من ملء الشاشة',
     menu: {
@@ -790,6 +796,17 @@ const ar = {
     azkarNudge: 'تنبيه باهتزاز حتى فتح الأذكار',
     azkarNudgeHint: 'اهتزاز خفيف كل ثانية من وقت التذكير حتى تفتح الأذكار أو ينتهي وقتها.',
     muezzin: 'صوت الأذان',
+    prayerAdhan: {
+      gearA11y: (name: string) => `إعدادات أذان ${name}`,
+      title: (name: string) => `أذان ${name}`,
+      sub: (time: string) => `وقتها اليوم ${time}`,
+      mode: 'التنبيه عند دخول الوقت',
+      sound: 'صوت الأذان',
+      unified: 'الصوت الموحد',
+      unifiedHint: (name: string) => `كبقية الصلوات: ${name}`,
+      file: 'ملف صوتي من الهاتف',
+      soundNote: 'يُسمع هذا الصوت إذا كان التنبيه «أذان»',
+    },
     preAlarm: {
       bellA11y: (name: string) => `منبّه قبل صلاة ${name}`,
       title: (name: string) => `منبّه قبل صلاة ${name}`,
@@ -1164,6 +1181,11 @@ export const en: Strings = {
     next: (title) => `Next chapter: ${title}`,
     source: 'From the book Hisn al-Muslim by Saʿid ibn ʿAli ibn Wahf al-Qahtani',
   },
+  update: {
+    title: 'Please update the app',
+    body: 'A new version of Muslim Shield with important fixes is out. Update it from the store to keep using the app.',
+    button: 'Update now',
+  },
   splash: {
     tagline: 'Your adhkar, your daily shield, by Allah’s leave',
     duaMeaning: 'O Allah, help me remember You, thank You, and excellently worship You',
@@ -1470,6 +1492,7 @@ export const en: Strings = {
     searchMore: (n: string) => `and ${n} more`,
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Night mode',
+    bold: 'Bold text',
     full: 'Full screen',
     exitFull: 'Leave full screen',
     menu: {
@@ -1747,6 +1770,17 @@ export const en: Strings = {
     azkarNudge: 'Vibrate until the azkar are opened',
     azkarNudgeHint: 'A light vibration every second from the reminder until you open the azkar or their time ends.',
     muezzin: 'Adhan voice',
+    prayerAdhan: {
+      gearA11y: (name: string) => `${name} adhan settings`,
+      title: (name: string) => `${name} adhan`,
+      sub: (time: string) => `Today at ${time}`,
+      mode: 'Alert at the prayer time',
+      sound: 'Adhan voice',
+      unified: 'Same as the other prayers',
+      unifiedHint: (name: string) => `The unified sound: ${name}`,
+      file: 'Audio file from the phone',
+      soundNote: 'This voice plays when the alert is “Adhan”',
+    },
     preAlarm: {
       bellA11y: (name) => `Alarm before ${name}`,
       title: (name) => `Alarm before ${name}`,

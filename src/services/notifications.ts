@@ -15,6 +15,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
+import { muezzinOf } from '../domain/adhanSound';
 import { alarmItems, customAdhan, nudgesFor, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import type { SessionKind, Settings } from '../domain/types';
 import { prayerVibration } from '../../modules/prayer-vibration';
@@ -144,9 +145,9 @@ export function vibrates(p: PlannedNotification, settings: Settings): boolean {
 
 export function channelFor(p: PlannedNotification, settings: Settings): string {
   const still = vibrates(p, settings) ? '' : STILL;
-  if (p.kind === 'adhan' && customAdhan(settings)) return still ? CHANNELS.adhanQuietStill : CHANNELS.adhanQuiet;
-  if (p.kind === 'adhan') return soundBase(settings.muezzin, p.prayer, 'adhan') + still;
-  if (p.kind === 'notify') return soundBase(settings.muezzin, p.prayer, 'short') + still;
+  if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return still ? CHANNELS.adhanQuietStill : CHANNELS.adhanQuiet;
+  if (p.kind === 'adhan') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'adhan') + still;
+  if (p.kind === 'notify') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'short') + still;
   if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + still;
   if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
   return still ? CHANNELS.azkarStill : CHANNELS.azkar;
@@ -164,9 +165,9 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
   if (p.kind === 'sunrise-vibrate') return false;
-  if (p.kind === 'adhan' && customAdhan(settings)) return false;
+  if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
-  const base = soundBase(settings.muezzin, p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
+  const base = soundBase(muezzinOf(settings, p.prayer), p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
   return os === 'ios' ? iosSoundFile(base) : androidSoundFile(base);
 }
 

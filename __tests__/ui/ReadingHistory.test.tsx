@@ -49,9 +49,13 @@ describe('سجل القراءات', () => {
   it('the index has the two buttons, and the readings open where they started', async () => {
     const onOpen = jest.fn();
     const now = Date.now();
+    // Yesterday at noon, whatever the hour the test runs (30 h back was two days ago before 6 am).
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(12, 0, 0, 0);
     const history = [
-      { g: baqara + 10, at: now - 3600e3 },
-      { g: 1, at: now - 30 * 3600e3 },
+      { g: baqara + 10, at: Math.min(now - 60e3, now - 3600e3) },
+      { g: 1, at: yesterday.getTime() },
     ];
     const { services } = await renderWithApp(<QuranScreen onOpen={onOpen} />, { settings: { ...ALL_SHOWN, quran: { ...ALL_SHOWN.quran, page: 22, history } } });
     const cont = await screen.findByTestId('quran-continue');
