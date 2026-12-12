@@ -203,7 +203,7 @@ const ar = {
   },
   update: {
     title: 'يلزم تحديث التطبيق',
-    body: 'صدر إصدار جديد من درع المسلم فيه إصلاحات مهمة، فحدِّث التطبيق من المتجر لتواصل استخدامه.',
+    body: 'صدر إصدار جديد من درع المسلم فيه تحديثات مهمة، فحدِّث التطبيق من المتجر لتواصل استخدامه.',
     button: 'تحديث الآن',
   },
   splash: {
@@ -1183,7 +1183,7 @@ export const en: Strings = {
   },
   update: {
     title: 'Please update the app',
-    body: 'A new version of Muslim Shield with important fixes is out. Update it from the store to keep using the app.',
+    body: 'A new version of Muslim Shield with important updates is out. Update it from the store to keep using the app.',
     button: 'Update now',
   },
   splash: {

@@ -176,7 +176,7 @@ export const de: Strings = {
   },
   update: {
     title: 'Update erforderlich',
-    body: 'Eine neue Version von Schild des Muslims mit wichtigen Korrekturen ist erschienen. Aktualisiere die App im Store, um sie weiter zu nutzen.',
+    body: 'Eine neue Version von Schild des Muslims mit wichtigen Neuerungen ist erschienen. Aktualisiere die App im Store, um sie weiter zu nutzen.',
     button: 'Jetzt aktualisieren',
   },
   splash: {
@@ -766,14 +766,14 @@ export const de: Strings = {
     muezzin: 'Stimme des Adhan',
     prayerAdhan: {
       gearA11y: (name) => `Adhan-Einstellungen für ${name}`,
-      title: (name) => `Adhan zu ${name}`,
+      title: (name) => `Adhan für ${name}`,
       sub: (time) => `Heute um ${time}`,
       mode: 'Hinweis zur Gebetszeit',
       sound: 'Adhan-Stimme',
       unified: 'Wie die anderen Gebete',
       unifiedHint: (name) => `Gemeinsamer Klang: ${name}`,
       file: 'Audiodatei vom Handy',
-      soundNote: 'Diese Stimme erklingt, wenn der Hinweis „Adhan“ ist',
+      soundNote: 'Diese Stimme erklingt, wenn als Hinweis „Adhan“ gewählt ist',
     },
     preAlarm: {
       bellA11y: (name) => `Wecker vor ${name}`,

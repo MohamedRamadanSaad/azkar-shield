@@ -190,7 +190,7 @@ export const pt: Strings = {
   },
   update: {
     title: 'Atualização necessária',
-    body: 'Saiu uma nova versão do Escudo do Muçulmano com correções importantes. Atualize o aplicativo pela loja para continuar a usá-lo.',
+    body: 'Saiu uma nova versão do Escudo do Muçulmano com atualizações importantes. Atualize a aplicação na loja para continuar a usá-la.',
     button: 'Atualizar agora',
   },
   splash: {

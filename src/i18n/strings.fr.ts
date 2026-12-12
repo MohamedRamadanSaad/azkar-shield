@@ -181,7 +181,7 @@ export const fr: Strings = {
   },
   update: {
     title: 'Mise à jour nécessaire',
-    body: 'Une nouvelle version du Bouclier du musulman, avec des corrections importantes, est disponible. Mettez l’application à jour depuis le store pour continuer à l’utiliser.',
+    body: 'Une nouvelle version du Bouclier du musulman, avec des mises à jour importantes, est disponible. Mettez l’application à jour depuis le store pour continuer à l’utiliser.',
     button: 'Mettre à jour',
   },
   splash: {
@@ -777,9 +777,9 @@ export const fr: Strings = {
       mode: 'Alerte à l’heure de la prière',
       sound: 'Voix de l’adhan',
       unified: 'Comme les autres prières',
-      unifiedHint: (name) => `Son commun : ${name}`,
+      unifiedHint: (name) => `Son commun : ${name}`,
       file: 'Fichier audio du téléphone',
-      soundNote: 'Cette voix est jouée quand l’alerte est « Adhan »',
+      soundNote: 'Cette voix est jouée quand l’alerte est « Adhan »',
     },
     preAlarm: {
       bellA11y: (name) => `Alarme avant ${name}`,
