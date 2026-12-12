@@ -797,7 +797,8 @@ const ar = {
     azkarNudge: 'تنبيه باهتزاز حتى فتح الأذكار',
     azkarNudgeHint: 'اهتزاز خفيف كل ثانية من وقت التذكير حتى تفتح الأذكار أو ينتهي وقتها.',
     kahf: 'تذكير سورة الكهف يوم الجمعة',
-    kahfHint: 'تنبيه يوم الجمعة يفتح سورة الكهف في المصحف',
+    kahfHint: 'تنبيه يوم الجمعة يفتح سورة الكهف في المصحف. وقتها إلى مغرب الجمعة، وأدخل كثير من العلماء ليلتها أيضًا',
+    kahfAfterAsr: 'بعد العصر',
     muezzin: 'صوت الأذان',
     prayerAdhan: {
       gearA11y: (name: string) => `إعدادات أذان ${name}`,
@@ -1027,7 +1028,7 @@ const ar = {
     eveningTitle: 'أذكار المساء',
     eveningBody: 'املأ درع المساء',
     kahfTitle: 'يوم الجمعة: سورة الكهف',
-    kahfBody: 'يُستحب قراءة سورة الكهف يوم الجمعة، اضغط لتفتحها في المصحف',
+    kahfBody: 'يُستحب قراءة سورة الكهف يوم الجمعة. اضغط لفتحها في المصحف',
   },
 };
 
@@ -1776,7 +1777,8 @@ export const en: Strings = {
     azkarNudge: 'Vibrate until the azkar are opened',
     azkarNudgeHint: 'A light vibration every second from the reminder until you open the azkar or their time ends.',
     kahf: 'Friday Surat al-Kahf reminder',
-    kahfHint: 'A Friday notification that opens Surat al-Kahf in the mushaf',
+    kahfHint: 'A Friday notification that opens Surat al-Kahf (The Cave, chapter 18) in the mushaf. Its time lasts until Maghrib on Friday; many scholars include Thursday night too',
+    kahfAfterAsr: 'After Asr',
     muezzin: 'Adhan voice',
     prayerAdhan: {
       gearA11y: (name: string) => `${name} adhan settings`,

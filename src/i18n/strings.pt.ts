@@ -779,7 +779,8 @@ export const pt: Strings = {
     azkarNudge: 'Vibrar até abrir os adhkar',
     azkarNudgeHint: 'Uma vibração leve a cada segundo, desde o lembrete até abrir os adhkar ou até terminar o tempo deles.',
     kahf: 'Lembrete da surata al-Kahf à sexta-feira',
-    kahfHint: 'Uma notificação à sexta-feira que abre a surata al-Kahf no Alcorão',
+    kahfHint: 'Uma notificação à sexta-feira que abre a surata al-Kahf (A Caverna, surata 18) no mushaf. O seu tempo vai até ao Maghrib de sexta-feira; muitos sábios incluem também a noite anterior',
+    kahfAfterAsr: 'Depois do Asr',
     muezzin: 'Voz do adhan',
     prayerAdhan: {
       gearA11y: (name) => `Definições do adhan do ${name}`,
@@ -1013,7 +1014,7 @@ export const pt: Strings = {
     eveningTitle: 'Adhkar da tarde',
     eveningBody: 'Preencha o seu escudo da tarde',
     kahfTitle: 'Sexta-feira: surata al-Kahf',
-    kahfBody: 'É recomendado ler a surata al-Kahf à sexta-feira. Toque para a abrir no Alcorão',
+    kahfBody: 'Recomenda-se ler a surata al-Kahf à sexta-feira. Toque para a abrir no mushaf',
   },
 };
 

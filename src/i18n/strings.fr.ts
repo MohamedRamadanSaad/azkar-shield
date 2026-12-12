@@ -771,7 +771,8 @@ export const fr: Strings = {
     azkarNudge: 'Vibrer jusqu’à l’ouverture des adhkar',
     azkarNudgeHint: 'Une légère vibration chaque seconde dès le rappel, jusqu’à ce que vous ouvriez les adhkar ou que leur temps se termine.',
     kahf: 'Rappel de la sourate al-Kahf le vendredi',
-    kahfHint: 'Une notification le vendredi qui ouvre la sourate al-Kahf',
+    kahfHint: 'Une notification le vendredi qui ouvre la sourate al-Kahf (La Caverne, sourate 18) dans le Mushaf. Son temps dure jusqu’au Maghrib du vendredi ; beaucoup de savants y incluent la nuit de jeudi à vendredi',
+    kahfAfterAsr: 'Après Asr',
     muezzin: 'Voix de l’adhan',
     prayerAdhan: {
       gearA11y: (name) => `Réglages de l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,
@@ -997,8 +998,8 @@ export const fr: Strings = {
     morningBody: 'Remplissez votre bouclier du matin',
     eveningTitle: 'Adhkar du soir',
     eveningBody: 'Remplissez votre bouclier du soir',
-    kahfTitle: 'Vendredi : sourate al-Kahf',
-    kahfBody: 'Il est recommandé de lire la sourate al-Kahf le vendredi. Touchez pour l’ouvrir dans le Coran',
+    kahfTitle: 'Vendredi : sourate al-Kahf',
+    kahfBody: 'Il est recommandé de lire la sourate al-Kahf le vendredi. Touchez pour l’ouvrir dans le Mushaf',
   },
 };
 

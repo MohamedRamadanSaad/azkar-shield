@@ -36,8 +36,13 @@ export const PRE_ALARM_SOUNDS: readonly PreAlarmSound[] = ['adhan', 'takbir', 'r
 export const DEFAULT_PRE_ALARM: PreAlarm = { on: false, minutes: 10, sound: 'takbir', pick: null, seconds: 60 };
 const NO_PRE_ALARMS: Record<PrayerId, PreAlarm> = { fajr: DEFAULT_PRE_ALARM, dhuhr: DEFAULT_PRE_ALARM, asr: DEFAULT_PRE_ALARM, maghrib: DEFAULT_PRE_ALARM, isha: DEFAULT_PRE_ALARM };
 
-/** The times offered for the Friday Kahf reminder (minutes of the day): 7, 9 and 11 in the morning, 4 in the afternoon. */
-export const KAHF_MINUTES: readonly number[] = [7 * 60, 9 * 60, 11 * 60, 16 * 60];
+/**
+ * The times offered for the Friday Kahf reminder (minutes of the day): 7, 9 and 11 in the morning, or
+ * KAHF_AFTER_ASR, 20 minutes after that Friday's Asr. A fixed afternoon hour was dropped: in a northern
+ * winter it falls after Maghrib, when Friday has ended (Islamic review, 12 Dec).
+ */
+export const KAHF_AFTER_ASR = -1;
+export const KAHF_MINUTES: readonly number[] = [7 * 60, 9 * 60, 11 * 60, KAHF_AFTER_ASR];
 export const DEFAULT_KAHF: Settings['kahf'] = { on: true, minute: 9 * 60 };
 
 function cleanKahf(raw: unknown): Settings['kahf'] {

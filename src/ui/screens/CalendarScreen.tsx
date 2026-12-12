@@ -124,7 +124,8 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
     tip = tooltipAnchor(r, col, rows.length, gridW);
   }
   const upcoming = useMemo(() => nextOccasion(now), [now]);
-  const monthEvents = days.flatMap((d) => eventsOn(d).filter((e) => e.kind !== 'fast' || !['monday', 'thursday'].includes(e.id)).map((e) => ({ d, e })));
+  // Weekly ones (Monday and Thursday fasts, Friday's Kahf) stay as dots only, not in the month's list.
+  const monthEvents = days.flatMap((d) => eventsOn(d).filter((e) => !['monday', 'thursday', 'kahf'].includes(e.id)).map((e) => ({ d, e })));
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="calendar-screen">

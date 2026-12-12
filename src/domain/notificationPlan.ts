@@ -18,6 +18,7 @@ import { dateKey } from './sessions';
 import { soundBase } from '../data/muezzins';
 import type { PrayerId, SessionKind, Settings } from './types';
 import { describe, todayOf, wirdDay } from './wird';
+import { KAHF_AFTER_ASR } from './settings';
 
 /** Longest title or body that still fits one line of a heads-up banner on a narrow phone. */
 export const BANNER_LINE_MAX = 24;
@@ -38,6 +39,24 @@ export interface PlannedNotification {
   readonly body: string;
   /** Azkar reminders: the end of that azkar time (sunrise / Maghrib). */
   readonly endsAt?: Date;
+}
+
+const MIN = 60_000;
+
+/**
+ * When the Friday Kahf reminder rings (Islamic review, 12 Dec): never during the khutbah (from 30
+ * minutes before Dhuhr to an hour after, it waits until then), and always at least 45 minutes before
+ * Maghrib, when Friday ends.
+ */
+export function kahfAt(day: Date, minute: number, times: Pick<Record<'asr' | 'dhuhr' | 'maghrib', Date>, 'asr' | 'dhuhr' | 'maghrib'>): Date {
+  let at =
+    minute === KAHF_AFTER_ASR
+      ? new Date(times.asr.getTime() + 20 * MIN)
+      : new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minute / 60), minute % 60);
+  const khutbah = [times.dhuhr.getTime() - 30 * MIN, times.dhuhr.getTime() + 60 * MIN];
+  if (at.getTime() >= khutbah[0] && at.getTime() < khutbah[1]) at = new Date(khutbah[1]);
+  const last = times.maghrib.getTime() - 45 * MIN;
+  return at.getTime() > last ? new Date(last) : at;
 }
 
 export function planNotifications(now: Date, settings: Settings, days = 10): PlannedNotification[] {
@@ -99,8 +118,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
 
     // Friday: Surat al-Kahf (Mohamed, 12 Dec). A tap opens it in the mushaf.
     if (day.getDay() === 5 && settings.kahf?.on) {
-      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(settings.kahf.minute / 60), settings.kahf.minute % 60);
-      plan.push({ id: `${dk}:kahf`, at, kind: 'kahf', title: t.notif.kahfTitle, body: t.notif.kahfBody });
+      plan.push({ id: `${dk}:kahf`, at: kahfAt(day, settings.kahf.minute, times), kind: 'kahf', title: t.notif.kahfTitle, body: t.notif.kahfBody });
     }
 
     // The khatma reminder, with the pages of that day's portion as the plan now stands

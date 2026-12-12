@@ -14,7 +14,7 @@ export const EVENT_NAMES_DE: Readonly<Record<string, string>> = {
   'ashura': 'Fasten an Aschura',
   'six-shawwal': 'Sechs Fastentage im Schawwal',
   'monday': 'Fasten am Montag',
-  'kahf': 'Lesen der Sure al-Kahf',
+  'kahf': 'Lesung der Sure al-Kahf',
   'thursday': 'Fasten am Donnerstag',
   'white-1': 'Fasten der weißen Tage (Tag 1)',
   'white-2': 'Fasten der weißen Tage (Tag 2)',

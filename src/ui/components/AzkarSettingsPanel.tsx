@@ -8,7 +8,7 @@
 import { DEFAULT_HIDDEN } from '../../domain/azkarCounts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KAHF_MINUTES, REMINDER_MINUTES } from '../../domain/settings';
+import { KAHF_AFTER_ASR, KAHF_MINUTES, REMINDER_MINUTES } from '../../domain/settings';
 import type { AzkarReminder, ReminderAnchor, SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { FONTS } from '../theme';
@@ -128,7 +128,7 @@ export function AzkarSettingsPanel({ showZikrVibration = false, withKahf = false
                 label={t.settings.kahf}
                 value={String(settings.kahf.minute)}
                 onChange={(v) => updateSettings((s) => ({ ...s, kahf: { ...s.kahf, minute: Number(v) } }))}
-                options={KAHF_MINUTES.map((m) => ({ value: String(m), label: f.clock(new Date(2026, 0, 2, Math.floor(m / 60), m % 60)).replace(/:(00|٠٠)/, '') }))}
+                options={KAHF_MINUTES.map((m) => ({ value: String(m), label: m === KAHF_AFTER_ASR ? t.settings.kahfAfterAsr : f.clock(new Date(2026, 0, 2, Math.floor(m / 60), m % 60)).replace(/:(00|٠٠)/, '') }))}
                 colors={seg}
                 fill
               />

@@ -764,8 +764,9 @@ export const de: Strings = {
     azkarAlertHint: 'Ein „!“, bis du fertig bist, und eine ruhige Lampe mit Countdown kurz vor Ende der Zeit (bei „Vor“)',
     azkarNudge: 'Vibrieren bis zum Öffnen der Adhkar',
     azkarNudgeHint: 'Ab der Erinnerung vibriert es jede Sekunde leicht, bis du die Adhkar öffnest oder ihre Zeit endet.',
-    kahf: 'Freitags-Erinnerung an Sure al-Kahf',
-    kahfHint: 'Eine Benachrichtigung am Freitag, die Sure al-Kahf im Koran öffnet',
+    kahf: 'Freitags-Erinnerung an die Sure al-Kahf',
+    kahfHint: 'Eine Benachrichtigung am Freitag öffnet die Sure al-Kahf (Die Höhle, Sure 18) im Mushaf. Ihre Zeit dauert bis zum Maghrib am Freitag; viele Gelehrte zählen auch die Nacht davor dazu',
+    kahfAfterAsr: 'Nach Asr',
     muezzin: 'Stimme des Adhan',
     prayerAdhan: {
       gearA11y: (name) => `Adhan-Einstellungen für ${name}`,
@@ -999,7 +1000,7 @@ export const de: Strings = {
     eveningTitle: 'Abend-Adhkar',
     eveningBody: 'Fülle deinen Abendschild',
     kahfTitle: 'Freitag: Sure al-Kahf',
-    kahfBody: 'Es ist empfohlen, am Freitag die Sure al-Kahf zu lesen. Tippe, um sie im Koran zu öffnen',
+    kahfBody: 'Es ist empfehlenswert, am Freitag die Sure al-Kahf zu lesen. Tippe, um sie im Mushaf zu öffnen',
   },
 };
 
