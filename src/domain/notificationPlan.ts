@@ -149,6 +149,9 @@ export interface AlarmPlan {
   readonly seconds: number;
   readonly title: string;
   readonly body: string;
+  /** An adhan (not a pre-alarm): the app opens the adhan screen for this prayer while it plays. */
+  readonly open?: 'adhan';
+  readonly prayer?: PrayerId;
 }
 
 /** Whether the adhan is played by the app rather than by its notification: a file of the user's, or cut short. */
@@ -176,7 +179,7 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
         : { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') };
       items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.seconds, title: p.title, body: p.body });
     } else if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) {
-      items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body });
+      items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer });
     }
   }
   return items;

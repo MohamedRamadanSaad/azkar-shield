@@ -1,0 +1,157 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { ADHAN_DUA, ADHAN_SOUND_MS, SKIES, adhanPrayerOf, sceneOf } from '../../src/domain/adhanScreen';
+import { alarmItems, planNotifications } from '../../src/domain/notificationPlan';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import type { Settings } from '../../src/domain/types';
+import { adhanSound, playingAdhan } from '../../src/services/adhanPlayback';
+import { openTargetOf, toRequest } from '../../src/services/notifications';
+import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
+import { HISN } from '../../src/data/hisn';
+import { at, renderWithApp } from '../helpers';
+
+const fakeSound = (playing: boolean) => ({ playing: jest.fn(async () => playing), stop: jest.fn(async () => undefined) });
+
+describe('adhan screen: what it shows', () => {
+  it('draws the muezzin’s own mosque, a plain one for a file', () => {
+    expect(sceneOf('mulla')).toBe('haram');
+    expect(sceneOf('surayhi')).toBe('madinah');
+    expect(sceneOf('qassas')).toBe('madinah');
+    expect(sceneOf('abdulbasit')).toBe('egypt');
+    expect(sceneOf('tobar')).toBe('egypt');
+    expect(sceneOf(null)).toBe('plain');
+  });
+
+  it('has a sky for every prayer: stars at dawn and night, no sun at noon', () => {
+    expect(SKIES.fajr.stars && SKIES.isha.stars).toBe(true);
+    expect(SKIES.dhuhr.stars || SKIES.asr.stars || SKIES.maghrib.stars).toBe(false);
+    expect(SKIES.dhuhr.orb).toBeNull();
+    // Maghrib comes in once the whole disc has set: no sun in its sky.
+    expect(SKIES.maghrib.orb).toBeNull();
+    for (const sky of Object.values(SKIES)) {
+      expect(sky.stops[0][0]).toBe(0);
+      expect(sky.stops.at(-1)![0]).toBe(1);
+    }
+  });
+
+  it('carries the dua after the adhan in al-Bukhari’s wording, without later additions', () => {
+    expect(ADHAN_DUA.startsWith('اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ')).toBe(true);
+    expect(ADHAN_DUA).toContain('وَابْعَثْهُ مَقَامًا مَحْمُودًا');
+    expect(ADHAN_DUA).not.toContain('المِيعَادَ');
+    // The same dua in the Hisn data: hamzat al-wasl, as in al-Bukhari.
+    const all = JSON.stringify(HISN);
+    expect(all).toContain('وَابْعَثْهُ');
+    expect(all).not.toContain('وَأبْعَثْهُ');
+  });
+
+  it('knows an adhan from its notification or from the alarm the app plays, and nothing else', () => {
+    expect(adhanPrayerOf({ kind: 'adhan', prayer: 'fajr' })).toBe('fajr');
+    expect(adhanPrayerOf({ open: 'adhan', prayer: 'isha', id: 'x' })).toBe('isha');
+    expect(adhanPrayerOf({ kind: 'notify', prayer: 'fajr' })).toBeNull();
+    expect(adhanPrayerOf({ kind: 'pre', prayer: 'fajr' })).toBeNull();
+    expect(adhanPrayerOf({ kind: 'adhan', prayer: 'sunrise' })).toBeNull();
+    expect(adhanPrayerOf(null)).toBeNull();
+    expect(openTargetOf({ kind: 'adhan', prayer: 'maghrib' })).toBe('adhan:maghrib');
+    expect(openTargetOf({ kind: 'azkar-m' })).toBe('m');
+  });
+
+  it('a tapped adhan notification stays, so its sound goes on until «إيقاف الأذان»', () => {
+    const plan = planNotifications(at(3, 0), DEFAULT_SETTINGS, 1);
+    const adhan = plan.find((p) => p.kind === 'adhan')!;
+    expect(toRequest(adhan, DEFAULT_SETTINGS, 'android').content.autoDismiss).toBe(false);
+    const other = plan.find((p) => p.kind !== 'adhan')!;
+    expect(toRequest(other, DEFAULT_SETTINGS, 'android').content.autoDismiss).toBeUndefined();
+  });
+
+  it('marks the adhan the app plays itself (not the pre-prayer alarm) so the screen can open', () => {
+    const cut: Settings = { ...DEFAULT_SETTINGS, adhanSeconds: 180 };
+    const plan = planNotifications(at(3, 0), cut, 1);
+    const items = alarmItems(plan, cut);
+    const adhan = items.find((i) => i.open === 'adhan')!;
+    expect(adhan.prayer).toBeTruthy();
+    expect(items.filter((i) => i.id.endsWith(':pre')).every((i) => i.open === undefined)).toBe(true);
+  });
+});
+
+describe('adhan screen: the sound', () => {
+  const notif = (prayer: string, date: number, id = `d:${prayer}`) => ({ date, request: { identifier: id, content: { data: { kind: 'adhan', prayer } } } });
+
+  it('plays while the app’s alarm plays that adhan, or its notification is fresh', async () => {
+    const now = 1_000_000_000;
+    const api = { getPresentedNotificationsAsync: jest.fn(async () => [notif('fajr', now - 60000)]), dismissNotificationAsync: jest.fn(async () => undefined) };
+    const idle = { playingAlarm: () => null, stopSound: jest.fn() };
+    const s = adhanSound(api as never, idle);
+    expect(await s.playing('fajr', now)).toBe(true);
+    expect(await s.playing('fajr', now + ADHAN_SOUND_MS)).toBe(false);
+    expect(await s.playing('dhuhr', now)).toBe(false);
+    const busy = { playingAlarm: () => ({ open: 'adhan', prayer: 'dhuhr', id: 'd:dhuhr' }), stopSound: jest.fn() };
+    expect(await adhanSound({ ...api, getPresentedNotificationsAsync: jest.fn(async () => []) } as never, busy).playing('dhuhr', now)).toBe(true);
+  });
+
+  it('stop silences both ways: the alarm and the notification', async () => {
+    const api = { getPresentedNotificationsAsync: jest.fn(async () => [notif('asr', 0), notif('isha', 0)]), dismissNotificationAsync: jest.fn(async () => undefined) };
+    const alarm = { playingAlarm: () => ({ open: 'adhan', prayer: 'asr', id: 'd:asr' }), stopSound: jest.fn() };
+    await adhanSound(api as never, alarm).stop('asr');
+    expect(alarm.stopSound).toHaveBeenCalledTimes(1);
+    expect(api.dismissNotificationAsync).toHaveBeenCalledWith('d:asr');
+    expect(api.dismissNotificationAsync).not.toHaveBeenCalledWith('d:isha');
+  });
+
+  it('a pre-prayer alarm or a preview is not an adhan', () => {
+    expect(playingAdhan({ playingAlarm: () => ({ id: 'preview', kind: 'raw' }) })).toBeNull();
+    expect(playingAdhan({ playingAlarm: () => null })).toBeNull();
+    expect(playingAdhan({ playingAlarm: () => ({ id: 'd:fajr', open: 'adhan', prayer: 'fajr' }) })).toEqual({ prayer: 'fajr', id: 'd:fajr' });
+  });
+});
+
+describe('adhan screen: on screen', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('shows the prayer, its time, the muezzin and the dua; stop silences it, close only closes', async () => {
+    const sound = fakeSound(true);
+    const onClose = jest.fn();
+    await renderWithApp(<AdhanScreen prayer="fajr" onClose={onClose} sound={sound} />, { now: at(5, 0) });
+    expect(await screen.findByTestId('adhan-screen')).toBeTruthy();
+    expect(screen.getByTestId('adhan-prayer').props.children).toBe('الفجر');
+    expect((await screen.findByText('حان الآن موعد أذان')).props.testID).toBe('adhan-label');
+    expect(screen.queryByTestId('adhan-dua-meaning')).toBeNull();
+    expect(screen.getByTestId('adhan-time')).toBeTruthy();
+    expect(screen.getByTestId('adhan-muezzin').props.children).toBe('علي أحمد ملا');
+    expect(screen.getByTestId('adhan-dua-arabic').props.children).toBe(ADHAN_DUA);
+    expect(screen.getByTestId('adhan-scene-haram-fajr')).toBeTruthy();
+    expect(await screen.findByTestId('adhan-stop')).toBeTruthy();
+    expect(screen.getByTestId('adhan-wave-on', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('adhan-stop'));
+    expect(sound.stop).toHaveBeenCalledWith('fajr');
+    expect(screen.queryByTestId('adhan-stop')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('adhan-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('once the adhan is over: no stop button, only close; the user’s own file has no mosque name', async () => {
+    const settings: Settings = { ...DEFAULT_SETTINGS, prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, isha: { source: 'file', file: { uri: 'content://a', name: 'a.mp3' } } } };
+    await renderWithApp(<AdhanScreen prayer="isha" onClose={jest.fn()} sound={fakeSound(false)} />, { settings });
+    await screen.findByTestId('adhan-screen');
+    await act(async () => {
+      jest.advanceTimersByTime(10);
+    });
+    expect(screen.queryByTestId('adhan-stop')).toBeNull();
+    expect(screen.getByTestId('adhan-close')).toBeTruthy();
+    // Opened after the adhan: it names the adhan, it does not say «حان الآن».
+    expect(screen.getByTestId('adhan-label').props.children).toBe('أذان');
+    expect(screen.getByTestId('adhan-muezzin').props.children).toBe('أذان من ملفك');
+    expect(screen.getByTestId('adhan-scene-plain-isha')).toBeTruthy();
+  });
+
+  it('gives the meaning of the dua in the other languages', async () => {
+    await renderWithApp(<AdhanScreen prayer="asr" onClose={jest.fn()} sound={fakeSound(true)} />, { settings: { ...DEFAULT_SETTINGS, language: 'en' } });
+    expect(await screen.findByTestId('adhan-dua-meaning')).toBeTruthy();
+    expect(screen.getByTestId('adhan-dua-arabic').props.children).toBe(ADHAN_DUA);
+  });
+
+  it('shows nothing without a prayer', async () => {
+    await renderWithApp(<AdhanScreen prayer={null} onClose={jest.fn()} sound={fakeSound(false)} />);
+    expect(screen.queryByTestId('adhan-screen')).toBeNull();
+  });
+});

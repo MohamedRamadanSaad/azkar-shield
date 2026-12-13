@@ -18,7 +18,8 @@ import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { muezzinOf } from '../domain/adhanSound';
 import { alarmItems, customAdhan, nudgesFor, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
-import type { SessionKind, Settings } from '../domain/types';
+import type { PrayerId, SessionKind, Settings } from '../domain/types';
+import { adhanPrayerOf } from '../domain/adhanScreen';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
 export const CHANNELS = {
@@ -185,6 +186,8 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       // The highest priority an app can ask for, so the adhan comes first among the notifications
       // (the channel is already MAX importance; this also ranks it on older Android).
       ...(isPrayerAlert(p) ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
+      // Tapping the adhan opens its screen without silencing it: «إيقاف الأذان» there stops it.
+      ...(p.kind === 'adhan' ? { autoDismiss: false } : {}),
       data: { kind: p.kind, prayer: p.prayer ?? null },
     },
     trigger: {
@@ -254,12 +257,13 @@ export function azkarKindOf(data: unknown): SessionKind | null {
   return kind === 'azkar-m' ? 'm' : kind === 'azkar-e' ? 'e' : null;
 }
 
-/** What a tapped notification opens: the morning or evening azkar, or the wird. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf';
+/** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, or the adhan screen. */
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | `adhan:${PrayerId}`;
 
 export function openTargetOf(data: unknown): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
-  return kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : azkarKindOf(data);
+  const adhan = adhanPrayerOf(data);
+  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : azkarKindOf(data);
 }
 
 /** Source of "open this" requests from tapped notifications (cold start included). */

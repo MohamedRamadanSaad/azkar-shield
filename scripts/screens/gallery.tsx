@@ -14,6 +14,7 @@ import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import type { PrayerAdhan, PrayerId } from '../../src/domain/types';
 import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import { RiyadhDrawer } from '../../src/ui/components/RiyadhDrawer';
@@ -54,6 +55,7 @@ import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { useUi } from '../../src/ui/useUi';
+import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
 const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'gps', 'long'];
@@ -84,8 +86,14 @@ const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('qu
     ? { ...basePlan, read: 6236, lastDoneDay: '2026-11-28', lastDone: { from: 6100, to: 6236 } }
     : { ...basePlan, read: portions[page === 'wird-missed' ? 3 : 6].to, bookmark: page === 'wird' ? portions[6].to + 12 : null }
   : null;
+const ADHAN_PAGE: { prayer: PrayerId; own: PrayerAdhan; playing: boolean } =
+  page === 'adhan-screen-maghrib' ? { prayer: 'maghrib', own: { source: 'muezzin', muezzin: 'surayhi' }, playing: true }
+  : page === 'adhan-screen-dhuhr' ? { prayer: 'dhuhr', own: { source: 'muezzin', muezzin: 'abdulbasit' }, playing: true }
+  : page === 'adhan-screen-isha' ? { prayer: 'isha', own: { source: 'file', file: { uri: 'content://adhan', name: 'adhan.mp3' } }, playing: false }
+  : { prayer: 'fajr', own: { source: 'muezzin', muezzin: 'mulla' }, playing: true };
 const settings = {
   ...DEFAULT_SETTINGS,
+  ...(page.startsWith('adhan-screen') ? { prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, [ADHAN_PAGE.prayer]: ADHAN_PAGE.own } } : {}),
   // The first-launch tour covers the app shell; only the onboarding pages show it.
   onboarded: !page.startsWith('onboarding'),
   wird: { ...DEFAULT_SETTINGS.wird, plan: page === 'wird-setup' || page === 'wird-setup-amount' ? null : wirdPlan, history: page === 'wird-done' ? [{ started: '2026-10-20', finished: '2026-11-18', days: 30 }, { started: '2026-11-21', finished: '2026-11-28', days: 8 }] : [] },
@@ -391,6 +399,13 @@ function Page() {
       return <IntroSplash frozenAt={1} onDone={noop} />;
     case 'force-update':
       return <ForceUpdate onUpdate={noop} />;
+    // The adhan screen: Fajr with the Haram (Mulla), Maghrib with Madinah (Surayhi), Dhuhr with
+    // Cairo (Abdulbasit), Isha from the user's own file (a plain mosque, the sound already over).
+    case 'adhan-screen':
+    case 'adhan-screen-maghrib':
+    case 'adhan-screen-dhuhr':
+    case 'adhan-screen-isha':
+      return <AdhanScreen prayer={ADHAN_PAGE.prayer} onClose={noop} sound={{ playing: async () => ADHAN_PAGE.playing, stop: asyncNoop }} />;
     case 'riyadh-drawer':
     case 'riyadh-drawer-search':
       return (

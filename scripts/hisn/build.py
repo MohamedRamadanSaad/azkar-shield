@@ -15,6 +15,8 @@ OUT = os.path.join(ROOT, 'src', 'data', 'hisn.ts')
 FIXES = {
     'النُّشُّورُ': 'النُّشُورُ',
     'الحَّقِّ': 'الحَقِّ',
+    # Dua after the adhan: the imperative of بَعَثَ takes hamzat al-wasl (al-Bukhari 614: «وَابْعَثْهُ»).
+    'وَأبْعَثْهُ': 'وَابْعَثْهُ',
 }
 
 def canon(text: str) -> str:

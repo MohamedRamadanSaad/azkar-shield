@@ -215,6 +215,16 @@ const ar = {
     body: 'إصدار جديد من درع المسلم فيه تحديثات مهمة، فحدِّث التطبيق من المتجر لتواصل استخدامه.',
     button: 'تحديث الآن',
   },
+  adhanScreen: {
+    now: 'حان الآن موعد أذان',
+    answer: 'يُسنّ أن تقول مثل ما يقول المؤذن، إلا عند «حيّ على الصلاة» و«حيّ على الفلاح» فتقول: لا حول ولا قوة إلا بالله، ثم تصلّي على النبي ﷺ، ثم تقول:',
+    duaSource: 'رواه مسلم، والدعاء بلفظ البخاري',
+    stop: 'إيقاف الأذان',
+    close: 'إغلاق',
+    ownFile: 'أذان من ملفك',
+    title: 'أذان',
+    meaning: '',
+  },
   splash: {
     tagline: 'أذكارك حصنك اليومي بإذن الله',
     duaMeaning: '',
@@ -1209,6 +1219,16 @@ export const en: Strings = {
     title: 'Please update the app',
     body: 'A new version of Muslim Shield with important updates is out. Update it from the store to keep using the app.',
     button: 'Update now',
+  },
+  adhanScreen: {
+    now: 'It is time for the adhan of',
+    answer: 'It is sunnah to repeat what the muezzin says, except at “Hayya ʿala-s-salah” and “Hayya ʿala-l-falah”, where you say “La hawla wa la quwwata illa billah”; then send blessings on the Prophet ﷺ, then say:',
+    duaSource: 'Reported by Muslim; the dua in the wording of al-Bukhari',
+    stop: 'Stop the adhan',
+    close: 'Close',
+    ownFile: 'Your own adhan file',
+    title: 'Adhan',
+    meaning: 'O Allah, Lord of this perfect call and of the prayer about to be established, grant Muhammad al-Wasilah and al-Fadilah, and raise him to the praised station that You have promised him.',
   },
   splash: {
     tagline: 'Your adhkar, your daily shield, by Allah’s leave',

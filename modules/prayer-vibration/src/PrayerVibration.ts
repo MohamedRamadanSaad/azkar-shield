@@ -14,6 +14,7 @@ interface Native {
   scheduleAlarms(json: string): void;
   playSound(json: string): void;
   stopSound(): void;
+  playingAlarm(): string | null;
   pickRingtone(current: string | null): Promise<{ uri: string; title: string } | null>;
   dismissNudges(until: number): void;
   crashReport(): string | null;
@@ -44,6 +45,9 @@ export interface AlarmItem {
   readonly seconds: number;
   readonly title: string;
   readonly body: string;
+  /** An adhan: the app opens the adhan screen for this prayer while it plays. */
+  readonly open?: 'adhan';
+  readonly prayer?: string;
 }
 
 export const prayerVibration = {
@@ -74,6 +78,15 @@ export const prayerVibration = {
       native?.stopSound();
     } catch {
       // nothing playing
+    }
+  },
+  /** The alarm item playing now (an adhan, a pre-alarm, a preview), or null. */
+  playingAlarm(): Record<string, unknown> | null {
+    try {
+      const json = native?.playingAlarm?.();
+      return json ? (JSON.parse(json) as Record<string, unknown>) : null;
+    } catch {
+      return null;
     }
   },
   /** The phone's ringtone picker; null when there is none or the user backed out. */

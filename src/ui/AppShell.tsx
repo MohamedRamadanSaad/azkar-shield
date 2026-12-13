@@ -4,11 +4,13 @@
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState as RNAppState, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
+import type { DeviceLocation, MuezzinId, PrayerId, SessionKind } from '../domain/types';
+import { playingAdhan } from '../services/adhanPlayback';
+import { AdhanScreen } from './components/AdhanScreen';
 import { describe, type Portion } from '../domain/wird';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
@@ -107,15 +109,32 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const insets = useSafeAreaInsets();
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
+  // The adhan screen: from a tapped adhan notification, or when the app comes up while the app
+  // itself plays an adhan (once per adhan: closing it leaves that adhan alone).
+  const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
+  const closedAdhan = useRef<string | null>(null);
+  const closeAdhan = useCallback(() => setAdhanFor(null), []);
+  useEffect(() => {
+    const check = () => {
+      const now = playingAdhan();
+      if (now && closedAdhan.current !== now.id) {
+        closedAdhan.current = now.id;
+        setAdhanFor(now.prayer);
+      }
+    };
+    check();
+    const sub = RNAppState.addEventListener?.('change', (state) => state === 'active' && check());
+    return () => sub?.remove();
+  }, []);
   useEffect(
     () =>
       azkarOpens?.subscribe((target) =>
-        setRoute(
+        target.startsWith('adhan:') ? setAdhanFor(target.slice(6) as PrayerId) : setRoute(
           target === 'wird'
             ? { name: 'wird' }
             : target === 'kahf'
               ? { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } }
-              : { name: 'azkar', kind: target, essential: false },
+              : { name: 'azkar', kind: target as SessionKind, essential: false },
         ),
       ),
     [azkarOpens],
@@ -416,6 +435,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
+        <AdhanScreen prayer={adhanFor} onClose={closeAdhan} />
       </View>
     </SparkleProvider>
   );

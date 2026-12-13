@@ -74,6 +74,25 @@ describe('AppShell', () => {
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ riyadh: expect.objectContaining({ seen: true }) })));
   });
 
+  it('opens the adhan screen from a tapped adhan notification, and when the app plays an adhan', async () => {
+    let emit: (t: 'adhan:asr') => void = () => undefined;
+    const opens = { subscribe: (f: (t: never) => void) => ((emit = f as never), () => undefined) };
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} azkarOpens={opens} />);
+    await screen.findByTestId('home-screen');
+    expect(screen.queryByTestId('adhan-screen')).toBeNull();
+    await act(async () => emit('adhan:asr'));
+    expect(screen.getByTestId('adhan-prayer').props.children).toBe('العصر');
+    await fireEvent.press(screen.getByTestId('adhan-close'));
+    expect(screen.queryByTestId('adhan-screen')).toBeNull();
+  });
+
+  it('opens the adhan screen by itself when the app comes up during an adhan it plays, once', async () => {
+    const spy = jest.spyOn(prayerVibration, 'playingAlarm').mockReturnValue({ id: 'd:isha', open: 'adhan', prayer: 'isha' });
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    expect((await screen.findByTestId('adhan-prayer')).props.children).toBe('العشاء');
+    spy.mockRestore();
+  });
+
   it('opens the essentials straight from the home shortcut', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('open-essentials'));

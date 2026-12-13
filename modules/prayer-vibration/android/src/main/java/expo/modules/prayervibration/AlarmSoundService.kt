@@ -58,6 +58,7 @@ class AlarmSoundService : Service() {
       mp.prepare()
       mp.start()
       player = mp
+      current = item.toString()
       val seconds = item.optInt("seconds", 0)
       handler.removeCallbacks(stopper)
       if (seconds > 0) handler.postDelayed(stopper, seconds * 1000L)
@@ -69,6 +70,7 @@ class AlarmSoundService : Service() {
   }
 
   override fun onDestroy() {
+    current = null
     handler.removeCallbacks(stopper)
     release()
     super.onDestroy()
@@ -123,6 +125,10 @@ class AlarmSoundService : Service() {
 
   companion object {
     const val ACTION_STOP = "expo.modules.prayervibration.ALARM_SOUND_STOP"
+
+    /** The item being played now (its JSON), or null: the app shows the adhan screen while it is an adhan. */
+    @Volatile
+    var current: String? = null
     const val EXTRA_ITEM = "item"
     private const val CHANNEL = "alarm_sound"
     private const val NOTIFICATION_ID = 0x5c01

@@ -136,6 +136,11 @@ class PrayerVibrationModule : Module() {
       appContext.reactContext?.let { AlarmSoundService.play(it, json) }
     }
 
+    // What the alarm service is playing now (its item JSON), or null.
+    Function("playingAlarm") {
+      AlarmSoundService.current
+    }
+
     Function("stopSound") {
       appContext.reactContext?.let { AlarmSoundService.stop(it) }
     }
