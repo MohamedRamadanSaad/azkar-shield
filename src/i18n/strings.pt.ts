@@ -762,6 +762,8 @@ export const pt: Strings = {
     vibrateNotificationsHint: 'Lembretes e takbir do nascer do sol, com vibração forte',
     vibrateZikr: 'Ao concluir cada dhikr',
     vibrateZikrHint: 'Uma vibração forte quando o número é atingido',
+    vibrateCount: 'A cada contagem',
+    vibrateCountHint: 'Uma vibração leve a cada toque no contador',
     sunrise: 'Nascer do sol',
     sunriseModes: { notify: 'Takbir', vibrate: 'Vibração', silent: 'Silêncio' },
     sunriseInWidget: 'Mostrar o nascer do sol no widget',

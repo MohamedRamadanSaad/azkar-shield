@@ -19,7 +19,7 @@ import { SectionTitle, SettingRow, SettingsCard, Stepper, SwitchRow } from './Se
 
 const STEP = 5;
 
-export function AzkarSettingsPanel({ showZikrVibration = false, withKahf = false }: { showZikrVibration?: boolean; withKahf?: boolean }) {
+export function AzkarSettingsPanel({ withKahf = false }: { withKahf?: boolean }) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c } = useUi();
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };
@@ -83,19 +83,25 @@ export function AzkarSettingsPanel({ showZikrVibration = false, withKahf = false
           value={settings.azkarAlertInWidget}
           onChange={(v) => updateSettings((s) => ({ ...s, azkarAlertInWidget: v }))}
           testID="azkar-alert"
-          last={!showZikrVibration}
         />
-        {showZikrVibration ? (
-          <SwitchRow
-            tokens={c}
-            title={t.settings.vibrateZikr}
-            hint={t.settings.vibrateZikrHint}
-            value={settings.vibration.zikrDone}
-            onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, zikrDone: v } }))}
-            testID="vibrate-zikr-sheet"
-            last
-          />
-        ) : null}
+        {/* While saying the azkar: a light tick on each count, one firm pulse when a dhikr is complete. */}
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateCount}
+          hint={t.settings.vibrateCountHint}
+          value={settings.vibration.zikrCount}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, zikrCount: v } }))}
+          testID="vibrate-count"
+        />
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateZikr}
+          hint={t.settings.vibrateZikrHint}
+          value={settings.vibration.zikrDone}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, zikrDone: v } }))}
+          testID="vibrate-zikr"
+          last
+        />
       </SettingsCard>
       {/* The reminder keeps tapping until the azkar are opened. */}
       <SettingsCard tokens={c}>

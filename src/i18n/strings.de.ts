@@ -748,6 +748,8 @@ export const de: Strings = {
     vibrateNotificationsHint: 'Erinnerungen und der Takbir zum Sonnenaufgang, mit starker Vibration',
     vibrateZikr: 'Wenn ein Dhikr fertig ist',
     vibrateZikrHint: 'Eine starke Vibration, wenn die Anzahl erreicht ist',
+    vibrateCount: 'Bei jedem Zählen',
+    vibrateCountHint: 'Eine leichte Vibration bei jedem Tippen auf den Zähler',
     sunrise: 'Sonnenaufgang',
     sunriseModes: { notify: 'Takbir', vibrate: 'Vibration', silent: 'Lautlos' },
     sunriseInWidget: 'Sonnenaufgang im Widget zeigen',

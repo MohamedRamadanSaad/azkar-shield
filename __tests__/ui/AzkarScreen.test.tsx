@@ -11,7 +11,9 @@ import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
 
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
   NotificationFeedbackType: { Success: 'success' },
+  ImpactFeedbackStyle: { Light: 'light', Heavy: 'heavy' },
 }));
 
 const titleOf = () => screen.getByTestId('zikr-title').props.children;
@@ -431,6 +433,45 @@ describe('AzkarScreen toolbar and settings sheet', () => {
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter'));
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+
+  // A dhikr said several times: each count ticks lightly, the last one gives one firm pulse only.
+  const many = AZKAR.findIndex((z) => z.repeat >= 3);
+  const openAtMany = (vibration: Partial<typeof DEFAULT_SETTINGS.vibration> = {}) =>
+    renderWithApp(<AzkarScreen initialKind="m" />, {
+      settings: { ...DEFAULT_SETTINGS, vibration: { ...DEFAULT_SETTINGS.vibration, ...vibration } },
+      progress: progressWith({ 'm:2026-11-19': AZKAR.map((z, i) => (i < many ? z.repeat : i === many ? z.repeat - 2 : 0)) }),
+    });
+
+  it('ticks lightly on a count and pulses once, not twice, when the dhikr completes', async () => {
+    (Haptics.impactAsync as jest.Mock).mockClear();
+    (Haptics.notificationAsync as jest.Mock).mockClear();
+    await openAtMany();
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('tap-counter')); // one left after this
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith('light');
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('tap-counter')); // completes it
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    // Moving on to the next dhikr adds no vibration of its own.
+    await act(async () => {
+      jest.advanceTimersByTime(ADVANCE_DELAY_MS + 50);
+    });
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the counts still when the count vibration is off', async () => {
+    (Haptics.impactAsync as jest.Mock).mockClear();
+    (Haptics.notificationAsync as jest.Mock).mockClear();
+    await openAtMany({ zikrCount: false });
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    expect(Haptics.impactAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('tap-counter'));
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
   });
 });
 

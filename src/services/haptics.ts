@@ -5,12 +5,15 @@
 import * as Haptics from 'expo-haptics';
 import { prayerVibration } from '../../modules/prayer-vibration';
 
-export type BuzzKind = 'tap' | 'done' | 'interval' | 'round';
+/** tap: a tasbih count; light: a dhikr count (soft); done: a dhikr completed (one firm pulse). */
+export type BuzzKind = 'tap' | 'light' | 'done' | 'interval' | 'round';
 
 export function buzz(kind: BuzzKind): void {
   if (prayerVibration.buzz(kind)) return;
   const fallback =
-    kind === 'tap'
+    kind === 'light'
+      ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+      : kind === 'tap'
       ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
       : Haptics.notificationAsync(kind === 'interval' ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
   fallback.catch(() => undefined);
@@ -18,4 +21,8 @@ export function buzz(kind: BuzzKind): void {
 
 export function zikrDoneHaptic(): void {
   buzz('done');
+}
+
+export function zikrCountHaptic(): void {
+  buzz('light');
 }

@@ -99,7 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quranNotes: [],
   quranMarks: [],
   quran: DEFAULT_QURAN,
-  vibration: { adhan: true, notifications: true, zikrDone: true },
+  vibration: { adhan: true, notifications: true, zikrDone: true, zikrCount: true },
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
   widgetFont: 1,
@@ -269,6 +269,7 @@ function mergeVibration(raw: unknown): Settings['vibration'] {
     adhan: bool(v?.adhan, legacy),
     notifications: bool(v?.notifications, true),
     zikrDone: bool(v?.zikrDone, true),
+    zikrCount: bool(v?.zikrCount, true),
   };
 }
 

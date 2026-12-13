@@ -18,17 +18,24 @@ object Buzz {
   val ALERT = longArrayOf(0, 900, 300, 900, 300, 900, 300, 1400)
   /** In the app: one count of the tasbih, a dhikr completed, every chosen interval, a round done. */
   val TAP = longArrayOf(0, 45)
-  val DONE = longArrayOf(0, 260, 110, 260)
+  /** One count of a dhikr: a short, soft tick (Mohamed, 13 Dec: «اهتزازة خفيفة مع كل عدة»). */
+  val LIGHT = longArrayOf(0, 35)
+  /** A dhikr completed: ONE long firm pulse. It was two pulses, which felt like a double buzz on moving on. */
+  val DONE = longArrayOf(0, 450)
   val INTERVAL = longArrayOf(0, 420, 150, 420)
   val ROUND = longArrayOf(0, 500, 150, 500, 150, 500)
 
   fun named(kind: String): LongArray = when (kind) {
     "tap" -> TAP
+    "light" -> LIGHT
     "done" -> DONE
     "interval" -> INTERVAL
     "round" -> ROUND
     else -> ALERT
   }
+
+  /** Every pattern is at full strength except the light count tick. */
+  fun amplitudeOf(kind: String): Int = if (kind == "light") 110 else 255
 
   fun vibrator(context: Context): Vibrator? {
     val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -40,15 +47,15 @@ object Buzz {
     return if (v.hasVibrator()) v else null
   }
 
-  /** Plays `timings` (off, on, off, on…) with every "on" at full strength. */
-  fun play(context: Context, timings: LongArray) {
+  /** Plays `timings` (off, on, off, on…) with every "on" at `amplitude` (1–255, full by default). */
+  fun play(context: Context, timings: LongArray, amplitude: Int = 255) {
     val v = vibrator(context) ?: return
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
       @Suppress("DEPRECATION")
       v.vibrate(timings, -1)
       return
     }
-    val amplitudes = IntArray(timings.size) { i -> if (i % 2 == 1) 255 else 0 }
+    val amplitudes = IntArray(timings.size) { i -> if (i % 2 == 1) amplitude else 0 }
     val effect = if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1) else VibrationEffect.createWaveform(timings, -1)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))

@@ -255,14 +255,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
           value={settings.vibration.notifications}
           onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, notifications: v } }))}
           testID="vibrate-notifications"
-        />
-        <SwitchRow
-          tokens={c}
-          title={t.settings.vibrateZikr}
-          hint={t.settings.vibrateZikrHint}
-          value={settings.vibration.zikrDone}
-          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, zikrDone: v } }))}
-          testID="vibrate-zikr"
           last
         />
       </SettingsCard>

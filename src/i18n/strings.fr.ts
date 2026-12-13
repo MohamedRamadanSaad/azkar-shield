@@ -753,6 +753,8 @@ export const fr: Strings = {
     vibrateNotificationsHint: 'Rappels et takbir du Chourouq, avec une forte vibration',
     vibrateZikr: 'À la fin de chaque dhikr',
     vibrateZikrHint: 'Une forte vibration quand le nombre est atteint',
+    vibrateCount: 'À chaque compte',
+    vibrateCountHint: 'Une légère vibration à chaque appui sur le compteur',
     sunrise: 'Chourouq',
     sunriseModes: { notify: 'Takbir', vibrate: 'Vibration', silent: 'Silencieux' },
     sunriseInWidget: 'Afficher le Chourouq sur le widget',

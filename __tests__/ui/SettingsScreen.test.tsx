@@ -78,10 +78,10 @@ describe('SettingsScreen', () => {
   it('has three separate vibration switches, all on by default', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    for (const id of ['vibrate-adhan', 'vibrate-notifications', 'vibrate-zikr']) expect(screen.getByTestId(id).props.value).toBe(true);
+    for (const id of ['vibrate-adhan', 'vibrate-notifications', 'vibrate-zikr', 'vibrate-count']) expect(screen.getByTestId(id).props.value).toBe(true);
     expect(screen.getByText('اهتزاز قوي يُحَسّ حتى في الوضع الصامت')).toBeTruthy();
     await fireEvent(screen.getByTestId('vibrate-notifications'), 'valueChange', false);
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibration: { adhan: true, notifications: false, zikrDone: true } })));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ vibration: { adhan: true, notifications: false, zikrDone: true, zikrCount: true } })));
   });
 
   it('updates the location from the device', async () => {

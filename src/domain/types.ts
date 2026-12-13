@@ -97,8 +97,10 @@ export interface VibrationSettings {
   readonly adhan: boolean;
   /** Vibrate with the azkar reminders and the sunrise takbir. */
   readonly notifications: boolean;
-  /** A short tap when a dhikr's count is complete. */
+  /** One firm pulse when a dhikr's count is complete. */
   readonly zikrDone: boolean;
+  /** A light tick on every count of a dhikr. */
+  readonly zikrCount: boolean;
 }
 
 export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';

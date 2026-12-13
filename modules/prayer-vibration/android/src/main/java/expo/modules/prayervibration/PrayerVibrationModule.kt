@@ -119,7 +119,7 @@ class PrayerVibrationModule : Module() {
 
     // A strong vibration from the app itself (the tasbih, a completed dhikr): see Buzz.
     Function("buzz") { kind: String ->
-      Buzz.play(context, Buzz.named(kind))
+      Buzz.play(context, Buzz.named(kind), Buzz.amplitudeOf(kind))
     }
 
     Function("isMuted") {

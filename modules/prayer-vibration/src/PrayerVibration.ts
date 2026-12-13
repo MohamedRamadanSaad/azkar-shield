@@ -136,7 +136,7 @@ export const prayerVibration = {
     }
   },
   /** A strong vibration (Buzz.kt); false where there is no native module, so the caller falls back. */
-  buzz(kind: 'tap' | 'done' | 'interval' | 'round'): boolean {
+  buzz(kind: 'tap' | 'light' | 'done' | 'interval' | 'round'): boolean {
     try {
       if (!native) return false;
       native.buzz(kind);

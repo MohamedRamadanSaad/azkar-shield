@@ -17,7 +17,7 @@ import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
 import { splitBasmala } from '../../domain/basmala';
-import { zikrDoneHaptic } from '../../services/haptics';
+import { zikrCountHaptic, zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
@@ -171,8 +171,11 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
     const left = Math.max(0, azkar[i].repeat - summary.counts[i]);
     if (left === 0) return;
     tap(kind, i);
-    if (left > 1) return;
-    if (settings.vibration.zikrDone) zikrDoneHaptic();
+    // Each count: a light tick; the last one: one firm pulse instead (never both).
+    const last = left === 1;
+    if (last && settings.vibration.zikrDone) zikrDoneHaptic();
+    else if (settings.vibration.zikrCount) zikrCountHaptic();
+    if (!last) return;
     if (pos < visible.length - 1) {
       const target = visible[pos + 1];
       pendingNext.current = target;

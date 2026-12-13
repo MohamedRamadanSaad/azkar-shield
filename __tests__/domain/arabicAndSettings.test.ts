@@ -97,7 +97,7 @@ describe('settings', () => {
   it('migrates v3 reminders and vibration and validates the new v4 fields', () => {
     const v3 = mergeSettings({ settingsVersion: 3, morningReminder: true, eveningReminder: false, reminderOffsetMin: 30, vibrate: false });
     expect(v3.reminders).toEqual({ m: { on: true, anchor: 'after', minutes: 30 }, e: { on: false, anchor: 'after', minutes: 30 } });
-    expect(v3.vibration).toEqual({ adhan: false, notifications: true, zikrDone: true });
+    expect(v3.vibration).toEqual({ adhan: false, notifications: true, zikrDone: true, zikrCount: true });
     expect(v3.sunrise).toEqual({ alert: 'notify', showInWidget: false }); // the old silent default moves to the takbir
     expect(v3.azkarAlertInWidget).toBe(true);
     const v4 = mergeSettings({
@@ -109,7 +109,7 @@ describe('settings', () => {
     expect(v4.reminders.m).toEqual({ on: true, anchor: 'before', minutes: 120 });
     expect(v4.reminders.e).toEqual({ on: true, anchor: 'after', minutes: 20 });
     expect(v4.sunrise).toEqual({ alert: 'notify', showInWidget: true }); // sunrise never gets an adhan
-    expect(v4.vibration).toEqual({ adhan: true, notifications: false, zikrDone: true });
+    expect(v4.vibration).toEqual({ adhan: true, notifications: false, zikrDone: true, zikrCount: true });
     expect(v4.azkarAlertInWidget).toBe(false);
   });
 
