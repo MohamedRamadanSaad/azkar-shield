@@ -370,10 +370,14 @@ function Page() {
       );
     case 'calendar':
     case 'calendar-greg':
+    case 'calendar-day':
+    case 'calendar-times':
+      // calendar-day: folded on today's week with today's times; calendar-times: the monthly timetable.
       return (
         <Frame tab="calendar">
-          <CalendarScreen />
+          <CalendarScreen openToday={page === 'calendar-day'} />
           {page === 'calendar-greg' ? <Press id="calendar-lead-greg" /> : null}
+          {page === 'calendar-times' ? <Press id="calendar-view-times" /> : null}
         </Frame>
       );
     case 'hisn':

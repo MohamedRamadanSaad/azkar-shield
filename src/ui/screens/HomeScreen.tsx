@@ -18,6 +18,8 @@ import { SECTION_COLORS } from '../components/ColorTile';
 import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
+import { AlarmBell } from '../components/AlarmBell';
+import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
 import { PrayerSheet } from '../components/PrayerSheet';
 import { StoppedWarning, type StopProbe } from '../components/StoppedWarning';
 import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
@@ -84,6 +86,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
   // Fast actions (Mohamed, 8 Dec): every part of the home page opens what it shows.
   const [prayerFor, setPrayerFor] = useState<PrayerId | null>(null);
   const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
+  // The muezzin choice of one prayer, from «تخصيص المؤذن» in its sheet.
+  const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
   const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method), [now, settings.location, settings.offsets, settings.method]);
   const timeOf = (id: PrayerId) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
   const pressed = ({ pressed: p }: { pressed: boolean }) => (p ? s.pressedSoft : null);
@@ -104,7 +108,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
         <View style={s.hijriRow}>
           <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={(st) => [s.hijriTap, pressed(st)]}>
-            <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.hijriYear)}</Text>
+            <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.hijriYear)}</Text>
           </Pressable>
           {onOpenSection ? (
             // Quick links to the sections read most, in their colours from «المزيد».
@@ -170,8 +174,15 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
             {rowFlash(p.id)}
             <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
             <View style={s.timeCell}>
-              {settings.preAlarms[p.id].on ? <Icon name="bell" size={14} color={c.accent} /> : null}
               <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
+              {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
+              <AlarmBell
+                on={settings.preAlarms[p.id].on}
+                size="sm"
+                onPress={() => setAlarmFor(p.id)}
+                label={t.settings.preAlarm.bellA11y(p.name)}
+                testID={`home-bell-${p.id}`}
+              />
             </View>
           </Pressable>
         )).flatMap((row, i) =>
@@ -270,6 +281,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
           setPrayerFor(null);
           setAlarmFor(id);
         }}
+        onMuezzin={(id) => {
+          setPrayerFor(null);
+          setAdhanFor(id);
+        }}
         onAllSettings={
           onOpenSettings
             ? () => {
@@ -280,6 +295,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         }
       />
       <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : now} onClose={() => setAlarmFor(null)} pickers={pickers} />
+      <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : now} onClose={() => setAdhanFor(null)} pickers={pickers} />
     </ScrollView>
   );
 }

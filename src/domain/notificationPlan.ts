@@ -211,3 +211,12 @@ export function sessionEnd(kind: SessionKind, now: Date, settings: Settings): Da
   if (kind === 'm') return today.sunrise;
   return now.getTime() < today.fajr.getTime() ? times(addDays(now, -1)).maghrib : today.maghrib;
 }
+
+/**
+ * «إظهار شاشة الأذان»: the adhans at which the adhan screen comes up by itself, when the setting is
+ * on (none otherwise). Only the adhan itself, not a takbir or a silent prayer.
+ */
+export function adhanScreenItems(plan: readonly PlannedNotification[], settings: Settings, channel: string): { at: number; prayer: PrayerId; title: string; body: string; channel: string }[] {
+  if (!settings.adhanScreen) return [];
+  return plan.filter((p) => p.kind === 'adhan' && p.prayer).map((p) => ({ at: p.at.getTime(), prayer: p.prayer as PrayerId, title: p.title, body: p.body, channel }));
+}

@@ -17,10 +17,11 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { muezzinOf } from '../domain/adhanSound';
-import { alarmItems, customAdhan, nudgesFor, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
+import { adhanScreenItems, alarmItems, customAdhan, nudgesFor, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
-import { prayerVibration } from '../../modules/prayer-vibration';
+import { prayerVibration, type AdhanScreenItem } from '../../modules/prayer-vibration';
+import { STRINGS } from '../i18n/strings';
 
 export const CHANNELS = {
   prayer: 'prayer',
@@ -43,6 +44,7 @@ export interface VibrationSink {
   schedule(times: number[]): void;
   scheduleNudges(nudges: readonly Nudge[]): void;
   scheduleAlarms(items: readonly AlarmPlan[]): void;
+  scheduleAdhanScreens?(items: readonly AdhanScreenItem[]): void;
 }
 
 type NotificationsApi = Pick<
@@ -247,6 +249,7 @@ export async function reschedule(
     vibration.schedule(vibrationTimes(plan, settings));
     vibration.scheduleNudges(nudgesFor(plan, settings));
     vibration.scheduleAlarms(alarmItems(plan, settings));
+    vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));
   }
   return notified.length;
 }

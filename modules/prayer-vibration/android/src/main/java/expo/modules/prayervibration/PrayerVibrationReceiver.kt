@@ -10,10 +10,12 @@ class PrayerVibrationReceiver : BroadcastReceiver() {
       PrayerVibrationScheduler.ACTION -> PrayerVibrationScheduler.vibrate(context)
       AzkarNudge.ACTION_START, AzkarNudge.ACTION_CONTINUE -> AzkarNudge.onAlarm(context, intent.getLongExtra(AzkarNudge.EXTRA_UNTIL, 0L))
       AlarmSound.ACTION -> AlarmSound.onAlarm(context, intent.getStringExtra(AlarmSound.EXTRA_ITEM))
+      AdhanScreen.ACTION -> AdhanScreen.onAlarm(context, intent.getStringExtra(AdhanScreen.EXTRA_ITEM))
       Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
         PrayerVibrationScheduler.restore(context)
         AzkarNudge.restore(context)
         AlarmSound.restore(context)
+        AdhanScreen.restore(context)
       }
     }
   }

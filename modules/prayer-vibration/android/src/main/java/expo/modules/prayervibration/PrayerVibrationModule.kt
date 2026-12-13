@@ -136,6 +136,32 @@ class PrayerVibrationModule : Module() {
       appContext.reactContext?.let { AlarmSoundService.play(it, json) }
     }
 
+    // «إظهار شاشة الأذان»: alarms that bring the adhan screen up at each adhan ([] clears them).
+    Function("scheduleAdhanScreens") { json: String ->
+      AdhanScreen.schedule(context, json)
+    }
+
+    Function("canFullScreen") {
+      AdhanScreen.canFullScreen(context)
+    }
+
+    Function("openFullScreenSettings") {
+      try {
+        AdhanScreen.openFullScreenSettings(context)
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    // While the adhan screen is up: over the lock screen, and its notification gone.
+    Function("adhanScreenShown") { shown: Boolean ->
+      if (shown) AdhanScreen.dismiss(context)
+      val activity = appContext.currentActivity ?: return@Function false
+      activity.runOnUiThread { AdhanScreen.showOverLock(activity, shown) }
+      true
+    }
+
     // What the alarm service is playing now (its item JSON), or null.
     Function("playingAlarm") {
       AlarmSoundService.current

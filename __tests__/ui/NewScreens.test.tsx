@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
-import { CalendarScreen, tooltipAnchor, weekRows } from '../../src/ui/screens/CalendarScreen';
+import { CalendarScreen, hm, weekOf, weekRows } from '../../src/ui/screens/CalendarScreen';
 import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { dayLook, statValue, StatsScreen } from '../../src/ui/screens/StatsScreen';
@@ -369,49 +369,67 @@ describe('CalendarScreen', () => {
     expect(screen.getAllByText('م').length).toBeGreaterThan(28);
   });
 
-  it('opens a tooltip with the tapped day\'s occasions, and closes it again', async () => {
+  it('folds the month into the tapped day\'s week, with its occasions and prayer times, and unfolds it', async () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23 });
-    const grid = await screen.findByTestId('cal-grid');
-    await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
-    expect(screen.queryByTestId('cal-tooltip')).toBeNull();
+    await screen.findByTestId('cal-grid');
+    expect(screen.queryByTestId('cal-day-panel')).toBeNull();
+    expect(screen.getByTestId('cal-week-0')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('cal-day-2026-11-26'));
-    expect(screen.getByTestId('cal-tooltip')).toBeTruthy();
-    expect(screen.getByText('الخميس، ١٦ جمادى الآخرة ١٤٤٨ هـ')).toBeTruthy();
+    // Only that week stays, Saturday 21 to Friday 27 November.
+    expect(screen.queryByTestId('cal-week-0')).toBeNull();
+    const week = screen.getByTestId('cal-week-focus').props.children as { key: string }[];
+    expect(week.map((k) => k.key)).toEqual(['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
+    expect(textOf('cal-day-title')).toBe('الخميس، ١٦ جمادى الآخرة ١٤٤٨ هـ');
     expect(screen.getByText('صيام يوم الخميس')).toBeTruthy();
-    // another day moves it; the same day again closes it
-    await fireEvent.press(screen.getByTestId('cal-day-2026-11-23'));
-    expect(screen.getByText('الاثنين، ١٣ جمادى الآخرة ١٤٤٨ هـ')).toBeTruthy();
-    expect(screen.queryByText('الخميس، ١٦ جمادى الآخرة ١٤٤٨ هـ')).toBeNull();
-    await fireEvent.press(screen.getByTestId('cal-day-2026-11-23'));
-    expect(screen.queryByTestId('cal-tooltip')).toBeNull();
-    // Friday: its column is tinted, with a green dot for Surat al-Kahf (Mohamed, 12 Dec)
+    for (const id of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']) expect(screen.getByTestId(`cal-time-${id}`)).toBeTruthy();
+    expect(screen.queryByTestId('cal-upcoming')).toBeNull();
+    // Another day of the week: the panel follows.
     await fireEvent.press(screen.getByTestId('cal-day-2026-11-27'));
+    expect(textOf('cal-day-title')).toBe('الجمعة، ١٧ جمادى الآخرة ١٤٤٨ هـ');
     expect(screen.getAllByText('قراءة سورة الكهف').length).toBeGreaterThan(0);
+    // The arrows move by a week while folded.
+    await fireEvent.press(screen.getByTestId('cal-next'));
+    expect(textOf('cal-day-title')).toBe('الجمعة، ٢٤ جمادى الآخرة ١٤٤٨ هـ');
+    await fireEvent.press(screen.getByTestId('cal-prev'));
+    // Unfold: the whole month and its list again.
+    await fireEvent.press(screen.getByTestId('cal-unfold'));
+    expect(screen.queryByTestId('cal-day-panel')).toBeNull();
+    expect(screen.getByTestId('cal-week-0')).toBeTruthy();
+    expect(screen.getByTestId('cal-upcoming')).toBeTruthy();
+    // Friday: its column is tinted, with a green dot for Surat al-Kahf (Mohamed, 12 Dec)
     expect(StyleSheet.flatten(screen.getByTestId('cal-dot-2026-11-27-sunnah').props.style).backgroundColor).toBe('#16A34A');
     expect(StyleSheet.flatten(screen.getByTestId('cal-friday-2026-11-27').props.style).backgroundColor).toBe('rgba(100,116,139,0.12)');
     expect(screen.queryByTestId('cal-friday-2026-11-26')).toBeNull();
     expect(screen.getByText('سورة الكهف')).toBeTruthy();
-    // tapping the bubble also closes it
-    await fireEvent.press(screen.getByTestId('cal-day-2026-11-28'));
-    expect(screen.getByText('لا مناسبات في هذا اليوم')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('cal-tooltip'));
-    expect(screen.queryByTestId('cal-tooltip')).toBeNull();
-    expect(screen.getByTestId('cal-upcoming')).toBeTruthy();
     expect(screen.getAllByText('أول رمضان').length).toBeGreaterThan(0);
   });
 
-  it('leads the tooltip with whichever calendar leads the grid, even while it is open', async () => {
+  it('marks the next prayer of today in the folded day, and follows the leading calendar', async () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23 });
-    const grid = await screen.findByTestId('cal-grid');
-    await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
-    await fireEvent.press(screen.getByTestId('cal-day-2026-11-28'));
-    expect(textOf('cal-tooltip-title')).toBe('السبت، ١٨ جمادى الآخرة ١٤٤٨ هـ');
-    expect(textOf('cal-tooltip-sub')).toBe('٢٨ نوفمبر ٢٠٢٦ م');
+    await fireEvent.press(await screen.findByTestId('cal-day-2026-11-23'));
+    expect(textOf('cal-day-sub')).toBe('٢٣ نوفمبر ٢٠٢٦ م');
+    // NOV23 is in the morning: Dhuhr is next.
+    expect(StyleSheet.flatten(screen.getByTestId('cal-time-dhuhr').props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accentSoft);
     await fireEvent.press(screen.getByTestId('calendar-lead-greg'));
-    expect(textOf('cal-tooltip-title')).toBe('السبت، ٢٨ نوفمبر ٢٠٢٦ م');
-    expect(textOf('cal-tooltip-sub')).toBe('١٨ جمادى الآخرة ١٤٤٨ هـ');
-    const arrow = screen.getByTestId('cal-tooltip-arrow');
-    expect(arrow.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ start: expect.any(Number) })]));
+    expect(textOf('cal-day-title')).toBe('الاثنين، ٢٣ نوفمبر ٢٠٢٦ م');
+    expect(textOf('cal-day-sub')).toBe('١٣ جمادى الآخرة ١٤٤٨ هـ');
+  });
+
+  it('shows the month as a prayer timetable in «عرض المواقيت», today highlighted', async () => {
+    await renderWithApp(<CalendarScreen />, { now: NOV23 });
+    await fireEvent.press(await screen.findByTestId('calendar-view-times'));
+    expect(screen.queryByTestId('cal-grid')).toBeNull();
+    expect(screen.getByTestId('cal-times-head')).toBeTruthy();
+    // Jumada al-Akhirah 1448: every day of the month has a row.
+    const rows = screen.getAllByTestId(/^cal-times-row-/);
+    expect(rows.length).toBeGreaterThanOrEqual(29);
+    const today = screen.getByTestId('cal-times-row-2026-11-23');
+    expect(StyleSheet.flatten(today.props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').tabActiveBg);
+    await fireEvent.press(screen.getByTestId('cal-next'));
+    expect(textOf('cal-title')).toBe('رجب ١٤٤٨ هـ');
+    expect(screen.queryByTestId('cal-times-row-2026-11-23')).toBeNull();
+    await fireEvent.press(screen.getByTestId('calendar-view-month'));
+    expect(screen.getByTestId('cal-grid')).toBeTruthy();
   });
 
   it('lays January 2027 out with Friday in every week and no empty first row', async () => {
@@ -458,11 +476,12 @@ describe('calendar layout helpers', () => {
     expect(rows[5][0]?.getDate()).toBe(30);
   });
 
-  it('points the tooltip at the tapped column from the start edge, above for the last rows', () => {
-    // x runs from the start edge (Saturday's side) in both languages
-    expect(tooltipAnchor(0, 0, 5, 350)).toEqual({ x: 25, y: 66, placement: 'below' });
-    expect(tooltipAnchor(4, 6, 5, 350)).toEqual({ x: 325, y: 264, placement: 'above' });
-    expect(tooltipAnchor(3, 3, 5, 350).placement).toBe('above');
+  it('folds into the Saturday-first week of a day, and writes the timetable on a 24-hour clock', () => {
+    const w = weekOf(new Date(2026, 11, 13, 9));
+    expect(w.map((d) => d.getDate())).toEqual([12, 13, 14, 15, 16, 17, 18]);
+    expect(weekOf(new Date(2027, 0, 1, 9))[0].getDate()).toBe(26);
+    expect(hm(new Date(2026, 11, 13, 5, 6), (n) => n)).toBe('05:06');
+    expect(hm(new Date(2026, 11, 13, 18, 36), (n) => n)).toBe('18:36');
   });
 
   it('keeps the bubble inside its container', () => {

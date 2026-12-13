@@ -1,10 +1,10 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ADHAN_DUA, ADHAN_SOUND_MS, SKIES, adhanPrayerOf, sceneOf } from '../../src/domain/adhanScreen';
-import { alarmItems, planNotifications } from '../../src/domain/notificationPlan';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { adhanScreenItems, alarmItems, planNotifications } from '../../src/domain/notificationPlan';
+import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 import type { Settings } from '../../src/domain/types';
 import { adhanSound, playingAdhan } from '../../src/services/adhanPlayback';
-import { openTargetOf, toRequest } from '../../src/services/notifications';
+import { openTargetOf, reschedule, toRequest } from '../../src/services/notifications';
 import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
 import { HISN } from '../../src/data/hisn';
 import { at, renderWithApp } from '../helpers';
@@ -69,6 +69,32 @@ describe('adhan screen: what it shows', () => {
     const adhan = items.find((i) => i.open === 'adhan')!;
     expect(adhan.prayer).toBeTruthy();
     expect(items.filter((i) => i.id.endsWith(':pre')).every((i) => i.open === undefined)).toBe(true);
+  });
+});
+
+describe('«إظهار شاشة الأذان»: the screen by itself at each adhan', () => {
+  it('plans one moment per adhan only when the setting is on, off by default', () => {
+    expect(DEFAULT_SETTINGS.adhanScreen).toBe(false);
+    const plan = planNotifications(at(3, 0), DEFAULT_SETTINGS, 1);
+    expect(adhanScreenItems(plan, DEFAULT_SETTINGS, 'x')).toEqual([]);
+    const on: Settings = { ...DEFAULT_SETTINGS, adhanScreen: true, alerts: { ...DEFAULT_SETTINGS.alerts, asr: 'notify', isha: 'silent' } };
+    const items = adhanScreenItems(planNotifications(at(3, 0), on, 1), on, 'شاشة الأذان');
+    expect(items.map((i) => i.prayer)).toEqual(['fajr', 'dhuhr', 'maghrib']);
+    expect(items[0]).toEqual(expect.objectContaining({ channel: 'شاشة الأذان', title: expect.any(String), at: expect.any(Number) }));
+  });
+
+  it('hands them to the native alarms when rescheduling, and an empty list when off', async () => {
+    const api = { cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined), scheduleNotificationAsync: jest.fn(async () => 'id') };
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), scheduleAdhanScreens: jest.fn() };
+    await reschedule({ ...DEFAULT_SETTINGS, adhanScreen: true }, at(3, 0), api as never, 'android', sink);
+    expect(sink.scheduleAdhanScreens.mock.calls[0][0].length).toBeGreaterThan(0);
+    await reschedule(DEFAULT_SETTINGS, at(3, 0), api as never, 'android', sink);
+    expect(sink.scheduleAdhanScreens).toHaveBeenLastCalledWith([]);
+  });
+
+  it('keeps the setting through saving and loading', () => {
+    expect(mergeSettings({ ...DEFAULT_SETTINGS, adhanScreen: true }).adhanScreen).toBe(true);
+    expect(mergeSettings({ ...DEFAULT_SETTINGS, adhanScreen: 'yes' as never }).adhanScreen).toBe(false);
   });
 });
 

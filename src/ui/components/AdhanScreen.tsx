@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { prayerVibration } from '../../../modules/prayer-vibration';
 import { muezzinById } from '../../data/muezzins';
 import { adhanOf } from '../../domain/adhanSound';
 import { ADHAN_DUA, sceneOf } from '../../domain/adhanScreen';
@@ -76,6 +77,13 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
       alive = false;
       clearInterval(id);
     };
+  }, [prayer]);
+
+  // While up: over the lock screen (when it came by itself at the adhan) and its notification gone.
+  useEffect(() => {
+    if (!prayer) return;
+    prayerVibration.adhanScreenShown(true);
+    return () => prayerVibration.adhanScreenShown(false);
   }, [prayer]);
 
   useEffect(() => {

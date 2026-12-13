@@ -74,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   azkarAlertInWidget: true,
   azkarNudge: false,
+  adhanScreen: false,
   kahf: DEFAULT_KAHF,
   sunrise: { alert: 'notify', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
@@ -146,6 +147,7 @@ export function mergeSettings(raw: unknown): Settings {
     reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
     azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
     azkarNudge: s.azkarNudge === true,
+    adhanScreen: s.adhanScreen === true,
     kahf: cleanKahf(s.kahf),
     sunrise: {
       alert: migrateSunrise(s),

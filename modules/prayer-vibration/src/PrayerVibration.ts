@@ -15,6 +15,10 @@ interface Native {
   playSound(json: string): void;
   stopSound(): void;
   playingAlarm(): string | null;
+  scheduleAdhanScreens(json: string): void;
+  canFullScreen(): boolean;
+  openFullScreenSettings(): boolean;
+  adhanScreenShown(shown: boolean): boolean;
   pickRingtone(current: string | null): Promise<{ uri: string; title: string } | null>;
   dismissNudges(until: number): void;
   crashReport(): string | null;
@@ -50,6 +54,16 @@ export interface AlarmItem {
   readonly prayer?: string;
 }
 
+/** One adhan at which the adhan screen comes up by itself. */
+export interface AdhanScreenItem {
+  readonly at: number;
+  readonly prayer: string;
+  readonly title: string;
+  readonly body: string;
+  /** The name of its notification channel in the app's language. */
+  readonly channel: string;
+}
+
 export const prayerVibration = {
   available: native !== null,
   schedule(times: number[]): void {
@@ -78,6 +92,37 @@ export const prayerVibration = {
       native?.stopSound();
     } catch {
       // nothing playing
+    }
+  },
+  /** «إظهار شاشة الأذان»: the moments the adhan screen comes up by itself ([] when the setting is off). */
+  scheduleAdhanScreens(items: readonly AdhanScreenItem[]): void {
+    try {
+      native?.scheduleAdhanScreens?.(JSON.stringify(items));
+    } catch {
+      // not available on this build
+    }
+  },
+  /** Android 14+: whether the user lets the app open a screen over the lock screen. */
+  canFullScreen(): boolean {
+    try {
+      return native?.canFullScreen?.() ?? true;
+    } catch {
+      return true;
+    }
+  },
+  openFullScreenSettings(): boolean {
+    try {
+      return native?.openFullScreenSettings?.() ?? false;
+    } catch {
+      return false;
+    }
+  },
+  /** The adhan screen is up (over the lock screen, its notification removed) or closed. */
+  adhanScreenShown(shown: boolean): void {
+    try {
+      native?.adhanScreenShown?.(shown);
+    } catch {
+      // not available on this build
     }
   },
   /** The alarm item playing now (an adhan, a pre-alarm, a preview), or null. */

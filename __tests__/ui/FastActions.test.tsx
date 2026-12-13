@@ -4,6 +4,7 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_MISBAHA, sanitizeMisbaha, type MisbahaState } from '../../src/domain/misbaha';
 import { AppShell } from '../../src/ui/AppShell';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -34,13 +35,52 @@ describe('home fast actions', () => {
       fireEvent.press(screen.getByLabelText('صامت'));
     });
     await waitFor(() => expect(view.services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ alerts: expect.objectContaining({ asr: 'silent' }) })));
-    // One minute later.
-    await press('prayer-sheet-later');
-    await waitFor(() => expect(view.services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ offsets: expect.objectContaining({ asr: 1 }) })));
+    // The minutes offset stays in settings only (13 Dec): the muezzin row takes its place.
+    expect(screen.queryByTestId('prayer-sheet-later')).toBeNull();
+    expect(screen.getByTestId('prayer-sheet-muezzin')).toBeTruthy();
+    expect(screen.getByTestId('prayer-sheet-bell')).toBeTruthy();
     // The alarm before it: the sheet hands over to the alarm sheet.
     await press('prayer-sheet-prealarm');
     expect(screen.queryByTestId('prayer-sheet-title')).toBeNull();
     expect(await screen.findByText('منبّه قبل صلاة العصر')).toBeTruthy();
+  });
+
+  it('«تخصيص المؤذن»: dimmed on the unified voice, on opens the muezzin choice, off goes back', async () => {
+    const view = await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} pickers={{ ringtone: jest.fn(), file: jest.fn() }} />, { now: at(13) });
+    await press('prayer-row-maghrib');
+    const row = screen.getByTestId('prayer-sheet-muezzin');
+    expect(row.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(screen.getByTestId('prayer-sheet-muezzin-name').props.children).toBe('المؤذن العام: علي أحمد ملا');
+    await act(async () => {
+      fireEvent(screen.getByTestId('prayer-sheet-muezzin-on'), 'valueChange', true);
+    });
+    expect(screen.queryByTestId('prayer-sheet')).toBeNull();
+    expect(await screen.findByTestId('prayer-adhan-sheet')).toBeTruthy();
+    await press('prayer-adhan-surayhi');
+    await press('prayer-adhan-save');
+    await waitFor(() => expect(view.services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ prayerAdhan: expect.objectContaining({ maghrib: { source: 'muezzin', muezzin: 'surayhi' } }) })));
+    await press('prayer-row-maghrib');
+    expect(screen.getByTestId('prayer-sheet-muezzin').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+    expect(screen.getByTestId('prayer-sheet-muezzin-name').props.children).toBe('عبدالمجيد السريحي');
+    await act(async () => {
+      fireEvent(screen.getByTestId('prayer-sheet-muezzin-on'), 'valueChange', false);
+    });
+    await waitFor(() => expect(view.services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ prayerAdhan: expect.objectContaining({ maghrib: null }) })));
+  });
+
+  it('shows the alarm bell at the end of every prayer row, struck through when off, and opens the alarm', async () => {
+    const settings = { ...DEFAULT_SETTINGS, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, maghrib: { ...DEFAULT_SETTINGS.preAlarms.maghrib, on: true } } };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} pickers={{ ringtone: jest.fn(), file: jest.fn() }} />, { now: at(13), settings });
+    for (const id of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) expect(screen.getByTestId(`home-bell-${id}`)).toBeTruthy();
+    expect(screen.queryByTestId('home-bell-sunrise')).toBeNull();
+    expect(screen.getByTestId('home-bell-maghrib').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    expect(screen.getByTestId('home-bell-asr').props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
+    // The bell sits after the time, at the row's end.
+    const cell = screen.getByTestId('home-bell-asr').parent;
+    expect(cell).toBeTruthy();
+    await press('home-bell-asr');
+    expect(await screen.findByText('منبّه قبل صلاة العصر')).toBeTruthy();
+    expect(screen.queryByTestId('prayer-sheet')).toBeNull();
   });
 
   it('opens the next prayer’s settings from the big card', async () => {
@@ -72,11 +112,10 @@ describe('home fast actions', () => {
     await renderWithApp(shell(), { now: at(13) });
     await screen.findByTestId('home-hijri-open');
     await press('home-hijri-open');
-    const grid = await screen.findByTestId('cal-grid');
-    await act(async () => grid.props.onLayout({ nativeEvent: { layout: { width: 350, height: 330 } } }));
-    expect(screen.getByTestId('cal-tooltip')).toBeTruthy();
-    // Hijri leads: the card's second line is the Gregorian date.
-    expect(screen.getByTestId('cal-tooltip-sub')).toBeTruthy();
+    // Folded on today's week with today's times; Hijri leads, so the second line is the Gregorian date.
+    expect(await screen.findByTestId('cal-day-panel')).toBeTruthy();
+    expect(screen.getByTestId('cal-week-focus')).toBeTruthy();
+    expect(screen.getByTestId('cal-day-sub')).toBeTruthy();
   });
 
   it('in the app: a medal opens that dhikr, also when the session is already done', async () => {

@@ -4,7 +4,8 @@
  * widget look and reading size.
  */
 import { Fragment, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState as RNAppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { prayerVibration } from '../../../modules/prayer-vibration';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { METHODS, PRAYER_IDS, computeDayTimes } from '../../domain/prayerTimes';
@@ -16,6 +17,7 @@ import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
+import { AlarmBell } from '../components/AlarmBell';
 import { LanguageTiles } from '../components/LanguageTiles';
 import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
@@ -86,6 +88,12 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   };
 
   useEffect(() => () => onStopPreview(), [onStopPreview]);
+  // Android 14+ asks the user before an app shows over the lock screen; checked again on return.
+  const [fullScreen, setFullScreen] = useState(() => prayerVibration.canFullScreen());
+  useEffect(() => {
+    const sub = RNAppState.addEventListener?.('change', (st) => st === 'active' && setFullScreen(prayerVibration.canFullScreen()));
+    return () => sub?.remove();
+  }, []);
 
   const togglePreview = (id: MuezzinId) => {
     if (playing === id) {
@@ -204,16 +212,12 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             >
               <Icon name="settings" size={19} color={c.accent} />
             </Pressable>
-            <Pressable
-              testID={`pre-alarm-${id}`}
-              accessibilityRole="button"
-              accessibilityLabel={t.settings.preAlarm.bellA11y(t.prayers[id])}
-              accessibilityState={{ selected: settings.preAlarms[id].on }}
+            <AlarmBell
+              on={settings.preAlarms[id].on}
               onPress={() => setAlarmFor(id)}
-              style={[styles.bell, settings.preAlarms[id].on ? { backgroundColor: c.accentSoft } : { borderWidth: 1, borderColor: c.line }]}
-            >
-              <Icon name={settings.preAlarms[id].on ? 'bell' : 'bellOff'} size={19} color={settings.preAlarms[id].on ? c.accent : c.muted} />
-            </Pressable>
+              label={t.settings.preAlarm.bellA11y(t.prayers[id])}
+              testID={`pre-alarm-${id}`}
+            />
           </View>
           {id === 'fajr' ? (
             // Sunrise is not a prayer: no adhan, only a takbir, a vibration or nothing.
@@ -237,6 +241,31 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
         ))}
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
+
+      {/* «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen by itself at each adhan. */}
+      <SectionTitle tokens={c}>{t.settings.adhanScreen}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.adhanScreenShow}
+          hint={t.settings.adhanScreenHint}
+          value={settings.adhanScreen}
+          onChange={(v) => {
+            updateSettings((s) => ({ ...s, adhanScreen: v }));
+            if (v && !prayerVibration.canFullScreen()) prayerVibration.openFullScreenSettings();
+          }}
+          testID="adhan-screen-on"
+          last={!(settings.adhanScreen && !fullScreen)}
+        />
+        {settings.adhanScreen && !fullScreen ? (
+          <View testID="adhan-screen-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
+            <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{t.settings.adhanScreenAllow}</Text>
+            <Pressable testID="adhan-screen-allow-button" accessibilityRole="button" onPress={() => prayerVibration.openFullScreenSettings()} style={[styles.allowBtn, { backgroundColor: c.accent }]}>
+              <Text style={[styles.allowText, { color: c.onAccent }]}>{t.settings.adhanScreenAllowButton}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </SettingsCard>
 
       <SectionTitle tokens={c}>{t.settings.vibration}</SectionTitle>
       <SettingsCard tokens={c}>
@@ -480,6 +509,9 @@ export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca
 export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
 
 const styles = StyleSheet.create({
+  allowRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  allowBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
+  allowText: { fontFamily: FONTS.semibold, fontSize: 14 },
   langBlock: { paddingVertical: 14, gap: 10 },
   // A row with a title and two hint lines.
   rowTall: { paddingVertical: 10 },

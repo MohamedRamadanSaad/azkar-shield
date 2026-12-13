@@ -143,6 +143,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useEffect(() => {
     const open = (url: string | null | undefined) => {
       if (url && /^muslimshield:\/\/wird/.test(url)) setRoute({ name: 'wird' });
+      // «إظهار شاشة الأذان»: the alarm at the adhan opens muslimshield://adhan/<prayer>.
+      const adhan = url ? /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url) : null;
+      if (adhan) setAdhanFor(adhan[1] as PrayerId);
     };
     Linking.getInitialURL().then(open).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => open(e.url));
