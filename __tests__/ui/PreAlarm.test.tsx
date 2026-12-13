@@ -34,7 +34,37 @@ describe('المنبّه قبل الصلاة في الإعدادات', () => {
       ),
     );
     expect(screen.getByTestId('pre-alarm-asr').props.accessibilityState).toEqual({ selected: true });
-    expect(screen.getByText(/منبّه قبلها بـ١٥ دقائق/)).toBeTruthy();
+    expect(screen.getByText(/منبّه قبلها بـ١٥ دقيقة/)).toBeTruthy();
+  });
+
+  it('offers 10 and 15 minutes, or a custom count typed or stepped (Mohamed, 13 Dec)', async () => {
+    const pickers = { ringtone: jest.fn(), file: jest.fn() };
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} pickers={pickers} />);
+    await fireEvent.press(await screen.findByTestId('pre-alarm-isha'));
+    expect(screen.queryByTestId('pre-alarm-minutes-5')).toBeNull();
+    expect(screen.queryByTestId('pre-alarm-custom')).toBeNull();
+    await fireEvent(screen.getByTestId('pre-alarm-on'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('pre-alarm-minutes-custom'));
+    // Starts from the current 10, typed in Arabic digits, then stepped.
+    expect(screen.getByTestId('pre-alarm-custom').props.value).toBe('١٠');
+    await fireEvent.changeText(screen.getByTestId('pre-alarm-custom'), '٢٥');
+    await fireEvent.press(screen.getByTestId('pre-alarm-custom-up'));
+    expect(screen.getByTestId('pre-alarm-custom').props.value).toBe('٢٦');
+    await fireEvent.press(screen.getByTestId('pre-alarm-custom-down'));
+    await fireEvent.press(screen.getByTestId('pre-alarm-custom-down'));
+    await fireEvent.press(screen.getByTestId('pre-alarm-save'));
+    await waitFor(() =>
+      expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ preAlarms: expect.objectContaining({ isha: expect.objectContaining({ on: true, minutes: 24 }) }) })),
+    );
+    expect(screen.getByText(/منبّه قبلها بـ٢٤ دقيقة/)).toBeTruthy();
+    // Reopened, the custom count shows in its stepper; past 120 is held at 120.
+    await fireEvent.press(screen.getByTestId('pre-alarm-isha'));
+    expect(screen.getByTestId('pre-alarm-minutes-custom').props.accessibilityState.selected).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('pre-alarm-custom'), '300');
+    await fireEvent.press(screen.getByTestId('pre-alarm-save'));
+    await waitFor(() =>
+      expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ preAlarms: expect.objectContaining({ isha: expect.objectContaining({ minutes: 120 }) }) })),
+    );
   });
 
   it('the adhan can be a file from the phone, and plays whole by default', async () => {

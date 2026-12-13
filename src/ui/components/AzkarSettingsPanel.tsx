@@ -123,15 +123,25 @@ export function AzkarSettingsPanel({ showZikrVibration = false, withKahf = false
           />
           {settings.kahf.on ? (
             <View style={styles.kahfTimes}>
-              <Segmented
-                testID="kahf-time"
-                label={t.settings.kahf}
-                value={String(settings.kahf.minute)}
-                onChange={(v) => updateSettings((s) => ({ ...s, kahf: { ...s.kahf, minute: Number(v) } }))}
-                options={KAHF_MINUTES.map((m) => ({ value: String(m), label: m === KAHF_AFTER_ASR ? t.settings.kahfAfterAsr : f.clock(new Date(2026, 0, 2, Math.floor(m / 60), m % 60)).replace(/:(00|٠٠)/, '') }))}
-                colors={seg}
-                fill
-              />
+              {/* Chips that wrap: «بعد العصر» does not fit four across on small phones with large text. */}
+              <View testID="kahf-time" accessibilityRole="radiogroup" accessibilityLabel={t.settings.kahf} style={styles.chips}>
+                {KAHF_MINUTES.map((m) => {
+                  const on = settings.kahf.minute === m;
+                  const label = m === KAHF_AFTER_ASR ? t.settings.kahfAfterAsr : f.clock(new Date(2026, 0, 2, Math.floor(m / 60), m % 60)).replace(/:(00|٠٠)/, '');
+                  return (
+                    <Pressable
+                      key={m}
+                      testID={`kahf-time-${m}`}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => updateSettings((s) => ({ ...s, kahf: { ...s.kahf, minute: m } }))}
+                      style={[styles.chip, { backgroundColor: on ? c.accent : c.bg }]}
+                    >
+                      <Text style={[styles.chipText, { color: on ? c.onAccent : c.ink }]}>{label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           ) : null}
         </SettingsCard>
@@ -153,6 +163,9 @@ export function AzkarSettingsPanel({ showZikrVibration = false, withKahf = false
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
   kahfTimes: { paddingVertical: 10 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, minWidth: 64, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  chipText: { fontFamily: FONTS.semibold, fontSize: 14 },
   // Before/after and the minutes: side by side, or the minutes on a second line when narrow.
   whenRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 60, paddingVertical: 6 },
   chevron: { fontFamily: FONTS.semibold, fontSize: 14 },

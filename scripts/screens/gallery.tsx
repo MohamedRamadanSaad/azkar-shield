@@ -571,6 +571,7 @@ function Page() {
     case 'settings-prayers':
     case 'settings-sound':
     case 'settings-prealarm':
+    case 'settings-prealarm-custom':
     case 'settings-prayer-adhan':
       return (
         <Frame tab="home">
@@ -599,7 +600,8 @@ function Page() {
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
           {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
-          {page === 'settings-prealarm' ? <Press id="pre-alarm-asr" /> : null}
+          {page === 'settings-prealarm' || page === 'settings-prealarm-custom' ? <Press id="pre-alarm-asr" /> : null}
+          {page === 'settings-prealarm-custom' ? <Press id="pre-alarm-minutes-custom" /> : null}
           {page === 'settings-prayer-adhan' ? <Press id="adhan-settings-maghrib" /> : null}
         </Frame>
       );

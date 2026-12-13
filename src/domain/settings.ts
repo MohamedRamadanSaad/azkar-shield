@@ -29,7 +29,14 @@ const MUEZZIN_MOVES: Record<string, MuezzinId> = { added: 'qassas', chime: 'mull
 export const DEFAULT_FONT_SIZE = 19;
 const V1_DEFAULT_FONT_SIZE = 22;
 
-export const PRE_ALARM_MINUTES: readonly number[] = [5, 10, 15, 20];
+/** The quick choices for the alarm before a prayer; any other minute count is typed (Mohamed, 13 Dec). */
+export const PRE_ALARM_MINUTES: readonly number[] = [10, 15];
+export const PRE_ALARM_RANGE = { min: 1, max: 120 } as const;
+
+/** A typed minute count, kept whole and inside PRE_ALARM_RANGE. */
+export function clampPreMinutes(n: number): number {
+  return Number.isFinite(n) ? Math.min(PRE_ALARM_RANGE.max, Math.max(PRE_ALARM_RANGE.min, Math.round(n))) : DEFAULT_PRE_ALARM.minutes;
+}
 export const PRE_ALARM_SECONDS: readonly number[] = [30, 60, 120, 0];
 export const ADHAN_SECONDS: readonly number[] = [120, 180, 240, 0];
 export const PRE_ALARM_SOUNDS: readonly PreAlarmSound[] = ['adhan', 'takbir', 'ringtone', 'file'];
@@ -218,7 +225,7 @@ export function cleanPreAlarm(p: unknown): PreAlarm {
   const pick = cleanPick(o.pick);
   return {
     on: o.on === true,
-    minutes: PRE_ALARM_MINUTES.includes(o.minutes as number) ? (o.minutes as number) : DEFAULT_PRE_ALARM.minutes,
+    minutes: typeof o.minutes === 'number' && Number.isFinite(o.minutes) ? clampPreMinutes(o.minutes) : DEFAULT_PRE_ALARM.minutes,
     // A ringtone or file that was never picked falls back to the takbir.
     sound: (sound === 'ringtone' || sound === 'file') && !pick ? 'takbir' : sound,
     pick,

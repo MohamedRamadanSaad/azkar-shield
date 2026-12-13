@@ -1,13 +1,14 @@
 /**
  * The alarm before a prayer (Mohamed, 4 Dec; design board 39): on or off, minutes before
- * (5, 10, 15, 20), the sound (the adhan, a takbir, a ringtone of the phone, an audio file),
+ * (10, 15, or «تخصيص»: a stepper with a typed number, Mohamed 13 Dec), the sound (the adhan, a takbir, a ringtone of the phone, an audio file),
  * how long it plays, a test, and save. Opened from the bell beside each prayer in settings.
  */
 import { adhanOf, muezzinOf } from '../../domain/adhanSound';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { soundBase } from '../../data/muezzins';
-import { PRE_ALARM_MINUTES, PRE_ALARM_SECONDS, PRE_ALARM_SOUNDS } from '../../domain/settings';
+import { PRE_ALARM_MINUTES, PRE_ALARM_RANGE, PRE_ALARM_SECONDS, PRE_ALARM_SOUNDS, clampPreMinutes } from '../../domain/settings';
+import { inLangDigits } from '../../i18n/format';
 import type { PickedSound, PrayerId, PreAlarm, PreAlarmSound } from '../../domain/types';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { useApp } from '../../state/AppState';
@@ -39,8 +40,14 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const [draft, setDraft] = useState<PreAlarm | null>(null);
   const [playing, setPlaying] = useState(false);
   const [pickError, setPickError] = useState(false);
+  /** «تخصيص» chosen: the stepper shows, and `typed` holds the field's text while it is edited. */
+  const [custom, setCustom] = useState(false);
+  const [typed, setTyped] = useState<string | null>(null);
   useEffect(() => {
-    setDraft(prayer ? settings.preAlarms[prayer] : null);
+    const pre = prayer ? settings.preAlarms[prayer] : null;
+    setDraft(pre);
+    setCustom(pre !== null && !PRE_ALARM_MINUTES.includes(pre.minutes));
+    setTyped(null);
     setPlaying(false);
     setPickError(false);
     // The draft is taken when the sheet opens; later setting changes come through save.
@@ -104,7 +111,71 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
         </View>
 
         <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.before}</Text>
-        <Segmented testID="pre-alarm-minutes" label={t.settings.preAlarm.before} value={String(draft.minutes)} onChange={(v) => setDraft({ ...draft, minutes: Number(v) })} options={PRE_ALARM_MINUTES.map((m) => ({ value: String(m), label: t.settings.preAlarm.minutes(f.num(m)) }))} colors={seg} fill />
+        <Segmented
+          testID="pre-alarm-minutes"
+          label={t.settings.preAlarm.before}
+          value={custom ? 'custom' : String(draft.minutes)}
+          onChange={(v) => {
+            setTyped(null);
+            if (v === 'custom') setCustom(true);
+            else {
+              setCustom(false);
+              setDraft({ ...draft, minutes: Number(v) });
+            }
+          }}
+          options={[...PRE_ALARM_MINUTES.map((m) => ({ value: String(m), label: t.settings.preAlarm.minutes(f.num(m)) })), { value: 'custom', label: t.settings.preAlarm.custom }]}
+          colors={seg}
+          fill
+        />
+        {custom ? (
+          <View style={styles.customRow}>
+            <Pressable
+              testID="pre-alarm-custom-down"
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.preAlarm.less}
+              disabled={draft.minutes <= PRE_ALARM_RANGE.min}
+              onPress={() => {
+                setTyped(null);
+                setDraft({ ...draft, minutes: clampPreMinutes(draft.minutes - 1) });
+              }}
+              style={[styles.step, { backgroundColor: c.bg, opacity: draft.minutes <= PRE_ALARM_RANGE.min ? 0.4 : 1 }]}
+            >
+              <Text style={[styles.stepText, { color: c.ink }]}>−</Text>
+            </Pressable>
+            <View style={styles.grow}>
+              <TextInput
+                testID="pre-alarm-custom"
+                accessibilityLabel={t.settings.preAlarm.customHint}
+                keyboardType="number-pad"
+                maxLength={3}
+                selectTextOnFocus
+                value={typed ?? f.num(draft.minutes)}
+                onChangeText={(text) => {
+                  const shown = inLangDigits(text, (n) => f.num(Number(n)));
+                  setTyped(shown);
+                  const n = Number(inLangDigits(text, (x) => x));
+                  if (n >= PRE_ALARM_RANGE.min) setDraft({ ...draft, minutes: clampPreMinutes(n) });
+                }}
+                onBlur={() => setTyped(null)}
+                style={[styles.input, { color: c.accent, borderColor: c.accent, backgroundColor: c.card }]}
+              />
+              <Text style={[styles.hint, styles.center, { color: c.muted }]}>{t.settings.preAlarm.customHint}</Text>
+            </View>
+            <Pressable
+              testID="pre-alarm-custom-up"
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.preAlarm.more}
+              disabled={draft.minutes >= PRE_ALARM_RANGE.max}
+              onPress={() => {
+                setTyped(null);
+                setDraft({ ...draft, minutes: clampPreMinutes(draft.minutes + 1) });
+              }}
+              style={[styles.step, { backgroundColor: c.bg, opacity: draft.minutes >= PRE_ALARM_RANGE.max ? 0.4 : 1 }]}
+            >
+              <Text style={[styles.stepText, { color: c.ink }]}>+</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.sound}</Text>
         <View style={styles.choices}>
@@ -158,6 +229,11 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 18 },
   hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 18 },
   label: { fontFamily: FONTS.semibold, fontSize: 13.5, marginTop: 4 },
+  customRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  step: { width: MIN_TOUCH + 4, height: MIN_TOUCH + 4, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontFamily: FONTS.bold, fontSize: 22 },
+  input: { height: MIN_TOUCH + 4, borderWidth: 1.5, borderRadius: RADIUS.control, fontFamily: FONTS.bold, fontSize: 20, textAlign: 'center', paddingVertical: 0 },
+  center: { textAlign: 'center', marginTop: 4 },
   choices: { gap: 8 },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 11, borderRadius: 14, minHeight: MIN_TOUCH + 8 },
   choiceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

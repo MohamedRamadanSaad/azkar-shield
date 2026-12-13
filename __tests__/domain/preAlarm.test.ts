@@ -19,8 +19,11 @@ describe('المنبّه قبل الصلاة', () => {
     expect(DEFAULT_SETTINGS.adhanSource).toBe('muezzin');
   });
 
-  it('cleans stored values: unknown minutes fall back, a ringtone never picked becomes a takbir', () => {
-    expect(cleanPreAlarm({ on: true, minutes: 7, sound: 'ringtone', pick: null, seconds: 45 })).toEqual({ on: true, minutes: 10, sound: 'takbir', pick: null, seconds: 60 });
+  it('cleans stored values: any whole minutes from 1 to 120 are kept, a ringtone never picked becomes a takbir', () => {
+    expect(cleanPreAlarm({ on: true, minutes: 7, sound: 'ringtone', pick: null, seconds: 45 })).toEqual({ on: true, minutes: 7, sound: 'takbir', pick: null, seconds: 60 });
+    expect(cleanPreAlarm({ minutes: 500 }).minutes).toBe(120);
+    expect(cleanPreAlarm({ minutes: 0 }).minutes).toBe(1);
+    expect(cleanPreAlarm({ minutes: 'x' }).minutes).toBe(10);
     expect(cleanPreAlarm({ on: true, minutes: 20, sound: 'file', pick: { uri: 'file:///a.mp3', name: 'a' }, seconds: 0 }).sound).toBe('file');
     expect(mergeSettings({ adhanSource: 'file', adhanFile: null } as never).adhanSource).toBe('muezzin');
   });

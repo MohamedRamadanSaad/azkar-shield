@@ -38,6 +38,14 @@ function WIRD_UNIT_EN(u: 'juz' | 'hizb' | 'quarter' | 'page', n: number): string
 }
 
 /** «ثانية واحدة», «ثانيتان», «٥ ثوانٍ», «٣٠ ثانية». */
+/** A count written in Arabic or Western digits, back to a number. */
+const arCount = (n: string) => Number(String(n).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+/** «دقيقة واحدة، دقيقتان، ٣–١٠ دقائق، ١١ دقيقة فأكثر». */
+function arMinutes(n: string): string {
+  const v = arCount(n);
+  return v === 1 ? 'دقيقة واحدة' : v === 2 ? 'دقيقتان' : v >= 3 && v <= 10 ? `${n} دقائق` : `${n} دقيقة`;
+}
+
 function SECONDS_AR(n: number): string {
   const d = fmt('ar').num(n);
   return n === 1 ? 'ثانية' : n === 2 ? 'ثانيتان' : n <= 10 ? `${d} ثوانٍ` : `${d} ثانية`;
@@ -815,10 +823,17 @@ const ar = {
       bellA11y: (name: string) => `منبّه قبل صلاة ${name}`,
       title: (name: string) => `منبّه قبل صلاة ${name}`,
       sub: (name: string, time: string, rings: string) => `${name} ${time}، فيرن المنبّه ${rings}`,
-      summary: (minutes: string) => `منبّه قبلها بـ${minutes} دقائق`,
+      summary: (minutes: string) => {
+        const n = arCount(minutes);
+        return n === 1 ? 'منبّه قبلها بدقيقة' : n === 2 ? 'منبّه قبلها بدقيقتين' : `منبّه قبلها بـ${arMinutes(minutes)}`;
+      },
       on: 'تشغيل المنبّه',
       before: 'قبل الصلاة بـ',
-      minutes: (n: string) => `${n} دقائق`,
+      minutes: (n: string) => arMinutes(n),
+      custom: 'تخصيص',
+      customHint: 'اكتب عدد الدقائق، من ١ إلى ١٢٠',
+      less: 'دقيقة أقل',
+      more: 'دقيقة أكثر',
       sound: 'الصوت',
       sounds: { adhan: 'الأذان', takbir: 'تكبير', ringtone: 'رنة من الهاتف', file: 'ملف صوتي' },
       soundHints: { adhan: 'صوت المؤذن المختار في الإعدادات', takbir: 'أول تكبيرتين بصوت المؤذن المختار', ringtone: 'تُختار من نغمات الهاتف', file: 'من ملفات الهاتف' },
@@ -1795,10 +1810,14 @@ export const en: Strings = {
       bellA11y: (name) => `Alarm before ${name}`,
       title: (name) => `Alarm before ${name}`,
       sub: (name, time, rings) => `${name} at ${time}, so the alarm rings at ${rings}`,
-      summary: (minutes) => `alarm ${minutes} minutes before`,
+      summary: (minutes) => `alarm ${minutes} ${minutes === '1' ? 'minute' : 'minutes'} before`,
       on: 'Alarm on',
       before: 'Before the prayer by',
       minutes: (n) => `${n} min`,
+      custom: 'Custom',
+      customHint: 'Type the minutes, from 1 to 120',
+      less: 'One minute less',
+      more: 'One minute more',
       sound: 'Sound',
       sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Phone ringtone', file: 'Audio file' },
       soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
