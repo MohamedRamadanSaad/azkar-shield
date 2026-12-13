@@ -43,6 +43,8 @@ export interface Palette {
 export interface Tokens extends Palette {
   mode: Appearance;
   cardAlt: string;
+  /** The Hijri year wherever a date is shown: green in every theme. */
+  hijriYear: string;
   line: string;
   accentSoft: string;
   tabActiveBg: string;
@@ -69,6 +71,12 @@ export const SESSION_FILL = {
 const MEDAL_OFF_LIGHT = { fill: '#E6ECE9', stroke: '#C3CEC9', ink: '#6F8079' };
 const MEDAL_OFF_DARK = { fill: 'rgba(255,255,255,0.06)', stroke: 'rgba(255,255,255,0.24)', ink: 'rgba(255,255,255,0.5)' };
 
+/**
+ * The Hijri year stands out in green in every theme (Mohamed, from 1.0.45: «السنة الهجرية
+ * بالأخضر»). It was the theme's accent, which in the navy default is almost the ink colour.
+ */
+export const HIJRI_YEAR: Record<Appearance, string> = { light: '#0B6E4F', dark: '#3FBF8F' };
+
 export function tokensFor(themeId: string, mode: Appearance): Tokens {
   const theme = themeById(themeId);
   const dark = mode === 'dark';
@@ -94,6 +102,7 @@ export function tokensFor(themeId: string, mode: Appearance): Tokens {
     showcase: '#141B2B',
     sessionFill: SESSION_FILL[mode],
     evening: theme.evening[mode],
+    hijriYear: HIJRI_YEAR[mode],
   };
 }
 

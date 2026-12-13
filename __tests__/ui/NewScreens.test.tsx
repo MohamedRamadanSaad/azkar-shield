@@ -11,7 +11,7 @@ import { CalendarScreen, tooltipAnchor, weekRows } from '../../src/ui/screens/Ca
 import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { dayLook, statValue, StatsScreen } from '../../src/ui/screens/StatsScreen';
-import { tokensFor } from '../../src/ui/theme';
+import { HIJRI_YEAR, tokensFor } from '../../src/ui/theme';
 import { THEMES } from '../../src/ui/themes';
 import { renderWithApp } from '../helpers';
 
@@ -353,10 +353,12 @@ describe('CalendarScreen', () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23 });
     await screen.findByTestId('cal-title');
     expect(textOf('cal-title')).toBe('جمادى الآخرة ١٤٤٨ هـ');
-    // The Hijri year stands out in the theme's accent colour.
+    // The Hijri year stands out in green, whatever the theme (the navy accent is nearly the ink).
     const year = screen.getAllByTestId('hijri-year')[0];
     expect(year.props.children).toBe('١٤٤٨ هـ');
-    expect(year.props.style.color).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accent);
+    expect(year.props.style.color).toBe(HIJRI_YEAR.light);
+    expect(tokensFor(DEFAULT_THEME_ID, 'light').hijriYear).toBe(HIJRI_YEAR.light);
+    expect(HIJRI_YEAR.light).not.toBe(tokensFor(DEFAULT_THEME_ID, 'light').ink);
     expect(textOf('cal-subtitle')).toBe('نوفمبر – ديسمبر ٢٠٢٦ م');
     const day = screen.getByTestId('cal-day-2026-11-23');
     expect(day.props.accessibilityLabel).toContain('الاثنين ١٣ جمادى الآخرة ١٤٤٨ هـ، ٢٣ نوفمبر ٢٠٢٦ م');

@@ -104,7 +104,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
         <View style={s.hijriRow}>
           <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={(st) => [s.hijriTap, pressed(st)]}>
-            <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.accent)}</Text>
+            <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.hijriYear)}</Text>
           </Pressable>
           {onOpenSection ? (
             // Quick links to the sections read most, in their colours from «المزيد».

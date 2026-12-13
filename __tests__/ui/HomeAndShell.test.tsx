@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Alert, Share } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
+import { HIJRI_YEAR } from '../../src/ui/theme';
 import { AppShell } from '../../src/ui/AppShell';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
@@ -72,6 +73,13 @@ describe('AppShell', () => {
     await fireEvent.press(await screen.findByTestId('home-quick-riyadh'));
     // Opening رياض الصالحين here clears its «جديد» too.
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ riyadh: expect.objectContaining({ seen: true }) })));
+  });
+
+  it('shows the Hijri year in green on the home screen, also in the navy default theme', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-hijri');
+    const year = screen.getAllByTestId('hijri-year')[0];
+    expect(year.props.style.color).toBe(HIJRI_YEAR.light);
   });
 
   it('opens the adhan screen from a tapped adhan notification, and when the app plays an adhan', async () => {
