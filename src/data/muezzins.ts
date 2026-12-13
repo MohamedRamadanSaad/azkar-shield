@@ -8,10 +8,16 @@
  *   adhan_<id>_short.mp3  the opening takbeers, used for the short "notify" alert
  *
  * Sources: github.com/Kiwifu/adhan-mp3 (Mulla, Al-Surayhi, Abdulbasit, Tobar),
- * github.com/kashiif/prayer-reminder-dist (Qassas). The default Fajr adhan
- * (adhan_mulla_fajr) is the Haram Fajr recording Mohamed supplied on 12 Dec
- * («اذان الفجر الحرم.mp3», 3 min 42 s), re-encoded to 96 kbps mono; the iOS
- * clip is its first 29.5 s. Check usage rights before publishing to a store.
+ * github.com/kashiif/prayer-reminder-dist (Qassas). That Qassas recording starts at the second
+ * takbir, so its first takbir comes from another recording of his adhan
+ * (github.com/IslamAlorabI/SalatTimes-MP3Adhan, mohammad_qasas_bayat.mp3: its first 10 s,
+ * levelled to match), then 0.4 s of silence, then the recording (Mohamed, 13 Dec). His takbir
+ * alert (adhan_qassas_short) is that first takbir alone: the second runs 20 s in this recording.
+ * The default Fajr adhan (adhan_mulla_fajr) is the Haram Fajr recording Mohamed supplied on
+ * 12 Dec («اذان الفجر الحرم.mp3»), from 1.74 s, where the adhan begins (the knock before it is
+ * cut, 13 Dec), re-encoded to 96 kbps mono; the iOS clip is its first 29.5 s. Mulla's takbir
+ * (adhan_mulla_short) is its first two takbirs: the old Fajr recording it was cut from is gone
+ * from the app, as Mohamed asked. Check usage rights before publishing to a store.
  */
 import type { Lang, MuezzinId, PrayerId } from '../domain/types';
 
