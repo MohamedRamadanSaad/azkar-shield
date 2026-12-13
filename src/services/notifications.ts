@@ -6,9 +6,10 @@
  * channel's vibration cannot change after creation either.
  * iOS: the custom sound must be at most 30 seconds, so a 30 s clip is used.
  *
- * Android also mutes notification vibration when the ringer is muted, so the
- * prayer times are handed to a small native helper that vibrates like an
- * alarm at those moments, only while muted (modules/prayer-vibration).
+ * Notification vibration is easy to miss (muted ringer, weak or switched off on some phones, fixed
+ * once a channel exists), so on Android the notifications never vibrate: the moments that should
+ * are handed to a small native helper that vibrates strongly, like an alarm (modules/prayer-vibration,
+ * Buzz.ALERT; Mohamed 13 Dec).
  * The same helper gives the optional vibrating azkar reminder: a light tap every
  * second from the reminder until the azkar are opened or their time ends.
  */
@@ -25,8 +26,8 @@ export const CHANNELS = {
   /** Azkar reminders, with and without vibration (channel settings are fixed once created). */
   azkar: 'azkar_v2',
   azkarStill: 'azkar_still',
-  /** Sunrise as a silent vibration. */
-  vibrateOnly: 'vibrate_only',
+  /** Sunrise as a vibration only: the notification is silent and still, the helper vibrates. */
+  vibrateOnly: 'sunrise_quiet',
   /** The adhan when the app plays the sound itself (the user's file, or cut short): the notification stays quiet. */
   adhanQuiet: 'adhan_quiet',
   adhanQuietStill: 'adhan_quiet_still',
@@ -119,11 +120,10 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     enableVibrate: false,
   });
   await api.setNotificationChannelAsync(CHANNELS.vibrateOnly, {
-    name: 'اهتزاز فقط',
+    name: 'الشروق: اهتزاز فقط',
     importance: Notifications.AndroidImportance.HIGH,
     sound: null,
-    enableVibrate: true,
-    vibrationPattern: VIBRATION_PATTERN,
+    enableVibrate: false,
   });
 }
 
@@ -143,23 +143,27 @@ export function vibrates(p: PlannedNotification, settings: Settings): boolean {
   return settings.vibration.notifications;
 }
 
+/**
+ * The notification channel. On Android every channel used is a still one: the helper vibrates
+ * (vibrationTimes). The vibrating channels stay defined for phones that still hold them.
+ */
 export function channelFor(p: PlannedNotification, settings: Settings): string {
-  const still = vibrates(p, settings) ? '' : STILL;
-  if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return still ? CHANNELS.adhanQuietStill : CHANNELS.adhanQuiet;
-  if (p.kind === 'adhan') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'adhan') + still;
-  if (p.kind === 'notify') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'short') + still;
-  if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + still;
+  if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return CHANNELS.adhanQuietStill;
+  if (p.kind === 'adhan') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'adhan') + STILL;
+  if (p.kind === 'notify') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'short') + STILL;
+  if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + STILL;
   if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
-  return still ? CHANNELS.azkarStill : CHANNELS.azkar;
+  return CHANNELS.azkarStill;
 }
 
 /**
- * The moments the phone should vibrate if muted: prayer alerts when "vibrate
- * at adhan" is on (sunrise with the takbir too), and sunrise when it was chosen as a vibration.
+ * The moments the phone vibrates, strongly: prayer alerts when "vibrate at adhan" is on (sunrise with
+ * the takbir too), sunrise when it was chosen as a vibration, and the other notifications when
+ * "vibrate with notifications" is on.
  */
 export function vibrationTimes(plan: readonly PlannedNotification[], settings: Settings): number[] {
   return plan
-    .filter((p) => p.kind === 'sunrise-vibrate' || ((isPrayerAlert(p) || p.kind === 'sunrise-notify') && settings.vibration.adhan))
+    .filter((p) => p.kind !== 'pre' && vibrates(p, settings))
     .map((p) => p.at.getTime());
 }
 
@@ -181,7 +185,6 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       // The highest priority an app can ask for, so the adhan comes first among the notifications
       // (the channel is already MAX importance; this also ranks it on older Android).
       ...(isPrayerAlert(p) ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
-      ...(vibrates(p, settings) ? { vibrate: VIBRATION_PATTERN } : {}),
       data: { kind: p.kind, prayer: p.prayer ?? null },
     },
     trigger: {

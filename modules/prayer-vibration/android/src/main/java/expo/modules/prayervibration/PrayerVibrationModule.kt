@@ -117,6 +117,11 @@ class PrayerVibrationModule : Module() {
       PrayerVibrationScheduler.schedule(context, emptyList())
     }
 
+    // A strong vibration from the app itself (the tasbih, a completed dhikr): see Buzz.
+    Function("buzz") { kind: String ->
+      Buzz.play(context, Buzz.named(kind))
+    }
+
     Function("isMuted") {
       PrayerVibrationScheduler.isMuted(context)
     }

@@ -27,9 +27,9 @@ describe('each prayer’s own adhan', () => {
     const maghrib = plan.find((p) => p.kind === 'adhan' && p.prayer === 'maghrib')!;
     const fajr = plan.find((p) => p.kind === 'adhan' && p.prayer === 'fajr')!;
     const isha = plan.find((p) => p.kind === 'adhan' && p.prayer === 'isha')!;
-    expect(channelFor(maghrib, own)).toBe('adhan_surayhi');
+    expect(channelFor(maghrib, own)).toBe('adhan_surayhi_still');
     expect(soundFor(maghrib, own, 'android')).toBe('adhan_surayhi.mp3');
-    expect(channelFor(isha, own)).toBe('adhan_mulla');
+    expect(channelFor(isha, own)).toBe('adhan_mulla_still');
     expect(customAdhan(own, 'fajr')).toBe(true);
     expect(customAdhan(own, 'isha')).toBe(false);
     expect(soundFor(fajr, own, 'android')).toBe(false);

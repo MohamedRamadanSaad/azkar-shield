@@ -4,20 +4,15 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
-import android.os.VibrationAttributes
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 
 /**
- * Notification vibration is switched off by Android when the ringer is muted,
- * so prayer alerts would pass unnoticed. This keeps its own exact alarms at the
- * prayer times and, only when the ringer is muted, vibrates with alarm usage,
- * which the mute switch does not silence. With the ringer on or on vibrate, the
- * notification channel already vibrates, so nothing extra happens.
+ * The vibration at a prayer, at sunrise and at a reminder. Notification vibration was too easy to
+ * miss: Android drops it when the ringer is muted, Samsung lets it be weak or switched off, and a
+ * channel's vibration can never change once created (a sunrise «اهتزاز» once came with no
+ * vibration at all, Mohamed 13 Dec). So the notifications come without vibration, and this keeps
+ * its own alarms at those moments and always vibrates, strongly and with alarm usage (Buzz.ALERT).
  */
 object PrayerVibrationScheduler {
   const val ACTION = "expo.modules.prayervibration.VIBRATE"
@@ -25,10 +20,7 @@ object PrayerVibrationScheduler {
   private const val KEY_TIMES = "times"
   private const val KEY_COUNT = "count"
   private const val REQUEST_BASE = 0x5a00
-  private const val MAX = 64
-
-  /** Three firm pulses, like a gentle alarm. */
-  private val PATTERN = longArrayOf(0, 600, 350, 600, 350, 900)
+  private const val MAX = 128
 
   fun schedule(context: Context, times: List<Long>) {
     val now = System.currentTimeMillis()
@@ -44,7 +36,8 @@ object PrayerVibrationScheduler {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
       } else {
-        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        // Like the notifications themselves: an alarm-clock alarm is never put off by Doze or a battery saver.
+        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, pi), pi)
       }
     }
   }
@@ -60,31 +53,8 @@ object PrayerVibrationScheduler {
     return audio.ringerMode == AudioManager.RINGER_MODE_SILENT
   }
 
-  fun vibrateIfMuted(context: Context) {
-    if (!isMuted(context)) return
-    val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-    } else {
-      @Suppress("DEPRECATION")
-      context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-    }
-    if (!vibrator.hasVibrator()) return
-    when {
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
-        vibrator.vibrate(
-          VibrationEffect.createWaveform(PATTERN, -1),
-          VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM),
-        )
-      Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ->
-        @Suppress("DEPRECATION")
-        vibrator.vibrate(
-          VibrationEffect.createWaveform(PATTERN, -1),
-          AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
-        )
-      else ->
-        @Suppress("DEPRECATION")
-        vibrator.vibrate(PATTERN, -1)
-    }
+  fun vibrate(context: Context) {
+    Buzz.play(context, Buzz.ALERT)
   }
 
   private fun cancelAll(context: Context) {

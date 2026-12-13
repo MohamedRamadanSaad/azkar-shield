@@ -10,7 +10,7 @@ describe('the Friday Kahf reminder', () => {
     const kahf = planNotifications(NOW, DEFAULT_SETTINGS, 10).filter((p) => p.kind === 'kahf');
     expect(kahf.map((p) => p.at)).toEqual([new Date(2026, 11, 18, 9, 0)]);
     expect(kahf[0].title).toBe('يوم الجمعة: سورة الكهف');
-    expect(channelFor(kahf[0], DEFAULT_SETTINGS)).toBe(CHANNELS.azkar);
+    expect(channelFor(kahf[0], DEFAULT_SETTINGS)).toBe(CHANNELS.azkarStill);
     expect(openTargetOf({ kind: 'kahf' })).toBe('kahf');
   });
 

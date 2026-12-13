@@ -56,9 +56,9 @@ describe('المنبّه قبل الصلاة', () => {
     const adhan = plan.find((p) => p.kind === 'adhan')!;
     expect(alarmItems(plan, cut).find((i) => i.id === adhan.id)).toMatchObject({ kind: 'raw', seconds: 180 });
     expect(alarmItems(plan, file).find((i) => i.id === adhan.id)).toMatchObject({ kind: 'uri', source: 'file:///sounds/1.mp3', seconds: 0 });
-    expect(channelFor(adhan, cut)).toBe(CHANNELS.adhanQuiet);
+    expect(channelFor(adhan, cut)).toBe(CHANNELS.adhanQuietStill);
     expect(soundFor(adhan, cut, 'android')).toBe(false);
-    expect(channelFor(adhan, DEFAULT_SETTINGS)).toBe('adhan_mulla');
+    expect(channelFor(adhan, DEFAULT_SETTINGS)).toBe('adhan_mulla_still');
     expect(toRequest(adhan, file, 'android').content.sound).toBe(false);
   });
 

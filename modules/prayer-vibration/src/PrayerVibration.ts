@@ -26,6 +26,7 @@ interface Native {
   stoppedAt(): number;
   ackStopped(at: number): void;
   startUpdate(): Promise<boolean>;
+  buzz(kind: string): void;
   buildNumber(): number;
 }
 
@@ -132,6 +133,16 @@ export const prayerVibration = {
       native?.ackStopped(at);
     } catch {
       // nothing to keep
+    }
+  },
+  /** A strong vibration (Buzz.kt); false where there is no native module, so the caller falls back. */
+  buzz(kind: 'tap' | 'done' | 'interval' | 'round'): boolean {
+    try {
+      if (!native) return false;
+      native.buzz(kind);
+      return true;
+    } catch {
+      return false;
     }
   },
   /** This install's versionCode; null where there is no native module (iOS, tests, web). */

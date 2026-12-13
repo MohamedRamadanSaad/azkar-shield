@@ -4,7 +4,7 @@
  * next, reset and options) and the list (each tasbeeh with its total, round
  * progress, rounds, last use and an edit button; add a new one).
  */
-import * as Haptics from 'expo-haptics';
+import { buzz } from '../../services/haptics';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { DEFAULT_MISBAHA, MAX_TARGET, misbahaReducer, newTasbeehId, tapFeel, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
@@ -90,15 +90,15 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
     dispatch({ type: 'tap', now: Date.now() });
     if (feel === 'interval') {
       // The chosen interval (e.g. every 33): a strong, distinct buzz.
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => undefined);
+      buzz('interval');
     } else if (feel === 'round') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+      buzz('round');
       AccessibilityInfo.announceForAccessibility?.(m.roundDone);
       setRoundFlash(true);
       if (flashTimer.current) clearTimeout(flashTimer.current);
       flashTimer.current = setTimeout(() => setRoundFlash(false), 1600);
     } else if (state.tapHaptics) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      buzz('tap');
     }
   };
 

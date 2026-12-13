@@ -38,8 +38,9 @@ object AzkarNudge {
   /** How often the rest of the taps is started again. */
   private const val SEGMENT_MS = 10 * 60_000L
   /** One light tap per second. */
-  private const val TAP_MS = 60L
-  private const val TAP_AMPLITUDE = 80
+  private const val TAP_MS = 80L
+  /** Full strength (Mohamed, 13 Dec: every vibration strong). */
+  private const val TAP_AMPLITUDE = 255
 
   fun schedule(context: Context, items: List<Pair<Long, Long>>) {
     val now = System.currentTimeMillis()
