@@ -84,6 +84,8 @@ export function shiftFromToday(day: Date, today: Date): number {
 
 const DAY_TIMES: readonly TimeId[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const TABLE_TIMES: readonly TimeId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const CONTENT_PAD = 20;
+const CARD_PAD = 12;
 
 /** Folding the month into a week and back, the same on both platforms. */
 const animate = softLayout;
@@ -182,6 +184,31 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
   const table = useMemo(() => (view === 'times' ? days.map((d) => ({ d, times: timesOf(d) })) : []), [view, days, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Per column, its ص/م when every day of the table shares it; '' when it changes in the month. */
   const columnMarks = useMemo(() => columnMarksOf(table.map((r) => r.times), f.clock), [table, f]);
+  // The timetable's header stays at the top while its rows scroll (Mohamed, 14 Dec): a copy of it
+  // is laid over the top of the screen once the real one has scrolled away, until the table ends.
+  const [timesBox, setTimesBox] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [headH, setHeadH] = useState(0);
+  const [stuck, setStuck] = useState(false);
+  const onScroll = (y: number) => {
+    if (view !== 'times' || !timesBox) return;
+    const top = tableY + timesBox.y;
+    const next = y > top && y < top + timesBox.height - headH * 2;
+    if (next !== stuck) setStuck(next);
+  };
+  const tableHead = (id: string) => (
+      <View testID={id} style={[styles.tRow, styles.tHead, { backgroundColor: c.accent }]} onLayout={id === 'cal-times-head' ? (e) => setHeadH(e.nativeEvent.layout.height) : undefined}>
+        <Text style={[styles.tDay, styles.tHeadText, { color: c.onAccent }]} numberOfLines={1}>{t.calendar.dayCol}</Text>
+        {TABLE_TIMES.map((p) => (
+          <View key={p} style={styles.tCell}>
+            <Text style={[styles.tHeadText, { color: c.onAccent }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1}>{t.prayers[p]}</Text>
+            {/* ص or م once here when the whole column shares it (Mohamed, 14 Dec). */}
+            {columnMarks[p] ? (
+              <Text testID={id === 'cal-times-head' ? `cal-times-mark-${p}` : undefined} style={[styles.tMark, { color: c.onAccent, opacity: 0.85 }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{columnMarks[p]}</Text>
+            ) : null}
+          </View>
+        ))}
+      </View>
+  );
   // The timetable opens on today's row (Mohamed, 14 Dec: today got lost among the rows).
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [todayY, setTodayY] = useState<number | null>(null);
@@ -280,7 +307,15 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
         onToggleDark={() => updateSettings((x) => ({ ...x, appearance: x.appearance === 'dark' ? 'light' : 'dark' }))}
         extra={controls}
       />
-    <ScrollView ref={scrollRef} style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="calendar-screen">
+    <View style={styles.screen}>
+    <ScrollView
+      ref={scrollRef}
+      style={{ backgroundColor: c.bg }}
+      contentContainerStyle={styles.content}
+      testID="calendar-screen"
+      scrollEventThrottle={32}
+      onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}
+    >
       <View style={[softCard(c), styles.calendar]} onLayout={(e) => setTableY(e.nativeEvent.layout.y)}>
         <View style={styles.monthHead}>
           <Pressable testID="cal-prev" accessibilityRole="button" accessibilityLabel={weekMode ? t.calendar.prevWeek : t.calendar.prev} onPress={() => shift(-1)} style={styles.navBtn}>
@@ -331,19 +366,8 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
             )}
           </>
         ) : (
-          <View testID="cal-times" style={[styles.table, { borderColor: c.line }]}>
-            <View testID="cal-times-head" style={[styles.tRow, styles.tHead, { backgroundColor: c.accent }]}>
-              <Text style={[styles.tDay, styles.tHeadText, { color: c.onAccent }]} numberOfLines={1}>{t.calendar.dayCol}</Text>
-              {TABLE_TIMES.map((id) => (
-                <View key={id} style={styles.tCell}>
-                  <Text style={[styles.tHeadText, { color: c.onAccent }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.1}>{t.prayers[id]}</Text>
-                  {/* ص or م once here when the whole column shares it (Mohamed, 14 Dec). */}
-                  {columnMarks[id] ? (
-                    <Text testID={`cal-times-mark-${id}`} style={[styles.tMark, { color: c.onAccent, opacity: 0.85 }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{columnMarks[id]}</Text>
-                  ) : null}
-                </View>
-              ))}
-            </View>
+          <View testID="cal-times" style={[styles.table, { borderColor: c.line }]} onLayout={(e) => setTimesBox(e.nativeEvent.layout)}>
+            {tableHead('cal-times-head')}
             {table.map(({ d, times }, i) => {
               const key = dayKey(d);
               const isToday = key === todayKey;
@@ -450,6 +474,12 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
 
       <Text testID="calendar-note" style={[styles.note, { color: c.muted }]}>{sighted ? t.calendar.noteSighted : t.calendar.note}</Text>
     </ScrollView>
+    {stuck && view === 'times' && timesBox ? (
+      <View pointerEvents="none" style={[styles.stickyHead, { left: CONTENT_PAD + timesBox.x, width: timesBox.width }]}>
+        {tableHead('cal-times-head-sticky')}
+      </View>
+    ) : null}
+    </View>
     </View>
   );
 }
@@ -457,12 +487,13 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   headControls: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  content: { padding: 20, paddingTop: 8, paddingBottom: 32, gap: 14 },
+  content: { padding: CONTENT_PAD, paddingTop: 8, paddingBottom: 32, gap: 14 },
+  stickyHead: { position: 'absolute', top: 0, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, overflow: 'hidden', elevation: 3, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
   grow: { flex: 1 },
   bold: { fontFamily: FONTS.bold },
   small: { fontFamily: FONTS.regular, fontSize: 12 },
   // The label above a full-width switch: «Gregorianisch» needs the room with large text (13 Dec).
-  calendar: { padding: 12, gap: 8 },
+  calendar: { padding: CARD_PAD, gap: 8 },
   monthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titles: { alignItems: 'center', flex: 1 },
   title: { fontFamily: FONTS.bold, fontSize: 20 },

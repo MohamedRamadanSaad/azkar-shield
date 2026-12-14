@@ -464,6 +464,20 @@ describe('CalendarScreen', () => {
     expect(screen.getByTestId('cal-grid')).toBeTruthy();
   });
 
+  it('pins the timetable header at the top once it scrolls away, and lets go after the table', async () => {
+    await renderWithApp(<CalendarScreen />, { now: NOV23 });
+    await fireEvent.press(await screen.findByTestId('calendar-view-times'));
+    await fireEvent(screen.getByTestId('cal-times'), 'layout', { nativeEvent: { layout: { x: 12, y: 80, width: 300, height: 1500 } } });
+    await fireEvent(screen.getByTestId('cal-times-head'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } } });
+    const scroll = (y: number) => fireEvent.scroll(screen.getByTestId('calendar-screen'), { nativeEvent: { contentOffset: { x: 0, y } } });
+    await scroll(10);
+    expect(screen.queryByTestId('cal-times-head-sticky')).toBeNull();
+    await scroll(400);
+    expect(screen.getByTestId('cal-times-head-sticky')).toBeTruthy();
+    await scroll(1600);
+    expect(screen.queryByTestId('cal-times-head-sticky')).toBeNull();
+  });
+
   it('puts ص/م in the header only for columns that keep it all month', () => {
     const at = (h: number) => new Date(2027, 2, 1, h, 5);
     const day = (dhuhr: number) => ({ fajr: at(5), sunrise: at(6), dhuhr: at(dhuhr), asr: at(15), maghrib: at(18), isha: at(19) });
