@@ -144,7 +144,10 @@ describe('adhan screen: on screen', () => {
     expect(screen.getByTestId('adhan-time')).toBeTruthy();
     expect(screen.getByTestId('adhan-muezzin').props.children).toBe('علي أحمد ملا');
     expect(screen.getByTestId('adhan-dua-arabic').props.children).toBe(ADHAN_DUA);
-    expect(screen.getByTestId('adhan-scene-haram-fajr')).toBeTruthy();
+    // Design أ: the prayer inside the gold arch, over the sky of its time; one frosted card below.
+    expect(screen.getByTestId('adhan-sky-fajr')).toBeTruthy();
+    expect(screen.getByTestId('adhan-arch')).toBeTruthy();
+    expect(screen.getByTestId('adhan-sheet')).toBeTruthy();
     expect(await screen.findByTestId('adhan-stop')).toBeTruthy();
     expect(screen.getByTestId('adhan-wave-on', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('adhan-stop'));
@@ -167,7 +170,7 @@ describe('adhan screen: on screen', () => {
     // Opened after the adhan: it names the adhan, it does not say «حان الآن».
     expect(screen.getByTestId('adhan-label').props.children).toBe('أذان');
     expect(screen.getByTestId('adhan-muezzin').props.children).toBe('أذان من ملفك');
-    expect(screen.getByTestId('adhan-scene-plain-isha')).toBeTruthy();
+    expect(screen.getByTestId('adhan-sky-isha')).toBeTruthy();
   });
 
   it('gives the meaning of the dua in the other languages', async () => {

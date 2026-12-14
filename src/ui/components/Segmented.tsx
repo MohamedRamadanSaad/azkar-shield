@@ -2,10 +2,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { softLayout } from '../motion';
+import { Icon, type IconName } from './Icon';
 
 export interface SegmentOption<T extends string> {
   value: T;
+  /** Shown, or read aloud only when the option has an icon. */
   label: string;
+  /** An icon in place of the words (the calendar's month and times views). */
+  icon?: IconName;
 }
 
 interface Props<T extends string> {
@@ -39,7 +43,11 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             }}
             style={[styles.option, compact && styles.optionCompact, fill && styles.optionFill, selected && { backgroundColor: colors.active }]}
           >
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+            {o.icon ? (
+              <Icon name={o.icon} size={20} color={selected ? colors.activeInk : colors.ink} />
+            ) : (
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+            )}
           </Pressable>
         );
       })}

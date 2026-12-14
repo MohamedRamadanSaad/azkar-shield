@@ -28,7 +28,7 @@ export interface Sky {
   /** The silhouette of the mosque against that sky. */
   readonly ink: string;
   /**
-   * Sun or moon, clear of the words: the moon small in the middle of the top bar, the Asr sun still
+   * Sun or moon, clear of the words and of the arch: small in the middle of the top bar, between the app's name and the place; the Asr sun still
    * high, none at noon (overhead) nor at Maghrib (set). 0–1 of the width and of the sky.
    */
   readonly orb: { readonly x: number; readonly y: number; readonly r: number; readonly color: string } | null;
@@ -53,7 +53,7 @@ export const SKIES: Record<PrayerId, Sky> = {
     stops: [[0, '#2f6aa3'], [0.55, '#7fa7cc'], [1, '#d8dfc9']],
     stars: false,
     ink: '#1a1f2e',
-    orb: { x: 0.16, y: 0.4, r: 0.05, color: '#fdf3d6' },
+    orb: { x: 0.5, y: 0.13, r: 0.04, color: '#fdf3d6' },
   },
   // Maghrib comes in when the whole disc has set (al-Bukhari 561): only the afterglow, no sun.
   maghrib: {

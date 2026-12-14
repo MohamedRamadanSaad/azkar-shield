@@ -305,8 +305,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                           : route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                             ? t.riyadh.title
                           : t.tabs[route.name];
-  // The reader and a Hisn chapter draw their own header.
-  const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter' || route.name === 'mushaf';
+  // The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header.
+  const ownHeader = route.name === 'azkar' || route.name === 'hisnChapter' || route.name === 'mushaf' || route.name === 'calendar';
 
   return (
     <SparkleProvider>

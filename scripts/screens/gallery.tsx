@@ -241,7 +241,8 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
-      {top ? (
+      {/* The calendar draws its own header (its views sit in the title row). */}
+      {top && tab !== 'calendar' ? (
         <TopBar
           title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
           tokens={tokens}

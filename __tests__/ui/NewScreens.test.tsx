@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
-import { CalendarScreen, hm, shiftFromToday, weekOf, weekRows } from '../../src/ui/screens/CalendarScreen';
+import { CalendarScreen, columnMarksOf, hm, shiftFromToday, weekOf, weekRows } from '../../src/ui/screens/CalendarScreen';
 import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { dayLook, statValue, StatsScreen } from '../../src/ui/screens/StatsScreen';
@@ -448,12 +448,29 @@ describe('CalendarScreen', () => {
     const rows = screen.getAllByTestId(/^cal-times-row-/);
     expect(rows.length).toBeGreaterThanOrEqual(29);
     const today = screen.getByTestId('cal-times-row-2026-11-23');
-    expect(StyleSheet.flatten(today.props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').tabActiveBg);
+    // Design أ: light green with a green bar on its side, and «اليوم» beside the number.
+    const green = tokensFor(DEFAULT_THEME_ID, 'light').hijriYear;
+    expect(StyleSheet.flatten(today.props.style)).toMatchObject({ backgroundColor: `${green}22`, borderColor: green, borderStartWidth: 4 });
+    expect(screen.getByTestId('cal-times-today').props.children).toBe('اليوم');
+    // Under the hijri number, the Gregorian date: 3 Jumada al-Akhirah is 23 November.
+    expect(screen.getByTestId('cal-times-other-2026-11-23').props.children).toBe('٢٣ نوفمبر');
+    // ص/م once in the header for columns that share it; Fajr is always ص, Asr always م.
+    expect(screen.getByTestId('cal-times-mark-fajr').props.children).toBe('ص');
+    expect(screen.getByTestId('cal-times-mark-asr').props.children).toBe('م');
     await fireEvent.press(screen.getByTestId('cal-next'));
     expect(textOf('cal-title')).toBe('رجب ١٤٤٨ هـ');
     expect(screen.queryByTestId('cal-times-row-2026-11-23')).toBeNull();
     await fireEvent.press(screen.getByTestId('calendar-view-month'));
     expect(screen.getByTestId('cal-grid')).toBeTruthy();
+  });
+
+  it('puts ص/م in the header only for columns that keep it all month', () => {
+    const at = (h: number) => new Date(2027, 2, 1, h, 5);
+    const day = (dhuhr: number) => ({ fajr: at(5), sunrise: at(6), dhuhr: at(dhuhr), asr: at(15), maghrib: at(18), isha: at(19) });
+    const marks = columnMarksOf([day(11), day(12)], fmt('ar').clock);
+    expect(marks.fajr).toBe('ص');
+    expect(marks.dhuhr).toBe('');
+    expect(marks.isha).toBe('م');
   });
 
   it('lays January 2027 out with Friday in every week and no empty first row', async () => {

@@ -1,8 +1,9 @@
 /**
- * The adhan screen (domain/adhanScreen): opened by tapping the adhan notification, or by opening
- * the app while the adhan plays. The prayer and its time over the muezzin's mosque in the sky of
- * that prayer; who is calling and where; the sunnah of answering the muezzin and the dua after
- * the adhan; «إيقاف الأذان» silences it, «إغلاق» leaves it playing.
+ * The adhan screen (domain/adhanScreen): opened by tapping the adhan notification, by the adhan
+ * itself with «إظهار شاشة الأذان» on, or by opening the app while the adhan plays. Design أ
+ * «المحراب المضيء» (Mohamed, 14 Dec): the sky of the prayer, the prayer and its time inside a
+ * glowing gold mihrab arch; below, in one frosted card, who is calling and where, the sunnah of
+ * answering the muezzin and the dua after the adhan; «إيقاف الأذان» silences it, «إغلاق» leaves it.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -11,15 +12,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { muezzinById } from '../../data/muezzins';
 import { adhanOf } from '../../domain/adhanSound';
-import { ADHAN_DUA, sceneOf } from '../../domain/adhanScreen';
+import { ADHAN_DUA } from '../../domain/adhanScreen';
 import type { PrayerId } from '../../domain/types';
 import { adhanSound as realSound, type AdhanSound } from '../../services/adhanPlayback';
 import { useApp } from '../../state/AppState';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
-import { AdhanScene } from './AdhanScene';
+import { AdhanSky, MihrabArch } from './AdhanSky';
 
-const GOLD = '#F2D58A';
+const GOLD = '#E9C46A';
 const BARS = 7;
 
 interface Props {
@@ -61,9 +62,6 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
   const { width, height } = useWindowDimensions();
   // null until the first check: the label waits for it rather than flicker.
   const [playing, setPlaying] = useState<boolean | null>(null);
-  // Where the words above and below sit, so the mosque is drawn between them.
-  const [midEnd, setMidEnd] = useState<number | null>(null);
-  const [bottomTop, setBottomTop] = useState<number | null>(null);
   const soundRef = useRef(sound);
 
   // Is it still sounding? Checked on opening, then every few seconds (it ends by itself).
@@ -108,16 +106,9 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
     <Modal visible transparent={false} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <View style={styles.root} testID="adhan-screen">
         <StatusBar style="light" />
-        <AdhanScene
-          prayer={prayer}
-          scene={sceneOf(muezzin?.id ?? null)}
-          width={width}
-          height={height}
-          top={midEnd === null ? height * 0.33 : midEnd + 12}
-          foot={bottomTop === null ? height * 0.6 : bottomTop - 6}
-        />
+        <AdhanSky prayer={prayer} width={width} height={height} orbY={insets.top + 12 + 11} />
         {/* Everything reads in the scroll; the buttons stay in view below it, whatever the size. */}
-        <ScrollView style={styles.scroll} contentContainerStyle={[styles.body, { paddingTop: insets.top + 16 }]} bounces={false}>
+        <ScrollView style={styles.scroll} contentContainerStyle={[styles.body, { paddingTop: insets.top + 12 }]} bounces={false}>
           <View style={styles.top}>
             <Text style={styles.brand} numberOfLines={1}>
               {t.appName}
@@ -127,12 +118,12 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
             </Text>
           </View>
 
-          <View style={styles.mid} onLayout={(e) => setMidEnd(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
+          <MihrabArch width={Math.min(width * 0.72, 330, height * 0.36)}>
             {/* «حان الآن» only while it sounds; opened later it just names the adhan. */}
             <Text style={styles.label} testID="adhan-label" maxFontSizeMultiplier={1.3}>
               {playing === null ? ' ' : playing ? t.adhanScreen.now : t.adhanScreen.title}
             </Text>
-            <Text style={styles.name} testID="adhan-prayer" accessibilityRole="header" maxFontSizeMultiplier={1.15} adjustsFontSizeToFit numberOfLines={1}>
+            <Text style={styles.name} testID="adhan-prayer" accessibilityRole="header" maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1}>
               {t.prayers[prayer]}
             </Text>
             {row ? (
@@ -140,12 +131,9 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
                 {row.time}
               </Text>
             ) : null}
-          </View>
+          </MihrabArch>
 
-          {/* Room for the mosque on every phone: on short ones the dua scrolls rather than hide it. */}
-          <View style={[styles.spacer, { minHeight: Math.round(height * 0.2) }]} />
-
-          <View style={styles.bottom} onLayout={(e) => setBottomTop(e.nativeEvent.layout.y)}>
+          <View style={styles.sheet} testID="adhan-sheet">
             <View style={styles.place}>
               <View style={styles.placeText}>
                 <Text style={styles.who} testID="adhan-muezzin" numberOfLines={2}>
@@ -200,39 +188,36 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#050a19' },
   scroll: { flex: 1 },
-  body: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
-  spacer: { flexGrow: 1, minHeight: 12 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  brand: { fontFamily: FONTS.medium, fontSize: 14, color: '#fff', opacity: 0.9, flexShrink: 1 },
-  mid: { alignItems: 'center', marginTop: 4 },
-  label: { fontFamily: FONTS.medium, fontSize: 16, color: '#fff', opacity: 0.92, textAlign: 'center' },
-  name: { fontFamily: FONTS.bold, fontSize: 60, lineHeight: 84, color: '#fff', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 18 },
-  time: { fontFamily: FONTS.medium, fontSize: 22, color: GOLD, textAlign: 'center' },
-  bottom: { gap: 10 },
-  place: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    backgroundColor: 'rgba(10,15,30,0.55)',
+  body: { flexGrow: 1, paddingHorizontal: 16, paddingBottom: 14, gap: 14 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', gap: 44, paddingHorizontal: 4 },
+  brand: { fontFamily: FONTS.medium, fontSize: 14, color: '#fff', opacity: 0.88, flexShrink: 1 },
+  label: { fontFamily: FONTS.medium, fontSize: 15, color: '#fff', opacity: 0.9, textAlign: 'center' },
+  name: { fontFamily: FONTS.bold, fontSize: 58, lineHeight: 80, color: '#fff', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 16 },
+  time: { fontFamily: FONTS.semibold, fontSize: 21, color: GOLD, textAlign: 'center' },
+  // One frosted card for who is calling, the sunnah and the dua.
+  sheet: {
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    backgroundColor: 'rgba(5,9,20,0.58)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: 'rgba(255,255,255,0.14)',
   },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)' },
   placeText: { flex: 1 },
   who: { fontFamily: FONTS.bold, fontSize: 16, color: '#fff' },
-  where: { fontFamily: FONTS.regular, fontSize: 13, color: '#fff', opacity: 0.8 },
+  where: { fontFamily: FONTS.regular, fontSize: 13, color: '#fff', opacity: 0.78 },
   wave: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30 },
   bar: { width: 4, height: 26, borderRadius: 2, backgroundColor: GOLD },
-  answer: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 24, color: '#fff', opacity: 0.88, textAlign: 'center', marginTop: 4 },
-  meaning: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22, color: '#fff', opacity: 0.88, textAlign: 'center' },
+  answer: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23, color: '#fff', opacity: 0.85, textAlign: 'center' },
+  meaning: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22, color: '#fff', opacity: 0.85, textAlign: 'center' },
   dua: { fontFamily: FONTS.quran, fontSize: 21, lineHeight: 38, color: '#fff', textAlign: 'center', writingDirection: 'rtl' },
-  source: { fontFamily: FONTS.regular, fontSize: 13, color: '#fff', opacity: 0.85, textAlign: 'center' },
-  buttons: { flexDirection: 'row', gap: 10, paddingTop: 10, paddingHorizontal: 20, backgroundColor: '#050a19' },
+  source: { fontFamily: FONTS.regular, fontSize: 12.5, color: '#fff', opacity: 0.75, textAlign: 'center' },
+  buttons: { flexDirection: 'row', gap: 10, paddingTop: 10, paddingHorizontal: 16, backgroundColor: 'rgba(5,9,20,0.92)' },
   btn: { flex: 1, minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   stop: { backgroundColor: GOLD },
-  close: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  close: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   closeNarrow: { flex: 0.6 },
   pressed: { opacity: 0.85 },
   stopText: { fontFamily: FONTS.bold, fontSize: 17, color: '#1a1405', textAlign: 'center' },
