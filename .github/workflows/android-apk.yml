@@ -64,7 +64,8 @@ jobs:
         run: ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
       - name: Name the APK and bundle
         run: |
-          V=$(node version.js ${{ github.run_number }})
+          # The name stays until a production release; the build number tells builds apart.
+          V="$(node version.js ${{ github.run_number }})-${{ github.run_number }}"
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
           cp android/app/build/outputs/apk/release/app-release.apk "azkar-shield-$V.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "muslim-shield-$V.aab"

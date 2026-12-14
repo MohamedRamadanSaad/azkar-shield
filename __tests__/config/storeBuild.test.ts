@@ -2,7 +2,7 @@
 const { addUploadSigning } = require('../../plugins/withUploadSigning');
 const appConfig = require('../../app.config');
 const app = require('../../app.json');
-const { versionName } = require('../../version');
+const { versionName, nextName, RELEASE } = require('../../version');
 
 const GRADLE = `android {
     signingConfigs {
@@ -51,13 +51,21 @@ describe('Google Play build', () => {
     }
   });
 
+  it('keeps one name for every build until a production release, then moves to the next (Mohamed, 14 Dec)', () => {
+    expect(RELEASE.fixedFrom).toBe(116);
+    expect(versionName(116)).toBe(RELEASE.name);
+    expect(versionName(140)).toBe(RELEASE.name);
+    expect(nextName('1.2.4')).toBe('1.2.5');
+    expect(nextName('1.2.10')).toBe('1.3.1');
+    expect(nextName('1.10.10')).toBe('2.1.1');
+  });
+
   it('names builds 1.1.1 from build 102, each part counting 1 to 10 (Mohamed, 11 Dec)', () => {
     expect(versionName(100)).toBe('1.0.100');
     expect(versionName(102)).toBe('1.1.1');
     expect(versionName(111)).toBe('1.1.10');
     expect(versionName(112)).toBe('1.2.1');
-    expect(versionName(201)).toBe('1.10.10');
-    expect(versionName(202)).toBe('2.1.1');
+    expect(versionName(115)).toBe('1.2.4');
     const prev = process.env.APP_BUILD;
     try {
       process.env.APP_BUILD = '102';

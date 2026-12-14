@@ -4,7 +4,7 @@
  * never by a notification channel.
  */
 import { alarmItems, customAdhan, planNotifications } from '../../src/domain/notificationPlan';
-import { computeDayTimes } from '../../src/domain/prayerTimes';
+import { addDays, computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_PRE_ALARM, DEFAULT_SETTINGS, cleanPreAlarm, mergeSettings } from '../../src/domain/settings';
 import type { Settings } from '../../src/domain/types';
 import { CHANNELS, channelFor, reschedule, soundFor, toRequest } from '../../src/services/notifications';
@@ -34,7 +34,7 @@ describe('المنبّه قبل الصلاة', () => {
     const asr = computeDayTimes(NOW, s.location, s.offsets, s.method).asr;
     const pre = plan.find((p) => p.kind === 'pre' && p.prayer === 'asr')!;
     expect(pre.at.getTime()).toBe(asr.getTime() - 15 * 60_000);
-    expect(pre.title).toBe('١٥ دقائق على صلاة العصر');
+    expect(pre.title).toBe('١٥ دقيقة على صلاة العصر');
     expect(plan.filter((p) => p.kind === 'pre')).toHaveLength(1);
   });
 
@@ -73,4 +73,23 @@ describe('المنبّه قبل الصلاة', () => {
     expect(items.length).toBeGreaterThan(0);
     expect(items.every((i: { id: string }) => i.id.endsWith(':asr:pre'))).toBe(true);
   });
+
+  it('times each day\'s alarm from that day\'s prayer time, which moves day by day (Mohamed, 14 Dec)', () => {
+    const settings = { ...DEFAULT_SETTINGS, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, fajr: { ...DEFAULT_SETTINGS.preAlarms.fajr, on: true, minutes: 15 } } };
+    const start = new Date(2026, 11, 14, 0, 30);
+    const plan = planNotifications(start, settings, 10);
+    const pres = plan.filter((p) => p.kind === 'pre' && p.prayer === 'fajr');
+    expect(pres.length).toBeGreaterThanOrEqual(7);
+    expect(pres[0].title).toBe('١٥ دقيقة على صلاة الفجر');
+    const gaps = new Set<number>();
+    pres.forEach((p, i) => {
+      const fajr = computeDayTimes(addDays(start, i), settings.location, settings.offsets, settings.method).fajr;
+      expect(fajr.getTime() - p.at.getTime()).toBe(15 * 60_000);
+      gaps.add(fajr.getHours() * 60 + fajr.getMinutes());
+    });
+    // Fajr in Riyadh moves through December, so the alarm moves with it.
+    expect(gaps.size).toBeGreaterThan(1);
+    expect(pres.map((p) => p.title).includes('١٥ دقائق على صلاة الفجر')).toBe(false);
+  });
 });
+
