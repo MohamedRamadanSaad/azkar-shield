@@ -61,7 +61,8 @@ describe('AppShell', () => {
   it('opens the sections from the quick links beside the Hijri date, and shows the Gregorian year', async () => {
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
-    expect(screen.getByTestId('home-gregorian').props.children).toMatch(/^[\u0600-\u06FF]+، [٠-٩]+ [\u0600-\u06FF]+ [٠-٩]{4} م$/);
+    const greg = screen.getByTestId('home-gregorian').props.children as [string, { props: { children: string } }];
+    expect(`${greg[0]}${greg[1].props.children}`).toMatch(/^[\u0600-\u06FF]+، [٠-٩]+ [\u0600-\u06FF]+ [٠-٩]{4} م$/);
     await fireEvent.press(screen.getByTestId('home-quick-stats'));
     expect(await screen.findByTestId('stats-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));

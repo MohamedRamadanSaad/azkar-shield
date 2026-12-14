@@ -11,6 +11,7 @@ import { Segmented } from '../components/Segmented';
 import { keyDate, suraName } from '../quranUi';
 import { FONTS, softCard } from '../theme';
 import { useUi } from '../useUi';
+import { tintYears } from '../components/HijriYear';
 
 interface Props {
   /** Opens the mushaf at an ayah. */
@@ -50,7 +51,7 @@ export function QuranNotesScreen({ onOpen }: Props) {
             <Pressable key={n.g} testID={`note-${n.g}`} accessibilityRole="button" onPress={() => onOpen(n.g)} style={[softCard(c, 18), styles.card]}>
               <View style={styles.between}>
                 <Text style={[styles.ref, { color: c.accent }]}>{ref(n.g)}</Text>
-                <Text style={[styles.small, { color: c.muted }]}>{f.gregorianFull(keyDate(n.at))}</Text>
+                <Text style={[styles.small, { color: c.muted }]}>{tintYears(f.gregorianFull(keyDate(n.at)), lang, c.hijriYear)}</Text>
               </View>
               <Text numberOfLines={4} style={[styles.note, { color: c.ink }]}>
                 {n.text}

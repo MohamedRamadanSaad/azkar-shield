@@ -9,7 +9,7 @@ import { subsetProgress } from '../../domain/progress';
 import type { PrayerId, SessionKind } from '../../domain/types';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
-import { tintHijriYear } from '../components/HijriYear';
+import { tintYears } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FlashGlow } from '../components/FlashGlow';
@@ -110,7 +110,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
       <View style={s.header}>
         <View style={s.rowBetween}>
           <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={pressed} hitSlop={8}>
-            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, { color: c.muted }]}>{f.gregorianYear(now)}</Text>
+            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, { color: c.muted }]}>{tintYears(f.gregorianYear(now), lang, c.hijriYear)}</Text>
           </Pressable>
           <Pressable testID="home-place-open" accessibilityRole="button" accessibilityLabel={t.home.openPlace(locationLabel(settings))} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.placeTap, pressed(st)]} hitSlop={8}>
             <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
@@ -119,7 +119,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
         <View style={s.hijriRow}>
           <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={(st) => [s.hijriTap, pressed(st)]}>
-            <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.hijriYear)}</Text>
+            <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintYears(f.hijri(now), lang, c.hijriYear)}</Text>
           </Pressable>
           {onOpenSection ? (
             // Quick links to the sections read most, in their colours from «المزيد».

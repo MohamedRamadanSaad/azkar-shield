@@ -14,6 +14,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { portionLabels, keyDate, refLabel } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
+import { tintYears } from '../components/HijriYear';
 
 interface Props {
   /** Opens the reader on a portion (to mark it read at the end), or at an ayah. */
@@ -68,7 +69,7 @@ export function WirdScreen({ onRead, onSetup, onNotes, onSources }: Props) {
           </View>
           <Text style={[styles.h1, { color: c.ink }]}>{t.wird.done.title}</Text>
           <Text style={[styles.accept, { color: c.accent }]}>{t.wird.done.accept}</Text>
-          {last ? <Text style={[styles.p, { color: c.muted }]}>{t.wird.done.line(w.history.length, last.days, date(last.started), date(last.finished))}</Text> : null}
+          {last ? <Text style={[styles.p, { color: c.muted }]}>{tintYears(t.wird.done.line(w.history.length, last.days, date(last.started), date(last.finished)), lang, c.hijriYear)}</Text> : null}
           <View testID="wird-dua-slot" style={[styles.slot, { borderColor: c.line }]}>
             <Text style={[styles.slotTitle, { color: c.ink }]}>{t.wird.done.duaSlot}</Text>
             <Text style={[styles.small, { color: c.muted }]}>{t.wird.done.duaPending}</Text>
@@ -80,7 +81,7 @@ export function WirdScreen({ onRead, onSetup, onNotes, onSources }: Props) {
             <Text style={[styles.section, { color: c.muted }]}>{t.wird.done.history}</Text>
             {[...w.history].reverse().slice(0, 20).map((h, i) => (
               <View key={`${h.finished}-${i}`} style={[styles.histRow, { borderTopColor: c.line }]}>
-                <Text style={[styles.rowTitle, { color: c.ink }]}>{t.wird.range(date(h.started), date(h.finished))}</Text>
+                <Text style={[styles.rowTitle, { color: c.ink }]}>{tintYears(t.wird.range(date(h.started), date(h.finished)), lang, c.hijriYear)}</Text>
                 <Text style={[styles.small, { color: c.muted }]}>{t.wird.done.historyLine(h.days)}</Text>
               </View>
             ))}
@@ -106,7 +107,7 @@ export function WirdScreen({ onRead, onSetup, onNotes, onSources }: Props) {
   return (
     <ScrollView testID="wird-screen" contentContainerStyle={styles.body}>
       <Text testID="wird-plan-line" style={[styles.sub, { color: c.muted }]}>
-        {t.wird.planLine(span, date(plan.startDate))}
+        {tintYears(t.wird.planLine(span, date(plan.startDate)), lang, c.hijriYear)}
       </Text>
 
       {showMissed ? (
@@ -121,7 +122,7 @@ export function WirdScreen({ onRead, onSetup, onNotes, onSources }: Props) {
       <View style={[softCard(c), styles.progressCard]}>
         <View style={styles.between}>
           <Text testID="wird-day" style={[styles.rowTitle, { color: c.ink }]}>{t.wird.dayOf(today.day, today.days)}</Text>
-          <Text style={[styles.small, { color: c.muted }]}>{t.wird.endsOn(date(today.endDate))}</Text>
+          <Text style={[styles.small, { color: c.muted }]}>{tintYears(t.wird.endsOn(date(today.endDate)), lang, c.hijriYear)}</Text>
         </View>
         <View style={[styles.track, { backgroundColor: c.track }]} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(today.progress * 100) }}>
           <View style={[styles.fill, { backgroundColor: c.accent, width: `${Math.max(2, today.progress * 100)}%` }]} />

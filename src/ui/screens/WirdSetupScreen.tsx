@@ -17,6 +17,7 @@ import { keyDate, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { Primary, Secondary } from './WirdScreen';
+import { tintYears } from '../components/HijriYear';
 
 type Start = { kind: 'fatiha' } | { kind: 'sura'; sura: number } | { kind: 'page'; page: number };
 const UNITS: readonly WirdUnit[] = ['juz', 'hizb', 'quarter', 'page'];
@@ -108,7 +109,7 @@ export function WirdSetupScreen({ onStarted }: Props) {
           </View>
         )}
         <Text testID="wird-summary" style={[styles.summary, { color: c.accent, backgroundColor: c.accentSoft }]}>
-          {t.wird.setup.summary(t.wird.setup.dailyAbout(TOTAL_PAGES / n), date(startDate), date(addDaysToKey(startDate, n - 1)))}
+          {tintYears(t.wird.setup.summary(t.wird.setup.dailyAbout(TOTAL_PAGES / n), date(startDate), date(addDaysToKey(startDate, n - 1))), lang, c.hijriYear)}
         </Text>
       </SettingsCard>
 
