@@ -13,6 +13,10 @@ import { ColorTile } from '../components/ColorTile';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { hadithData } from '../hadithData';
+import { NAWAWI } from '../../data/nawawi';
+import { isCore, memoCounts } from '../../domain/nawawi';
+import { memoColors } from '../components/MemoPill';
+import { NAWAWI_TINT } from './NawawiScreen';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 
@@ -20,9 +24,11 @@ interface Props {
   onOpenCategory: (id: number) => void;
   /** Opens a hadith; `list` is what the reader steps through with previous and next. */
   onOpenHadith: (id: number, list: readonly number[]) => void;
+  /** «الأربعون النووية», beside «القرآن الكريم وعلومه» (Mohamed, 14 Dec). */
+  onOpenNawawi?: () => void;
 }
 
-export function HadithScreen({ onOpenCategory, onOpenHadith }: Props) {
+export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Props) {
   const { settings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const data = hadithData(lang);
@@ -35,6 +41,9 @@ export function HadithScreen({ onOpenCategory, onOpenHadith }: Props) {
   const last = settings.hadithLast ? data.index.byId.get(settings.hadithLast) : undefined;
   const version = t.hadith.version(data.meta.version, data.meta.updated);
   const trVersion = tr ? t.hadith.translationVersion(tr.version, tr.updated) : undefined;
+  const nawawiCore = useMemo(() => NAWAWI.filter((e) => isCore(e) && data.index.byId.has(e.id)), [data]);
+  const nawawiCount = nawawiCore.length;
+  const nawawiDone = memoCounts(settings.nawawiMemo, nawawiCore).done;
   const trCount = useMemo(() => (tr ? data.hadiths.filter((h) => tr.hadiths[h.id]).length : 0), [tr, data]);
 
   const list = (items: readonly Hadith[], testID: string, empty: string) => {
@@ -126,7 +135,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith }: Props) {
             {data.roots.map((r) => {
               const look = rootLook(r.id);
               const n = data.index.inCategory(r.id).length;
-              return (
+              const tile = (
                 <Pressable
                   key={r.id}
                   testID={`hadith-root-${r.id}`}
@@ -142,6 +151,26 @@ export function HadithScreen({ onOpenCategory, onOpenHadith }: Props) {
                   <Text style={[styles.tileCount, { color: c.muted }]}>{t.hadith.count(f.num(n))}</Text>
                 </Pressable>
               );
+              if (r.id !== 1 || !onOpenNawawi || !nawawiCount) return tile;
+              return [
+                tile,
+                <Pressable
+                  key="nawawi"
+                  testID="hadith-nawawi"
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.nawawi.title}${lang === 'ar' ? '، ' : ', '}${nawawiDone ? t.nawawi.progress(f.num(nawawiDone), f.num(nawawiCount)) : t.nawawi.tileCount(f.num(nawawiCount))}`}
+                  onPress={onOpenNawawi}
+                  style={[styles.tile, { backgroundColor: c.card, borderColor: c.line }]}
+                >
+                  <ColorTile icon="scroll" color={NAWAWI_TINT} size={48} iconSize={30} />
+                  <Text testID="hadith-nawawi-title" style={[styles.tileTitle, { color: c.ink }]}>
+                    {t.nawawi.title}
+                  </Text>
+                  <Text testID="hadith-nawawi-count" style={[styles.tileCount, { color: nawawiDone ? memoColors('done', c).ink : c.muted }]}>
+                    {nawawiDone ? t.nawawi.progress(f.num(nawawiDone), f.num(nawawiCount)) : t.nawawi.tileCount(f.num(nawawiCount))}
+                  </Text>
+                </Pressable>,
+              ];
             })}
           </View>
           <SourceNote testID="hadith-source" c={c} source={t.hadith.source} version={version} translation={trVersion} terms={t.hadith.terms} />

@@ -3,6 +3,7 @@
  * for lists, the root-topic look (icon and tint) and the source line the
  * encyclopedia's terms ask for (its name and version).
  */
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { gradeTone, type Hadith } from '../../domain/hadith';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
@@ -49,9 +50,11 @@ interface RowProps {
   gradeA11y: string;
   /** The encyclopedia's translated title, under the Arabic one. */
   translated?: string;
+  /** Shown at the row's end, e.g. the memorisation pill of «الأربعون النووية». */
+  trailing?: ReactNode;
 }
 
-export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y, translated }: RowProps) {
+export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y, translated, trailing }: RowProps) {
   return (
     <Pressable
       testID={`hadith-row-${hadith.id}`}
@@ -84,6 +87,7 @@ export function HadithRow({ hadith, number, fav, c, onPress, a11y, gradeA11y, tr
         </View>
       </View>
       {fav ? <Icon name="star" size={18} color="#2F6FE0" fill="#2F6FE0" strokeWidth={1.8} /> : null}
+      {trailing}
     </Pressable>
   );
 }

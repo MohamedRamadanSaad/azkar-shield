@@ -29,6 +29,7 @@ import { TopBar } from './components/TopBar';
 import { AzkarScreen } from './screens/AzkarScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
+import { NawawiScreen } from './screens/NawawiScreen';
 import { HadithReaderScreen } from './screens/HadithReaderScreen';
 import { HadithScreen } from './screens/HadithScreen';
 import { HisnChapterScreen } from './screens/HisnChapterScreen';
@@ -69,6 +70,7 @@ export type Route =
   | { name: 'riyadhBook'; book: number }
   | { name: 'riyadhChapter'; page: number; hadith?: number }
   | { name: 'hadithCat'; id: number; back: Route }
+  | { name: 'nawawi'; back: Route }
   | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
   | { name: 'stats' }
   | { name: 'qibla' }
@@ -177,7 +179,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useEffect(() => {
     // A chapter of حصن المسلم goes back to its list.
     const back: Route | undefined =
-      route.name === 'settings' || route.name === 'hadithCat' || route.name === 'hadithRead' || route.name === 'mushaf' || route.name === 'sources'
+      route.name === 'settings' || route.name === 'hadithCat' || route.name === 'nawawi' || route.name === 'hadithRead' || route.name === 'mushaf' || route.name === 'sources'
         ? route.back
         : route.name === 'hisnChapter'
           ? { name: 'hisn' }
@@ -217,6 +219,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       case 'settings':
       case 'hadith':
       case 'hadithCat':
+      case 'nawawi':
       case 'hadithRead':
       case 'riyadh':
       case 'riyadhBook':
@@ -250,7 +253,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       if (!settings.wird.seen) updateSettings((s) => ({ ...s, wird: { ...s.wird, seen: true } }));
       go({ name: 'wird' });
     } },
-    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: ['hadith', 'hadithCat', 'hadithRead'].includes(route.name), onPress: () => go({ name: 'hadith' }) },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: ['hadith', 'hadithCat', 'nawawi', 'hadithRead'].includes(route.name), onPress: () => go({ name: 'hadith' }) },
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
     { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter', onPress: () => {
       if (!settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
@@ -284,7 +287,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           ? t.tabs.azkar
           : route.name === 'hisnChapter'
             ? t.tabs.hisn
-            : route.name === 'hadithCat'
+            : route.name === 'hadithCat' || route.name === 'nawawi'
               ? t.tabs.hadith
               : route.name === 'hadithRead'
                 ? t.hadith.hadith
@@ -327,7 +330,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             onBack={
               route.name === 'settings' && route.back
                 ? () => setRoute(route.back!)
-                : route.name === 'hadithCat' || route.name === 'hadithRead' || route.name === 'sources'
+                : route.name === 'hadithCat' || route.name === 'nawawi' || route.name === 'hadithRead' || route.name === 'sources'
                   ? () => setRoute(route.back)
                   : route.name === 'wirdSetup' || route.name === 'quranNotes'
                     ? () => setRoute({ name: 'wird' })
@@ -387,8 +390,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             <HadithScreen
               onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}
               onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })}
+              onOpenNawawi={() => go({ name: 'nawawi', back: route })}
             />
           )}
+          {route.name === 'nawawi' && <NawawiScreen onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })} />}
           {route.name === 'hadithCat' && (
             <HadithCategoryScreen
               key={route.id}

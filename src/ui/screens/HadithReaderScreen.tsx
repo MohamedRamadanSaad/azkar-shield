@@ -13,7 +13,9 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { categoryPath, textParts } from '../../domain/hadith';
 import { toggleFavorite } from '../../domain/hisn';
+import { memoOf, nawawiEntry, nextMemo, setMemo } from '../../domain/nawawi';
 import { useApp } from '../../state/AppState';
+import { MemoPill } from '../components/MemoPill';
 import { Chevron } from '../components/Chevron';
 import { GradeChip, SourceNote, rootLook } from '../components/HadithBits';
 import { Icon, type IconName } from '../components/Icon';
@@ -50,6 +52,9 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
 
   if (!h) return null;
   const fav = settings.hadithFavorites.includes(id);
+  const nawawi = nawawiEntry(id);
+  const nawawiN = nawawi?.n;
+  const memo = memoOf(settings.nawawiMemo, id);
   const size = SIZES[step];
   const setSize = (s: number) => {
     sizeStep = Math.max(0, Math.min(SIZES.length - 1, s));
@@ -119,6 +124,24 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
             {action('textLarger', t.hadith.larger, () => setSize(step + 1), 'hadith-larger', false, step === SIZES.length - 1)}
           </View>
           {copied ? <Text style={[styles.copied, { color: c.accent }]}>{t.hadith.copied}</Text> : null}
+          {nawawiN !== undefined ? (
+            <View testID="hadith-nawawi-memo" style={styles.memoRow}>
+              <Text style={[styles.memoLabel, { color: c.muted }]}>{t.nawawi.number(f.num(nawawiN))}</Text>
+              <MemoPill
+                testID="hadith-memo"
+                state={memo}
+                c={c}
+                label={t.nawawi.states[memo ?? 'none']}
+                a11y={t.nawawi.memoA11y(f.num(nawawiN), t.nawawi.states[memo ?? 'none'])}
+                onPress={() => updateSettings((s) => ({ ...s, nawawiMemo: setMemo(s.nawawiMemo, id, nextMemo(memoOf(s.nawawiMemo, id))) }))}
+              />
+            </View>
+          ) : null}
+          {nawawi?.other ? (
+            <Text testID="hadith-nawawi-other" style={[styles.memoNote, { color: c.muted }]}>
+              {t.nawawi.otherSource}
+            </Text>
+          ) : null}
           <Text testID="hadith-arabic-text" style={[styles.text, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.9) }]}>
             {textParts(h).map((p, i) => (
               <Text key={i} style={p.intro ? { color: c.muted } : p.quote ? { color: c.accent } : undefined}>
@@ -265,6 +288,9 @@ function Section({ c, icon, title, testID, children }: { c: Tokens; icon: IconNa
 }
 
 const styles = StyleSheet.create({
+  memoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  memoNote: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19 },
+  memoLabel: { flex: 1, minWidth: 120, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20 },
   root: { flex: 1 },
   flex: { flex: 1 },
   body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20, gap: 12 },

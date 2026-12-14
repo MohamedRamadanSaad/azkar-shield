@@ -4,6 +4,7 @@ import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { DEFAULT_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
+import { cleanNawawiMemo } from './nawawi';
 import { cleanMarks, cleanNotes } from './quranNotes';
 import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
@@ -96,6 +97,7 @@ export const DEFAULT_SETTINGS: Settings = {
   riyadh: DEFAULT_RIYADH,
   hadithFavorites: [],
   hadithLast: null,
+  nawawiMemo: {},
   wird: DEFAULT_WIRD,
   quranNotes: [],
   quranMarks: [],
@@ -185,6 +187,7 @@ export function mergeSettings(raw: unknown): Settings {
     riyadh: cleanRiyadh(s.riyadh),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),
     hadithLast: cleanHadithIds([s.hadithLast])[0] ?? null,
+    nawawiMemo: cleanNawawiMemo(s.nawawiMemo),
     wird: cleanWird(s.wird),
     quranNotes: cleanNotes(s.quranNotes),
     quranMarks: cleanMarks(s.quranMarks),
