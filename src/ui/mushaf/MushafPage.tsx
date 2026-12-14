@@ -17,7 +17,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { MushafLine } from '../../services/quranText';
 import { FONTS } from '../theme';
 import type { MushafLook } from '../../domain/quranSettings';
-import { MushafFrame, PlainSuraHeader, SuraHeader, type MushafColors } from './mushafArt';
+import { MushafFrame, PlainSuraHeader, SuraHeader, type MushafColors, type SuraInfo } from './mushafArt';
+import { SURAS } from '../../data/quranMeta';
+import { fmt } from '../../i18n/format';
+
+/** «آياتها ٥٢» and «مكية» for a sura's header; none for an unknown number. */
+export function suraInfo(sura: number): SuraInfo | undefined {
+  const m = SURAS[sura - 1];
+  if (!m) return undefined;
+  return { ayas: `آياتها ${fmt('ar').num(String(m.ayas))}`, place: m.place === 'makki' ? 'مكية' : 'مدنية' };
+}
+
 
 /**
  * Room for marks that overhang their word. Android clips a Text's glyphs to its box, and in the
@@ -145,7 +155,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
             if (l.k === 'sura')
               return (
                 <View key={i} style={[styles.line, { height: lineH, paddingHorizontal: padX }]}>
-                  {plain ? <PlainSuraHeader text={l.t} c={c} height={lineH} /> : <SuraHeader text={l.t} c={c} height={lineH} />}
+                  {plain ? <PlainSuraHeader text={l.t} c={c} height={lineH} info={suraInfo(l.s)} /> : <SuraHeader text={l.t} c={c} height={lineH} info={suraInfo(l.s)} />}
                 </View>
               );
             if (l.k === 'bsm')

@@ -150,14 +150,35 @@ export function MushafFrame({ c, children, testID }: { page: number; c: MushafCo
   );
 }
 
-/** «سُورَةُ البَقَرَةِ» in a green cartouche with a rosette at each end. */
-export function SuraHeader({ text, c, height }: { text: string; c: MushafColors; height: number }) {
+/**
+ * What the sides of a sura's header say (Mohamed, 14 Dec): the number of its ayahs on the right,
+ * where it was revealed on the left: «آياتها ٥٢» … «مكية». A custom of some printed mushafs (the
+ * Madinah mushaf itself prints only the name); the place follows the Madinah mushaf's index.
+ */
+export interface SuraInfo {
+  readonly ayas: string;
+  readonly place: string;
+}
+
+function SideInfo({ text, color, size, testID }: { text: string; color: string; size: number; testID?: string }) {
+  return (
+    <Text testID={testID} allowFontScaling={false} numberOfLines={1} style={[styles.infoText, { color, fontSize: size }]}>
+      {text}
+    </Text>
+  );
+}
+
+/** «سُورَةُ البَقَرَةِ» in a green cartouche with a rosette at each end, its ayahs and place at the sides. */
+export function SuraHeader({ text, c, height, info }: { text: string; c: MushafColors; height: number; info?: SuraInfo }) {
+  const size = Math.min(12, Math.max(10, height * 0.26));
   return (
     <View style={[styles.header, { height: Math.max(30, height - 6), borderColor: c.gold, backgroundColor: c.green }]}>
       <Rosette size={Math.min(26, height - 10)} c={c} />
+      {info ? <SideInfo text={info.ayas} color={c.onGreen} size={size} testID="sura-info-ayas" /> : null}
       <Text allowFontScaling={false} style={[styles.headerText, { color: c.onGreen, fontSize: Math.min(22, height * 0.5) }]} numberOfLines={1}>
         {text}
       </Text>
+      {info ? <SideInfo text={info.place} color={c.onGreen} size={size} testID="sura-info-place" /> : null}
       <Rosette size={Math.min(26, height - 10)} c={c} />
     </View>
   );
@@ -205,18 +226,21 @@ function KnotEnd({ c, h, flip }: { c: MushafColors; h: number; flip?: boolean })
 }
 
 /** «سُورَةُ النَّبَإِ» in the plain look: a beige cartouche with a brown rule and a floral knot at each end. */
-export function PlainSuraHeader({ text, c, height }: { text: string; c: MushafColors; height: number }) {
+export function PlainSuraHeader({ text, c, height, info }: { text: string; c: MushafColors; height: number; info?: SuraInfo }) {
   // The whole line but a hair: the Quran font's marks rise high, so the name gets the full height.
   const h = Math.max(28, height - 2);
   const fs = Math.min(20, h * 0.46);
+  const size = Math.min(12, Math.max(10, h * 0.28));
   return (
     <View style={[styles.plainHeader, { height: h, borderColor: c.green, backgroundColor: c.panel }]}>
       <KnotEnd c={c} h={Math.min(24, h - 8)} />
+      {info ? <SideInfo text={info.ayas} color={c.green} size={size} testID="sura-info-ayas" /> : null}
       <View style={[styles.plainName, { alignSelf: 'stretch', marginVertical: 2, borderRadius: (h - 7) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
         <Text allowFontScaling={false} style={[styles.headerText, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
           {text}
         </Text>
       </View>
+      {info ? <SideInfo text={info.place} color={c.green} size={size} testID="sura-info-place" /> : null}
       <KnotEnd c={c} h={Math.min(24, h - 8)} flip />
     </View>
   );
@@ -241,12 +265,13 @@ const styles = StyleSheet.create({
   band: { flex: 1, padding: 7, borderRadius: 6, overflow: 'visible' },
   inner: { flex: 1, borderWidth: 1.5, overflow: 'hidden' },
   corner: { position: 'absolute' },
-  header: { alignSelf: 'stretch', borderWidth: 1.5, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 },
+  header: { alignSelf: 'stretch', borderWidth: 1.5, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, direction: 'rtl' },
   headerText: { fontFamily: FONTS.mushaf, textAlign: 'center', flexShrink: 1 },
   side: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, direction: 'rtl' },
   num: { minWidth: 38, height: 26, paddingHorizontal: 8, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: FONTS.bold, fontSize: 14 },
   sideText: { fontFamily: FONTS.semibold, fontSize: 11 },
+  infoText: { fontFamily: FONTS.semibold, textAlign: 'center', flexShrink: 0, marginHorizontal: 2 },
   flip: { transform: [{ scaleX: -1 }] },
   plainHeader: { alignSelf: 'stretch', borderWidth: 1.4, borderRadius: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, direction: 'rtl' },
   plainName: { flexShrink: 1, minWidth: '46%', borderWidth: 1, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
