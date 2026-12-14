@@ -32,7 +32,8 @@ export function tintYears(text: string, lang: Lang, color: string): ReactNode {
     if (at > last) parts.push(text.slice(last, at));
     parts.push(
       <Text key={at} testID={m[1] === ERA[lang].hijri ? 'hijri-year' : 'greg-year'} style={{ color }}>
-        {m[0]}
+        {/* An era mark of two words stays on one line (German «n. H.» split at 430). */}
+        {m[0].replace(m[1], m[1].replace(/ /g, '\u00A0'))}
       </Text>,
     );
     last = at + m[0].length;

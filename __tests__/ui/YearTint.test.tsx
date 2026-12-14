@@ -14,7 +14,8 @@ describe('every year in the same green (Mohamed, 14 Dec)', () => {
     expect(spans(tintYears('ديسمبر ٢٠٢٦ م', 'ar', green)).map((s) => [s.props.testID, s.props.children])).toEqual([['greg-year', '٢٠٢٦ م']]);
     expect(spans(tintYears('جمادى الآخرة – رجب ١٤٤٨ هـ، ديسمبر ٢٠٢٦ م', 'ar', green))).toHaveLength(2);
     expect(spans(tintYears('December 2026 AD', 'en', green))[0].props.children).toBe('2026 AD');
-    expect(spans(tintYears('14 Dezember 2026 n. Chr.', 'de', green))[0].props.children).toBe('2026 n. Chr.');
+    // A two-word era mark keeps its words together (no break inside «n. Chr.» or «n. H.»).
+    expect(spans(tintYears('14 Dezember 2026 n. Chr.', 'de', green))[0].props.children).toBe('2026 n.\u00A0Chr.');
   });
 
   it('never takes a time for a year: «٥:٠٣ م» or «١٠ م» stay plain', () => {
