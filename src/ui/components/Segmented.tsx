@@ -1,6 +1,7 @@
 /** Accessible segmented control (a row of toggle buttons). */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH } from '../theme';
+import { softLayout } from '../motion';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -32,7 +33,10 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             accessibilityLabel={o.label}
-            onPress={() => onChange(o.value)}
+            onPress={() => {
+              softLayout();
+              onChange(o.value);
+            }}
             style={[styles.option, compact && styles.optionCompact, fill && styles.optionFill, selected && { backgroundColor: colors.active }]}
           >
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>

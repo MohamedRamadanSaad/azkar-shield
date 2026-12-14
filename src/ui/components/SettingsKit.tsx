@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
+import { softLayout } from '../motion';
 
 export function SectionTitle({ tokens: c, children }: { tokens: Tokens; children: string }) {
   return <Text style={[styles.h2, { color: c.muted }]}>{children}</Text>;
@@ -40,7 +41,7 @@ export function SettingRow({ tokens: c, title, hint, last, children, testID, hin
 export function SwitchRow({ tokens: c, value, onChange, testID, ...row }: Omit<RowProps, 'children' | 'testID'> & { value: boolean; onChange: (v: boolean) => void; testID: string }) {
   return (
     <SettingRow tokens={c} {...row}>
-      <Switch testID={testID} accessibilityLabel={row.title} value={value} onValueChange={onChange} trackColor={{ true: c.accent, false: c.line }} />
+      <Switch testID={testID} accessibilityLabel={row.title} value={value} onValueChange={(v) => { softLayout(); onChange(v); }} trackColor={{ true: c.accent, false: c.line }} />
     </SettingRow>
   );
 }

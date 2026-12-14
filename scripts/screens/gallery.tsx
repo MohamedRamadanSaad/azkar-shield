@@ -371,11 +371,14 @@ function Page() {
     case 'calendar':
     case 'calendar-greg':
     case 'calendar-day':
+    case 'calendar-shift':
     case 'calendar-times':
       // calendar-day: folded on today's week with today's times; calendar-times: the monthly timetable.
       return (
         <Frame tab="calendar">
-          <CalendarScreen openToday={page === 'calendar-day'} />
+          <CalendarScreen openToday={page === 'calendar-day' || page === 'calendar-shift'} />
+          {/* calendar-shift: a week on, so each time shows how far it is from today's. */}
+          {page === 'calendar-shift' ? <PressN id="cal-next" n={1} /> : null}
           {page === 'calendar-greg' ? <Press id="calendar-lead-greg" /> : null}
           {page === 'calendar-times' ? <Press id="calendar-view-times" /> : null}
         </Frame>

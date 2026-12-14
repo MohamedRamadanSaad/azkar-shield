@@ -4,7 +4,9 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { StyleSheet } from 'react-native';
+import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
+import { tokensFor } from '../../src/ui/theme';
 import { DEFAULT_MISBAHA, sanitizeMisbaha, type MisbahaState } from '../../src/domain/misbaha';
 import { AppShell } from '../../src/ui/AppShell';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -81,6 +83,18 @@ describe('home fast actions', () => {
     await press('home-bell-asr');
     expect(await screen.findByText('منبّه قبل صلاة العصر')).toBeTruthy();
     expect(screen.queryByTestId('prayer-sheet')).toBeNull();
+  });
+
+  it('shows how long is left beside each coming prayer, filled for the next one, nothing once passed', async () => {
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(13) });
+    // 13:00 in Riyadh: Fajr and Dhuhr have passed; Asr is next.
+    expect(screen.queryByTestId('prayer-left-fajr')).toBeNull();
+    expect(screen.queryByTestId('prayer-left-dhuhr')).toBeNull();
+    const asr = screen.getByTestId('prayer-left-asr');
+    expect(StyleSheet.flatten(asr.props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accent);
+    expect(StyleSheet.flatten(screen.getByTestId('prayer-left-maghrib').props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accentSoft);
+    expect(screen.getByTestId('prayer-left-isha')).toBeTruthy();
+    expect(String((asr.props.children as { props: { children: string } }).props.children)).toMatch(/^بعد [٠-٩]+ (س|د)/);
   });
 
   it('opens the next prayer’s settings from the big card', async () => {

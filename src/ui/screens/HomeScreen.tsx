@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
 import { essentialIndices, orderedIndices } from '../../domain/essentials';
-import { computeDayTimes } from '../../domain/prayerTimes';
+import { addDays, computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
 import type { PrayerId, SessionKind } from '../../domain/types';
@@ -19,6 +19,7 @@ import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { AlarmBell } from '../components/AlarmBell';
+import { TimeBadge } from '../components/TimeBadge';
 import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
 import { PrayerSheet } from '../components/PrayerSheet';
 import { StoppedWarning, type StopProbe } from '../components/StoppedWarning';
@@ -90,6 +91,16 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
   const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
   const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method), [now, settings.location, settings.offsets, settings.method]);
   const timeOf = (id: PrayerId) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
+  // The listed day's times: today's, or tomorrow's once Isha has passed (as the list shows).
+  const listTimes = useMemo(
+    () => (todayTimes.isha.getTime() <= now.getTime() ? computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method) : todayTimes),
+    [todayTimes, now, settings.location, settings.offsets, settings.method],
+  );
+  /** Time left until the prayer, rounded up to the minute; null once it has come. */
+  const leftOf = (id: PrayerId): number | null => {
+    const ms = listTimes[id].getTime() - now.getTime();
+    return ms > 0 ? Math.ceil(ms / 60000) * 60000 : null;
+  };
   const pressed = ({ pressed: p }: { pressed: boolean }) => (p ? s.pressedSoft : null);
 
   return (
@@ -108,7 +119,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
         <View style={s.hijriRow}>
           <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={(st) => [s.hijriTap, pressed(st)]}>
-            <Text testID="home-hijri" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.hijriYear)}</Text>
+            <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintHijriYear(f.hijri(now), lang, c.hijriYear)}</Text>
           </Pressable>
           {onOpenSection ? (
             // Quick links to the sections read most, in their colours from «المزيد».
@@ -151,11 +162,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
           <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
         </View>
         <View style={s.rowBetween}>
-          <Animated.Text testID="next-name" style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
+          <Animated.Text testID="next-name" style={[s.nextName, s.shrink, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
           <Text style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
         </View>
         <View style={s.rowBetween}>
-          <Text testID="next-countdown" style={[s.nextLabel, { color: c.onAccent }]}>{countdown.phrase}</Text>
+          <Text testID="next-countdown" style={[s.nextLabel, s.shrink, { color: c.onAccent }]}>{countdown.phrase}</Text>
           <Animated.Text testID="next-clock" style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
         </View>
       </Pressable>
@@ -172,7 +183,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
             style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
           >
             {rowFlash(p.id)}
-            <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
+            <View style={s.nameCell}>
+              <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
+              {/* How long is left until it (Mohamed, 13 Dec, design ب); nothing once it has passed. */}
+              {leftOf(p.id) ? <TimeBadge text={t.home.leftBadge(f.duration(leftOf(p.id) as number))} strong={p.isNext} testID={`prayer-left-${p.id}`} /> : null}
+            </View>
             <View style={s.timeCell}>
               <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
               {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
@@ -347,7 +362,9 @@ const styles = StyleSheet.create({
   header: { gap: 4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   muted: { fontFamily: FONTS.regular, fontSize: 13, flexShrink: 1 },
-  hijri: { fontFamily: FONTS.bold, fontSize: 24 },
+  // Room on both sides for the overhang of «هـ» and other end glyphs; the negative margin keeps
+  // the text where it was. Three lines so long month names (German, at 130%) are never cut.
+  hijri: { fontFamily: FONTS.bold, fontSize: 24, paddingHorizontal: 4, marginHorizontal: -4 },
   hijriRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hijriTap: { flex: 1, minWidth: 0 },
   links: { flexDirection: 'row', gap: 6 },
@@ -363,10 +380,13 @@ const styles = StyleSheet.create({
   liveClock: { fontFamily: FONTS.bold, fontSize: 24, fontVariant: ['tabular-nums'] },
   nextName: { fontFamily: FONTS.bold, fontSize: 34 },
   nextTime: { fontFamily: FONTS.semibold, fontSize: 26 },
+  // The words give way (wrap) so the live clock beside them always stays inside the card.
+  shrink: { flexShrink: 1, minWidth: 0, marginEnd: 8 },
   list: { paddingHorizontal: 8, paddingVertical: 6 },
   prayerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingHorizontal: 12, borderRadius: 12 },
   nextRow: { borderStartWidth: 4, marginVertical: 2 },
   prayerName: { fontFamily: FONTS.medium, fontSize: 16 },
+  nameCell: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, flexWrap: 'wrap' },
   prayerTime: { fontFamily: FONTS.medium, fontSize: 16 },
   bold: { fontFamily: FONTS.bold },
   shieldCard: { borderRadius: RADIUS.card, padding: 16, gap: 14 },

@@ -7,13 +7,14 @@ import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
 import type { SessionRecord } from '../../src/domain/stats';
 import type { HeadingReading, HeadingSource } from '../../src/services/heading';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
-import { CalendarScreen, hm, weekOf, weekRows } from '../../src/ui/screens/CalendarScreen';
+import { CalendarScreen, hm, shiftFromToday, weekOf, weekRows } from '../../src/ui/screens/CalendarScreen';
 import { clampBubble } from '../../src/ui/components/Tooltip';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { dayLook, statValue, StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { HIJRI_YEAR, tokensFor } from '../../src/ui/theme';
 import { THEMES } from '../../src/ui/themes';
 import { renderWithApp } from '../helpers';
+import { fmt } from '../../src/i18n/format';
 
 const NOV23 = new Date(2026, 10, 23, 10, 0);
 const rec = (day: string, kind: 'm' | 'e'): SessionRecord => ({ day, kind, done: 32, total: 32, essentialDone: 15, taps: 300, completedAt: Date.parse(`${day}T06:15:00`) });
@@ -404,6 +405,29 @@ describe('CalendarScreen', () => {
     expect(screen.getAllByText('أول رمضان').length).toBeGreaterThan(0);
   });
 
+  it('shows how much earlier or later each time falls than today, on any day but today', async () => {
+    await renderWithApp(<CalendarScreen />, { now: NOV23 });
+    await fireEvent.press(await screen.findByTestId('cal-day-2026-11-23'));
+    // Today itself: no comparison.
+    expect(screen.queryByTestId('cal-shift-fajr')).toBeNull();
+    expect(screen.queryByTestId('cal-shift-note')).toBeNull();
+    // A month on, in December: Fajr comes later and Maghrib too (Riyadh's winter).
+    await fireEvent.press(screen.getByTestId('cal-next'));
+    await fireEvent.press(screen.getByTestId('cal-next'));
+    await fireEvent.press(screen.getByTestId('cal-next'));
+    await fireEvent.press(screen.getByTestId('cal-next'));
+    expect(screen.getByTestId('cal-shift-note')).toBeTruthy();
+    const text = (id: string) => String((screen.getByTestId(`cal-shift-${id}`).props.children as { props: { children: string } }).props.children);
+    expect(text('fajr')).toMatch(/^متأخّر [٠-٩]+ د$/);
+    for (const id of ['sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']) expect(text(id)).toMatch(/^(متقدّم|متأخّر) [٠-٩]+ (س|د)|^كاليوم$/);
+  });
+
+  it('measures the shift from today in whole minutes, by time of day', () => {
+    expect(shiftFromToday(new Date(2026, 11, 20, 5, 10), new Date(2026, 10, 23, 4, 55))).toBe(15);
+    expect(shiftFromToday(new Date(2027, 5, 1, 3, 40), new Date(2026, 11, 14, 5, 2))).toBe(-82);
+    expect(shiftFromToday(new Date(2026, 11, 20, 12, 0), new Date(2026, 11, 14, 12, 0))).toBe(0);
+  });
+
   it('marks the next prayer of today in the folded day, and follows the leading calendar', async () => {
     await renderWithApp(<CalendarScreen />, { now: NOV23 });
     await fireEvent.press(await screen.findByTestId('cal-day-2026-11-23'));
@@ -476,12 +500,14 @@ describe('calendar layout helpers', () => {
     expect(rows[5][0]?.getDate()).toBe(30);
   });
 
-  it('folds into the Saturday-first week of a day, and writes the timetable on a 24-hour clock', () => {
+  it('folds into the Saturday-first week of a day, and writes the timetable on a 12-hour clock with ص/م', () => {
     const w = weekOf(new Date(2026, 11, 13, 9));
     expect(w.map((d) => d.getDate())).toEqual([12, 13, 14, 15, 16, 17, 18]);
     expect(weekOf(new Date(2027, 0, 1, 9))[0].getDate()).toBe(26);
-    expect(hm(new Date(2026, 11, 13, 5, 6), (n) => n)).toBe('05:06');
-    expect(hm(new Date(2026, 11, 13, 18, 36), (n) => n)).toBe('18:36');
+    const ar = fmt('ar');
+    expect(hm(new Date(2026, 11, 13, 5, 6), ar.clock)).toEqual({ time: '٥:٠٦', mark: 'ص' });
+    expect(hm(new Date(2026, 11, 13, 18, 36), ar.clock)).toEqual({ time: '٦:٣٦', mark: 'م' });
+    expect(hm(new Date(2026, 11, 13, 0, 5), fmt('en').clock)).toEqual({ time: '12:05', mark: 'AM' });
   });
 
   it('keeps the bubble inside its container', () => {

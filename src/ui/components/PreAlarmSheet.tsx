@@ -17,6 +17,7 @@ import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { Icon, type IconName } from './Icon';
 import { Segmented } from './Segmented';
+import { softLayout } from '../motion';
 
 /** The pickers, injectable in tests. */
 export interface SoundPickers {
@@ -107,7 +108,10 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
             </Text>
             <Text style={[styles.hint, { color: c.muted }]}>{t.settings.preAlarm.sub(name, time, ringsAt())}</Text>
           </View>
-          <Switch testID="pre-alarm-on" accessibilityLabel={t.settings.preAlarm.on} value={draft.on} onValueChange={(on) => setDraft({ ...draft, on })} trackColor={{ true: c.accent, false: c.line }} />
+          <Switch testID="pre-alarm-on" accessibilityLabel={t.settings.preAlarm.on} value={draft.on} onValueChange={(on) => {
+            softLayout();
+            setDraft({ ...draft, on });
+          }} trackColor={{ true: c.accent, false: c.line }} />
         </View>
 
         <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.before}</Text>

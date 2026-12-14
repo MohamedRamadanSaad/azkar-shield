@@ -9,7 +9,7 @@
  * the Umm al-Qura calendar.
  */
 import { useMemo, useState } from 'react';
-import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { getHijriMonthStarts, hijriMonthDays, monthKey, shiftHijriMonth, toHijri } from '../../domain/hijri';
 import { eventsOn, nextOccasion, type EventKind } from '../../domain/islamicEvents';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
@@ -21,6 +21,8 @@ import { tintHijriYear } from '../components/HijriYear';
 import { Chevron } from '../components/Chevron';
 import { Segmented } from '../components/Segmented';
 import { FONTS, GOLD, MIN_TOUCH, softCard, type Tokens } from '../theme';
+import { softLayout } from '../motion';
+import { TimeBadge } from '../components/TimeBadge';
 import { useUi } from '../useUi';
 
 type Lead = 'hijri' | 'greg';
@@ -50,18 +52,30 @@ export function weekOf(day: Date): Date[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
-/** «٠٥:٠٦»: the timetable's 24-hour clock, in the language's digits. */
-export function hm(d: Date, num: (n: string) => string): string {
-  return num(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+/**
+ * The timetable's 12-hour clock split in two: «٥:٠٦» and «ص». Mohamed (14 Dec): the times on a
+ * 12-hour clock with ص/م. The mark goes under the time so six columns still fit at 320.
+ */
+export function hm(d: Date, clock: (d: Date) => string): { time: string; mark: string } {
+  const text = clock(d);
+  const cut = text.lastIndexOf(' ');
+  return cut < 0 ? { time: text, mark: '' } : { time: text.slice(0, cut), mark: text.slice(cut + 1) };
+}
+
+/**
+ * How much earlier (negative) or later (positive) a time falls in its day than the same prayer
+ * today, in whole minutes. Mohamed (14 Dec): a badge on each time of a day picked in the calendar.
+ */
+export function shiftFromToday(day: Date, today: Date): number {
+  const mins = (d: Date) => d.getHours() * 60 + d.getMinutes();
+  return mins(day) - mins(today);
 }
 
 const DAY_TIMES: readonly TimeId[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const TABLE_TIMES: readonly TimeId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 /** Folding the month into a week and back, the same on both platforms. */
-function animate() {
-  LayoutAnimation.configureNext(LayoutAnimation.create(260, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
-}
+const animate = softLayout;
 
 export function eventColor(kind: EventKind, c: Tokens): string {
   return kind === 'occasion' ? GOLD.deep : kind === 'white' ? SAPPHIRE_DOT : kind === 'sunnah' ? SUNNAH_GREEN : c.accent;
@@ -144,6 +158,14 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
 
   const selEvents = eventsOn(sel);
   const selTimes = useMemo(() => timesOf(sel), [sel, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todayTimes = useMemo(() => timesOf(now), [todayKey, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isSelToday = selected === todayKey;
+  const shiftText = (id: TimeId): string => {
+    const m = shiftFromToday(selTimes[id], todayTimes[id]);
+    if (m === 0) return t.calendar.sameAsToday;
+    const d = f.duration(Math.abs(m) * 60000);
+    return m < 0 ? t.calendar.earlier(d) : t.calendar.later(d);
+  };
   // The next time still to come, when the folded day is today.
   const nextId = selected === todayKey ? DAY_TIMES.find((id) => selTimes[id].getTime() > now.getTime()) : undefined;
   const table = useMemo(() => (view === 'times' ? days.map((d) => ({ d, times: timesOf(d) })) : []), [view, days, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -294,9 +316,16 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
                     <Text style={[styles.tNum, { color: isToday ? c.accent : c.ink }]} maxFontSizeMultiplier={1.15}>{f.num(n)}</Text>
                     <Text style={[styles.tWeek, { color: c.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{WEEKDAYS_SHORT[lang][d.getDay()]}</Text>
                   </View>
-                  {TABLE_TIMES.map((id) => (
-                    <Text key={id} style={[styles.tCell, styles.tTime, { color: isToday ? c.accent : c.ink }, isToday && styles.bold]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{hm(times[id], f.num)}</Text>
-                  ))}
+                  {TABLE_TIMES.map((id) => {
+                    const { time, mark } = hm(times[id], f.clock);
+                    const tint = { color: isToday ? c.accent : c.ink };
+                    return (
+                      <View key={id} testID={`cal-times-cell-${key}-${id}`} style={styles.tCell}>
+                        <Text style={[styles.tTime, tint, isToday && styles.bold]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.15}>{time}</Text>
+                        <Text style={[styles.tMark, { color: isToday ? c.accent : c.muted }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{mark}</Text>
+                      </View>
+                    );
+                  })}
                 </View>
               );
             })}
@@ -317,11 +346,16 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
             </View>
           ))}
           <Text style={[styles.listTitle, { color: c.ink, marginTop: 6 }]}>{t.calendar.dayTimes}</Text>
+          {isSelToday ? null : <Text testID="cal-shift-note" style={[styles.small, { color: c.muted }]}>{t.calendar.shiftNote}</Text>}
           {DAY_TIMES.map((id) => {
             const next = id === nextId;
             return (
               <View key={id} testID={`cal-time-${id}`} style={[styles.timeRow, { borderColor: c.line }, next && { backgroundColor: c.accentSoft, borderColor: c.accent }]}>
-                <Text style={[styles.eventName, { color: next ? c.accent : c.ink }, next && styles.bold]}>{t.prayers[id]}</Text>
+                <View style={styles.timeName}>
+                  <Text style={[styles.eventName, { color: next ? c.accent : c.ink }, next && styles.bold]}>{t.prayers[id]}</Text>
+                  {/* Earlier or later than today's same prayer, for any day but today. */}
+                  {isSelToday ? null : <TimeBadge text={shiftText(id)} testID={`cal-shift-${id}`} />}
+                </View>
                 <Text style={[styles.eventName, { color: next ? c.accent : c.ink }, next && styles.bold]}>{f.clock(selTimes[id])}</Text>
               </View>
             );
@@ -387,8 +421,10 @@ const styles = StyleSheet.create({
   tDay: { width: 44, alignItems: 'center' },
   tNum: { fontFamily: FONTS.bold, fontSize: 14 },
   tWeek: { fontFamily: FONTS.regular, fontSize: 9 },
-  tCell: { flex: 1, textAlign: 'center' },
-  tTime: { fontFamily: FONTS.medium, fontSize: 13 },
+  tCell: { flex: 1, alignItems: 'center' },
+  timeName: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, flexWrap: 'wrap' },
+  tTime: { fontFamily: FONTS.medium, fontSize: 13, textAlign: 'center' },
+  tMark: { fontFamily: FONTS.regular, fontSize: 11, textAlign: 'center' },
   weekRow: { flexDirection: 'row', height: DAY_ROW_HEIGHT },
   cell: { flex: 1, padding: 2 },
   day: { flex: 1, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center', gap: 1 },

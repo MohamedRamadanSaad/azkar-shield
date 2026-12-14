@@ -49,6 +49,7 @@ import { WirdSetupScreen } from './screens/WirdSetupScreen';
 import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
 import { MisbahaScreen } from './screens/MisbahaScreen';
 import { StatsScreen } from './screens/StatsScreen';
+import { ScreenFade } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
 
@@ -341,6 +342,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           />
         ) : null}
         <View style={styles.body}>
+          {/* Each page fades and rises into place (Mohamed, 14 Dec: calm motion everywhere). */}
+          <ScreenFade key={route.name} testID="screen-fade">
           {route.name === 'home' && (
             <HomeScreen
               onOpenAzkar={openAzkar}
@@ -434,6 +437,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'settings' && (
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
           )}
+          </ScreenFade>
           {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}

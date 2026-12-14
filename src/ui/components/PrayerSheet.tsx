@@ -15,6 +15,7 @@ import { useUi } from '../useUi';
 import { AlarmBell } from './AlarmBell';
 import { BottomSheet } from './BottomSheet';
 import { Segmented } from './Segmented';
+import { softLayout } from '../motion';
 
 interface Props {
   readonly prayer: PrayerId | null;
@@ -82,7 +83,7 @@ export function PrayerSheet({ prayer, time, onClose, onPreAlarm, onAllSettings, 
             testID="prayer-sheet-muezzin-on"
             accessibilityLabel={t.settings.prayerAdhan.custom}
             value={own}
-            onValueChange={(on) => (on ? onMuezzin(prayer) : updateSettings((s) => ({ ...s, prayerAdhan: { ...s.prayerAdhan, [prayer]: null } })))}
+            onValueChange={(on) => (softLayout(), on ? onMuezzin(prayer) : updateSettings((s) => ({ ...s, prayerAdhan: { ...s.prayerAdhan, [prayer]: null } })))}
             trackColor={{ true: c.accent, false: c.line }}
           />
         </Pressable>

@@ -260,8 +260,8 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
         {settings.adhanScreen && !fullScreen ? (
           <View testID="adhan-screen-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
             <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{t.settings.adhanScreenAllow}</Text>
-            <Pressable testID="adhan-screen-allow-button" accessibilityRole="button" onPress={() => prayerVibration.openFullScreenSettings()} style={[styles.allowBtn, { backgroundColor: c.accent }]}>
-              <Text style={[styles.allowText, { color: c.onAccent }]}>{t.settings.adhanScreenAllowButton}</Text>
+            <Pressable testID="adhan-screen-allow-button" accessibilityRole="button" onPress={() => prayerVibration.openFullScreenSettings()} style={[styles.allowBtn, { borderColor: c.accent }]}>
+              <Text style={[styles.allowText, { color: c.accent }]}>{t.settings.adhanScreenAllowButton}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -510,7 +510,8 @@ export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
 
 const styles = StyleSheet.create({
   allowRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth },
-  allowBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
+  // Outlined, radius 14: the same as the other «allow» buttons in settings (design أ, 13 Dec).
+  allowBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, justifyContent: 'center' },
   allowText: { fontFamily: FONTS.semibold, fontSize: 14 },
   langBlock: { paddingVertical: 14, gap: 10 },
   // A row with a title and two hint lines.
