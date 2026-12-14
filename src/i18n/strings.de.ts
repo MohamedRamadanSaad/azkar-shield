@@ -340,8 +340,8 @@ export const de: Strings = {
     extraNumber: (n) => `Ergänzungen von Ibn Radschab: ${n}`,
     empty: 'Hier gibt es noch keine Hadithe.',
     open: (n, title) => `Hadith ${n}: ${title}`,
-    otherSource: 'Die Enzyklopädie führt diesen Hadith aus einer anderen Quelle als den 40 Hadithen an. Es ist derselbe Hadith vom selben Gefährten, doch sein Wortlaut kann leicht von dem bei Imam an-Nawawi abweichen.',
-    otherSourceRajab: 'Die Enzyklopädie führt diesen Hadith aus einer anderen Quelle als „Dschami‘ al-‘Ulum wa-l-Hikam“ an. Es ist derselbe Hadith vom selben Gefährten, doch sein Wortlaut kann leicht von dem bei Ibn Radschab abweichen.',
+    otherSource: 'Die Enzyklopädie führt diesen Hadith aus einer anderen Quelle als den 40 Hadithen an. Es ist derselbe Hadith, überliefert vom selben Gefährten, doch sein Wortlaut kann leicht von dem bei Imam an-Nawawi abweichen.',
+    otherSourceRajab: 'Die Enzyklopädie führt diesen Hadith aus einer anderen Quelle als „Dschami‘ al-‘Ulum wa-l-Hikam“ an. Es ist derselbe Hadith, überliefert vom selben Gefährten, doch sein Wortlaut kann leicht von dem bei Hafiz Ibn Radschab abweichen.',
   },
   wird: {
     title: 'Khatm-Plan',

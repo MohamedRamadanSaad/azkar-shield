@@ -354,8 +354,8 @@ export const pt: Strings = {
     extraNumber: (n) => `Acréscimos de Ibn Rajab: ${n}`,
     empty: 'Ainda não há hadiths aqui.',
     open: (n, title) => `Hadith ${n}: ${title}`,
-    otherSource: 'Na enciclopédia, este hadith vem de outra fonte que não o livro dos 40 hadiths. É o mesmo hadith, do mesmo Companheiro, mas a formulação pode diferir ligeiramente da do imam an-Nawawi.',
-    otherSourceRajab: 'Na enciclopédia, este hadith vem de outra fonte que não «Jami‘ al-‘Ulum wa al-Hikam». É o mesmo hadith, do mesmo Companheiro, mas a formulação pode diferir ligeiramente da de Ibn Rajab.',
+    otherSource: 'Na Enciclopédia, este hadith vem de outra fonte que não o livro dos 40 hadiths. É o mesmo hadith, narrado pelo mesmo Companheiro, mas a formulação pode diferir ligeiramente da do imam an-Nawawi.',
+    otherSourceRajab: 'Na Enciclopédia, este hadith vem de outra fonte que não «Jami‘ al-‘Ulum wa al-Hikam». É o mesmo hadith, narrado pelo mesmo Companheiro, mas a formulação pode diferir ligeiramente da do háfiz Ibn Rajab.',
   },
   wird: {
     title: 'Plano de khatm',
