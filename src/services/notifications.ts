@@ -23,6 +23,8 @@ import { adhanPrayerOf } from '../domain/adhanScreen';
 import { prayerVibration, type AdhanScreenItem } from '../../modules/prayer-vibration';
 import { STRINGS } from '../i18n/strings';
 
+const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
 export const CHANNELS = {
   prayer: 'prayer',
   /** Azkar reminders, with and without vibration (channel settings are fixed once created). */
@@ -298,6 +300,27 @@ export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSo
         alive = false;
         sub.remove();
       };
+    },
+  };
+}
+
+/** An adhan notification arriving while the app is open: which prayer. */
+export interface AdhanArrivalSource {
+  subscribe(onAdhan: (prayer: PrayerId) => void): () => void;
+}
+
+/**
+ * With the app open, Android shows the full-screen notification only as a banner, so the app opens
+ * the adhan screen itself when the adhan's notification arrives (the test's included).
+ */
+export function adhanArrivals(api: Pick<typeof Notifications, 'addNotificationReceivedListener'> = Notifications): AdhanArrivalSource {
+  return {
+    subscribe(onAdhan) {
+      const sub = api.addNotificationReceivedListener((n) => {
+        const data = n.request.content.data as { kind?: unknown; prayer?: unknown } | undefined;
+        if (data?.kind === 'adhan' && typeof data.prayer === 'string' && PRAYER_IDS.includes(data.prayer as PrayerId)) onAdhan(data.prayer as PrayerId);
+      });
+      return () => sub.remove();
     },
   };
 }

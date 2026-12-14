@@ -14,7 +14,7 @@ import { AdhanScreen } from './components/AdhanScreen';
 import { describe, type Portion } from '../domain/wird';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
-import type { AzkarOpenSource } from '../services/notifications';
+import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
 import { SECTION_COLORS } from './components/ColorTile';
@@ -93,9 +93,10 @@ interface Props {
   tilt?: TiltSource;
   /** Tapped azkar reminders open the matching session. */
   azkarOpens?: AzkarOpenSource;
+  adhanArrivals?: AdhanArrivalSource;
 }
 
-export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens }: Props) {
+export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals }: Props) {
   const { snapshot, settings, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -127,6 +128,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     const sub = RNAppState.addEventListener?.('change', (state) => state === 'active' && check());
     return () => sub?.remove();
   }, []);
+  // «إظهار شاشة الأذان» with the app open: the screen comes up as the adhan arrives.
+  const screenOn = useRef(settings.adhanScreen);
+  screenOn.current = settings.adhanScreen;
+  useEffect(() => adhanArrivals?.subscribe((prayer) => screenOn.current && setAdhanFor(prayer)), [adhanArrivals]);
   useEffect(
     () =>
       azkarOpens?.subscribe((target) =>

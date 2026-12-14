@@ -17,6 +17,7 @@ interface Native {
   playingAlarm(): string | null;
   scheduleAdhanScreens(json: string): void;
   canFullScreen(): boolean;
+  testAdhanScreen?(json: string): void;
   openFullScreenSettings(): boolean;
   adhanScreenShown(shown: boolean): boolean;
   pickRingtone(current: string | null): Promise<{ uri: string; title: string } | null>;
@@ -98,6 +99,14 @@ export const prayerVibration = {
   scheduleAdhanScreens(items: readonly AdhanScreenItem[]): void {
     try {
       native?.scheduleAdhanScreens?.(JSON.stringify(items));
+    } catch {
+      // not available on this build
+    }
+  },
+  /** «جرّب الأذان الآن» with the setting on: the adhan screen's alarm, once, a few seconds from now. */
+  testAdhanScreen(item: AdhanScreenItem): void {
+    try {
+      native?.testAdhanScreen?.(JSON.stringify(item));
     } catch {
       // not available on this build
     }

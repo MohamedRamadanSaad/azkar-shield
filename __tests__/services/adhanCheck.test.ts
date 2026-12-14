@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { planNotifications } from '../../src/domain/notificationPlan';
 import { adhanOk, checkAdhan, testAdhan } from '../../src/services/adhanCheck';
-import { channelFor, isPrayerAlert } from '../../src/services/notifications';
+import { adhanArrivals, channelFor, isPrayerAlert } from '../../src/services/notifications';
 
 const now = new Date(2026, 10, 19, 13, 0);
 const next = planNotifications(now, DEFAULT_SETTINGS, 2).find(isPrayerAlert)!;
@@ -53,4 +53,28 @@ describe('فحص الأذان', () => {
     expect(req.trigger.channelId).toBe(channelFor(next, DEFAULT_SETTINGS));
     expect(req.content.priority).toBe('max');
   });
+
+  it('brings the adhan screen up too when «إظهار شاشة الأذان» is on, and only then', async () => {
+    const schedule = jest.fn(async () => 'x');
+    const screen = { testAdhanScreen: jest.fn() };
+    await testAdhan(DEFAULT_SETTINGS, now, { scheduleNotificationAsync: schedule } as never, 5, screen);
+    expect(screen.testAdhanScreen).not.toHaveBeenCalled();
+    await testAdhan({ ...DEFAULT_SETTINGS, adhanScreen: true }, now, { scheduleNotificationAsync: schedule } as never, 5, screen);
+    expect(screen.testAdhanScreen).toHaveBeenCalledWith(expect.objectContaining({ at: now.getTime() + 5000, prayer: next.prayer, channel: 'شاشة الأذان' }));
+  });
+
+  it('hands over the prayer of an adhan notification that arrives with the app open, nothing else', () => {
+    let fire: (n: unknown) => void = () => undefined;
+    const api = { addNotificationReceivedListener: jest.fn((f) => ((fire = f), { remove: jest.fn() })) };
+    const got: string[] = [];
+    const off = adhanArrivals(api as never).subscribe((p) => got.push(p));
+    const note = (data: unknown) => ({ request: { content: { data } } });
+    fire(note({ kind: 'adhan', prayer: 'asr' }));
+    fire(note({ kind: 'sunrise', prayer: null }));
+    fire(note({ kind: 'adhan', prayer: 'nope' }));
+    fire(note(undefined));
+    expect(got).toEqual(['asr']);
+    off();
+  });
 });
+

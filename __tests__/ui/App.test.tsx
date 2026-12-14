@@ -11,6 +11,7 @@ jest.mock('../../src/services/notifications', () => ({
   exactAlarmsAllowed: jest.fn(async () => true),
   askExactAlarms: jest.fn(async () => true),
   notificationOpens: () => ({ subscribe: () => () => undefined }),
+  adhanArrivals: () => ({ subscribe: () => () => undefined }),
 }));
 jest.mock('../../src/services/hijriSync', () => ({ refreshHijri: jest.fn(async () => false) }));
 

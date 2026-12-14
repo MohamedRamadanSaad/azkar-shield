@@ -23,6 +23,7 @@ import {
   ensureChannels,
   ensurePermission,
   exactAlarmsAllowed,
+  adhanArrivals,
   notificationOpens,
   reschedule,
 } from './src/services/notifications';
@@ -49,6 +50,7 @@ const OPENED_FROM_SOMETHING: Promise<boolean> = Promise.all([
 
 const EXACT_ALARMS = { check: () => exactAlarmsAllowed(), request: () => askExactAlarms() };
 const AZKAR_OPENS = notificationOpens();
+const ADHAN_ARRIVALS = adhanArrivals();
 
 export default function App() {
   const [plexLoaded] = usePlexFonts({
@@ -129,6 +131,7 @@ export default function App() {
           heading={deviceHeading}
           tilt={deviceTilt}
           azkarOpens={AZKAR_OPENS}
+          adhanArrivals={ADHAN_ARRIVALS}
         />
         {intro ? (
           <IntroSplash

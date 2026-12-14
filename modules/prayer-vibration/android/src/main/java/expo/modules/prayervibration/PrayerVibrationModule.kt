@@ -141,6 +141,10 @@ class PrayerVibrationModule : Module() {
       AdhanScreen.schedule(context, json)
     }
 
+    Function("testAdhanScreen") { json: String ->
+      AdhanScreen.test(context, json)
+    }
+
     Function("canFullScreen") {
       AdhanScreen.canFullScreen(context)
     }

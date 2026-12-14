@@ -3,6 +3,7 @@ import { Alert, Share } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { HIJRI_YEAR } from '../../src/ui/theme';
 import { AppShell } from '../../src/ui/AppShell';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
 
@@ -91,6 +92,26 @@ describe('AppShell', () => {
     await act(async () => emit('adhan:asr'));
     expect(screen.getByTestId('adhan-prayer').props.children).toBe('العصر');
     await fireEvent.press(screen.getByTestId('adhan-close'));
+    expect(screen.queryByTestId('adhan-screen')).toBeNull();
+  });
+
+  it('with «إظهار شاشة الأذان» on, opens the screen as the adhan arrives with the app open', async () => {
+    let fire: (p: 'maghrib') => void = () => undefined;
+    const arrivals = { subscribe: (f: (p: never) => void) => ((fire = f as never), () => undefined) };
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} adhanArrivals={arrivals} />, {
+      settings: { ...DEFAULT_SETTINGS, adhanScreen: true },
+    });
+    await screen.findByTestId('home-screen');
+    await act(async () => fire('maghrib'));
+    expect(screen.getByTestId('adhan-prayer').props.children).toBe('المغرب');
+  });
+
+  it('with the setting off, an arriving adhan leaves the app as it is', async () => {
+    let fire: (p: 'maghrib') => void = () => undefined;
+    const arrivals = { subscribe: (f: (p: never) => void) => ((fire = f as never), () => undefined) };
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} adhanArrivals={arrivals} />);
+    await screen.findByTestId('home-screen');
+    await act(async () => fire('maghrib'));
     expect(screen.queryByTestId('adhan-screen')).toBeNull();
   });
 

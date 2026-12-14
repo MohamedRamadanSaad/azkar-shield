@@ -62,6 +62,23 @@ object AdhanScreen {
     }
   }
 
+  /**
+   * «فحص الأذان» → «جرّب الأذان الآن»: the same full-screen notification a few seconds from now,
+   * on its own alarm, so the real ones stay as they are.
+   */
+  fun test(context: Context, json: String) {
+    val item = try { JSONObject(json) } catch (_: Exception) { return }
+    val at = item.optLong("at").takeIf { it > System.currentTimeMillis() } ?: return
+    val intent = Intent(context, PrayerVibrationReceiver::class.java).setAction(ACTION).putExtra(EXTRA_ITEM, item.toString())
+    val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 0xfe, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
+      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+    } else {
+      alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, pi), pi)
+    }
+  }
+
   fun restore(context: Context) {
     schedule(context, context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ITEMS, "[]") ?: "[]")
   }

@@ -5,7 +5,8 @@
  */
 import * as Notifications from 'expo-notifications';
 import { prayerVibration } from '../../modules/prayer-vibration';
-import { planNotifications, type PlannedNotification } from '../domain/notificationPlan';
+import { adhanScreenItems, planNotifications, type PlannedNotification } from '../domain/notificationPlan';
+import { STRINGS } from '../i18n/strings';
 import type { PrayerId, Settings } from '../domain/types';
 import { channelFor, exactAlarmsAllowed, isPrayerAlert, toRequest } from './notifications';
 
@@ -55,9 +56,20 @@ export async function checkAdhan(settings: Settings, now: Date = new Date(), api
 export const adhanOk = (c: AdhanCheck) => c.notifications && c.exact && !!c.channel?.ok && c.battery && !!c.next?.scheduled;
 
 /** Posts the next adhan a few seconds from now, with its own channel, sound and vibration. Returns false when every prayer is silent. */
-export async function testAdhan(settings: Settings, now: Date = new Date(), api: Pick<typeof Notifications, 'scheduleNotificationAsync'> = Notifications, seconds = 5): Promise<boolean> {
+export async function testAdhan(
+  settings: Settings,
+  now: Date = new Date(),
+  api: Pick<typeof Notifications, 'scheduleNotificationAsync'> = Notifications,
+  seconds = 5,
+  screen: Pick<typeof prayerVibration, 'testAdhanScreen'> = prayerVibration,
+): Promise<boolean> {
   const next = nextAlert(settings, now);
   if (!next) return false;
-  await api.scheduleNotificationAsync(toRequest({ ...next, id: 'adhan-test', at: new Date(now.getTime() + seconds * 1000) }, settings));
+  const at = new Date(now.getTime() + seconds * 1000);
+  await api.scheduleNotificationAsync(toRequest({ ...next, id: 'adhan-test', at }, settings));
+  // «إظهار شاشة الأذان» on: the test brings the adhan screen up too, the way the real adhan does
+  // (Mohamed, 14 Dec: the test showed only the notification).
+  const [item] = adhanScreenItems([{ ...next, at }], settings, STRINGS[settings.language].settings.adhanScreen);
+  if (item) screen.testAdhanScreen(item);
   return true;
 }
