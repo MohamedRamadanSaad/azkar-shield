@@ -95,6 +95,7 @@ export function NawawiScreen({ onOpenHadith }: Props) {
         testID="nawawi-filter"
         fill
         compact
+        maxScale={1.1}
         label={t.nawawi.filterA11y}
         value={filter}
         onChange={setFilter}

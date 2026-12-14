@@ -23,9 +23,11 @@ interface Props<T extends string> {
   compact?: boolean;
   /** Options share the whole width of the track. */
   fill?: boolean;
+  /** Cap on how far the labels grow with the phone's text size (four short words in one row). */
+  maxScale?: number;
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label, colors, testID, compact = false, fill = false }: Props<T>) {
+export function Segmented<T extends string>({ options, value, onChange, label, colors, testID, compact = false, fill = false, maxScale }: Props<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID} style={[styles.track, { backgroundColor: colors.track }]}>
       {options.map((o) => {
@@ -46,7 +48,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             {o.icon ? (
               <Icon name={o.icon} size={20} color={selected ? colors.activeInk : colors.ink} />
             ) : (
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={maxScale} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
             )}
           </Pressable>
         );

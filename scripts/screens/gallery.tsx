@@ -44,6 +44,8 @@ import { TabBar } from '../../src/ui/components/TabBar';
 import { HisnChapterScreen } from '../../src/ui/screens/HisnChapterScreen';
 import { HadithCategoryScreen } from '../../src/ui/screens/HadithCategoryScreen';
 import { HadithReaderScreen } from '../../src/ui/screens/HadithReaderScreen';
+import type { Settings } from '../../src/domain/types';
+import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
@@ -102,6 +104,8 @@ const settings = {
     { g: 2, text: 'الرحمن الرحيم', at: '2026-11-20' },
   ],
   quranMarks: [150, 6230],
+  // Nawawi pages: a few hadiths memorised and some under review.
+  nawawiMemo: (page.startsWith('nawawi') && page !== 'nawawi-start' ? { '66511': 'done', '4563': 'done', '66512': 'done', '66513': 'review', '66514': 'review' } : {}) as Settings['nawawiMemo'],
   quran: {
     ...DEFAULT_SETTINGS.quran,
     recitations: [
@@ -437,7 +441,18 @@ function Page() {
         </Frame>
       );
     case 'hadith':
-      return <Frame tab="hadith"><HadithScreen onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
+      return <Frame tab="hadith"><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} /></Frame>;
+    case 'nawawi':
+    case 'nawawi-start':
+      return <Frame tab="hadith"><NawawiScreen onOpenHadith={noop} /></Frame>;
+    case 'nawawi-read':
+      return <Frame tab="hadith"><HadithReaderScreen id={66511} list={[66511, 4563]} onOpen={noop} /></Frame>;
+    case 'nawawi-read-rajab':
+      // Ibn Rajab's 43: his own label and note, never an-Nawawi's.
+      return <Frame tab="hadith"><HadithReaderScreen id={5887} list={[5887]} onOpen={noop} /></Frame>;
+    case 'nawawi-read-other':
+      // A hadith matched from another source: the note about its wording shows.
+      return <Frame tab="hadith"><HadithReaderScreen id={4563} list={[66511, 4563]} onOpen={noop} /></Frame>;
     case 'hadith-cat':
       return <Frame tab="hadith"><HadithCategoryScreen id={268} onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
     case 'hadith-read':

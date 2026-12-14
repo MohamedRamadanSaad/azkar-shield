@@ -46,6 +46,22 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
   const nawawiDone = memoCounts(settings.nawawiMemo, nawawiCore).done;
   const trCount = useMemo(() => (tr ? data.hadiths.filter((h) => tr.hadiths[h.id]).length : 0), [tr, data]);
 
+  // It scrolls with the topics or the favourites: in the fixed header, a long German or
+  // Portuguese title at 130% text pushed it under the tab bar on a 320 phone.
+  const continueCard = last && !query ? (
+    <Pressable
+      testID="hadith-continue"
+      accessibilityRole="button"
+      onPress={() => onOpenHadith(last.id, tab === 'fav' ? favList.map((h) => h.id) : [last.id])}
+      style={[styles.continue, { backgroundColor: c.accentSoft }]}
+    >
+      <Icon name="bookmark" size={16} color={c.accent} />
+      <Text testID="hadith-continue-arabic" style={[styles.continueText, { color: c.ink }]}>
+        {t.hadith.continueAt(tr?.hadiths[last.id]?.title || last.title)}
+      </Text>
+    </Pressable>
+  ) : null;
+
   const list = (items: readonly Hadith[], testID: string, empty: string) => {
     const ids = items.map((h) => h.id);
     return (
@@ -68,7 +84,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
             translated={tr?.hadiths[item.id]?.title || undefined}
           />
         )}
-        ListHeaderComponent={results ? <Text style={[styles.count, { color: c.muted }]}>{t.hadith.results(f.num(items.length))}</Text> : undefined}
+        ListHeaderComponent={results ? <Text style={[styles.count, { color: c.muted }]}>{t.hadith.results(f.num(items.length))}</Text> : continueCard ?? undefined}
         ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{empty}</Text>}
       />
     );
@@ -110,19 +126,6 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
             </Pressable>
           ) : null}
         </View>
-        {last && !query ? (
-          <Pressable
-            testID="hadith-continue"
-            accessibilityRole="button"
-            onPress={() => onOpenHadith(last.id, tab === 'fav' ? favList.map((h) => h.id) : [last.id])}
-            style={[styles.continue, { backgroundColor: c.accentSoft }]}
-          >
-            <Icon name="bookmark" size={16} color={c.accent} />
-            <Text testID="hadith-continue-arabic" style={[styles.continueText, { color: c.ink }]}>
-              {t.hadith.continueAt(tr?.hadiths[last.id]?.title || last.title)}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
 
       {results ? (
@@ -131,6 +134,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
         list(favList, 'hadith-favs', t.hadith.emptyFav)
       ) : (
         <ScrollView testID="hadith-topics" contentContainerStyle={styles.topics}>
+          {continueCard}
           <View style={styles.grid}>
             {data.roots.map((r) => {
               const look = rootLook(r.id);
@@ -186,7 +190,7 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH + 2, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
   searchInput: { flex: 1, minWidth: 0, height: MIN_TOUCH, fontFamily: FONTS.regular, fontSize: 15, paddingVertical: 0 },
-  continue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 12 },
+  continue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, marginBottom: 12 },
   continueText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20, paddingVertical: 6 },
   topics: { paddingHorizontal: 16, paddingBottom: 20, gap: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

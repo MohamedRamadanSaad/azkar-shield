@@ -50,6 +50,20 @@ describe('«الأربعون النووية»', () => {
     expect(screen.getByTestId('hadith-nawawi-other')).toBeTruthy();
   });
 
+  it('labels Ibn Rajab\'s additions as his, never as an-Nawawi\'s (Islamic review, 14 Dec)', async () => {
+    // 43 = 5887, matched from another source like 2 = 4563.
+    await renderWithApp(<HadithReaderScreen id={5887} list={[5887]} onOpen={jest.fn()} />, { settings: DEFAULT_SETTINGS });
+    expect(screen.getByTestId('hadith-nawawi-number').props.children).toBe('زيادات ابن رجب: ٤٣');
+    expect(screen.getByTestId('hadith-nawawi-other').props.children).toContain('ابن رجب');
+    expect(screen.getByTestId('hadith-nawawi-other').props.children).not.toContain('النووي');
+  });
+
+  it('keeps an-Nawawi\'s label and note on his own numbers', async () => {
+    await renderWithApp(<HadithReaderScreen id={4563} list={[4563]} onOpen={jest.fn()} />, { settings: DEFAULT_SETTINGS });
+    expect(screen.getByTestId('hadith-nawawi-number').props.children).toBe('الأربعون النووية: ٢');
+    expect(screen.getByTestId('hadith-nawawi-other').props.children).toContain('الصحابي نفسه');
+  });
+
   it('has no memorisation row on other hadiths', async () => {
     await renderWithApp(<HadithReaderScreen id={6274} list={[6274]} onOpen={jest.fn()} />, { settings: DEFAULT_SETTINGS });
     expect(await screen.findByTestId('hadith-arabic-text')).toBeTruthy();

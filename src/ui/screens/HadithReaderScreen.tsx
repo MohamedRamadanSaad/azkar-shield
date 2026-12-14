@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { categoryPath, textParts } from '../../domain/hadith';
 import { toggleFavorite } from '../../domain/hisn';
-import { memoOf, nawawiEntry, nextMemo, setMemo } from '../../domain/nawawi';
+import { memoOf, NAWAWI_CORE, nawawiEntry, nextMemo, setMemo } from '../../domain/nawawi';
 import { useApp } from '../../state/AppState';
 import { MemoPill } from '../components/MemoPill';
 import { Chevron } from '../components/Chevron';
@@ -126,7 +126,10 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
           {copied ? <Text style={[styles.copied, { color: c.accent }]}>{t.hadith.copied}</Text> : null}
           {nawawiN !== undefined ? (
             <View testID="hadith-nawawi-memo" style={styles.memoRow}>
-              <Text style={[styles.memoLabel, { color: c.muted }]}>{t.nawawi.number(f.num(nawawiN))}</Text>
+              {/* 43–50 are Ibn Rajab's additions, never labelled as an-Nawawi's (Islamic review, 14 Dec). */}
+              <Text testID="hadith-nawawi-number" style={[styles.memoLabel, { color: c.muted }]}>
+                {nawawiN > NAWAWI_CORE ? t.nawawi.extraNumber(f.num(nawawiN)) : t.nawawi.number(f.num(nawawiN))}
+              </Text>
               <MemoPill
                 testID="hadith-memo"
                 state={memo}
@@ -139,7 +142,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
           ) : null}
           {nawawi?.other ? (
             <Text testID="hadith-nawawi-other" style={[styles.memoNote, { color: c.muted }]}>
-              {t.nawawi.otherSource}
+              {nawawiN !== undefined && nawawiN > NAWAWI_CORE ? t.nawawi.otherSourceRajab : t.nawawi.otherSource}
             </Text>
           ) : null}
           <Text testID="hadith-arabic-text" style={[styles.text, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.9) }]}>
