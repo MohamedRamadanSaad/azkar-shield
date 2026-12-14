@@ -20,15 +20,32 @@ export const MUSHAF_LOOKS: readonly MushafLook[] = ['green', 'blue', 'red', 'egy
 export interface Reciter {
   readonly id: string;
   readonly edition: string;
-  readonly bitrate: 64 | 128;
+  readonly bitrate: 64 | 128 | 192;
 }
 
-/** The reciters offered: Minshawi and Husary, murattal and mujawwad. */
+/**
+ * The reciters offered: Minshawi and Husary, murattal and mujawwad, then (Mohamed, 14 Dec) every
+ * other ayah-by-ayah reciter the same source has in fair quality, at the best rate it serves
+ * for each (Ibrahim Al-Akhdar left out: 32 kbps only).
+ */
 export const RECITERS: readonly Reciter[] = [
   { id: 'minshawi', edition: 'ar.minshawi', bitrate: 128 },
   { id: 'minshawi-mujawwad', edition: 'ar.minshawimujawwad', bitrate: 64 },
   { id: 'husary', edition: 'ar.husary', bitrate: 128 },
   { id: 'husary-mujawwad', edition: 'ar.husarymujawwad', bitrate: 128 },
+  { id: 'alafasy', edition: 'ar.alafasy', bitrate: 128 },
+  { id: 'sudais', edition: 'ar.abdurrahmaansudais', bitrate: 192 },
+  { id: 'shuraym', edition: 'ar.saoodshuraym', bitrate: 64 },
+  { id: 'maher', edition: 'ar.mahermuaiqly', bitrate: 128 },
+  { id: 'hudhaify', edition: 'ar.hudhaify', bitrate: 128 },
+  { id: 'basfar', edition: 'ar.abdullahbasfar', bitrate: 192 },
+  { id: 'rifai', edition: 'ar.hanirifai', bitrate: 192 },
+  { id: 'shaatree', edition: 'ar.shaatree', bitrate: 128 },
+  { id: 'ajamy', edition: 'ar.ahmedajamy', bitrate: 128 },
+  { id: 'ayyoub', edition: 'ar.muhammadayyoub', bitrate: 128 },
+  { id: 'jibreel', edition: 'ar.muhammadjibreel', bitrate: 128 },
+  { id: 'abdulbasit', edition: 'ar.abdulsamad', bitrate: 64 },
+  { id: 'sowaid', edition: 'ar.aymanswoaid', bitrate: 64 },
 ];
 export type ReciterId = (typeof RECITERS)[number]['id'];
 

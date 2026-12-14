@@ -11,7 +11,7 @@
 import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { MUSHAF_LOOKS, PAUSE_STEPS, RECITERS, planOf, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
@@ -883,18 +883,34 @@ function ListenSheet(p: {
   const from = p.from ?? 0;
   const end = Math.max(from, p.to ?? from);
   const pauseIdx = Math.max(0, PAUSE_STEPS.indexOf(l.pause));
+  // The chosen reciter is brought into view in its row when the sheet opens.
+  const reciterRow = useRef<ScrollViewInstance>(null);
+  const [rowW, setRowW] = useState(0);
+  const [chosenX, setChosenX] = useState<{ x: number; width: number } | null>(null);
+  useEffect(() => {
+    if (chosenX && rowW) reciterRow.current?.scrollTo({ x: Math.max(0, chosenX.x - (rowW - chosenX.width) / 2), animated: false });
+  }, [chosenX, rowW]);
   return (
     <BottomSheet visible={p.from !== null} onClose={p.onClose} background={c.card} rtl={rtl} testID="listen-sheet">
       <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.listenBody}>
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.listen.title}</Text>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.reciter}</Text>
-        <View style={styles.wrap}>
+        {/* Seventeen reciters (14 Dec): one row that slides sideways, so the settings below stay in view. */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.reciterRow}
+          testID="reciter-row"
+          ref={reciterRow}
+          onLayout={(e) => setRowW(e.nativeEvent.layout.width)}
+        >
           {RECITERS.map((r) => {
             const on = r.id === l.reciter;
             return (
               <Pressable
                 key={r.id}
+                onLayout={on ? (e) => setChosenX(e.nativeEvent.layout) : undefined}
                 testID={`reciter-${r.id}`}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
@@ -905,7 +921,7 @@ function ListenSheet(p: {
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.what}</Text>
         <Segmented
@@ -1109,6 +1125,7 @@ function Headphones({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
+  reciterRow: { gap: 8, paddingVertical: 2, paddingHorizontal: 2 },
   root: { flex: 1 },
   looks: { flexDirection: 'row', gap: 6 },
   lookItem: { flex: 1, alignItems: 'center', gap: 6, minHeight: MIN_TOUCH + 24, paddingVertical: 4 },
