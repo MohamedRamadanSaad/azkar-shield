@@ -54,7 +54,8 @@ describe('سجل القراءات', () => {
     yesterday.setDate(yesterday.getDate() - 1);
     yesterday.setHours(12, 0, 0, 0);
     const history = [
-      { g: baqara + 10, at: Math.min(now - 60e3, now - 3600e3) },
+      // An hour back, but never before today's midnight (it failed between 00:00 and 01:00).
+      { g: baqara + 10, at: Math.max(now - 3600e3, new Date(now).setHours(0, 0, 0, 0)) },
       { g: 1, at: yesterday.getTime() },
     ];
     const { services } = await renderWithApp(<QuranScreen onOpen={onOpen} />, { settings: { ...ALL_SHOWN, quran: { ...ALL_SHOWN.quran, page: 22, history } } });

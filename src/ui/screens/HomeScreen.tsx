@@ -1,4 +1,5 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
+import { Chevron } from '../components/Chevron';
 import { useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
@@ -59,10 +60,14 @@ const QUICK: readonly QuickSection[] = ['riyadh', 'hadith', 'calendar', 'stats']
 export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
-  const { t, f, lang, tokens: c } = ui;
+  const { t, f, lang, tokens: c, rtl } = ui;
+  const dateShadow = c.mode === 'dark'
+    ? { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }
+    : { textShadowColor: 'rgba(15,25,45,0.24)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 };
   // Under 360 dp, or with the long transliterated month names, the quick links stack two by two,
   // so the Hijri date keeps its width.
-  const narrow = useScreenSize().width < 360 || lang !== 'ar';
+  const small = useScreenSize().width < 360;
+  const narrow = small || lang !== 'ar';
   const morning = summaryFor('m');
   const evening = summaryFor('e');
   const azkar = userAzkar(settings);
@@ -109,8 +114,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
       {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
       <View style={s.header}>
         <View style={s.rowBetween}>
-          <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={pressed} hitSlop={8}>
-            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, { color: c.muted }]}>{tintYears(f.gregorianYear(now), lang, c.hijriYear)}</Text>
+          {/* Both dates read as tappable (Mohamed, 15 Dec, design ج): a soft shadow under the letters
+              and a small arrow after each, like «اقرأها الآن». */}
+          <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={(st) => (small ? pressed(st) : [s.dateTap, pressed(st)])} hitSlop={8}>
+            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, dateShadow, { color: c.muted }]}>{tintYears(f.gregorianYear(now), lang, c.hijriYear)}</Text>
+            {/* Under 360 dp the arrow would squeeze the date against the place name; the shadow stays. */}
+            {onOpenCalendar && !small ? <Chevron testID="home-gregorian-arrow" direction={rtl ? 'left' : 'right'} color={c.muted} size={14} /> : null}
           </Pressable>
           <Pressable testID="home-place-open" accessibilityRole="button" accessibilityLabel={t.home.openPlace(locationLabel(settings))} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.placeTap, pressed(st)]} hitSlop={8}>
             <Text testID="home-place" style={[s.muted, { color: c.muted }]}>{`${locationLabel(settings)}${t.common.comma}${t.methods[settings.method]}`}</Text>
@@ -119,7 +128,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         {/* Long in some languages (Portuguese «18 de Jumada al-Akhirah de 1448 H»): shrinks, then wraps. */}
         <View style={s.hijriRow}>
           <Pressable testID="home-hijri-open" accessibilityRole="button" accessibilityLabel={t.home.openHijri(f.hijri(now))} onPress={() => onOpenCalendar?.('hijri')} disabled={!onOpenCalendar} style={(st) => [s.hijriTap, pressed(st)]}>
-            <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, { color: c.ink }]}>{tintYears(f.hijri(now), lang, c.hijriYear)}</Text>
+            <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, dateShadow, { color: c.ink }]}>{tintYears(f.hijri(now), lang, c.hijriYear)}</Text>
+            {onOpenCalendar ? <Chevron testID="home-hijri-arrow" direction={rtl ? 'left' : 'right'} color={c.muted} size={18} /> : null}
           </Pressable>
           {onOpenSection ? (
             // Quick links to the sections read most, in their colours from «المزيد».
@@ -364,9 +374,11 @@ const styles = StyleSheet.create({
   muted: { fontFamily: FONTS.regular, fontSize: 13, flexShrink: 1 },
   // Room on both sides for the overhang of «هـ» and other end glyphs; the negative margin keeps
   // the text where it was. Three lines so long month names (German, at 130%) are never cut.
-  hijri: { fontFamily: FONTS.bold, fontSize: 24, paddingHorizontal: 4, marginHorizontal: -4 },
+  hijri: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24, paddingHorizontal: 4, marginHorizontal: -4 },
   hijriRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  hijriTap: { flex: 1, minWidth: 0 },
+  hijriTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // Keeps its full width, as before the arrow: the place name beside it is the one that gives way.
+  dateTap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   links: { flexDirection: 'row', gap: 6 },
   linksGrid: { flexWrap: 'wrap', width: 66, gap: 4 },
   linkBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

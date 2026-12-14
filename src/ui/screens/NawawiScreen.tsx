@@ -5,6 +5,7 @@
  * memorised) that one press moves on. The progress line and the filter count
  * al-Nawawi's forty-two only; the additions are extra.
  */
+import { useScreenSize } from '../useScreen';
 import { useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { NAWAWI } from '../../data/nawawi';
@@ -32,6 +33,7 @@ interface Row {
 }
 
 export function NawawiScreen({ onOpenHadith }: Props) {
+  const small = useScreenSize().width < 360;
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const data = hadithData(lang);
@@ -66,7 +68,8 @@ export function NawawiScreen({ onOpenHadith }: Props) {
   const head = (
     <View style={styles.head}>
       <View style={styles.titleRow}>
-        <ColorTile icon="scroll" color={NAWAWI_TINT} size={48} iconSize={30} />
+        {/* On small phones the subtitle takes the tile's width, so a hadith row still shows on the first screen. */}
+        {small ? null : <ColorTile icon="scroll" color={NAWAWI_TINT} size={48} iconSize={30} />}
         <View style={styles.titleText}>
           <Text testID="nawawi-title" style={[styles.title, { color: c.ink }]}>
             {t.nawawi.title}

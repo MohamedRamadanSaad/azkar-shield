@@ -293,7 +293,8 @@ function Section({ c, icon, title, testID, children }: { c: Tokens; icon: IconNa
 const styles = StyleSheet.create({
   memoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   memoNote: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19 },
-  memoLabel: { flex: 1, minWidth: 120, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20 },
+  // Wide enough that the memorisation button moves under it before the label breaks up.
+  memoLabel: { flex: 1, minWidth: 180, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20 },
   root: { flex: 1 },
   flex: { flex: 1 },
   body: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 20, gap: 12 },
