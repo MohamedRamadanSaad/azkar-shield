@@ -7,7 +7,6 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FONTS, type Tokens } from '../theme';
-import { Icon, type IconName } from './Icon';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -168,7 +167,7 @@ function Star({ start, top, delay, still }: { start: string; top: string; delay:
 
 /** «المصحف المعلّم»: children before a mihrab, the ayah being repeated lights up. */
 /** `stacked`: the picture above the words, for narrow tiles (small phones, large text), so no word is broken. */
-export function TeachTile({ title, sub, onPress, testID, still, a11y, stacked = false }: TileText & { stacked?: boolean }) {
+export function TeachTile({ title, sub, onPress, testID, still, a11y, stacked = false, rtl = true }: TileText & { stacked?: boolean; rtl?: boolean }) {
   const hl = useLoop(3200, still, { yoyo: true });
   const lit = still ? 1 : hl.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] });
   return (
@@ -181,7 +180,7 @@ export function TeachTile({ title, sub, onPress, testID, still, a11y, stacked = 
     >
       <Gradient top="#0E7A4F" bottom="#05583A" id="teach" />
       <MorphBlob color="#E2C66E" still={still} opacity={0.12} />
-      <View style={styles.teachArt} pointerEvents="none" testID="tile-teach-art">
+      <View style={[styles.teachArt, rtl ? { left: 12 } : { right: 12 }]} pointerEvents="none" testID="tile-teach-art">
         <View>
           <Svg width={58} height={64} viewBox="0 0 58 64">
             <Path d="M4 64V30a25 25 0 0 1 50 0v34" fill="rgba(255,255,255,0.07)" stroke="#E2C66E" strokeWidth={2} />
@@ -250,86 +249,6 @@ export function WirdRing({ color, progress, still }: { color: string; progress: 
   );
 }
 
-/** The memorised check that draws itself, rests, and fades back to be drawn again. */
-export function DrawCheck({ color, still }: { color: string; still: boolean }) {
-  const v = useRef(new Animated.Value(still ? 1 : 0)).current;
-  useEffect(() => {
-    if (still) {
-      v.setValue(1);
-      return undefined;
-    }
-    const ease = Easing.inOut(Easing.sin);
-    const run = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 1100, easing: ease, useNativeDriver: false }),
-        Animated.delay(2200),
-        Animated.timing(v, { toValue: 2, duration: 900, easing: ease, useNativeDriver: false }),
-        Animated.delay(700),
-      ]),
-    );
-    run.start();
-    return () => run.stop();
-  }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
-  const strokeDashoffset = v.interpolate({ inputRange: [0, 1, 2], outputRange: [22, 0, -22] });
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" testID="tile-check">
-      <AnimatedPath d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke={color} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="22 22" strokeDashoffset={strokeDashoffset} />
-    </Svg>
-  );
-}
-
-/** An open book whose page turns over slowly and back. */
-export function PageTurn({ color, still, rtl }: { color: string; still: boolean; rtl: boolean }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) {
-      v.setValue(0);
-      return undefined;
-    }
-    const ease = Easing.inOut(Easing.sin);
-    const run = Animated.loop(
-      Animated.sequence([
-        Animated.delay(1400),
-        Animated.timing(v, { toValue: 1, duration: 1500, easing: ease, useNativeDriver: true }),
-        Animated.delay(1200),
-        Animated.timing(v, { toValue: 0, duration: 1500, easing: ease, useNativeDriver: true }),
-      ]),
-    );
-    run.start();
-    return () => run.stop();
-  }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rotateY = v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', rtl ? '160deg' : '-160deg'] });
-  return (
-    <View style={styles.book} testID="tile-page">
-      <Icon name="riyadh" size={22} color={color} strokeWidth={2} />
-      <Animated.View style={[styles.page, { borderColor: color, transformOrigin: rtl ? 'right' : 'left', transform: [{ perspective: 240 }, { rotateY }] }]} />
-    </View>
-  );
-}
-
-/** The Hisn shield with light passing over it now and then. */
-export function ShineIcon({ icon, color, still }: { icon: IconName; color: string; still: boolean }) {
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return undefined;
-    const run = Animated.loop(
-      Animated.sequence([
-        Animated.timing(v, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.delay(3000),
-      ]),
-    );
-    run.start();
-    return () => run.stop();
-  }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
-  const translateX = v.interpolate({ inputRange: [0, 1], outputRange: [-26, 30] });
-  return (
-    <View style={styles.shineBox} testID="tile-shine">
-      <Icon name={icon} size={22} color={color} strokeWidth={2} />
-      {still ? null : <Animated.View style={[styles.shine, { transform: [{ translateX }, { rotate: '20deg' }] }]} />}
-    </View>
-  );
-}
-
 /** A small section name above a group of tiles («الآن»، «القرآن»، «الكتب»). */
 export function SectionLabel({ text, color, testID }: { text: string; color: string; testID?: string }) {
   return (
@@ -359,7 +278,7 @@ const styles = StyleSheet.create({
   hill: { position: 'absolute', bottom: -30, start: '-15%', width: '130%', height: 58, borderRadius: 60, opacity: 0.6 },
   moon: { position: 'absolute', top: 12, start: 14 },
   star: { position: 'absolute', width: 3, height: 3, borderRadius: 1.5, backgroundColor: '#FFFFFF' },
-  teachArt: { position: 'absolute', top: 12, end: 12, alignItems: 'center' },
+  teachArt: { position: 'absolute', top: 12, alignItems: 'center' },
   ayahLine: { position: 'absolute', top: 37, start: 15, width: 28, height: 3.5, borderRadius: 1.75, backgroundColor: '#F3D77E' },
   kids: { flexDirection: 'row', gap: 6, marginTop: -8 },
   kid: { alignItems: 'center' },
@@ -368,9 +287,44 @@ const styles = StyleSheet.create({
   teachText: { paddingEnd: 82, gap: 3 },
   teachTextStacked: { paddingTop: 92, gap: 3 },
   badge: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 'auto', overflow: 'hidden' },
-  book: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  page: { position: 'absolute', top: 2, start: 13, width: 10, height: 14, borderRadius: 2, borderWidth: 1.4, backgroundColor: '#FFFFFF' },
-  shineBox: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  shine: { position: 'absolute', width: 9, height: 56, backgroundColor: 'rgba(255,255,255,0.65)' },
   section: { fontFamily: FONTS.bold, fontSize: 14, marginBottom: -6 },
+  hint: { position: 'absolute', bottom: 14 },
 });
+
+/**
+ * «انزل، تحت شيء» (Mohamed, 15 Dec, design أ): a thin arrow at the screen's side that draws itself
+ * from its tail to its head, glows, then fades, and again. Shown while there is more below the
+ * screen; the home page hides it for good after the first scroll down. Still and shown under
+ * reduced motion.
+ */
+export function ScrollHint({ color, still, rtl, testID = 'home-scroll-hint' }: { color: string; still: boolean; rtl: boolean; testID?: string }) {
+  const v = useRef(new Animated.Value(still ? 0.5 : 0)).current;
+  useEffect(() => {
+    if (still) {
+      v.setValue(0.5);
+      return undefined;
+    }
+    const run = Animated.loop(Animated.timing(v, { toValue: 1, duration: 3200, easing: Easing.linear, useNativeDriver: false }));
+    run.start();
+    return () => run.stop();
+  }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shaft = v.interpolate({ inputRange: [0, 0.35, 1], outputRange: [34, 0, 0] });
+  const head = v.interpolate({ inputRange: [0, 0.3, 0.5, 1], outputRange: [24, 24, 0, 0] });
+  const opacity = v.interpolate({ inputRange: [0, 0.6, 0.85, 1], outputRange: [1, 1, 0, 0] });
+  const lines = (w: number, o: number) => (
+    <>
+      <AnimatedPath d="M12 3V37" stroke={color} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" fill="none" strokeDasharray="34 34" strokeDashoffset={shaft} />
+      <AnimatedPath d="M3.5 29L12 38.5L20.5 29" stroke={color} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray="24 24" strokeDashoffset={head} />
+    </>
+  );
+  return (
+    <Animated.View pointerEvents="none" testID={testID} style={[styles.hint, rtl ? { left: 6 } : { right: 6 }, { opacity }]}>
+      <Svg width={24} height={42} viewBox="0 0 24 42">
+        {/* The glow: the same strokes, wide and faint, under the arrow. */}
+        {lines(9, 0.18)}
+        {lines(5.5, 0.3)}
+        {lines(3, 1)}
+      </Svg>
+    </Animated.View>
+  );
+}

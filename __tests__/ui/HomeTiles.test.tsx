@@ -1,6 +1,6 @@
 /** The home page tiles (Mohamed, 15 Dec, design أ): sections in a logical order, each tile opens its place. */
-import { fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { AppShell } from '../../src/ui/AppShell';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -11,9 +11,9 @@ const home = (over: Partial<Parameters<typeof HomeScreen>[0]> = {}) => (
 );
 
 describe('home tiles', () => {
-  it('orders the page: now, the Quran, the books, then the prayer times', async () => {
+  it('orders the page: the next prayer and the times, then now, the Quran, the books', async () => {
     await renderWithApp(home(), { now: at(13) });
-    const ids = ['home-sec-now', 'open-morning', 'home-sec-quran', 'home-continue', 'home-teach', 'home-wird', 'home-sec-books', 'home-tile-hisn', 'home-tile-nawawi', 'home-tile-riyadh', 'home-sec-times', 'prayer-row-fajr', 'shield-card'];
+    const ids = ['next-card', 'home-sec-times', 'prayer-row-fajr', 'home-sec-now', 'open-morning', 'home-sec-quran', 'home-continue', 'home-teach', 'home-wird', 'home-sec-books', 'home-tile-riyadh', 'home-tile-hisn', 'home-tile-nawawi', 'shield-card'];
     const json = JSON.stringify(screen.toJSON());
     const positions = ids.map((id) => json.indexOf(`"testID":"${id}"`));
     positions.forEach((p, i) => expect([ids[i], p > -1]).toEqual([ids[i], true]));
@@ -50,24 +50,36 @@ describe('home tiles', () => {
     expect(onOpenWird).toHaveBeenCalled();
   });
 
-  it('lays the books two a row on a small phone and three a row on a wide one', async () => {
-    const width = () => StyleSheet.flatten(screen.getByTestId('home-book-hisn').props.style)?.width;
-    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions');
-    spy.mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 1 });
-    const view = await renderWithApp(home(), { now: at(13) });
-    expect(width()).toBe('48.3%');
-    await view.unmount();
-    spy.mockReturnValue({ width: 412, height: 915, scale: 2, fontScale: 1 });
-    await renderWithApp(home(), { now: at(13) });
-    expect(width()).toBe('31.4%');
-    spy.mockRestore();
+  it('draws the books: Riyad across, Hisn and the Forty side by side, as many stars lit as hadiths memorised', async () => {
+    await renderWithApp(home(), { now: at(13), settings: { ...DEFAULT_SETTINGS, nawawiMemo: { 32: 'done', 33: 'done' } } });
+    expect(screen.getByTestId('scene-riyadh')).toBeTruthy();
+    expect(screen.getByTestId('scene-hisn')).toBeTruthy();
+    expect(screen.getByTestId('scene-nawawi')).toBeTruthy();
+    const hisnRow = screen.getByTestId('home-tile-hisn').parent;
+    expect(screen.getByTestId('home-tile-nawawi').parent).toBe(hisnRow);
+    expect(screen.getByTestId('home-tile-riyadh').parent).not.toBe(hisnRow);
   });
 
-  it('stands still when the phone asks for reduced motion, the ring and check already drawn', async () => {
+  it('shows the glowing arrow while more lies below, and hides it for good after the first scroll', async () => {
+    await renderWithApp(home(), { now: at(13) });
+    const scroll = screen.getByTestId('home-screen');
+    expect(screen.queryByTestId('home-scroll-hint')).toBeNull();
+    await act(async () => {
+      fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 700 } } });
+      fireEvent(scroll, 'contentSizeChange', 393, 2400);
+    });
+    expect(screen.getByTestId('home-scroll-hint')).toBeTruthy();
+    await act(async () => {
+      fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 120 }, contentSize: { width: 393, height: 2400 }, layoutMeasurement: { width: 393, height: 700 } } });
+    });
+    expect(screen.queryByTestId('home-scroll-hint')).toBeNull();
+  });
+
+  it('stands still when the phone asks for reduced motion, the ring and scenes already drawn', async () => {
     const spy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await renderWithApp(home(), { now: at(13) });
     expect(await screen.findByTestId('tile-wird-ring')).toBeTruthy();
-    expect(screen.getByTestId('tile-check')).toBeTruthy();
+    expect(screen.getByTestId('scene-nawawi')).toBeTruthy();
     expect(screen.getByTestId('tile-sunrise')).toBeTruthy();
     spy.mockRestore();
   });

@@ -2,7 +2,7 @@
  * Fast actions on the home page (Mohamed, 8 Dec): a prayer opens its settings, a medal
  * opens its dhikr, the dates open the calendar on today; and the misbaha's tap lock.
  */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS, DEFAULT_THEME_ID } from '../../src/domain/settings';
@@ -85,16 +85,21 @@ describe('home fast actions', () => {
     expect(screen.queryByTestId('prayer-sheet')).toBeNull();
   });
 
-  it('shows how long is left beside each coming prayer, filled for the next one, nothing once passed', async () => {
+  it('shows how long is left under each coming prayer’s name, in the theme colour for the next, nothing once passed', async () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: at(13) });
     // 13:00 in Riyadh: Fajr and Dhuhr have passed; Asr is next.
     expect(screen.queryByTestId('prayer-left-fajr')).toBeNull();
     expect(screen.queryByTestId('prayer-left-dhuhr')).toBeNull();
     const asr = screen.getByTestId('prayer-left-asr');
-    expect(StyleSheet.flatten(asr.props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accent);
-    expect(StyleSheet.flatten(screen.getByTestId('prayer-left-maghrib').props.style).backgroundColor).toBe(tokensFor(DEFAULT_THEME_ID, 'light').accentSoft);
+    const light = tokensFor(DEFAULT_THEME_ID, 'light');
+    expect(StyleSheet.flatten(asr.props.style).color).toBe(light.accent);
+    expect(StyleSheet.flatten(screen.getByTestId('prayer-left-maghrib').props.style).color).toBe(light.muted);
     expect(screen.getByTestId('prayer-left-isha')).toBeTruthy();
-    expect(String((asr.props.children as { props: { children: string } }).props.children)).toMatch(/^بعد [٠-٩]+ (س|د)/);
+    expect(String(asr.props.children)).toMatch(/^بعد [٠-٩]+ (س|د)/);
+    // On its own line under the name: the name and the time left share one column inside the row.
+    const name = within(screen.getByTestId('prayer-row-asr')).getByText('العصر');
+    expect(name.parent).toBe(asr.parent);
+    expect(StyleSheet.flatten(asr.parent?.props.style).flexDirection ?? 'column').toBe('column');
   });
 
   it('opens the next prayer’s settings from the big card', async () => {

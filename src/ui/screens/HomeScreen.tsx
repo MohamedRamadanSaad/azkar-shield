@@ -8,7 +8,7 @@ import { PAGE_STARTS } from '../../data/quranMeta';
 import { isCore, memoCounts } from '../../domain/nawawi';
 import { refOf } from '../../domain/wird';
 import { suraName } from '../quranUi';
-import { DrawCheck, PageTurn, SectionLabel, SectionTile, ShineIcon, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
+import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { essentialIndices, orderedIndices } from '../../domain/essentials';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
@@ -26,7 +26,7 @@ import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { AlarmBell } from '../components/AlarmBell';
-import { TimeBadge } from '../components/TimeBadge';
+import { BookCard } from '../components/BookScenes';
 import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
 import { PrayerSheet } from '../components/PrayerSheet';
 import { StoppedWarning, type StopProbe } from '../components/StoppedWarning';
@@ -41,7 +41,9 @@ import { flashOpacity, useBreath, useReducedMotion } from '../useBreath';
 
 /** The khatma and Nawawi colours of the board (design أ). */
 const WIRD_COLOR = '#0B6E8C';
-const NAWAWI_COLOR = '#B7791F';
+
+/** Once the home page has been scrolled, the arrow inviting to scroll stays away. */
+let hintGone = false;
 
 const DEFAULT_PICKERS: SoundPickers = { ringtone: pickRingtone, file: pickAudioFile };
 
@@ -122,14 +124,32 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
   };
   const pressed = ({ pressed: p }: { pressed: boolean }) => (p ? s.pressedSoft : null);
   const still = useReducedMotion();
+  // The scroll hint shows until the first scroll down, then not again while the app runs.
+  const [hintOff, setHintOff] = useState(hintGone);
+  const [viewH, setViewH] = useState(0);
+  const [contentH, setContentH] = useState(0);
   const lastPage = settings.quran.page;
   const lastRef = refOf(PAGE_STARTS[lastPage - 1]);
   const memo = memoCounts(settings.nawawiMemo, NAWAWI.filter(isCore));
   // Two book tiles a row when three would squeeze long titles (small phones, large text).
-  const bookCols = screen.width >= 380 && screen.fontScale <= 1.15 ? 3 : 2;
+  const narrowTiles = screen.width < 380 || screen.fontScale > 1.15;
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={s.content} testID="home-screen">
+    <View style={[s.root, { backgroundColor: c.bg }]}>
+    <ScrollView
+      style={{ backgroundColor: c.bg }}
+      contentContainerStyle={s.content}
+      testID="home-screen"
+      scrollEventThrottle={64}
+      onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
+      onContentSizeChange={(_, h) => setContentH(h)}
+      onScroll={(e) => {
+        if (e.nativeEvent.contentOffset.y > 40 && !hintGone) {
+          hintGone = true;
+          setHintOff(true);
+        }
+      }}
+    >
       <StoppedWarning probe={stopProbe} onFix={onOpenSettings} />
       {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
       <View style={s.header}>
@@ -201,6 +221,59 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
         </View>
       </Pressable>
 
+      <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
+      <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
+        {snapshot.prayers.map((p, i) => (
+          <Pressable
+            key={p.id}
+            testID={`prayer-row-${p.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={t.home.prayerA11y(p.name, p.time)}
+            accessibilityState={{ selected: p.isNext }}
+            onPress={() => setPrayerFor(p.id)}
+            style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
+          >
+            {rowFlash(p.id)}
+            <View style={s.nameCell}>
+              <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
+              {/* How long is left until it, on its own line under the name (Mohamed, 15 Dec, design أ);
+                  nothing once it has passed. */}
+              {leftOf(p.id) ? (
+                <Text testID={`prayer-left-${p.id}`} style={[s.leftLine, { color: p.isNext ? c.accent : c.muted }, p.isNext && s.bold]}>
+                  {t.home.leftBadge(f.duration(leftOf(p.id) as number))}
+                </Text>
+              ) : null}
+            </View>
+            <View style={s.timeCell}>
+              <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
+              {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
+              <AlarmBell
+                on={settings.preAlarms[p.id].on}
+                size="sm"
+                onPress={() => setAlarmFor(p.id)}
+                label={t.settings.preAlarm.bellA11y(p.name)}
+                testID={`home-bell-${p.id}`}
+              />
+            </View>
+          </Pressable>
+        )).flatMap((row, i) =>
+          snapshot.prayers[i].id === 'fajr'
+            ? [
+                row,
+                // Sunrise sits between Fajr and Dhuhr, quieter: it is not a prayer.
+                <Pressable key="sunrise" testID="prayer-row-sunrise" accessibilityRole="button" accessibilityLabel={t.home.prayerA11y(snapshot.sunrise.name, snapshot.sunrise.time)} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }, st.pressed && { backgroundColor: c.highlightRow }]}>
+                  {rowFlash('sunrise')}
+                  <View style={s.sunriseName}>
+                    <Icon name="sun" size={16} color={c.muted} />
+                    <Text style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
+                  </View>
+                  <Text style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
+                </Pressable>,
+              ]
+            : [row],
+        )}
+      </View>
+
       <SectionLabel text={t.home.sections.now} color={c.muted} testID="home-sec-now" />
       <View style={s.tileRow}>
         <SkyTile testID="open-morning" kind="m" dark={c.mode === 'dark'} still={still} title={t.azkarTitle.m} sub={t.home.cardSub(morning.doneCount, morning.total)} progress={morning.total ? morning.doneCount / morning.total : 0} onPress={() => onOpenAzkar('m')} a11y={`${t.azkarTitle.m}${t.common.comma}${t.home.cardSub(morning.doneCount, morning.total)}`} />
@@ -245,7 +318,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
           </Pressable>
           <View style={s.tileRow}>
             <View style={s.wide}>
-              <TeachTile testID="home-teach" stacked={bookCols === 2} still={still} title={t.home.teach} sub={t.home.teachSub} onPress={() => onOpenQuran({ page: lastPage, listen: true })} />
+              <TeachTile testID="home-teach" rtl={rtl} stacked={narrowTiles} still={still} title={t.home.teach} sub={t.home.teachSub} onPress={() => onOpenQuran({ page: lastPage, listen: true })} />
             </View>
             {onOpenWird ? (
               <SectionTile
@@ -268,69 +341,15 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
       {onOpenSection ? (
         <>
           <SectionLabel text={t.home.sections.books} color={c.muted} testID="home-sec-books" />
-          <View style={[s.tileRow, s.wrap]}>
-            {(
-              [
-                ['hisn', t.tabs.hisn, t.home.hisnSub, <ShineIcon key="a" icon="hisn" color={SECTION_COLORS.hisn} still={still} />],
-                ['nawawi', t.nawawi.title, t.nawawi.progress(f.num(memo.done), f.num(memo.total)), <DrawCheck key="a" color={NAWAWI_COLOR} still={still} />],
-                ['riyadh', t.riyadh.title, t.home.riyadhSub, <PageTurn key="a" color={SECTION_COLORS.riyadh} still={still} rtl={rtl} />],
-              ] as const
-            ).map(([key, title, sub, art]) => (
-              <View key={key} testID={`home-book-${key}`} style={{ width: bookCols === 3 ? '31.4%' : '48.3%', flexGrow: 1 }}>
-                <SectionTile testID={`home-tile-${key}`} tokens={c} rtl={rtl} still={still} color={key === 'nawawi' ? NAWAWI_COLOR : SECTION_COLORS[key]} art={art} title={title} sub={sub} onPress={() => onOpenSection(key)} />
-              </View>
-            ))}
+          {/* Drawn scenes (Mohamed, 15 Dec, design أ): Riyad across the screen, Hisn and the Forty
+              side by side under it so the books take little room. */}
+          <BookCard testID="home-tile-riyadh" kind="riyadh" wide rtl={rtl} still={still} title={t.riyadh.title} sub={t.home.riyadhSub} onPress={() => onOpenSection('riyadh')} />
+          <View style={s.tileRow}>
+            <BookCard testID="home-tile-hisn" kind="hisn" rtl={rtl} still={still} title={t.tabs.hisn} sub={t.home.hisnSub} onPress={() => onOpenSection('hisn')} />
+            <BookCard testID="home-tile-nawawi" kind="nawawi" rtl={rtl} still={still} lit={memo.done} title={t.nawawi.title} sub={t.nawawi.progress(f.num(memo.done), f.num(memo.total))} onPress={() => onOpenSection('nawawi')} />
           </View>
         </>
       ) : null}
-
-      <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
-      <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
-        {snapshot.prayers.map((p, i) => (
-          <Pressable
-            key={p.id}
-            testID={`prayer-row-${p.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={t.home.prayerA11y(p.name, p.time)}
-            accessibilityState={{ selected: p.isNext }}
-            onPress={() => setPrayerFor(p.id)}
-            style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
-          >
-            {rowFlash(p.id)}
-            <View style={s.nameCell}>
-              <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
-              {/* How long is left until it (Mohamed, 13 Dec, design ب); nothing once it has passed. */}
-              {leftOf(p.id) ? <TimeBadge text={t.home.leftBadge(f.duration(leftOf(p.id) as number))} strong={p.isNext} testID={`prayer-left-${p.id}`} /> : null}
-            </View>
-            <View style={s.timeCell}>
-              <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
-              {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
-              <AlarmBell
-                on={settings.preAlarms[p.id].on}
-                size="sm"
-                onPress={() => setAlarmFor(p.id)}
-                label={t.settings.preAlarm.bellA11y(p.name)}
-                testID={`home-bell-${p.id}`}
-              />
-            </View>
-          </Pressable>
-        )).flatMap((row, i) =>
-          snapshot.prayers[i].id === 'fajr'
-            ? [
-                row,
-                // Sunrise sits between Fajr and Dhuhr, quieter: it is not a prayer.
-                <Pressable key="sunrise" testID="prayer-row-sunrise" accessibilityRole="button" accessibilityLabel={t.home.prayerA11y(snapshot.sunrise.name, snapshot.sunrise.time)} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }, st.pressed && { backgroundColor: c.highlightRow }]}>
-                  {rowFlash('sunrise')}
-                  <View style={s.sunriseName}>
-                    <Icon name="sun" size={16} color={c.muted} />
-                    <Text style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
-                  </View>
-                  <Text style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
-                </Pressable>,
-              ]
-            : [row],
-        )}
-      </View>
 
       <Pressable
         testID="shield-card"
@@ -390,10 +409,14 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
       <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : now} onClose={() => setAlarmFor(null)} pickers={pickers} />
       <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : now} onClose={() => setAdhanFor(null)} pickers={pickers} />
     </ScrollView>
+      {/* «انزل، تحت شيء»: while more lies below and the page has not been scrolled yet. */}
+      {!hintOff && viewH > 0 && contentH > viewH + 24 ? <ScrollHint color={c.accent} still={still} rtl={rtl} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   wirdCard: { padding: 16, gap: 6 },
   wirdHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wirdTitle: { fontFamily: FONTS.bold, fontSize: 16 },
@@ -430,7 +453,8 @@ const styles = StyleSheet.create({
   prayerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingHorizontal: 12, borderRadius: 12 },
   nextRow: { borderStartWidth: 4, marginVertical: 2 },
   prayerName: { fontFamily: FONTS.medium, fontSize: 16 },
-  nameCell: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, flexWrap: 'wrap' },
+  nameCell: { flexShrink: 1, gap: 1, paddingVertical: 4 },
+  leftLine: { fontFamily: FONTS.regular, fontSize: 12.5 },
   prayerTime: { fontFamily: FONTS.medium, fontSize: 16 },
   bold: { fontFamily: FONTS.bold },
   shieldCard: { borderRadius: RADIUS.card, padding: 16, gap: 14 },
