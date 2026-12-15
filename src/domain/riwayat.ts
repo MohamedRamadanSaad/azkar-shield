@@ -28,7 +28,8 @@ export const RIWAYAT: readonly Riwaya[] = [
   { id: 'warsh', imam: 'nafi', ayahs: 6214, font: 'KFGQPC Warsh V30.ttf' },
   { id: 'qalun', imam: 'nafi', ayahs: 6214, font: 'KFGQPC Qalun V30.ttf' },
   { id: 'duri', imam: 'abuamr', ayahs: 6217, font: 'UthmanicDouri V20.ttf' },
-  { id: 'susi', imam: 'abuamr', ayahs: 6218, font: 'KFGQPC Susi V30.ttf' },
+  // al-Susi is held back (Mohamed, 15 Dec: «لو فيه مشكله شيل الروايه»): the Complex's file marks an
+  // extra ayah end at al-Mulk 9; it returns once the Complex answers.
   { id: 'bazzi', imam: 'ibnkathir', ayahs: 6220, font: 'KFGQPC Bazzi V30.ttf' },
 ];
 

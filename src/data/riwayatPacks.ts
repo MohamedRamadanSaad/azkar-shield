@@ -38,13 +38,6 @@ export const RIWAYA_PACKS: readonly RiwayaPack[] = [
     "sha256": "0a95edfdf29f15583f15b584700758165d56c4113f9ded3d0ee508d880d44249"
   },
   {
-    "id": "susi",
-    "version": 1,
-    "file": "riwaya-susi-v1.zip",
-    "bytes": 2100660,
-    "sha256": "8c90093051584d8f4151bf007889489937da5542c38b31ced136751d4394a8a4"
-  },
-  {
     "id": "bazzi",
     "version": 1,
     "file": "riwaya-bazzi-v1.zip",

@@ -53,12 +53,14 @@ describe('the stored zip reader', () => {
 });
 
 describe('the riwayat (Mohamed, 15 Dec: «المصحف بروايات متعددة»)', () => {
-  it('has seven riwayat of four imams, and a pack for each but Hafs', () => {
-    expect(RIWAYAT.map((r) => r.id)).toEqual(['hafs', 'shubah', 'warsh', 'qalun', 'duri', 'susi', 'bazzi']);
+  it('has six riwayat of four imams, and a pack for each but Hafs', () => {
+    expect(RIWAYAT.map((r) => r.id)).toEqual(['hafs', 'shubah', 'warsh', 'qalun', 'duri', 'bazzi']);
     expect(new Set(RIWAYAT.map((r) => r.imam)).size).toBe(4);
     expect(packOf('hafs')).toBeNull();
     for (const r of RIWAYAT.slice(1)) expect(packOf(r.id)).toMatchObject({ id: r.id, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
-    expect(RIWAYA_PACKS).toHaveLength(6);
+    expect(RIWAYA_PACKS).toHaveLength(5);
+    // al-Susi is held back until the Complex answers about al-Mulk 9 (Mohamed, 15 Dec).
+    expect(RIWAYA_PACKS.some((p) => p.id === 'susi')).toBe(false);
   });
 
   it('keeps the place in each riwaya apart, and Hafs on its own page', () => {
@@ -71,7 +73,8 @@ describe('the riwayat (Mohamed, 15 Dec: «المصحف بروايات متعدد
   });
 
   it('cleans saved settings', () => {
-    expect(cleanRiwayat({ current: 'susi', pages: { susi: 562, warsh: 0, hafs: 3, nobody: 4, qalun: 2.5 } })).toEqual({ current: 'susi', pages: { susi: 562 } });
+    expect(cleanRiwayat({ current: 'duri', pages: { duri: 562, warsh: 0, hafs: 3, nobody: 4, qalun: 2.5 } })).toEqual({ current: 'duri', pages: { duri: 562 } });
+    expect(cleanRiwayat({ current: 'susi' }).current).toBe('hafs');
     expect(cleanRiwayat(undefined)).toEqual(DEFAULT_RIWAYAT);
     expect(cleanRiwayat({ current: 'qunbul' }).current).toBe('hafs');
   });

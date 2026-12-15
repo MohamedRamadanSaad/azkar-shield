@@ -28,7 +28,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     index = []
     for rid, (rel, src_sha, _folder, name, total) in RIWAYAT.items():
-        if rid == 'hafs':
+        # Hafs is in the app; al-Susi is held back until the Complex answers about al-Mulk 9.
+        if rid in ('hafs', 'susi'):
             continue
         d = os.path.join(HERE, 'riwayat', rid)
         files = {'mushaf.json': None, 'suras.json': None, f'{name}.ttf': None}

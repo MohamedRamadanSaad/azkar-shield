@@ -727,7 +727,7 @@ export const pt: Strings = {
     riyadhName: (d) => `Riyad as-Salihin com ensinamentos e orientações, IslamHouse.com, versão de ${d}`,
     riyadhBody: 'O texto, os ensinamentos, as orientações e a tradução inglesa tal como o site os publica, sem qualquer alteração; a audição dos capítulos faz-se online, a partir do mesmo site. Os versículos seguem o texto do Mushaf de Medina do Complexo do Rei Fahd.',
     riwayat: 'Riwayat do mushaf',
-    riwayatName: 'Complexo do Rei Fahd para a Impressão do Nobre Alcorão: Shu‘ba, Warsh, Qalun, As-\u2060Susi e Al-\u2060Bazzi na versão 3.0, Ad-\u2060Duri na versão 2.0',
+    riwayatName: 'Complexo do Rei Fahd para a Impressão do Nobre Alcorão: Shu‘ba, Warsh, Qalun e Al-\u2060Bazzi na versão 3.0, Ad-\u2060Duri na versão 2.0',
     riwayatBody: 'O texto e a fonte de cada riwaya, tal como o Complexo os publicou, sem qualquer alteração; cada riwaya é descarregada quando a escolhe. O Complexo permite copiá-los e distribuí-los gratuitamente em programas e aplicações. Os sinais de prostração, de hizb e de pausa de cada riwaya são os do mushaf que o Complexo publicou para ela e variam conforme as escolas e os países.',
     fonts: 'Tipos de letra',
     fontsName: 'Amiri e IBM Plex Sans Arabic',

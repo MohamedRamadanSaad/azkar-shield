@@ -713,7 +713,7 @@ export const de: Strings = {
     riyadhName: (d) => `Riyad as-Salihin mit Lehren und Wegweisungen, IslamHouse.com, Stand ${d}`,
     riyadhBody: 'Text, Lehren, Wegweisungen und englische Übersetzung unverändert, wie die Website sie veröffentlicht; das Anhören der Kapitel erfolgt online über dieselbe Website. Die Koranverse folgen dem Text des Medina-Mushaf des König-Fahd-Komplexes.',
     riwayat: 'Riwayat des Mushaf',
-    riwayatName: 'König-Fahd-Komplex zum Druck des edlen Qur’an: Schu‘ba, Warsch, Qalun, As-\u2060Susi und Al-\u2060Bazzi in Version 3.0, Ad-\u2060Duri in Version 2.0',
+    riwayatName: 'König-Fahd-Komplex zum Druck des edlen Qur’an: Schu‘ba, Warsch, Qalun und Al-\u2060Bazzi in Version 3.0, Ad-\u2060Duri in Version 2.0',
     riwayatBody: 'Text und Schrift jeder Riwaya so, wie der Komplex sie veröffentlicht hat, ohne jede Änderung; jede Riwaya wird geladen, wenn du sie auswählst. Der Komplex erlaubt, sie kostenlos in Programmen und Apps zu kopieren und weiterzugeben. Die Zeichen für Niederwerfung, Hizb und Pausen jeder Riwaya entsprechen dem Mushaf, den der Komplex für sie herausgegeben hat, und unterscheiden sich je nach Richtung und Land.',
     fonts: 'Schriften',
     fontsName: 'Amiri und IBM Plex Sans Arabic',
