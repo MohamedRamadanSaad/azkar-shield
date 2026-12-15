@@ -443,7 +443,7 @@ function Page() {
         </Frame>
       );
     case 'hadith':
-      return <Frame tab="hadith"><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} /></Frame>;
+      return <Frame tab="hadith" top={false}><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} /></Frame>;
     case 'nawawi':
     case 'nawawi-start':
       return <Frame tab="hadith"><NawawiScreen onOpenHadith={noop} /></Frame>;

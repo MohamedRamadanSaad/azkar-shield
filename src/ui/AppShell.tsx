@@ -5,6 +5,7 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { goBack, navigate, type Nav } from './navHistory';
 import { Alert, AppState as RNAppState, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -101,7 +102,10 @@ interface Props {
 export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals }: Props) {
   const { snapshot, settings, updateSettings } = useApp();
   const { t, rtl, tokens } = useUi();
-  const [route, setRoute] = useState<Route>({ name: 'home' });
+  // The page shown, and the pages behind it for the phone's back button.
+  const [nav, setNav] = useState<Nav<Route>>({ route: { name: 'home' }, history: [] });
+  const route = nav.route;
+  const setRoute = useCallback((r: Route) => setNav((n) => navigate(n, r)), []);
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -175,10 +179,12 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       },
     ]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Android back from settings opened elsewhere returns there.
-  useEffect(() => {
-    // A chapter of حصن المسلم goes back to its list.
-    const back: Route | undefined =
+  // The phone's back button returns to the page before (Mohamed, 15 Dec), and
+  // leaves the app only from home. With no trail behind a page (opened from a
+  // link or a widget) it goes to the page's parent: a chapter to its list.
+  const backRef = useRef<() => boolean>(() => false);
+  const onBackPress = () => {
+    const parent: Route | undefined =
       route.name === 'settings' || route.name === 'hadithCat' || route.name === 'nawawi' || route.name === 'hadithRead' || route.name === 'mushaf' || route.name === 'sources'
         ? route.back
         : route.name === 'hisnChapter'
@@ -187,16 +193,24 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             ? { name: 'riyadhBook', book: bookIndexOf(RIYADH_BOOKS, route.page) }
             : route.name === 'riyadhBook'
               ? { name: 'riyadh' }
-          : route.name === 'wirdSetup' || route.name === 'quranNotes'
-            ? { name: 'wird' }
-            : undefined;
-    if (!back) return undefined;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setRoute(back);
-      return true;
-    });
+              : route.name === 'wirdSetup' || route.name === 'quranNotes'
+                ? { name: 'wird' }
+                : undefined;
+    const next = goBack(nav, { name: 'home' } as Route, parent);
+    if (!next) return false;
+    setMoreOpen(false);
+    setNav(next);
+    return true;
+  };
+  useEffect(() => {
+    backRef.current = onBackPress;
+  });
+  // Registered once, so sheets and the adhan screen, which add their own
+  // listener later, still close first.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => backRef.current());
     return () => sub.remove();
-  }, [route]);
+  }, []);
 
   const tabs: TabItem<TabKey>[] = [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
@@ -309,7 +323,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                             ? t.riyadh.title
                           : t.tabs[route.name];
   // The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header.
-  const ownHeader = route.name === 'azkar' || route.name === 'hisn' || route.name === 'hisnChapter' || route.name === 'mushaf' || route.name === 'calendar';
+  const ownHeader = route.name === 'azkar' || route.name === 'hadith' || route.name === 'hisn' || route.name === 'hisnChapter' || route.name === 'mushaf' || route.name === 'calendar';
 
   return (
     <SparkleProvider>
