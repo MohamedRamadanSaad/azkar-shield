@@ -11,11 +11,15 @@
 import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { chooseReciter, MUSHAF_LOOKS, PAUSE_STEPS, planOf, reciterOrder, reciterStyle, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
 import { onPreview, stopPreview, togglePreview } from '../../services/reciterPreview';
+import { RIWAYAT, riwayaPage, withRiwayaPage, type RiwayaId } from '../../domain/riwayat';
+import type { Settings } from '../../domain/types';
+import { isReady, loadRiwayaFont, riwayaSource, riwayaSuras } from '../../services/riwayaPacks';
+import { RiwayaSheet } from '../components/RiwayaSheet';
 import { ayahPlace } from '../../domain/ayahPick';
 import { toggleMark } from '../../domain/quranNotes';
 import { afterDone, MAX_COUNT, restart, sessionOf, STOP_AT, type Recitation, type StopAt } from '../../domain/recitations';
@@ -68,6 +72,26 @@ const lastOfSura = (g: number) => {
   return s.start + s.ayas - 1;
 };
 
+/** Another riwaya shows no highlights: the marks, selection and recitation are kept by Hafs's ayahs. */
+const NO_TINTS = { selected: null, playing: null, marks: new Set<number>(), range: null, found: null };
+
+/** Saves the page left: Hafs's in quran.page, another riwaya's in its own place. */
+function savePage(s: Settings, riwaya: RiwayaId, page: number): Settings {
+  if (riwaya === 'hafs') return s.quran.page === page ? s : { ...s, quran: { ...s.quran, page } };
+  if (s.quran.riwayat.pages[riwaya] === page) return s;
+  return { ...s, quran: { ...s.quran, riwayat: withRiwayaPage({ ...s.quran.riwayat, current: riwaya }, page) } };
+}
+
+/** Sura and ayah of the g-th ayah, by a riwaya's own sura counts. */
+export function refIn(ayas: readonly number[], g: number): { sura: number; aya: number } {
+  let left = g;
+  for (let i = 0; i < ayas.length; i++) {
+    if (left < ayas[i]) return { sura: i + 1, aya: left + 1 };
+    left -= ayas[i];
+  }
+  return { sura: ayas.length, aya: ayas[ayas.length - 1] ?? 1 };
+}
+
 export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, onFull }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();
@@ -76,7 +100,50 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [view, setView] = useState(q.view);
   const [look, setLook] = useState<MushafLook>(q.look);
   const [bold, setBold] = useState(q.bold);
-  const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? q.page));
+  // «المصحف بروايات متعددة» (design أ): free reading opens in the riwaya last read; the wird and an
+  // ayah opened from search stay in Hafs, whose numbering they use.
+  const fixedHafs = at !== undefined || !!portion;
+  const [riwaya, setRiwaya] = useState<RiwayaId>(() => (fixedHafs || !isReady(q.riwayat.current) ? 'hafs' : q.riwayat.current));
+  const [riwayaFont, setRiwayaFont] = useState<string | null>(null);
+  const [riwayaAyas, setRiwayaAyas] = useState<number[] | null>(null);
+  const [riwayaSheet, setRiwayaSheet] = useState(false);
+  const [hafsOnly, setHafsOnly] = useState(false);
+  const inHafs = riwaya === 'hafs';
+  const riwayaName = (id: RiwayaId) => t.quran.riwayat.of(t.quran.riwayat.names[id], t.quran.riwayat.imams[RIWAYAT.find((x) => x.id === id)?.imam ?? 'asim']);
+  // Switching keeps the page of the riwaya left and opens the other where it was last read.
+  const switchRiwaya = (id: RiwayaId) => {
+    setRiwayaSheet(false);
+    setHafsOnly(false);
+    if (id === riwayaRef.current) return;
+    const from = riwayaRef.current;
+    const left = pageRef.current;
+    updateSettings((s) => {
+      const saved = savePage(s, from, left);
+      return { ...saved, quran: { ...saved.quran, riwayat: { ...saved.quran.riwayat, current: id } } };
+    });
+    setSelected(null);
+    setRiwaya(id);
+    setPage(id === 'hafs' ? settings.quran.page : riwayaPage(settings.quran.riwayat, id, settings.quran.page));
+  };
+  const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? riwayaPage(q.riwayat, riwaya, q.page)));
+  const riwayaRef = useRef(riwaya);
+  riwayaRef.current = riwaya;
+  useEffect(() => {
+    if (riwaya === 'hafs') return undefined;
+    let live = true;
+    setRiwayaFont(null);
+    setRiwayaAyas(null);
+    Promise.all([loadRiwayaFont(riwaya), riwayaSuras(riwaya)])
+      .then(([family, ayas]) => {
+        if (!live) return;
+        setRiwayaFont(family);
+        setRiwayaAyas(ayas);
+      })
+      .catch(() => live && setRiwaya('hafs'));
+    return () => {
+      live = false;
+    };
+  }, [riwaya]);
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
   const [found, setFound] = useState<number | null>(mark && at !== undefined ? at : null);
@@ -139,7 +206,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   // The page is saved as it turns (the app may be swiped away before the screen closes:
   // Mohamed found «أكمل القراءة» stuck on an old page, 5 Dec) and once more on close.
   useEffect(() => {
-    updateSettings((s) => (s.quran.page === page ? s : { ...s, quran: { ...s.quran, page } }));
+    updateSettings((s) => savePage(s, riwayaRef.current, page));
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useRef<number | null>(null);
   useEffect(
@@ -147,7 +214,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       const last = pageRef.current;
       const g = seen.current;
       updateSettings((s) => {
-        let next = s.quran.page === last ? s : { ...s, quran: { ...s.quran, page: last } };
+        let next = savePage(s, riwayaRef.current, last);
         if (portion && g !== null && next.wird.plan && next.wird.plan.bookmark !== g)
           next = {
             ...next,
@@ -176,6 +243,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const onAyah = useCallback(
     (g: number) => {
       setFound(null);
+      // The tafsir, notes and recitation use Hafs's ayahs: another riwaya shows a gentle note.
+      if (riwayaRef.current !== 'hafs') return setHafsOnly(true);
       const pk = pickRef.current;
       if (pk) {
         // Like choosing dates: the first tap is the first ayah, the second the last.
@@ -195,10 +264,11 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   );
   const ayahLabel = useCallback(
     (g: number) => {
-      const r = refOf(g);
+      // Another riwaya numbers its ayahs by its own count.
+      const r = riwayaAyas ? refIn(riwayaAyas, g) : refOf(g);
       return t.wird.sheet.title(suraName(r.sura, lang), r.aya);
     },
-    [t, lang],
+    [t, lang, riwayaAyas],
   );
   const pageNumber = useCallback((n: number) => arNum(n), []);
   const sideLabel = useCallback((n: number) => (isRightPage(n) ? t.quran.right : t.quran.left), [t]);
@@ -334,14 +404,31 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               <Icon name="quran" size={19} color={c.ink} />
             </Pressable>
           ) : null}
-          <Pressable testID="mushaf-search" accessibilityRole="button" accessibilityLabel={t.quran.searchAyat} onPress={() => setSearching(true)} style={btn}>
+          <Pressable testID="mushaf-search" accessibilityRole="button" accessibilityLabel={t.quran.searchAyat} onPress={() => (inHafs ? setSearching(true) : setHafsOnly(true))} style={btn}>
             <Icon name="search" size={19} color={c.ink} />
           </Pressable>
-          <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => openListen(PAGE_STARTS[page - 1])} style={btn}>
+          <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => (inHafs ? openListen(PAGE_STARTS[page - 1]) : setHafsOnly(true))} style={btn}>
             <Headphones color={c.ink} />
           </Pressable>
           <Pressable testID="mushaf-options" accessibilityRole="button" accessibilityLabel={t.quran.view} onPress={() => setOptions(true)} style={btn}>
             <Icon name="settings" size={19} color={sectionColor('settings', c.ink)} strokeWidth={2.1} />
+          </Pressable>
+        </View>
+      )}
+
+      {full || fixedHafs ? null : (
+        <View style={styles.riwayaRow}>
+          <Pressable
+            testID="riwaya-chip"
+            accessibilityRole="button"
+            accessibilityLabel={t.quran.riwayat.chipA11y(riwayaName(riwaya))}
+            onPress={() => setRiwayaSheet(true)}
+            style={[styles.riwayaChip, { backgroundColor: inHafs ? c.chip : c.green }]}
+          >
+            <Text numberOfLines={1} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
+              {riwayaName(riwaya)}
+            </Text>
+            <Icon name="down" size={14} color={inHafs ? c.muted : c.onGreen} />
           </Pressable>
         </View>
       )}
@@ -367,21 +454,29 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       ) : null}
 
       <View style={styles.viewWrap}>
+        {inHafs || riwayaFont ? (
         <MushafView
+          key={riwaya}
+          source={inHafs ? undefined : riwayaSource(riwaya)}
+          font={riwayaFont ?? undefined}
+          suraAyas={riwayaAyas ?? undefined}
           page={page}
           mode={view}
           look={look}
           bold={bold}
           c={c}
-          tints={tints}
+          tints={inHafs ? tints : NO_TINTS}
           onAyah={onAyah}
           onPage={onPage}
           ayahLabel={ayahLabel}
           pageNumber={pageNumber}
           sideLabel={sideLabel}
-          quarterLabel={quarterLabel}
+          quarterLabel={inHafs ? quarterLabel : undefined}
           goTo={goTo}
         />
+        ) : (
+          <ActivityIndicator testID="riwaya-loading" style={styles.flex1} color={c.green} />
+        )}
         {/* Full screen on and off: beside the page number, under the page (never over the text). */}
         <Pressable
           testID={full ? 'mushaf-full-exit' : 'mushaf-full'}
@@ -394,6 +489,28 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <FullGlyph color={c.ink} expand={!full} />
         </Pressable>
       </View>
+
+      {hafsOnly ? (
+        <View testID="hafs-only" style={[styles.hafsNote, { backgroundColor: c.panel, borderColor: c.line }]}>
+          <Text style={[styles.hafsNoteText, { color: c.ink }]}>{t.quran.riwayat.hafsOnly}</Text>
+          <View style={styles.hafsNoteRow}>
+            <Pressable testID="hafs-only-open" accessibilityRole="button" onPress={() => switchRiwaya('hafs')} style={[styles.hafsNoteBtn, { backgroundColor: c.green }]}>
+              <Text style={[styles.hafsNoteBtnText, { color: c.onGreen }]}>{t.quran.riwayat.openInHafs}</Text>
+            </Pressable>
+            <Pressable testID="hafs-only-close" accessibilityRole="button" accessibilityLabel={t.more.close} onPress={() => setHafsOnly(false)} style={styles.hafsNoteClose}>
+              <Icon name="close" size={18} color={c.muted} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      <RiwayaSheet
+        visible={riwayaSheet}
+        current={riwaya}
+        c={{ card: c.card, ink: c.ink, muted: c.muted, line: c.line, green: c.green, onGreen: c.onGreen, chip: c.chip }}
+        onChoose={switchRiwaya}
+        onClose={() => setRiwayaSheet(false)}
+      />
 
       {listen.active ? (
         <PlayerBar c={c} state={listen} label={listen.step ? ayahLabel(listen.step.g) : ''} onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])} />
@@ -1416,6 +1533,15 @@ const styles = StyleSheet.create({
   playerTitle: { fontFamily: FONTS.regular, fontSize: 11 },
   playerSub: { fontFamily: FONTS.semibold, fontSize: 12.5 },
   viewWrap: { flex: 1 },
+  riwayaRow: { flexDirection: 'row', paddingHorizontal: 12, paddingBottom: 6 },
+  riwayaChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 14, borderRadius: 999, maxWidth: '100%' },
+  riwayaChipText: { fontFamily: FONTS.bold, fontSize: 13.5, flexShrink: 1 },
+  hafsNote: { position: 'absolute', left: 12, right: 12, bottom: 12, borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
+  hafsNoteText: { fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 21 },
+  hafsNoteRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  hafsNoteBtn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
+  hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   fullEnter: { position: 'absolute', bottom: 0, end: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   playerBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   round: {

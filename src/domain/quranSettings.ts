@@ -9,6 +9,7 @@
  */
 import { cleanHistory } from './readingHistory';
 import { cleanRecitations } from './recitations';
+import { cleanRiwayat, DEFAULT_RIWAYAT, type RiwayatSettings } from './riwayat';
 
 export type MushafView = 'pages' | 'scroll';
 
@@ -115,10 +116,12 @@ export interface QuranSettings {
   readonly recitations: readonly import('./recitations').Recitation[];
   /** «القراءات السابقة»: where each reading started, newest first. */
   readonly history: readonly import('./readingHistory').Reading[];
+  /** «المصحف بروايات متعددة»: the riwaya read and the page left in each (Hafs keeps `page`). */
+  readonly riwayat: RiwayatSettings;
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [] };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -145,6 +148,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     },
     recitations: cleanRecitations(q.recitations),
     history: cleanHistory(q.history),
+    riwayat: cleanRiwayat(q.riwayat),
   };
 }
 

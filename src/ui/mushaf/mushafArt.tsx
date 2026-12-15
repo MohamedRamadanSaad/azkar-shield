@@ -169,13 +169,13 @@ function SideInfo({ text, color, size, testID }: { text: string; color: string; 
 }
 
 /** «سُورَةُ البَقَرَةِ» in a green cartouche with a rosette at each end, its ayahs and place at the sides. */
-export function SuraHeader({ text, c, height, info }: { text: string; c: MushafColors; height: number; info?: SuraInfo }) {
+export function SuraHeader({ text, c, height, info, font }: { text: string; c: MushafColors; height: number; info?: SuraInfo; font?: string }) {
   const size = Math.min(12, Math.max(10, height * 0.26));
   return (
     <View style={[styles.header, { height: Math.max(30, height - 6), borderColor: c.gold, backgroundColor: c.green }]}>
       <Rosette size={Math.min(26, height - 10)} c={c} />
       {info ? <SideInfo text={info.ayas} color={c.onGreen} size={size} testID="sura-info-ayas" /> : null}
-      <Text allowFontScaling={false} style={[styles.headerText, { color: c.onGreen, fontSize: Math.min(22, height * 0.5) }]} numberOfLines={1}>
+      <Text allowFontScaling={false} style={[styles.headerText, font ? { fontFamily: font } : null, { color: c.onGreen, fontSize: Math.min(22, height * 0.5) }]} numberOfLines={1}>
         {text}
       </Text>
       {info ? <SideInfo text={info.place} color={c.onGreen} size={size} testID="sura-info-place" /> : null}
@@ -226,7 +226,7 @@ function KnotEnd({ c, h, flip }: { c: MushafColors; h: number; flip?: boolean })
 }
 
 /** «سُورَةُ النَّبَإِ» in the plain look: a beige cartouche with a brown rule and a floral knot at each end. */
-export function PlainSuraHeader({ text, c, height, info }: { text: string; c: MushafColors; height: number; info?: SuraInfo }) {
+export function PlainSuraHeader({ text, c, height, info, font }: { text: string; c: MushafColors; height: number; info?: SuraInfo; font?: string }) {
   // The whole line but a hair: the Quran font's marks rise high, so the name gets the full height.
   const h = Math.max(28, height - 2);
   const fs = Math.min(20, h * 0.46);
@@ -236,7 +236,7 @@ export function PlainSuraHeader({ text, c, height, info }: { text: string; c: Mu
       <KnotEnd c={c} h={Math.min(24, h - 8)} />
       {info ? <SideInfo text={info.ayas} color={c.green} size={size} testID="sura-info-ayas" /> : null}
       <View style={[styles.plainName, { alignSelf: 'stretch', marginVertical: 2, borderRadius: (h - 7) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
-        <Text allowFontScaling={false} style={[styles.headerText, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
+        <Text allowFontScaling={false} style={[styles.headerText, font ? { fontFamily: font } : null, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
           {text}
         </Text>
       </View>

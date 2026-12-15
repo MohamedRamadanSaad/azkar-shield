@@ -117,6 +117,8 @@ const settings = {
       { g: 1 , at: Date.now() - 26 * 3600e3 },
       { g: 5672, at: Date.now() - 3 * 86400e3 },
     ],
+    // The riwayat pages read Warsh (the gallery's stand-in has it downloaded).
+    riwayat: page.startsWith('mushaf-warsh') ? { current: 'warsh' as const, pages: { warsh: page === 'mushaf-warsh-1' ? 1 : 22 } } : DEFAULT_SETTINGS.quran.riwayat,
     page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
@@ -542,6 +544,18 @@ function Page() {
           </View>
         </Frame>
       );
+    case 'riwaya-sheet':
+    case 'mushaf-warsh':
+    case 'mushaf-warsh-1':
+    case 'mushaf-warsh-note':
+      // «المصحف بروايات متعددة»: the sheet from the pill, and Warsh drawn in its own font.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen onBack={noop} onIndex={noop} />
+          {page === 'riwaya-sheet' ? <Press id="riwaya-chip" /> : null}
+          {page === 'mushaf-warsh-note' ? <Press id="mushaf-search" /> : null}
+        </Frame>
+      );
     case 'mushaf':
     case 'mushaf-full':
     case 'mushaf-night':
@@ -701,7 +715,7 @@ function Root() {
   const [a] = useAmiri({ Amiri_400Regular, Amiri_700Bold });
   const [p] = usePlex({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf') });
+  const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf'), 'KFGQPC-warsh': require('../quran/riwayat/warsh/KFGQPC Warsh V30.ttf') });
   if (!a || !p || !m) return null;
   return (
     // The insets are given directly (a provider would measure the browser's, which are zero).

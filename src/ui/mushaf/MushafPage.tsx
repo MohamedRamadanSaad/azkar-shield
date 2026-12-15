@@ -22,10 +22,11 @@ import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
 
 /** «آياتها ٥٢» and «مكية» for a sura's header; none for an unknown number. */
-export function suraInfo(sura: number): SuraInfo | undefined {
+/** The header's «آياتها» and place; a riwaya passes its own ayah counts (they differ from Hafs's). */
+export function suraInfo(sura: number, ayas?: readonly number[]): SuraInfo | undefined {
   const m = SURAS[sura - 1];
   if (!m) return undefined;
-  return { ayas: `آياتها ${fmt('ar').num(String(m.ayas))}`, place: m.place === 'makki' ? 'مكية' : 'مدنية' };
+  return { ayas: `آياتها ${fmt('ar').num(String(ayas?.[sura - 1] ?? m.ayas))}`, place: m.place === 'makki' ? 'مكية' : 'مدنية' };
 }
 
 
@@ -95,7 +96,15 @@ export function splitAyahNumber(w: string): readonly [string, string] {
 
 export function tokensOf(pieces: readonly (readonly [number, string])[]): Token[] {
   const out: Token[] = [];
-  for (const [g, text] of pieces) for (const w of text.split(' ')) if (w) out.push({ g, text: w });
+  for (const [g, text] of pieces)
+    for (const w of text.split(' ')) {
+      if (!w) continue;
+      // An ayah number after a plain space stays with its word (al-Susi, al-Mulk 9: the Complex's
+      // file has a space there where every other ayah has a no-break space; the text is kept as is).
+      const prev = out[out.length - 1];
+      if (w.startsWith('\u06DD') && prev && prev.g === g) out[out.length - 1] = { g, text: `${prev.text}\u00A0${w}` };
+      else out.push({ g, text: w });
+    }
   return out;
 }
 
@@ -111,6 +120,9 @@ interface Props {
   readonly look?: MushafLook;
   /** Heavier words (synthetic bold: same advance widths, so the lines still fit). */
   readonly bold?: boolean;
+  /** Another riwaya: its own font (the Complex's, unchanged) and its sura ayah counts. */
+  readonly font?: string;
+  readonly suraAyas?: readonly number[];
 }
 
 function BoldWord({ text }: { text: string }) {
@@ -124,7 +136,8 @@ function BoldWord({ text }: { text: string }) {
   );
 }
 
-export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green', bold = false }: Props) {
+export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green', bold = false, font, suraAyas }: Props) {
+  const face = font ? { fontFamily: font } : null;
   const opening = page <= 2;
   const plain = look === 'plain';
   const inset = insetsOf(look);
@@ -155,13 +168,13 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
             if (l.k === 'sura')
               return (
                 <View key={i} style={[styles.line, { height: lineH, paddingHorizontal: padX }]}>
-                  {plain ? <PlainSuraHeader text={l.t} c={c} height={lineH} info={suraInfo(l.s)} /> : <SuraHeader text={l.t} c={c} height={lineH} info={suraInfo(l.s)} />}
+                  {plain ? <PlainSuraHeader text={l.t} c={c} height={lineH} info={suraInfo(l.s, suraAyas)} font={font} /> : <SuraHeader text={l.t} c={c} height={lineH} info={suraInfo(l.s, suraAyas)} font={font} />}
                 </View>
               );
             if (l.k === 'bsm')
               return (
                 <View key={i} style={[styles.line, { height: lineH, justifyContent: 'center' }]}>
-                  <Text allowFontScaling={false} style={[styles.word, bold && styles.bold, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
+                  <Text allowFontScaling={false} style={[styles.word, face, bold && styles.bold, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
                 </View>
               );
             const tokens = tokenLines[i];
@@ -187,7 +200,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                         accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                         onPress={() => onAyah(t.g)}
                         suppressHighlighting
-                        style={[styles.word, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
+                        style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                       >
                         {NBSP.repeat(room)}
                         {bold ? <BoldWord text={t.text} /> : t.text}

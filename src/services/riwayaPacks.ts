@@ -145,3 +145,22 @@ export async function riwayaPageLines(id: RiwayaId, page: number): Promise<Musha
   }
   return pages[page - 1]?.lines ?? [];
 }
+
+const sources = new Map<RiwayaId, { page: (n: number) => Promise<MushafLine[]> }>();
+/** The riwaya's pages as the mushaf view reads them (one object per riwaya, so its pages stay cached). */
+export function riwayaSource(id: RiwayaId): { page: (n: number) => Promise<MushafLine[]> } {
+  let s = sources.get(id);
+  if (!s) sources.set(id, (s = { page: (n) => riwayaPageLines(id, n) }));
+  return s;
+}
+
+const surasCache = new Map<RiwayaId, number[]>();
+/** Each sura's ayah count in this riwaya (its own count, from the Complex's file). */
+export async function riwayaSuras(id: RiwayaId): Promise<number[]> {
+  let s = surasCache.get(id);
+  if (!s) {
+    s = JSON.parse(await new File(dirOf(id), 'suras.json').text()) as number[];
+    surasCache.set(id, s);
+  }
+  return s;
+}
