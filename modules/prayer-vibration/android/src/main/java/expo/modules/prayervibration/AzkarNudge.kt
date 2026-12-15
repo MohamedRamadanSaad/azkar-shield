@@ -37,6 +37,7 @@ object AzkarNudge {
   private const val KEY_ACTIVE = "active_until"
   private const val REQUEST_BASE = 0x5b00
   private const val REQUEST_CONTINUE = 0x5bff
+  private const val REQUEST_SHOW = 0x5bfe
   private const val MAX = 32
   /** How often the rest of the taps is started again. */
   private const val SEGMENT_MS = 10 * 60_000L
@@ -165,13 +166,25 @@ object AzkarNudge {
     return v.takeIf { it.hasVibrator() }
   }
 
+  /**
+   * An alarm-clock alarm, like the prayers and the reminder notification itself. It used to be
+   * setExactAndAllowWhileIdle, which Doze and the makers' battery savers may hold back while the
+   * screen is off: the reminder before Maghrib only began to vibrate once Mohamed opened the app
+   * (15 Dec), because opening it re-armed the reminder for the next second.
+   */
   private fun setAlarm(context: Context, at: Long, pi: PendingIntent) {
     val alarms = alarms(context)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) {
       alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
     } else {
-      alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+      alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, showApp(context)), pi)
     }
+  }
+
+  /** What tapping the alarm icon in the status bar opens: the app. */
+  private fun showApp(context: Context): PendingIntent? {
+    val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+    return PendingIntent.getActivity(context, REQUEST_SHOW, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
   private fun cancelAlarms(context: Context) {

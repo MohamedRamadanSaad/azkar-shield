@@ -1,0 +1,39 @@
+/**
+ * Every timed alarm in the native module must be an alarm-clock alarm (setAlarmClock): the only
+ * kind Doze and the makers' battery savers never hold back. The azkar vibration once used
+ * setExactAndAllowWhileIdle, and the reminder before Maghrib only began to vibrate when Mohamed
+ * opened the app (15 Dec). The inexact fallback is allowed only where exact alarms are refused.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const dir = join(__dirname, '../../modules/prayer-vibration/android/src/main/java/expo/modules/prayervibration');
+const files = readdirSync(dir).filter((f) => f.endsWith('.kt'));
+const source = (f: string) => readFileSync(join(dir, f), 'utf8');
+
+describe('native alarms', () => {
+  it('never schedules with setExact / setExactAndAllowWhileIdle, which Doze may defer', () => {
+    for (const f of files) {
+      expect([f, /\.setExact(AndAllowWhileIdle)?\(/.test(source(f))]).toEqual([f, false]);
+    }
+  });
+
+  it('the azkar vibration (start and its 10-minute restarts) goes through an alarm-clock alarm', () => {
+    const nudge = source('AzkarNudge.kt');
+    const setAlarm = nudge.slice(nudge.indexOf('private fun setAlarm('), nudge.indexOf('private fun showApp('));
+    expect(setAlarm).toContain('alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at,');
+    // The only other path is the fallback when the phone refuses exact alarms.
+    expect(setAlarm).toContain('!alarms.canScheduleExactAlarms()');
+    // Both the reminder time and the restarts use that one function.
+    expect(nudge.match(/setAlarm\(context, /g)?.length).toBe(2);
+  });
+
+  it('inexact alarms appear only as the fallback when exact alarms are refused', () => {
+    for (const f of files) {
+      const s = source(f);
+      const inexact = s.split('\n').filter((l) => /\.set(AndAllowWhileIdle)?\(AlarmManager\./.test(l)).length;
+      const guards = (s.match(/!alarms\.canScheduleExactAlarms\(\)/g) ?? []).length;
+      expect([f, inexact <= guards]).toEqual([f, true]);
+    }
+  });
+});
