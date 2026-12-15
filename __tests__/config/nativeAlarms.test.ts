@@ -36,4 +36,17 @@ describe('native alarms', () => {
       expect([f, inexact <= guards]).toEqual([f, true]);
     }
   });
+
+  it('the alarm before a prayer leaves a quiet copy of its notification when its sound ends (15 Dec)', () => {
+    const svc = source('AlarmSoundService.kt');
+    // Not when the user tapped «إيقاف» or the app stopped it, and not for an adhan (it has its own notification).
+    expect(svc).toContain('if (!stoppedByUser && leaveCopyAfter && shownTitle.isNotEmpty()) leaveCopy()');
+    expect(svc).toContain('leaveCopyAfter = item.optString("open") != "adhan"');
+    expect(svc.match(/stoppedByUser = true/g)?.length).toBe(2);
+    // The copy can be swiped away and makes no sound.
+    const copy = svc.slice(svc.indexOf('private fun leaveCopy('), svc.indexOf('private fun release('));
+    expect(copy).toContain('.setAutoCancel(true)');
+    expect(copy).not.toContain('setOngoing(true)');
+    expect(copy).toContain('setSound(null, null)');
+  });
 });

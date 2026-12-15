@@ -22,16 +22,28 @@ import org.json.JSONObject
  * with the app), or a uri (a ringtone of the phone, or a file the user chose). Stops
  * after `seconds` when given, when the sound ends, or when the user taps «إيقاف» in the
  * notification. Alarm usage, so it is heard on silent like an alarm clock.
+ *
+ * The notification belongs to the service, so it used to vanish with the sound (a takbir
+ * lasts seconds; Mohamed, 15 Dec: «النوتيفيكيشن لما بتظهر بتختفي بسرعة»). When the sound
+ * ends by itself, a quiet copy of it stays in the notification shade until swiped away.
+ * Tapping «إيقاف» (or the app stopping it) leaves nothing behind: the user has seen it.
  */
 class AlarmSoundService : Service() {
   private var player: MediaPlayer? = null
   private val handler = Handler(Looper.getMainLooper())
   private val stopper = Runnable { stopSelf() }
+  /** What the notification said, to leave a copy of it when the sound ends by itself. */
+  private var shownTitle = ""
+  private var shownBody = ""
+  private var shownId = ""
+  /** Only the alarm before a prayer: an adhan already has its own notification from the schedule. */
+  private var leaveCopyAfter = false
 
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent?.action == ACTION_STOP) {
+      stoppedByUser = true
       stopSelf()
       return START_NOT_STICKY
     }
@@ -40,7 +52,12 @@ class AlarmSoundService : Service() {
     } catch (_: Exception) {
       JSONObject()
     }
-    startInForeground(item.optString("title", "درع المسلم"), item.optString("body", ""))
+    stoppedByUser = false
+    shownTitle = item.optString("title", "درع المسلم")
+    shownBody = item.optString("body", "")
+    shownId = item.optString("id", shownTitle)
+    leaveCopyAfter = item.optString("open") != "adhan"
+    startInForeground(shownTitle, shownBody)
     release()
     val mp = MediaPlayer()
     try {
@@ -73,7 +90,41 @@ class AlarmSoundService : Service() {
     current = null
     handler.removeCallbacks(stopper)
     release()
+    if (!stoppedByUser && leaveCopyAfter && shownTitle.isNotEmpty()) leaveCopy()
+    stoppedByUser = false
     super.onDestroy()
+  }
+
+  /** A plain, silent notification with the same words, that the user can swipe away. */
+  private fun leaveCopy() {
+    try {
+      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        nm.createNotificationChannel(
+          NotificationChannel(CHANNEL_DONE, "تنبيهات الصلاة السابقة", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            setSound(null, null)
+            enableVibration(false)
+            description = "نص المنبّه بعد انتهاء صوته"
+          },
+        )
+      }
+      val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
+        PendingIntent.getActivity(this, 3, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      }
+      val icon = resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: android.R.drawable.ic_lock_idle_alarm
+      val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_DONE) else @Suppress("DEPRECATION") Notification.Builder(this)
+      val n = builder
+        .setSmallIcon(icon)
+        .setContentTitle(shownTitle)
+        .setContentText(shownBody)
+        .setWhen(System.currentTimeMillis())
+        .setShowWhen(true)
+        .setAutoCancel(true)
+        .setContentIntent(open)
+        .build()
+      nm.notify(NOTIFICATION_DONE_BASE + (shownId.hashCode() and 0xfff), n)
+    } catch (_: Exception) {
+    }
   }
 
   private fun release() {
@@ -131,7 +182,12 @@ class AlarmSoundService : Service() {
     var current: String? = null
     const val EXTRA_ITEM = "item"
     private const val CHANNEL = "alarm_sound"
+    private const val CHANNEL_DONE = "alarm_sound_done"
     private const val NOTIFICATION_ID = 0x5c01
+    private const val NOTIFICATION_DONE_BASE = 0x5d000
+    /** Stopped by «إيقاف» or by the app: no copy is left behind. */
+    @Volatile
+    private var stoppedByUser = false
 
     fun play(context: Context, item: String) {
       val intent = Intent(context, AlarmSoundService::class.java).putExtra(EXTRA_ITEM, item)
@@ -139,6 +195,7 @@ class AlarmSoundService : Service() {
     }
 
     fun stop(context: Context) {
+      stoppedByUser = true
       // stopService has no background-start restriction, unlike startService.
       try {
         context.stopService(Intent(context, AlarmSoundService::class.java))

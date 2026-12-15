@@ -1145,7 +1145,8 @@ const ar = {
     prayerTitle: (name: string) => `حان وقت صلاة ${name}`,
     prayerBody: (place: string, time: string) => `${place}، ${time}`,
     // Right plural for any count (Mohamed's custom minutes): «١٥ دقيقة على صلاة الفجر».
-    preTitle: (name: string, minutes: string) => `${arMinutes(minutes)} على صلاة ${name}`,
+    // «بقي على أذان العصر ١٥ دقيقة» (Mohamed, 15 Dec: say how long is left until which adhan).
+    preTitle: (name: string, minutes: string) => `بقي على أذان ${name} ${arMinutes(minutes)}`,
     preBody: (name: string, time: string) => `أذان ${name} ${time}`,
     sunriseTitle: 'حان وقت الشروق',
     morningTitle: 'أذكار الصباح',
@@ -2234,7 +2235,7 @@ export const en: Strings = {
   places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities', portugal: 'Portuguese cities' } },
   notif: {
     prayerTitle: (name) => `Time for ${name}`,
-    preTitle: (name, minutes) => `${minutes} ${minutes === '1' ? 'minute' : 'minutes'} to ${name}`,
+    preTitle: (name, minutes) => `${minutes} ${minutes === '1' ? 'minute' : 'minutes'} left until the ${name} adhan`,
     preBody: (name, time) => `${name} adhan at ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Sunrise',

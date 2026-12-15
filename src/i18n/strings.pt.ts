@@ -1118,7 +1118,7 @@ export const pt: Strings = {
   },
   notif: {
     prayerTitle: (name) => `Hora do ${name}`,
-    preTitle: (name, minutes) => `${minutes} minutos para o ${name}`,
+    preTitle: (name, minutes) => (minutes === '1' ? `Falta 1 minuto para o adhan do ${name}` : `Faltam ${minutes} minutos para o adhan do ${name}`),
     preBody: (name, time) => `Adhan do ${name} às ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Nascer do sol',

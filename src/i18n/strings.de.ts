@@ -1104,7 +1104,7 @@ export const de: Strings = {
   },
   notif: {
     prayerTitle: (name) => `Gebetszeit: ${name}`,
-    preTitle: (name, minutes) => `${minutes} Minuten bis ${name}`,
+    preTitle: (name, minutes) => `Noch ${minutes} ${minutes === '1' ? 'Minute' : 'Minuten'} bis zum Adhan für ${name}`,
     preBody: (name, time) => `Adhan für ${name} um ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Sonnenaufgang',

@@ -34,7 +34,7 @@ describe('المنبّه قبل الصلاة', () => {
     const asr = computeDayTimes(NOW, s.location, s.offsets, s.method).asr;
     const pre = plan.find((p) => p.kind === 'pre' && p.prayer === 'asr')!;
     expect(pre.at.getTime()).toBe(asr.getTime() - 15 * 60_000);
-    expect(pre.title).toBe('١٥ دقيقة على صلاة العصر');
+    expect(pre.title).toBe('بقي على أذان العصر ١٥ دقيقة');
     expect(plan.filter((p) => p.kind === 'pre')).toHaveLength(1);
   });
 
@@ -80,7 +80,7 @@ describe('المنبّه قبل الصلاة', () => {
     const plan = planNotifications(start, settings, 10);
     const pres = plan.filter((p) => p.kind === 'pre' && p.prayer === 'fajr');
     expect(pres.length).toBeGreaterThanOrEqual(7);
-    expect(pres[0].title).toBe('١٥ دقيقة على صلاة الفجر');
+    expect(pres[0].title).toBe('بقي على أذان الفجر ١٥ دقيقة');
     const gaps = new Set<number>();
     pres.forEach((p, i) => {
       const fajr = computeDayTimes(addDays(start, i), settings.location, settings.offsets, settings.method).fajr;
@@ -89,7 +89,16 @@ describe('المنبّه قبل الصلاة', () => {
     });
     // Fajr in Riyadh moves through December, so the alarm moves with it.
     expect(gaps.size).toBeGreaterThan(1);
-    expect(pres.map((p) => p.title).includes('١٥ دقائق على صلاة الفجر')).toBe(false);
+    expect(pres.map((p) => p.title).includes('بقي على أذان الفجر ١٥ دقائق')).toBe(false);
   });
 });
 
+describe('the alarm title says how long is left until which adhan (15 Dec)', () => {
+  const { STRINGS } = jest.requireActual('../../src/i18n/strings') as typeof import('../../src/i18n/strings');
+  it('in Arabic, with the right number words', () => {
+    const t = STRINGS.ar.notif;
+    expect(t.preTitle('المغرب', '١')).toBe('بقي على أذان المغرب دقيقة واحدة');
+    expect(t.preTitle('المغرب', '٢')).toBe('بقي على أذان المغرب دقيقتان');
+    expect(t.preTitle('العصر', '١٠')).toBe('بقي على أذان العصر ١٠ دقائق');
+  });
+});

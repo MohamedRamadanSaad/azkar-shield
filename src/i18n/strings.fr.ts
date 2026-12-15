@@ -1103,8 +1103,8 @@ export const fr: Strings = {
   places: { title: 'Choisir une ville ou un quartier', search: 'Rechercher : Ishbiliyah, Djeddah, Le Caire, Lyon…', searchA11y: 'Rechercher une ville ou un quartier', useGps: 'Utiliser ma position actuelle (GPS)', empty: 'Aucun résultat', groups: { riyadh: 'Quartiers de Riyad', saudi: 'Villes saoudiennes', egypt: 'Villes égyptiennes', france: 'Villes de France', germany: 'Villes d’Allemagne', portugal: 'Villes du Portugal' } },
   notif: {
     prayerTitle: (name) => `${name} : c’est l’heure de la prière`,
-    preTitle: (name, minutes) => `${minutes} minutes avant ${name}`,
-    preBody: (name, time) => `Adhan de ${name} à ${time}`,
+    preTitle: (name, minutes) => `${minutes === '1' ? 'Plus qu’une minute' : `Plus que ${minutes} minutes`} avant l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,
+    preBody: (name, time) => `Adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name} à ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Lever du soleil',
     morningTitle: 'Adhkar du matin',
