@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FONTS } from '../theme';
-import { useLoop } from './HomeTiles';
+import { LOOPS, useLoop } from './HomeTiles';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 /** The card's end side, written out: the drawings sit there, away from the title, in any build. */
@@ -104,7 +104,7 @@ function RiyadhArt({ still, rtl }: { still: boolean; rtl: boolean }) {
 function Cloud({ width, still, delay, top, scale }: { width: number; still: boolean; delay: number; top: number; scale: number }) {
   const v = useRef(new Animated.Value(still ? 0.3 : 0)).current;
   useEffect(() => {
-    if (still || !width) return undefined;
+    if (still || !width || !LOOPS) return undefined;
     const run = Animated.sequence([
       Animated.delay(delay),
       Animated.loop(Animated.timing(v, { toValue: 1, duration: 22000, easing: Easing.linear, useNativeDriver: true })),

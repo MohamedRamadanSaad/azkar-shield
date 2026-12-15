@@ -11,8 +11,15 @@ import { FONTS, type Tokens } from '../theme';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
+/**
+ * Under Jest the endless loops would keep the test runner busy frame after frame (the build
+ * server ran out of memory, 15 Dec), so the tiles are drawn as they rest; the phone animates.
+ */
+export const LOOPS = typeof process === 'undefined' || !process.env.JEST_WORKER_ID;
+
 /** 0 → 1 over `ms`, again and again (`yoyo`: back to 0 too). Held at 1 when still. */
-export function useLoop(ms: number, still: boolean, { yoyo = false, native = true, delay = 0 } = {}): Animated.Value {
+export function useLoop(ms: number, stillAsked: boolean, { yoyo = false, native = true, delay = 0 } = {}): Animated.Value {
+  const still = stillAsked || !LOOPS;
   const v = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
     if (still) {
@@ -37,7 +44,8 @@ export function useLoop(ms: number, still: boolean, { yoyo = false, native = tru
 }
 
 /** 0 → 1 once, when the tile appears. At 1 straight away when still. */
-function useOnce(ms: number, still: boolean, native = true): Animated.Value {
+function useOnce(ms: number, stillAsked: boolean, native = true): Animated.Value {
+  const still = stillAsked || !LOOPS;
   const v = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
     if (still) {
@@ -297,7 +305,8 @@ const styles = StyleSheet.create({
  * screen; the home page hides it for good after the first scroll down. Still and shown under
  * reduced motion.
  */
-export function ScrollHint({ color, still, rtl, testID = 'home-scroll-hint' }: { color: string; still: boolean; rtl: boolean; testID?: string }) {
+export function ScrollHint({ color, still: stillAsked, rtl, testID = 'home-scroll-hint' }: { color: string; still: boolean; rtl: boolean; testID?: string }) {
+  const still = stillAsked || !LOOPS;
   const v = useRef(new Animated.Value(still ? 0.5 : 0)).current;
   useEffect(() => {
     if (still) {
