@@ -19,6 +19,7 @@ import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
+import { FullScreenWarning } from '../components/FullScreenWarning';
 import { FlashGlow } from '../components/FlashGlow';
 import { Icon } from '../components/Icon';
 import { SECTION_COLORS } from '../components/ColorTile';
@@ -152,6 +153,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
     >
       <StoppedWarning probe={stopProbe} onFix={onOpenSettings} />
       {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
+      <FullScreenWarning testID="home-full-screen" />
       <View style={s.header}>
         <View style={s.rowBetween}>
           {/* Both dates read as tappable (Mohamed, 15 Dec, design ج): a soft shadow under the letters

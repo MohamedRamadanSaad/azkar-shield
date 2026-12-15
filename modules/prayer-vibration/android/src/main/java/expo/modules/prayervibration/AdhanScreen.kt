@@ -1,6 +1,8 @@
 package expo.modules.prayervibration
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -10,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
@@ -99,6 +102,21 @@ object AdhanScreen {
     val open = Intent(Intent.ACTION_VIEW, Uri.parse("muslimshield://adhan/$prayer"))
       .setPackage(context.packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    // Mohamed (15 Dec): «لقيت اتنين نوتيفيكيشن فيهم حان موعد أذان العشاء». This one is only the way to
+    // bring the screen up; the adhan's own notification is the one to keep. So:
+    // - the app is open: the screen comes straight up, with no notification at all;
+    // - the phone is in use in another app: nothing here; Android shows the adhan's notification
+    //   on top, and tapping it opens the screen (Android lets no app take over the screen then);
+    // - the phone is locked or its screen off: the full-screen notification, which brings the
+    //   screen up over the lock screen and is removed as soon as the screen shows.
+    if (appInFront()) {
+      try {
+        context.startActivity(open)
+        return
+      } catch (_: Exception) {
+      }
+    }
+    if (inUse(context)) return
     val screen = PendingIntent.getActivity(context, REQUEST_BASE + 0xff, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 }
       ?: context.applicationInfo.icon
@@ -119,6 +137,20 @@ object AdhanScreen {
     } catch (_: SecurityException) {
       // Notifications not allowed: nothing to show.
     }
+  }
+
+  /** Whether one of the app's own screens is showing now. */
+  private fun appInFront(): Boolean {
+    val info = ActivityManager.RunningAppProcessInfo()
+    ActivityManager.getMyMemoryState(info)
+    return info.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+  }
+
+  /** Screen on and unlocked: the person is using the phone. */
+  private fun inUse(context: Context): Boolean {
+    val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    return power.isInteractive && !keyguard.isKeyguardLocked
   }
 
   /** The screen is up (or closed): its notification is no longer needed. */

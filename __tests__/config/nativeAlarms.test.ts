@@ -49,4 +49,14 @@ describe('native alarms', () => {
     expect(copy).not.toContain('setOngoing(true)');
     expect(copy).toContain('setSound(null, null)');
   });
+
+  it('the adhan screen adds no second adhan notification while the phone is in use (15 Dec)', () => {
+    const a = source('AdhanScreen.kt');
+    const onAlarm = a.slice(a.indexOf('fun onAlarm('), a.indexOf('private fun appInFront('));
+    // In the app: straight up, no notification. In use elsewhere: none (the adhan's own shows).
+    expect(onAlarm.indexOf('if (appInFront())')).toBeGreaterThan(-1);
+    expect(onAlarm.indexOf('if (inUse(context)) return')).toBeGreaterThan(onAlarm.indexOf('if (appInFront())'));
+    expect(onAlarm.indexOf('if (inUse(context)) return')).toBeLessThan(onAlarm.indexOf('manager.notify('));
+    expect(a).toContain('power.isInteractive && !keyguard.isKeyguardLocked');
+  });
 });
