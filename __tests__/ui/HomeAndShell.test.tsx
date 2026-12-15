@@ -180,6 +180,9 @@ describe('AppShell', () => {
     await fireEvent.press(screen.getByTestId('tab-hisn'));
     expect(screen.getByTestId('hisn-list')).toBeTruthy();
     // Search ignores diacritics.
+    // Design أ: the search box opens from its button in the title row.
+    expect(screen.queryByTestId('hisn-search')).toBeNull();
+    await fireEvent.press(screen.getByTestId('hisn-search-open'));
     await fireEvent.changeText(screen.getByTestId('hisn-search'), 'دعاء الكرب');
     await fireEvent.press(screen.getByTestId('hisn-row-36'));
     expect(screen.getByTestId('hisn-arabic-chapter-title').props.children).toContain('الكَرْبِ');
@@ -192,7 +195,8 @@ describe('AppShell', () => {
     expect(screen.getByTestId('hisn-arabic-chapter-title').props.children).not.toContain('الكَرْبِ');
     await fireEvent.press(screen.getByTestId('tab-hisn'));
     expect(screen.getByTestId('hisn-continue')).toBeTruthy();
-    await fireEvent.press(screen.getByText('المفضلة (١)'));
+    await fireEvent.press(screen.getByTestId('hisn-tab-fav'));
+    expect(screen.getByText('المفضلة (١)')).toBeTruthy();
     expect(screen.getByTestId('hisn-row-36')).toBeTruthy();
     expect(screen.queryByTestId('hisn-row-1')).toBeNull();
   });

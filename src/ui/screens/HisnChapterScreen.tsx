@@ -47,7 +47,7 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
   return (
     <View style={styles.root}>
       <View style={styles.head}>
-        <HisnBadge label={f.num(id)} size={48} fill={c.accent} stroke={c.accent} ink={c.onAccent} />
+        <HisnBadge label={f.num(id)} size={40} fill={c.accent} stroke={c.accent} ink={c.onAccent} />
         <View style={styles.headText}>
           <Text testID="hisn-arabic-chapter-title" style={[styles.title, { color: c.ink }]}>
             {chapter.title}
@@ -81,10 +81,11 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
                   {z.text}
                 </Text>
               </Pressable>
-              <Text testID={`hisn-arabic-ref-${i}`} style={[styles.ref, { color: c.muted, borderTopColor: c.line }]}>
-                {z.ref}
-              </Text>
-              <View style={styles.foot}>
+              {/* Design أ (15 Dec): the reference, share and count share one line under the dhikr. */}
+              <View style={[styles.foot, { borderTopColor: c.line }]}>
+                <Text testID={`hisn-arabic-ref-${i}`} style={[styles.ref, { color: c.muted }]}>
+                  {z.ref}
+                </Text>
                 <Pressable testID={`hisn-share-${i}`} accessibilityRole="button" accessibilityLabel={t.hisn.share} onPress={() => share(i)} style={[styles.small, { backgroundColor: c.bg }]}>
                   <Icon name="share" size={18} color={c.muted} />
                 </Pressable>
@@ -142,22 +143,21 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
   headText: { flex: 1, minWidth: 0, gap: 2 },
-  title: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 30 },
+  title: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 27 },
   meta: { fontFamily: FONTS.medium, fontSize: 12 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  list: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
-  card: { borderRadius: 18, borderWidth: 1.5, padding: 14, gap: 10 },
+  list: { paddingHorizontal: 12, paddingBottom: 12, gap: 8 },
+  card: { borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, gap: 4 },
   textTap: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   text: { fontFamily: FONTS.quran, fontSize: 20, lineHeight: 38, textAlign: 'justify', writingDirection: 'rtl' },
-  // The reference on its own line, the share and count buttons under it at the end.
-  ref: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 8 },
+  ref: { flex: 1, minWidth: 0, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
+  foot: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
   small: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: 999 },
   countText: { fontFamily: FONTS.bold, fontSize: 13 },
-  nav: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  nav: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 4, borderTopWidth: StyleSheet.hairlineWidth },
   navBtn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
   navEnd: { justifyContent: 'flex-end' },
   navText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 12, lineHeight: 18 },

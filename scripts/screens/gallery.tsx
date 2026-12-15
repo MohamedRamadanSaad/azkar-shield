@@ -246,7 +246,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* The calendar draws its own header (its views sit in the title row). */}
-      {top && tab !== 'calendar' ? (
+      {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
           title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
           tokens={tokens}
@@ -390,6 +390,8 @@ function Page() {
       );
     case 'hisn':
       return <Frame tab="hisn"><HisnScreen onOpen={noop} /></Frame>;
+    case 'hisn-search':
+      return <Frame tab="hisn"><HisnScreen onOpen={noop} initialSearch="الكرب" /></Frame>;
     case 'hisn-chapter':
       return <Frame tab="hisn" top={false}><HisnChapterScreen id={36} onOpen={noop} /></Frame>;
     case 'riyadh':
