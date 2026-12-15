@@ -11,10 +11,11 @@
 import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
-import { MUSHAF_LOOKS, PAUSE_STEPS, RECITERS, planOf, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
+import { chooseReciter, MUSHAF_LOOKS, PAUSE_STEPS, planOf, reciterOrder, reciterStyle, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
+import { onPreview, stopPreview, togglePreview } from '../../services/reciterPreview';
 import { ayahPlace } from '../../domain/ayahPick';
 import { toggleMark } from '../../domain/quranNotes';
 import { afterDone, MAX_COUNT, restart, sessionOf, STOP_AT, type Recitation, type StopAt } from '../../domain/recitations';
@@ -774,7 +775,8 @@ function Segmented<V extends string>({ c, value, items, onChange }: { c: MushafC
             onPress={() => onChange(it.value)}
             style={[styles.segItem, on && { backgroundColor: c.green }]}
           >
-            <Text numberOfLines={2} style={[styles.segText, { color: on ? c.onGreen : c.ink }]}>
+            {/* Two lines, a little smaller when needed: «Bis zu einem Vers» took three at 320 with 130% text. */}
+            <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.segText, { color: on ? c.onGreen : c.ink }]}>
               {it.label}
             </Text>
           </Pressable>
@@ -857,6 +859,9 @@ function Stepper({
   );
 }
 
+/** Reciters shown before «عرض كل القرّاء» (Mohamed, 15 Dec: the last ones he listened to). */
+const RECITERS_SHOWN = 4;
+
 function ListenSheet(p: {
   c: MushafColors;
   from: number | null;
@@ -883,45 +888,90 @@ function ListenSheet(p: {
   const from = p.from ?? 0;
   const end = Math.max(from, p.to ?? from);
   const pauseIdx = Math.max(0, PAUSE_STEPS.indexOf(l.pause));
-  // The chosen reciter is brought into view in its row when the sheet opens.
-  const reciterRow = useRef<ScrollViewInstance>(null);
-  const [rowW, setRowW] = useState(0);
-  const [chosenX, setChosenX] = useState<{ x: number; width: number } | null>(null);
+  // The reciters as a list (Mohamed, 15 Dec, design ب): the last chosen first, then the ones
+  // chosen before it, four shown and the rest a tap away. The order is taken when the sheet
+  // opens, so a name does not jump from under the finger while choosing.
+  const open = p.from !== null;
+  const [order, setOrder] = useState(() => reciterOrder(l));
+  const [allReciters, setAllReciters] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => {
-    if (chosenX && rowW) reciterRow.current?.scrollTo({ x: Math.max(0, chosenX.x - (rowW - chosenX.width) / 2), animated: false });
-  }, [chosenX, rowW]);
+    if (open) {
+      setOrder(reciterOrder(l));
+      setAllReciters(false);
+    } else stopPreview();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    onPreview(setPreview);
+    return () => {
+      onPreview(null);
+      stopPreview();
+    };
+  }, []);
+  const shownReciters = allReciters ? order : order.slice(0, RECITERS_SHOWN);
   return (
     <BottomSheet visible={p.from !== null} onClose={p.onClose} background={c.card} rtl={rtl} testID="listen-sheet">
       <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.listenBody}>
         <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.listen.title}</Text>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.reciter}</Text>
-        {/* Seventeen reciters (14 Dec): one row that slides sideways, so the settings below stay in view. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.reciterRow}
-          testID="reciter-row"
-          ref={reciterRow}
-          onLayout={(e) => setRowW(e.nativeEvent.layout.width)}
-        >
-          {RECITERS.map((r) => {
-            const on = r.id === l.reciter;
+        <View testID="reciter-list">
+          {shownReciters.map((id) => {
+            const on = id === l.reciter;
+            const style = reciterStyle(id);
+            const name = t.quran.listen.reciterShort[id];
+            const hearing = preview === id;
             return (
-              <Pressable
-                key={r.id}
-                onLayout={on ? (e) => setChosenX(e.nativeEvent.layout) : undefined}
-                testID={`reciter-${r.id}`}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                onPress={() => p.onChange({ reciter: r.id })}
-                style={[styles.chip, { backgroundColor: on ? c.green : c.chip }]}
-              >
-                <Text style={[styles.chipText, { color: on ? c.onGreen : c.ink }]}>{t.quran.listen.reciters[r.id]}</Text>
-              </Pressable>
+              <View key={id} style={[styles.reciterItem, { borderBottomColor: c.line }]}>
+                <Pressable
+                  testID={`reciter-${id}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={t.quran.listen.reciters[id]}
+                  onPress={() => {
+                    stopPreview();
+                    p.onChange(chooseReciter(l, id));
+                  }}
+                  style={styles.reciterMain}
+                >
+                  <View style={[styles.reciterRadio, { borderColor: on ? c.green : c.muted, borderWidth: on ? 6 : 2 }]} />
+                  {/* The style under the name, and «al-» kept with the name after it (a word joiner: the font has no U+2011). */}
+                  <View style={styles.reciterText}>
+                    <Text style={[styles.reciterName, { color: c.ink, fontFamily: on ? FONTS.bold : FONTS.regular }]}>{name.replace(/-/g, '-\u2060')}</Text>
+                    {style ? (
+                      <Text style={[styles.reciterTag, { color: c.muted, borderColor: c.line }]}>{t.quran.listen.reciterStyles[style]}</Text>
+                    ) : null}
+                  </View>
+                </Pressable>
+                {p.active ? null : (
+                  <Pressable
+                    testID={`reciter-preview-${id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={hearing ? t.quran.listen.stopPreviewA11y : t.quran.listen.previewA11y(name)}
+                    onPress={() => togglePreview(id, from)}
+                    style={styles.previewHit}
+                  >
+                    <View style={[styles.previewBtn, { borderColor: c.green, backgroundColor: hearing ? c.green : 'transparent' }]}>
+                      <Icon name={hearing ? 'close' : 'play'} size={14} color={hearing ? c.onGreen : c.green} />
+                    </View>
+                  </Pressable>
+                )}
+              </View>
             );
           })}
-        </ScrollView>
+          <Pressable
+            testID="reciters-all"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: allReciters }}
+            onPress={() => setAllReciters(!allReciters)}
+            style={styles.reciterMore}
+          >
+            <Text style={[styles.reciterMoreText, { color: c.green }]}>
+              {allReciters ? t.quran.listen.fewerReciters : t.quran.listen.allReciters(f.num(order.length))}
+            </Text>
+            <Icon name={allReciters ? 'up' : 'down'} size={16} color={c.green} />
+          </Pressable>
+        </View>
 
         <Text style={[styles.section, { color: c.green }]}>{t.quran.listen.what}</Text>
         <Segmented
@@ -1125,7 +1175,16 @@ function Headphones({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  reciterRow: { gap: 8, paddingVertical: 2, paddingHorizontal: 2 },
+  reciterItem: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  reciterMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 6 },
+  reciterRadio: { width: 20, height: 20, borderRadius: 10 },
+  reciterText: { flex: 1, alignItems: 'flex-start', gap: 2 },
+  reciterName: { fontSize: 14.5, lineHeight: 22 },
+  reciterTag: { fontFamily: FONTS.medium, fontSize: 11, lineHeight: 16, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
+  previewHit: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  previewBtn: { width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  reciterMore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: MIN_TOUCH },
+  reciterMoreText: { fontFamily: FONTS.bold, fontSize: 13.5 },
   root: { flex: 1 },
   looks: { flexDirection: 'row', gap: 6 },
   lookItem: { flex: 1, alignItems: 'center', gap: 6, minHeight: MIN_TOUCH + 24, paddingVertical: 4 },

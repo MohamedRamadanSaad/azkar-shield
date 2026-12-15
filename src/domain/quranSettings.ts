@@ -59,6 +59,23 @@ export const ayahAudioUrl = (reciter: string, g: number) => {
   return `${AUDIO_SOURCE.cdn}/quran/audio/${r.bitrate}/${r.edition}/${g + 1}.mp3`;
 };
 
+/** «مرتل» or «مجوّد», for the reciters heard in both styles; null for the rest. */
+export function reciterStyle(id: string): 'murattal' | 'mujawwad' | null {
+  if (id.endsWith('-mujawwad')) return 'mujawwad';
+  return RECITERS.some((r) => r.id === `${id}-mujawwad`) || id === 'abdulbasit' ? 'murattal' : null;
+}
+
+/** Choosing a reciter: it becomes the most recent, ahead of the ones chosen before it. */
+export function chooseReciter(l: ListenSettings, id: ReciterId): Pick<ListenSettings, 'reciter' | 'recent'> {
+  return { reciter: id, recent: [id, ...[l.reciter, ...l.recent].filter((r) => r !== id)].filter((r, i, a) => a.indexOf(r) === i).slice(0, RECITERS.length) };
+}
+
+/** The reciters in the order the list shows them: the current one, then the most recent, then the rest as listed. */
+export function reciterOrder(l: ListenSettings): ReciterId[] {
+  const first = [l.reciter, ...l.recent];
+  return [...first, ...RECITERS.map((r) => r.id as ReciterId)].filter((r, i, a) => a.indexOf(r) === i);
+}
+
 /** What to play: one ayah, up to a chosen ayah, or on to the end of the Quran. */
 export type ListenScope = 'one' | 'range' | 'open';
 
@@ -68,6 +85,8 @@ export const PAUSE_STEPS: readonly number[] = [0, 1, 2, 3, 5, 10, 15, 20, 30, 45
 
 export interface ListenSettings {
   readonly reciter: ReciterId;
+  /** Reciters chosen before, most recent first (Mohamed, 15 Dec: the list follows who he listened to). */
+  readonly recent: readonly ReciterId[];
   readonly scope: ListenScope;
   /** Times each ayah is recited (1–10). */
   readonly repeatAyah: number;
@@ -98,7 +117,7 @@ export interface QuranSettings {
   readonly history: readonly import('./readingHistory').Reading[];
 }
 
-export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
+export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
 export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [] };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
@@ -115,6 +134,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     night: q.night === true,
     listen: {
       reciter: RECITERS.some((r) => r.id === l.reciter) ? (l.reciter as ReciterId) : DEFAULT_LISTEN.reciter,
+      recent: Array.isArray(l.recent) ? (l.recent.filter((id, i, a) => RECITERS.some((r) => r.id === id) && a.indexOf(id) === i) as ReciterId[]) : [],
       scope: l.scope === 'one' || l.scope === 'range' ? l.scope : 'open',
       repeatAyah: int(l.repeatAyah, 1, 10, 1),
       repeatRange: int(l.repeatRange, 0, 10, 1),

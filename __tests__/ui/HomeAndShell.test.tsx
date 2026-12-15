@@ -70,7 +70,7 @@ describe('AppShell', () => {
     expect(await screen.findByTestId('calendar-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
     await fireEvent.press(await screen.findByTestId('home-quick-hadith'));
-    expect(await screen.findByTestId('hadith-tab')).toBeTruthy();
+    expect(await screen.findByTestId('hadith-tab-fav')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
     await fireEvent.press(await screen.findByTestId('home-quick-riyadh'));
     // Opening رياض الصالحين here clears its «جديد» too.
@@ -227,10 +227,14 @@ describe('AppShell', () => {
     await fireEvent.press(screen.getByTestId('tab-more'));
     await fireEvent.press(screen.getByTestId('more-hadith'));
     expect(screen.getByTestId('hadith-continue')).toBeTruthy();
+    // Search and favourites sit in the title row; the search box opens on demand.
+    expect(screen.queryByTestId('hadith-search')).toBeNull();
     await fireEvent.press(screen.getByTestId('hadith-tab-fav'));
+    expect(screen.getByTestId('hadith-tab-fav').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('hadith-row-6274')).toBeTruthy();
     // Search ignores diacritics and finds titles first.
-    await fireEvent.press(screen.getByTestId('hadith-tab-topics'));
+    await fireEvent.press(screen.getByTestId('hadith-tab-fav'));
+    await fireEvent.press(screen.getByTestId('hadith-search-open'));
     await fireEvent.changeText(screen.getByTestId('hadith-search'), 'تعاهدوا');
     expect(screen.getByTestId('hadith-row-5907')).toBeTruthy();
     expect(screen.queryByTestId('hadith-row-6274')).toBeNull();
