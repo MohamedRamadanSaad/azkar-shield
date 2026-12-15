@@ -1,0 +1,26 @@
+name: Quran riwayat (King Fahd Complex)
+
+# Fetches the six riwayat files from the King Fahd Complex unchanged and checks
+# their SHA-256 (scripts/quran/fetch-riwayat.sh). The zips are kept as a job
+# artifact, never committed; the packs the app downloads are built from them.
+on:
+  push:
+    branches: ['feature/riwayat']
+    paths: ['scripts/quran/fetch-riwayat.sh', 'scripts/quran/riwayat/**', '.github/workflows/riwayat.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/quran/fetch-riwayat.sh "$RUNNER_TEMP/riwayat"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kfgqpc-riwayat
+          path: ${{ runner.temp }}/riwayat/*.zip
+          retention-days: 30
