@@ -137,7 +137,7 @@ const settings = {
 const key = 'm:2026-11-28';
 const progress = {
   buckets: {
-    [key]: AZKAR.map((z, i) => (page === 'azkar-done' ? (z.essential ? z.repeat : 0) : page === 'azkar-done-all' || page === 'azkar-browse' ? z.repeat : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
+    [key]: AZKAR.map((z, i) => (page === 'stats-store' ? z.repeat : page === 'azkar-done' ? (z.essential ? z.repeat : 0) : page === 'azkar-done-all' || page === 'azkar-browse' ? z.repeat : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
   },
 };
 const misbaha: MisbahaState = {
@@ -154,6 +154,11 @@ const mask = (undone: number[]) => AZKAR.map((_, i) => (undone.includes(i) ? '0'
 const partial = (d: number, kind: 'm' | 'e', undone: number[]): SessionRecord => ({
   day: `2026-11-${String(d).padStart(2, '0')}`, kind, done: AZKAR.length - undone.length, total: AZKAR.length, essentialDone: 14, taps: 200, completedAt: null, doneMask: mask(undone),
 });
+/** The store image's month (stats-store): morning and evening nearly every day, a few evenings missed. */
+const STORE_MONTH = {
+  sessions: Array.from({ length: 27 }, (_, i) => i + 1).flatMap((d) => [rec(d, 'm', 12 + (d % 5)), ...([6, 13, 19].includes(d) ? [] : [rec(d, 'e', 14 + (d % 4))])]),
+  extras: { '2026-11-24': 33 },
+};
 const beads = { daily: { '2026-11-25': 330, '2026-11-27': 99, '2026-11-28': 33 } };
 /** A phone facing west-north-west, so the dial is visibly turned. */
 const heading = { watch: async (cb: (r: { trueHeading: number | null; magHeading: number; accuracy: number }) => void) => { cb({ trueHeading: 290, magHeading: 290, accuracy: 3 }); return () => undefined; } };
@@ -236,7 +241,7 @@ const services = {
   updateWidgets: async () => undefined,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   quran: memoryQuran(require('../quran/sample.json')),
-  stats: memoryStatsStore({ sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
+  stats: memoryStatsStore(page === 'stats-store' ? STORE_MONTH : { sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
@@ -356,6 +361,7 @@ function Page() {
         </Frame>
       );
     case 'stats':
+    case 'stats-store':
     case 'stats-missed':
     case 'stats-qada':
     case 'stats-since':
