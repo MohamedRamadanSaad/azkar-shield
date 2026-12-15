@@ -395,11 +395,16 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   // system font) the name had about 46 dp at 320 and was cut (6 Dec): the buttons get smaller and
   // closer, the subtitle drops the juz, and the two lines shrink to fit rather than wrap.
   const { width: screenW, fontScale } = useScreenSize();
+  // The riwaya is a small button beside the listen button (Mohamed, 15 Dec), not a row over the page.
+  // It costs the title room, so on narrow phones the buttons are smaller and closer, the chip
+  // drops its arrow, and the title is the sura's name without «سورة».
   const headBtns = onIndex ? 5 : 4;
-  const hb = screenW < 340 ? 36 : screenW < 400 ? 40 : MIN_TOUCH;
-  const hGap = screenW < 340 ? 2 : screenW < 400 ? 4 : 6;
-  const titleRoom = screenW - 24 - headBtns * hb - headBtns * hGap;
+  const hb = screenW < 340 ? 34 : screenW < 400 ? 38 : MIN_TOUCH;
+  const hGap = screenW < 400 ? 2 : 6;
+  const chipW = screenW < 360 ? 52 : 64;
+  const titleRoom = screenW - 24 - headBtns * hb - chipW - (headBtns + 1) * hGap;
   const compactSub = titleRoom < 150 * Math.min(fontScale, 1.3);
+  const plainTitle = titleRoom < 130;
   const btn = [styles.hBtn, { backgroundColor: c.chip, width: hb, height: hb }];
   return (
     <View testID="mushaf-screen" style={[styles.root, { backgroundColor: c.bg }]}>
@@ -409,8 +414,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.headText}>
-            <Text testID="mushaf-sura" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.hTitle, { color: c.ink }]}>
-              {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
+            <Text testID="mushaf-sura" accessibilityLabel={lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : undefined} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.hTitle, { color: c.ink }]}>
+              {lang === 'ar' && !plainTitle ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
             </Text>
             <Text testID="mushaf-head-sub" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.hSub, { color: c.muted }]}>
               {compactSub || !inHafs ? t.wird.reader.page(page) : t.quran.pageJuz(page, ...juzSpan(page))}
@@ -424,33 +429,32 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <Pressable testID="mushaf-search" accessibilityRole="button" accessibilityLabel={t.quran.searchAyat} onPress={() => (inHafs ? setSearching(true) : setHafsOnly(true))} style={btn}>
             <Icon name="search" size={19} color={c.ink} />
           </Pressable>
+          {fixedHafs ? (
+            // The wird and search results read Hafs: said plainly, without a way to switch here.
+            <View testID="riwaya-label" accessible accessibilityLabel={riwayaName('hafs')} style={[styles.riwayaChip, { height: hb, maxWidth: chipW, backgroundColor: c.chip }]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: c.muted }]}>
+                {t.quran.riwayat.names.hafs}
+              </Text>
+            </View>
+          ) : (
+            <Pressable
+              testID="riwaya-chip"
+              accessibilityRole="button"
+              accessibilityLabel={t.quran.riwayat.chipA11y(riwayaName(riwaya))}
+              onPress={() => setRiwayaSheet(true)}
+              style={[styles.riwayaChip, { height: hb, maxWidth: chipW, backgroundColor: inHafs ? c.chip : c.green }]}
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
+                {t.quran.riwayat.names[riwaya]}
+              </Text>
+              {chipW > 50 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}
+            </Pressable>
+          )}
           <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => (inHafs ? openListen(PAGE_STARTS[page - 1]) : setHafsOnly(true))} style={btn}>
             <Headphones color={c.ink} />
           </Pressable>
           <Pressable testID="mushaf-options" accessibilityRole="button" accessibilityLabel={t.quran.view} onPress={() => setOptions(true)} style={btn}>
             <Icon name="settings" size={19} color={sectionColor('settings', c.ink)} strokeWidth={2.1} />
-          </Pressable>
-        </View>
-      )}
-
-      {full ? null : fixedHafs ? (
-        // The wird and search results read Hafs: said plainly, without a way to switch here.
-        <View style={styles.riwayaRow}>
-          <Text testID="riwaya-label" style={[styles.riwayaLabel, { color: c.muted }]}>{riwayaName('hafs')}</Text>
-        </View>
-      ) : (
-        <View style={styles.riwayaRow}>
-          <Pressable
-            testID="riwaya-chip"
-            accessibilityRole="button"
-            accessibilityLabel={t.quran.riwayat.chipA11y(riwayaName(riwaya))}
-            onPress={() => setRiwayaSheet(true)}
-            style={[styles.riwayaChip, { backgroundColor: inHafs ? c.chip : c.green }]}
-          >
-            <Text numberOfLines={1} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
-              {riwayaName(riwaya)}
-            </Text>
-            <Icon name="down" size={14} color={inHafs ? c.muted : c.onGreen} />
           </Pressable>
         </View>
       )}
@@ -633,6 +637,13 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           setFound(g);
           onPage(pageOf(g));
           setGoTo({ page: pageOf(g), at: Date.now() });
+        }}
+        onPage={(p) => {
+          // A sura or a page from the search: its page, nothing marked.
+          setSearching(false);
+          setSelected(null);
+          onPage(p);
+          setGoTo({ page: p, at: Date.now() });
         }}
       />
       <BottomSheet visible={options} onClose={() => setOptions(false)} background={c.card} rtl={rtl} testID="mushaf-options-sheet">
@@ -1555,10 +1566,8 @@ const styles = StyleSheet.create({
   playerTitle: { fontFamily: FONTS.regular, fontSize: 11 },
   playerSub: { fontFamily: FONTS.semibold, fontSize: 12.5 },
   viewWrap: { flex: 1 },
-  riwayaRow: { flexDirection: 'row', paddingHorizontal: 12, paddingBottom: 6 },
-  riwayaChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 14, borderRadius: 999, maxWidth: '100%' },
-  riwayaChipText: { fontFamily: FONTS.bold, fontSize: 13.5, flexShrink: 1 },
-  riwayaLabel: { fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 20 },
+  riwayaChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 7, borderRadius: 12 },
+  riwayaChipText: { fontFamily: FONTS.bold, fontSize: 12.5, flexShrink: 1 },
   hafsNote: { position: 'absolute', left: 12, right: 12, bottom: 12, borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
   hafsNoteText: { fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 21 },
   hafsNoteRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -129,7 +129,7 @@ describe('رياض الصالحين', () => {
 
   it('opens a book from the contents', async () => {
     const onBook = jest.fn();
-    await renderWithApp(<RiyadhScreen onOpen={jest.fn()} onBook={onBook} />, { now: at(13) });
+    await renderWithApp(<RiyadhScreen onOpen={jest.fn()} onBook={onBook} onMenu={() => undefined} />, { now: at(13) });
     await press('riyadh-book-15');
     expect(onBook).toHaveBeenCalledWith(15);
   });
@@ -161,7 +161,7 @@ describe('رياض الصالحين', () => {
   it('lists the favourites and the notes', async () => {
     const settings = { ...DEFAULT_SETTINGS, riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [6], favHadiths: [1], notes: { '7': 'الصبر' } } };
     const onOpen = jest.fn();
-    await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} />, { now: at(13), settings });
+    await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} onMenu={() => undefined} />, { now: at(13), settings });
     await press('riyadh-tab-fav');
     expect(screen.getByTestId('riyadh-row-6')).toBeTruthy();
     await press('riyadh-hit-1');
@@ -173,7 +173,10 @@ describe('رياض الصالحين', () => {
 
   it('searches chapter titles and the hadiths', async () => {
     const onOpen = jest.fn();
-    await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} />, { now: at(13) });
+    await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} onMenu={() => undefined} />, { now: at(13) });
+    // The search opens from its tile in the header, as in حصن المسلم.
+    expect(screen.queryByTestId('riyadh-search')).toBeNull();
+    await press('riyadh-search-open');
     await act(async () => {
       fireEvent.changeText(screen.getByTestId('riyadh-search'), 'انما الاعمال بالنيات');
     });

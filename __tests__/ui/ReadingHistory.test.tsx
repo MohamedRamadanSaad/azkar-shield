@@ -46,7 +46,7 @@ describe('سجل القراءات', () => {
     expect(saved.history[0].at).toBeGreaterThan(Date.now() - 60_000);
   });
 
-  it('the index has the two buttons, and the readings open where they started', async () => {
+  it('the index has «أكمل القراءة» floating and the past readings in the header, opening where they started', async () => {
     const onOpen = jest.fn();
     const now = Date.now();
     // Yesterday at noon, whatever the hour the test runs (30 h back was two days ago before 6 am).
@@ -60,13 +60,14 @@ describe('سجل القراءات', () => {
     ];
     const { services } = await renderWithApp(<QuranScreen onOpen={onOpen} />, { settings: { ...ALL_SHOWN, quran: { ...ALL_SHOWN.quran, page: 22, history } } });
     const cont = await screen.findByTestId('quran-continue');
-    expect(within(cont).getByText('أكمل القراءة')).toBeTruthy();
-    expect(within(cont).getByText(/اضغط للمتابعة/)).toBeTruthy();
+    // Page 22 starts at al-Baqara 142.
+    expect(within(cont).getByText('أكمل القراءة: البقرة ١٤٢')).toBeTruthy();
+    expect(cont.props.accessibilityLabel).toBe('أكمل القراءة، سورة البقرة، الآية ١٤٢، صفحة ٢٢');
     await fireEvent.press(cont);
     expect(onOpen).toHaveBeenLastCalledWith({ page: 22 });
 
     const hist = screen.getByTestId('quran-history');
-    expect(within(hist).getByText('القراءات السابقة')).toBeTruthy();
+    expect(hist.props.accessibilityLabel).toBe('القراءات السابقة');
     expect(within(hist).getByText('٢')).toBeTruthy();
     await fireEvent.press(hist);
     const first = await screen.findByTestId('quran-history-0');

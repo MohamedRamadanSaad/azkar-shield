@@ -14,10 +14,11 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, type LayoutChangeE
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FONTS } from '../theme';
 import { LOOPS, useLoop } from './HomeTiles';
+import { atEnd, physicalLeft } from '../sides';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 /** The card's end side, written out: the drawings sit there, away from the title, in any build. */
-const endSide = (rtl: boolean, n: number) => (rtl ? { left: n } : { right: n });
+const endSide = atEnd;
 const AnimatedG = Animated.createAnimatedComponent(G);
 
 function Sky({ id, top, bottom }: { id: string; top: string; bottom: string }) {
@@ -172,7 +173,8 @@ function NawawiArt({ still, lit, rtl }: { still: boolean; lit: number; rtl: bool
         </AnimatedG>
       </Svg>
       <View style={[styles.nawawiArt, endSide(rtl, 6)]} pointerEvents="none" testID="scene-nawawi">
-        <Animated.View style={[styles.lampGlow, { opacity: lampOpacity }]} />
+        {/* Over the lamp, which the drawing keeps at x 60 of 84 in every language. */}
+        <Animated.View style={[styles.lampGlow, physicalLeft(rtl, 36), { opacity: lampOpacity }]} />
         <Svg width={84} height={78} viewBox="0 0 84 78">
           <Path d="M60 0V20" stroke="#C9A24A" strokeWidth={1.3} />
           <Path d="M52 22h16l-3 15h-10z" fill="#F4C25B" stroke="#B9862A" strokeWidth={1.1} />
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
   hisnGlow: { position: 'absolute', top: -14, width: 96, height: 96, borderRadius: 48, backgroundColor: '#FFF1B8' },
   cloud: { position: 'absolute' },
   nawawiArt: { position: 'absolute', bottom: 4 },
-  lampGlow: { position: 'absolute', top: -4, left: 36, width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFD98A' },
+  lampGlow: { position: 'absolute', top: -4, width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFD98A' },
   label: { alignSelf: 'flex-start', margin: 8, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, maxWidth: '62%', gap: 1 },
   labelHalf: { maxWidth: '100%', alignSelf: 'stretch' },
   labelLight: { backgroundColor: 'rgba(255,255,255,0.9)' },

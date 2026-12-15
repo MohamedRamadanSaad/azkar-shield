@@ -7,6 +7,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FONTS, type Tokens } from '../theme';
+import { atEnd } from '../sides';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -175,9 +176,26 @@ function Star({ start, top, delay, still }: { start: string; top: string; delay:
 
 /** «المصحف المعلّم»: children before a mihrab, the ayah being repeated lights up. */
 /** `stacked`: the picture above the words, for narrow tiles (small phones, large text), so no word is broken. */
-export function TeachTile({ title, sub, onPress, testID, still, a11y, stacked = false, rtl = true }: TileText & { stacked?: boolean; rtl?: boolean }) {
+export function TeachTile({ title, sub, onPress, testID, still, a11y, stacked = false }: TileText & { stacked?: boolean; rtl?: boolean }) {
   const hl = useLoop(3200, still, { yoyo: true });
   const lit = still ? 1 : hl.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] });
+  const art = (
+    <View style={[styles.teachArt, stacked && styles.teachArtStacked]} pointerEvents="none" testID="tile-teach-art">
+      <View>
+        <Svg width={58} height={64} viewBox="0 0 58 64">
+          <Path d="M4 64V30a25 25 0 0 1 50 0v34" fill="rgba(255,255,255,0.07)" stroke="#E2C66E" strokeWidth={2} />
+          <Rect x="15" y="27" width="28" height="3.5" rx="1.75" fill="rgba(255,255,255,0.45)" />
+          <Rect x="15" y="47" width="28" height="3.5" rx="1.75" fill="rgba(255,255,255,0.45)" />
+        </Svg>
+        <Animated.View style={[styles.ayahLine, { opacity: lit }]} />
+      </View>
+      <View style={styles.kids}>
+        {[0, 1, 2].map((i) => (
+          <Kid key={i} delay={i * 350} still={still} />
+        ))}
+      </View>
+    </View>
+  );
   return (
     <Pressable
       testID={testID}
@@ -188,24 +206,15 @@ export function TeachTile({ title, sub, onPress, testID, still, a11y, stacked = 
     >
       <Gradient top="#0E7A4F" bottom="#05583A" id="teach" />
       <MorphBlob color="#E2C66E" still={still} opacity={0.12} />
-      <View style={[styles.teachArt, rtl ? { left: 12 } : { right: 12 }]} pointerEvents="none" testID="tile-teach-art">
-        <View>
-          <Svg width={58} height={64} viewBox="0 0 58 64">
-            <Path d="M4 64V30a25 25 0 0 1 50 0v34" fill="rgba(255,255,255,0.07)" stroke="#E2C66E" strokeWidth={2} />
-            <Rect x="15" y="27" width="28" height="3.5" rx="1.75" fill="rgba(255,255,255,0.45)" />
-            <Rect x="15" y="47" width="28" height="3.5" rx="1.75" fill="rgba(255,255,255,0.45)" />
-          </Svg>
-          <Animated.View style={[styles.ayahLine, { opacity: lit }]} />
+      {/* Title and drawing side by side (stacked on narrow phones), laid out by the row
+          itself so they can never cover each other (Mohamed's phone, 15 Dec). */}
+      <View style={stacked ? styles.teachStack : styles.teachRow}>
+        {stacked ? art : null}
+        <View style={stacked ? styles.teachTextStacked : styles.teachText}>
+          <Text style={[styles.title, styles.onDark]}>{title}</Text>
+          {sub ? <Text style={[styles.sub, styles.onDarkMuted]}>{sub}</Text> : null}
         </View>
-        <View style={styles.kids}>
-          {[0, 1, 2].map((i) => (
-            <Kid key={i} delay={i * 350} still={still} />
-          ))}
-        </View>
-      </View>
-      <View style={stacked ? styles.teachTextStacked : styles.teachText}>
-        <Text style={[styles.title, styles.onDark]}>{title}</Text>
-        {sub ? <Text style={[styles.sub, styles.onDarkMuted]}>{sub}</Text> : null}
+        {stacked ? null : art}
       </View>
     </Pressable>
   );
@@ -286,14 +295,17 @@ const styles = StyleSheet.create({
   hill: { position: 'absolute', bottom: -30, start: '-15%', width: '130%', height: 58, borderRadius: 60, opacity: 0.6 },
   moon: { position: 'absolute', top: 12, start: 14 },
   star: { position: 'absolute', width: 3, height: 3, borderRadius: 1.5, backgroundColor: '#FFFFFF' },
-  teachArt: { position: 'absolute', top: 12, alignItems: 'center' },
+  teachRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  teachStack: { flex: 1, justifyContent: 'space-between', gap: 8 },
+  teachArt: { alignItems: 'center', alignSelf: 'flex-start', width: 64 },
+  teachArtStacked: { alignSelf: 'flex-end' },
   ayahLine: { position: 'absolute', top: 37, start: 15, width: 28, height: 3.5, borderRadius: 1.75, backgroundColor: '#F3D77E' },
   kids: { flexDirection: 'row', gap: 6, marginTop: -8 },
   kid: { alignItems: 'center' },
   kidHead: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#F6E7C1' },
   kidBody: { width: 15, height: 11, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: '#CFEBDD', marginTop: 1 },
-  teachText: { paddingEnd: 82, gap: 3 },
-  teachTextStacked: { paddingTop: 92, gap: 3 },
+  teachText: { flex: 1, minWidth: 0, gap: 3 },
+  teachTextStacked: { gap: 3 },
   badge: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 'auto', overflow: 'hidden' },
   section: { fontFamily: FONTS.bold, fontSize: 14, marginBottom: -6 },
   hint: { position: 'absolute', bottom: 14 },
@@ -327,7 +339,7 @@ export function ScrollHint({ color, still: stillAsked, rtl, testID = 'home-scrol
     </>
   );
   return (
-    <Animated.View pointerEvents="none" testID={testID} style={[styles.hint, rtl ? { left: 6 } : { right: 6 }, { opacity }]}>
+    <Animated.View pointerEvents="none" testID={testID} style={[styles.hint, atEnd(rtl, 6), { opacity }]}>
       <Svg width={24} height={42} viewBox="0 0 24 42">
         {/* The glow: the same strokes, wide and faint, under the arrow. */}
         {lines(9, 0.18)}

@@ -4,7 +4,7 @@
  * looks: the Complex's green, Madinah blue, Al-Aqsa red, Egyptian, and no frame.
  */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { FlatList } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { SURAS } from '../../src/data/quranMeta';
 import { MUSHAF_LOOKS, cleanQuran } from '../../src/domain/quranSettings';
@@ -12,7 +12,7 @@ import { isWordQuery, searchAyat } from '../../src/domain/quranSearch';
 import { memoryQuran } from '../../src/services/quranText';
 import { mushafColors } from '../../src/ui/mushaf/mushafArt';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
-import { QuranScreen } from '../../src/ui/screens/QuranScreen';
+import { QuranScreen, suraRowHeight } from '../../src/ui/screens/QuranScreen';
 import { renderWithApp } from '../helpers';
 import sample from '../../scripts/quran/sample.json';
 
@@ -37,6 +37,8 @@ describe('البحث في الآيات', () => {
   it('the index lists the hits under the search box and opens the ayah marked', async () => {
     const onOpen = jest.fn();
     await renderWithApp(<QuranScreen onOpen={onOpen} />);
+    await fireEvent.press(await screen.findByTestId('quran-search-open'));
+    await fireEvent.press(screen.getByTestId('quran-find-ayat'));
     await fireEvent.changeText(await screen.findByTestId('quran-search'), 'الرحمن');
     const hit = await screen.findByTestId(`ayah-search-hit-${fatiha(1)}`);
     expect(within(hit).getByText('صفحة ١')).toBeTruthy();
@@ -96,15 +98,22 @@ describe('أشكال المصحف الخمسة', () => {
 });
 
 describe('the sura list after reading', () => {
-  it('opens at the sura being read and marks it', async () => {
+  it('opens laid out at the sura being read, with no scroll to watch', async () => {
     jest.useFakeTimers();
     const spy = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => undefined);
-    // Page 300 is in al-Kahf (18).
+    // Page 300 is in al-Kahf (18): the list starts two rows above it, every row the same height.
     await renderWithApp(<QuranScreen onOpen={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, page: 300 } } });
     await act(async () => {
       jest.runOnlyPendingTimers();
     });
-    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ index: 17, viewPosition: 0.3 }));
+    const list = screen.getByTestId('quran-index');
+    expect(list.props.initialScrollIndex).toBe(15);
+    const h = list.props.getItemLayout(null, 0).length;
+    expect([suraRowHeight(1), suraRowHeight(2)]).toContain(h);
+    expect(list.props.getItemLayout(null, 17)).toEqual({ length: h, offset: h * 17, index: 17 });
+    // Each row is drawn at that height, so the layout the list was told is the one on screen.
+    expect(StyleSheet.flatten(screen.getByTestId('quran-sura-18').props.style).height).toBe(h);
+    expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
     jest.useRealTimers();
   });

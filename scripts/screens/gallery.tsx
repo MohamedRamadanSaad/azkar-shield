@@ -407,10 +407,11 @@ function Page() {
     case 'riyadh-notes':
     case 'riyadh-search':
       return (
-        <Frame tab="riyadh">
-          <RiyadhScreen onOpen={noop} onBook={noop} />
+        <Frame tab="riyadh" top={false}>
+          <RiyadhScreen onOpen={noop} onBook={noop} onMenu={() => undefined} />
           {page === 'riyadh-fav' ? <Press id="riyadh-tab-fav" /> : page === 'riyadh-notes' ? <Press id="riyadh-tab-notes" /> : null}
-          {page === 'riyadh-search' ? <Type id="riyadh-search" text="الصبر" /> : null}
+          {page === 'riyadh-search' ? <Press id="riyadh-search-open" /> : null}
+          {page === 'riyadh-search' ? <Type id="riyadh-search" text="الصبر" after={300} /> : null}
         </Frame>
       );
     case 'riyadh-book':
@@ -554,12 +555,17 @@ function Page() {
     case 'mushaf-warsh':
     case 'mushaf-warsh-1':
     case 'mushaf-warsh-note':
+    case 'mushaf-find':
+    case 'mushaf-find-suras':
+    case 'mushaf-find-page':
       // «المصحف بروايات متعددة»: the sheet from the pill, and Warsh drawn in its own font.
       return (
         <Frame tab="quran" top={false}>
           <MushafScreen onBack={noop} onIndex={noop} />
           {page === 'riwaya-sheet' ? <Press id="riwaya-chip" /> : null}
-          {page === 'mushaf-warsh-note' ? <Press id="mushaf-search" /> : null}
+          {page === 'mushaf-warsh-note' || page.startsWith('mushaf-find') ? <Press id="mushaf-search" /> : null}
+          {page === 'mushaf-find-suras' ? <Press id="mushaf-find-suras" /> : page === 'mushaf-find-page' ? <Press id="mushaf-find-page" /> : null}
+          {page === 'mushaf-find-suras' ? <Type id="mushaf-search-input" text="ال" after={700} /> : page === 'mushaf-find-page' ? <Type id="mushaf-search-input" text="٦٠٠" after={700} /> : page === 'mushaf-find' ? <Type id="mushaf-search-input" text="الرحمن" after={700} /> : null}
         </Frame>
       );
     case 'mushaf':
@@ -607,9 +613,16 @@ function Page() {
     case 'quran-ayah-pick':
     case 'quran-ayah-find':
     case 'quran-history':
+    case 'quran-find':
+    case 'quran-find-suras':
+    case 'quran-find-ayat':
+    case 'quran-find-page':
       return (
-        <Frame tab="quran">
+        <Frame tab="quran" top={false}>
           <QuranScreen onOpen={noop} />
+          {page.startsWith('quran-find') ? <Press id="quran-search-open" /> : null}
+          {page === 'quran-find-ayat' ? <Press id="quran-find-ayat" /> : page === 'quran-find-page' ? <Press id="quran-find-page" /> : null}
+          {page === 'quran-find-suras' ? <Type id="quran-search" text="ال" after={400} /> : page === 'quran-find-ayat' ? <Type id="quran-search" text="الرحمن" after={600} /> : page === 'quran-find-page' ? <Type id="quran-search" text="٥٠" after={600} /> : null}
           {page === 'quran-ayah-pick' || page === 'quran-ayah-find' ? <Press id="quran-sura-pick-2" /> : null}
           {page === 'quran-ayah-find' ? <Type id="ayah-pick-search" text="٢٥٥" after={300} /> : null}
           {page === 'quran-juz' ? <Press id="quran-tab-juz" /> : null}

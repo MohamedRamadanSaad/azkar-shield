@@ -14,7 +14,9 @@ import { FONTS } from '../theme';
  * section's green in the tab bar); the title and frame stay gold.
  */
 export function MushafCoverIcon({ size = 28, color = '#1E6B45', title = 'القرآن\nالكريم' }: { size?: number; color?: string; title?: string }) {
-  const fontSize = Math.max(5, Math.round(size * 0.19));
+  // The words fit the framed panel (x 18–46, y 10–54 of 64): a size that leaves «القرآن» inside
+  // it, and the text shrinks further if a font draws wider (Mohamed, 15 Dec: the name ran off the cover).
+  const fontSize = Math.max(4, size * 0.145);
   return (
     <View style={{ width: size, height: size }} accessible={false}>
       <Svg width={size} height={size} viewBox="0 0 64 64">
@@ -25,16 +27,17 @@ export function MushafCoverIcon({ size = 28, color = '#1E6B45', title = 'الق�
         <Rect x={18} y={10} width={28} height={44} rx={2.5} fill="none" stroke="#E2C66E" strokeWidth={1.8} />
         <Path d="M32 10.5 l3 3 -3 3 -3 -3 zM32 47.5 l3 3 -3 3 -3 -3 z" fill="#E2C66E" />
       </Svg>
-      <View style={[StyleSheet.absoluteFill, coverStyles.words]} pointerEvents="none">
-        <Text allowFontScaling={false} numberOfLines={2} style={[coverStyles.title, { fontSize, lineHeight: Math.round(fontSize * 1.25) }]}>{title}</Text>
+      <View style={coverStyles.words} pointerEvents="none">
+        <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={[coverStyles.title, { fontSize, lineHeight: fontSize * 1.3 }]}>{title}</Text>
       </View>
     </View>
   );
 }
 
 const coverStyles = StyleSheet.create({
-  // Centred on the cover's framed panel (the spine takes the first 15% of the width).
-  words: { alignItems: 'center', justifyContent: 'center', paddingStart: '26%', paddingEnd: '12%' },
+  // Exactly over the cover's framed panel, by left and right: the drawing does not mirror in
+  // Arabic, so start/end padding put the words over the spine and off the cover there.
+  words: { position: 'absolute', left: '29%', width: '42%', top: '17%', height: '66%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   title: { fontFamily: FONTS.quranBold, color: '#F4DF9A', textAlign: 'center', includeFontPadding: false, writingDirection: 'rtl' },
 });
 

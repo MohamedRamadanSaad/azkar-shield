@@ -14,8 +14,8 @@ import { useApp } from '../../state/AppState';
 import { exportRiyadhNotes, importRiyadhNotes } from '../../services/riyadhNotesFile';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon } from '../components/Icon';
-import { Segmented } from '../components/Segmented';
 import { SECTION_COLORS } from '../components/ColorTile';
+import { TopBar } from '../components/TopBar';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 
@@ -43,16 +43,19 @@ type Tab = 'all' | 'fav' | 'notes';
 interface Props {
   onOpen: (page: number, hadith?: number) => void;
   onBook: (book: number) => void;
+  /** The book's contents drawer, beside the light/dark switch. */
+  onMenu: () => void;
 }
 
 type Row = { kind: 'book'; b: RiyadhBook } | { kind: 'chapter'; e: RiyadhTocEntry } | { kind: 'hadith'; page: number; n: number; snippet: string } | { kind: 'note'; e: RiyadhTocEntry; text: string };
 
-export function RiyadhScreen({ onOpen, onBook }: Props) {
+export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const r = settings.riyadh;
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const titleOf = (e: RiyadhTocEntry) => bareTitle(lang === 'ar' ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
   const titleArabic = lang === 'ar';
@@ -158,46 +161,81 @@ export function RiyadhScreen({ onOpen, onBook }: Props) {
 
   const empty = query ? t.riyadh.noResults : tab === 'fav' ? t.riyadh.emptyFav : tab === 'notes' ? t.riyadh.emptyNotes : '';
 
+  // One header row like حصن المسلم (Mohamed, 15 Dec): the title with search, favourites and
+  // notes as small tiles, then only what the list needs. The book's description and the
+  // commentary note move under the list.
+  const showSearch = searching || !!query;
+  const favN = r.favPages.length + r.favHadiths.length;
+  const notesN = Object.keys(r.notes).length;
+  const controls = (
+    <View style={styles.controls}>
+      <Pressable
+        testID="riyadh-search-open"
+        accessibilityRole="button"
+        accessibilityLabel={t.riyadh.search}
+        accessibilityState={{ expanded: showSearch }}
+        onPress={() => {
+          if (showSearch) setQuery('');
+          setSearching(!showSearch);
+        }}
+        style={[styles.tile, { backgroundColor: showSearch ? c.accentSoft : c.card }]}
+      >
+        <Icon name={showSearch ? 'close' : 'search'} size={20} color={showSearch ? c.accent : c.muted} />
+      </Pressable>
+      <Pressable
+        testID="riyadh-tab-fav"
+        accessibilityRole="button"
+        accessibilityLabel={t.riyadh.favorites(f.num(favN))}
+        accessibilityState={{ selected: tab === 'fav' }}
+        onPress={() => setTab(tab === 'fav' ? 'all' : 'fav')}
+        style={[styles.tile, { backgroundColor: tab === 'fav' ? RIYADH_STAR : c.card }]}
+      >
+        <Icon name="star" size={20} color={tab === 'fav' ? c.onAccent : RIYADH_STAR} fill={tab === 'fav' ? c.onAccent : 'none'} strokeWidth={1.9} />
+      </Pressable>
+      <Pressable
+        testID="riyadh-tab-notes"
+        accessibilityRole="button"
+        accessibilityLabel={t.riyadh.notes(f.num(notesN))}
+        accessibilityState={{ selected: tab === 'notes' }}
+        onPress={() => setTab(tab === 'notes' ? 'all' : 'notes')}
+        style={[styles.tile, { backgroundColor: tab === 'notes' ? c.accent : c.card }]}
+      >
+        <Icon name="file" size={20} color={tab === 'notes' ? c.onAccent : c.accent} strokeWidth={1.9} />
+      </Pressable>
+    </View>
+  );
+
   return (
     <View style={styles.root}>
+      <TopBar
+        title={tab === 'fav' ? t.riyadh.favorites(f.num(favN)) : tab === 'notes' ? t.riyadh.notes(f.num(notesN)) : t.riyadh.title}
+        tokens={c}
+        darkA11y={c.mode === 'dark' ? t.topBar.light : t.topBar.dark}
+        onToggleDark={() => updateSettings((x) => ({ ...x, appearance: x.appearance === 'dark' ? 'light' : 'dark' }))}
+        menu={{ onPress: onMenu, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }}
+        extra={controls}
+      />
       <View style={styles.head}>
-        <Text style={[styles.subtitle, { color: c.muted }]}>{t.riyadh.subtitle(f.num(CHAPTERS), f.num(RIYADH_SOURCE.hadiths))}</Text>
-        {tab === 'all' && !query ? <Text testID="riyadh-caveat" style={[styles.caveat, { color: c.muted }]}>{t.riyadh.caveat}</Text> : null}
-        <Segmented
-          testID="riyadh-tab"
-          fill
-          label={t.riyadh.listA11y}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'all', label: t.riyadh.index },
-            { value: 'fav', label: t.riyadh.favorites(f.num(r.favPages.length + r.favHadiths.length)) },
-            { value: 'notes', label: t.riyadh.notes(f.num(Object.keys(r.notes).length)) },
-          ]}
-          colors={{ track: c.track, active: c.accent, activeInk: c.onAccent, ink: c.ink }}
-        />
-        <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Icon name="search" size={20} color={c.muted} />
-          <TextInput
-            testID="riyadh-search"
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t.riyadh.search}
-            placeholderTextColor={c.muted}
-            accessibilityLabel={t.riyadh.search}
-            returnKeyType="search"
-            style={[styles.searchInput, { color: c.ink }]}
-          />
-          {query ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t.more.close} onPress={() => setQuery('')} hitSlop={8}>
-              <Icon name="close" size={18} color={c.muted} />
-            </Pressable>
-          ) : null}
-        </View>
+        {showSearch ? (
+          <View style={[styles.search, { backgroundColor: c.card, borderColor: query ? c.accent : c.line }]}>
+            <Icon name="search" size={18} color={c.muted} />
+            <TextInput
+              testID="riyadh-search"
+              value={query}
+              onChangeText={setQuery}
+              autoFocus={searching && !query}
+              placeholder={t.riyadh.search}
+              placeholderTextColor={c.muted}
+              accessibilityLabel={t.riyadh.search}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: c.ink }]}
+            />
+          </View>
+        ) : null}
         {last && !query && tab === 'all' ? (
           <Pressable testID="riyadh-continue" accessibilityRole="button" onPress={() => onOpen(last.p)} style={[styles.continue, { backgroundColor: c.accentSoft }]}>
             <Icon name="bookmark" size={16} color={c.accent} />
-            <Text testID={titleArabic ? 'riyadh-continue-arabic' : 'riyadh-continue'} style={[styles.continueText, { color: c.ink }]}>
+            <Text testID={titleArabic ? 'riyadh-continue-arabic' : undefined} style={[styles.continueText, { color: c.ink }]}>
               {t.riyadh.continueAt(titleOf(last))}
             </Text>
           </Pressable>
@@ -237,6 +275,14 @@ export function RiyadhScreen({ onOpen, onBook }: Props) {
         contentContainerStyle={styles.list}
         initialNumToRender={24}
         ListEmptyComponent={empty ? <Text style={[styles.empty, { color: c.muted }]}>{empty}</Text> : undefined}
+        ListFooterComponent={
+          tab === 'all' && !query ? (
+            <View style={styles.foot}>
+              <Text style={[styles.subtitle, { color: c.muted }]}>{t.riyadh.subtitle(f.num(CHAPTERS), f.num(RIYADH_SOURCE.hadiths))}</Text>
+              <Text testID="riyadh-caveat" style={[styles.caveatFoot, { color: c.muted }]}>{t.riyadh.caveat}</Text>
+            </View>
+          ) : undefined
+        }
       />
     </View>
   );
@@ -316,16 +362,19 @@ export function RiyadhBookScreen({ book, onOpen }: { book: number; onOpen: (page
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 10, gap: 10 },
+  head: { paddingHorizontal: 16, paddingBottom: 6, gap: 8 },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tile: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  foot: { gap: 4, paddingTop: 14, paddingHorizontal: 4 },
+  caveatFoot: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19 },
   subtitle: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20 },
-  caveat: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19, marginTop: -6 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH + 2, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
   searchInput: { flex: 1, minWidth: 0, height: MIN_TOUCH, fontFamily: FONTS.regular, fontSize: 15, paddingVertical: 0 },
   continue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 12 },
   continueText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20, paddingVertical: 6 },
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tool: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1.5 },
-  toolText: { fontFamily: FONTS.bold, fontSize: 13 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14, borderWidth: 1.5 },
+  toolText: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 13 },
   flash: { fontFamily: FONTS.semibold, fontSize: 13 },
   list: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
   book: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24, paddingTop: 10, paddingBottom: 2 },

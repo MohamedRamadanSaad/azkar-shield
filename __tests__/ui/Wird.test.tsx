@@ -254,9 +254,18 @@ describe('Quran index', () => {
   it('finds a sura by name without the article, and goes to a page number', async () => {
     const onOpen = jest.fn();
     await renderWithApp(<QuranScreen onOpen={onOpen} />);
+    await fireEvent.press(await screen.findByTestId('quran-search-open'));
+    // «سور» is chosen first: a sura by its name, without the article and with ه for ة.
+    expect(screen.getByTestId('quran-find-suras').props.accessibilityState).toEqual({ checked: true });
     await fireEvent.changeText(await screen.findByTestId('quran-search'), 'بقره');
+    expect(screen.queryByTestId('quran-sura-1')).toBeNull();
     await fireEvent.press(await screen.findByTestId('quran-sura-2'));
     expect(onOpen).toHaveBeenCalledWith({ at: 7 });
+    // «صفحة»: a page number, in Arabic digits too.
+    await fireEvent.press(screen.getByTestId('quran-find-page'));
+    await fireEvent.changeText(screen.getByTestId('quran-search'), '٦٠٥');
+    expect(screen.queryByTestId('quran-go-page')).toBeNull();
+    expect(screen.getByTestId('quran-page-hint')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('quran-search'), '٥٠');
     await fireEvent.press(await screen.findByTestId('quran-go-page'));
     expect(onOpen).toHaveBeenLastCalledWith({ page: 50 });

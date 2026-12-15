@@ -323,7 +323,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                             ? t.riyadh.title
                           : t.tabs[route.name];
   // The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header.
-  const ownHeader = route.name === 'azkar' || route.name === 'hadith' || route.name === 'hisn' || route.name === 'hisnChapter' || route.name === 'mushaf' || route.name === 'calendar';
+  const ownHeader = route.name === 'azkar' || route.name === 'hadith' || route.name === 'hisn' || route.name === 'hisnChapter' || route.name === 'mushaf' || route.name === 'calendar' || route.name === 'quran' || route.name === 'riyadh';
 
   return (
     <SparkleProvider>
@@ -356,7 +356,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             }
             backA11y={t.common.back}
             menu={
-              route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter'
+              route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
                 : undefined
             }
@@ -391,7 +391,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'misbaha' && <MisbahaScreen />}
           {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
-          {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} />}
+          {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
           <RiyadhDrawer
             visible={riyadhMenu && (route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter')}
             onClose={() => setRiyadhMenu(false)}

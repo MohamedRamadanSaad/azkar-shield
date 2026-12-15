@@ -102,7 +102,9 @@ describe('«المصحف بروايات متعددة» on the mushaf (Mohamed, 1
     await renderWithApp(<MushafScreen at={0} portion={{ from: 0, to: 7 }} onBack={jest.fn()} />, { settings: withRiwaya('warsh') });
     await layout();
     expect(screen.queryByTestId('riwaya-chip')).toBeNull();
-    expect(screen.getByTestId('riwaya-label').props.children).toBe('حفص عن عاصم');
+    // A small label in the top row beside the listen button, not a row over the page (Mohamed, 15 Dec).
+    expect(screen.getByTestId('riwaya-label').props.accessibilityLabel).toBe('حفص عن عاصم');
+    expect(screen.getByText('حفص')).toBeTruthy();
   });
 
   it('counts a riwaya’s ayahs by its own suras, and keeps al-Susi’s al-Mulk 9 number with its word', () => {
