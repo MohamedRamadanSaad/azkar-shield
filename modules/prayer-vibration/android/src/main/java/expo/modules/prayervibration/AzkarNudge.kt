@@ -30,7 +30,10 @@ object AzkarNudge {
   private const val PREFS = "azkar_nudge"
   private const val KEY_ITEMS = "items"
   private const val KEY_COUNT = "count"
-  private const val KEY_DISMISSED = "dismissed_until"
+  /** The ends of the sessions whose azkar were opened (one session each, not a cutoff). */
+  private const val KEY_DISMISSED = "dismissed_list"
+  /** A session end is matched within this much (the same sunrise or Maghrib, worked out twice). */
+  private const val MATCH_MS = 5 * 60_000L
   private const val KEY_ACTIVE = "active_until"
   private const val REQUEST_BASE = 0x5b00
   private const val REQUEST_CONTINUE = 0x5bff
@@ -45,9 +48,8 @@ object AzkarNudge {
   fun schedule(context: Context, items: List<Pair<Long, Long>>) {
     val now = System.currentTimeMillis()
     val prefs = prefs(context)
-    val dismissed = prefs.getLong(KEY_DISMISSED, 0L)
     val keep = items
-      .filter { (at, until) -> until > at && until > now && until > dismissed }
+      .filter { (at, until) -> until > at && until > now && !isDismissed(prefs, until) }
       .sortedBy { it.first }
       .take(MAX)
     cancelAlarms(context)
@@ -82,7 +84,7 @@ object AzkarNudge {
   fun onAlarm(context: Context, until: Long) {
     val now = System.currentTimeMillis()
     val prefs = prefs(context)
-    if (until <= now || until <= prefs.getLong(KEY_DISMISSED, 0L)) return
+    if (until <= now || isDismissed(prefs, until)) return
     tap(context, until - now)
     prefs.edit().putLong(KEY_ACTIVE, until).apply()
     val next = now + SEGMENT_MS
@@ -91,13 +93,26 @@ object AzkarNudge {
     }
   }
 
-  /** The azkar were opened: stop, and never start a reminder that ends by `until`. */
+  /**
+   * The azkar of the session ending at `until` were opened: that session's reminder stops and does
+   * not start again. Only that one: opening the evening list in the morning used to silence the
+   * morning reminder too, because this was a single cutoff time (15 Dec).
+   */
   fun dismiss(context: Context, until: Long) {
     val prefs = prefs(context)
-    prefs.edit().putLong(KEY_DISMISSED, maxOf(prefs.getLong(KEY_DISMISSED, 0L), until)).apply()
-    if (prefs.getLong(KEY_ACTIVE, 0L) > System.currentTimeMillis()) stop(context)
+    val now = System.currentTimeMillis()
+    val list = (dismissedList(prefs).filter { it > now - 86_400_000L } + until).takeLast(8)
+    prefs.edit().putString(KEY_DISMISSED, list.joinToString(",")).apply()
+    val active = prefs.getLong(KEY_ACTIVE, 0L)
+    if (active > now && kotlin.math.abs(active - until) <= MATCH_MS) stop(context)
     restore(context)
   }
+
+  private fun dismissedList(prefs: android.content.SharedPreferences): List<Long> =
+    (prefs.getString(KEY_DISMISSED, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
+
+  private fun isDismissed(prefs: android.content.SharedPreferences, until: Long): Boolean =
+    dismissedList(prefs).any { kotlin.math.abs(it - until) <= MATCH_MS }
 
   private fun stop(context: Context) {
     prefs(context).edit().putLong(KEY_ACTIVE, 0L).apply()

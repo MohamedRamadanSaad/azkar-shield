@@ -1,3 +1,4 @@
+import { computeDayTimes } from '../../src/domain/prayerTimes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { DEFAULT_SETTINGS, withAlert } from '../../src/domain/settings';
@@ -203,6 +204,23 @@ describe('vibration at prayer time', () => {
     expect(nudges.length).toBeGreaterThan(0);
     expect(nudges.map((n) => n.at)).toEqual(azkar.map((c) => c[0].trigger.date.getTime()));
     for (const n of nudges) expect(n.until).toBeGreaterThan(n.at);
+  });
+});
+
+describe('the vibrating azkar reminder under way (15 Dec)', () => {
+  it('is handed to the phone again when the app re-plans before sunrise, so it keeps going', async () => {
+    const api = fakeApi();
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
+    const on = { ...DEFAULT_SETTINGS, azkarNudge: true, reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } } };
+    const day = new Date(2026, 10, 19, 12);
+    const times = computeDayTimes(day, on.location, on.offsets, on.method);
+    const during = new Date(times.sunrise.getTime() - 10 * 60000);
+    await reschedule(on, during, api as never, 'android', sink);
+    const nudges: { at: number; until: number }[] = sink.scheduleNudges.mock.calls.at(-1)![0];
+    expect(nudges[0]).toEqual({ at: times.sunrise.getTime() - 30 * 60000, until: times.sunrise.getTime() });
+    // No notification is scheduled in the past for it: only the vibration carries on.
+    const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ trigger: { date: Date } }][];
+    for (const c of calls) expect(c[0].trigger.date.getTime()).toBeGreaterThan(during.getTime());
   });
 });
 

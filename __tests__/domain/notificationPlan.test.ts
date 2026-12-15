@@ -1,4 +1,4 @@
-import { BANNER_LINE_MAX, MAX_SCHEDULED, nudgesFor, planNotifications, sessionEnd } from '../../src/domain/notificationPlan';
+import { BANNER_LINE_MAX, MAX_SCHEDULED, nudgesAt, nudgesFor, planNotifications, sessionEnd } from '../../src/domain/notificationPlan';
 import { addDays, computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS, mergeSettings, withAlert } from '../../src/domain/settings';
 import { PLACES } from '../../src/data/places';
@@ -137,6 +137,20 @@ describe('vibrating azkar reminders', () => {
       { at: times.sunrise.getTime() - 20 * 60000, until: times.sunrise.getTime() },
       { at: times.asr.getTime() + 15 * 60000, until: times.maghrib.getTime() },
     ]);
+  });
+
+  it('keeps a reminder that is already vibrating when the app re-plans (morning bug, 15 Dec)', () => {
+    const on = { ...before, azkarNudge: true };
+    // Ten minutes after the morning reminder started, before sunrise: the app is opened and re-plans.
+    const during = new Date(times.sunrise.getTime() - 10 * 60000);
+    const nudges = nudgesAt(during, on);
+    expect(nudges[0]).toEqual({ at: times.sunrise.getTime() - 20 * 60000, until: times.sunrise.getTime() });
+    // The evening one of the same day and the next days follow; nothing already over is kept.
+    expect(nudges[1]).toEqual({ at: times.asr.getTime() + 15 * 60000, until: times.maghrib.getTime() });
+    for (const n of nudges) expect(n.until).toBeGreaterThan(during.getTime());
+    // The same holds for the evening one between its time and Maghrib.
+    const evening = new Date(times.maghrib.getTime() - 5 * 60000);
+    expect(nudgesAt(evening, on)[0]).toEqual({ at: times.asr.getTime() + 15 * 60000, until: times.maghrib.getTime() });
   });
 
   it('only for reminders that are on', () => {

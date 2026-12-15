@@ -200,6 +200,19 @@ export function nudgesFor(plan: readonly PlannedNotification[], settings: Settin
 }
 
 /**
+ * Every vibrating reminder that is under way or still to come at `now`. The plan only keeps
+ * notifications ahead of now, so a reminder that has started (the morning one, between its time
+ * and sunrise) dropped out whenever the app re-planned, and the phone stopped it (Mohamed, 15 Dec:
+ * the morning one never kept going). Planning from yesterday keeps it while its azkar time lasts.
+ */
+export function nudgesAt(now: Date, settings: Settings, days = 10): Nudge[] {
+  const t = now.getTime();
+  // Under way: started before now, still inside its azkar time (from a plan begun a day earlier).
+  const running = nudgesFor(planNotifications(addDays(now, -1), settings, 2), settings).filter((n) => n.at <= t && n.until > t);
+  return [...running, ...nudgesFor(planNotifications(now, settings, days), settings)];
+}
+
+/**
  * The end of the session a list of azkar opened now belongs to: today's
  * sunrise for the morning; for the evening, today's Maghrib, or yesterday's
  * before Fajr (the evening session runs until Fajr). Opening the azkar silences
