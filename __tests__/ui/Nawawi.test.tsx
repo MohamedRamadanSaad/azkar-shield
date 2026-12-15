@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { NAWAWI } from '../../src/data/nawawi';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { HadithReaderScreen } from '../../src/ui/screens/HadithReaderScreen';
@@ -7,6 +8,16 @@ import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { renderWithApp } from '../helpers';
 
 describe('«الأربعون النووية»', () => {
+  it('shows the topics as eight small tiles, four a row (design أ, 15 Dec)', async () => {
+    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 393, height: 852, scale: 2, fontScale: 1 });
+    await renderWithApp(<HadithScreen onOpenCategory={jest.fn()} onOpenHadith={jest.fn()} onOpenNawawi={jest.fn()} />, { settings: DEFAULT_SETTINGS });
+    await screen.findByTestId('hadith-topics');
+    const tiles = screen.getAllByTestId(/^hadith-(root-\d+|nawawi)$/);
+    expect(tiles).toHaveLength(8);
+    for (const tile of tiles) expect(StyleSheet.flatten(tile.props.style).width).toBe('22.9%');
+    spy.mockRestore();
+  });
+
   it('sits right after «القرآن الكريم وعلومه» in the topics and opens', async () => {
     const open = jest.fn();
     await renderWithApp(<HadithScreen onOpenCategory={jest.fn()} onOpenHadith={jest.fn()} onOpenNawawi={open} />, { settings: DEFAULT_SETTINGS });

@@ -54,6 +54,8 @@ interface Props {
   readonly onFull?: (full: boolean) => void;
   /** A saved recitation to play as the screen opens (its id), and whether to start it over. */
   readonly recite?: { readonly id: string; readonly fromStart?: boolean };
+  /** Opens with the recitation sheet up, from the top of the page («المصحف المعلّم» on the home page). */
+  readonly listen?: boolean;
 }
 
 const arNum = (n: number) => fmt('ar').num(n);
@@ -68,7 +70,7 @@ const lastOfSura = (g: number) => {
   return s.start + s.ayas - 1;
 };
 
-export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, onFull }: Props) {
+export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, listen: openWithListen, onFull }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
@@ -97,6 +99,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     setListenTo(lastOfSura(from));
     setListenFrom(from);
   };
+  useEffect(() => {
+    if (openWithListen) openListen(PAGE_STARTS[page - 1]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [listen, setListen] = useState<ListenState>(() => listenController().state());
   const [copied, setCopied] = useState(false);
   const c: MushafColors = mushafColors(look, night);

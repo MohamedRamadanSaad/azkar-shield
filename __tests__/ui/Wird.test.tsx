@@ -318,9 +318,9 @@ describe('shell', () => {
     expect(await screen.findByTestId('wird-today')).toBeTruthy();
   });
 
-  it('has no wird card on Home without a plan', async () => {
+  it('offers to start a khatma from the Home wird tile when there is no plan (design أ, 15 Dec)', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
-    expect(screen.queryByTestId('home-wird')).toBeNull();
+    expect(screen.getByTestId('home-wird').props.accessibilityLabel).toContain('ابدأ ختمة');
   });
 });

@@ -473,7 +473,7 @@ function Page() {
     case 'home-wird':
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} />
+          <HomeScreen onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} onOpenQuran={noop} />
           <ScrollTo id="home-wird" />
         </Frame>
       );
@@ -680,8 +680,17 @@ function Page() {
           {page === 'counts-preview' ? <Press id="count-title-z09" /> : null}
         </>
       );
+    case 'home-quran':
+    case 'home-books':
+      // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
+      return (
+        <Frame tab="home">
+          <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
+          <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : 'home-sec-books'} />
+        </Frame>
+      );
     default:
-      return <Frame tab="home"><HomeScreen onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
+      return <Frame tab="home"><HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
   }
 }
 

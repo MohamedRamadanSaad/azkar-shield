@@ -103,6 +103,11 @@ export const de: Strings = {
       `noch ${String(left).replace(/^in /, '').replace('weniger als einer Minute', 'weniger als eine Minute')} ${until}`,
     prayerTimes: 'Gebetszeiten heute',
     shieldPercentA11y: (pct) => `Schild zu ${pct} % gefüllt`,
+    sections: { now: 'Jetzt', quran: 'Qur’an', books: 'Bücher' },
+    teach: 'Lehr-Mushaf',
+    teachSub: 'Sprich dem Rezitator Vers für Vers nach',
+    hisnSub: 'Adhkar für Tag und Nacht',
+    riyadhSub: 'Von Imam an-⁠Nawawi',
   },
   azkar: {
     hurry: 'Wenig Zeit?',

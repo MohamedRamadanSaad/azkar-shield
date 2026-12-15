@@ -3,6 +3,12 @@ import { Chevron } from '../components/Chevron';
 import { useMemo, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
+import { NAWAWI } from '../../data/nawawi';
+import { PAGE_STARTS } from '../../data/quranMeta';
+import { isCore, memoCounts } from '../../domain/nawawi';
+import { refOf } from '../../domain/wird';
+import { suraName } from '../quranUi';
+import { DrawCheck, PageTurn, SectionLabel, SectionTile, ShineIcon, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { essentialIndices, orderedIndices } from '../../domain/essentials';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
@@ -28,10 +34,14 @@ import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
 import { pickAudioFile, pickRingtone } from '../../services/soundPick';
 import { Sapphire } from '../components/Sapphire';
 import { Shield } from '../components/Shield';
-import { FONTS, GOLD, NIGHT, RADIUS, softCard, type Tokens } from '../theme';
-import { locationLabel, useUi, type Ui } from '../useUi';
+import { FONTS, GOLD, NIGHT, RADIUS, softCard } from '../theme';
+import { locationLabel, useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
-import { flashOpacity, useBreath } from '../useBreath';
+import { flashOpacity, useBreath, useReducedMotion } from '../useBreath';
+
+/** The khatma and Nawawi colours of the board (design أ). */
+const WIRD_COLOR = '#0B6E8C';
+const NAWAWI_COLOR = '#B7791F';
 
 const DEFAULT_PICKERS: SoundPickers = { ringtone: pickRingtone, file: pickAudioFile };
 
@@ -50,14 +60,17 @@ interface Props {
   onOpenWird?: () => void;
   /** Exact-alarm permission; the warning shows only when some prayer alerts. */
   exactAlarms?: ExactAlarmControl;
-  /** The quick links at the end of the Hijri date (Mohamed, 12 Dec). */
+  /** The quick links at the end of the Hijri date (Mohamed, 12 Dec), and the book tiles. */
   onOpenSection?: (key: QuickSection) => void;
+  /** Opens the mushaf on a page; `listen` opens its recitation sheet («المصحف المعلّم»). */
+  onOpenQuran?: (target: { page: number; listen?: boolean }) => void;
 }
 
-export type QuickSection = 'riyadh' | 'hadith' | 'calendar' | 'stats';
-const QUICK: readonly QuickSection[] = ['riyadh', 'hadith', 'calendar', 'stats'];
+type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
+export type QuickSection = QuickLink | 'hisn' | 'nawawi';
+const QUICK: readonly QuickLink[] = ['riyadh', 'hadith', 'calendar', 'stats'];
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
@@ -66,7 +79,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
     : { textShadowColor: 'rgba(15,25,45,0.24)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 };
   // Under 360 dp, or with the long transliterated month names, the quick links stack two by two,
   // so the Hijri date keeps its width.
-  const small = useScreenSize().width < 360;
+  const screen = useScreenSize();
+  const small = screen.width < 360;
   const narrow = small || lang !== 'ar';
   const morning = summaryFor('m');
   const evening = summaryFor('e');
@@ -107,6 +121,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
     return ms > 0 ? Math.ceil(ms / 60000) * 60000 : null;
   };
   const pressed = ({ pressed: p }: { pressed: boolean }) => (p ? s.pressedSoft : null);
+  const still = useReducedMotion();
+  const lastPage = settings.quran.page;
+  const lastRef = refOf(PAGE_STARTS[lastPage - 1]);
+  const memo = memoCounts(settings.nawawiMemo, NAWAWI.filter(isCore));
+  // Two book tiles a row when three would squeeze long titles (small phones, large text).
+  const bookCols = screen.width >= 380 && screen.fontScale <= 1.15 ? 3 : 2;
 
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={s.content} testID="home-screen">
@@ -181,6 +201,90 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         </View>
       </Pressable>
 
+      <SectionLabel text={t.home.sections.now} color={c.muted} testID="home-sec-now" />
+      <View style={s.tileRow}>
+        <SkyTile testID="open-morning" kind="m" dark={c.mode === 'dark'} still={still} title={t.azkarTitle.m} sub={t.home.cardSub(morning.doneCount, morning.total)} progress={morning.total ? morning.doneCount / morning.total : 0} onPress={() => onOpenAzkar('m')} a11y={`${t.azkarTitle.m}${t.common.comma}${t.home.cardSub(morning.doneCount, morning.total)}`} />
+        <SkyTile testID="open-evening" kind="e" dark={c.mode === 'dark'} still={still} title={t.azkarTitle.e} sub={t.home.cardSub(evening.doneCount, evening.total)} progress={evening.total ? evening.doneCount / evening.total : 0} onPress={() => onOpenAzkar('e')} a11y={`${t.azkarTitle.e}${t.common.comma}${t.home.cardSub(evening.doneCount, evening.total)}`} />
+      </View>
+      <Pressable
+        testID="open-essentials"
+        accessibilityRole="button"
+        accessibilityLabel={`${t.home.quickTitle}${t.common.comma}${t.home.quickSub(quick.done, quick.total)}`}
+        onPress={() => onOpenAzkar(snapshot.session.kind, true)}
+        style={s.quick}
+      >
+        <Sapphire size={32} radiant idPrefix="home-quick" sparkleOffset={0.5} />
+        <View style={s.quickInfo}>
+          <Text style={s.quickTitle}>{t.home.quickTitle}</Text>
+          <Text style={s.quickSub}>{t.home.quickSub(quick.done, quick.total)}</Text>
+        </View>
+      </Pressable>
+
+
+      {onOpenQuran ? (
+        <>
+          <SectionLabel text={t.home.sections.quran} color={c.muted} testID="home-sec-quran" />
+          <Pressable
+            testID="home-continue"
+            accessibilityRole="button"
+            accessibilityLabel={`${t.quran.continue}${t.common.comma}${t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}${t.common.comma}${t.quran.pageOf(lastPage)}`}
+            onPress={() => onOpenQuran({ page: lastPage })}
+            style={(st) => [softCard(c, 18), s.cont, pressed(st)]}
+          >
+            <View style={[s.contBadge, { backgroundColor: `${SECTION_COLORS.quran}1F` }]}>
+              <Icon name="quran" size={22} color={SECTION_COLORS.quran} />
+            </View>
+            <View style={s.contInfo}>
+              <Text style={[s.wirdTitle, { color: c.ink }]}>{t.quran.continue}</Text>
+              <Text style={[s.muted, { color: c.muted }]}>{`${t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}${t.common.comma}${t.quran.pageOf(lastPage)}`}</Text>
+              <View style={[s.wirdTrack, { backgroundColor: c.track }]}>
+                <View style={[s.wirdFill, { backgroundColor: SECTION_COLORS.quran, width: `${Math.max(2, Math.round((lastPage / PAGE_STARTS.length) * 100))}%` }]} />
+              </View>
+            </View>
+            <Chevron direction={rtl ? 'left' : 'right'} color={c.muted} size={16} />
+          </Pressable>
+          <View style={s.tileRow}>
+            <View style={s.wide}>
+              <TeachTile testID="home-teach" stacked={bookCols === 2} still={still} title={t.home.teach} sub={t.home.teachSub} onPress={() => onOpenQuran({ page: lastPage, listen: true })} />
+            </View>
+            {onOpenWird ? (
+              <SectionTile
+                testID="home-wird"
+                tokens={c}
+                rtl={rtl}
+                still={still}
+                color={WIRD_COLOR}
+                art={<WirdRing color={WIRD_COLOR} progress={snapshot.wird.progress} still={still} />}
+                title={t.wird.title}
+                sub={snapshot.wird.state === 'none' ? t.wird.widget.start : snapshot.wird.percentLabel}
+                a11y={`${snapshot.wird.title}${t.common.comma}${snapshot.wird.line}`}
+                onPress={onOpenWird}
+              />
+            ) : null}
+          </View>
+        </>
+      ) : null}
+
+      {onOpenSection ? (
+        <>
+          <SectionLabel text={t.home.sections.books} color={c.muted} testID="home-sec-books" />
+          <View style={[s.tileRow, s.wrap]}>
+            {(
+              [
+                ['hisn', t.tabs.hisn, t.home.hisnSub, <ShineIcon key="a" icon="hisn" color={SECTION_COLORS.hisn} still={still} />],
+                ['nawawi', t.nawawi.title, t.nawawi.progress(f.num(memo.done), f.num(memo.total)), <DrawCheck key="a" color={NAWAWI_COLOR} still={still} />],
+                ['riyadh', t.riyadh.title, t.home.riyadhSub, <PageTurn key="a" color={SECTION_COLORS.riyadh} still={still} rtl={rtl} />],
+              ] as const
+            ).map(([key, title, sub, art]) => (
+              <View key={key} testID={`home-book-${key}`} style={{ width: bookCols === 3 ? '31.4%' : '48.3%', flexGrow: 1 }}>
+                <SectionTile testID={`home-tile-${key}`} tokens={c} rtl={rtl} still={still} color={key === 'nawawi' ? NAWAWI_COLOR : SECTION_COLORS[key]} art={art} title={title} sub={sub} onPress={() => onOpenSection(key)} />
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
       <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
         {snapshot.prayers.map((p, i) => (
           <Pressable
@@ -262,42 +366,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
         />
       </Pressable>
 
-      <Pressable
-        testID="open-essentials"
-        accessibilityRole="button"
-        accessibilityLabel={`${t.home.quickTitle}${t.common.comma}${t.home.quickSub(quick.done, quick.total)}`}
-        onPress={() => onOpenAzkar(snapshot.session.kind, true)}
-        style={s.quick}
-      >
-        <Sapphire size={32} radiant idPrefix="home-quick" sparkleOffset={0.5} />
-        <View style={s.quickInfo}>
-          <Text style={s.quickTitle}>{t.home.quickTitle}</Text>
-          <Text style={s.quickSub}>{t.home.quickSub(quick.done, quick.total)}</Text>
-        </View>
-      </Pressable>
-
-      <View style={s.azkarRow}>
-        <AzkarCard testID="open-morning" kind="m" ui={ui} done={morning.doneCount} total={morning.total} onPress={() => onOpenAzkar('m')} />
-        <AzkarCard testID="open-evening" kind="e" ui={ui} done={evening.doneCount} total={evening.total} onPress={() => onOpenAzkar('e')} />
-      </View>
-
-      {onOpenWird && snapshot.wird.state !== 'none' ? (
-        <Pressable testID="home-wird" accessibilityRole="button" accessibilityLabel={`${snapshot.wird.title}${t.common.comma}${snapshot.wird.line}`} onPress={onOpenWird} style={[softCard(c, 20), s.wirdCard]}>
-          <View style={s.rowBetween}>
-            <View style={s.wirdHead}>
-              <Icon name="quran" size={20} color={c.accent} />
-              <Text style={[s.wirdTitle, { color: c.ink }]}>{snapshot.wird.title}</Text>
-            </View>
-            <Text style={[s.muted, { color: c.muted }]}>{snapshot.wird.percentLabel}</Text>
-          </View>
-          {snapshot.wird.line ? <Text style={[s.wirdLine, { color: c.ink }]}>{snapshot.wird.line}</Text> : null}
-          {snapshot.wird.state === 'today' ? <Text style={[s.muted, { color: c.muted }]}>{snapshot.wird.sub}</Text> : null}
-          <View style={[s.wirdTrack, { backgroundColor: c.track }]}>
-            <View style={[s.wirdFill, { backgroundColor: c.accent, width: `${Math.max(2, snapshot.wird.progress * 100)}%` }]} />
-          </View>
-        </Pressable>
-      ) : null}
-
       <PrayerSheet
         prayer={prayerFor}
         time={prayerFor ? timeOf(prayerFor) : ''}
@@ -323,42 +391,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, exactAlarms, onOpenCalenda
       <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : now} onClose={() => setAdhanFor(null)} pickers={pickers} />
     </ScrollView>
   );
-}
-
-/** Soft session card: a sun for the morning, a moon for the evening, and a progress bar. */
-function AzkarCard({ kind, ui, done, total, onPress, testID }: { kind: SessionKind; ui: Ui; done: number; total: number; onPress: () => void; testID: string }) {
-  const { t, tokens } = ui;
-  const morning = kind === 'm';
-  const look = morning ? morningLook(tokens) : eveningLook(tokens);
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={`${t.azkarTitle[kind]}${t.common.comma}${t.home.cardSub(done, total)}`}
-      onPress={onPress}
-      style={({ pressed }) => [softCard(tokens, 22), styles.azkarCard, { backgroundColor: look.bg }, pressed && styles.pressed]}
-    >
-      <View style={[styles.badge, { backgroundColor: look.badge }]}>
-        <Icon name={morning ? 'sun' : 'moon'} size={22} color={look.icon} fill={morning ? 'none' : look.icon} />
-      </View>
-      <Text style={[styles.azkarTitle, { color: look.ink }]}>{t.azkarTitle[kind]}</Text>
-      <Text style={[styles.azkarSub, { color: look.muted }]}>{t.home.cardSub(done, total)}</Text>
-      <View style={[styles.bar, { backgroundColor: look.track }]}>
-        <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: look.fill }]} />
-      </View>
-    </Pressable>
-  );
-}
-
-function morningLook(c: Tokens) {
-  return { bg: c.mode === 'dark' ? c.cardAlt : '#FFF8E6', badge: '#FFE7A8', icon: '#C77B0A', ink: c.ink, muted: c.muted, track: c.mode === 'dark' ? c.line : '#F3E3B8', fill: GOLD.deep };
-}
-/** The evening card follows the appearance too: night navy in dark mode, a soft moonlit card in light mode. */
-function eveningLook(c: Tokens) {
-  return c.mode === 'dark'
-    ? { bg: NIGHT.card, badge: '#24324B', icon: '#F0C873', ink: NIGHT.ink, muted: NIGHT.muted, track: NIGHT.track, fill: NIGHT.accent }
-    : { bg: '#EEF0F7', badge: '#DCE0EE', icon: c.sessionFill.e, ink: c.ink, muted: c.muted, track: '#D7DBE8', fill: c.sessionFill.e };
 }
 
 const styles = StyleSheet.create({
@@ -411,8 +443,12 @@ const styles = StyleSheet.create({
   quickInfo: { flex: 1, gap: 2 },
   quickTitle: { fontFamily: FONTS.bold, fontSize: 16, color: '#FFFFFF' },
   quickSub: { fontFamily: FONTS.regular, fontSize: 13, color: '#BFDBFF' },
-  azkarRow: { flexDirection: 'row', gap: 12 },
-  azkarCard: { flex: 1, padding: 16, gap: 8, minHeight: 140 },
+  tileRow: { flexDirection: 'row', gap: 10 },
+  wrap: { flexWrap: 'wrap' },
+  wide: { flex: 2 },
+  cont: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  contBadge: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  contInfo: { flex: 1, gap: 3 },
   pressed: { transform: [{ scale: 0.98 }] },
   pressedSoft: { opacity: 0.7 },
   placeTap: { flexShrink: 1 },

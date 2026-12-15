@@ -136,6 +136,11 @@ const ar = {
     // «بعد ١٨ دقيقة» → «باقي ١٨ دقيقة حتى المغرب»
     alertLeft: (left: string, until: string) => `${String(left).replace(/^بعد /, 'باقي ')} ${until}`,
     shieldPercentA11y: (pct: number) => `الدرع مكتمل بنسبة ${fmt('ar').num(pct)} بالمئة`,
+    sections: { now: 'الآن', quran: 'القرآن', books: 'الكتب' },
+    teach: 'المصحف المعلّم',
+    teachSub: 'ردّد مع القارئ آيةً آية',
+    hisnSub: 'أذكار اليوم والليلة',
+    riyadhSub: 'للإمام النووي',
   },
   azkar: {
     hurry: 'مستعجل؟',
@@ -1212,6 +1217,11 @@ export const en: Strings = {
     alertLeft: (left, until) => `${String(left).replace(/^in /, '')} left ${until}`,
     prayerTimes: "Today's prayer times",
     shieldPercentA11y: (pct) => `Shield ${pct}% full`,
+    sections: { now: 'Now', quran: 'Quran', books: 'Books' },
+    teach: 'Teaching mushaf',
+    teachSub: 'Repeat after the reciter, verse by verse',
+    hisnSub: 'Adhkar for day and night',
+    riyadhSub: 'By Imam an-Nawawi',
   },
   azkar: {
     hurry: 'In a hurry?',

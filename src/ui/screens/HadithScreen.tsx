@@ -13,6 +13,7 @@ import { searchHadiths, type Hadith } from '../../domain/hadith';
 import { useApp } from '../../state/AppState';
 import { HadithRow, SourceNote, rootLook } from '../components/HadithBits';
 import { ColorTile } from '../components/ColorTile';
+import { useScreenSize } from '../useScreen';
 import { Icon } from '../components/Icon';
 import { Chevron } from '../components/Chevron';
 import { TopBar } from '../components/TopBar';
@@ -43,6 +44,13 @@ interface Props {
 export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang, rtl } = useUi();
+  // The topics as small tiles, all in view without scrolling (Mohamed, 15 Dec, design أ): four a row
+  // in Arabic (three with large text). The other languages' titles are long, with long words
+  // («Quranwissenschaften»), so two a row there, and one on a small phone with large text.
+  const screen = useScreenSize();
+  const big = screen.fontScale > 1.15;
+  const cols = lang === 'ar' ? (big ? 3 : 4) : big && screen.width < 380 ? 1 : 2;
+  const tileWidth = cols === 4 ? '22.9%' : cols === 3 ? '31%' : cols === 2 ? '48%' : '100%';
   const data = hadithData(lang);
   const tr = data.tr;
   const [tab, setTab] = useState<'topics' | 'fav'>('topics');
@@ -188,9 +196,9 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
                   accessibilityRole="button"
                   accessibilityLabel={t.hadith.openCategory(r.title, f.num(n))}
                   onPress={() => onOpenCategory(r.id)}
-                  style={[styles.tile, { backgroundColor: c.card, borderColor: c.line }]}
+                  style={[styles.tile, { width: tileWidth, backgroundColor: c.card, borderColor: c.line }]}
                 >
-                  <ColorTile icon={look.icon} color={look.tint} size={48} iconSize={30} />
+                  <ColorTile icon={look.icon} color={look.tint} size={38} iconSize={23} />
                   <Text testID={`hadith-arabic-root-${r.id}`} style={[styles.tileTitle, { color: c.ink }]}>
                     {r.title}
                   </Text>
@@ -206,9 +214,9 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
                   accessibilityRole="button"
                   accessibilityLabel={`${t.nawawi.title}${lang === 'ar' ? '، ' : ', '}${nawawiDone ? t.nawawi.progress(f.num(nawawiDone), f.num(nawawiCount)) : t.nawawi.tileCount(f.num(nawawiCount))}`}
                   onPress={onOpenNawawi}
-                  style={[styles.tile, { backgroundColor: c.card, borderColor: c.line }]}
+                  style={[styles.tile, { width: tileWidth, backgroundColor: c.card, borderColor: c.line }]}
                 >
-                  <ColorTile icon="scroll" color={NAWAWI_TINT} size={48} iconSize={30} />
+                  <ColorTile icon="scroll" color={NAWAWI_TINT} size={38} iconSize={23} />
                   <Text testID="hadith-nawawi-title" style={[styles.tileTitle, { color: c.ink }]}>
                     {t.nawawi.title}
                   </Text>
@@ -237,10 +245,10 @@ const styles = StyleSheet.create({
   continue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 12, marginBottom: 10 },
   continueText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 19, paddingVertical: 4 },
   topics: { paddingHorizontal: 16, paddingBottom: 20, gap: 14 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexGrow: 1, flexBasis: '45%', minWidth: 140, borderRadius: 18, borderWidth: 1, padding: 14, gap: 8, minHeight: 128 },
-  tileTitle: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
-  tileCount: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 18 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { borderRadius: 16, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 4, gap: 5, alignItems: 'center', minHeight: 112 },
+  tileTitle: { fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 19, textAlign: 'center' },
+  tileCount: { fontFamily: FONTS.medium, fontSize: 10.5, lineHeight: 15, textAlign: 'center' },
   list: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
   count: { fontFamily: FONTS.medium, fontSize: 12, marginBottom: 2 },
   empty: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, textAlign: 'center', marginTop: 40, paddingHorizontal: 24 },

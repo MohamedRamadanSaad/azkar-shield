@@ -117,6 +117,11 @@ export const pt: Strings = {
     },
     prayerTimes: 'Horários de hoje',
     shieldPercentA11y: (pct) => `Escudo preenchido a ${fmt('pt').percent(pct)}`,
+    sections: { now: 'Agora', quran: 'Alcorão', books: 'Livros' },
+    teach: 'Mushaf que ensina',
+    teachSub: 'Repita após o recitador, versículo a versículo',
+    hisnSub: 'Adhkar do dia e da noite',
+    riyadhSub: 'Do imam an-⁠Nawawi',
   },
   azkar: {
     hurry: 'Pouco tempo?',

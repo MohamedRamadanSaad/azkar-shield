@@ -108,6 +108,11 @@ export const fr: Strings = {
     alertLeft: (left, until) => `${String(left).replace(/^dans /, 'Encore ')} ${until}`,
     prayerTimes: 'Horaires du jour',
     shieldPercentA11y: (pct) => `Bouclier rempli à ${fmt('fr').percent(pct)}`,
+    sections: { now: 'Maintenant', quran: 'Coran', books: 'Livres' },
+    teach: 'Mushaf enseignant',
+    teachSub: 'Répétez après le récitateur, verset par verset',
+    hisnSub: 'Adhkar du jour et de la nuit',
+    riyadhSub: 'De l’imam an-⁠Nawawi',
   },
   azkar: {
     hurry: 'Peu de temps ?',

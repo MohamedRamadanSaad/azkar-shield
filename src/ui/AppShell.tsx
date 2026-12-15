@@ -79,7 +79,7 @@ export type Route =
   | { name: 'wird' }
   | { name: 'wirdSetup' }
   | { name: 'quran' }
-  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; back: Route }
+  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; listen?: boolean; back: Route }
   | { name: 'quranNotes' }
   | { name: 'sources'; back: Route }
   | { name: 'about' }
@@ -374,8 +374,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               onOpenSettings={() => go({ name: 'settings', back: { name: 'home' } })}
               onOpenSection={(key) => {
                 if (key === 'riyadh' && !settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
-                go({ name: key });
+                go(key === 'nawawi' ? { name: 'nawawi', back: { name: 'home' } } : { name: key });
               }}
+              onOpenQuran={({ page, listen }) => go({ name: 'mushaf', page, listen, back: { name: 'home' } })}
               exactAlarms={exactAlarms}
             />
           )}
@@ -439,12 +440,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'quran' && <QuranScreen onOpen={(target) => go({ name: 'mushaf', ...target, back: { name: 'quran' } })} />}
           {route.name === 'mushaf' && (
             <MushafScreen
-              key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}`}
+              key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}-${route.listen ? 'l' : ''}`}
               page={route.page}
               at={route.at}
               mark={route.mark}
               portion={route.portion}
               recite={route.recite}
+              listen={route.listen}
               onFull={setFullScreen}
               onBack={() => setRoute(route.back)}
               onIndex={route.portion ? undefined : () => setRoute({ name: 'quran' })}
