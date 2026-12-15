@@ -20,6 +20,7 @@ export function SourcesScreen() {
     <ScrollView testID="sources-screen" contentContainerStyle={styles.body}>
       <Text style={[styles.sub, { color: c.muted }]}>{s.sub}</Text>
       <Item c={c} icon="quran" title={s.quran} name={s.quranName(ver(QURAN_SOURCE.textVersion))} body={s.quranBody} url={QURAN_SOURCE.url} testID="source-quran" />
+      <Item c={c} icon="quran" title={s.riwayat} name={s.riwayatName} body={s.riwayatBody} testID="source-riwayat" />
       <Item c={c} icon="scroll" title={s.tafsir} name={`${lang === 'ar' ? TAFSIR_SOURCE.name : t.wird.sheet.tafsirSource} (${f.num(Number(TAFSIR_SOURCE.updated.slice(-4)))})`} body={s.tafsirBody} url={TAFSIR_SOURCE.url} testID="source-tafsir" />
       <Item c={c} icon="quran" title={s.audio} name={s.audioName} body={s.audioBody} url={AUDIO_SOURCE.url} testID="source-audio" />
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />

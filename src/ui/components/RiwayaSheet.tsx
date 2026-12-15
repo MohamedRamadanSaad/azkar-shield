@@ -79,6 +79,8 @@ export function RiwayaSheet({ visible, current, c, onChoose, onClose }: Props) {
       {/* Scrolls on short phones: seven rows, four imams and the source line are taller than 568. */}
       <ScrollView key={tick} style={styles.scroll} contentContainerStyle={styles.body}>
         <Text style={[styles.title, { color: c.ink }]}>{r.title}</Text>
+        {/* What a riwaya is, for a reader meeting «مَلِكِ» without its alif (the Islamic review, 15 Dec). */}
+        <Text testID="riwaya-about" style={[styles.about, { color: c.ink }]}>{r.about}</Text>
         <Text style={[styles.hint, { color: c.muted }]}>{r.hint}</Text>
         {IMAMS.map((imam) => (
           <View key={imam}>
@@ -150,7 +152,8 @@ const styles = StyleSheet.create({
   scroll: { flexShrink: 1, marginHorizontal: -4 },
   body: { paddingBottom: 8, paddingHorizontal: 4 },
   title: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26 },
-  hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
+  about: { fontFamily: FONTS.regular, fontSize: 13.5, lineHeight: 22, marginTop: 4 },
+  hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19, marginTop: 4 },
   imam: { fontFamily: FONTS.bold, fontSize: 12, lineHeight: 18, marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 6 },

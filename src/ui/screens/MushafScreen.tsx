@@ -111,7 +111,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const inHafs = riwaya === 'hafs';
   const riwayaName = (id: RiwayaId) => t.quran.riwayat.of(t.quran.riwayat.names[id], t.quran.riwayat.imams[RIWAYAT.find((x) => x.id === id)?.imam ?? 'asim']);
   // Switching keeps the page of the riwaya left and opens the other where it was last read.
-  const switchRiwaya = (id: RiwayaId) => {
+  const switchRiwaya = (id: RiwayaId, here = false) => {
     setRiwayaSheet(false);
     setHafsOnly(false);
     if (id === riwayaRef.current) return;
@@ -123,9 +123,11 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     });
     setSelected(null);
     setRiwaya(id);
-    setPage(id === 'hafs' ? settings.quran.page : riwayaPage(settings.quran.riwayat, id, settings.quran.page));
+    // «افتح هذه الصفحة برواية حفص» keeps the page in view; the sheet opens each riwaya where it was left.
+    setPage(here ? left : id === 'hafs' ? settings.quran.page : riwayaPage(settings.quran.riwayat, id, settings.quran.page));
   };
   const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? riwayaPage(q.riwayat, riwaya, q.page)));
+  const noteShown = useRef(false);
   const riwayaRef = useRef(riwaya);
   riwayaRef.current = riwaya;
   useEffect(() => {
@@ -244,7 +246,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     (g: number) => {
       setFound(null);
       // The tafsir, notes and recitation use Hafs's ayahs: another riwaya shows a gentle note.
-      if (riwayaRef.current !== 'hafs') return setHafsOnly(true);
+      // Shown once per visit on an ayah, so reading is not interrupted at every touch.
+      if (riwayaRef.current !== 'hafs') {
+        if (!noteShown.current) setHafsOnly(true);
+        noteShown.current = true;
+        return;
+      }
       const pk = pickRef.current;
       if (pk) {
         // Like choosing dates: the first tap is the first ayah, the second the last.
@@ -396,7 +403,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               {lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
             </Text>
             <Text testID="mushaf-head-sub" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.hSub, { color: c.muted }]}>
-              {compactSub ? t.wird.reader.page(page) : t.quran.pageJuz(page, ...juzSpan(page))}
+              {compactSub || !inHafs ? t.wird.reader.page(page) : t.quran.pageJuz(page, ...juzSpan(page))}
             </Text>
           </View>
           {onIndex ? (
@@ -416,7 +423,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         </View>
       )}
 
-      {full || fixedHafs ? null : (
+      {full ? null : fixedHafs ? (
+        // The wird and search results read Hafs: said plainly, without a way to switch here.
+        <View style={styles.riwayaRow}>
+          <Text testID="riwaya-label" style={[styles.riwayaLabel, { color: c.muted }]}>{riwayaName('hafs')}</Text>
+        </View>
+      ) : (
         <View style={styles.riwayaRow}>
           <Pressable
             testID="riwaya-chip"
@@ -494,7 +506,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         <View testID="hafs-only" style={[styles.hafsNote, { backgroundColor: c.panel, borderColor: c.line }]}>
           <Text style={[styles.hafsNoteText, { color: c.ink }]}>{t.quran.riwayat.hafsOnly}</Text>
           <View style={styles.hafsNoteRow}>
-            <Pressable testID="hafs-only-open" accessibilityRole="button" onPress={() => switchRiwaya('hafs')} style={[styles.hafsNoteBtn, { backgroundColor: c.green }]}>
+            <Pressable testID="hafs-only-open" accessibilityRole="button" onPress={() => switchRiwaya('hafs', true)} style={[styles.hafsNoteBtn, { backgroundColor: c.green }]}>
               <Text style={[styles.hafsNoteBtnText, { color: c.onGreen }]}>{t.quran.riwayat.openInHafs}</Text>
             </Pressable>
             <Pressable testID="hafs-only-close" accessibilityRole="button" accessibilityLabel={t.more.close} onPress={() => setHafsOnly(false)} style={styles.hafsNoteClose}>
@@ -1536,6 +1548,7 @@ const styles = StyleSheet.create({
   riwayaRow: { flexDirection: 'row', paddingHorizontal: 12, paddingBottom: 6 },
   riwayaChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 14, borderRadius: 999, maxWidth: '100%' },
   riwayaChipText: { fontFamily: FONTS.bold, fontSize: 13.5, flexShrink: 1 },
+  riwayaLabel: { fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 20 },
   hafsNote: { position: 'absolute', left: 12, right: 12, bottom: 12, borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
   hafsNoteText: { fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 21 },
   hafsNoteRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

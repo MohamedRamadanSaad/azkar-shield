@@ -43,10 +43,11 @@ describe('«المصحف بروايات متعددة» on the mushaf (Mohamed, 1
     expect(chip.props.accessibilityLabel).toBe('الرواية: حفص عن عاصم. تغيير الرواية');
     await fireEvent.press(chip);
     expect(await screen.findByText('المصحف بروايات متعددة')).toBeTruthy();
-    expect(screen.getByText('عن أبي عمرو')).toBeTruthy();
+    expect(screen.getByText('قراءة أبي عمرو')).toBeTruthy();
     expect(screen.getByTestId('riwaya-hafs').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('riwaya-state-hafs').props.children).toBe('في التطبيق');
-    expect(screen.getByTestId('riwaya-state-warsh').props.children).toBe('تنزيل ٢٫١ م.ب');
+    expect(screen.getByTestId('riwaya-state-warsh').props.children).toBe('تحميل ٢٫١ م.ب');
+    expect(screen.getByTestId('riwaya-about').props.children).toContain('الروايات كلها القرآن نفسه');
     expect(screen.getByTestId('riwaya-duri').props.accessibilityLabel).toBe('الدوري عن أبي عمرو');
   });
 
@@ -64,16 +65,21 @@ describe('«المصحف بروايات متعددة» on the mushaf (Mohamed, 1
 
   it('keeps the tafsir, search and recitation to Hafs, with a way back to it', async () => {
     mockReady.add('warsh');
-    await renderWithApp(<MushafScreen onBack={jest.fn()} />, { settings: withRiwaya('warsh', { warsh: 1 }) });
+    await renderWithApp(<MushafScreen onBack={jest.fn()} />, { settings: withRiwaya('warsh', { warsh: 50 }) });
     await layout();
-    await fireEvent.press((await screen.findAllByTestId('ayah-0'))[0]);
+    await fireEvent.press((await screen.findAllByTestId('ayah-500'))[0]);
     expect(screen.getByTestId('hafs-only')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hafs-only-close'));
+    expect(screen.queryByTestId('hafs-only')).toBeNull();
+    // Once per visit on an ayah, so reading is not interrupted at every touch.
+    await fireEvent.press((await screen.findAllByTestId('ayah-500'))[0]);
     expect(screen.queryByTestId('hafs-only')).toBeNull();
     await fireEvent.press(screen.getByTestId('mushaf-search'));
     expect(screen.getByTestId('hafs-only')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('hafs-only-open'));
     await waitFor(() => expect(screen.getByTestId('riwaya-chip').props.accessibilityLabel).toBe('الرواية: حفص عن عاصم. تغيير الرواية'));
+    // The same page, now in Hafs.
+    expect(screen.getByTestId('mushaf-head-sub').props.children).toContain('٥٠');
   });
 
   it('opens a riwaya at its own page', async () => {
@@ -94,6 +100,7 @@ describe('«المصحف بروايات متعددة» on the mushaf (Mohamed, 1
     await renderWithApp(<MushafScreen at={0} portion={{ from: 0, to: 7 }} onBack={jest.fn()} />, { settings: withRiwaya('warsh') });
     await layout();
     expect(screen.queryByTestId('riwaya-chip')).toBeNull();
+    expect(screen.getByTestId('riwaya-label').props.children).toBe('حفص عن عاصم');
   });
 
   it('counts a riwaya’s ayahs by its own suras, and keeps al-Susi’s al-Mulk 9 number with its word', () => {
