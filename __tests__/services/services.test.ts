@@ -128,7 +128,8 @@ describe('notifications service', () => {
     await ensureChannels(api as never, 'ios');
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 6);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 7);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('talib_quiet', expect.objectContaining({ sound: null, enableVibrate: false }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: true }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr_still', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: false }));
   });

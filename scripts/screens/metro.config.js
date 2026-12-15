@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '../..');
 const config = getDefaultConfig(__dirname);
 config.watchFolders = [root];
 config.resolver.nodeModulesPaths = [path.join(root, 'node_modules')];
-const STUBS = ['expo-sqlite', 'react-native-android-widget', 'expo-notifications', 'expo-audio', 'expo-location', 'expo-sensors'];
+const STUBS = ['expo-sqlite', 'react-native-android-widget', 'expo-notifications', 'expo-audio', 'expo-location', 'expo-sensors', 'react-native-view-shot', 'expo-sharing'];
 config.resolver.resolveRequest = (ctx, name, platform) =>
   STUBS.includes(name)
     ? { type: 'sourceFile', filePath: path.join(__dirname, 'stub.js') }

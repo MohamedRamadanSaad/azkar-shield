@@ -201,6 +201,8 @@ export interface Settings {
   readonly hadithLast: number | null;
   /** «الأربعون النووية»: memorisation by hadith id (domain/nawawi). */
   readonly nawawiMemo: import('./nawawi').NawawiMemo;
+  /** «طالب العلم»: hadiths memorised in stages, with a test and a certificate each (domain/talib). */
+  readonly talib: import('./talib').TalibState;
   /** «ورد الختمة»: the active plan, finished khatmas and the wird's own settings (domain/wird). */
   readonly wird: import('./wird').WirdSettings;
   /** Notes and marks on ayahs (domain/quranNotes). */

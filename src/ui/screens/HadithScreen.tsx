@@ -22,6 +22,7 @@ import { NAWAWI } from '../../data/nawawi';
 import { isCore, memoCounts } from '../../domain/nawawi';
 import { memoColors } from '../components/MemoPill';
 import { NAWAWI_TINT } from './NawawiScreen';
+import { TalibTile } from './TalibScreen';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 
@@ -39,9 +40,11 @@ interface Props {
   onOpenHadith: (id: number, list: readonly number[]) => void;
   /** «الأربعون النووية», beside «القرآن الكريم وعلومه» (Mohamed, 14 Dec). */
   onOpenNawawi?: () => void;
+  /** «طالب العلم»: memorising in stages (Mohamed, 15 Dec). */
+  onOpenTalib?: () => void;
 }
 
-export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Props) {
+export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi, onOpenTalib }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang, rtl } = useUi();
   // The topics as small tiles, all in view without scrolling (Mohamed, 15 Dec, design أ): four a row
@@ -185,6 +188,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
             {tr ? `${t.hadith.subtitle(f.num(data.hadiths.length))}${lang === 'ar' ? '، ' : ' · '}${t.hadith.translatedCount(f.num(trCount))}` : t.hadith.subtitle(f.num(data.hadiths.length))}
           </Text>
           {continueCard}
+          {onOpenTalib ? <TalibTile onPress={onOpenTalib} /> : null}
           <View style={styles.grid}>
             {data.roots.map((r) => {
               const look = rootLook(r.id);

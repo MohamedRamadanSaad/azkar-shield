@@ -1,0 +1,175 @@
+import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
+import { buildIndex } from '../../src/domain/hadith';
+import { mergeSettings } from '../../src/domain/settings';
+import {
+  DEFAULT_TALIB,
+  STAGE_SIZE,
+  buildTest,
+  cleanTalib,
+  dueReviews,
+  gapsOf,
+  isRight,
+  itemsOfStage,
+  learn,
+  matnOf,
+  newLeft,
+  partsOf,
+  passed,
+  phaseOf,
+  plusDays,
+  poolOf,
+  recordTest,
+  reviewed,
+  stageReviewed,
+  wordsOf,
+  type TalibState,
+} from '../../src/domain/talib';
+
+const index = buildIndex(HADITHS, HADITH_CATEGORIES);
+const ROOTS = HADITH_CATEGORIES.filter((c) => !c.parent).map((c) => c.id);
+const on = (over: Partial<TalibState> = {}): TalibState => ({ ...DEFAULT_TALIB, on: true, chapters: [5], perDay: 1, ...over });
+/** A stage's ten, learned a day apart from the first of December. */
+const ten = (s: TalibState, from = 0) =>
+  Array.from({ length: STAGE_SIZE }, (_, i) => i).reduce((x, i) => learn(x, 1000 + from + i, plusDays('2026-12-01', i)), s);
+
+describe('«طالب العلم»: which hadiths', () => {
+  it('takes only the Prophet\'s words ﷺ in one quote, sound, and not too long a story around them', () => {
+    expect(matnOf({ text: 'عن أبي هريرة رضي الله عنه قال: قال رسول الله ﷺ: «يسروا ولا تعسروا، وبشروا ولا تنفروا».', grade: 'صحيح' })).toBe('يسروا ولا تعسروا، وبشروا ولا تنفروا');
+    // A companion's words, a weak grade, two quotes, too short: none of them.
+    expect(matnOf({ text: 'عن عمر رضي الله عنه قال: «إنا كنا قوما أذلة فأعزنا الله بالإسلام».', grade: 'صحيح' })).toBeNull();
+    expect(matnOf({ text: 'عن أنس قال: قال رسول الله ﷺ: «من سره أن يبسط له في رزقه».', grade: 'ضعيف' })).toBeNull();
+    expect(matnOf({ text: 'قال النبي ﷺ: «أفشوا السلام بينكم» ثم قال: «أطعموا الطعام».', grade: 'صحيح' })).toBeNull();
+    expect(matnOf({ text: 'قال النبي ﷺ: «الدين النصيحة».', grade: 'صحيح' })).toBeNull();
+    // Reviewed (15 Dec): «مرفوعًا» alone, a companion describing him ﷺ, a grade for part of it, a verse inside.
+    expect(matnOf({ text: 'عن أبي هريرة مرفوعًا: «من سره أن يبسط له في رزقه فليصل رحمه».', grade: 'صحيح' })).toBeNull();
+    expect(matnOf({ text: 'عن عائشة قالت: «ما ضرب رسول الله ﷺ شيئًا قط بيده».', grade: 'صحيح' })).toBeNull();
+    expect(matnOf({ text: 'قال رسول الله ﷺ: «لا يشربن أحد منكم قائما فمن نسي فليستقئ».', grade: 'صحيح، دون الجملة الأخيرة' })).toBeNull();
+    expect(matnOf({ text: 'قال رسول الله ﷺ: «من نسي صلاة فليصلها إذا ذكرها {وأقم الصلاة لذكري}».', grade: 'صحيح' })).toBeNull();
+    expect(matnOf({ text: 'سمعت رسول الله ﷺ يقول: «إن لكل أمة فتنة، وفتنة أمتي المال».', grade: 'صحيح' })).toBe('إن لكل أمة فتنة، وفتنة أمتي المال');
+    expect(matnOf({ text: 'عن أنس عن النبي ﷺ قال: «يسروا ولا تعسروا، وبشروا ولا تنفروا».', grade: 'حسن لغيره' })).not.toBeNull();
+  });
+
+  it('finds hundreds in the encyclopedia, shortest first, without the ones already learned', () => {
+    const all = poolOf(index, ROOTS, new Set());
+    expect(all.length).toBeGreaterThan(200);
+    const lens = all.map((h) => wordsOf(matnOf(h)!).length);
+    expect([...lens].sort((a, b) => a - b)).toEqual(lens);
+    const five = poolOf(index, [5], new Set());
+    expect(five.length).toBeGreaterThan(60);
+    expect(poolOf(index, [5], new Set([five[0].id]))[0].id).not.toBe(five[0].id);
+  });
+});
+
+describe('«طالب العلم»: the days', () => {
+  it('lets one a day be learned (as set), and none past the stage\'s ten', () => {
+    let s = on({ perDay: 2 });
+    expect(newLeft(s, '2026-12-01')).toBe(2);
+    s = learn(s, 1, '2026-12-01');
+    expect(newLeft(s, '2026-12-01')).toBe(1);
+    s = learn(learn(s, 1, '2026-12-01'), 2, '2026-12-01');
+    expect(s.items).toHaveLength(2);
+    expect(newLeft(s, '2026-12-01')).toBe(0);
+    expect(newLeft(ten(on()), '2026-12-20')).toBe(0);
+  });
+
+  it('brings a hadith back a day, three days and a week after, once each, even when late', () => {
+    let s = learn(on(), 7, '2026-12-01');
+    expect(dueReviews(s, '2026-12-01')).toHaveLength(0);
+    expect(dueReviews(s, '2026-12-02')).toHaveLength(1);
+    s = reviewed(s, 7, '2026-12-02');
+    expect(dueReviews(s, '2026-12-03')).toHaveLength(0);
+    expect(dueReviews(s, '2026-12-04')).toHaveLength(1);
+    // Missed the third day: one review on the sixth covers it, the week brings it again.
+    s = reviewed(s, 7, '2026-12-06');
+    expect(dueReviews(s, '2026-12-07')).toHaveLength(0);
+    expect(dueReviews(s, '2026-12-08')).toHaveLength(1);
+  });
+
+  it('goes learn → two review days → test; a pass gives the certificate and opens the next stage', () => {
+    let s = ten(on());
+    expect(phaseOf(on(), '2026-12-01').kind).toBe('learn');
+    expect(phaseOf(s, '2026-12-11')).toEqual({ kind: 'review', done: 0 });
+    s = stageReviewed(stageReviewed(s, '2026-12-11'), '2026-12-11');
+    expect(phaseOf(s, '2026-12-11')).toEqual({ kind: 'review', done: 1 });
+    s = stageReviewed(s, '2026-12-12');
+    expect(phaseOf(s, '2026-12-12').kind).toBe('test');
+    s = recordTest(s, 9, 10, [1003], '2026-12-12', 27);
+    expect(s.certs).toEqual([{ stage: 1, day: '2026-12-12', score: 9, total: 10, no: 27 }]);
+    expect(phaseOf(s, '2026-12-12').kind).toBe('learn');
+    expect(itemsOfStage(s, 2)).toHaveLength(0);
+    // The missed one comes back tomorrow.
+    expect(dueReviews(s, '2026-12-13').map((i) => i.id)).toContain(1003);
+  });
+
+  it('after a miss: no test the same day, the missed ones to review, the test again tomorrow', () => {
+    let s = stageReviewed(stageReviewed(ten(on()), '2026-12-11'), '2026-12-12');
+    s = recordTest(s, 7, 10, [1000, 1001, 1002], '2026-12-12', 1);
+    expect(s.certs).toHaveLength(0);
+    expect(phaseOf(s, '2026-12-12')).toEqual({ kind: 'retry', from: '2026-12-13' });
+    expect(phaseOf(s, '2026-12-13').kind).toBe('test');
+    expect(passed({ score: 8, total: 10 })).toBe(true);
+    expect(passed({ score: 7, total: 10 })).toBe(false);
+  });
+
+  it('keeps clean saved settings, and drops what is broken', () => {
+    expect(mergeSettings({}).talib).toEqual(DEFAULT_TALIB);
+    const s = cleanTalib({ on: true, perDay: 9, chapters: [5, 'x'], remind: ['fajr', 'noon'], items: [{ id: 3, learned: '2026-12-01', reviews: ['bad'] }, { id: 'x' }], name: 'ع'.repeat(99) });
+    expect(s.perDay).toBe(1);
+    expect(s.chapters).toEqual([5]);
+    expect(s.remind).toEqual(['fajr']);
+    expect(s.items).toEqual([{ id: 3, learned: '2026-12-01', reviews: [] }]);
+    expect(s.name.length).toBeLessThanOrEqual(60);
+  });
+});
+
+describe('«طالب العلم»: the test', () => {
+  const stage = poolOf(index, ROOTS, new Set()).slice(0, 10).map((h) => ({ id: h.id, matn: matnOf(h)! }));
+
+  it('asks one question a hadith, taking turns, the same for the same seed', () => {
+    const q = buildTest(stage, 42);
+    expect(q).toHaveLength(10);
+    expect(new Set(q.map((x) => x.id)).size).toBe(10);
+    expect(new Set(q.map((x) => x.kind))).toEqual(new Set(['fill', 'order', 'rest']));
+    expect(buildTest(stage, 42)).toEqual(q);
+  });
+
+  it('builds every question from the hadiths\' own words, with one right answer', () => {
+    for (const seed of [1, 2, 3, 99]) {
+      for (const q of buildTest(stage, seed)) {
+        const matn = stage.find((x) => x.id === q.id)!.matn;
+        if (q.kind === 'fill') {
+          expect(`${q.before} ${q.answer} ${q.after}`.replace(/\s+/g, ' ').length).toBeGreaterThan(0);
+          expect(matn).toContain(q.answer);
+          expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
+          expect(q.options).toHaveLength(4);
+          // No option carries a mark or bracket cut from another hadith.
+          for (const o of q.options) expect(o).not.toMatch(/[-()[\]{}«»،؟]/);
+          expect(isRight(q, q.answer)).toBe(true);
+        } else if (q.kind === 'rest') {
+          expect(matn).toContain(q.answer);
+          expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
+          expect(isRight(q, q.options.find((o) => o !== q.answer) ?? '')).toBe(false);
+        } else {
+          expect(q.parts.join(' ').replace(/\s+/g, ' ')).toBe(wordsOf(matn).join(' '));
+          expect(q.shuffled.every((v, k) => v === k)).toBe(false);
+          expect(isRight(q, q.parts.map((_, k) => k))).toBe(true);
+          expect(isRight(q, q.shuffled)).toBe(q.shuffled.every((v, k) => q.parts[v] === q.parts[k]));
+        }
+      }
+    }
+  });
+
+  it('counts a repeated part right in either place («خذوا عني، خذوا عني»)', () => {
+    const q = { kind: 'order' as const, id: 1, parts: ['خذوا عني،', 'خذوا عني،', 'قد جعل الله لهن سبيلا'], shuffled: [2, 1, 0] };
+    expect(isRight(q, [1, 0, 2])).toBe(true);
+    expect(isRight(q, [2, 0, 1])).toBe(false);
+  });
+
+  it('splits into three or four parts, and blanks two or three meaningful words while memorising', () => {
+    const p = partsOf('يسروا ولا تعسروا، وبشروا ولا تنفروا، وتطاوعوا ولا تختلفوا');
+    expect(p).toEqual(['يسروا ولا تعسروا،', 'وبشروا ولا تنفروا،', 'وتطاوعوا ولا تختلفوا']);
+    const g = gapsOf('لا يدخل الجنة قاطع رحم');
+    expect(g).toHaveLength(2);
+    expect(g.map((i) => wordsOf('لا يدخل الجنة قاطع رحم')[i])).not.toContain('لا');
+  });
+});

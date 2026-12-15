@@ -71,3 +71,7 @@ jest.mock('react-native-pager-view', () => {
   });
   return { __esModule: true, default: PagerView };
 });
+
+// «طالب العلم»: the certificate is captured as an image and shared.
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => 'file:///tmp/certificate.png') }));
+jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => undefined) }));

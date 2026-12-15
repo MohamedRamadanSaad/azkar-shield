@@ -35,6 +35,8 @@ export const CHANNELS = {
   /** The adhan when the app plays the sound itself (the user's file, or cut short): the notification stays quiet. */
   adhanQuiet: 'adhan_quiet',
   adhanQuietStill: 'adhan_quiet_still',
+  /** «طالب العلم»: a quiet reminder, no sound and no vibration (islamic-reviewer: it may come during a prayer). */
+  talib: 'talib_quiet',
 } as const;
 
 /** Suffix of the sound channels that do not vibrate. */
@@ -124,6 +126,12 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     sound: null,
     enableVibrate: false,
   });
+  await api.setNotificationChannelAsync(CHANNELS.talib, {
+    name: 'طالب العلم: تذكير هادئ',
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: null,
+    enableVibrate: false,
+  });
   await api.setNotificationChannelAsync(CHANNELS.vibrateOnly, {
     name: 'الشروق: اهتزاز فقط',
     importance: Notifications.AndroidImportance.HIGH,
@@ -143,6 +151,7 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
 /** Whether this notification should vibrate, per the three vibration settings. */
 export function vibrates(p: PlannedNotification, settings: Settings): boolean {
   if (p.kind === 'sunrise-vibrate') return true;
+  if (p.kind === 'talib') return false;
   // Sunrise with the takbir vibrates like the prayers.
   if (isPrayerAlert(p) || p.kind === 'sunrise-notify') return settings.vibration.adhan;
   return settings.vibration.notifications;
@@ -158,6 +167,7 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
   if (p.kind === 'notify') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'short') + STILL;
   if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + STILL;
   if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
+  if (p.kind === 'talib') return CHANNELS.talib;
   return CHANNELS.azkarStill;
 }
 
@@ -173,7 +183,7 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 }
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
-  if (p.kind === 'sunrise-vibrate') return false;
+  if (p.kind === 'sunrise-vibrate' || p.kind === 'talib') return false;
   if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
   const base = soundBase(muezzinOf(settings, p.prayer), p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
@@ -262,13 +272,13 @@ export function azkarKindOf(data: unknown): SessionKind | null {
   return kind === 'azkar-m' ? 'm' : kind === 'azkar-e' ? 'e' : null;
 }
 
-/** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | `adhan:${PrayerId}`;
+/** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `adhan:${PrayerId}`;
 
 export function openTargetOf(data: unknown): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
   const adhan = adhanPrayerOf(data);
-  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : azkarKindOf(data);
+  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? 'talib' : azkarKindOf(data);
 }
 
 /** Source of "open this" requests from tapped notifications (cold start included). */

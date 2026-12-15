@@ -26,7 +26,10 @@ export const MAX_SCHEDULED = 60;
 
 /** sunrise-notify: the short takbir; sunrise-vibrate: a silent vibration. */
 /** wird: the daily khatma reminder. pre: the alarm minutes before a prayer (played by the app itself). */
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf';
+/** Minutes after the adhan for «طالب العلم» reminders. */
+export const TALIB_AFTER_MIN = 40;
+
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -130,6 +133,17 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
       if (!today.done && !today.finished) {
         const info = describe(w.plan.startAyah, today.portion);
         plan.push({ id: `${dk}:wird`, at, kind: 'wird', title: t.wird.notif.title, body: t.wird.pagesRange(info.fromPage, info.toPage) });
+      }
+    }
+
+    // «طالب العلم»: forty minutes after the chosen prayers' adhan (past the congregation; quiet, see
+    // CHANNELS.talib), today's hadith opening said to be his ﷺ
+    // (kept in settings when the day's hadith is set; later days say the hadith is waiting).
+    const tb = settings.talib;
+    if (tb?.on && tb.items !== undefined) {
+      for (const id of tb.remind) {
+        const cue = tb.cue && tb.cue.day === dk ? tb.cue.text : null;
+        plan.push({ id: `${dk}:talib:${id}`, at: new Date(times[id].getTime() + TALIB_AFTER_MIN * 60_000), kind: 'talib', title: t.talib.notifTitle, body: cue ? t.talib.notifSaid(cue) : t.talib.popupTitle });
       }
     }
   }

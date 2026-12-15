@@ -1,0 +1,396 @@
+/**
+ * «طالب العلم» (Mohamed, 15 Dec): memorising hadiths in stages. The student picks the chapters
+ * (the encyclopedia's topics); each stage is ten of their prophetic hadiths, shortest first; a new
+ * one comes each day, the ones before come back for review a day, three days and a week later;
+ * when the stage's ten are memorised, two days of review open its test; passing it (8 of 10) gives
+ * the stage's medal and certificate, failing sends the missed hadiths back to review for a day.
+ *
+ * Only the Prophet's words (ﷺ) are memorised: the text between «» of a hadith graded صحيح or حسن
+ * whose lead names the Prophet. Questions never show a hadith with a changed word: the choices are
+ * single words or other hadiths' real endings, so no wrong wording sticks.
+ */
+import type { Hadith, HadithIndex } from './hadith';
+import { searchable } from './hisn';
+import type { PrayerId } from './types';
+
+export const STAGE_SIZE = 10;
+/** Review a memorised hadith this many days after it was learned. */
+export const REVIEW_AFTER = [1, 3, 7] as const;
+/** Days of whole-stage review before its test opens. */
+export const STAGE_REVIEW_DAYS = 2;
+export const PASS_SHARE = 0.8;
+
+export interface TalibItem {
+  readonly id: number;
+  /** The day it was memorised (YYYY-MM-DD). */
+  readonly learned: string;
+  /** Days it was reviewed. */
+  readonly reviews: readonly string[];
+  /** Missed in a test: to review on this day or after. */
+  readonly again?: string;
+}
+
+export interface TalibAttempt {
+  readonly stage: number;
+  readonly day: string;
+  readonly score: number;
+  readonly total: number;
+  readonly wrong: readonly number[];
+}
+
+export interface TalibCert {
+  readonly stage: number;
+  readonly day: string;
+  readonly score: number;
+  readonly total: number;
+  /** Shown on the certificate with the stage: «ط ع - م١ - ٠٠٢٧». */
+  readonly no: number;
+}
+
+export interface TalibState {
+  readonly on: boolean;
+  /** The topics chosen (category ids; a topic includes the topics under it). */
+  readonly chapters: readonly number[];
+  readonly perDay: number;
+  /** Reminders after these prayers. */
+  readonly remind: readonly PrayerId[];
+  /** The name on the certificates. */
+  readonly name: string;
+  /** «طالب» or «طالبة»: the certificate's wording (Mohamed, 16 Dec). */
+  readonly gender: 'm' | 'f';
+  /** Memorised hadiths, in order: the first ten are stage 1, and so on. */
+  readonly items: readonly TalibItem[];
+  /** Days of whole-stage review, by stage. */
+  readonly stageReviews: Readonly<Record<string, readonly string[]>>;
+  readonly attempts: readonly TalibAttempt[];
+  readonly certs: readonly TalibCert[];
+  /** The day the in-app reminder last showed. */
+  readonly popupDay: string | null;
+  /** Today's hadith opening for the reminders, kept when the plan changes (the data is loaded on use). */
+  readonly cue: { readonly day: string; readonly text: string } | null;
+}
+
+export const DEFAULT_TALIB: TalibState = {
+  on: false,
+  chapters: [],
+  perDay: 1,
+  remind: ['dhuhr', 'maghrib'],
+  name: '',
+  gender: 'm',
+  items: [],
+  stageReviews: {},
+  attempts: [],
+  certs: [],
+  popupDay: null,
+  cue: null,
+};
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const PRAYERS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const days = (v: unknown): string[] => (Array.isArray(v) ? v.filter((d): d is string => typeof d === 'string' && DAY.test(d)) : []);
+const int = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null);
+
+/** Stored state, checked field by field (anything odd falls back to the default). */
+export function cleanTalib(raw: unknown): TalibState {
+  if (!raw || typeof raw !== 'object') return DEFAULT_TALIB;
+  const r = raw as Record<string, unknown>;
+  const seen = new Set<number>();
+  const items: TalibItem[] = [];
+  for (const it of Array.isArray(r.items) ? r.items : []) {
+    const o = it as Record<string, unknown>;
+    const id = int(o?.id, 1, 10_000_000);
+    if (id === null || seen.has(id) || typeof o.learned !== 'string' || !DAY.test(o.learned)) continue;
+    seen.add(id);
+    items.push({ id, learned: o.learned, reviews: days(o.reviews), ...(typeof o.again === 'string' && DAY.test(o.again) ? { again: o.again } : {}) });
+  }
+  const stageReviews: Record<string, string[]> = {};
+  if (r.stageReviews && typeof r.stageReviews === 'object') for (const [k, v] of Object.entries(r.stageReviews)) if (/^\d+$/.test(k)) stageReviews[k] = days(v);
+  const attempts: TalibAttempt[] = (Array.isArray(r.attempts) ? r.attempts : []).flatMap((a) => {
+    const o = a as Record<string, unknown>;
+    const stage = int(o?.stage, 1, 1000);
+    const score = int(o?.score, 0, 1000);
+    const total = int(o?.total, 1, 1000);
+    if (stage === null || score === null || total === null || typeof o.day !== 'string' || !DAY.test(o.day)) return [];
+    return [{ stage, day: o.day, score, total, wrong: Array.isArray(o.wrong) ? o.wrong.filter((x): x is number => Number.isInteger(x)) : [] }];
+  });
+  const certs: TalibCert[] = (Array.isArray(r.certs) ? r.certs : []).flatMap((c) => {
+    const o = c as Record<string, unknown>;
+    const stage = int(o?.stage, 1, 1000);
+    const score = int(o?.score, 0, 1000);
+    const total = int(o?.total, 1, 1000);
+    const no = int(o?.no, 0, 9999);
+    if (stage === null || score === null || total === null || no === null || typeof o.day !== 'string' || !DAY.test(o.day)) return [];
+    return [{ stage, day: o.day, score, total, no }];
+  });
+  return {
+    on: r.on === true,
+    chapters: Array.isArray(r.chapters) ? [...new Set(r.chapters.filter((x): x is number => Number.isInteger(x) && x > 0))] : [],
+    perDay: int(r.perDay, 1, 3) ?? 1,
+    remind: Array.isArray(r.remind) ? PRAYERS.filter((p) => (r.remind as unknown[]).includes(p)) : DEFAULT_TALIB.remind,
+    name: typeof r.name === 'string' ? r.name.slice(0, 60) : '',
+    gender: r.gender === 'f' ? 'f' : 'm',
+    items,
+    stageReviews,
+    attempts,
+    certs,
+    popupDay: typeof r.popupDay === 'string' && DAY.test(r.popupDay) ? r.popupDay : null,
+    cue: r.cue && typeof (r.cue as { day?: unknown }).day === 'string' && typeof (r.cue as { text?: unknown }).text === 'string' ? { day: (r.cue as { day: string }).day, text: (r.cue as { text: string }).text.slice(0, 200) } : null,
+  };
+}
+
+/** YYYY-MM-DD plus n days (calendar days, no clock). */
+export function plusDays(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return t.toISOString().slice(0, 10);
+}
+
+// ---------- which hadiths ----------
+
+/** The lead must end with the Prophet ﷺ saying it: «قال رسول الله ﷺ:», «سمعت النبي ﷺ يقول:», «عن النبي ﷺ قال:». */
+const SALLA = '(?:\\s*(?:ﷺ|صلى الله عليه وسلم|صلَّى الله عليه وسلَّم|صلى الله عليه وآله وسلم))?';
+const NAME = '(?:رسول الله|رسولَ الله|رسولُ الله|رسُولُ الله|النبي|النبيَّ|النبيُّ|نبي الله)';
+const SAID = new RegExp(
+  `(?:(?:قال|فقال|قَالَ)\\s+${NAME}${SALLA}|(?:سمعت|سَمِعْتُ)\\s+${NAME}${SALLA}\\s+(?:يقول|قال)|عن\\s+${NAME}${SALLA}\\s*(?:،\\s*)?(?:أنه\\s+)?قال)\\s*[:،]?\\s*$`,
+);
+/** Sound, the whole of it: not «صحيح، دون الجملة الأخيرة», not a companion's word. */
+const GRADE = /^(?:صحيح|حسن|صحيحة)(?: لغيره| بشواهده)?$/;
+/** Inside the words: someone else speaking, the Prophet ﷺ named in the third person, a verse or an editor's note. */
+const NOT_HIS = /(?:^|\s)(?:قالوا|قيل|فقالوا|فقيل)(?:\s|:)|(?:يقول|قال|فقال) (?:أبو|ابن|عمر|أنس|عائشة)|رسول الله|النبي|[{}﴿﴾[\]]/;
+/**
+ * Reviewed out (islamic-reviewer, 15 Dec): a companion's words or deeds, a grade that holds for part
+ * only, or a saying that needs its story (it would read as a ready-made reproach without it).
+ */
+const EXCLUDED = new Set([5381, 6391, 8380, 5850, 5851, 5852, 5853, 5861, 6089, 58070, 65551, 3089, 6094, 6088, 58069, 65088, 6275, 3688, 5938, 11168, 10626]);
+
+/** The Prophet's words (ﷺ) in a hadith: the one «…» after a lead ending with him saying it, or null. */
+export function matnOf(h: Pick<Hadith, 'text' | 'grade'> & { id?: number }): string | null {
+  if (h.id !== undefined && EXCLUDED.has(h.id)) return null;
+  if (!GRADE.test(h.grade.trim())) return null;
+  const quotes = h.text.match(/«[^«»]+»/g);
+  if (!quotes || quotes.length !== 1) return null;
+  const at = h.text.indexOf(quotes[0]);
+  const lead = h.text.slice(0, at);
+  if (!SAID.test(lead)) return null;
+  // A saying on its own, not a line inside a story: a short lead, nothing after it, and five words or
+  // more (a fragment such as «إن له دسمًا» needs its story).
+  if (wordsOf(lead).length > 16 || wordsOf(h.text.slice(at + quotes[0].length)).length > 3) return null;
+  const matn = quotes[0].slice(1, -1).trim();
+  if (NOT_HIS.test(matn)) return null;
+  return wordsOf(matn).length >= 5 ? matn : null;
+}
+
+export const wordsOf = (s: string): string[] => s.split(/\s+/).filter(Boolean);
+
+/** The hadiths of the chosen topics the student can memorise, shortest first, without those memorised. */
+export function poolOf(index: HadithIndex, chapters: readonly number[], done: ReadonlySet<number>): Hadith[] {
+  const seen = new Set<number>();
+  const out: { h: Hadith; n: number }[] = [];
+  for (const c of chapters)
+    for (const h of index.inCategory(c)) {
+      if (seen.has(h.id) || done.has(h.id)) continue;
+      seen.add(h.id);
+      const m = matnOf(h);
+      if (m) out.push({ h, n: wordsOf(m).length });
+    }
+  return out.sort((a, b) => a.n - b.n || a.h.id - b.h.id).map((x) => x.h);
+}
+
+// ---------- where the student is ----------
+
+export const stageOf = (index: number) => Math.floor(index / STAGE_SIZE) + 1;
+export const itemsOfStage = (s: TalibState, stage: number) => s.items.slice((stage - 1) * STAGE_SIZE, stage * STAGE_SIZE);
+/** The stage being worked on: the first one without a certificate. */
+export const currentStage = (s: TalibState) => s.certs.length + 1;
+
+export type Phase =
+  | { readonly kind: 'learn' } // new hadiths to memorise in this stage
+  | { readonly kind: 'review'; readonly done: number } // the stage's ten are in: whole-stage review days
+  | { readonly kind: 'test' } // the test is open
+  | { readonly kind: 'retry'; readonly from: string }; // failed: review the missed ones, test again from this day
+
+export function phaseOf(s: TalibState, today: string): Phase {
+  const stage = currentStage(s);
+  if (itemsOfStage(s, stage).length < STAGE_SIZE) return { kind: 'learn' };
+  const last = [...s.attempts].reverse().find((a) => a.stage === stage);
+  if (last && !passed(last)) {
+    const from = plusDays(last.day, 1);
+    return today >= from ? { kind: 'test' } : { kind: 'retry', from };
+  }
+  const done = (s.stageReviews[String(stage)] ?? []).length;
+  return done >= STAGE_REVIEW_DAYS ? { kind: 'test' } : { kind: 'review', done };
+}
+
+export const passed = (a: Pick<TalibAttempt, 'score' | 'total'>) => a.score >= Math.ceil(a.total * PASS_SHARE);
+
+/** How many new hadiths may still be learned today. */
+export function newLeft(s: TalibState, today: string): number {
+  if (phaseOf(s, today).kind !== 'learn') return 0;
+  const room = STAGE_SIZE - itemsOfStage(s, currentStage(s)).length;
+  const todays = s.items.filter((i) => i.learned === today).length;
+  return Math.max(0, Math.min(room, s.perDay - todays));
+}
+
+/** Hadiths due for review today: a day, three days and a week after, and the ones missed in a test. */
+export function dueReviews(s: TalibState, today: string): TalibItem[] {
+  return s.items.filter((it) => {
+    if (it.again && today >= it.again && !it.reviews.some((d) => d >= it.again!)) return true;
+    // The latest step reached (a day, three, seven after); reviewing once covers it, even late.
+    const reached = REVIEW_AFTER.map((n) => plusDays(it.learned, n)).filter((d) => d <= today);
+    const latest = reached[reached.length - 1];
+    return !!latest && !it.reviews.some((d) => d >= latest);
+  });
+}
+
+// ---------- changes ----------
+
+export function learn(s: TalibState, id: number, today: string): TalibState {
+  if (s.items.some((i) => i.id === id)) return s;
+  return { ...s, items: [...s.items, { id, learned: today, reviews: [] }] };
+}
+
+export function reviewed(s: TalibState, id: number, today: string): TalibState {
+  return { ...s, items: s.items.map((i) => (i.id === id && !i.reviews.includes(today) ? { ...i, reviews: [...i.reviews, today] } : i)) };
+}
+
+/** A whole-stage review session, once a day. */
+export function stageReviewed(s: TalibState, today: string): TalibState {
+  const k = String(currentStage(s));
+  const list = s.stageReviews[k] ?? [];
+  return list.includes(today) ? s : { ...s, stageReviews: { ...s.stageReviews, [k]: [...list, today] } };
+}
+
+/** Records a test: a pass gives the certificate, a miss sends the missed hadiths back to review tomorrow. */
+export function recordTest(s: TalibState, score: number, total: number, wrong: readonly number[], today: string, no: number): TalibState {
+  const stage = currentStage(s);
+  const attempt: TalibAttempt = { stage, day: today, score, total, wrong: [...wrong] };
+  const ok = passed(attempt);
+  const again = plusDays(today, 1);
+  return {
+    ...s,
+    attempts: [...s.attempts, attempt],
+    certs: ok ? [...s.certs, { stage, day: today, score, total, no }] : s.certs,
+    items: wrong.length ? s.items.map((i) => (wrong.includes(i.id) ? { ...i, again } : i)) : s.items,
+  };
+}
+
+// ---------- the test ----------
+
+export type Question =
+  | { readonly kind: 'fill'; readonly id: number; readonly before: string; readonly after: string; readonly answer: string; readonly options: readonly string[] }
+  | { readonly kind: 'order'; readonly id: number; readonly parts: readonly string[]; readonly shuffled: readonly number[] }
+  | { readonly kind: 'rest'; readonly id: number; readonly start: string; readonly answer: string; readonly options: readonly string[] };
+
+/** A small seeded random, so a test is the same when the screen redraws. */
+export function rng(seed: number) {
+  let x = seed >>> 0 || 1;
+  return () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return (x >>> 0) / 4294967296;
+  };
+}
+function shuffle<T>(a: readonly T[], r: () => number): T[] {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+
+const bare = (w: string) => searchable(w).replace(/[^ء-ي]/g, '');
+/** A word that can be blanked or offered as it stands: letters only, no mark or bracket on it. */
+const plain = (w: string) => !/[«»"،,.:؛!؟?\-()[\]{}]/.test(w);
+const SMALL = new Set(['من', 'في', 'على', 'الى', 'ان', 'عن', 'ما', 'لا', 'و', 'او', 'ثم', 'الله', 'قال', 'هو', 'هي', 'كان', 'به', 'له', 'لم', 'ولا', 'يا', 'اذا', 'ان']);
+
+/** The word to blank out: the longest meaningful one, from the middle when they tie. */
+function pickWord(words: readonly string[]): number {
+  let best = -1;
+  let score = -1;
+  words.forEach((w, i) => {
+    const b = bare(w);
+    if (b.length < 3 || SMALL.has(b) || !plain(w)) return;
+    const s = b.length * 10 - Math.abs(i - words.length / 2);
+    if (s > score) {
+      score = s;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Splits a text into 3 (or 4 for long ones) parts at its commas, or by words. */
+export function partsOf(matn: string): string[] {
+  const n = wordsOf(matn).length >= 16 ? 4 : 3;
+  const byComma = matn.split(/(?<=[،,؛:])\s+/).filter(Boolean);
+  if (byComma.length >= 3 && byComma.length <= 5) return byComma;
+  const w = wordsOf(matn);
+  const k = Math.min(n, Math.max(3, Math.floor(w.length / 2)));
+  const size = Math.ceil(w.length / k);
+  const out: string[] = [];
+  for (let i = 0; i < w.length; i += size) out.push(w.slice(i, i + size).join(' '));
+  return out;
+}
+
+/**
+ * One question for each of the stage's hadiths, in a shuffled order, taking turns:
+ * complete the missing word, put the parts in order, choose how it ends.
+ */
+export function buildTest(hadiths: readonly { id: number; matn: string }[], seed: number): Question[] {
+  const r = rng(seed);
+  const order = shuffle(hadiths, r);
+  const allWords = hadiths.flatMap((h) => wordsOf(h.matn).filter((w) => plain(w) && bare(w).length >= 3 && !SMALL.has(bare(w))));
+  return order.map((h, i): Question => {
+    const words = wordsOf(h.matn);
+    const kind = (['fill', 'order', 'rest'] as const)[i % 3];
+    if (kind === 'fill' || words.length < 4) {
+      const at = pickWord(words);
+      if (at >= 0) {
+        const answer = words[at];
+        const others = shuffle([...new Map(allWords.map((w) => [bare(w), w])).entries()].filter(([b]) => b !== bare(answer)).map(([, w]) => w), r).slice(0, 3);
+        if (others.length === 3)
+          return { kind: 'fill', id: h.id, before: words.slice(0, at).join(' '), after: words.slice(at + 1).join(' '), answer, options: shuffle([answer, ...others], r) };
+      }
+    }
+    if (kind === 'order') {
+      const parts = partsOf(h.matn);
+      if (parts.length >= 3) {
+        let shuffled = shuffle(parts.map((_, k) => k), r);
+        if (shuffled.every((v, k) => v === k)) shuffled = [...shuffled.slice(1), shuffled[0]];
+        return { kind: 'order', id: h.id, parts, shuffled };
+      }
+    }
+    const cut = Math.max(2, Math.floor(words.length / 2));
+    const ending = (m: string) => wordsOf(m).slice(Math.max(2, Math.floor(wordsOf(m).length / 2))).join(' ');
+    const answer = words.slice(cut).join(' ');
+    const others = shuffle(hadiths.filter((x) => x.id !== h.id).map((x) => ending(x.matn)).filter((e) => e && !/[-()[\]{}]/.test(e) && bare(e) !== bare(answer)), r).slice(0, 3);
+    return { kind: 'rest', id: h.id, start: words.slice(0, cut).join(' '), answer, options: shuffle([answer, ...others], r) };
+  });
+}
+
+/** Whether an answer is right: the chosen option, or the parts' indices in the order chosen. */
+export function isRight(q: Question, answer: string | readonly number[]): boolean {
+  // By the parts' words, not their places: a hadith may say the same part twice («خذوا عني، خذوا عني»).
+  if (q.kind === 'order') return Array.isArray(answer) && answer.length === q.parts.length && answer.every((v, k) => bare(q.parts[v] ?? '') === bare(q.parts[k]));
+  return answer === q.answer;
+}
+
+// ---------- the memorising steps ----------
+
+/** Two or three words to fill in while memorising (step 2), as indices into the words. */
+export function gapsOf(matn: string): number[] {
+  const words = wordsOf(matn);
+  const want = words.length >= 12 ? 3 : 2;
+  const ranked = words
+    .map((w, i) => ({ i, b: bare(w) }))
+    .filter((x) => x.b.length >= 3 && !SMALL.has(x.b) && plain(words[x.i]))
+    .sort((a, b) => b.b.length - a.b.length || a.i - b.i)
+    .slice(0, want)
+    .map((x) => x.i);
+  return ranked.sort((a, b) => a - b);
+}
+
+/** The certificate's number: a stage and four digits that differ from one certificate to the next. */
+export const certNo = (now: number) => Math.floor(now / 1000) % 10_000;

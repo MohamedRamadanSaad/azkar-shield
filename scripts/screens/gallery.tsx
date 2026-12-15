@@ -57,6 +57,10 @@ import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { useUi } from '../../src/ui/useUi';
+import { TalibCert, TalibPopup, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
+import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
+import { buildIndex } from '../../src/domain/hadith';
+import { DEFAULT_TALIB, plusDays, poolOf, type TalibState } from '../../src/domain/talib';
 import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
@@ -93,8 +97,24 @@ const ADHAN_PAGE: { prayer: PrayerId; own: PrayerAdhan; playing: boolean } =
   : page === 'adhan-screen-dhuhr' ? { prayer: 'dhuhr', own: { source: 'muezzin', muezzin: 'abdulbasit' }, playing: true }
   : page === 'adhan-screen-isha' ? { prayer: 'isha', own: { source: 'file', file: { uri: 'content://adhan', name: 'adhan.mp3' } }, playing: false }
   : { prayer: 'fajr', own: { source: 'muezzin', muezzin: 'mulla' }, playing: true };
+/** «طالب العلم» pages: three learned (today's fourth waiting), or the stage's ten in review, or at the test. */
+const talibPool = page.startsWith('talib') || page === 'hadith-talib' ? poolOf(buildIndex(HADITHS, HADITH_CATEGORIES), [5], new Set()) : [];
+const talibCount = page === 'talib' || page.startsWith('talib-study') || page === 'talib-popup' || page === 'hadith-talib' ? 3 : 10;
+const talib: TalibState = page.startsWith('talib') && page !== 'talib-setup' || page === 'hadith-talib'
+  ? {
+      ...DEFAULT_TALIB,
+      on: true,
+      chapters: [5],
+      name: uiLang === 'ar' ? 'عبد الله بن محمد' : 'Abdullah ibn Muhammad',
+      items: talibPool.slice(0, talibCount).map((h, i) => ({ id: h.id, learned: plusDays('2026-11-28', i - talibCount), reviews: [] })),
+      stageReviews: page === 'talib-stage' ? { '1': ['2026-11-27'] } : page === 'talib-gate' || page === 'talib-test' || page === 'talib-cert' ? { '1': ['2026-11-26', '2026-11-27'] } : {},
+      certs: page === 'talib-cert' ? [{ stage: 1, day: '2026-11-28', score: 9, total: 10, no: 27 }] : [],
+      popupDay: page === 'talib-popup' ? null : '2026-11-28',
+    }
+  : DEFAULT_TALIB;
 const settings = {
   ...DEFAULT_SETTINGS,
+  talib,
   ...(page.startsWith('adhan-screen') ? { prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, [ADHAN_PAGE.prayer]: ADHAN_PAGE.own } } : {}),
   // The first-launch tour covers the app shell; only the onboarding pages show it.
   onboarded: !page.startsWith('onboarding'),
@@ -452,7 +472,29 @@ function Page() {
         </Frame>
       );
     case 'hadith':
-      return <Frame tab="hadith" top={false}><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} /></Frame>;
+    case 'hadith-talib':
+      return <Frame tab="hadith" top={false}><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} onOpenTalib={noop} /></Frame>;
+    case 'talib-setup':
+    case 'talib':
+    case 'talib-stage':
+    case 'talib-gate':
+      return <Frame tab="hadith"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /></Frame>;
+    case 'talib-settings':
+      return <Frame tab="hadith"><TalibSetup editing onDone={noop} /></Frame>;
+    case 'talib-study':
+      return <Frame tab="hadith"><TalibStudy mode="new" onDone={noop} /></Frame>;
+    case 'talib-study-fill':
+      return <Frame tab="hadith"><TalibStudy mode="new" onDone={noop} /><PressN id="talib-read" n={3} /></Frame>;
+    case 'talib-review':
+      return <Frame tab="hadith"><TalibStudy mode="review" ids={talib.items.slice(0, 1).map((i) => i.id)} onDone={noop} /><Press id="talib-read" /></Frame>;
+    case 'talib-stage-review':
+      return <Frame tab="hadith"><TalibStudy mode="stage" onDone={noop} /><Press id="talib-stage-item-1" /></Frame>;
+    case 'talib-test':
+      return <Frame tab="hadith"><TalibTest onCert={noop} onDone={noop} /><Press id="talib-opt-1" /></Frame>;
+    case 'talib-cert':
+      return <Frame tab="hadith"><TalibCert stage={1} /></Frame>;
+    case 'talib-popup':
+      return <Frame tab="home"><TalibPopup onStart={noop} /></Frame>;
     case 'nawawi':
     case 'nawawi-start':
       return <Frame tab="hadith"><NawawiScreen onOpenHadith={noop} /></Frame>;
