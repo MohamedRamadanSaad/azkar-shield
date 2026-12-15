@@ -10,16 +10,14 @@ const lastSaved = (services: { saveSettings: jest.Mock }) => services.saveSettin
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
 const shown = () => screen.getAllByTestId(/^reciter-(?!preview|list)/).map((e) => e.props.testID.replace('reciter-', ''));
 
-describe('the reciters in recently chosen order (Mohamed, 15 Dec, design ب)', () => {
-  it('puts the last chosen first, then the ones before it, then the rest as listed', () => {
+describe('the reciter chosen last comes first (Mohamed, 15 Dec 17:50)', () => {
+  it('puts only the last chosen first, then the rest in their usual order', () => {
     let l = DEFAULT_LISTEN;
+    expect(reciterOrder(l).slice(0, 3)).toEqual(['minshawi', 'minshawi-mujawwad', 'husary']);
     l = { ...l, ...chooseReciter(l, 'sudais') };
     l = { ...l, ...chooseReciter(l, 'alafasy') };
-    expect(l.recent).toEqual(['alafasy', 'sudais', 'minshawi']);
-    expect(reciterOrder(l).slice(0, 4)).toEqual(['alafasy', 'sudais', 'minshawi', 'minshawi-mujawwad']);
-    // Choosing one heard before moves it up, without repeating it.
-    l = { ...l, ...chooseReciter(l, 'sudais') };
-    expect(l.recent).toEqual(['sudais', 'alafasy', 'minshawi']);
+    // Not a history: Sudais, chosen before, goes back to his usual place; al-Minshawi moves down one.
+    expect(reciterOrder(l).slice(0, 4)).toEqual(['alafasy', 'minshawi', 'minshawi-mujawwad', 'husary']);
     expect(reciterOrder(l)).toHaveLength(RECITERS.length);
     expect(new Set(reciterOrder(l)).size).toBe(RECITERS.length);
   });
@@ -37,14 +35,15 @@ describe('the reciters in recently chosen order (Mohamed, 15 Dec, design ب)', (
     expect(reciterStyle('alafasy')).toBeNull();
   });
 
-  it('shows four reciters, all seventeen on request, and the chosen one first when it opens again', async () => {
+  it('shows four reciters, all seventeen on request, and the chosen one first and selected when it opens again', async () => {
     const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, {
       settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, listen: { ...DEFAULT_LISTEN, reciter: 'maher', recent: ['maher', 'sudais'] } } },
     });
     await layout();
     await fireEvent.press(screen.getByTestId('mushaf-listen'));
     await screen.findByTestId('reciter-list');
-    expect(shown()).toEqual(['maher', 'sudais', 'minshawi', 'minshawi-mujawwad']);
+    expect(shown()).toEqual(['maher', 'minshawi', 'minshawi-mujawwad', 'husary']);
+    expect(screen.getByTestId('reciter-maher').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('reciters-all')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('reciters-all'));
     expect(shown()).toHaveLength(17);
@@ -56,7 +55,8 @@ describe('the reciters in recently chosen order (Mohamed, 15 Dec, design ب)', (
     // …and the next time the sheet opens it is first, with the short list again.
     await fireEvent.press(screen.getByTestId('listen-sheet-backdrop'));
     await fireEvent.press(screen.getByTestId('mushaf-listen'));
-    await waitFor(() => expect(shown()).toEqual(['ajamy', 'maher', 'sudais', 'minshawi']));
+    await waitFor(() => expect(shown()).toEqual(['ajamy', 'minshawi', 'minshawi-mujawwad', 'husary']));
+    expect(screen.getByTestId('reciter-ajamy').props.accessibilityState.selected).toBe(true);
   });
 
   it('lets a reciter be heard before choosing', async () => {

@@ -190,6 +190,17 @@ describe('saved recitations («تلاوات»)', () => {
     expect(onOpen).toHaveBeenLastCalledWith({ at: 7, recite: { id: 'r1', fromStart: true } });
   });
 
+  it('plays a recitation with its own reciter and settings, and keeps them for the next listen (15 Dec)', async () => {
+    const { listenController } = jest.requireActual('../../src/services/quranListen') as typeof import('../../src/services/quranListen');
+    const mine = { ...rec, reciter: 'husary' as const, repeatAyah: 3, pause: 2 };
+    const { services } = await renderWithApp(<MushafScreen at={17} recite={{ id: 'r1' }} onBack={jest.fn()} />, {
+      settings: { ...withRec, quran: { ...withRec.quran, recitations: [mine] } },
+    });
+    await layout();
+    await waitFor(() => expect(lastSaved(services).quran.listen).toMatchObject({ reciter: 'husary', repeatAyah: 3, pause: 2 }));
+    listenController().stop();
+  });
+
   it('saves the settings as a recitation that continues in the same rhythm', async () => {
     const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, {
       settings: { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_SETTINGS.quran, listen: { ...DEFAULT_SETTINGS.quran.listen, scope: 'range', repeatAyah: 2 } } },

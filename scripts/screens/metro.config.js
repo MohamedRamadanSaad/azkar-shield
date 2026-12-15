@@ -8,5 +8,9 @@ config.watchFolders = [root];
 config.resolver.nodeModulesPaths = [path.join(root, 'node_modules')];
 const STUBS = ['expo-sqlite', 'react-native-android-widget', 'expo-notifications', 'expo-audio', 'expo-location', 'expo-sensors'];
 config.resolver.resolveRequest = (ctx, name, platform) =>
-  STUBS.includes(name) ? { type: 'sourceFile', filePath: path.join(__dirname, 'stub.js') } : ctx.resolveRequest(ctx, name, platform);
+  STUBS.includes(name)
+    ? { type: 'sourceFile', filePath: path.join(__dirname, 'stub.js') }
+    : /services\/riwayaPacks$/.test(name)
+      ? { type: 'sourceFile', filePath: path.join(__dirname, 'riwayaStub.ts') }
+      : ctx.resolveRequest(ctx, name, platform);
 module.exports = config;

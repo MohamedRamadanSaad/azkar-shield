@@ -9,6 +9,7 @@
  */
 import { cleanHistory } from './readingHistory';
 import { cleanRecitations } from './recitations';
+import { cleanRiwayat, DEFAULT_RIWAYAT, type RiwayatSettings } from './riwayat';
 
 export type MushafView = 'pages' | 'scroll';
 
@@ -70,10 +71,12 @@ export function chooseReciter(l: ListenSettings, id: ReciterId): Pick<ListenSett
   return { reciter: id, recent: [id, ...[l.reciter, ...l.recent].filter((r) => r !== id)].filter((r, i, a) => a.indexOf(r) === i).slice(0, RECITERS.length) };
 }
 
-/** The reciters in the order the list shows them: the current one, then the most recent, then the rest as listed. */
+/**
+ * The reciters in the order the list shows them: the one chosen last first (selected), then the
+ * rest in their usual order (Mohamed, 15 Dec 17:50: only the last one moves up, not a history).
+ */
 export function reciterOrder(l: ListenSettings): ReciterId[] {
-  const first = [l.reciter, ...l.recent];
-  return [...first, ...RECITERS.map((r) => r.id as ReciterId)].filter((r, i, a) => a.indexOf(r) === i);
+  return [l.reciter, ...RECITERS.map((r) => r.id as ReciterId)].filter((r, i, a) => a.indexOf(r) === i);
 }
 
 /** What to play: one ayah, up to a chosen ayah, or on to the end of the Quran. */
@@ -115,10 +118,12 @@ export interface QuranSettings {
   readonly recitations: readonly import('./recitations').Recitation[];
   /** «القراءات السابقة»: where each reading started, newest first. */
   readonly history: readonly import('./readingHistory').Reading[];
+  /** «المصحف بروايات متعددة»: the riwaya read and the page left in each (Hafs keeps `page`). */
+  readonly riwayat: RiwayatSettings;
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [] };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -145,6 +150,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     },
     recitations: cleanRecitations(q.recitations),
     history: cleanHistory(q.history),
+    riwayat: cleanRiwayat(q.riwayat),
   };
 }
 

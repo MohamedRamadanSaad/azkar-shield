@@ -20,17 +20,26 @@ export const TOTAL_MUSHAF_PAGES = 604;
 const FOOTER_H = 44;
 const GAP = 10;
 
-const cache = new Map<number, MushafLine[]>();
-const loading = new Map<number, Promise<MushafLine[]>>();
+// Kept per source: Hafs's database, or a downloaded riwaya (each has its own lines on the same 604 pages).
+const caches = new WeakMap<object, Map<number, MushafLine[]>>();
+const loadings = new WeakMap<object, Map<number, Promise<MushafLine[]>>>();
+const cacheOf = (quran: object) => {
+  let m = caches.get(quran);
+  if (!m) caches.set(quran, (m = new Map()));
+  return m;
+};
 /** A page's lines, from memory when already read. */
-export function loadPage(quran: QuranText, n: number): Promise<MushafLine[]> {
+export function loadPage(quran: Pick<QuranText, 'page'>, n: number): Promise<MushafLine[]> {
+  const cache = cacheOf(quran);
+  let loading = loadings.get(quran);
+  if (!loading) loadings.set(quran, (loading = new Map()));
   const hit = cache.get(n);
   if (hit) return Promise.resolve(hit);
   let p = loading.get(n);
   if (!p) {
     p = quran.page(n).then((lines) => {
       if (lines.length) cache.set(n, lines);
-      loading.delete(n);
+      loading?.delete(n);
       return lines;
     });
     loading.set(n, p);
@@ -59,11 +68,16 @@ interface Props {
   readonly bold?: boolean;
   /** The plain look's footer: where the page starts in its hizb («ثلاثة أرباع الحزب ٥٦»). */
   readonly quarterLabel?: (n: number) => string;
+  /** Another riwaya (Mohamed, 15 Dec): its pages, its font and its sura ayah counts. Hafs by default. */
+  readonly source?: Pick<QuranText, 'page'>;
+  readonly font?: string;
+  readonly suraAyas?: readonly number[];
 }
 
-export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel }: Props) {
+export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel, source, font, suraAyas }: Props) {
   const footerH = full ? 0 : FOOTER_H;
-  const { quran } = useApp();
+  const app = useApp();
+  const quran = source ?? app.quran;
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const list = useRef<FlatList<number>>(null);
   // On the phone, pages are swiped in BookPager (a native right-to-left pager). Here (the web
@@ -105,9 +119,11 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
         look={look}
         bold={bold}
         quarterLabel={quarterLabel}
+        font={font}
+        suraAyas={suraAyas}
       />
     ),
-    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel],
+    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel, font, suraAyas],
   );
 
   return (
@@ -142,7 +158,7 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
 
 function PageItem(p: {
   n: number;
-  quran: QuranText;
+  quran: Pick<QuranText, 'page'>;
   w: number;
   h: number;
   c: MushafColors;
@@ -156,8 +172,10 @@ function PageItem(p: {
   look: MushafLook;
   bold: boolean;
   quarterLabel?: (n: number) => string;
+  font?: string;
+  suraAyas?: readonly number[];
 }) {
-  const [lines, setLines] = useState<MushafLine[] | null>(() => cache.get(p.n) ?? null);
+  const [lines, setLines] = useState<MushafLine[] | null>(() => cacheOf(p.quran).get(p.n) ?? null);
   // The plain page nearly reaches the screen's edges; the framed page keeps 10 on each side for its band.
   const pageW = p.w - (p.look === 'plain' ? 10 : 20);
   // The height 15 lines need at the size the width allows (MIN_PITCH × the font apart), frame included.
@@ -186,12 +204,12 @@ function PageItem(p: {
       {lines && needH > p.h - 8 ? (
         // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
         <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
-          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} />
+          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
         </ScrollView>
       ) : (
         <View style={[styles.pageWrap, { height: p.h }]}>
           {lines ? (
-            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} />
+            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
           ) : (
             <ActivityIndicator color={p.c.green} />
           )}

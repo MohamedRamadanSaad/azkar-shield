@@ -51,3 +51,9 @@ __pycache__/
 # Raw answers cached by scripts/hadeethenc/build.py
 scripts/hadeethenc/raw/
 .riyadh-cache/
+
+# Riwayat (Mohamed, 15 Dec): the Complex's zips and the packs built from them stay out
+# of the repo. fetch-riwayat.sh and mushaf.py <riwaya> make them again; the packs go to
+# the download server.
+scripts/quran/source/riwayat/
+scripts/quran/riwayat/

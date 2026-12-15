@@ -48,8 +48,9 @@ ROAD = {'near': '#F6DC93', 'mid': '#FFF1C4', 'far': '#FFFFFF', 'line': '#0C7556'
 STAR = '#FFF6D8'
 
 # Layout (box units).
-CRESCENT = {'cx': 250, 'cy': 279, 'outer': 82, 'inner': 68, 'offset': 31, 'tilt': 30}
-GEM_WIDTH = 58
+# Crescent and gem enlarged (Mohamed, 15 Dec, design ب): the gem was too small to see on the phone.
+CRESCENT = {'cx': 250, 'cy': 279, 'outer': 94, 'inner': 78, 'offset': 31, 'tilt': 30}
+GEM_WIDTH = 78
 GEM_SHIFT = (4, -2)        # from the middle of the crescent's hollow
 STAR_AT = (256, 131)
 ROAD_WIDTH = (44, 2.6)     # at the gem, at the star
@@ -276,13 +277,14 @@ def mask_svg(body: str) -> str:
             f'<rect width="{BOX}" height="{BOX}" fill="#FFFFFF" mask="url(#m)"/></svg>\n')
 
 
-# The launcher shows the middle 72 of the 108 dp layers and only promises the middle 66,
-# so the shield (corners 196 units from its centre) is drawn at 0.7: 137 of the 156 safe units.
+# The launcher shows the middle 72 of the 108 dp layers and only promises the middle 66. The shield
+# was drawn at 0.7 and looked small beside other apps (Mohamed, 15 Dec); at 0.85 it fills the icon,
+# its sides inside the safe circle and only its top corners reaching toward the edge of the circle.
 FILES = {
     'icon': (svg(emblem(), True), 1024),
-    'android-icon-foreground': (svg(emblem(0.7), False), 1024),
+    'android-icon-foreground': (svg(emblem(0.85), False), 1024),
     'android-icon-background': (svg('', True), 1024),
-    'android-icon-monochrome': (mask_svg(mono_emblem(0.7)), 1024),
+    'android-icon-monochrome': (mask_svg(mono_emblem(0.85)), 1024),
     'splash-icon': (svg(emblem(0.94), False), 1024),
     'notification-icon': (mask_svg(status_emblem(1.36)), 96),
     'favicon': (svg(emblem(1.12), True), 48),
