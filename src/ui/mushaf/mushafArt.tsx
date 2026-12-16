@@ -91,7 +91,13 @@ export const MUSHAF_EGYPT_NIGHT: MushafColors = {
 };
 
 /** The colours of a look, by day or night. */
-export function mushafColors(look: MushafLook, night: boolean): MushafColors {
+export function mushafColors(look: MushafLook, night: boolean, white = false): MushafColors {
+  const c = lookColors(look, night);
+  // White paper by day (Mohamed, 16 Dec): the page and its cards white; a framed look keeps its band.
+  return white && !night ? { ...c, page: '#FFFFFF', card: '#FFFFFF', bg: look === 'plain' ? '#FFFFFF' : c.bg } : c;
+}
+
+function lookColors(look: MushafLook, night: boolean): MushafColors {
   switch (look) {
     case 'plain':
       return night ? MUSHAF_PLAIN_NIGHT : MUSHAF_PLAIN_DAY;

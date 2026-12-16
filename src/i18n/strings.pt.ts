@@ -200,6 +200,10 @@ export const pt: Strings = {
     title: 'Atualização necessária',
     body: 'Saiu uma nova versão do Escudo do Muçulmano com atualizações importantes. Atualize a aplicação na loja para continuar a usá-la.',
     button: 'Atualizar agora',
+    available: 'Nova atualização disponível',
+    availableHint: 'Melhorias e correções',
+    now: 'Atualizar',
+    later: 'Mais tarde',
   },
   adhanScreen: {
     now: 'Chegou a hora do adhan do',
@@ -733,6 +737,7 @@ export const pt: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Modo noturno',
+    white: 'Fundo branco',
     bold: 'Texto em negrito',
     full: 'Ecrã inteiro',
     exitFull: 'Sair do ecrã inteiro',

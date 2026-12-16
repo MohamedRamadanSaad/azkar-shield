@@ -178,8 +178,11 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
  * "vibrate with notifications" is on.
  */
 export function vibrationTimes(plan: readonly PlannedNotification[], settings: Settings): number[] {
+  // With «الاهتزاز حتى الفتح» the azkar reminder's own vibration is the taps (AzkarNudge): a second
+  // one at the same second cut them short (Mohamed, 16 Dec).
+  const tapped = (p: PlannedNotification) => settings.azkarNudge && (p.kind === 'azkar-m' || p.kind === 'azkar-e');
   return plan
-    .filter((p) => p.kind !== 'pre' && vibrates(p, settings))
+    .filter((p) => p.kind !== 'pre' && !tapped(p) && vibrates(p, settings))
     .map((p) => p.at.getTime());
 }
 

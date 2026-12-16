@@ -18,6 +18,7 @@ import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
+import { UpdateBanner } from '../components/UpdateBanner';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FullScreenWarning } from '../components/FullScreenWarning';
 import { FlashGlow } from '../components/FlashGlow';
@@ -71,13 +72,15 @@ interface Props {
   onOpenQuran?: (target: { page: number; listen?: boolean }) => void;
   /** Opens «طالب العلم» (the programmes section and its reminder banner). */
   onOpenTalib?: () => void;
+  /** «تحديث متاح»: shown first when Play offers this phone a newer build (AppShell). */
+  update?: { readonly onUpdate: () => void; readonly onClose: () => void };
 }
 
 type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
 export type QuickSection = QuickLink | 'hisn' | 'nawawi';
 const QUICK: readonly QuickLink[] = ['riyadh', 'hadith', 'calendar', 'stats'];
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, update, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
@@ -201,6 +204,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         </View>
       </View>
 
+      {update ? <UpdateBanner onUpdate={update.onUpdate} onClose={update.onClose} /> : null}
       {/* First thing under the date: the azkar of this time are not read yet. It shows
           as soon as the session starts (before its reminder) and breathes once its
           reminder says time is running out. */}

@@ -221,6 +221,10 @@ const ar = {
     title: 'يلزم تحديث التطبيق',
     body: 'إصدار جديد من درع المسلم فيه تحديثات مهمة، فحدِّث التطبيق من المتجر لتواصل استخدامه.',
     button: 'تحديث الآن',
+    available: 'تحديث جديد متاح',
+    availableHint: 'فيه تحسينات وإصلاحات',
+    now: 'حدِّث الآن',
+    later: 'لاحقًا',
   },
   adhanScreen: {
     now: 'حان الآن موعد أذان',
@@ -759,6 +763,7 @@ const ar = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', 'ربع ', 'نصف ', 'ثلاثة أرباع '][rub - 1] ?? ''}الحزب ${fmt('ar').num(hizb)}`,
     night: 'الوضع الليلي',
+    white: 'صفحة بيضاء',
     bold: 'خط عريض',
     full: 'ملء الشاشة',
     exitFull: 'الخروج من ملء الشاشة',
@@ -1499,6 +1504,10 @@ export const en: Strings = {
     title: 'Please update the app',
     body: 'A new version of Muslim Shield with important updates is out. Update it from the store to keep using the app.',
     button: 'Update now',
+    available: 'A new update is available',
+    availableHint: 'With improvements and fixes',
+    now: 'Update',
+    later: 'Later',
   },
   adhanScreen: {
     now: 'It is time for the adhan of',
@@ -2031,6 +2040,7 @@ export const en: Strings = {
     searchMore: (n: string) => `and ${n} more`,
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Night mode',
+    white: 'White page',
     bold: 'Bold text',
     full: 'Full screen',
     exitFull: 'Leave full screen',

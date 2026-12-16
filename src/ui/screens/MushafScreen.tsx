@@ -99,6 +99,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
+  const [white, setWhite] = useState(q.white);
   const [view, setView] = useState(q.view);
   const [look, setLook] = useState<MushafLook>(q.look);
   const [bold, setBold] = useState(q.bold);
@@ -173,7 +174,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [listen, setListen] = useState<ListenState>(() => listenController().state());
   const [copied, setCopied] = useState(false);
-  const c: MushafColors = mushafColors(look, night);
+  const c: MushafColors = mushafColors(look, night, white);
   const plan = settings.wird.plan;
 
   // Recitation: follow the recited ayah, and stop when the screen closes.
@@ -669,6 +670,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           c={c}
           value={look}
           night={night}
+          white={white}
           labels={{ green: t.quran.lookGreen, blue: t.quran.lookBlue, red: t.quran.lookRed, egypt: t.quran.lookEgypt, plain: t.quran.lookPlain }}
           onChange={(v) => {
             setLook(v);
@@ -683,6 +685,16 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           onChange={(v) => {
             setBold(v);
             setQuran({ bold: v });
+          }}
+        />
+        <ToggleRow
+          c={c}
+          label={t.quran.white}
+          value={white}
+          testID="mushaf-white"
+          onChange={(v) => {
+            setWhite(v);
+            setQuran({ white: v });
           }}
         />
         <ToggleRow
@@ -937,11 +949,11 @@ function Segmented<V extends string>({ c, value, items, onChange }: { c: MushafC
 }
 
 /** The five looks as small page swatches: the frame colour of each, and the name under it. */
-function LookPicker({ c, value, night, labels, onChange }: { c: MushafColors; value: MushafLook; night: boolean; labels: Record<MushafLook, string>; onChange: (v: MushafLook) => void }) {
+function LookPicker({ c, value, night, white, labels, onChange }: { c: MushafColors; value: MushafLook; night: boolean; white: boolean; labels: Record<MushafLook, string>; onChange: (v: MushafLook) => void }) {
   return (
     <View accessibilityRole="radiogroup" style={styles.looks}>
       {MUSHAF_LOOKS.map((k) => {
-        const lc = mushafColors(k, night);
+        const lc = mushafColors(k, night, white);
         const on = k === value;
         return (
           <Pressable key={k} testID={`look-${k}`} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={labels[k]} onPress={() => onChange(k)} style={styles.lookItem}>

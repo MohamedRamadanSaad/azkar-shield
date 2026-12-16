@@ -236,6 +236,8 @@ export interface Settings {
   readonly widgetTheme: WidgetTheme;
   /** Widget text size, its own (not the phone's or the app's): 0.8 … 1.4, 1 = as designed. */
   readonly widgetFont: number;
+  /** «تحديث متاح» closed for this store build (Play's versionCode); 0 = none closed. */
+  readonly updateDismissed: number;
   readonly vibration: VibrationSettings;
 }
 

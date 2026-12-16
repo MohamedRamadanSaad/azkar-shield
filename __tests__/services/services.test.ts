@@ -239,6 +239,13 @@ describe('sunrise notifications', () => {
     expect(vibrationTimes([sunrise('sunrise-vibrate')], { ...tobar, vibration: { ...tobar.vibration, adhan: false, notifications: false } })).toHaveLength(1);
   });
 
+  it('leaves the azkar reminder\'s single vibration to the taps when they are on (Mohamed, 16 Dec)', () => {
+    const evening: PlannedNotification = { id: '2026-12-16:azkar-e', at: new Date(2026, 11, 16, 16, 47), endsAt: new Date(2026, 11, 16, 17, 7), kind: 'azkar-e', title: 't', body: 'b' };
+    const on = { ...tobar, vibration: { ...tobar.vibration, notifications: true } };
+    expect(vibrationTimes([evening], { ...on, azkarNudge: true })).toEqual([]);
+    expect(vibrationTimes([evening], { ...on, azkarNudge: false })).toEqual([evening.at.getTime()]);
+  });
+
   it('creates the azkar channels with and without vibration, and the vibrate-only channel', async () => {
     const api = fakeApi();
     await ensureChannels(api as never, 'android');

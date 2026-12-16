@@ -84,6 +84,19 @@ class PrayerVibrationModule : Module() {
         .addOnFailureListener { promise.resolve(false) }
     }
 
+    // «تحديث متاح» (Mohamed, 16 Dec): the versionCode Play offers this install, or 0 when it has none
+    // newer (or the app did not come from Play). Each user sees only what their track has.
+    AsyncFunction("availableUpdate") { promise: Promise ->
+      val manager = com.google.android.play.core.appupdate.AppUpdateManagerFactory.create(context)
+      manager.appUpdateInfo
+        .addOnSuccessListener { info ->
+          val open = info.updateAvailability() == com.google.android.play.core.install.model.UpdateAvailability.UPDATE_AVAILABLE ||
+            info.updateAvailability() == com.google.android.play.core.install.model.UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
+          promise.resolve(if (open) info.availableVersionCode() else 0)
+        }
+        .addOnFailureListener { promise.resolve(0) }
+    }
+
     // Phones that force-stop the app when it is swiped away (KeepAlive.kt).
     Function("deviceMaker") {
       KeepAlive.maker()

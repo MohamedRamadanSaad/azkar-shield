@@ -32,6 +32,7 @@ interface Native {
   stoppedAt(): number;
   ackStopped(at: number): void;
   startUpdate(): Promise<boolean>;
+  availableUpdate(): Promise<number>;
   buzz(kind: string): void;
   buildNumber(): number;
 }
@@ -219,6 +220,15 @@ export const prayerVibration = {
       return typeof n === 'number' && n > 0 ? n : null;
     } catch {
       return null;
+    }
+  },
+  /** The versionCode Play offers this install; 0 when none (or not from Play, or no native module). */
+  async availableUpdate(): Promise<number> {
+    try {
+      const n = await native?.availableUpdate();
+      return typeof n === 'number' && n > 0 ? n : 0;
+    } catch {
+      return 0;
     }
   },
   /** Play's full-screen update; false when Play has no newer version for this install. */

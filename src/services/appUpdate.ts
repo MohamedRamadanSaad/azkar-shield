@@ -22,6 +22,9 @@ export async function fetchUpdateConfig(timeoutMs = 8000): Promise<UpdateConfig 
 
 export const installedBuild = (): number | null => prayerVibration.buildNumber();
 
+/** The build Google Play offers this phone; 0 when none (see domain/appUpdate offerUpdate). */
+export const availableBuild = (): Promise<number> => prayerVibration.availableUpdate();
+
 /** Play's own update screen; failing that, the app's page in the Play Store. */
 export async function openUpdate(): Promise<void> {
   if (await prayerVibration.startUpdate()) return;

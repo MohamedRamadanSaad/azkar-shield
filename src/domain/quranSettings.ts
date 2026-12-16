@@ -113,6 +113,8 @@ export interface QuranSettings {
   /** The page last open (1–604). */
   readonly page: number;
   readonly night: boolean;
+  /** White paper in place of the cream one, by day (Mohamed, 16 Dec). */
+  readonly white: boolean;
   readonly listen: ListenSettings;
   /** Saved recitations («تلاوات»). */
   readonly recitations: readonly import('./recitations').Recitation[];
@@ -123,7 +125,7 @@ export interface QuranSettings {
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -137,6 +139,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     bold: q.bold !== false,
     page: int(q.page, 1, 604, 1),
     night: q.night === true,
+    white: q.white === true,
     listen: {
       reciter: RECITERS.some((r) => r.id === l.reciter) ? (l.reciter as ReciterId) : DEFAULT_LISTEN.reciter,
       recent: Array.isArray(l.recent) ? (l.recent.filter((id, i, a) => RECITERS.some((r) => r.id === id) && a.indexOf(id) === i) as ReciterId[]) : [],

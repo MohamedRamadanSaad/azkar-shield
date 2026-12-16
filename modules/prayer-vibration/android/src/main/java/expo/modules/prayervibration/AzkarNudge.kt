@@ -95,6 +95,20 @@ object AzkarNudge {
   }
 
   /**
+   * Another vibration of the app (the alarm before a prayer, a prayer, a reminder) has just cut the
+   * taps short: Android plays only one vibration at a time, and the taps were one long waveform, so
+   * they stayed silent until the next restart ten minutes later (Mohamed, 16 Dec: the alarm 20
+   * minutes before Maghrib and the taps began together, and the taps never came). They start again
+   * once it ends, by an alarm-clock alarm, so they come back even if this process is gone by then.
+   */
+  fun resumeAfter(context: Context, delayMs: Long) {
+    val now = System.currentTimeMillis()
+    val active = prefs(context).getLong(KEY_ACTIVE, 0L)
+    if (active <= now + delayMs || isDismissed(prefs(context), active)) return
+    pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, active, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, now + delayMs, it) }
+  }
+
+  /**
    * The azkar of the session ending at `until` were opened: that session's reminder stops and does
    * not start again. Only that one: opening the evening list in the morning used to silence the
    * morning reminder too, because this was a single cutoff time (15 Dec).

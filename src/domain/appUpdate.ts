@@ -34,6 +34,15 @@ export function cleanUpdateConfig(raw: unknown): UpdateConfig | null {
   return { minBuild, message };
 }
 
+/**
+ * «تحديث متاح» (Mohamed, 16 Dec): a dismissible notice when Play offers this install a newer
+ * build, until the user closes it for that build. A forced update shows its own screen instead.
+ */
+export function offerUpdate(build: number | null, available: number, dismissed: number, forced: boolean): boolean {
+  if (forced || build === null || !Number.isFinite(build)) return false;
+  return available > build && available !== dismissed;
+}
+
 /** True when this install (its versionCode) is older than the oldest allowed build. */
 export function mustUpdate(build: number | null, config: UpdateConfig | null): boolean {
   if (!config || build === null || !Number.isFinite(build) || build < 1) return false;

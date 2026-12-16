@@ -191,6 +191,10 @@ export const fr: Strings = {
     title: 'Mise à jour nécessaire',
     body: 'Une nouvelle version du Bouclier du musulman, avec des mises à jour importantes, est disponible. Mettez l’application à jour depuis le store pour continuer à l’utiliser.',
     button: 'Mettre à jour',
+    available: 'Mise à jour disponible',
+    availableHint: 'Améliorations et corrections',
+    now: 'Mettre à jour',
+    later: 'Plus tard',
   },
   adhanScreen: {
     now: 'C’est l’heure de l’adhan',
@@ -724,6 +728,7 @@ export const fr: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Mode nuit',
+    white: 'Fond blanc',
     bold: 'Texte en gras',
     full: 'Plein écran',
     exitFull: 'Quitter le plein écran',

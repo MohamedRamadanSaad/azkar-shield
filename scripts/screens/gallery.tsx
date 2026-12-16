@@ -162,7 +162,7 @@ const settings = {
     ],
     // The riwayat pages read Warsh (the gallery's stand-in has it downloaded).
     riwayat: page.startsWith('mushaf-warsh') ? { current: 'warsh' as const, pages: { warsh: page === 'mushaf-warsh-1' ? 1 : 22 } } : DEFAULT_SETTINGS.quran.riwayat,
-    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
+    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   language: uiLang,
   location,
@@ -544,6 +544,12 @@ function Page() {
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-main-rename" /></Frame>;
     case 'talib-programs-new':
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-new" /></Frame>;
+    case 'home-update':
+      return (
+        <Frame tab="home">
+          <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} update={{ onUpdate: noop, onClose: noop }} />
+        </Frame>
+      );
     case 'home-talib':
     case 'home-talib-programs':
       return (
@@ -693,6 +699,8 @@ function Page() {
           {page === 'mushaf-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
+    case 'mushaf-plain-white':
+    case 'mushaf-white':
     case 'mushaf-plain':
     case 'mushaf-plain-full':
     case 'mushaf-plain-night':

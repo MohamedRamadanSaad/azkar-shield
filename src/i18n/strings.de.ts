@@ -186,6 +186,10 @@ export const de: Strings = {
     title: 'Update erforderlich',
     body: 'Eine neue Version von Schild des Muslims mit wichtigen Neuerungen ist erschienen. Aktualisiere die App im Store, um sie weiter zu nutzen.',
     button: 'Jetzt aktualisieren',
+    available: 'Neues Update verfügbar',
+    availableHint: 'Verbesserungen und Korrekturen',
+    now: 'Aktualisieren',
+    later: 'Später',
   },
   adhanScreen: {
     now: 'Es ist Zeit für den Adhan zum',
@@ -719,6 +723,7 @@ export const de: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Nachtmodus',
+    white: 'Weißer Hintergrund',
     bold: 'Fettschrift',
     full: 'Vollbild',
     exitFull: 'Vollbild beenden',

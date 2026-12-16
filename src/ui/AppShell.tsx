@@ -35,6 +35,8 @@ import { NawawiScreen } from './screens/NawawiScreen';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
 import { TalibPrograms } from './screens/TalibPrograms';
 import { TalibMark } from './components/TalibScene';
+import { availableBuild, installedBuild, openUpdate } from '../services/appUpdate';
+import { offerUpdate } from '../domain/appUpdate';
 import { dateKey } from '../domain/sessions';
 import { HadithReaderScreen } from './screens/HadithReaderScreen';
 import { HadithScreen } from './screens/HadithScreen';
@@ -132,6 +134,19 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     setRoute(r);
   };
   const insets = useSafeAreaInsets();
+  // «تحديث متاح»: what Play offers this phone, asked at launch and whenever the app comes back.
+  const [storeBuild, setStoreBuild] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const ask = () => availableBuild().then((n) => alive && setStoreBuild(n)).catch(() => undefined);
+    ask();
+    const sub = RNAppState.addEventListener('change', (state) => state === 'active' && ask());
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  const showUpdate = offerUpdate(installedBuild(), storeBuild, settings.updateDismissed, false);
   // «طالب العلم» from home (its tile, its banner and the quick button at the top): the list of
   // programmes once there is one, else the first programme's start.
   const openTalib = () => go(settings.talib.on || settings.talibPrograms.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'talib', back: { name: 'home' } });
@@ -436,6 +451,16 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               onOpenQuran={({ page, listen }) => go({ name: 'mushaf', page, listen, back: { name: 'home' } })}
               // One programme not started yet: straight in (guide, then sources); otherwise «برامجي».
               onOpenTalib={openTalib}
+              update={
+                showUpdate
+                  ? {
+                      onUpdate: () => {
+                        openUpdate().catch(() => undefined);
+                      },
+                      onClose: () => updateSettings((x) => ({ ...x, updateDismissed: storeBuild })),
+                    }
+                  : undefined
+              }
               exactAlarms={exactAlarms}
             />
           )}

@@ -170,3 +170,30 @@ describe('bold mushaf text', () => {
     expect(StyleSheet.flatten(number.props.style).fontWeight).toBe('400');
   });
 });
+
+describe('a white page (Mohamed, 16 Dec)', () => {
+  it('is off by default and kept when chosen', () => {
+    expect(DEFAULT_QURAN.white).toBe(false);
+    expect(cleanQuran({}).white).toBe(false);
+    expect(cleanQuran({ white: true }).white).toBe(true);
+  });
+
+  it('turns the paper white by day in every look, and leaves the night black', () => {
+    expect(mushafColors('plain', false, true).page).toBe('#FFFFFF');
+    expect(mushafColors('plain', false, true).bg).toBe('#FFFFFF');
+    expect(mushafColors('green', false, true).page).toBe('#FFFFFF');
+    // a framed look keeps its own band around the white paper
+    expect(mushafColors('green', false, true).bg).toBe(MUSHAF_DAY.bg);
+    expect(mushafColors('plain', true, true)).toBe(MUSHAF_PLAIN_NIGHT);
+  });
+
+  it('is switched in the mushaf options and saved', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await screen.findAllByTestId(`ayah-${B142}`);
+    await fireEvent.press(screen.getByTestId('mushaf-options'));
+    await fireEvent(await screen.findByTestId('mushaf-white'), 'valueChange', true);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ white: true }) })));
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe('#FFFFFF');
+  });
+});
