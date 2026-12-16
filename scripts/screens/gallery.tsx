@@ -57,10 +57,10 @@ import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { useUi } from '../../src/ui/useUi';
-import { TalibCert, TalibPopup, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
+import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
 import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex } from '../../src/domain/hadith';
-import { DEFAULT_TALIB, plusDays, poolOf, type TalibState } from '../../src/domain/talib';
+import { DEFAULT_TALIB, matnOf, plusDays, poolOf, quizOf, type TalibState } from '../../src/domain/talib';
 import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
@@ -98,15 +98,26 @@ const ADHAN_PAGE: { prayer: PrayerId; own: PrayerAdhan; playing: boolean } =
   : page === 'adhan-screen-isha' ? { prayer: 'isha', own: { source: 'file', file: { uri: 'content://adhan', name: 'adhan.mp3' } }, playing: false }
   : { prayer: 'fajr', own: { source: 'muezzin', muezzin: 'mulla' }, playing: true };
 /** «طالب العلم» pages: three learned (today's fourth waiting), or the stage's ten in review, or at the test. */
-const talibPool = page.startsWith('talib') || page === 'hadith-talib' ? poolOf(buildIndex(HADITHS, HADITH_CATEGORIES), [5], new Set()) : [];
-const talibCount = page === 'talib' || page.startsWith('talib-study') || page === 'talib-popup' || page === 'hadith-talib' ? 3 : 10;
-const talib: TalibState = page.startsWith('talib') && page !== 'talib-setup' || page === 'hadith-talib'
+const talibPool = page.startsWith('talib') || page === 'hadith-talib' || page.startsWith('home-talib') ? poolOf(buildIndex(HADITHS, HADITH_CATEGORIES), [5], new Set()) : [];
+const talibCount = page === 'talib' || page.startsWith('talib-study') || page === 'talib-popup' || page === 'hadith-talib' || page.startsWith('home-talib') || page === 'talib-quiz' ? 3 : 10;
+const talibIdx = page.startsWith('talib-setup') ? buildIndex(HADITHS, HADITH_CATEGORIES) : null;
+/** A topic with sub-topics, for the sheet's page (the first such root). */
+const talibKidsRoot = talibIdx ? ((talibIdx.children.get(0) ?? []).find((r) => (talibIdx.children.get(r.id) ?? []).length >= 2)?.id ?? 0) : 0;
+const talibVerses = page.startsWith('talib-verse');
+const talibQuizCue = page === 'talib-quiz' ? quizOf(talibPool.slice(0, talibCount).map((h) => ({ id: h.id, matn: matnOf(h)! })), '2026-11-28', 7) : null;
+const talib: TalibState = page.startsWith('talib-setup') || page.startsWith('talib-guide')
+  ? { ...DEFAULT_TALIB, guided: !page.startsWith('talib-guide'), chapters: page === 'talib-setup-settings' ? [5] : [] }
+  : page.startsWith('talib') || page === 'hadith-talib' || page.startsWith('home-talib')
   ? {
       ...DEFAULT_TALIB,
       on: true,
-      chapters: [5],
+      guided: true,
+      quiz: page === 'talib-quiz',
+      quizCue: talibQuizCue,
+      chapters: talibVerses ? [] : [5],
+      sources: talibVerses ? { quran: [30], nawawi: [], riyadh: [] } : DEFAULT_TALIB.sources,
       name: uiLang === 'ar' ? 'عبد الله بن محمد' : 'Abdullah ibn Muhammad',
-      items: talibPool.slice(0, talibCount).map((h, i) => ({ id: h.id, learned: plusDays('2026-11-28', i - talibCount), reviews: [] })),
+      items: talibVerses ? [] : talibPool.slice(0, talibCount).map((h, i) => ({ id: h.id, learned: plusDays('2026-11-28', i - talibCount), reviews: [] })),
       stageReviews: page === 'talib-stage' ? { '1': ['2026-11-27'] } : page === 'talib-gate' || page === 'talib-test' || page === 'talib-cert' ? { '1': ['2026-11-26', '2026-11-27'] } : {},
       certs: page === 'talib-cert' ? [{ stage: 1, day: '2026-11-28', score: 9, total: 10, no: 27 }] : [],
       popupDay: page === 'talib-popup' ? null : '2026-11-28',
@@ -473,12 +484,41 @@ function Page() {
       );
     case 'hadith':
     case 'hadith-talib':
-      return <Frame tab="hadith" top={false}><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} onOpenTalib={noop} /></Frame>;
+      return <Frame tab="hadith" top={false}><HadithScreen onOpenCategory={noop} onOpenHadith={noop} onOpenNawawi={noop} /></Frame>;
     case 'talib-setup':
+    case 'talib-guide':
     case 'talib':
     case 'talib-stage':
     case 'talib-gate':
-      return <Frame tab="hadith"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /></Frame>;
+    case 'talib-end':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><ScrollTo id="talib-virtue" /></Frame>;
+    case 'talib-guide-2':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><PressN id="talib-guide-next" n={2} /></Frame>;
+    case 'talib-setup-kids':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id={`talib-tile-hadith-${talibKidsRoot}`} /></Frame>;
+    case 'talib-setup-quran':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /></Frame>;
+    case 'talib-setup-riyadh':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-riyadh-head" /></Frame>;
+    case 'talib-setup-settings':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-next-settings" /></Frame>;
+    case 'talib-verse':
+      return <Frame tab="home"><TalibStudy mode="new" onDone={noop} /></Frame>;
+    case 'talib-verse-tafsir':
+      return <Frame tab="home"><TalibStudy mode="new" onDone={noop} /><Press id="talib-verse-read" /></Frame>;
+    case 'talib-verse-check':
+      return <Frame tab="home"><TalibStudy mode="new" onDone={noop} /><Press id="talib-verse-read" /><Press id="talib-verse-understood" /><Press id="talib-meaning-0" /></Frame>;
+    case 'talib-quiz':
+      return <Frame tab="home"><TalibQuiz pick={1} onRoad={noop} /></Frame>;
+    case 'home-talib':
+    case 'home-talib-programs':
+      return (
+        <Frame tab="home">
+          <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} />
+          {page === 'home-talib-programs' ? <ScrollTo id="home-sec-programs" /> : null}
+        </Frame>
+      );
     case 'talib-settings':
       return <Frame tab="hadith"><TalibSetup editing onDone={noop} /></Frame>;
     case 'talib-study':

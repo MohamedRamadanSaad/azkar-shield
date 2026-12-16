@@ -12,6 +12,7 @@
 import type { Hadith, HadithIndex } from './hadith';
 import { searchable } from './hisn';
 import type { PrayerId } from './types';
+import { MAX_ID, cleanSources, kindOf, type TalibSources } from './talibSources';
 
 export const STAGE_SIZE = 10;
 /** Review a memorised hadith this many days after it was learned. */
@@ -51,6 +52,12 @@ export interface TalibState {
   readonly on: boolean;
   /** The topics chosen (category ids; a topic includes the topics under it). */
   readonly chapters: readonly number[];
+  /** The other sections chosen: Quran juz, the Forty's halves, Riyadh's books (Mohamed, 16 Dec). */
+  readonly sources: TalibSources;
+  /** The guide was shown (it opens by itself the first time). */
+  readonly guided: boolean;
+  /** «تذكير بعد الحل»: a question notification with three answers to tap. */
+  readonly quiz: boolean;
   readonly perDay: number;
   /** Reminders after these prayers. */
   readonly remind: readonly PrayerId[];
@@ -68,11 +75,27 @@ export interface TalibState {
   readonly popupDay: string | null;
   /** Today's hadith opening for the reminders, kept when the plan changes (the data is loaded on use). */
   readonly cue: { readonly day: string; readonly text: string } | null;
+  /** Today's question for the notification («سؤال بعد الصلاة»), made when the data is loaded. */
+  readonly quizCue: TalibQuiz | null;
+}
+
+/** A question in a notification: a learned hadith with a word blanked, and three words to choose. */
+export interface TalibQuiz {
+  readonly day: string;
+  readonly id: number;
+  /** The words around the blank, the blank shown as dots. */
+  readonly text: string;
+  readonly answer: string;
+  readonly options: readonly string[];
 }
 
 export const DEFAULT_TALIB: TalibState = {
   on: false,
   chapters: [],
+  // Written out, not NO_SOURCES: talibSources imports this module, so its constants may not exist yet here.
+  sources: { quran: [], nawawi: [], riyadh: [] },
+  guided: false,
+  quiz: false,
   perDay: 1,
   remind: ['dhuhr', 'maghrib'],
   name: '',
@@ -83,6 +106,7 @@ export const DEFAULT_TALIB: TalibState = {
   certs: [],
   popupDay: null,
   cue: null,
+  quizCue: null,
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -98,7 +122,7 @@ export function cleanTalib(raw: unknown): TalibState {
   const items: TalibItem[] = [];
   for (const it of Array.isArray(r.items) ? r.items : []) {
     const o = it as Record<string, unknown>;
-    const id = int(o?.id, 1, 10_000_000);
+    const id = int(o?.id, 0, MAX_ID);
     if (id === null || seen.has(id) || typeof o.learned !== 'string' || !DAY.test(o.learned)) continue;
     seen.add(id);
     items.push({ id, learned: o.learned, reviews: days(o.reviews), ...(typeof o.again === 'string' && DAY.test(o.again) ? { again: o.again } : {}) });
@@ -125,6 +149,9 @@ export function cleanTalib(raw: unknown): TalibState {
   return {
     on: r.on === true,
     chapters: Array.isArray(r.chapters) ? [...new Set(r.chapters.filter((x): x is number => Number.isInteger(x) && x > 0))] : [],
+    sources: cleanSources(r.sources),
+    guided: r.guided === true,
+    quiz: r.quiz === true,
     perDay: int(r.perDay, 1, 3) ?? 1,
     remind: Array.isArray(r.remind) ? PRAYERS.filter((p) => (r.remind as unknown[]).includes(p)) : DEFAULT_TALIB.remind,
     name: typeof r.name === 'string' ? r.name.slice(0, 60) : '',
@@ -135,6 +162,7 @@ export function cleanTalib(raw: unknown): TalibState {
     certs,
     popupDay: typeof r.popupDay === 'string' && DAY.test(r.popupDay) ? r.popupDay : null,
     cue: r.cue && typeof (r.cue as { day?: unknown }).day === 'string' && typeof (r.cue as { text?: unknown }).text === 'string' ? { day: (r.cue as { day: string }).day, text: (r.cue as { text: string }).text.slice(0, 200) } : null,
+    quizCue: cleanQuiz(r.quizCue),
   };
 }
 
@@ -161,24 +189,38 @@ const NOT_HIS = /(?:^|\s)(?:قالوا|قيل|فقالوا|فقيل)(?:\s|:)|(?:
  * Reviewed out (islamic-reviewer, 15 Dec): a companion's words or deeds, a grade that holds for part
  * only, or a saying that needs its story (it would read as a ready-made reproach without it).
  */
-const EXCLUDED = new Set([5381, 6391, 8380, 5850, 5851, 5852, 5853, 5861, 6089, 58070, 65551, 3089, 6094, 6088, 58069, 65088, 6275, 3688, 5938, 11168, 10626]);
+// 3167 (16 Dec): its source in the encyclopedia is only a note about another companion's report.
+const EXCLUDED = new Set([5381, 6391, 8380, 5850, 5851, 5852, 5853, 5861, 6089, 58070, 65551, 3089, 6094, 6088, 58069, 65088, 6275, 3688, 5938, 11168, 10626, 3167]);
 
 /** The Prophet's words (ﷺ) in a hadith: the one «…» after a lead ending with him saying it, or null. */
 export function matnOf(h: Pick<Hadith, 'text' | 'grade'> & { id?: number }): string | null {
   if (h.id !== undefined && EXCLUDED.has(h.id)) return null;
   if (!GRADE.test(h.grade.trim())) return null;
-  const quotes = h.text.match(/«[^«»]+»/g);
-  if (!quotes || quotes.length !== 1) return null;
-  const at = h.text.indexOf(quotes[0]);
-  const lead = h.text.slice(0, at);
-  if (!SAID.test(lead)) return null;
-  // A saying on its own, not a line inside a story: a short lead, nothing after it, and five words or
-  // more (a fragment such as «إن له دسمًا» needs its story).
-  if (wordsOf(lead).length > 16 || wordsOf(h.text.slice(at + quotes[0].length)).length > 3) return null;
-  const matn = quotes[0].slice(1, -1).trim();
-  if (NOT_HIS.test(matn)) return null;
-  return wordsOf(matn).length >= 5 ? matn : null;
+  return prophetWords(h.text)?.matn ?? null;
 }
+
+/**
+ * The one «…» of a text whose lead ends with the Prophet ﷺ saying it, with nothing but a short
+ * reference after it: a saying on its own, not a line inside a story (a short lead, and five words
+ * or more: a fragment such as «إن له دسمًا» needs its story). `tail` strips the reference first
+ * (Riyadh as-Salihin writes «متفقٌ عليه» after the words).
+ */
+export function prophetWords(text: string, tail?: RegExp): { lead: string; matn: string } | null {
+  const quotes = text.match(/«[^«»]+»/g);
+  if (!quotes || quotes.length !== 1) return null;
+  const at = text.indexOf(quotes[0]);
+  const lead = text.slice(0, at);
+  // Harakat and tatweel do not change who is speaking: «قَالَ رَسُولُ اللهِ» is «قال رسول الله».
+  if (!SAID.test(bareMarks(lead))) return null;
+  const after = text.slice(at + quotes[0].length).replace(tail ?? /$^/, '');
+  if (wordsOf(lead).length > 16 || wordsOf(after).length > 3) return null;
+  const matn = quotes[0].slice(1, -1).trim();
+  if (NOT_HIS.test(bareMarks(matn))) return null;
+  return wordsOf(matn).length >= 5 ? { lead: lead.trim(), matn } : null;
+}
+
+/** Without harakat, tatweel and the small alif: for matching words, never for showing them. */
+const bareMarks = (t: string) => t.replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/صلى الله عليه وسلم/g, 'ﷺ').replace(/\s+([:،])/g, '$1');
 
 export const wordsOf = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 
@@ -285,7 +327,59 @@ export function recordTest(s: TalibState, score: number, total: number, wrong: r
 export type Question =
   | { readonly kind: 'fill'; readonly id: number; readonly before: string; readonly after: string; readonly answer: string; readonly options: readonly string[] }
   | { readonly kind: 'order'; readonly id: number; readonly parts: readonly string[]; readonly shuffled: readonly number[] }
-  | { readonly kind: 'rest'; readonly id: number; readonly start: string; readonly answer: string; readonly options: readonly string[] };
+  | { readonly kind: 'rest'; readonly id: number; readonly start: string; readonly answer: string; readonly options: readonly string[] }
+  /**
+   * A Quran lesson: its التفسير الميسر in full, and which verse it explains among three whole
+   * verses (Islamic review, 16 Dec: the tafsir is never cut, no verse is changed). The options and
+   * the answer are verse indices (0-based over the Quran), as text.
+   */
+  | { readonly kind: 'meaning'; readonly id: number; readonly tafsir: string; readonly answer: string; readonly options: readonly string[] };
+
+/** A test item: a saying to recall, or a Quran lesson with its tafsir and the verses to choose among. */
+export interface TestItem {
+  readonly id: number;
+  readonly matn: string;
+  /** For a Quran lesson: its التفسير الميسر, whole. */
+  readonly tafsir?: string;
+  /** For a Quran lesson: the verses offered, its own first (indices over the Quran). */
+  readonly choices?: readonly number[];
+}
+
+function cleanQuiz(v: unknown): TalibQuiz | null {
+  const q = v as Partial<TalibQuiz> | null | undefined;
+  if (!q || typeof q.day !== 'string' || !DAY.test(q.day) || typeof q.id !== 'number' || typeof q.text !== 'string' || typeof q.answer !== 'string') return null;
+  const options = Array.isArray(q.options) ? q.options.filter((o): o is string => typeof o === 'string').slice(0, 3) : [];
+  if (options.length !== 3 || !options.includes(q.answer)) return null;
+  return { day: q.day, id: q.id, text: q.text.slice(0, 300), answer: q.answer, options };
+}
+
+/**
+ * The day's notification question (Mohamed, 16 Dec): one of the sayings already learned, a word
+ * blanked, three words to choose (short, so they fit the notification's buttons). The verses are
+ * left out: their question is about meaning, too long for a button. Null when none fits.
+ */
+export function quizOf(all0: readonly { id: number; matn: string }[], day: string, seed: number): TalibQuiz | null {
+  // Never a verse: the Quran is not asked with a blank (checked here as well as by the caller).
+  const learned = all0.filter((h) => kindOf(h.id) !== 'quran');
+  if (!learned.length) return null;
+  const r = rng(seed);
+  const all = learned.flatMap((h) => wordsOf(h.matn).filter((w) => plain(w) && bare(w).length >= 3 && !skipWord(bare(w))));
+  for (const h of shuffle(learned, r)) {
+    const words = wordsOf(h.matn);
+    const at = pickWord(words);
+    if (at < 0) continue;
+    const answer = words[at];
+    if (answer.length > 14) continue;
+    const others = shuffle([...new Map(all.filter((w) => w.length <= 14).map((w) => [bare(w), w])).entries()].filter(([b]) => b !== bare(answer)).map(([, w]) => w), r).slice(0, 2);
+    if (others.length < 2) continue;
+    // About twelve words each side of the blank: enough to recall it, short for a notification.
+    const before = words.slice(Math.max(0, at - 12), at);
+    const after = words.slice(at + 1, at + 13);
+    const text = `${at > 12 ? '… ' : ''}${before.join(' ')} …… ${after.join(' ')}${at + 13 < words.length ? ' …' : ''}`.replace(/\s+/g, ' ').trim();
+    return { day, id: h.id, text, answer, options: shuffle([answer, ...others], r) };
+  }
+  return null;
+}
 
 /** A small seeded random, so a test is the same when the screen redraws. */
 export function rng(seed: number) {
@@ -310,6 +404,12 @@ const bare = (w: string) => searchable(w).replace(/[^ء-ي]/g, '');
 /** A word that can be blanked or offered as it stands: letters only, no mark or bracket on it. */
 const plain = (w: string) => !/[«»"،,.:؛!؟?\-()[\]{}]/.test(w);
 const SMALL = new Set(['من', 'في', 'على', 'الى', 'ان', 'عن', 'ما', 'لا', 'و', 'او', 'ثم', 'الله', 'قال', 'هو', 'هي', 'كان', 'به', 'له', 'لم', 'ولا', 'يا', 'اذا', 'ان']);
+/**
+ * Words never blanked nor offered in a blank's place: the name of Allah and His names (Islamic
+ * review, 16 Dec: no other word is shown as a candidate where His name stands).
+ */
+const SACRED = /الله|لله|^[وفبل]?(?:رب|ربك|ربكم|ربه|ربي|ربنا|ربها|ربهم|الرب)$|الرحمن|الرحيم|القدوس|العزيز|الغفور|الغفار|الوهاب|الرزاق|العليم|الحكيم|السميع|البصير|اللطيف|الخبير|الحليم|العظيم|الكريم|الرقيب|المجيب|الواسع|الودود|المجيد|الحميد|الحق|القوي|المتين|الولي|الحي|القيوم|الأحد|الاحد|الصمد|القادر|المقتدر|الأول|الاول|الآخر|الظاهر|الباطن|التواب|العفو|الرؤوف|الرءوف|الغني|النور|الهادي|البديع|الوارث|الرشيد|الصبور|الجبار|المتكبر|الخالق|البارئ|المصور|الملك|المؤمن|المهيمن|السلام/;
+const skipWord = (b: string) => SMALL.has(b) || SACRED.test(b);
 
 /** The word to blank out: the longest meaningful one, from the middle when they tie. */
 function pickWord(words: readonly string[]): number {
@@ -317,7 +417,7 @@ function pickWord(words: readonly string[]): number {
   let score = -1;
   words.forEach((w, i) => {
     const b = bare(w);
-    if (b.length < 3 || SMALL.has(b) || !plain(w)) return;
+    if (b.length < 3 || skipWord(b) || !plain(w)) return;
     const s = b.length * 10 - Math.abs(i - words.length / 2);
     if (s > score) {
       score = s;
@@ -344,11 +444,19 @@ export function partsOf(matn: string): string[] {
  * One question for each of the stage's hadiths, in a shuffled order, taking turns:
  * complete the missing word, put the parts in order, choose how it ends.
  */
-export function buildTest(hadiths: readonly { id: number; matn: string }[], seed: number): Question[] {
+export function buildTest(items: readonly TestItem[], seed: number): Question[] {
   const r = rng(seed);
-  const order = shuffle(hadiths, r);
-  const allWords = hadiths.flatMap((h) => wordsOf(h.matn).filter((w) => plain(w) && bare(w).length >= 3 && !SMALL.has(bare(w))));
-  return order.map((h, i): Question => {
+  const order = shuffle(items, r);
+  // Sayings take their choices from sayings, verses from verses.
+  const hadiths = items.filter((x) => x.tafsir === undefined);
+  const allWords = hadiths.flatMap((h) => wordsOf(h.matn).filter((w) => plain(w) && bare(w).length >= 3 && !skipWord(bare(w))));
+  let k = -1;
+  return order.map((h): Question => {
+    if (h.tafsir !== undefined && h.choices?.length) {
+      const answer = String(h.choices[0]);
+      return { kind: 'meaning', id: h.id, tafsir: h.tafsir, answer, options: shuffle([...new Set(h.choices.map(String))], r) };
+    }
+    const i = ++k;
     const words = wordsOf(h.matn);
     const kind = (['fill', 'order', 'rest'] as const)[i % 3];
     if (kind === 'fill' || words.length < 4) {
@@ -391,7 +499,7 @@ export function gapsOf(matn: string): number[] {
   const want = words.length >= 12 ? 3 : 2;
   const ranked = words
     .map((w, i) => ({ i, b: bare(w) }))
-    .filter((x) => x.b.length >= 3 && !SMALL.has(x.b) && plain(words[x.i]))
+    .filter((x) => x.b.length >= 3 && !skipWord(x.b) && plain(words[x.i]))
     .sort((a, b) => b.b.length - a.b.length || a.i - b.i)
     .slice(0, want)
     .map((x) => x.i);

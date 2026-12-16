@@ -40,6 +40,8 @@ import { locationLabel, useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 import { flashOpacity, useBreath, useReducedMotion } from '../useBreath';
 
+import { ProgramsSection, TalibHomeBanner } from '../components/TalibHome';
+
 /** The khatma and Nawawi colours of the board (design أ). */
 const WIRD_COLOR = '#0B6E8C';
 
@@ -67,13 +69,15 @@ interface Props {
   onOpenSection?: (key: QuickSection) => void;
   /** Opens the mushaf on a page; `listen` opens its recitation sheet («المصحف المعلّم»). */
   onOpenQuran?: (target: { page: number; listen?: boolean }) => void;
+  /** Opens «طالب العلم» (the programmes section and its reminder banner). */
+  onOpenTalib?: () => void;
 }
 
 type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
 export type QuickSection = QuickLink | 'hisn' | 'nawawi';
 const QUICK: readonly QuickLink[] = ['riyadh', 'hadith', 'calendar', 'stats'];
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
@@ -207,6 +211,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
         dark={c.mode === 'dark'}
         onPress={() => onOpenAzkar(snapshot.session.kind)}
       />
+      {onOpenTalib ? <TalibHomeBanner onPress={onOpenTalib} /> : null}
 
       <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
         <View style={[s.rowBetween, s.skyRow]}>
@@ -356,6 +361,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
           </View>
         </>
       ) : null}
+
+      {onOpenTalib ? <ProgramsSection onPress={onOpenTalib} /> : null}
 
       <Pressable
         testID="shield-card"

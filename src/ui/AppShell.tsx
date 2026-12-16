@@ -32,7 +32,7 @@ import { AzkarScreen } from './screens/AzkarScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
 import { NawawiScreen } from './screens/NawawiScreen';
-import { TalibCert, TalibPopup, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
+import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
 import { dateKey } from '../domain/sessions';
 import { HadithReaderScreen } from './screens/HadithReaderScreen';
 import { HadithScreen } from './screens/HadithScreen';
@@ -80,6 +80,7 @@ export type Route =
   | { name: 'talibStudy'; mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; back: Route }
   | { name: 'talibTest'; back: Route }
   | { name: 'talibCert'; stage: number; back: Route }
+  | { name: 'talibQuiz'; pick: number; back: Route }
   | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
   | { name: 'stats' }
   | { name: 'qibla' }
@@ -94,8 +95,8 @@ export type Route =
   | { name: 'settings'; back?: Route };
 
 /** The pages of «طالب العلم», each with the page to go back to. */
-const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' }> =>
-  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert';
+const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' | 'talibQuiz' }> =>
+  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert' || r.name === 'talibQuiz';
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -153,13 +154,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useEffect(
     () =>
       azkarOpens?.subscribe((target) =>
-        target.startsWith('adhan:') ? setAdhanFor(target.slice(6) as PrayerId) : setRoute(
+        target.startsWith('adhan:') ? setAdhanFor(target.slice(6) as PrayerId) : target.startsWith('talibquiz:') ? setRoute({ name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } }) : setRoute(
           target === 'wird'
             ? { name: 'wird' }
             : target === 'kahf'
               ? { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } }
               : target === 'talib'
-                ? { name: 'talib', back: { name: 'hadith' } }
+                ? { name: 'talib', back: { name: 'home' } }
               : { name: 'azkar', kind: target as SessionKind, essential: false },
         ),
       ),
@@ -244,15 +245,18 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       case 'mushaf':
         // Read from the wird plan, the mushaf belongs to «ورد الختمة» in «المزيد».
         return r.portion ? 'more' : 'quran';
-      case 'settings':
-      case 'hadith':
-      case 'hadithCat':
-      case 'nawawi':
+      // «طالب العلم» lives on the home page now (Mohamed, 16 Dec: «البرامج»).
       case 'talib':
       case 'talibSetup':
       case 'talibStudy':
       case 'talibTest':
       case 'talibCert':
+      case 'talibQuiz':
+        return 'home';
+      case 'settings':
+      case 'hadith':
+      case 'hadithCat':
+      case 'nawawi':
       case 'hadithRead':
       case 'riyadh':
       case 'riyadhBook':
@@ -409,6 +413,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 go(key === 'nawawi' ? { name: 'nawawi', back: { name: 'home' } } : { name: key });
               }}
               onOpenQuran={({ page, listen }) => go({ name: 'mushaf', page, listen, back: { name: 'home' } })}
+              onOpenTalib={() => go({ name: 'talib', back: { name: 'home' } })}
               exactAlarms={exactAlarms}
             />
           )}
@@ -425,7 +430,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
           {route.name === 'home' && settings.talib.on && settings.talib.popupDay !== dateKey(now) && !adhanFor ? (
-            <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'hadith' } } })} />
+            <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'home' } } })} />
           ) : null}
           <RiyadhDrawer
             visible={riyadhMenu && (route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter')}
@@ -441,7 +446,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}
               onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })}
               onOpenNawawi={() => go({ name: 'nawawi', back: route })}
-              onOpenTalib={() => go({ name: 'talib', back: route })}
             />
           )}
           {route.name === 'talib' && (
@@ -456,6 +460,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => setRoute(route.back)} />}
           {route.name === 'talibTest' && <TalibTest onCert={(stage) => setRoute({ name: 'talibCert', stage, back: route.back })} onDone={() => setRoute(route.back)} />}
           {route.name === 'talibCert' && <TalibCert stage={route.stage} />}
+          {route.name === 'talibQuiz' && <TalibQuiz pick={route.pick} onRoad={() => setRoute({ name: 'talib', back: { name: 'home' } })} />}
           {route.name === 'nawawi' && <NawawiScreen onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })} />}
           {route.name === 'hadithCat' && (
             <HadithCategoryScreen

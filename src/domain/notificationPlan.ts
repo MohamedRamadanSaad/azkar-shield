@@ -8,6 +8,7 @@
  * Texts are short on purpose: a heads-up banner over another app shows only
  * one line of title and one of body, so nothing may need truncating.
  */
+import { kindOf } from './talibSources';
 import { adhanOf, muezzinOf } from './adhanSound';
 import { locationLabel } from '../data/places';
 import { fmt } from '../i18n/format';
@@ -28,8 +29,10 @@ export const MAX_SCHEDULED = 60;
 /** wird: the daily khatma reminder. pre: the alarm minutes before a prayer (played by the app itself). */
 /** Minutes after the adhan for «طالب العلم» reminders. */
 export const TALIB_AFTER_MIN = 40;
+/** The question comes a little after that reminder, never with it. */
+export const TALIB_QUIZ_AFTER_MIN = 70;
 
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib';
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -42,6 +45,8 @@ export interface PlannedNotification {
   readonly body: string;
   /** Azkar reminders: the end of that azkar time (sunrise / Maghrib). */
   readonly endsAt?: Date;
+  /** «سؤال بعد الصلاة»: the three answers, one button each (the right one is in the settings). */
+  readonly options?: readonly string[];
 }
 
 const MIN = 60_000;
@@ -144,6 +149,21 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
       for (const id of tb.remind) {
         const cue = tb.cue && tb.cue.day === dk ? tb.cue.text : null;
         plan.push({ id: `${dk}:talib:${id}`, at: new Date(times[id].getTime() + TALIB_AFTER_MIN * 60_000), kind: 'talib', title: t.talib.notifTitle, body: cue ? t.talib.notifSaid(cue) : t.talib.popupTitle });
+      }
+      // The question (Mohamed, 16 Dec): once a day, after the last chosen prayer's reminder (after
+      // the isha when none is chosen), with the day's learned hadith; it only exists for today.
+      const q = tb.quiz && tb.quizCue && tb.quizCue.day === dk && kindOf(tb.quizCue.id) !== 'quran' ? tb.quizCue : null;
+      if (q) {
+        const order: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+        const last = tb.remind.length ? tb.remind[tb.remind.length - 1] : 'isha';
+        const next = order[order.indexOf(last) + 1];
+        const from = times[last].getTime();
+        // Seventy minutes after, but a quarter of an hour before the next adhan at the latest, and
+        // not past ten at night (Islamic review, 16 Dec); skipped when that leaves too little time.
+        const night = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 22, 0).getTime();
+        const at = Math.min(from + TALIB_QUIZ_AFTER_MIN * MIN, next ? times[next].getTime() - 15 * MIN : Infinity, night);
+        if (at >= from + (TALIB_AFTER_MIN + 5) * MIN)
+          plan.push({ id: `${dk}:talibquiz`, at: new Date(at), kind: 'talib-quiz', title: t.talib.quizTitle, body: `«${q.text}»`, options: q.options });
       }
     }
   }

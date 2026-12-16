@@ -59,7 +59,8 @@ type NotificationsApi = Pick<
   | 'requestPermissionsAsync'
   | 'cancelAllScheduledNotificationsAsync'
   | 'scheduleNotificationAsync'
->;
+> &
+  Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync'>>;
 
 type ExactAlarmApi = Pick<typeof Notifications, 'getExactAlarmPermissionsAsync' | 'requestExactAlarmPermissionsAsync'>;
 
@@ -151,7 +152,7 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
 /** Whether this notification should vibrate, per the three vibration settings. */
 export function vibrates(p: PlannedNotification, settings: Settings): boolean {
   if (p.kind === 'sunrise-vibrate') return true;
-  if (p.kind === 'talib') return false;
+  if (p.kind === 'talib' || p.kind === 'talib-quiz') return false;
   // Sunrise with the takbir vibrates like the prayers.
   if (isPrayerAlert(p) || p.kind === 'sunrise-notify') return settings.vibration.adhan;
   return settings.vibration.notifications;
@@ -167,7 +168,7 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
   if (p.kind === 'notify') return soundBase(muezzinOf(settings, p.prayer), p.prayer, 'short') + STILL;
   if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + STILL;
   if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
-  if (p.kind === 'talib') return CHANNELS.talib;
+  if (p.kind === 'talib' || p.kind === 'talib-quiz') return CHANNELS.talib;
   return CHANNELS.azkarStill;
 }
 
@@ -183,7 +184,7 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 }
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
-  if (p.kind === 'sunrise-vibrate' || p.kind === 'talib') return false;
+  if (p.kind === 'sunrise-vibrate' || p.kind === 'talib' || p.kind === 'talib-quiz') return false;
   if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
   const base = soundBase(muezzinOf(settings, p.prayer), p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
@@ -203,6 +204,8 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       // Tapping the adhan opens its screen without silencing it: «إيقاف الأذان» there stops it.
       ...(p.kind === 'adhan' ? { autoDismiss: false } : {}),
       data: { kind: p.kind, prayer: p.prayer ?? null },
+      // «سؤال بعد الصلاة»: its three answers as the notification's buttons.
+      ...(p.options ? { categoryIdentifier: quizCategory(p) } : {}),
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -214,6 +217,14 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
     },
   };
 }
+
+/** The question's button set, one per notification (a category's buttons are fixed): no «:» or «-». */
+export function quizCategory(p: PlannedNotification): string {
+  return `talibquiz_${p.id.replace(/[^0-9A-Za-z]/g, '')}`;
+}
+
+/** The button answering with option `i`. */
+export const QUIZ_ACTION = (i: number) => `talibopt${i}`;
 
 export function isPrayerAlert(p: PlannedNotification): boolean {
   return p.kind === 'adhan' || p.kind === 'notify';
@@ -255,6 +266,17 @@ export async function reschedule(
   // Pre-prayer alarms are played by the app itself (below), not by a notification.
   const notified = plan.filter((p) => p.kind !== 'pre');
   for (const p of notified) {
+    if (p.options && api.setNotificationCategoryAsync) {
+      try {
+        // Each button opens the app on the answer (Mohamed, 16 Dec: «يفتح التطبيق على النتيجة»).
+        await api.setNotificationCategoryAsync(
+          quizCategory(p),
+          p.options.map((o, i) => ({ identifier: QUIZ_ACTION(i), buttonTitle: o, options: { opensAppToForeground: true } })),
+        );
+      } catch {
+        // Without the buttons the notification still opens the question in the app.
+      }
+    }
     await api.scheduleNotificationAsync(toRequest(p, settings, os));
   }
   if (os === 'android') {
@@ -273,10 +295,15 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `adhan:${PrayerId}`;
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talibquiz:${number}` | `adhan:${PrayerId}`;
 
-export function openTargetOf(data: unknown): OpenTarget | null {
+export function openTargetOf(data: unknown, action?: string): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
+  // The question: the button pressed (0 to 2), or −1 when the notification itself was tapped.
+  if (kind === 'talib-quiz') {
+    const m = /^talibopt([0-2])$/.exec(action ?? '');
+    return `talibquiz:${m ? Number(m[1]) : -1}`;
+  }
   const adhan = adhanPrayerOf(data);
   return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? 'talib' : azkarKindOf(data);
 }
@@ -292,8 +319,8 @@ export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSo
   return {
     subscribe(onOpen) {
       let alive = true;
-      const handle = (data: unknown) => {
-        const target = openTargetOf(data);
+      const handle = (data: unknown, action?: string) => {
+        const target = openTargetOf(data, action);
         if (alive && target) onOpen(target);
       };
       // The app may have been started by the tap itself.
@@ -301,11 +328,11 @@ export function notificationOpens(api: ResponseApi = Notifications): AzkarOpenSo
         .getLastNotificationResponseAsync()
         .then((r) => {
           if (!r) return;
-          handle(r.notification.request.content.data);
+          handle(r.notification.request.content.data, r.actionIdentifier);
           return api.clearLastNotificationResponseAsync?.();
         })
         .catch(() => undefined);
-      const sub = api.addNotificationResponseReceivedListener((r) => handle(r.notification.request.content.data));
+      const sub = api.addNotificationResponseReceivedListener((r) => handle(r.notification.request.content.data, r.actionIdentifier));
       return () => {
         alive = false;
         sub.remove();

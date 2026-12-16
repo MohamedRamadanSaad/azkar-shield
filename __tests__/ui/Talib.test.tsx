@@ -5,51 +5,105 @@ import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex } from '../../src/domain/hadith';
 import { planNotifications } from '../../src/domain/notificationPlan';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
-import { CHANNELS, channelFor, soundFor, vibrates } from '../../src/services/notifications';
+import { CHANNELS, QUIZ_ACTION, channelFor, openTargetOf, quizCategory, reschedule, soundFor, toRequest, vibrates } from '../../src/services/notifications';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { DEFAULT_TALIB, STAGE_SIZE, buildTest, matnOf, plusDays, poolOf, type TalibState } from '../../src/domain/talib';
+import { DEFAULT_TALIB, STAGE_SIZE, buildTest, matnOf, plusDays, poolOf, quizOf, type TalibState } from '../../src/domain/talib';
 import type { Settings } from '../../src/domain/types';
 import { AppShell } from '../../src/ui/AppShell';
-import { HadithScreen } from '../../src/ui/screens/HadithScreen';
-import { TalibCert, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
+import { TalibCert, TalibQuiz, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
 import { renderWithApp } from '../helpers';
 
 const NOW = new Date(2026, 11, 15, 13, 0);
 const TODAY = '2026-12-15';
 const pool = poolOf(buildIndex(HADITHS, HADITH_CATEGORIES), [5], new Set());
-const withTalib = (over: Partial<TalibState>): Settings => ({ ...DEFAULT_SETTINGS, onboarded: true, talib: { ...DEFAULT_TALIB, on: true, chapters: [5], ...over } });
+const withTalib = (over: Partial<TalibState>): Settings => ({ ...DEFAULT_SETTINGS, onboarded: true, talib: { ...DEFAULT_TALIB, on: true, guided: true, chapters: [5], ...over } });
 /** The first stage's ten, learned on the ten days before today. */
 const tenItems = pool.slice(0, STAGE_SIZE).map((h, i) => ({ id: h.id, learned: plusDays('2026-12-01', i), reviews: [plusDays('2026-12-01', i + 1), plusDays('2026-12-01', i + 3), plusDays('2026-12-01', i + 7)] }));
 const readyForTest = withTalib({ items: tenItems, stageReviews: { '1': ['2026-12-13', '2026-12-14'] } });
 const road = { onStudy: jest.fn(), onTest: jest.fn(), onCert: jest.fn(), onSetup: jest.fn() };
 
 describe('«طالب العلم»', () => {
-  it('has its tile in «الأحاديث», saying what it is, then where the student is', async () => {
-    const open = jest.fn();
-    await renderWithApp(<HadithScreen onOpenCategory={jest.fn()} onOpenHadith={jest.fn()} onOpenTalib={open} />, { settings: DEFAULT_SETTINGS, now: NOW });
-    expect(await screen.findByTestId('hadith-talib')).toBeTruthy();
-    expect(screen.getByTestId('hadith-talib-sub').props.children).toBe('احفظ الأحاديث على مراحل، باختبار وشهادة');
+  it('lives on home under «البرامج», and opens on its guide with the virtue of seeking knowledge', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: NOW });
+    expect(await screen.findByTestId('home-sec-programs')).toBeTruthy();
+    expect(screen.getByTestId('hadith-talib-sub').props.children).toBe('تعلّم على مراحل: أحاديث تحفظها وآيات تفهمها، باختبار وشهادة');
     await fireEvent.press(screen.getByTestId('hadith-talib'));
-    expect(open).toHaveBeenCalled();
+    expect(await screen.findByTestId('talib-guide')).toBeTruthy();
+    // Abu ad-Darda's hadith (hadeethenc 6267, حسن), up to «حتى الحيتان في الماء».
+    expect(screen.getByTestId('talib-virtue-arabic').props.children).toMatch(/في الماء…»$/);
+    expect(screen.getByTestId('talib-virtue-source-arabic').props.children).toMatch(/حسن/);
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('talib-guide-next'));
+    expect(screen.getByTestId('talib-guide-next')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-guide-next'));
+    expect(await screen.findByTestId('talib-setup')).toBeTruthy();
   });
 
-  it('starts with the setup: chapters (with how many each holds), a number a day, reminders and the name', async () => {
-    await renderWithApp(<TalibScreen {...road} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: NOW });
+  it('chooses by sources: chapter counts, «اخترت N», a sheet for a topic with sub-topics, the basket, then the settings', async () => {
+    const idx = buildIndex(HADITHS, HADITH_CATEGORIES);
+    const roots = idx.children.get(0) ?? [];
+    const withKids = roots.find((r) => (idx.children.get(r.id) ?? []).filter((k) => poolOf(idx, [k.id], new Set()).length > 0).length >= 2)!;
+    const kid = (idx.children.get(withKids.id) ?? []).find((k) => poolOf(idx, [k.id], new Set()).length > 0)!;
+    const { services } = await renderWithApp(<TalibScreen {...road} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true, talib: { ...DEFAULT_TALIB, guided: true } }, now: NOW });
     expect(await screen.findByTestId('talib-setup')).toBeTruthy();
-    expect(screen.getByTestId('talib-chapter-5').props.accessibilityState.checked).toBe(true);
-    await fireEvent.press(screen.getByTestId('talib-chapter-5'));
-    expect(screen.getByTestId('talib-start').props.accessibilityState.disabled).toBe(true);
-    await fireEvent.press(screen.getByTestId('talib-chapter-1'));
-    expect(screen.getByTestId('talib-pool').props.children).toMatch(/حديثًا/);
+    // Nothing chosen yet: the basket is empty and its button waits.
+    expect(screen.getByTestId('talib-next-settings').props.accessibilityState.disabled).toBe(true);
+    // The four sources in the app's order.
+    const order = ['quran', 'nawawi', 'riyadh', 'hadith'].map((k) => screen.getByTestId(`talib-source-${k}`));
+    expect(order).toHaveLength(4);
+    // A topic with sub-topics opens a sheet: all of it, or some.
+    await fireEvent.press(screen.getByTestId(`talib-tile-hadith-${withKids.id}`));
+    expect(await screen.findByTestId('talib-kids-all')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`talib-kid-${kid.id}`));
+    await fireEvent.press(screen.getByTestId('talib-kids-done'));
+    expect(screen.getByTestId(`talib-tile-hadith-${withKids.id}`).props.accessibilityState.checked).toBe('mixed');
+    const n = poolOf(idx, [kid.id], new Set()).length;
+    expect(screen.getByTestId('talib-source-hadith-picked')).toBeTruthy();
+    expect(screen.getByTestId('talib-basket-count').props.children).toBeTruthy();
+    // A juz of the Quran, with its verses counted.
+    await fireEvent.press(screen.getByTestId('talib-source-quran-head'));
+    await fireEvent.press(screen.getByTestId('talib-tile-quran-30'));
+    expect(screen.getByTestId('talib-tile-quran-30').props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(screen.getByTestId('talib-next-settings'));
+    expect(await screen.findByTestId('talib-setup-settings')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('talib-remind-isha'));
+    await fireEvent.press(screen.getByTestId('talib-quiz'));
     await fireEvent.changeText(screen.getByTestId('talib-name'), 'عبد الله');
     await fireEvent.press(screen.getByTestId('talib-start'));
     expect(await screen.findByTestId('talib-road')).toBeTruthy();
-    expect(screen.getByTestId('talib-today-new')).toBeTruthy();
+    const saved = ((services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings | undefined)?.talib;
+    expect(saved).toBeDefined();
+    expect(saved!.chapters).toEqual([kid.id]);
+    expect(saved!.sources.quran).toEqual([30]);
+    expect(saved!.quiz).toBe(true);
+    expect(saved!.remind).toContain('isha');
+    expect(n).toBeGreaterThan(0);
     // Ten stations on the road, none reached yet, the test's gate locked above them.
     expect(screen.getByTestId('talib-station-1').props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByTestId('talib-station-10')).toBeTruthy();
     expect(within(screen.getByTestId('talib-gate')).getByText(/يُفتح بعد حفظ الأحاديث العشرة/)).toBeTruthy();
+    // The virtue of seeking knowledge on the programme's page too, and its guide again.
+    expect(screen.getByTestId('talib-virtue')).toBeTruthy();
+    expect(screen.getByTestId('talib-guide-open')).toBeTruthy();
+  });
+
+  it('teaches a verse: read it, understand its tafsir, then choose its meaning among three', async () => {
+    const done = jest.fn();
+    await renderWithApp(<TalibStudy mode="new" onDone={done} />, { settings: withTalib({ chapters: [], sources: { quran: [1], nawawi: [], riyadh: [] } }), now: NOW });
+    expect(await screen.findByTestId('talib-verse')).toBeTruthy();
+    expect(screen.getByTestId('talib-verse-arabic')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-verse-read'));
+    expect(await screen.findByTestId('talib-tafsir')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-verse-understood'));
+    await screen.findByTestId('talib-meaning-0');
+    for (let k = 0; k < 3 && !screen.queryByTestId('talib-memorised'); k++) {
+      await fireEvent.press(screen.getByTestId(`talib-meaning-${k}`));
+      if (screen.queryByTestId('talib-reread-tafsir')) {
+        expect(screen.getByTestId('talib-check-result').props.children).toBe('ليست هذه، اقرأ التفسير مرة أخرى');
+        await fireEvent.press(screen.getByTestId('talib-reread-tafsir'));
+        await fireEvent.press(screen.getByTestId('talib-verse-understood'));
+        await screen.findByTestId('talib-meaning-0');
+      }
+    }
+    expect(screen.getByTestId('talib-check-result').props.children).toBe('أحسنت، هذه الآيات التي يفسّرها');
   });
 
   it('memorises a hadith in three steps: read it three times, fill its words, recite it hidden', async () => {
@@ -160,5 +214,82 @@ describe('«طالب العلم»', () => {
     expect(channelFor(p, s)).toBe(CHANNELS.talib);
     expect(vibrates(p, { ...s, vibration: { ...s.vibration, notifications: true } })).toBe(false);
     expect(planNotifications(NOW, { ...s, talib: { ...s.talib, on: false } }, 2).some((p) => p.kind === 'talib')).toBe(false);
+  });
+
+  it('shows a blinking «!» banner on home while today\'s lesson waits, and it opens the programme', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: withTalib({ popupDay: TODAY }), now: NOW });
+    const banner = await screen.findByTestId('talib-alert-banner');
+    expect(banner.props.accessibilityLabel).toBe('لم تُكمل درس «طالب العلم» اليوم');
+    await fireEvent.press(banner);
+    expect(await screen.findByTestId('talib-road')).toBeTruthy();
+  });
+
+  it('makes the day\'s notification question from a learned hadith: a blank as dots and three short words', () => {
+    const learned = pool.slice(0, 5).map((h) => ({ id: h.id, matn: matnOf(h)! }));
+    const q = quizOf(learned, TODAY, 20261215)!;
+    expect(q.text).toContain('……');
+    expect(q.options).toHaveLength(3);
+    expect(new Set(q.options).size).toBe(3);
+    expect(q.options).toContain(q.answer);
+    expect(q.options.every((o) => o.length <= 14)).toBe(true);
+    // The answer is the word the blank hides.
+    const full = learned.find((h) => h.id === q.id)!.matn;
+    expect(full.replace(/[«»]/g, '')).toContain(q.text.replace(/^… |…$| …$/g, '').replace('……', q.answer).split(' ').slice(0, 3).join(' '));
+    expect(quizOf([], TODAY, 1)).toBeNull();
+  });
+
+  it('sends the question after the last chosen prayer, with its answers as buttons that open the app on the result', async () => {
+    const learned = pool.slice(0, 5).map((h) => ({ id: h.id, matn: matnOf(h)! }));
+    const quizCue = quizOf(learned, TODAY, 7)!;
+    const s = withTalib({ remind: ['asr', 'isha'], quiz: true, quizCue });
+    const plan = planNotifications(NOW, s, 2);
+    const q = plan.filter((p) => p.kind === 'talib-quiz');
+    expect(q.map((p) => p.id)).toEqual([`${TODAY}:talibquiz`]);
+    const times = computeDayTimes(NOW, s.location);
+    expect(q[0].at.getTime() - times.isha.getTime()).toBe(70 * 60_000);
+    expect(q[0].body).toBe(`«${quizCue.text}»`);
+    expect(channelFor(q[0], s)).toBe(CHANNELS.talib);
+    expect(soundFor(q[0], s, 'android')).toBe(false);
+    const req = toRequest(q[0], s, 'android');
+    expect(req.content.categoryIdentifier).toBe(quizCategory(q[0]));
+    expect(quizCategory(q[0])).not.toMatch(/[:-]/);
+    // Off, or another day: no question.
+    expect(planNotifications(NOW, { ...s, talib: { ...s.talib, quiz: false } }, 2).some((p) => p.kind === 'talib-quiz')).toBe(false);
+    expect(planNotifications(NOW, { ...s, talib: { ...s.talib, quizCue: { ...quizCue, day: '2026-12-14' } } }, 2).some((p) => p.kind === 'talib-quiz')).toBe(false);
+    // The buttons are registered before the notification.
+    const api = {
+      setNotificationHandler: jest.fn(),
+      setNotificationChannelAsync: jest.fn(),
+      getPermissionsAsync: jest.fn(),
+      requestPermissionsAsync: jest.fn(),
+      cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+      scheduleNotificationAsync: jest.fn(async () => 'id'),
+      setNotificationCategoryAsync: jest.fn(async () => ({}) as never),
+    };
+    await reschedule(s, NOW, api as never, 'ios');
+    expect(api.setNotificationCategoryAsync).toHaveBeenCalledWith(quizCategory(q[0]), quizCue.options.map((o, i) => ({ identifier: QUIZ_ACTION(i), buttonTitle: o, options: { opensAppToForeground: true } })));
+    // A button opens the result; the notification itself opens the question.
+    expect(openTargetOf({ kind: 'talib-quiz' }, 'talibopt2')).toBe('talibquiz:2');
+    expect(openTargetOf({ kind: 'talib-quiz' }, 'expo.modules.notifications.actions.DEFAULT')).toBe('talibquiz:-1');
+  });
+
+  it('opens the question on the answer pressed, right or wrong, with the hadith in full', async () => {
+    const learned = pool.slice(0, 5).map((h) => ({ id: h.id, matn: matnOf(h)! }));
+    const quizCue = quizOf(learned, TODAY, 7)!;
+    const wrong = quizCue.options.findIndex((o) => o !== quizCue.answer);
+    await renderWithApp(<TalibQuiz pick={wrong} onRoad={jest.fn()} />, { settings: withTalib({ quiz: true, quizCue, items: learned.map((h) => ({ id: h.id, learned: '2026-12-10', reviews: [] })) }), now: NOW });
+    expect(await screen.findByTestId('talib-quiz-result')).toBeTruthy();
+    expect(within(screen.getByTestId('talib-quiz-result')).getByText('الإجابة الصحيحة')).toBeTruthy();
+    expect(screen.getByTestId('talib-text-arabic')).toBeTruthy();
+  });
+
+  it('asks in the stage test which whole verse a full tafsir explains, never changing either', () => {
+    const qs = buildTest([{ id: 30_000_010, matn: 'ذَٰلِكَ ٱلۡكِتَٰبُ', tafsir: 'ذلك القرآن هو الكتاب العظيم الذي لا شك أنه من عند الله.', choices: [8, 3, 13] }], 3);
+    expect(qs[0].kind).toBe('meaning');
+    if (qs[0].kind === 'meaning') {
+      expect(qs[0].tafsir).toBe('ذلك القرآن هو الكتاب العظيم الذي لا شك أنه من عند الله.');
+      expect(qs[0].answer).toBe('8');
+      expect([...qs[0].options].sort()).toEqual(['13', '3', '8']);
+    }
   });
 });

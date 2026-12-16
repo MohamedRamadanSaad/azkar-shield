@@ -8,7 +8,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDime
 import Svg, { Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
-import type { HadithCategory } from '../../domain/hadith';
 import {
   PASS_SHARE,
   STAGE_REVIEW_DAYS,
@@ -20,155 +19,72 @@ import {
   itemsOfStage,
   learn,
   passed,
-  poolOf,
   recordTest,
   reviewed,
   stageReviewed,
   wordsOf,
   type Question,
 } from '../../domain/talib';
-import type { PrayerId } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
-import { ColorTile } from '../components/ColorTile';
+import { ColorTile, SECTION_COLORS } from '../components/ColorTile';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { CERT_H, CERT_W, TalibCertificate } from '../components/TalibCertificate';
 import { hadithData } from '../hadithData';
 import { physicalLeft } from '../sides';
-import { opening, useTalib, type TalibHadith } from '../talibData';
+import { ayahOf } from '../../domain/talibSources';
+import { opening, suraAyaOf, useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../talibData';
+import { ARABIC_TEXT, ayahMark } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
+import { TalibChooser } from './TalibChooser';
 
 export const TALIB_TINT = '#0B7A5A';
-const PRAYERS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const HADITH_TEXT = { fontFamily: FONTS.quranBold, writingDirection: 'rtl' } as const;
 
 // ---------------------------------------------------------------- setup
 
-/** Chooses the chapters, how many a day, the reminders and the name; starts or saves. */
+/** Choosing what to learn, then the settings (TalibChooser, Mohamed 16 Dec design أ). */
 export function TalibSetup({ onDone, editing = false }: { onDone: () => void; editing?: boolean }) {
-  const { t, f, tokens: c, lang } = useUi();
-  const { settings, updateSettings } = useApp();
-  const s = settings.talib;
-  const data = hadithData(lang);
-  const [chapters, setChapters] = useState<readonly number[]>(s.chapters.length ? s.chapters : [5]);
-  const [perDay, setPerDay] = useState(s.perDay);
-  const [remind, setRemind] = useState<readonly PrayerId[]>(s.remind);
-  const [name, setName] = useState(s.name);
-  const [gender, setGender] = useState(s.gender);
-  const [open, setOpen] = useState<number | null>(null);
-  const done = useMemo(() => new Set(s.items.map((i) => i.id)), [s.items]);
-  const poolSize = useMemo(() => poolOf(data.index, chapters, done).length, [data, chapters, done]);
-  const title = (cat: HadithCategory) => data.tr?.categoryTitles[cat.id] || cat.title;
-  const toggle = (id: number) => setChapters((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]));
-  const count = (id: number) => poolOf(data.index, [id], new Set()).length;
-
-  return (
-    <ScrollView testID="talib-setup" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      {editing ? null : (
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Text style={[styles.body, { color: c.ink }]}>{t.talib.intro}</Text>
-        </View>
-      )}
-      <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.chapters}</Text>
-      <Text style={[styles.hint, { color: c.muted }]}>{t.talib.chaptersHint}</Text>
-      {data.roots.map((r) => {
-        const kids = (data.index.children.get(r.id) ?? []).filter((k) => count(k.id) > 0);
-        const n = count(r.id);
-        if (!n) return null;
-        const on = chapters.includes(r.id);
-        return (
-          <View key={r.id} style={[styles.chapter, { backgroundColor: c.card, borderColor: on ? c.accent : c.line }]}>
-            <View style={styles.row}>
-              <Pressable testID={`talib-chapter-${r.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => toggle(r.id)} style={[styles.row, styles.grow]}>
-                <View style={[styles.check, { borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : 'transparent' }]}>{on ? <Icon name="check" size={14} color={c.onAccent} strokeWidth={3} /> : null}</View>
-                <View style={styles.grow}>
-                  <Text style={[styles.label, { color: c.ink }]}>{title(r)}</Text>
-                  <Text style={[styles.small, { color: c.muted }]}>{t.talib.hadiths(n, f.num(n))}</Text>
-                </View>
-              </Pressable>
-              {kids.length ? (
-                <Pressable testID={`talib-chapter-more-${r.id}`} accessibilityRole="button" accessibilityLabel={title(r)} accessibilityState={{ expanded: open === r.id }} onPress={() => setOpen(open === r.id ? null : r.id)} style={styles.iconBtn}>
-                  <Icon name={open === r.id ? 'up' : 'down'} size={18} color={c.muted} />
-                </Pressable>
-              ) : null}
-            </View>
-            {open === r.id ? (
-              <View style={styles.chips}>
-                {kids.map((k) => {
-                  const kOn = chapters.includes(k.id) || on;
-                  return (
-                    <Pressable key={k.id} testID={`talib-chapter-${k.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: kOn, disabled: on }} disabled={on} onPress={() => toggle(k.id)} style={[styles.chip, { backgroundColor: kOn ? c.accentSoft : c.bg, borderColor: kOn ? c.accent : c.line }]}>
-                      {/* The count in a badge of its own: a number in brackets at the end of the line is cut on the phone. */}
-                      <View style={styles.chipRow}>
-                        <Text style={[styles.chipText, { color: kOn ? c.accent : c.ink }]}>{title(k)}</Text>
-                        <View style={[styles.badge, { backgroundColor: kOn ? c.accent : c.chip }]}>
-                          <Text maxFontSizeMultiplier={1.2} style={[styles.badgeText, { color: kOn ? c.onAccent : c.muted }]}>{f.num(count(k.id))}</Text>
-                        </View>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
-      <Text testID="talib-pool" style={[styles.hint, { color: poolSize ? c.accent : '#B3261E' }]}>{poolSize ? t.talib.poolCount(f.num(poolSize)) : t.talib.poolEmpty}</Text>
-
-      <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.perDay}</Text>
-      <Segmented
-        testID="talib-perday"
-        fill
-        label={t.talib.perDay}
-        value={String(perDay) as '1' | '2' | '3'}
-        onChange={(v) => setPerDay(Number(v))}
-        options={(['1', '2', '3'] as const).map((v) => ({ value: v, label: f.num(Number(v)) }))}
-        colors={{ track: c.track, active: c.accent, activeInk: c.onAccent, ink: c.ink }}
-      />
-
-      <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.remind}</Text>
-      <View style={styles.chips}>
-        {PRAYERS.map((p) => {
-          const on = remind.includes(p);
-          return (
-            <Pressable key={p} testID={`talib-remind-${p}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setRemind((x) => (on ? x.filter((y) => y !== p) : PRAYERS.filter((y) => y === p || x.includes(y))))} style={[styles.chip, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.line }]}>
-              <Text style={[styles.chipText, { color: on ? c.onAccent : c.ink }]}>{t.prayers[p]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={[styles.hint, { color: c.muted }]}>{t.talib.remindHint}</Text>
-
-      <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.name}</Text>
-      <TextInput testID="talib-name" value={name} onChangeText={setName} maxLength={60} placeholder={t.talib.namePlaceholder} placeholderTextColor={c.muted} accessibilityLabel={t.talib.name} style={[styles.input, { color: c.ink, backgroundColor: c.card, borderColor: c.line }]} />
-      <GenderPick value={gender} onChange={setGender} />
-
-      <Pressable
-        testID="talib-start"
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !poolSize }}
-        disabled={!poolSize}
-        onPress={() => {
-          updateSettings((x) => ({ ...x, talib: { ...x.talib, on: true, chapters, perDay, remind, name: name.trim(), gender } }));
-          onDone();
-        }}
-        style={[styles.btn, { backgroundColor: poolSize ? c.accent : c.chip }]}
-      >
-        <Text style={[styles.btnText, { color: poolSize ? c.onAccent : c.muted }]}>{editing ? t.talib.save : t.talib.start}</Text>
-      </Pressable>
-      {editing && s.on ? (
-        <Pressable testID="talib-stop" accessibilityRole="button" accessibilityHint={t.talib.stopConfirm} onPress={() => { updateSettings((x) => ({ ...x, talib: { ...x.talib, on: false } })); onDone(); }} style={styles.link}>
-          <Text style={[styles.linkText, { color: c.muted }]}>{t.talib.stop}</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
-  );
+  return <TalibChooser onDone={onDone} editing={editing} />;
 }
 
+/**
+ * «فضل طلب العلم» (Mohamed, 16 Dec): Abu ad-Darda's hadith from the encyclopedia (6267, حسن),
+ * up to «حتى الحيتان في الماء», with its translation outside Arabic.
+ */
+export function TalibVirtue() {
+  const { t, tokens: c, lang } = useUi();
+  const data = hadithData(lang);
+  const h = data.index.byId.get(VIRTUE_ID);
+  if (!h) return null;
+  const q = h.text.indexOf('«');
+  const end = h.text.indexOf('الماء', q);
+  const words = end > q ? `${h.text.slice(q + 1, end + 'الماء'.length)}…` : h.text.slice(q + 1, h.text.indexOf('»', q));
+  const tr = data.tr?.hadiths[VIRTUE_ID]?.text;
+  // Three sentences, as far as the Arabic shown (Islamic review, 16 Dec), closed with «…» and the
+  // quotation mark it opened.
+  const cut = tr ? tr.split(/(?<=[.!])\s+/).slice(0, 3).join(' ').replace(/[.!]$/, '') : '';
+  const opened = (cut.match(/"/g) ?? []).length % 2 === 1 ? '"' : (cut.match(/«/g) ?? []).length > (cut.match(/»/g) ?? []).length ? '\u00a0»' : (cut.match(/“/g) ?? []).length > (cut.match(/”/g) ?? []).length ? '”' : (cut.match(/„/g) ?? []).length > (cut.match(/“/g) ?? []).length ? '“' : '';
+  const trCut = cut ? `${cut}…${opened}` : '';
+  return (
+    <View testID="talib-virtue" style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#1C2A22' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
+      <View style={styles.row}>
+        <Icon name="star" size={16} color="#B8862A" fill="#E2B84C" />
+        <Text accessibilityRole="header" style={[styles.label, { color: TALIB_TINT }]}>{t.talib.virtueTitle}</Text>
+      </View>
+      <Text testID="talib-virtue-lead-arabic" style={[styles.small, { color: c.muted }]}>{h.text.slice(0, q).trim()}</Text>
+      <Text testID="talib-virtue-arabic" style={[styles.hadithLine, HADITH_TEXT, { color: c.ink }]}>{`«${words}»`}</Text>
+      <Text testID="talib-virtue-source-arabic" style={[styles.small, { color: c.muted }]}>{`${h.attribution} (${h.grade})`}</Text>
+      {lang !== 'ar' && trCut ? <Text style={[styles.body, { color: c.muted }]}>{trCut}</Text> : null}
+    </View>
+  );
+}
+const VIRTUE_ID = 6267;
+
 /** «طالب / طالبة»: how the certificate speaks of the student. */
-function GenderPick({ value, onChange }: { value: 'm' | 'f'; onChange: (g: 'm' | 'f') => void }) {
+export function GenderPick({ value, onChange }: { value: 'm' | 'f'; onChange: (g: 'm' | 'f') => void }) {
   const { t, tokens: c } = useUi();
   return (
     <Segmented
@@ -197,12 +113,60 @@ interface HomeProps {
 
 /** The programme: today's card, then the stage's road with its test gate and the next stage locked. */
 export function TalibScreen(p: HomeProps) {
-  const { settings } = useApp();
+  const { settings, updateSettings } = useApp();
+  const [guide, setGuide] = useState(false);
+  // The guide first, once (Mohamed, 16 Dec: «دليل في الأول»), and again from the road's link.
+  if (!settings.talib.guided || guide)
+    return (
+      <TalibGuide
+        onDone={() => {
+          setGuide(false);
+          if (!settings.talib.guided) updateSettings((x) => ({ ...x, talib: { ...x.talib, guided: true } }));
+        }}
+      />
+    );
   if (!settings.talib.on) return <TalibSetup onDone={() => undefined} />;
-  return <TalibRoad {...p} />;
+  return <TalibRoad {...p} onGuide={() => setGuide(true)} />;
 }
 
-function TalibRoad({ onStudy, onTest, onCert }: HomeProps) {
+const GUIDE_ICONS = ['contents', 'quran', 'history', 'star'] as const;
+
+/** «كيف يعمل البرنامج؟»: the virtue of seeking knowledge, then four steps, one page each. */
+export function TalibGuide({ onDone }: { onDone: () => void }) {
+  const { t, f, tokens: c } = useUi();
+  const [page, setPage] = useState(0);
+  const pages = t.talib.guide.length + 1;
+  const last = page === pages - 1;
+  return (
+    <ScrollView testID="talib-guide" contentContainerStyle={styles.page}>
+      <Text accessibilityRole="header" style={[styles.h1, { color: c.ink }]}>{t.talib.guideTitle}</Text>
+      <View style={[styles.row, styles.guideDots]}>
+        {Array.from({ length: pages }, (_, i) => (
+          <View key={i} style={[styles.guideDot, { backgroundColor: i === page ? c.accent : c.chip, width: i === page ? 22 : 8 }]} />
+        ))}
+      </View>
+      {page === 0 ? (
+        <TalibVirtue />
+      ) : (
+        <View testID={`talib-guide-${page}`} style={[styles.card, styles.guideCard, { backgroundColor: c.card, borderColor: c.line }]}>
+          <View style={[styles.guideIcon, { backgroundColor: TALIB_TINT }]}>
+            <Icon name={GUIDE_ICONS[page - 1]} size={30} color="#FFFFFF" />
+          </View>
+          <View style={[styles.guideNum, { backgroundColor: c.accentSoft }]}>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.badgeText, { color: c.accent }]}>{f.num(page)}</Text>
+          </View>
+          <Text style={[styles.h2, styles.center, { color: c.ink }]}>{t.talib.guide[page - 1][0]}</Text>
+          <Text style={[styles.body, styles.center, { color: c.muted }]}>{t.talib.guide[page - 1][1]}</Text>
+        </View>
+      )}
+      <Pressable testID="talib-guide-next" accessibilityRole="button" onPress={() => (last ? onDone() : setPage(page + 1))} style={[styles.btn, { backgroundColor: c.accent }]}>
+        <Text style={[styles.btnText, { color: c.onAccent }]}>{last ? t.talib.guideStart : t.talib.guideNext}</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: () => void }) {
   const { t, f, tokens: c, rtl } = useUi();
   const v = useTalib();
   const { s, phase, stage, stageItems, nextNew, due } = v;
@@ -244,8 +208,13 @@ function TalibRoad({ onStudy, onTest, onCert }: HomeProps) {
       return (
         <View testID="talib-today-new" style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
           <View style={styles.grow}>
-            <Text style={[styles.small, { color: c.muted }]}>{`${t.talib.today}${rtl ? '، ' : ', '}${t.talib.hadithOf(f.num(stageItems.length + 1), f.num(total))}`}</Text>
-            <Text testID="talib-opening-arabic" style={[styles.hadithLine, HADITH_TEXT, { color: c.ink }]}>{`«${opening(nextNew[0].matn, 48)}»`}</Text>
+            <Text style={[styles.small, { color: c.muted }]}>{`${t.talib.today}${rtl ? '، ' : ', '}${t.talib.lessonOf(f.num(stageItems.length + 1), f.num(total))}`}</Text>
+            {/* A verse by its place only (never cut, never in a hadith's quotes); a hadith by its opening. */}
+            {nextNew[0].kind === 'quran' ? (
+              <Text testID="talib-opening-ref" style={[styles.label, { color: SECTION_COLORS.quran }]}>{nextNew[0].lead}</Text>
+            ) : (
+              <Text testID="talib-opening-arabic" style={[styles.hadithLine, HADITH_TEXT, { color: c.ink }]}>{`«${opening(nextNew[0].matn, 48)}»`}</Text>
+            )}
           </View>
           <Pressable testID="talib-begin" accessibilityRole="button" onPress={() => onStudy('new')} style={[styles.btnSmall, { backgroundColor: c.accent }]}>
             <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.begin}</Text>
@@ -257,7 +226,7 @@ function TalibRoad({ onStudy, onTest, onCert }: HomeProps) {
         <Text style={[styles.body, { color: c.ink }]}>{t.talib.doneToday}</Text>
         {v.ahead ? (
           // The day's number is done, the stage still has room: learning ahead is the student's choice.
-          <Pressable testID="talib-ahead" accessibilityRole="button" onPress={() => onStudy('new', [v.ahead!.h.id])} style={[styles.btn, { backgroundColor: c.accent }]}>
+          <Pressable testID="talib-ahead" accessibilityRole="button" onPress={() => onStudy('new', [v.ahead!.id])} style={[styles.btn, { backgroundColor: c.accent }]}>
             <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.learnAhead}</Text>
           </Pressable>
         ) : null}
@@ -286,6 +255,10 @@ function TalibRoad({ onStudy, onTest, onCert }: HomeProps) {
         </View>
       ) : null}
       <Road stage={stage} items={stageItems} gate={phase.kind === 'test' ? 'open' : 'locked'} onStation={(id) => onStudy('review', [id])} />
+      <TalibVirtue />
+      <Pressable testID="talib-guide-open" accessibilityRole="button" onPress={onGuide} style={styles.link}>
+        <Text style={[styles.linkText, { color: c.accent }]}>{t.talib.guideOpen}</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -318,7 +291,7 @@ function Road({ stage, items, gate, onStation }: { stage: number; items: readonl
       {pts.map((p, i) => {
         const item = items[i];
         const now = i === items.length;
-        const label = item ? t.talib.station(f.num(i + 1), opening(item.matn, 40)) : t.talib.stationNext(f.num(i + 1));
+        const label = item ? t.talib.station(f.num(i + 1), item.kind === 'quran' ? item.lead : opening(item.matn, 40)) : t.talib.stationNext(f.num(i + 1));
         return (
           <Pressable
             key={i}
@@ -327,7 +300,7 @@ function Road({ stage, items, gate, onStation }: { stage: number; items: readonl
             accessibilityLabel={label}
             accessibilityState={{ disabled: !item }}
             disabled={!item}
-            onPress={() => item && onStation(item.h.id)}
+            onPress={() => item && onStation(item.id)}
             style={[
               styles.station,
               physicalLeft(rtl, p.x - 20),
@@ -352,7 +325,7 @@ function Road({ stage, items, gate, onStation }: { stage: number; items: readonl
 const rtlArrow = (rtl: boolean) => (rtl ? '→' : '←');
 
 /** The hadith in its words, some of them hidden (bars) or blanks. */
-function HadithWords({ matn, hidden, blanks, filled }: { matn: string; hidden?: boolean; blanks?: readonly number[]; filled?: readonly number[] }) {
+function HadithWords({ matn, hidden, blanks, filled, verse }: { matn: string; hidden?: boolean; blanks?: readonly number[]; filled?: readonly number[]; verse?: boolean }) {
   const { tokens: c } = useUi();
   const words = wordsOf(matn);
   if (hidden)
@@ -365,7 +338,7 @@ function HadithWords({ matn, hidden, blanks, filled }: { matn: string; hidden?: 
     );
   return (
     <Text testID="talib-text-arabic" style={[styles.hadith, HADITH_TEXT, { color: c.ink }]}>
-      {'«'}
+      {verse ? '﴿' : '«'}
       {words.map((w, i) => {
         const blank = blanks?.includes(i) && !filled?.includes(i);
         return (
@@ -375,7 +348,7 @@ function HadithWords({ matn, hidden, blanks, filled }: { matn: string; hidden?: 
           </Text>
         );
       })}
-      {'»'}
+      {verse ? '﴾' : '»'}
     </Text>
   );
 }
@@ -394,9 +367,11 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
   const [filled, setFilled] = useState<number[]>([]);
   const [wrong, setWrong] = useState(false);
   const [shown, setShown] = useState(false);
-  const cur = queue[at];
-  const gaps = useMemo(() => (cur ? gapsOf(cur.matn) : []), [cur]);
-  const words = useMemo(() => (cur ? wordsOf(cur.matn) : []), [cur]);
+  // Looked up again on each draw: a verse's text and tafsir arrive a moment after the screen opens.
+  const cur = queue[at] ? (v.byId(queue[at].id) ?? queue[at]) : undefined;
+  const matn = cur?.matn ?? '';
+  const gaps = useMemo(() => gapsOf(matn), [matn]);
+  const words = useMemo(() => wordsOf(matn), [matn]);
   // The words to place, in an order of their own (not the hadith's), the same on every redraw.
   const chips = useMemo(() => [...gaps].sort((a, b) => (words[a] < words[b] ? -1 : words[a] > words[b] ? 1 : a - b)), [gaps, words]);
 
@@ -412,6 +387,20 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
       setShown(false);
     }
   };
+  if (cur.kind === 'quran')
+    return (
+      <VerseStudy
+        key={cur.id}
+        entry={cur}
+        count={t.talib.lessonOf(f.num(at + 1), f.num(queue.length))}
+        isNew={mode === 'new'}
+        onLearnt={() => {
+          v.update((x) => (mode === 'new' ? learn(x, cur.id, v.today) : reviewed(x, cur.id, v.today)));
+          nextHadith();
+        }}
+        onLater={nextHadith}
+      />
+    );
   const steps = [t.talib.steps.read, t.talib.steps.fill, t.talib.steps.recite];
   const goTo = (i: 0 | 1 | 2) => {
     setStep(i);
@@ -436,14 +425,14 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
             onPress={() => goTo(i as 0 | 1 | 2)}
             style={[styles.step, { backgroundColor: i < step ? c.accentSoft : i === step ? c.accent : c.chip }]}
           >
-            <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.stepText, { color: i < step ? c.accent : i === step ? c.onAccent : c.muted }]}>{x}</Text>
+            <Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={[styles.stepText, { color: i < step ? c.accent : i === step ? c.onAccent : c.muted }]}>{x}</Text>
           </Pressable>
         ))}
       </View>
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
-        <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{cur.h.text.slice(0, cur.h.text.indexOf('«')).trim()}</Text>
+        <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{cur.lead}</Text>
         <HadithWords matn={cur.matn} hidden={step === 2 && !shown} blanks={step === 1 ? gaps : undefined} filled={filled} />
-        <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{`${cur.h.attribution}${cur.h.grade ? ` (${cur.h.grade})` : ''}`}</Text>
+        <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{cur.source}</Text>
         {cur.tr && step === 0 ? <Text style={[styles.body, { color: c.muted }]}>{cur.tr}</Text> : null}
       </View>
 
@@ -516,7 +505,7 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
                 testID="talib-memorised"
                 accessibilityRole="button"
                 onPress={() => {
-                  v.update((x) => (mode === 'new' ? learn(x, cur.h.id, v.today) : reviewed(x, cur.h.id, v.today)));
+                  v.update((x) => (mode === 'new' ? learn(x, cur.id, v.today) : reviewed(x, cur.id, v.today)));
                   nextHadith();
                 }}
                 style={[styles.btn, styles.grow, { backgroundColor: c.accent }]}
@@ -525,6 +514,154 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
               </Pressable>
               {mode === 'new' ? (
                 <Pressable testID="talib-later" accessibilityRole="button" onPress={nextHadith} style={[styles.btn, styles.grow, { backgroundColor: c.chip }]}>
+                  <Text style={[styles.btnText, { color: c.ink }]}>{t.talib.later}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+/** A Quran lesson's verses, whole, in the King Fahd Complex font, each with its number's mark. */
+export function VerseBlock({ entry, size = 23 }: { entry: TalibEntry; size?: number }) {
+  const { tokens: c } = useUi();
+  return (
+    <Text testID="talib-verse-arabic" accessibilityLanguage="ar" style={[styles.verse, ARABIC_TEXT, { color: c.ink, fontSize: size, lineHeight: size * 2 }]}>
+      {(entry.verses ?? []).map((v, k) => (
+        <Text key={v.g}>
+          {`${k ? ' ' : ''}${v.text}`}
+          <Text style={{ color: SECTION_COLORS.quran }}>{ayahMark(v.aya)}</Text>
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+/** A verse offered as a choice: whole, with its mark and its place under it. */
+function VerseChoice({ o, picked, tint, disabled, onPress, testID }: { o: VerseOption; picked: boolean; tint: string; disabled: boolean; onPress: () => void; testID: string }) {
+  const { tokens: c } = useUi();
+  const { aya } = suraAyaOf(o.g);
+  return (
+    <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: picked, disabled }} disabled={disabled} onPress={onPress} style={[styles.opt, { backgroundColor: picked ? c.accentSoft : c.card, borderColor: tint }]}>
+      <Text testID="talib-option-arabic" style={[styles.verse, ARABIC_TEXT, { color: c.ink, fontSize: 20, lineHeight: 40 }]}>
+        {o.text}
+        <Text style={{ color: SECTION_COLORS.quran }}>{ayahMark(aya)}</Text>
+      </Text>
+      <Text style={[styles.small, { color: c.muted }]}>{o.ref}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * A Quran lesson (Mohamed, 16 Dec: «القرآن الكريم وتفسيره»): the verses التفسير الميسر explains
+ * together, read, then understood from that tafsir, then checked: the tafsir in full, and which of
+ * three whole verses it explains (Islamic review: never a cut tafsir, never another verse's
+ * meaning given as this one's).
+ */
+function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEntry; count: string; isNew: boolean; onLearnt: () => void; onLater: () => void }) {
+  const { t, tokens: c, rtl } = useUi();
+  const g = ayahOf(entry.id);
+  const choices = useVerseChoices([g]);
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const [choice, setChoice] = useState<number | null>(null);
+  const options = useMemo(() => {
+    const list = choices?.get(g) ?? [];
+    if (list.length < 3) return null;
+    // The right one's place does not move between redraws, nor is it always first.
+    const at = g % 3;
+    const rest = list.slice(1, 3);
+    return [...rest.slice(0, at), list[0], ...rest.slice(at)];
+  }, [choices, g]);
+  const steps = [t.talib.verseSteps.read, t.talib.verseSteps.understand, t.talib.verseSteps.check];
+  const right = choice !== null && choice === g;
+  const tafsirCard = (
+    <View testID="talib-tafsir" style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#16281F' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
+      <View style={styles.row}>
+        <Icon name="quran" size={16} color={SECTION_COLORS.quran} />
+        <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
+      </View>
+      <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{entry.tafsir}</Text>
+    </View>
+  );
+  if (!entry.verses?.length)
+    return (
+      <View testID="talib-verse-loading" style={styles.page}>
+        <Text style={[styles.body, { color: c.muted }]}>{t.talib.loading}</Text>
+      </View>
+    );
+  return (
+    <ScrollView testID="talib-verse" contentContainerStyle={styles.page}>
+      <Text style={[styles.small, { color: c.muted }]}>{count}</Text>
+      <View style={styles.steps}>
+        {steps.map((x, i) => (
+          <Pressable
+            key={x}
+            testID={`talib-step-${i}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: i === step, disabled: i >= step }}
+            disabled={i >= step}
+            onPress={() => {
+              setStep(i as 0 | 1 | 2);
+              setChoice(null);
+            }}
+            style={[styles.step, { backgroundColor: i < step ? c.accentSoft : i === step ? c.accent : c.chip }]}
+          >
+            <Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={[styles.stepText, { color: i < step ? c.accent : i === step ? c.onAccent : c.muted }]}>{x}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {step < 2 ? (
+        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Text testID="talib-lead-arabic" style={[styles.small, { color: SECTION_COLORS.quran }]}>{entry.lead}</Text>
+          <VerseBlock entry={entry} />
+        </View>
+      ) : null}
+      {step >= 1 ? tafsirCard : null}
+      {step > 0 ? (
+        <Pressable testID="talib-step-back" accessibilityRole="button" onPress={() => { setStep((step - 1) as 0 | 1); setChoice(null); }} style={styles.link}>
+          <Text style={[styles.linkText, { color: c.accent }]}>{`${rtlArrow(rtl)} ${t.talib.back}`}</Text>
+        </Pressable>
+      ) : null}
+      {step === 0 ? (
+        <Pressable testID="talib-verse-read" accessibilityRole="button" onPress={() => setStep(1)} style={[styles.btn, { backgroundColor: c.accent }]}>
+          <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.readVerse}</Text>
+        </Pressable>
+      ) : null}
+      {step === 1 ? (
+        <Pressable testID="talib-verse-understood" accessibilityRole="button" onPress={() => setStep(2)} style={[styles.btn, { backgroundColor: c.accent }]}>
+          <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.understood}</Text>
+        </Pressable>
+      ) : null}
+      {step === 2 ? (
+        <>
+          <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.q.meaning}</Text>
+          {options ? (
+            options.map((o, i) => {
+              const picked = choice === o.g;
+              const tint = picked ? (o.g === g ? SECTION_COLORS.quran : '#B3261E') : c.line;
+              return <VerseChoice key={o.g} testID={`talib-meaning-${i}`} o={o} picked={picked} tint={tint} disabled={right} onPress={() => setChoice(o.g)} />;
+            })
+          ) : (
+            <Text style={[styles.body, { color: c.muted }]}>{t.talib.loading}</Text>
+          )}
+          {choice !== null ? (
+            <Text testID="talib-check-result" style={[styles.label, { color: right ? SECTION_COLORS.quran : '#B3261E' }]}>{right ? t.talib.checkRight : t.talib.checkWrong}</Text>
+          ) : null}
+          {choice !== null && !right ? (
+            <Pressable testID="talib-reread-tafsir" accessibilityRole="button" onPress={() => { setStep(1); setChoice(null); }} style={[styles.btn, { backgroundColor: c.chip }]}>
+              <Text style={[styles.btnText, { color: c.ink }]}>{t.talib.verseSteps.understand}</Text>
+            </Pressable>
+          ) : null}
+          {right ? (
+            <View style={styles.row}>
+              <Pressable testID="talib-memorised" accessibilityRole="button" onPress={onLearnt} style={[styles.btn, styles.grow, { backgroundColor: c.accent }]}>
+                <Text style={[styles.btnText, { color: c.onAccent }]}>{isNew ? t.talib.understoodDone : t.talib.reviewed}</Text>
+              </Pressable>
+              {isNew ? (
+                <Pressable testID="talib-later" accessibilityRole="button" onPress={onLater} style={[styles.btn, styles.grow, { backgroundColor: c.chip }]}>
                   <Text style={[styles.btnText, { color: c.ink }]}>{t.talib.later}</Text>
                 </Pressable>
               ) : null}
@@ -545,9 +682,18 @@ function StageReview({ queue, onDone }: { queue: readonly TalibHadith[]; onDone:
     <ScrollView testID="talib-stage" contentContainerStyle={styles.page}>
       <Text style={[styles.body, { color: c.muted }]}>{t.talib.reciteHint}</Text>
       {queue.map((q, i) => (
-        <Pressable key={q.h.id} testID={`talib-stage-item-${i + 1}`} accessibilityRole="button" accessibilityLabel={t.talib.hadithOf(f.num(i + 1), f.num(queue.length))} onPress={() => setShown((x) => (x.includes(i) ? x : [...x, i]))} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Text style={[styles.small, { color: c.accent }]}>{t.talib.hadithOf(f.num(i + 1), f.num(queue.length))}</Text>
-          <HadithWords matn={q.matn} hidden={!shown.includes(i)} />
+        <Pressable key={q.id} testID={`talib-stage-item-${i + 1}`} accessibilityRole="button" accessibilityLabel={t.talib.lessonOf(f.num(i + 1), f.num(queue.length))} onPress={() => setShown((x) => (x.includes(i) ? x : [...x, i]))} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Text style={[styles.small, { color: c.accent }]}>{t.talib.lessonOf(f.num(i + 1), f.num(queue.length))}</Text>
+          {q.kind === 'quran' ? (
+            // A verse stays shown; what is recalled is its meaning, revealed on a tap.
+            <>
+              <Text style={[styles.small, { color: SECTION_COLORS.quran }]}>{q.lead}</Text>
+              <VerseBlock entry={q} size={20} />
+              {shown.includes(i) ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }]}>{q.tafsir}</Text> : <Text style={[styles.small, { color: c.muted }]}>{t.talib.recallMeaning}</Text>}
+            </>
+          ) : (
+            <HadithWords matn={q.matn} hidden={!shown.includes(i)} />
+          )}
         </Pressable>
       ))}
       <Pressable
@@ -575,7 +721,21 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
   const { clock } = useApp();
   // The stage being tested, kept: once passed, the programme moves on to the next one.
   const [stage] = useState(v.stage);
-  const [questions] = useState<Question[]>(() => buildTest(v.stageItems.map((x) => ({ id: x.h.id, matn: x.matn })), stage * 1000 + v.s.attempts.length + 7));
+  // A verse is asked about its meaning: the test waits until the verses and their tafsir are in.
+  const [verseGs] = useState(() => v.stageItems.filter((x) => x.kind === 'quran').map((x) => ayahOf(x.id)));
+  const choices = useVerseChoices(verseGs);
+  const ready = !!choices && v.stageItems.every((x) => x.kind !== 'quran' || (x.verses?.length && x.tafsir));
+  const optionOf = useMemo(() => new Map([...(choices?.values() ?? [])].flat().map((o) => [String(o.g), o])), [choices]);
+  const questions = useMemo<Question[]>(
+    () =>
+      ready
+        ? buildTest(
+            v.stageItems.map((x) => (x.kind === 'quran' ? { id: x.id, matn: x.matn, tafsir: x.tafsir ?? '', choices: (choices.get(ayahOf(x.id)) ?? []).map((o) => o.g) } : { id: x.id, matn: x.matn })),
+            stage * 1000 + v.s.attempts.length + 7,
+          )
+        : [],
+    [ready], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [at, setAt] = useState(0);
   const [answers, setAnswers] = useState<(string | number[])[]>([]);
   const [choice, setChoice] = useState<string | null>(null);
@@ -612,9 +772,10 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
               const x = v.byId(id);
               return x ? (
                 <View key={id} testID={`talib-correct-${id}`} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
-                  <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{x.h.text.slice(0, x.h.text.indexOf('«')).trim()}</Text>
-                  <HadithWords matn={x.matn} />
-                  <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{`${x.h.attribution}${x.h.grade ? ` (${x.h.grade})` : ''}`}</Text>
+                  <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{x.lead}</Text>
+                  {x.kind === 'quran' ? <VerseBlock entry={x} size={20} /> : <HadithWords matn={x.matn} />}
+                  {x.kind === 'quran' && x.tafsir ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }]}>{x.tafsir}</Text> : null}
+                  <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{x.source}</Text>
                 </View>
               ) : null;
             })}
@@ -626,8 +787,14 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
       </ScrollView>
     );
   }
+  if (!ready)
+    return (
+      <View testID="talib-test-loading" style={styles.page}>
+        <Text style={[styles.body, { color: c.muted }]}>{t.talib.loading}</Text>
+      </View>
+    );
   if (!q) return null;
-  const ready = q.kind === 'order' ? order.length === q.parts.length : choice !== null;
+  const canGo = q.kind === 'order' ? order.length === q.parts.length : choice !== null;
   const submit = () => {
     const ans = q.kind === 'order' ? order : (choice as string);
     const all = [...answers, ans];
@@ -679,6 +846,18 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
           {q.options.map(option)}
         </>
       ) : null}
+      {q.kind === 'meaning' ? (
+        <>
+          <View style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#16281F' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
+            <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
+            <Text testID="talib-q-text-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{q.tafsir}</Text>
+          </View>
+          {q.options.map((m, i) => {
+            const o = optionOf.get(m);
+            return o ? <VerseChoice key={m} testID={`talib-opt-${i}`} o={o} picked={choice === m} tint={choice === m ? c.accent : c.line} disabled={false} onPress={() => setChoice(m)} /> : null;
+          })}
+        </>
+      ) : null}
       {q.kind === 'order' ? (
         <>
           <Text style={[styles.small, { color: c.muted }]}>{t.talib.orderHint}</Text>
@@ -703,9 +882,59 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
           ) : null}
         </>
       ) : null}
-      <Pressable testID="talib-next" accessibilityRole="button" accessibilityState={{ disabled: !ready }} disabled={!ready} onPress={submit} style={[styles.btn, { backgroundColor: ready ? c.accent : c.chip }]}>
-        <Text style={[styles.btnText, { color: ready ? c.onAccent : c.muted }]}>{at + 1 < total ? t.talib.next : t.talib.finish}</Text>
+      <Pressable testID="talib-next" accessibilityRole="button" accessibilityState={{ disabled: !canGo }} disabled={!canGo} onPress={submit} style={[styles.btn, { backgroundColor: canGo ? c.accent : c.chip }]}>
+        <Text style={[styles.btnText, { color: canGo ? c.onAccent : c.muted }]}>{at + 1 < total ? t.talib.next : t.talib.finish}</Text>
       </Pressable>
+    </ScrollView>
+  );
+}
+
+/**
+ * «سؤال بعد الصلاة» (Mohamed, 16 Dec): the notification's question, opened on the answer pressed
+ * there (`pick`), or to be answered here when the notification itself was tapped.
+ */
+export function TalibQuiz({ pick, onRoad }: { pick: number; onRoad: () => void }) {
+  const { t, tokens: c } = useUi();
+  const v = useTalib();
+  const q = v.s.quizCue;
+  const [choice, setChoice] = useState<string | null>(q && pick >= 0 ? (q.options[pick] ?? null) : null);
+  if (!q) return <Text style={[styles.body, styles.page, { color: c.muted }]}>{t.talib.loading}</Text>;
+  const full = choice !== null ? v.byId(q.id) : null;
+  const right = choice === q.answer;
+  return (
+    <ScrollView testID="talib-quiz-screen" contentContainerStyle={styles.page}>
+      <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.quizTitle}</Text>
+      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
+        <Text testID="talib-quiz-text-arabic" style={[styles.hadith, HADITH_TEXT, { color: c.ink }]}>{`«${q.text}»`}</Text>
+      </View>
+      {q.options.map((o, i) => {
+        const mine = choice === o;
+        const border = choice === null ? c.line : o === q.answer ? SECTION_COLORS.quran : mine ? '#B3261E' : c.line;
+        return (
+          <Pressable key={i} testID={`talib-quiz-opt-${i}`} accessibilityRole="radio" accessibilityState={{ checked: mine, disabled: choice !== null }} disabled={choice !== null} onPress={() => setChoice(o)} style={[styles.opt, { backgroundColor: mine ? c.accentSoft : c.card, borderColor: border, borderWidth: choice !== null && (mine || o === q.answer) ? 2 : 1 }]}>
+            <Text testID="talib-option-arabic" style={[styles.optText, HADITH_TEXT, { color: c.ink }]}>{o}</Text>
+          </Pressable>
+        );
+      })}
+      {choice !== null ? (
+        <>
+          <View testID="talib-quiz-result" style={[styles.card, styles.row, { backgroundColor: right ? '#E8F5EC' : '#FDECEA', borderColor: right ? '#9BD3AE' : '#F2B8B5' }]}>
+            <Icon name={right ? 'check' : 'close'} size={20} color={right ? SECTION_COLORS.quran : '#B3261E'} strokeWidth={3} />
+            <Text style={[styles.label, styles.grow, { color: right ? '#14532D' : '#7F1D1D' }]}>{right ? t.talib.quizRight : t.talib.quizWrong}</Text>
+          </View>
+          {full ? (
+            // The hadith in full, so the wrong word chosen is not what stays in memory.
+            <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
+              <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{full.lead}</Text>
+              <HadithWords matn={full.matn} />
+              <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{full.source}</Text>
+            </View>
+          ) : null}
+          <Pressable testID="talib-quiz-road" accessibilityRole="button" onPress={onRoad} style={[styles.btn, { backgroundColor: c.accent }]}>
+            <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.title}</Text>
+          </Pressable>
+        </>
+      ) : null}
     </ScrollView>
   );
 }
@@ -721,7 +950,7 @@ export function TalibCert({ stage }: { stage: number }) {
   const [name, setName] = useState(v.s.name);
   const [busy, setBusy] = useState(false);
   if (!cert) return <Text style={[styles.body, styles.page, { color: c.muted }]}>{t.talib.noCerts}</Text>;
-  const hadiths = itemsOfStage(v.s, stage).map((i) => v.byId(i.id)).filter((x): x is TalibHadith => !!x).map((x) => opening(x.matn, 34));
+  const hadiths = itemsOfStage(v.s, stage).map((i) => v.byId(i.id)).filter((x): x is TalibHadith => !!x).map((x) => (x.kind === 'quran' ? x.lead : opening(x.matn, 34)));
   const [y, m, d] = cert.day.split('-').map(Number);
   const share = async () => {
     if (busy) return;
@@ -787,7 +1016,11 @@ export function TalibPopup({ onStart }: { onStart: (mode: 'new' | 'review') => v
   return (
     <BottomSheet visible onClose={close} background={c.card} rtl={rtl} testID="talib-popup">
       <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{mode === 'new' ? t.talib.popupTitle : t.talib.notifReview}</Text>
-      <Text testID="talib-opening-arabic" style={[styles.hadithLine, HADITH_TEXT, { color: c.ink }]}>{`«${opening(item.matn, 90)}»`}</Text>
+      {item.kind === 'quran' ? (
+        <Text testID="talib-opening-ref" style={[styles.label, { color: SECTION_COLORS.quran }]}>{item.lead}</Text>
+      ) : (
+        <Text testID="talib-opening-arabic" style={[styles.hadithLine, HADITH_TEXT, { color: c.ink }]}>{`«${opening(item.matn, 90)}»`}</Text>
+      )}
       <View style={styles.row}>
         <Pressable
           testID="talib-popup-start"
@@ -838,6 +1071,11 @@ export function TalibTile({ onPress }: { onPress: () => void }) {
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 32, gap: 12 },
+  guideDots: { justifyContent: 'center', gap: 6 },
+  guideDot: { height: 8, borderRadius: 4 },
+  guideCard: { alignItems: 'center', paddingVertical: 24, gap: 12 },
+  guideIcon: { width: 64, height: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  guideNum: { minWidth: 28, height: 26, borderRadius: 13, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   grow: { flex: 1, minWidth: 0 },
   center: { textAlign: 'center' },
@@ -850,6 +1088,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: FONTS.semibold, fontSize: 14.5, lineHeight: 22 },
   small: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 18 },
   hadith: { fontSize: 22, lineHeight: 44 },
+  verse: { fontFamily: FONTS.mushaf },
   hadithLine: { fontSize: 17, lineHeight: 30 },
   chapter: { borderRadius: 16, borderWidth: 1.5, paddingVertical: 6, paddingHorizontal: 10, gap: 6 },
   check: { width: 22, height: 22, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

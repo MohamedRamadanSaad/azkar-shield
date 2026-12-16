@@ -1,9 +1,16 @@
 /**
- * «طالب العلم» on screen: the student's state with today's day, the hadiths it names (from the
- * encyclopedia, loaded on use), and the changes, in one hook for the programme's screens.
+ * «طالب العلم» on screen: the student's state with today's day, the lessons it names, and the
+ * changes, in one hook for the programme's screens. A lesson is a hadith (the encyclopedia, the
+ * Forty, Riyadh as-Salihin; loaded on use) or a verse with its التفسير الميسر (read from the
+ * Quran database, so it arrives a moment later: until then its text is empty).
  */
-import { useCallback, useEffect, useMemo } from 'react';
-import type { Hadith } from '../domain/hadith';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AYAH_WEIGHTS, JUZ_STARTS, SURAS } from '../data/quranMeta';
+import { TAFSIR_GROUP_STARTS } from '../data/tafsirGroups';
+import { NAWAWI } from '../data/nawawi';
+import { riyadhArabic } from '../data/riyadhLoad';
+import { RIYADH_TOC } from '../data/riyadhToc';
+import { riyadhBooks } from '../domain/riyadh';
 import { dateKey } from '../domain/sessions';
 import {
   STAGE_SIZE,
@@ -11,73 +18,248 @@ import {
   dueReviews,
   itemsOfStage,
   matnOf,
+  quizOf,
   newLeft,
   roomLeft,
   phaseOf,
-  poolOf,
   type Phase,
   type TalibState,
 } from '../domain/talib';
+import {
+  ayahOf,
+  groupOf,
+  juzVerses,
+  kindOf,
+  mixedPool,
+  quranId,
+  riyadhNumber,
+  riyadhSayings,
+  sourcePools,
+  wordsKey,
+  type RiyadhSaying,
+  type TalibKind,
+} from '../domain/talibSources';
+import type { QuranText } from '../services/quranText';
 import { useApp } from '../state/AppState';
 import { hadithData } from './hadithData';
 import { useUi } from './useUi';
 
-export interface TalibHadith {
-  readonly h: Hadith;
-  /** The Prophet's words (ﷺ) that are memorised. */
+export interface TalibEntry {
+  readonly id: number;
+  readonly kind: TalibKind;
+  /** The words memorised (a hadith) or the verse (empty while it loads). */
   readonly matn: string;
+  /** Above the words: «عن أبي هريرة … قال:», or the verse's sura and number. */
+  readonly lead: string;
+  /** Under the words: who reported it and its grade, or Riyadh's reference. */
+  readonly source: string;
   /** The encyclopedia's translation of the hadith's title, outside Arabic. */
   readonly tr?: string;
+  /** A lesson's التفسير الميسر (empty while it loads). */
+  readonly tafsir?: string;
+  /** A Quran lesson's verses (its group of التفسير الميسر), each with its number; empty while they load. */
+  readonly verses?: readonly { readonly g: number; readonly aya: number; readonly text: string }[];
 }
+
+/** @deprecated the old name, kept for the screens written before verses came in. */
+export type TalibHadith = TalibEntry;
 
 export interface TalibView {
   readonly s: TalibState;
   readonly today: string;
   readonly stage: number;
   readonly phase: Phase;
-  /** The current stage's memorised hadiths, in order. */
-  readonly stageItems: readonly TalibHadith[];
-  /** The next new hadiths for today (up to what is left today). */
-  readonly nextNew: readonly TalibHadith[];
+  /** The current stage's lessons, in order. */
+  readonly stageItems: readonly TalibEntry[];
+  /** The next new lessons for today (up to what is left today). */
+  readonly nextNew: readonly TalibEntry[];
   /** The next one to learn ahead, today's number done (Mohamed, 16 Dec: «احفظ التالي الآن»). */
-  readonly ahead: TalibHadith | null;
-  /** How many more the chosen chapters hold. */
+  readonly ahead: TalibEntry | null;
+  /** How many more the chosen sections hold. */
   readonly poolSize: number;
-  readonly due: readonly TalibHadith[];
-  readonly byId: (id: number) => TalibHadith | null;
+  readonly due: readonly TalibEntry[];
+  readonly byId: (id: number) => TalibEntry | null;
   readonly update: (change: (s: TalibState) => TalibState) => void;
   /** «المرحلة الأولى: التأسيس». */
   readonly stageTitle: (n: number) => string;
   readonly stageName: (n: number) => string;
+  /** Today's lesson or review is still waiting (the home's reminder). */
+  readonly waiting: boolean;
+}
+
+// ---------- the sources, computed once ----------
+
+let sayings: Map<number, RiyadhSaying> | null = null;
+/** Riyadh's sayings the programme takes (the book is loaded the first time). */
+export const riyadhSayingsOnce = () => (sayings ??= riyadhSayings(riyadhArabic()));
+const NAWAWI_IDS = NAWAWI.map((n) => n.id);
+/** Riyadh's books as its screen lists them (the same places as TalibSources.riyadh). */
+export const TALIB_RIYADH_BOOKS = riyadhBooks(RIYADH_TOC);
+const verseCache = new Map<number, { text: string; tafsir: string }>();
+export const juzOf = (juz: number) => juzVerses(juz, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0, TAFSIR_GROUP_STARTS);
+/** The verses of a lesson: its group of التفسير الميسر. */
+export const lessonVerses = (g: number): number[] => {
+  const { from, to } = groupOf(g, TAFSIR_GROUP_STARTS);
+  return Array.from({ length: to - from }, (_, k) => from + k);
+};
+
+/** The verses' text and tafsir not loaded yet; resolves when they are in the cache. */
+export async function loadVerses(quran: QuranText, gs: readonly number[]): Promise<boolean> {
+  const want = [...new Set(gs)].filter((g) => g >= 0 && g < 6236 && !verseCache.has(g));
+  if (!want.length) return false;
+  const ayahs = await quran.ayahs(want);
+  const tafsirs = await Promise.all(want.map((g) => quran.tafsir(g)));
+  want.forEach((g, i) => verseCache.set(g, { text: ayahs.find((a) => a.g === g)?.text ?? '', tafsir: tafsirs[i] ?? '' }));
+  return true;
+}
+
+/** A verse offered as a choice: the first verse of a group, whole, with its place. */
+export interface VerseOption {
+  readonly g: number;
+  readonly text: string;
+  readonly ref: string;
+}
+
+const bareVerse = (v: string) => v.replace(/[^ء-ي]/g, '');
+
+/**
+ * The verses to choose among for a lesson's tafsir (the study's check and the test; Islamic review,
+ * 16 Dec): the lesson's first verse and the first verses of the groups around it, each whole. A
+ * verse worded like one of the lesson's own (الرحمن: «فبأي آلاء ربكما تكذبان») is never offered
+ * as wrong. Null until they are loaded.
+ */
+export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, readonly VerseOption[]> | null {
+  const { quran } = useApp();
+  const { t, f, lang } = useUi();
+  const key = gs.join(',');
+  const [out, setOut] = useState<ReadonlyMap<number, readonly VerseOption[]> | null>(gs.length ? null : new Map());
+  useEffect(() => {
+    let live = true;
+    const around = (g: number) => {
+      const own = groupOf(g, TAFSIR_GROUP_STARTS);
+      const i = TAFSIR_GROUP_STARTS.indexOf(own.from);
+      return [i - 1, i + 1, i - 2, i + 2, i + 3, i - 3].map((k) => TAFSIR_GROUP_STARTS[k]).filter((x): x is number => x !== undefined);
+    };
+    const all = [...gs.flatMap(lessonVerses), ...gs.flatMap(around)];
+    void loadVerses(quran, all).then(() => {
+      if (!live) return;
+      const m = new Map<number, readonly VerseOption[]>();
+      const optionOf = (g: number): VerseOption => {
+        const { sura, aya } = suraAyaOf(g);
+        const name = lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
+        return { g, text: verseCache.get(g)?.text ?? '', ref: t.talib.verseOf(name, f.num(aya)) };
+      };
+      for (const g of gs) {
+        const mine = new Set(lessonVerses(g).map((x) => bareVerse(verseCache.get(x)?.text ?? '')));
+        const tafsir = verseCache.get(g)?.tafsir ?? '';
+        const others = around(g)
+          .filter((x) => {
+            const v = verseCache.get(x);
+            return !!v?.text && v.tafsir !== tafsir && !mine.has(bareVerse(v.text));
+          })
+          .slice(0, 2)
+          .map(optionOf);
+        m.set(g, [optionOf(g), ...others]);
+      }
+      setOut(m);
+    });
+    return () => {
+      live = false;
+    };
+  }, [key, quran, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return out;
+}
+
+/** The sura and verse number of a verse index (0-based over the Quran). */
+export function suraAyaOf(g: number): { sura: number; aya: number } {
+  let i = SURAS.length - 1;
+  while (i > 0 && SURAS[i].start > g) i--;
+  return { sura: i + 1, aya: g - SURAS[i].start + 1 };
 }
 
 export function useTalib(): TalibView {
-  const { settings, updateSettings, now } = useApp();
-  const { t, lang } = useUi();
+  const { settings, updateSettings, now, quran } = useApp();
+  const { t, f, lang } = useUi();
   const s = settings.talib;
   const today = dateKey(now);
   const data = hadithData(lang);
+  const [, setTick] = useState(0);
+
   const byId = useCallback(
-    (id: number): TalibHadith | null => {
+    (id: number): TalibEntry | null => {
+      const kind = kindOf(id);
+      if (kind === 'quran') {
+        const g = ayahOf(id);
+        const gs = lessonVerses(g);
+        const { sura, aya } = suraAyaOf(gs[0]);
+        const name = lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
+        const lead = gs.length > 1 ? t.talib.versesOf(name, f.num(aya), f.num(aya + gs.length - 1)) : t.talib.verseOf(name, f.num(aya));
+        const loaded = gs.every((x) => verseCache.get(x)?.text);
+        const verses = loaded ? gs.map((x, k) => ({ g: x, aya: aya + k, text: verseCache.get(x)!.text })) : [];
+        return { id, kind, matn: verses.map((v) => v.text).join(' '), verses, tafsir: verseCache.get(g)?.tafsir ?? '', lead, source: t.talib.tafsirTitle };
+      }
+      if (kind === 'riyadh') {
+        const r = riyadhSayingsOnce().get(riyadhNumber(id));
+        return r ? { id, kind, matn: r.matn, lead: r.lead, source: r.ref } : null;
+      }
       const h = data.index.byId.get(id);
       const matn = h ? matnOf(h) : null;
-      return h && matn ? { h, matn, tr: data.tr?.hadiths[id]?.title || undefined } : null;
+      if (!h || !matn) return null;
+      return { id, kind, matn, lead: h.text.slice(0, h.text.indexOf('«')).trim(), source: `${h.attribution}${h.grade ? ` (${h.grade})` : ''}`, tr: data.tr?.hadiths[id]?.title || undefined };
     },
-    [data],
+    [data, lang, t, f],
   );
+
   const done = useMemo(() => new Set(s.items.map((i) => i.id)), [s.items]);
-  const pool = useMemo(() => poolOf(data.index, s.chapters, done), [data, s.chapters, done]);
+  const pool = useMemo(() => {
+    const pools = sourcePools(
+      { index: data.index, nawawi: NAWAWI_IDS, hadith: (id) => data.index.byId.get(id), riyadh: riyadhSayingsOnce, books: TALIB_RIYADH_BOOKS, juzVerses: juzOf },
+      s.chapters,
+      s.sources,
+      done,
+    );
+    // Hadiths only: a verse is one, whatever book it is quoted in.
+    const keyOf = (id: number) => {
+      if (kindOf(id) === 'quran') return null;
+      const e = byId(id);
+      return e ? wordsKey(e.matn) : null;
+    };
+    const taken = new Set(s.items.map((i) => keyOf(i.id)).filter((k): k is string => !!k));
+    return mixedPool(pools, keyOf, taken);
+  }, [data, s.chapters, s.sources, done, byId]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage = currentStage(s);
   const phase = phaseOf(s, today);
   const left = newLeft(s, today);
-  const nextNew = useMemo(() => pool.slice(0, left).map((h) => byId(h.id)).filter((x): x is TalibHadith => !!x), [pool, left, byId]);
-  const ahead = useMemo(() => (left === 0 && roomLeft(s, today) > 0 && pool[0] ? byId(pool[0].id) : null), [left, s, today, pool, byId]);
-  const stageItems = useMemo(() => itemsOfStage(s, stage).map((i) => byId(i.id)).filter((x): x is TalibHadith => !!x), [s, stage, byId]);
-  const due = useMemo(() => dueReviews(s, today).map((i) => byId(i.id)).filter((x): x is TalibHadith => !!x), [s, today, byId]);
+  const list = (ids: readonly number[]) => ids.map(byId).filter((x): x is TalibEntry => !!x);
+  const nextIds = useMemo(() => pool.slice(0, left), [pool, left]);
+  const aheadId = left === 0 && roomLeft(s, today) > 0 ? pool[0] : undefined;
+  const stageIds = useMemo(() => itemsOfStage(s, stage).map((i) => i.id), [s, stage]);
+  const dueIds = useMemo(() => dueReviews(s, today).map((i) => i.id), [s, today]);
+
+  // The verses on view: their text and tafsir from the Quran database.
+  const verses = [...nextIds, ...stageIds, ...dueIds, ...(aheadId !== undefined ? [aheadId] : [])].filter((id) => kindOf(id) === 'quran').flatMap((id) => lessonVerses(ayahOf(id)));
+  const verseKey = verses.join(',');
+  useEffect(() => {
+    let live = true;
+    if (verses.length)
+      void loadVerses(quran, verses).then((changed) => {
+        if (live && changed) setTick((n) => n + 1);
+      });
+    return () => {
+      live = false;
+    };
+  }, [verseKey, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nextNew = list(nextIds);
+  const ahead = aheadId !== undefined ? byId(aheadId) : null;
+  const stageItems = list(stageIds);
+  const due = list(dueIds);
   const update = useCallback((change: (x: TalibState) => TalibState) => updateSettings((x) => ({ ...x, talib: change(x.talib) })), [updateSettings]);
 
-  // Today's hadith opening goes to the reminders (planned without the encyclopedia loaded).
-  const cueText = nextNew[0] ? opening(nextNew[0].matn) : due[0] ? opening(due[0].matn) : null;
+  // Today's opening goes to the reminders (planned without the sources loaded).
+  // Only a hadith: the reminder says «قال رسول الله ﷺ», never before a verse of the Quran.
+  const first = [...nextNew, ...due].find((x) => x.kind !== 'quran');
+  const cueText = first?.matn ? opening(first.matn) : null;
   useEffect(() => {
     if (!s.on) return;
     const want = cueText ? { day: today, text: cueText } : null;
@@ -85,7 +267,21 @@ export function useTalib(): TalibView {
     update((x) => ({ ...x, cue: want }));
   }, [s.on, cueText, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The day's notification question, from what is learned (sayings only), made once a day.
+  const quizNeeded = s.on && s.quiz && s.quizCue?.day !== today;
+  useEffect(() => {
+    if (!quizNeeded) return;
+    const learned = s.items.filter((i) => kindOf(i.id) !== 'quran').slice(-30).map((i) => byId(i.id)).filter((x): x is TalibEntry => !!x && !!x.matn);
+    const seed = Number(today.replace(/-/g, '')) + s.items.length;
+    const q = quizOf(learned.map((x) => ({ id: x.id, matn: x.matn })), today, seed);
+    update((x) => ({ ...x, quizCue: q }));
+  }, [quizNeeded, today]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const stageName = (n: number) => t.talib.stageNames[Math.min(n, t.talib.stageNames.length) - 1];
+  const doneStage = (s.stageReviews[String(stage)] ?? []).includes(today);
+  const waiting =
+    s.on &&
+    (nextIds.length > 0 || dueIds.length > 0 || (phase.kind === 'review' && !doneStage) || phase.kind === 'test');
   return {
     s,
     today,
@@ -99,11 +295,12 @@ export function useTalib(): TalibView {
     byId,
     update,
     stageName,
-    stageTitle: (n) => `${t.talib.stage(n)}${lang === 'fr' ? '\u00a0: ' : ': '}${stageName(n)}`,
+    stageTitle: (n) => `${t.talib.stage(n)}${lang === 'fr' ? ' : ' : ': '}${stageName(n)}`,
+    waiting,
   };
 }
 
-/** A hadith's first words for a reminder: up to about 60 letters, cut at a word. */
+/** A lesson's first words for a reminder: up to about 60 letters, cut at a word. */
 export function opening(matn: string, max = 60): string {
   if (matn.length <= max) return matn;
   const cut = matn.slice(0, max);
@@ -111,4 +308,4 @@ export function opening(matn: string, max = 60): string {
   return `${sp > 20 ? cut.slice(0, sp) : cut}…`;
 }
 
-export { STAGE_SIZE };
+export { STAGE_SIZE, quranId };

@@ -25,9 +25,11 @@ type Props = {
   dark: boolean;
   onPress: () => void;
   testID?: string;
+  /** The button's word, when not «اقرأها الآن» (the «طالب العلم» banner: «أكمله»). */
+  action?: string;
 };
 
-export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID = 'azkar-alert-banner' }: Props) {
+export function AzkarAlertBanner({ level, title, detail, dark, onPress, action, testID = 'azkar-alert-banner' }: Props) {
   const { t, rtl } = useUi();
   const comma = t.common.comma;
   const breath = useBreath(level === 'urgent');
@@ -45,7 +47,7 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={detail ? `${title}${comma}${detail}` : title}
-      accessibilityHint={t.azkar.readNow}
+      accessibilityHint={action ?? t.azkar.readNow}
       onPress={onPress}
       style={({ pressed }) => [styles.wrap, { backgroundColor: bg, borderColor: AMBER.lamp, opacity: pressed ? 0.8 : 1 }]}
     >
@@ -74,7 +76,7 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
       </View>
       {/* A clear button, so the banner does not read as a mere flag (Mohamed, 12 Dec). */}
       <View testID={`${testID}-go`} style={[styles.go, { backgroundColor: AMBER.lamp }]}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.goText}>{t.azkar.readNow}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.goText}>{action ?? t.azkar.readNow}</Text>
         <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={14} color={GO_INK} />
       </View>
     </Pressable>

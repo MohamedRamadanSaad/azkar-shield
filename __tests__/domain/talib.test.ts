@@ -149,7 +149,7 @@ describe('«طالب العلم»: the test', () => {
           expect(matn).toContain(q.answer);
           expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
           expect(isRight(q, q.options.find((o) => o !== q.answer) ?? '')).toBe(false);
-        } else {
+        } else if (q.kind === 'order') {
           expect(q.parts.join(' ').replace(/\s+/g, ' ')).toBe(wordsOf(matn).join(' '));
           expect(q.shuffled.every((v, k) => v === k)).toBe(false);
           expect(isRight(q, q.parts.map((_, k) => k))).toBe(true);
