@@ -7,14 +7,15 @@
 import { buzz } from '../../services/haptics';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { DEFAULT_MISBAHA, MAX_TARGET, misbahaReducer, newTasbeehId, tapFeel, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
+import { COUNTER_SIZES, DEFAULT_MISBAHA, MAX_TARGET, MISBAHA_RINGS, misbahaReducer, newTasbeehId, tapFeel, type CounterSize, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
+import Svg from 'react-native-svg';
 import { loadMisbaha, saveMisbaha } from '../../services/storage';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon } from '../components/Icon';
 import { LockToggle } from '../components/LockToggle';
 import { Segmented } from '../components/Segmented';
-import { TapCounter } from '../components/TapCounter';
+import { RingPieces, TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
 import { ZERO } from './StatsScreen';
 import { LOCK_HINT_MS } from './AzkarScreen';
@@ -50,14 +51,35 @@ export function textSize(s: string, width = 412, height = 915): number {
   return Math.max(18, Math.round(base * room));
 }
 
-export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialView = 'counter' }: { load?: () => Promise<MisbahaState>; save?: (s: MisbahaState) => Promise<void>; initialView?: View_ }) {
+/** The counter's size per setting, from the room the phone has. */
+export function counterPx(size: CounterSize, narrow: boolean): number {
+  const base = narrow ? 104 : 132;
+  return Math.round(base * (size === 'small' ? 0.82 : size === 'large' ? (narrow ? 1.12 : 1.2) : 1));
+}
+
+export function MisbahaScreen({
+  load = loadMisbaha,
+  save = saveMisbaha,
+  initialView = 'counter',
+  optionsOpen,
+  onOptionsChange,
+}: {
+  load?: () => Promise<MisbahaState>;
+  save?: (s: MisbahaState) => Promise<void>;
+  initialView?: View_;
+  /** The misbaha settings, opened from the header beside dark mode (Mohamed, 16 Dec). */
+  optionsOpen?: boolean;
+  onOptionsChange?: (open: boolean) => void;
+}) {
   const { t, f, rtl, tokens: c } = useUi();
   const m = t.misbaha;
   const [state, dispatch] = useReducer(misbahaReducer, DEFAULT_MISBAHA);
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<View_>(initialView);
   const [editing, setEditing] = useState<Tasbeeh | 'new' | null>(null);
-  const [options, setOptions] = useState(false);
+  const [optionsLocal, setOptionsLocal] = useState(false);
+  const options = optionsOpen ?? optionsLocal;
+  const setOptions = onOptionsChange ?? setOptionsLocal;
   const [roundFlash, setRoundFlash] = useState(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lockHint, setLockHint] = useState<string | null>(null);
@@ -179,14 +201,17 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
                 total={cur.target}
                 palette={c}
                 onPress={tap}
-                size={narrow ? 104 : 132}
+                size={counterPx(state.counterSize, narrow)}
+                ring={state.ring}
                 countUp
                 ofLabel={m.of}
                 labels={{ tap: m.tap, done: m.tap, tapA11y: () => m.tapA11y(f.num(cur.count), f.num(cur.target)), doneA11y: m.roundDone, num: (n) => f.num(n) }}
               />
               {/* The tap lock on the counter's end side, as on the azkar card. */}
-              <LockToggle testID="misbaha-lock" open={tapAnywhere} onToggle={toggleLock} palette={{ ...c, card: c.cardAlt }} size={44} label={m.tapAnywhere} hint={tapAnywhere ? m.tapAnywhereOn : m.tapAnywhereOff} />
-              <SideButton tokens={c} testID="misbaha-options" narrow={narrow} icon="settings" label={m.options} a11y={m.options} onPress={() => setOptions(true)} active={state.autoAdvance} />
+              {/* The lock on the counter's end side, balancing the reset button (the settings moved up, 16 Dec). */}
+              <View style={styles.side}>
+                <LockToggle testID="misbaha-lock" open={tapAnywhere} onToggle={toggleLock} palette={{ ...c, card: c.cardAlt }} size={44} label={m.tapAnywhere} hint={tapAnywhere ? m.tapAnywhereOn : m.tapAnywhereOff} />
+              </View>
             </View>
           </View>
         ) : (
@@ -268,8 +293,49 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
 
       <BottomSheet visible={options} onClose={() => setOptions(false)} background={c.card} rtl={rtl} testID="misbaha-options-sheet">
             <Text style={[styles.sheetTitle, { color: c.ink }]}>{m.options}</Text>
+            {/* Scrolls on short phones and large text; the close button stays below. */}
+            <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
+            {/* The ring's look and the counter's size (Mohamed, 16 Dec). */}
+            <Text style={[styles.optTitle, { color: c.ink }]}>{m.ringTitle}</Text>
+            <View style={styles.rings} accessibilityRole="radiogroup" accessibilityLabel={m.ringTitle}>
+              {MISBAHA_RINGS.map((r) => {
+                const on = state.ring === r;
+                return (
+                  <Pressable
+                    key={r}
+                    testID={`misbaha-ring-${r}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={m.rings[r]}
+                    onPress={() => dispatch({ type: 'set', patch: { ring: r } })}
+                    style={[styles.ringTile, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : 'transparent' }]}
+                  >
+                    <View style={[styles.ringDisc, { backgroundColor: c.accent }]}>
+                      <Svg width={64} height={64} viewBox="0 0 112 112">
+                        <RingPieces kind={r} done={12} total={33} ink={c.onAccent} />
+                      </Svg>
+                    </View>
+                    <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={[styles.ringName, { color: c.ink }]}>{m.rings[r]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[styles.optHint, { color: c.muted }]}>{m.ringHints[state.ring]}</Text>
+            <View style={[styles.sizeBlock, { borderBottomColor: c.line }]}>
+              <Text style={[styles.optTitle, { color: c.ink }]}>{m.sizeTitle}</Text>
+              <Segmented
+                testID="misbaha-size"
+                label={m.sizeTitle}
+                fill
+                value={state.counterSize}
+                onChange={(v: CounterSize) => dispatch({ type: 'set', patch: { counterSize: v } })}
+                options={COUNTER_SIZES.map((s) => ({ value: s, label: m.sizes[s] }))}
+                colors={seg}
+              />
+            </View>
             <OptionRow tokens={c} title={m.auto} hint={m.autoHint} value={state.autoAdvance} onChange={(v) => dispatch({ type: 'set', patch: { autoAdvance: v } })} testID="misbaha-auto" />
             <OptionRow tokens={c} title={m.haptics} hint={m.hapticsHint} value={state.tapHaptics} onChange={(v) => dispatch({ type: 'set', patch: { tapHaptics: v } })} testID="misbaha-haptics" />
+            </ScrollView>
             <Pressable testID="misbaha-options-close" accessibilityRole="button" onPress={() => setOptions(false)} style={[styles.sheetBtn, { borderColor: c.accent }]}>
               <Text style={[styles.sheetBtnText, { color: c.accent }]}>{t.common.close}</Text>
             </Pressable>
@@ -391,6 +457,13 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
 }
 
 const styles = StyleSheet.create({
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
+  sheetBody: { gap: 10, paddingHorizontal: 3 },
+  sizeBlock: { gap: 8, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  rings: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  ringTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 16, borderWidth: 2 },
+  ringDisc: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  ringName: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
   sheetFields: { flexShrink: 1 },
   sheetFieldsBody: { gap: 10 },
   root: { flex: 1 },
@@ -420,7 +493,7 @@ const styles = StyleSheet.create({
   itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   itemText: { flex: 1, fontFamily: FONTS.quranBold, fontSize: 20, lineHeight: 34, writingDirection: 'rtl' },
   itemNums: { alignItems: 'center', minWidth: 64 },
-  itemTotal: { fontFamily: FONTS.bold, fontSize: 26, lineHeight: 32 },
+  itemTotal: { fontFamily: FONTS.bold, fontSize: 26 },
   itemOf: { fontFamily: FONTS.medium, fontSize: 12 },
   bar: { height: 8, borderRadius: 4, overflow: 'hidden' },
   barFill: { height: 8, borderRadius: 4 },

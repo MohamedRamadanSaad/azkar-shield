@@ -70,6 +70,10 @@ describe('misbaha', () => {
     expect(s.active).toBe(0);
     expect(s.autoAdvance).toBe(true);
     expect(s.tapHaptics).toBe(true);
+    // The ring and the size default to أ and medium; unknown values fall back.
+    expect([s.ring, s.counterSize]).toEqual(['groups', 'medium']);
+    expect(sanitizeMisbaha({ items: [], ring: 'beads', counterSize: 'large' })).toMatchObject({ ring: 'beads', counterSize: 'large' });
+    expect(sanitizeMisbaha({ items: [], ring: 'stars', counterSize: 9 })).toMatchObject({ ring: 'groups', counterSize: 'medium' });
     expect(newTasbeehId([{ ...s.items[0], id: 'u5' }], 5)).toBe('u5x');
   });
 

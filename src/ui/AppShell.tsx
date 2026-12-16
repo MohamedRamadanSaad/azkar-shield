@@ -128,6 +128,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [riyadhMenu, setRiyadhMenu] = useState(false);
+  const [misbahaOptions, setMisbahaOptions] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const go = (r: Route) => {
     setMoreOpen(false);
@@ -415,9 +416,12 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               // settings button so it does not look like the app's gear (Mohamed, 16 Dec).
               route.name === 'talib' && settings.talib.on ? (
                 <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={() => go({ name: 'talibSetup', back: route })} background={tokens.accent} color={tokens.onAccent} />
+              ) : route.name === 'misbaha' ? (
+                // The misbaha's own settings beside dark mode, like Hisn al-Muslim (Mohamed, 16 Dec).
+                <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={() => setMisbahaOptions(true)} background={tokens.accent} color={tokens.onAccent} />
               ) : undefined
             }
-            extraFits={route.name === 'talib'}
+            extraFits={route.name === 'talib' || route.name === 'misbaha'}
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
@@ -463,7 +467,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               initialAt={route.at}
             />
           )}
-          {route.name === 'misbaha' && <MisbahaScreen />}
+          {route.name === 'misbaha' && <MisbahaScreen optionsOpen={misbahaOptions} onOptionsChange={setMisbahaOptions} />}
           {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
           {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}

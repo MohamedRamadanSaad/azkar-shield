@@ -10,7 +10,7 @@
  * Arabic of each hadith above its translation.
  */
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { RIYADH_TITLES_EN, RIYADH_TOC } from '../../data/riyadhToc';
 import { riyadhPage } from '../../data/riyadhLoad';
@@ -33,7 +33,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon, type IconName } from '../components/Icon';
-import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
+import { FONTS, MIN_TOUCH, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { RIYADH_STAR } from './RiyadhScreen';
 
@@ -78,6 +78,24 @@ function Spans({ spans, c, testID, base, size, latin = false }: { spans: readonl
       )}
     </Text>
   );
+}
+
+/** Wraps each run of text items (not hadith cards) in one white card. */
+function inCards(items: readonly ReactNode[], isCard: readonly boolean[], c: Tokens): ReactNode[] {
+  const out: ReactNode[] = [];
+  let run: ReactNode[] = [];
+  const flush = (k: number) => {
+    if (run.some((x) => x !== null)) out.push(<View key={`t${k}`} testID="riyadh-text-card" style={[softCard(c, 20), styles.textCard]}>{run}</View>);
+    run = [];
+  };
+  items.forEach((el, k) => {
+    if (isCard[k]) {
+      flush(k);
+      out.push(el);
+    } else run.push(el);
+  });
+  flush(items.length);
+  return out;
 }
 
 export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
@@ -308,7 +326,9 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
             </View>
           </Pressable>
         ) : null}
-        {blocks.map((b, i) => {
+        {/* Every run of text between the hadith cards sits in a white card of its own, never on the
+            pattern (Mohamed, 17 Dec: «أي كتابة خلفيتها بيضاء»). */}
+        {inCards(blocks.map((b, i) => {
           const kind = b[0];
           const spans = b.slice(1) as RiyadhSpan[];
           const tid = (k: string) => (isArabicContent ? `riyadh-arabic-${k}-${i}` : `riyadh-${k}-${i}`);
@@ -348,9 +368,11 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
               </View>
             );
           return <Spans key={i} spans={spans} c={c} testID={tid('p')} base={isArabicContent ? styles.paraAr : styles.para} size={size - 2} latin={!isArabicContent} />;
-        })}
-        {missing.filter((h) => !placed.has(h.n)).map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true))}
-        <Text style={[styles.sourceLine, { color: c.muted }]}>{t.riyadh.source}</Text>
+        }).concat(...(() => {
+          // Hadiths the text did not place come last, then the source line.
+          const rest = missing.filter((h) => !placed.has(h.n)).map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true));
+          return [...rest, <Text key="source" style={[styles.sourceLine, { color: c.muted }]}>{t.riyadh.source}</Text>];
+        })()), blocks.map((b) => b[0] === 'q').concat(Array.from({ length: missing.filter((h) => !placed.has(h.n)).length }, () => true), [false]), c)}
       </ScrollView>
 
       <View style={[styles.nav, { borderTopColor: c.line }]}>
@@ -424,6 +446,7 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
+  textCard: { padding: 16, gap: 12 },
   root: { flex: 1 },
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12 },

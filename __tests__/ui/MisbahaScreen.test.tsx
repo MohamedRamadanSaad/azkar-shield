@@ -76,12 +76,35 @@ describe('MisbahaScreen', () => {
     expect(screen.queryByTestId('misbaha-item-t1')).toBeNull();
   });
 
-  it('turns auto advance on from the options', async () => {
+  it('turns auto advance on from the misbaha settings', async () => {
     const { load, save } = start();
-    await renderWithApp(<MisbahaScreen load={load} save={save} />);
-    await fireEvent.press(await screen.findByTestId('misbaha-options'));
-    await fireEvent(screen.getByTestId('misbaha-auto'), 'valueChange', true);
+    await renderWithApp(<MisbahaScreen load={load} save={save} optionsOpen onOptionsChange={jest.fn()} />);
+    await fireEvent(await screen.findByTestId('misbaha-auto'), 'valueChange', true);
     await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ autoAdvance: true })));
+    // The settings moved to the header: no options button at the bottom any more.
+    expect(screen.queryByTestId('misbaha-options')).toBeNull();
+  });
+
+  it('draws the ring in pieces: one per count up to 33, groups of 10 for 100, beads, and sets the size', async () => {
+    const one = (target: number, count: number): MisbahaState => ({ ...DEFAULT_MISBAHA, items: [{ id: 'a', text: 'سبحان الله', target, count, total: count, cycles: 0, lastAt: null, vibrateEvery: 0 }] });
+    const { load, save } = start(one(33, 12));
+    await renderWithApp(<MisbahaScreen load={load} save={save} optionsOpen onOptionsChange={jest.fn()} />);
+    await waitFor(() => expect(screen.getByTestId('misbaha-ring-groups').props.accessibilityState.selected).toBe(true));
+    // The counter (33 pieces) plus the three previews in the settings (33 each).
+    expect(screen.getAllByTestId('ring-piece')).toHaveLength(33 * 4);
+    await fireEvent.press(screen.getByTestId('misbaha-ring-beads'));
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ ring: 'beads' })));
+    await fireEvent.press(screen.getByTestId('misbaha-size-large'));
+    await waitFor(() => expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ counterSize: 'large' })));
+  });
+
+  it('a round of 100 is 10 pieces of 10, and «a piece per count» stops at 100', async () => {
+    const { countsPerPiece } = jest.requireActual('../../src/domain/misbaha');
+    expect([countsPerPiece(7), countsPerPiece(33), countsPerPiece(100), countsPerPiece(500), countsPerPiece(1000)]).toEqual([1, 1, 10, 100, 100]);
+    const { load, save } = start({ ...DEFAULT_MISBAHA, ring: 'ticks', items: [{ id: 'a', text: 'سبحان الله', target: 1000, count: 5, total: 5, cycles: 0, lastAt: null, vibrateEvery: 0 }] });
+    await renderWithApp(<MisbahaScreen load={load} save={save} />);
+    await waitFor(() => expect(screen.getByTestId('misbaha-text')).toBeTruthy());
+    expect(screen.queryAllByTestId('ring-piece')).toHaveLength(0);
   });
 
   it('reads typed round sizes', () => {

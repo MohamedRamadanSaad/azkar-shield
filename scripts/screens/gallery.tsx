@@ -315,9 +315,11 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           extra={
             talibRoad && settings.talib.on ? (
               <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
+            ) : tab === 'misbaha' ? (
+              <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
             ) : undefined
           }
-          extraFits={talibRoad}
+          extraFits={talibRoad || tab === 'misbaha'}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -398,9 +400,24 @@ function Page() {
     case 'misbaha':
     case 'misbaha-lock':
     case 'misbaha-list':
+    case 'misbaha-beads':
+    case 'misbaha-ticks':
+    case 'misbaha-big':
+    case 'misbaha-small':
+    case 'misbaha-settings':
       return (
         <Frame tab="misbaha">
-          <MisbahaScreen initialView={page === 'misbaha-list' ? 'list' : 'counter'} load={async () => misbaha} save={asyncNoop} />
+          <MisbahaScreen
+            initialView={page === 'misbaha-list' ? 'list' : 'counter'}
+            optionsOpen={page === 'misbaha-settings'}
+            onOptionsChange={noop}
+            load={async () => ({
+              ...misbaha,
+              ring: page === 'misbaha-beads' ? 'beads' : page === 'misbaha-ticks' ? 'ticks' : 'groups',
+              counterSize: page === 'misbaha-big' ? 'large' : page === 'misbaha-small' ? 'small' : 'medium',
+            })}
+            save={asyncNoop}
+          />
           {page === 'misbaha-lock' ? <PressN id="misbaha-lock" n={1} /> : null}
         </Frame>
       );

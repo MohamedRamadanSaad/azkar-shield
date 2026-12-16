@@ -22,7 +22,7 @@ describe('the test notifications', () => {
     const req = a.scheduleNotificationAsync.mock.calls[0][0] as { content: { body: string; data: { kind: string } }; trigger: { date: Date } };
     expect(req.content.body).toBe('قال رسول الله ﷺ: «إنما الأعمال بالنيات»');
     expect(req.content.data.kind).toBe('talib');
-    expect(req.trigger.date.getTime() - NOW.getTime()).toBe(5000);
+    expect(req.trigger.date.getTime() - NOW.getTime()).toBe(15000);
   });
 
   it('sends the question with its three answers as buttons', async () => {

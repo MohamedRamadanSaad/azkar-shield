@@ -45,7 +45,8 @@ function Picture({ kind }: { kind: WeatherKind }) {
   );
 }
 
-export function WeatherChip({ w, ink }: { w: Weather; ink: string }) {
+/** compact: the picture and the degrees only (narrow phones; the word is in the spoken label). */
+export function WeatherChip({ w, ink, compact = false }: { w: Weather; ink: string; compact?: boolean }) {
   const { t, f } = useUi();
   const kind = weatherKind(w.code, w.day);
   const deg = (n: number) => `${f.num(n)}°`;
@@ -57,12 +58,14 @@ export function WeatherChip({ w, ink }: { w: Weather; ink: string }) {
       style={styles.chip}
     >
       <Picture kind={kind} />
-      <Text testID="weather-temp" maxFontSizeMultiplier={1.3} style={[styles.temp, { color: ink }]}>
+      <Text testID="weather-temp" maxFontSizeMultiplier={1.15} style={[styles.temp, { color: ink }]}>
         {deg(w.temp)}
       </Text>
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.kind, { color: ink }]}>
-        {t.settings.weatherKinds[kind]}
-      </Text>
+      {compact ? null : (
+        <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.kind, { color: ink }]}>
+          {t.settings.weatherKinds[kind]}
+        </Text>
+      )}
     </View>
   );
 }

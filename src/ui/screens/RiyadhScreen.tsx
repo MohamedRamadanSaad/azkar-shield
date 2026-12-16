@@ -11,7 +11,6 @@ import { RIYADH_BOOKS_EN, RIYADH_SOURCE, RIYADH_TITLES_EN, RIYADH_TOC } from '..
 import { riyadhArabic } from '../../data/riyadhLoad';
 import { bareTitle, hadithSnippet, pageHadiths, riyadhBooks, searchHadiths, searchTitles, toggleIn, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
 import { useApp } from '../../state/AppState';
-import { exportRiyadhNotes, importRiyadhNotes } from '../../services/riyadhNotesFile';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon } from '../components/Icon';
 import { SECTION_COLORS } from '../components/ColorTile';
@@ -56,7 +55,6 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
-  const [flash, setFlash] = useState<string | null>(null);
   const titleOf = (e: RiyadhTocEntry) => bareTitle(lang === 'ar' ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
   const titleArabic = lang === 'ar';
 
@@ -101,19 +99,6 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   }, [query, tab, r.favPages, r.favHadiths, r.notes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const last = r.last ? RIYADH_BY_PAGE.get(r.last) : undefined;
-
-  const doExport = () => {
-    void exportRiyadhNotes(r);
-  };
-  const doImport = async () => {
-    const next = await importRiyadhNotes(r);
-    if (next === null) return;
-    if (next === 'bad') setFlash(t.riyadh.importFailed);
-    else {
-      updateSettings((s) => ({ ...s, riyadh: next }));
-      setFlash(t.riyadh.imported);
-    }
-  };
 
   const renderItem = ({ item }: { item: Row }) => {
     if (item.kind === 'hadith') {
@@ -240,23 +225,6 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
             </Text>
           </Pressable>
         ) : null}
-        {tab === 'notes' && !query ? (
-          <View style={styles.tools}>
-            <Pressable testID="riyadh-export" accessibilityRole="button" onPress={doExport} style={[styles.tool, { borderColor: c.accent }]}>
-              <Icon name="share" size={16} color={c.accent} />
-              <Text style={[styles.toolText, { color: c.accent }]}>{t.riyadh.exportNotes}</Text>
-            </Pressable>
-            <Pressable testID="riyadh-import" accessibilityRole="button" onPress={() => void doImport()} style={[styles.tool, { borderColor: c.accent }]}>
-              <Icon name="file" size={16} color={c.accent} />
-              <Text style={[styles.toolText, { color: c.accent }]}>{t.riyadh.importNotes}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {flash ? (
-          <Text testID="riyadh-flash" style={[styles.flash, { color: c.accent }]}>
-            {flash}
-          </Text>
-        ) : null}
       </View>
       <SectionList
         testID="riyadh-list"
@@ -372,10 +340,6 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minWidth: 0, height: MIN_TOUCH, fontFamily: FONTS.regular, fontSize: 15, paddingVertical: 0 },
   continue: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 12 },
   continueText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20, paddingVertical: 6 },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tool: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, maxWidth: '100%', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 14, borderWidth: 1.5 },
-  toolText: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 13 },
-  flash: { fontFamily: FONTS.semibold, fontSize: 13 },
   list: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
   book: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24, paddingTop: 10, paddingBottom: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, borderWidth: 1, paddingVertical: 6, paddingHorizontal: 6 },

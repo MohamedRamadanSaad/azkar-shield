@@ -1,7 +1,7 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
 import { Chevron } from '../components/Chevron';
 import { useMemo, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
 import { NAWAWI } from '../../data/nawawi';
 import { PAGE_STARTS } from '../../data/quranMeta';
@@ -115,6 +115,9 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
     return skyState(now, settings.location, times);
   }, [now, settings.location, settings.offsets, settings.method]);
   const s = styles;
+  // The sky takes at most about half the card on narrow phones, leaving room for the prayer's name.
+  const { width: screenW } = useWindowDimensions();
+  const skyScale = screenW < 360 ? 0.6 : Math.min(1, ((screenW - 80) * 0.45) / 150);
   // Fast actions (Mohamed, 8 Dec): every part of the home page opens what it shows.
   const [prayerFor, setPrayerFor] = useState<PrayerId | null>(null);
   const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
@@ -221,22 +224,21 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       {cards.length ? <QuickCarousel cards={cards} /> : null}
 
       <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
-        <View style={[s.rowBetween, s.skyRow]}>
-          <View style={s.shrink}>
+        {/* Two compact columns (Mohamed, 17 Dec): the label, the prayer, the time left and the
+            weather on one side; the sky, the prayer's time and the clock on the other. */}
+        <View style={s.nextCols}>
+          <View style={[s.nextCol, s.shrink]}>
             <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
+            <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
+            <Text testID="next-countdown" style={[s.nextLabel, { color: c.onAccent }]}>{countdown.phrase}</Text>
+            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} /></View> : null}
           </View>
-          <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
+          <View style={[s.nextCol, s.nextEnd]}>
+            <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
+            <Text maxFontSizeMultiplier={1.15} style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
+            <Animated.Text testID="next-clock" maxFontSizeMultiplier={1.15} style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
+          </View>
         </View>
-        <View style={s.rowBetween}>
-          <Animated.Text testID="next-name" style={[s.nextName, s.shrink, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
-          <Text style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
-        </View>
-        <View style={s.rowBetween}>
-          <Text testID="next-countdown" style={[s.nextLabel, s.shrink, { color: c.onAccent }]}>{countdown.phrase}</Text>
-          <Animated.Text testID="next-clock" style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
-        </View>
-        {/* The weather, last in the card, under the countdown (Mohamed, 16 Dec). */}
-        {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} /></View> : null}
       </Pressable>
 
       <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
@@ -440,7 +442,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 }
 
 const styles = StyleSheet.create({
-  weatherRow: { flexDirection: 'row', marginTop: 8 },
+  weatherRow: { flexDirection: 'row', marginTop: 4 },
+  nextCols: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  nextCol: { gap: 4 },
+  nextEnd: { alignItems: 'flex-end', justifyContent: 'space-between' },
   root: { flex: 1 },
   wirdCard: { padding: 16, gap: 6 },
   wirdHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -462,15 +467,14 @@ const styles = StyleSheet.create({
   hijriTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   // Keeps its full width, as before the arrow: the place name beside it is the one that gives way.
   dateTap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  nextCard: { borderRadius: RADIUS.card, padding: 20, gap: 8 },
-  skyRow: { alignItems: 'flex-start', marginBottom: -12 },
+  nextCard: { borderRadius: RADIUS.card, paddingHorizontal: 20, paddingVertical: 16 },
   sunriseRow: { minHeight: 44 },
   sunriseName: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sunriseText: { fontSize: 15 },
   nextLabel: { fontFamily: FONTS.regular, fontSize: 14, opacity: 0.9 },
-  liveClock: { fontFamily: FONTS.bold, fontSize: 24, fontVariant: ['tabular-nums'] },
-  nextName: { fontFamily: FONTS.bold, fontSize: 34 },
-  nextTime: { fontFamily: FONTS.semibold, fontSize: 26 },
+  liveClock: { fontFamily: FONTS.bold, fontSize: 24, lineHeight: 32, fontVariant: ['tabular-nums'] },
+  nextName: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 46 },
+  nextTime: { fontFamily: FONTS.semibold, fontSize: 26, lineHeight: 36 },
   // The words give way (wrap) so the live clock beside them always stays inside the card.
   shrink: { flexShrink: 1, minWidth: 0, marginEnd: 8 },
   list: { paddingHorizontal: 8, paddingVertical: 6 },

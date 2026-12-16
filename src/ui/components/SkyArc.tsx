@@ -21,14 +21,14 @@ const STARS = [
   [138, 6, 1],
 ] as const;
 
-type Props = { sky: SkyState; ink: string; testID?: string; label: string };
+type Props = { sky: SkyState; ink: string; testID?: string; label: string; /** Drawn smaller on narrow phones. */ scale?: number };
 
-export function SkyArc({ sky, ink, testID = 'sky-arc', label }: Props) {
+export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1 }: Props) {
   const night = sky.phase === 'night' || sky.phase === 'dusk' || sky.phase === 'dawn';
   const body = sky.sun ?? sky.moon;
   const at = body ? archPoint(body.progress) : null;
   return (
-    <Svg width={SKY_W} height={SKY_H} viewBox={`0 0 ${SKY_W} ${SKY_H}`} testID={testID} accessible accessibilityLabel={label}>
+    <Svg width={Math.round(SKY_W * scale)} height={Math.round(SKY_H * scale)} viewBox={`0 0 ${SKY_W} ${SKY_H}`} testID={testID} accessible accessibilityLabel={label}>
       <Defs>
         {/* Feathered glow: fades to nothing at its own edge (see art/sky GLOW). */}
         <RadialGradient id="glow" cx="50%" cy="50%" r="50%">

@@ -125,6 +125,15 @@ describe('AppShell', () => {
     expect(screen.getByTestId('header-fade')).toBeTruthy();
   });
 
+  it('opens the misbaha settings from the header button beside dark mode', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('home-screen');
+    await fireEvent.press(screen.getByTestId('tab-misbaha'));
+    await fireEvent.press(await screen.findByTestId('misbaha-settings'));
+    expect(await screen.findByTestId('misbaha-ring-groups')).toBeTruthy();
+    expect(screen.getByTestId('misbaha-size-medium').props.accessibilityState.selected).toBe(true);
+  });
+
   it('draws no pattern when the colour is set to none', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, {
       settings: { ...DEFAULT_SETTINGS, backgroundTone: 'off' },

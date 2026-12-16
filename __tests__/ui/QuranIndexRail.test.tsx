@@ -215,7 +215,8 @@ describe('رياض الصالحين header', () => {
     expect(screen.queryByTestId('riyadh-caveat')).toBeNull();
     await fireEvent.press(screen.getByTestId('riyadh-tab-notes'));
     expect(screen.getByRole('header').props.children).toBe('ملاحظاتي (٠)');
-    expect(screen.getByTestId('riyadh-export')).toBeTruthy();
+    // No export or import of notes (Mohamed, 17 Dec: not asked for).
+    expect(screen.queryByTestId('riyadh-export')).toBeNull();
     await fireEvent.press(screen.getByTestId('riyadh-tab-notes'));
     expect(screen.getByRole('header').props.children).toBe('رياض الصالحين');
   });

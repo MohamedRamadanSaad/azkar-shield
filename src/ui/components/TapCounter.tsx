@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { FONTS, type Palette } from '../theme';
+import { countsPerPiece, type MisbahaRing } from '../../domain/misbaha';
 
 interface Props {
   remaining: number;
@@ -21,13 +22,15 @@ interface Props {
   countUp?: boolean;
   /** "of 7", under the number while counting up. */
   ofLabel?: (total: string) => string;
+  /** The ring's look (misbaha settings); the azkar keep the plain ring. */
+  ring?: 'plain' | MisbahaRing;
   testID?: string;
 }
 
 const R = 50;
 const CIRC = 2 * Math.PI * R;
 
-export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, testID = 'tap-counter' }: Props) {
+export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, ring = 'plain', testID = 'tap-counter' }: Props) {
   const done = !open && remaining === 0;
   const up = countUp && !open;
   const offset = open ? CIRC : CIRC * (total === 0 ? 0 : remaining / total);
@@ -52,6 +55,10 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
       ]}
     >
       <Svg width={size} height={size} viewBox="0 0 112 112" style={StyleSheet.absoluteFill}>
+        {!open && ring !== 'plain' && (ring !== 'ticks' || total <= 100) ? (
+          <RingPieces kind={ring} done={total - remaining} total={total} ink={palette.onAccent} />
+        ) : (
+          <>
         <Circle cx={56} cy={56} r={R} fill="none" stroke={palette.onAccent} strokeOpacity={0.25} strokeWidth={5} />
         <Circle
           cx={56}
@@ -65,6 +72,8 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
           strokeDashoffset={offset}
           transform="rotate(-90 56 56)"
         />
+          </>
+        )}
       </Svg>
       <View style={styles.center}>
         {done ? (
@@ -82,6 +91,54 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
         <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>
       </View>
     </Pressable>
+  );
+}
+
+/** A point on the ring, clockwise from the top. */
+const at = (a: number, r: number) => [56 + r * Math.sin(a), 56 - r * Math.cos(a)];
+const arc = (a0: number, a1: number) => {
+  const [x0, y0] = at(a0, R);
+  const [x1, y1] = at(a1, R);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+};
+
+/**
+ * The ring in pieces (Mohamed, 16 Dec): «groups» a piece per count up to 33, then a piece per
+ * 10, 100… with the current piece filling; «ticks» a piece per count (up to 100); «beads» up to
+ * 33 beads that go round again, the next one larger.
+ */
+export function RingPieces({ kind, done, total, ink }: { kind: MisbahaRing; done: number; total: number; ink: string }) {
+  if (kind === 'beads') {
+    const n = Math.max(1, Math.min(total, 33));
+    const lit = done >= total ? n : done % n;
+    const r = Math.min(4.2, ((Math.PI * R) / n) * 0.62);
+    return (
+      <>
+        {Array.from({ length: n }, (_, i) => {
+          const [x, y] = at((i * 2 * Math.PI) / n, R);
+          const next = i === lit;
+          return <Circle key={i} testID="ring-piece" cx={x} cy={y} r={next ? r * 1.4 : r} fill={ink} fillOpacity={i < lit ? 1 : next ? 0.6 : 0.25} />;
+        })}
+      </>
+    );
+  }
+  const per = kind === 'groups' ? countsPerPiece(total) : 1;
+  const n = Math.max(1, Math.ceil(total / per));
+  const step = (2 * Math.PI) / n;
+  const gap = Math.min(0.14, step * 0.28);
+  const lit = Math.floor(done / per);
+  const part = per > 1 ? (done % per) / per : 0;
+  return (
+    <>
+      {Array.from({ length: n }, (_, i) => {
+        const a0 = i * step + gap / 2;
+        const a1 = (i + 1) * step - gap / 2;
+        return (
+          <Path key={i} testID="ring-piece" d={arc(a0, a1)} fill="none" stroke={ink} strokeOpacity={i < lit ? 1 : 0.25} strokeWidth={5} />
+        );
+      })}
+      {part > 0 && lit < n ? <Path d={arc(lit * step + gap / 2, lit * step + gap / 2 + (step - gap) * part)} fill="none" stroke={ink} strokeOpacity={0.7} strokeWidth={5} /> : null}
+    </>
   );
 }
 

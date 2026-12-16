@@ -36,7 +36,15 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
   const { fontScale } = useWindowDimensions();
   const height = Math.round(HEIGHT * Math.min(Math.max(fontScale, 1), 1.2));
   const [w, setW] = useState(0);
-  const [index, setIndex] = useState(0);
+  /**
+   * The strip's position counts on and is never reset (Mohamed, 17 Dec: «رعشة» after each move):
+   * each card keeps its own place, keyed by its absolute position, so nothing jumps when a
+   * move ends. Resetting to 0 on the UI thread before the new slots arrived drew a frame with
+   * the cards one place back.
+   */
+  const [pos, setPos] = useState(0);
+  const posRef = useRef(0);
+  posRef.current = pos;
   const move = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
   const held = useRef(0);
@@ -46,13 +54,15 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
   // +1: towards the next card. In Arabic the next card waits on the left.
   const dir = rtl ? -1 : 1;
   const at = (i: number) => ((i % n) + n) % n;
+  const index = at(pos);
 
   const go = (to: 1 | -1) => {
     if (busy.current || n < 2) return;
     busy.current = true;
-    Animated.timing(move, { toValue: to, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
-      setIndex((i) => at(i + to));
-      move.setValue(0);
+    const target = posRef.current + to;
+    Animated.timing(move, { toValue: target, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+      posRef.current = target;
+      setPos(target);
       busy.current = false;
     });
   };
@@ -75,14 +85,14 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
       },
       onPanResponderMove: (_e, g) => {
         held.current = Date.now();
-        if (!busy.current && stepRef.current) move.setValue(Math.max(-1, Math.min(1, (-g.dx * dirRef.current) / stepRef.current)));
+        if (!busy.current && stepRef.current) move.setValue(posRef.current + Math.max(-1, Math.min(1, (-g.dx * dirRef.current) / stepRef.current)));
       },
       onPanResponderRelease: (_e, g) => {
         held.current = Date.now();
         const p = stepRef.current ? (-g.dx * dirRef.current) / stepRef.current : 0;
         if (p > 0.25) goRef.current(1);
         else if (p < -0.25) goRef.current(-1);
-        else Animated.timing(move, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+        else Animated.timing(move, { toValue: posRef.current, duration: 220, useNativeDriver: true }).start();
       },
     }),
   ).current;
@@ -98,10 +108,11 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
         <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
         {w > 0
           ? [-1, 0, 1, 2].map((slot) => {
-              const card = cards[at(index + slot)];
-              const x = Animated.multiply(Animated.subtract(slot, move), step * dir);
+              const abs = pos + slot;
+              const card = cards[at(abs)];
+              const x = Animated.multiply(Animated.subtract(abs, move), step * dir);
               return (
-                <Animated.View key={`${card.key}-${slot}`} style={[styles.slot, { width: cardW, left: centre, transform: [{ translateX: x }] }]}>
+                <Animated.View key={abs} style={[styles.slot, { width: cardW, left: centre, transform: [{ translateX: x }] }]}>
                   <Card card={card} rtl={rtl} open={t.home.cardOpen} current={slot === 0} testID={`home-card-${card.key}${slot === 0 ? '' : `-${slot}`}`} />
                 </Animated.View>
               );
@@ -121,8 +132,10 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
             hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
             onPress={() => {
               held.current = Date.now();
-              setIndex(i);
-              move.setValue(0);
+              const target = posRef.current - index + i;
+              posRef.current = target;
+              move.setValue(target);
+              setPos(target);
             }}
             style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: cards[index].color }]]}
           />

@@ -36,6 +36,27 @@ export interface MisbahaState {
   readonly tapAnywhere: boolean;
   /** Counts per day (YYYY-MM-DD, all tasbeehat together), for the statistics. */
   readonly daily: Readonly<Record<string, number>>;
+  /**
+   * The counter's ring (Mohamed, 16 Dec, misbaha settings): أ a piece per count, groups of
+   * 10 or 100 for big rounds; ب beads like a real misbaha; ج a piece per count up to 100.
+   */
+  readonly ring: MisbahaRing;
+  /** The counter's size. */
+  readonly counterSize: CounterSize;
+}
+
+export type MisbahaRing = 'groups' | 'beads' | 'ticks';
+export type CounterSize = 'small' | 'medium' | 'large';
+export const MISBAHA_RINGS: readonly MisbahaRing[] = ['groups', 'beads', 'ticks'];
+export const COUNTER_SIZES: readonly CounterSize[] = ['small', 'medium', 'large'];
+const ringOf = (v: unknown): MisbahaRing => (MISBAHA_RINGS.includes(v as MisbahaRing) ? (v as MisbahaRing) : 'groups');
+const sizeOf = (v: unknown): CounterSize => (COUNTER_SIZES.includes(v as CounterSize) ? (v as CounterSize) : 'medium');
+
+/** How many counts one piece of the ring stands for: 1 up to 33 pieces, else 10, 100… */
+export function countsPerPiece(target: number): number {
+  let per = 1;
+  while (Math.ceil(target / per) > 33) per *= 10;
+  return per;
 }
 
 /** Days of counts kept: a year and a little, like the statistics screen. */
@@ -54,7 +75,7 @@ export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
   fresh('t8', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 100),
 ];
 
-export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, tapAnywhere: false, daily: {} };
+export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, tapAnywhere: false, daily: {}, ring: 'groups', counterSize: 'medium' };
 
 export type MisbahaAction =
   | { type: 'tap'; now: number }
@@ -64,7 +85,7 @@ export type MisbahaAction =
   | { type: 'add'; id: string; text: string; target: number; vibrateEvery?: number }
   | { type: 'edit'; id: string; text: string; target: number; vibrateEvery?: number }
   | { type: 'remove'; id: string }
-  | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics' | 'tapAnywhere'>> }
+  | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics' | 'tapAnywhere' | 'ring' | 'counterSize'>> }
   | { type: 'hydrate'; state: unknown };
 
 const wrap = (i: number, n: number) => (n === 0 ? 0 : ((i % n) + n) % n);
@@ -151,7 +172,7 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
         vibrateEvery: num(o.vibrateEvery, 0, MAX_TARGET, 0),
       });
     }
-  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, tapAnywhere: r.tapAnywhere === true, daily: cleanDaily(r.daily) };
+  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, tapAnywhere: r.tapAnywhere === true, daily: cleanDaily(r.daily), ring: ringOf(r.ring), counterSize: sizeOf(r.counterSize) };
   return {
     items,
     active: num(r.active, 0, Math.max(0, items.length - 1), 0),
@@ -159,6 +180,8 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
     tapHaptics: r.tapHaptics !== false,
     tapAnywhere: r.tapAnywhere === true,
     daily: cleanDaily(r.daily),
+    ring: ringOf(r.ring),
+    counterSize: sizeOf(r.counterSize),
   };
 }
 
