@@ -20,11 +20,13 @@ import { tintYears } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { WeatherChip } from '../components/WeatherChip';
+import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
+import { TalibMark } from '../components/TalibScene';
 import { useWeather, type WeatherDeps } from '../useWeather';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FullScreenWarning } from '../components/FullScreenWarning';
 import { FlashGlow } from '../components/FlashGlow';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { SECTION_COLORS } from '../components/ColorTile';
 import { SkyArc } from '../components/SkyArc';
 import { useCountdown } from '../components/LiveCountdown';
@@ -81,8 +83,7 @@ interface Props {
 }
 
 type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
-export type QuickSection = QuickLink | 'hisn' | 'nawawi';
-const QUICK: readonly QuickLink[] = ['riyadh', 'hadith', 'calendar', 'stats'];
+export type QuickSection = QuickLink | 'hisn' | 'nawawi' | 'qibla';
 
 export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, update, weather, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
@@ -91,11 +92,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   const dateShadow = c.mode === 'dark'
     ? { textShadowColor: 'rgba(0,0,0,0.85)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }
     : { textShadowColor: 'rgba(15,25,45,0.24)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 };
-  // Under 360 dp, or with the long transliterated month names, the quick links stack two by two,
-  // so the Hijri date keeps its width.
   const screen = useScreenSize();
   const small = screen.width < 360;
-  const narrow = small || lang !== 'ar';
   const morning = summaryFor('m');
   const evening = summaryFor('e');
   const azkar = userAzkar(settings);
@@ -146,6 +144,20 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // Two book tiles a row when three would squeeze long titles (small phones, large text).
   const narrowTiles = screen.width < 380 || screen.fontScale > 1.15;
 
+  // The sliding cards in place of the four quick links, «طالب العلم» first (Mohamed, 16 Dec).
+  const art = (key: IconName) => <Icon name={key} size={46} color="#FFFFFF" strokeWidth={1.8} />;
+  const cards: QuickCard[] = ([
+    onOpenTalib && { key: 'talib', title: settings.talib.title || t.talib.title, sub: t.home.cards.talib, color: '#9A6B1F', art: <TalibMark dark={false} mirror={!rtl} id="hc" />, onOpen: onOpenTalib },
+    onOpenQuran && { key: 'quran', title: t.quran.title, sub: t.home.cards.quran, color: SECTION_COLORS.quran, art: art('quran'), onOpen: () => onOpenQuran({ page: settings.quran.page }) },
+    onOpenSection && { key: 'riyadh', title: t.riyadh.title, sub: t.home.cards.riyadh, color: '#4D7C0F', art: art('riyadh'), onOpen: () => onOpenSection('riyadh') },
+    onOpenSection && { key: 'hadith', title: t.tabs.hadith, sub: t.home.cards.hadith, color: SECTION_COLORS.hadith, art: art('hadith'), onOpen: () => onOpenSection('hadith') },
+    onOpenSection && { key: 'hisn', title: t.tabs.hisn, sub: t.home.cards.hisn, color: '#0284C7', art: art('hisn'), onOpen: () => onOpenSection('hisn') },
+    onOpenWird && { key: 'wird', title: t.wird.title, sub: t.home.cards.wird, color: '#15803D', art: art('quran'), onOpen: onOpenWird },
+    onOpenSection && { key: 'calendar', title: t.tabs.calendar, sub: t.home.cards.calendar, color: '#DC2626', art: art('calendar'), onOpen: () => onOpenSection('calendar') },
+    onOpenSection && { key: 'stats', title: t.tabs.stats, sub: t.home.cards.stats, color: '#4F46E5', art: art('stats'), onOpen: () => onOpenSection('stats') },
+    onOpenSection && { key: 'qibla', title: t.tabs.qibla, sub: t.home.cards.qibla, color: '#0F766E', art: art('qibla'), onOpen: () => onOpenSection('qibla') },
+  ] as (QuickCard | undefined | false)[]).filter((x): x is QuickCard => !!x);
+
   // The temperature (Mohamed, 16 Dec): at the saved place, unless switched off in Settings.
   const reading = useWeather(settings.showWeather, settings.location.latitude, settings.location.longitude, now.getTime(), weather);
 
@@ -188,27 +200,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <Text testID="home-hijri" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={1.15} style={[s.hijri, dateShadow, { color: c.ink }]}>{tintYears(f.hijri(now), lang, c.hijriYear)}</Text>
             {onOpenCalendar ? <Chevron testID="home-hijri-arrow" direction={rtl ? 'left' : 'right'} color={c.muted} size={18} /> : null}
           </Pressable>
-          {onOpenSection ? (
-            // Quick links to the sections read most, in their colours from «المزيد».
-            <View testID="home-quick" style={[s.links, narrow && s.linksGrid]}>
-              {QUICK.map((key) => {
-                const label = key === 'riyadh' ? t.riyadh.title : t.tabs[key];
-                return (
-                  <Pressable
-                    key={key}
-                    testID={`home-quick-${key}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    onPress={() => onOpenSection(key)}
-                    hitSlop={4}
-                    style={(st) => [s.linkBtn, narrow && s.linkBtnSmall, { backgroundColor: `${SECTION_COLORS[key]}1F` }, pressed(st)]}
-                  >
-                    <Icon name={key} size={narrow ? 16 : 19} color={SECTION_COLORS[key]} strokeWidth={2.1} />
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
         </View>
       </View>
 
@@ -224,6 +215,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         onPress={() => onOpenAzkar(snapshot.session.kind)}
       />
       {onOpenTalib ? <TalibHomeBanner onPress={onOpenTalib} /> : null}
+
+      {/* Every section, one card at a time, «طالب العلم» first (Mohamed, 16 Dec: board أ), right
+          under the azkar warning, which stays the first thing under the date (12 Dec). */}
+      {cards.length ? <QuickCarousel cards={cards} /> : null}
 
       <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
         <View style={[s.rowBetween, s.skyRow]}>
@@ -465,10 +460,6 @@ const styles = StyleSheet.create({
   hijriTap: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4 },
   // Keeps its full width, as before the arrow: the place name beside it is the one that gives way.
   dateTap: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  links: { flexDirection: 'row', gap: 6 },
-  linksGrid: { flexWrap: 'wrap', width: 66, gap: 4 },
-  linkBtn: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  linkBtnSmall: { width: 31, height: 31, borderRadius: 10 },
   nextCard: { borderRadius: RADIUS.card, padding: 20, gap: 8 },
   skyRow: { alignItems: 'flex-start', marginBottom: -12 },
   sunriseRow: { minHeight: 44 },

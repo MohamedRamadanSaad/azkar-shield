@@ -58,21 +58,30 @@ describe('HomeScreen', () => {
 });
 
 describe('AppShell', () => {
-  it('opens the sections from the quick links beside the Hijri date, and shows the Gregorian year', async () => {
+  it('opens the sections from the sliding cards, «طالب العلم» first, and shows the Gregorian year', async () => {
     const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('home-screen');
     const greg = screen.getByTestId('home-gregorian').props.children as [string, { props: { children: string } }];
     expect(`${greg[0]}${greg[1].props.children}`).toMatch(/^[\u0600-\u06FF]+، [٠-٩]+ [\u0600-\u06FF]+ [٠-٩]{4} م$/);
-    await fireEvent.press(screen.getByTestId('home-quick-stats'));
+    // The sliding cards (Mohamed, 16 Dec): «طالب العلم» first; a dot jumps to a card, a tap opens it.
+    const strip = async () => fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
+    const open = async (key: string) => {
+      await strip();
+      await fireEvent.press(screen.getByTestId(`home-cards-dot-${key}`));
+      await fireEvent.press(await screen.findByTestId(`home-card-${key}`));
+    };
+    await strip();
+    expect(screen.getByTestId('home-card-talib')).toBeTruthy();
+    await open('stats');
     expect(await screen.findByTestId('stats-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
-    await fireEvent.press(await screen.findByTestId('home-quick-calendar'));
+    await open('calendar');
     expect(await screen.findByTestId('calendar-screen')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
-    await fireEvent.press(await screen.findByTestId('home-quick-hadith'));
+    await open('hadith');
     expect(await screen.findByTestId('hadith-tab-fav')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tab-home'));
-    await fireEvent.press(await screen.findByTestId('home-quick-riyadh'));
+    await open('riyadh');
     // Opening رياض الصالحين here clears its «جديد» too.
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ riyadh: expect.objectContaining({ seen: true }) })));
   });

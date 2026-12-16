@@ -212,6 +212,10 @@ function __audit({ lang, mode }) {
       add('truncated', el, `content ${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight}`);
     }
 
+    // The edges of the neighbouring cards in a sliding strip (home's QuickCarousel) are cut on
+    // purpose; they are hidden from screen readers (aria-hidden), and so skipped here.
+    if (el.closest('[data-testid$="-strip"] [aria-hidden="true"]')) continue;
+
     // Clipped by an ancestor, or off the screen sideways.
     const { c, hScroll, view, self } = clipOf(el);
     if (self) {

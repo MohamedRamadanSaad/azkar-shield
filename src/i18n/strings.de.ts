@@ -75,6 +75,18 @@ export const de: Strings = {
   common: { comma: ', ', back: 'Zurück', close: 'Schließen', edit: 'Bearbeiten', today: 'Heute', now: 'Jetzt', on: 'An', off: 'Aus' },
   topBar: { dark: 'Dunkler Modus', light: 'Heller Modus', settings: 'Einstellungen' },
   home: {
+    cardOpen: 'Öffnen',
+    cards: {
+      talib: 'Hadithe auswendig lernen und Verse verstehen, in Stufen',
+      quran: 'Lies dort weiter, wo du aufgehört hast',
+      riyadh: 'Riyad as-Salihin mit Lehren und Wegweisungen',
+      hadith: 'Die Hadith-Enzyklopädie und die 40 von an-⁠Nawawi',
+      hisn: 'Adhkar für jede Lage, aus Qur’an und Sunna',
+      wird: 'Dein täglicher Wird aus dem Qur’an bis zum Khatm',
+      calendar: 'Hidschri- und gregorianischer Kalender mit Anlässen',
+      stats: 'Deine erledigten Adhkar, Tag für Tag',
+      qibla: 'Die Qibla-Richtung von deinem Standort aus',
+    },
     leftBadge: (d) => `in ${d}`,
     preAlarmOff: 'Kein Wecker davor',
     allSettings: 'Alle Einstellungen',

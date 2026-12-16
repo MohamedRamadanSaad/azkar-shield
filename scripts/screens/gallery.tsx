@@ -8,7 +8,7 @@ import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-goo
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
@@ -50,7 +50,6 @@ import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { IconButton } from '../../src/ui/components/IconButton';
-import { TalibMark } from '../../src/ui/components/TalibScene';
 import { AppBackground } from '../../src/ui/components/AppBackground';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
@@ -308,17 +307,13 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
           title={talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
-          // As AppShell: the quick «برامجي» button on home, the programme's settings on its road.
+          // As AppShell: the programme's settings on its road.
           extra={
-            homePage ? (
-              <Pressable testID="home-talib-quick" accessibilityRole="button" accessibilityLabel={t.talib.myPrograms} style={{ width: 44, height: 44, borderRadius: 14, overflow: 'hidden', borderWidth: 1.5, borderColor: tokens.mode === 'dark' ? '#5A4A26' : '#E2C38A' }}>
-                <TalibMark dark={tokens.mode === 'dark'} mirror={!rtl} />
-              </Pressable>
-            ) : talibRoad && settings.talib.on ? (
+            talibRoad && settings.talib.on ? (
               <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
             ) : undefined
           }
-          extraFits={homePage || talibRoad}
+          extraFits={talibRoad}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -419,7 +414,7 @@ function Page() {
       // A prayer row tapped on the home page: its settings sheet.
       return (
         <Frame tab="home">
-          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} onOpenSection={noop} />
+          <HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} onOpenSection={noop} />
           <PressN id="prayer-row-asr" n={1} />
         </Frame>
       );
@@ -600,11 +595,11 @@ function Page() {
       // Translated in all four other languages (2952 has no German one, so hadith-read shows the note there).
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
     case 'more':
-      return <Frame tab="home" more><HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
+      return <Frame tab="home" more><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'home-wird':
       return (
         <Frame tab="home">
-          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} onOpenQuran={noop} />
+          <HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} onOpenQuran={noop} />
           <ScrollTo id="home-wird" />
         </Frame>
       );
@@ -847,12 +842,12 @@ function Page() {
       // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
       return (
         <Frame tab="home">
-          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
+          <HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
           <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />
         </Frame>
       );
     default:
-      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
+      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
   }
 }
 

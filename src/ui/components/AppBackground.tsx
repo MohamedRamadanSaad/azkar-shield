@@ -41,7 +41,7 @@ export function AppBackground({ dark, bg, height }: { dark: boolean; bg: string;
             <Stop offset="1" stopColor={bg} stopOpacity={1} />
           </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#bgStars)" opacity={dark ? 0.55 : 0.38} />
+        <Rect width="100%" height="100%" fill="url(#bgStars)" opacity={dark ? 0.4 : 0.38} />
         <Rect width="100%" height="100%" fill="url(#bgFade)" />
       </Svg>
     </View>

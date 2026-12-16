@@ -370,19 +370,25 @@ describe('the gold coin into the basket (Mohamed, 16 Dec)', () => {
 describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', () => {
   const shell = <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
 
-  it('has a quick button at the top of home, beside dark mode, that opens «برامجي»', async () => {
+  // The first of the sliding cards on home (Mohamed, 16 Dec: no longer a button beside dark mode).
+  const openTalibCard = async () => {
+    fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
+    await fireEvent.press(await screen.findByTestId('home-card-talib'));
+  };
+
+  it('opens «برامجي» from the first sliding card on home, its picture the elder and the boy', async () => {
     await renderWithApp(shell, { settings: withTalib({ popupDay: TODAY }), now: NOW });
-    const quick = await screen.findByTestId('home-talib-quick');
-    expect(quick.props.accessibilityLabel).toBe('برامجي');
-    expect(within(quick).getByTestId('talib-mark')).toBeTruthy();
-    expect(screen.queryByTestId('top-extra-row')).toBeNull();
-    await fireEvent.press(quick);
+    fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
+    const card = await screen.findByTestId('home-card-talib');
+    expect(within(card).getByTestId('talib-mark')).toBeTruthy();
+    expect(screen.queryByTestId('home-talib-quick')).toBeNull();
+    await fireEvent.press(card);
     expect(await screen.findByTestId('talib-programs')).toBeTruthy();
   });
 
   it('keeps the programme\'s settings button at the top, never on a row of its own', async () => {
     await renderWithApp(shell, { settings: withTalib({ popupDay: TODAY }), now: NOW });
-    await fireEvent.press(await screen.findByTestId('home-talib-quick'));
+    await openTalibCard();
     await fireEvent.press(await screen.findByTestId('talib-program-main'));
     expect(await screen.findByTestId('talib-settings')).toBeTruthy();
     expect(screen.queryByTestId('top-extra-row')).toBeNull();
@@ -390,7 +396,7 @@ describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', ()
 
   it('renames a programme from its card', async () => {
     const { services } = await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'x1', title: 'برنامج الأسرة' }] }, now: NOW });
-    await fireEvent.press(await screen.findByTestId('home-talib-quick'));
+    await openTalibCard();
     await fireEvent.press(await screen.findByTestId('talib-program-x1-rename'));
     expect(screen.getByTestId('talib-program-name').props.value).toBe('برنامج الأسرة');
     await fireEvent.changeText(screen.getByTestId('talib-program-name'), '  ');

@@ -6,7 +6,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goBack, navigate, type Nav } from './navHistory';
-import { Alert, AppState as RNAppState, BackHandler, Linking, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, AppState as RNAppState, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, PrayerId, SessionKind } from '../domain/types';
@@ -34,7 +34,6 @@ import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
 import { NawawiScreen } from './screens/NawawiScreen';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
 import { TalibPrograms } from './screens/TalibPrograms';
-import { TalibMark } from './components/TalibScene';
 import { AppBackground } from './components/AppBackground';
 import { availableBuild, installedBuild, openUpdate } from '../services/appUpdate';
 import { offerUpdate } from '../domain/appUpdate';
@@ -416,20 +415,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               // settings button so it does not look like the app's gear (Mohamed, 16 Dec).
               route.name === 'talib' && settings.talib.on ? (
                 <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={() => go({ name: 'talibSetup', back: route })} background={tokens.accent} color={tokens.onAccent} />
-              ) : route.name === 'home' ? (
-                // A quick way to «برامجي»: the elder and the boy reading (Mohamed, 16 Dec).
-                <Pressable
-                  testID="home-talib-quick"
-                  accessibilityRole="button"
-                  accessibilityLabel={t.talib.myPrograms}
-                  onPress={openTalib}
-                  style={[styles.talibQuick, { borderColor: tokens.mode === 'dark' ? '#5A4A26' : '#E2C38A' }]}
-                >
-                  <TalibMark dark={tokens.mode === 'dark'} mirror={!rtl} />
-                </Pressable>
               ) : undefined
             }
-            extraFits={route.name === 'talib' || route.name === 'home'}
+            extraFits={route.name === 'talib'}
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
@@ -583,5 +571,4 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flex: 1 },
-  talibQuick: { width: 44, height: 44, borderRadius: 14, overflow: 'hidden', borderWidth: 1.5 },
 });

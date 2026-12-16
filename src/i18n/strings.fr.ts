@@ -80,6 +80,18 @@ export const fr: Strings = {
   common: { comma: ', ', back: 'Retour', close: 'Fermer', edit: 'Modifier', today: 'Aujourd’hui', now: 'Maintenant', on: 'Activé', off: 'Désactivé' },
   topBar: { dark: 'Mode sombre', light: 'Mode clair', settings: 'Réglages' },
   home: {
+    cardOpen: 'Ouvrir',
+    cards: {
+      talib: 'Mémorisez des hadiths et comprenez des versets, par étapes',
+      quran: 'Reprenez votre lecture là où vous l’avez laissée',
+      riyadh: 'Riyad as-Salihin avec enseignements et orientations',
+      hadith: 'L’Encyclopédie des hadiths et les 40 d’an-⁠Nawawi',
+      hisn: 'Les adhkar de chaque situation, du Coran et de la Sunna',
+      wird: 'Votre wird quotidien du Coran, jusqu’au khatm',
+      calendar: 'Calendriers hégirien et grégorien, et les occasions',
+      stats: 'Vos adhkar accomplis, jour après jour',
+      qibla: 'La direction de la qibla depuis votre position',
+    },
     leftBadge: (d) => `dans ${d}`,
     preAlarmOff: 'Aucune alarme avant',
     allSettings: 'Tous les réglages',
