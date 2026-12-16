@@ -238,6 +238,8 @@ export interface Settings {
   readonly widgetFont: number;
   /** «تحديث متاح» closed for this store build (Play's versionCode); 0 = none closed. */
   readonly updateDismissed: number;
+  /** The temperature in the next-prayer card (domain/weather); on by default. */
+  readonly showWeather: boolean;
   readonly vibration: VibrationSettings;
 }
 

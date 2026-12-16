@@ -36,7 +36,9 @@ export const CHANNELS = {
   adhanQuiet: 'adhan_quiet',
   adhanQuietStill: 'adhan_quiet_still',
   /** «طالب العلم»: a quiet reminder, no sound and no vibration (islamic-reviewer: it may come during a prayer). */
-  talib: 'talib_quiet',
+  // A new id: a channel's importance can never change once made (talib_quiet was DEFAULT, so the
+  // lesson only sat as an icon in the status bar; Mohamed, 16 Dec, from the test tools).
+  talib: 'talib_v2',
 } as const;
 
 /** Suffix of the sound channels that do not vibrate. */
@@ -60,7 +62,7 @@ type NotificationsApi = Pick<
   | 'cancelAllScheduledNotificationsAsync'
   | 'scheduleNotificationAsync'
 > &
-  Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync'>>;
+  Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync' | 'deleteNotificationChannelAsync'>>;
 
 type ExactAlarmApi = Pick<typeof Notifications, 'getExactAlarmPermissionsAsync' | 'requestExactAlarmPermissionsAsync'>;
 
@@ -127,12 +129,15 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     sound: null,
     enableVibrate: false,
   });
+  // It pops up over the screen and shows in full on the lock screen, still without a sound.
   await api.setNotificationChannelAsync(CHANNELS.talib, {
-    name: 'طالب العلم: تذكير هادئ',
-    importance: Notifications.AndroidImportance.DEFAULT,
+    name: 'طالب العلم: الدرس والسؤال',
+    importance: Notifications.AndroidImportance.HIGH,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     sound: null,
     enableVibrate: false,
   });
+  await api.deleteNotificationChannelAsync?.('talib_quiet');
   await api.setNotificationChannelAsync(CHANNELS.vibrateOnly, {
     name: 'الشروق: اهتزاز فقط',
     importance: Notifications.AndroidImportance.HIGH,
@@ -256,6 +261,14 @@ export async function askExactAlarms(api: ExactAlarmApi = Notifications): Promis
   }
 }
 
+/**
+ * Notifications sent from «أدوات التجربة» (services/testTools), kept here until their time. Every
+ * reschedule cancels all pending notifications, and the question test saves the day's question in
+ * the settings, which reschedules: it cancelled its own test notification a moment after sending it
+ * (Mohamed, 16 Dec: «لم يظهر أبدًا»). A reschedule now sends these again.
+ */
+export const pendingTests = new Map<string, Notifications.NotificationRequestInput>();
+
 /** Replaces every pending notification with a fresh plan. Returns how many were scheduled. */
 export async function reschedule(
   settings: Settings,
@@ -281,6 +294,11 @@ export async function reschedule(
       }
     }
     await api.scheduleNotificationAsync(toRequest(p, settings, os));
+  }
+  for (const [id, req] of pendingTests) {
+    const at = (req.trigger as { date?: Date } | null)?.date;
+    if (at && at.getTime() > Date.now()) await api.scheduleNotificationAsync(req);
+    else pendingTests.delete(id);
   }
   if (os === 'android') {
     vibration.schedule(vibrationTimes(plan, settings));

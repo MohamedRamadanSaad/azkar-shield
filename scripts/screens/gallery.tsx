@@ -51,6 +51,7 @@ import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { IconButton } from '../../src/ui/components/IconButton';
 import { TalibMark } from '../../src/ui/components/TalibScene';
+import { AppBackground } from '../../src/ui/components/AppBackground';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -288,6 +289,11 @@ const services = {
 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
+/** The temperature on home: a fixed reading at the gallery's place, never the network. */
+const galleryWeather = {
+  load: async () => null,
+  fetch: async (lat: number, lon: number) => ({ at: NOW.getTime(), lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, temp: 24, max: 27, min: 14, code: 0, day: true }),
+};
 
 function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
   const { t, rtl, tokens } = useUi();
@@ -297,6 +303,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
   const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+      {homePage ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} height={insets.top + 520} /> : null}
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
@@ -412,7 +419,7 @@ function Page() {
       // A prayer row tapped on the home page: its settings sheet.
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} onOpenSection={noop} />
+          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSettings={noop} onOpenCalendar={noop} onOpenSection={noop} />
           <PressN id="prayer-row-asr" n={1} />
         </Frame>
       );
@@ -547,14 +554,14 @@ function Page() {
     case 'home-update':
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} update={{ onUpdate: noop, onClose: noop }} />
+          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} update={{ onUpdate: noop, onClose: noop }} />
         </Frame>
       );
     case 'home-talib':
     case 'home-talib-programs':
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} />
+          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} />
           {page === 'home-talib-programs' ? <ScrollTo id="home-sec-programs" /> : null}
         </Frame>
       );
@@ -593,11 +600,11 @@ function Page() {
       // Translated in all four other languages (2952 has no German one, so hadith-read shows the note there).
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
     case 'more':
-      return <Frame tab="home" more><HomeScreen onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
+      return <Frame tab="home" more><HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'home-wird':
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} onOpenQuran={noop} />
+          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenWird={noop} onOpenSection={noop} onOpenQuran={noop} />
           <ScrollTo id="home-wird" />
         </Frame>
       );
@@ -840,12 +847,12 @@ function Page() {
       // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
       return (
         <Frame tab="home">
-          <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
+          <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
           <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />
         </Frame>
       );
     default:
-      return <Frame tab="home"><HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
+      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
   }
 }
 

@@ -84,6 +84,14 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
     return () => prayerVibration.adhanScreenShown(false);
   }, [prayer]);
 
+  // Awake while the adhan sounds, so the screen does not go dark halfway (store review, 16 Dec).
+  const sounding = !!prayer && playing !== false;
+  useEffect(() => {
+    if (!sounding) return;
+    prayerVibration.keepScreenOn(true);
+    return () => prayerVibration.keepScreenOn(false);
+  }, [sounding]);
+
   useEffect(() => {
     if (!prayer) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

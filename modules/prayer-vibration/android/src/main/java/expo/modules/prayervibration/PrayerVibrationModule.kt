@@ -179,6 +179,17 @@ class PrayerVibrationModule : Module() {
       true
     }
 
+    // The adhan screen keeps the phone awake while the adhan sounds (a store review, 16 Dec: the
+    // screen went dark about 30 seconds in). Cleared as soon as it ends, is stopped or the screen closes.
+    Function("keepScreenOn") { on: Boolean ->
+      val activity = appContext.currentActivity ?: return@Function false
+      activity.runOnUiThread {
+        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+      }
+      true
+    }
+
     // What the alarm service is playing now (its item JSON), or null.
     Function("playingAlarm") {
       AlarmSoundService.current

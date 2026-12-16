@@ -19,6 +19,8 @@ import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
 import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { WeatherChip } from '../components/WeatherChip';
+import { useWeather, type WeatherDeps } from '../useWeather';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FullScreenWarning } from '../components/FullScreenWarning';
 import { FlashGlow } from '../components/FlashGlow';
@@ -74,13 +76,15 @@ interface Props {
   onOpenTalib?: () => void;
   /** «تحديث متاح»: shown first when Play offers this phone a newer build (AppShell). */
   update?: { readonly onUpdate: () => void; readonly onClose: () => void };
+  /** Tests and the gallery: where the temperature comes from (useWeather). */
+  weather?: WeatherDeps;
 }
 
 type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
 export type QuickSection = QuickLink | 'hisn' | 'nawawi';
 const QUICK: readonly QuickLink[] = ['riyadh', 'hadith', 'calendar', 'stats'];
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, update, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, update, weather, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
@@ -142,10 +146,14 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // Two book tiles a row when three would squeeze long titles (small phones, large text).
   const narrowTiles = screen.width < 380 || screen.fontScale > 1.15;
 
+  // The temperature (Mohamed, 16 Dec): at the saved place, unless switched off in Settings.
+  const reading = useWeather(settings.showWeather, settings.location.latitude, settings.location.longitude, now.getTime(), weather);
+
   return (
-    <View style={[s.root, { backgroundColor: c.bg }]}>
+    <View style={s.root}>
     <ScrollView
-      style={{ backgroundColor: c.bg }}
+      // Clear, so the background drawn behind home shows through (AppShell, AppBackground).
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={s.content}
       testID="home-screen"
       scrollEventThrottle={64}
@@ -219,7 +227,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
       <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
         <View style={[s.rowBetween, s.skyRow]}>
-          <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
+          <View style={s.shrink}>
+            <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
+            {reading ? <WeatherChip w={reading} ink={c.onAccent} /> : null}
+          </View>
           <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
         </View>
         <View style={s.rowBetween}>

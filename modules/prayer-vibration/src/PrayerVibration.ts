@@ -32,6 +32,7 @@ interface Native {
   stoppedAt(): number;
   ackStopped(at: number): void;
   startUpdate(): Promise<boolean>;
+  keepScreenOn(on: boolean): boolean;
   availableUpdate(): Promise<number>;
   buzz(kind: string): void;
   buildNumber(): number;
@@ -220,6 +221,14 @@ export const prayerVibration = {
       return typeof n === 'number' && n > 0 ? n : null;
     } catch {
       return null;
+    }
+  },
+  /** Keeps the screen awake (the adhan screen while the adhan sounds); off again with false. */
+  keepScreenOn(on: boolean): void {
+    try {
+      native?.keepScreenOn(on);
+    } catch {
+      // No native module (tests, web): nothing to keep awake.
     }
   },
   /** The versionCode Play offers this install; 0 when none (or not from Play, or no native module). */

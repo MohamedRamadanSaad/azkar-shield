@@ -129,7 +129,10 @@ describe('notifications service', () => {
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
     expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 7);
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('talib_quiet', expect.objectContaining({ sound: null, enableVibrate: false }));
+    // «طالب العلم» pops up and shows in full on the lock screen, silently (Mohamed, 16 Dec: it only sat
+    // as an icon in the status bar on the old DEFAULT channel, which is removed).
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('talib_v2', expect.objectContaining({ importance: 6, lockscreenVisibility: 1, sound: null, enableVibrate: false }));
+    expect(api.setNotificationChannelAsync).not.toHaveBeenCalledWith('talib_quiet', expect.anything());
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: true }));
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('adhan_tobar_fajr_still', expect.objectContaining({ sound: 'adhan_tobar_fajr.mp3', enableVibrate: false }));
   });

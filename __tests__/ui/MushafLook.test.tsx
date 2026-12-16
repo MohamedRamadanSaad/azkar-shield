@@ -179,9 +179,11 @@ describe('a white page (Mohamed, 16 Dec)', () => {
   });
 
   it('turns the paper white by day in every look, and leaves the night black', () => {
-    expect(mushafColors('plain', false, true).page).toBe('#FFFFFF');
-    expect(mushafColors('plain', false, true).bg).toBe('#FFFFFF');
-    expect(mushafColors('green', false, true).page).toBe('#FFFFFF');
+    expect(mushafColors('plain', false, true).page).toBe('#FAFAFA');
+    expect(mushafColors('plain', false, true).bg).toBe('#FAFAFA');
+    // the controls around it a light grey, not cream
+    expect(mushafColors('plain', false, true).panel).toBe('#EFEFEF');
+    expect(mushafColors('green', false, true).page).toBe('#FAFAFA');
     // a framed look keeps its own band around the white paper
     expect(mushafColors('green', false, true).bg).toBe(MUSHAF_DAY.bg);
     expect(mushafColors('plain', true, true)).toBe(MUSHAF_PLAIN_NIGHT);
@@ -194,6 +196,6 @@ describe('a white page (Mohamed, 16 Dec)', () => {
     await fireEvent.press(screen.getByTestId('mushaf-options'));
     await fireEvent(await screen.findByTestId('mushaf-white'), 'valueChange', true);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ white: true }) })));
-    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe('#FFFFFF');
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe('#FAFAFA');
   });
 });

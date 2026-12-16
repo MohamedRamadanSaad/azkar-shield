@@ -91,10 +91,23 @@ export const MUSHAF_EGYPT_NIGHT: MushafColors = {
 };
 
 /** The colours of a look, by day or night. */
+const WHITE_PAPER = {
+  page: '#FAFAFA',
+  card: '#FFFFFF',
+  panel: '#EFEFEF',
+  chip: '#ECECEC',
+  line: '#E2E2E2',
+  muted: '#6B6B6B',
+  hl: '#E6E6E6',
+  mark: '#F1F1F1',
+} as const;
+
 export function mushafColors(look: MushafLook, night: boolean, white = false): MushafColors {
   const c = lookColors(look, night);
-  // White paper by day (Mohamed, 16 Dec): the page and its cards white; a framed look keeps its band.
-  return white && !night ? { ...c, page: '#FFFFFF', card: '#FFFFFF', bg: look === 'plain' ? '#FFFFFF' : c.bg } : c;
+  // White paper by day (Mohamed, 16 Dec: «بيضاء جدًا، مائلة لرصاصي بسيط جدًا»): the page nearly
+  // white with the faintest grey, and the cream around it (buttons, chips, lines) a light grey.
+  // A framed look keeps its band.
+  return white && !night ? { ...c, ...WHITE_PAPER, bg: look === 'plain' ? WHITE_PAPER.page : c.bg } : c;
 }
 
 function lookColors(look: MushafLook, night: boolean): MushafColors {

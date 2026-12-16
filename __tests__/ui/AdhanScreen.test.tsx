@@ -184,3 +184,15 @@ describe('adhan screen: on screen', () => {
     expect(screen.queryByTestId('adhan-screen')).toBeNull();
   });
 });
+
+describe('awake while the adhan sounds (store review, 16 Dec: the screen went dark ~30 s in)', () => {
+  it('keeps the screen on while it plays, and lets it sleep once stopped', async () => {
+    const { prayerVibration } = require('../../modules/prayer-vibration');
+    const spy = jest.spyOn(prayerVibration, 'keepScreenOn');
+    await renderWithApp(<AdhanScreen prayer="asr" onClose={jest.fn()} sound={fakeSound(true)} />);
+    expect(spy).toHaveBeenLastCalledWith(true);
+    await fireEvent.press(await screen.findByTestId('adhan-stop'));
+    expect(spy).toHaveBeenLastCalledWith(false);
+    spy.mockRestore();
+  });
+});

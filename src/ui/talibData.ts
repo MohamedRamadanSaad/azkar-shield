@@ -262,7 +262,9 @@ export function useTalib(): TalibView {
   // Today's opening goes to the reminders (planned without the sources loaded).
   // Only a hadith: the reminder says «قال رسول الله ﷺ», never before a verse of the Quran.
   const first = [...nextNew, ...due].find((x) => x.kind !== 'quran');
-  const cueText = first?.matn ? opening(first.matn) : null;
+  // The whole hadith (Mohamed, 16 Dec: «يظهر كامل» on the lock screen and over the screen); only a
+  // very long one is cut, at a word, well past what a notification shows expanded.
+  const cueText = first?.matn ? opening(first.matn, 700) : null;
   useEffect(() => {
     if (!s.on) return;
     const want = cueText ? { day: today, text: cueText } : null;

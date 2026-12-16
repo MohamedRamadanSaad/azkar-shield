@@ -75,3 +75,7 @@ jest.mock('react-native-pager-view', () => {
 // «طالب العلم»: the certificate is captured as an image and shared.
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => 'file:///tmp/certificate.png') }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(async () => true), shareAsync: jest.fn(async () => undefined) }));
+
+// The temperature (services/weather) never reaches the network in tests: no reading unless a test
+// gives one (HomeScreen's `weather` prop). services/weather.test checks the real functions.
+jest.mock('./src/services/weather', () => ({ WEATHER_KEY: 'weather.last.v1', loadWeather: jest.fn(async () => null), fetchWeather: jest.fn(async () => null) }));

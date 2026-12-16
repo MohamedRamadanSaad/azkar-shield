@@ -1,0 +1,74 @@
+/**
+ * The temperature in the next-prayer card (board e3adf02f): a small glassy chip with a drawn
+ * picture of the sky now (sun, moon, clouds, rain…) and the degrees. Its spoken label adds the
+ * day's high and low.
+ */
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { weatherKind, type Weather, type WeatherKind } from '../../domain/weather';
+import { FONTS } from '../theme';
+import { useUi } from '../useUi';
+
+const SUN = '#FCD34D';
+const CLOUD = '#FFFFFF';
+const DROP = '#93C5FD';
+
+function Picture({ kind }: { kind: WeatherKind }) {
+  const rays = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+    const a = (i * Math.PI) / 4;
+    return `M${12 + 8 * Math.cos(a)} ${12 + 8 * Math.sin(a)} L${12 + 10.5 * Math.cos(a)} ${12 + 10.5 * Math.sin(a)}`;
+  });
+  const cloud = 'M7 18h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 7 18z';
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24">
+      {kind === 'sun' ? (
+        <>
+          <Circle cx={12} cy={12} r={5} fill={SUN} />
+          <Path d={rays.join(' ')} stroke={SUN} strokeWidth={2} strokeLinecap="round" />
+        </>
+      ) : null}
+      {kind === 'moon' ? <Path d="M15 4a8 8 0 1 0 5 13 6.5 6.5 0 1 1-5-13z" fill="#F5D77F" /> : null}
+      {kind === 'partly' ? (
+        <>
+          <Circle cx={9} cy={10} r={4} fill={SUN} />
+          <Path d={cloud} fill={CLOUD} />
+        </>
+      ) : null}
+      {kind === 'cloud' || kind === 'fog' ? <Path d={cloud} fill={CLOUD} opacity={kind === 'fog' ? 0.7 : 1} /> : null}
+      {kind === 'fog' ? <Path d="M4 21h16M6 23h12" stroke={CLOUD} strokeWidth={1.6} strokeLinecap="round" opacity={0.8} /> : null}
+      {kind === 'rain' || kind === 'snow' || kind === 'storm' ? <Path d="M7 14h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.6A3.3 3.3 0 0 0 7 14z" fill={CLOUD} /> : null}
+      {kind === 'rain' ? <Path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3" stroke={DROP} strokeWidth={2} strokeLinecap="round" /> : null}
+      {kind === 'snow' ? <Path d="M9 18h.01M13 20h.01M17 18h.01" stroke={CLOUD} strokeWidth={2.6} strokeLinecap="round" /> : null}
+      {kind === 'storm' ? <Path d="M13 15l-3 4h3l-2 4" stroke={SUN} strokeWidth={1.8} fill="none" strokeLinejoin="round" /> : null}
+      {kind === 'dust' ? <Path d="M3 9h12a3 3 0 1 0-3-3M3 14h16a3 3 0 1 1-3 3M3 19h8" stroke="#E8C48A" strokeWidth={1.8} fill="none" strokeLinecap="round" /> : null}
+    </Svg>
+  );
+}
+
+export function WeatherChip({ w, ink }: { w: Weather; ink: string }) {
+  const { t, f } = useUi();
+  const kind = weatherKind(w.code, w.day);
+  const deg = (n: number) => `${f.num(n)}°`;
+  return (
+    <View
+      testID="weather-chip"
+      accessible
+      accessibilityLabel={t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min))}
+      style={styles.chip}
+    >
+      <Picture kind={kind} />
+      <Text testID="weather-temp" maxFontSizeMultiplier={1.3} style={[styles.temp, { color: ink }]}>
+        {deg(w.temp)}
+      </Text>
+      <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[styles.kind, { color: ink }]}>
+        {t.settings.weatherKinds[kind]}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', borderRadius: 999, paddingVertical: 2, paddingStart: 6, paddingEnd: 10, backgroundColor: 'rgba(255,255,255,0.16)', marginTop: 4, flexShrink: 1 },
+  temp: { fontFamily: FONTS.bold, fontSize: 13.5, lineHeight: 20 },
+  kind: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18, opacity: 0.85, flexShrink: 1 },
+});

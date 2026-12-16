@@ -8,7 +8,7 @@ import type { PlannedNotification } from '../domain/notificationPlan';
 import type { TalibQuiz } from '../domain/talib';
 import type { Settings } from '../domain/types';
 import { STRINGS } from '../i18n/strings';
-import { QUIZ_ACTION, quizCategory, toRequest } from './notifications';
+import { pendingTests, QUIZ_ACTION, quizCategory, toRequest } from './notifications';
 
 type Api = Pick<typeof Notifications, 'scheduleNotificationAsync'> & Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync'>>;
 
@@ -22,7 +22,9 @@ export async function testTalibReminder(settings: Settings, opening: string | nu
     title: t.talib.notifTitle,
     body: opening ? t.talib.notifSaid(opening) : t.talib.popupTitle,
   };
-  await api.scheduleNotificationAsync(toRequest(p, settings));
+  const req = toRequest(p, settings);
+  pendingTests.set(p.id, req);
+  await api.scheduleNotificationAsync(req);
 }
 
 /** The question after the prayer, with its three answers as buttons. */
@@ -44,5 +46,8 @@ export async function testTalibQuiz(settings: Settings, q: TalibQuiz, now: Date 
   } catch {
     // Without the buttons it still opens the question.
   }
-  await api.scheduleNotificationAsync(toRequest(p, settings));
+  const req = toRequest(p, settings);
+  // Kept until it shows: saving the question reschedules everything (notifications pendingTests).
+  pendingTests.set(p.id, req);
+  await api.scheduleNotificationAsync(req);
 }

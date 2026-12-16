@@ -35,6 +35,7 @@ import { NawawiScreen } from './screens/NawawiScreen';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
 import { TalibPrograms } from './screens/TalibPrograms';
 import { TalibMark } from './components/TalibScene';
+import { AppBackground } from './components/AppBackground';
 import { availableBuild, installedBuild, openUpdate } from '../services/appUpdate';
 import { offerUpdate } from '../domain/appUpdate';
 import { dateKey } from '../domain/sessions';
@@ -143,7 +144,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     const sub = RNAppState.addEventListener('change', (state) => state === 'active' && ask());
     return () => {
       alive = false;
-      sub.remove();
+      sub?.remove();
     };
   }, []);
   const showUpdate = offerUpdate(installedBuild(), storeBuild, settings.updateDismissed, false);
@@ -388,6 +389,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         ]}
       >
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
+        {/* The geometric background (design أ, Mohamed 16 Dec), behind the header and the top of home. */}
+        {route.name === 'home' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} height={insets.top + 520} /> : null}
         {!ownHeader ? (
           <TopBar
             title={title}

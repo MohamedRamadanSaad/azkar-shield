@@ -59,3 +59,16 @@ describe('the card in Settings', () => {
     expect(deps.quiz.mock.calls.length + (screen.queryByTestId('test-tools-note') ? 1 : 0)).toBeGreaterThan(0);
   });
 });
+
+describe('a test notification survives the reschedule its own question causes (Mohamed, 16 Dec)', () => {
+  it('is sent again after every pending notification is cancelled', async () => {
+    const { reschedule } = require('../../src/services/notifications');
+    const a = api();
+    const q = { day: '2026-12-16', id: 66511, text: 'إنما الأعمال …… بالنيات', answer: 'إنما', options: ['إنما', 'ليس', 'كل'] };
+    await testTalibQuiz(settings, q, new Date(Date.now()), a as never);
+    const r = { ...a, cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined), setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn() };
+    await reschedule(settings, new Date(), r as never, 'ios');
+    const ids = r.scheduleNotificationAsync.mock.calls.map((c) => (c[0] as { identifier: string }).identifier);
+    expect(ids.filter((id) => id === 'test-talibquiz')).toHaveLength(2);
+  });
+});

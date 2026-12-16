@@ -18,6 +18,8 @@ import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAl
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
 import { TestToolsCard, type TestToolsDeps } from '../components/TestToolsCard';
 import { useTestBuild } from '../useTestBuild';
+import { installedBuild } from '../../services/appUpdate';
+import VERSION from '../../../version.json';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { AlarmBell } from '../components/AlarmBell';
 import { LanguageTiles } from '../components/LanguageTiles';
@@ -376,6 +378,14 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
             <Text style={[styles.value, { color: c.accent }]}>{locating ? t.settings.locating : t.settings.gps}</Text>
           </Pressable>
         </View>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.weather}
+          hint={t.settings.weatherHint}
+          value={settings.showWeather}
+          onChange={(v) => updateSettings((s) => ({ ...s, showWeather: v }))}
+          testID="show-weather"
+        />
         <View style={[row, divider, styles.rowTall]}>
           <View style={styles.grow}>
             <Text style={title}>{t.settings.method}</Text>
@@ -505,6 +515,10 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
           <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.privacy}</Text>
         </Pressable>
       </View>
+      {/* Which build this is (Mohamed, 16 Dec: the store shows only «1.2.7» for every test build). */}
+      <Text testID="app-version" style={[styles.version, { color: c.muted }]}>
+        {t.settings.version(VERSION.name.split('.').map((n) => f.num(Number(n))).join(lang === 'ar' ? '٫' : '.'), installedBuild() === null ? null : f.num(installedBuild()!))}
+      </Text>
     </ScrollView>
   );
 }
@@ -529,6 +543,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10 },
   linkDot: { fontFamily: FONTS.semibold, fontSize: 14 },
   privacyLink: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  version: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center', marginTop: 2, writingDirection: 'auto' },
   privacyText: { fontFamily: FONTS.semibold, fontSize: 14, textDecorationLine: 'underline' },
   content: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },
   h2: { fontFamily: FONTS.semibold, fontSize: 14, marginTop: 10 },

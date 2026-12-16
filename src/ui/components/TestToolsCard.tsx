@@ -37,7 +37,7 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
 
   const remind = () => {
     const first = sayings()[0];
-    deps.reminder(settings, first ? opening(first.matn) : null).then(() => setNote(s.sent)).catch(() => undefined);
+    deps.reminder(settings, first ? opening(first.matn, 700) : null).then(() => setNote(s.sent)).catch(() => undefined);
   };
   const ask = () => {
     const today = v.today;
