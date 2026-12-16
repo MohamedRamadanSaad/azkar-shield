@@ -4,10 +4,11 @@
  * phone asks for reduced motion, in the state the motion ends on (the sun up, the ring filled).
  */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FONTS, type Tokens } from '../theme';
-import { atEnd } from '../sides';
+import { atEnd, physicalLeft, physicalRight } from '../sides';
+import { useUi } from '../useUi';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -99,13 +100,18 @@ interface TileText {
   readonly a11y?: string;
 }
 
-/** Morning or evening azkar: the sun rises in a warm sky, or the moon sways among twinkling stars. */
+/**
+ * Morning or evening azkar: the sun rises in a blue morning sky over a hill with cartoon trees
+ * (Mohamed, 16 Dec: «السماء زرقاء وفي شمس وشجر كرتوني»), or the moon sways among twinkling stars.
+ */
 export function SkyTile({ kind, title, sub, progress, onPress, testID, still, dark, a11y }: TileText & { kind: 'm' | 'e'; progress: number; dark: boolean }) {
   const m = kind === 'm';
+  // With large text the tile grows, so the title stays under the sun and the trees.
+  const big = useWindowDimensions().fontScale > 1.15;
   const look = m
     ? dark
-      ? { top: '#4A3B18', bottom: '#2A2416', ink: '#FFE7B3', muted: '#E4CB91', hill: '#5C4A1E', track: 'rgba(255,231,179,0.22)', fill: '#F2B53A' }
-      : { top: '#FFE3A6', bottom: '#FFF6E3', ink: '#5E4100', muted: '#7D5E16', hill: '#F3D48A', track: 'rgba(107,74,0,0.14)', fill: '#D9930F' }
+      ? { top: '#1D3F6B', bottom: '#2B5A86', ink: '#F2F8FF', muted: '#C9DDF2', hill: '#2F6B4A', track: 'rgba(255,255,255,0.22)', fill: '#FFC83D' }
+      : { top: '#86CDF3', bottom: '#DCF1FB', ink: '#0F2E4F', muted: '#2D5576', hill: '#9BD37A', track: 'rgba(15,46,79,0.14)', fill: '#F0A400' }
     : { top: '#1B2A55', bottom: '#3B3F78', ink: '#F5F3FF', muted: '#CFD3F2', hill: '', track: 'rgba(255,255,255,0.18)', fill: '#F0C873' };
   return (
     <Pressable
@@ -113,10 +119,10 @@ export function SkyTile({ kind, title, sub, progress, onPress, testID, still, da
       accessibilityRole="button"
       accessibilityLabel={a11y ?? [title, sub].filter(Boolean).join('، ')}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, styles.sky, { backgroundColor: look.bottom }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, styles.sky, big && styles.skyBig, { backgroundColor: look.bottom }, pressed && styles.pressed]}
     >
       <Gradient top={look.top} bottom={look.bottom} id={`sky-${kind}`} />
-      {m ? <Sunrise still={still} hill={look.hill} /> : <NightSky still={still} />}
+      {m ? <Sunrise still={still} hill={look.hill} dark={dark} /> : <NightSky still={still} />}
       <Text style={[styles.title, { color: look.ink }]}>{title}</Text>
       {sub ? <Text style={[styles.sub, { color: look.muted }]}>{sub}</Text> : null}
       <View style={[styles.bar, { backgroundColor: look.track }]}>
@@ -126,18 +132,37 @@ export function SkyTile({ kind, title, sub, progress, onPress, testID, still, da
   );
 }
 
-function Sunrise({ still, hill }: { still: boolean; hill: string }) {
+function Sunrise({ still, hill, dark }: { still: boolean; hill: string; dark: boolean }) {
+  const { rtl } = useUi();
+  const sway = useLoop(4200, still, { yoyo: true });
+  const lean = sway.interpolate({ inputRange: [0, 1], outputRange: still ? ['0deg', '0deg'] : ['-3deg', '3deg'] });
   const rise = useOnce(2800, still);
   const glow = useLoop(5000, still, { yoyo: true });
   const translateY = rise.interpolate({ inputRange: [0, 1], outputRange: [44, 0] });
   const scale = glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.22] });
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="tile-sunrise">
-      <Animated.View style={[styles.sunWrap, { transform: [{ translateY }] }]}>
-        <Animated.View style={[styles.sunGlow, { transform: [{ scale }] }]} />
+      {/* the sun where the line starts, the trees where it ends: same place on the phone and the preview */}
+      <Animated.View style={[styles.sunWrap, rtl ? physicalRight(rtl, 14) : physicalLeft(rtl, 14), { transform: [{ translateY }] }]}>
+        <Animated.View style={[styles.sunGlow, dark && styles.sunGlowDark, { transform: [{ scale }] }]} />
         <View style={styles.sun} />
       </Animated.View>
-      <View style={[styles.hill, { backgroundColor: hill }]} />
+      {/* a far hill with two round cartoon trees and a cloud, at the end side, above the text */}
+      <View style={[styles.trees, atEnd(rtl, 8)]}>
+        <Svg width={60} height={50} viewBox="0 0 60 50">
+          <Ellipse cx="30" cy="45" rx="30" ry="7" fill={hill} />
+          <Rect x="36" y="22" width="4" height="22" rx="2" fill="#8A5A2B" />
+          <Rect x="17" y="28" width="3.5" height="16" rx="1.75" fill="#8A5A2B" />
+        </Svg>
+        <Animated.View style={[styles.crown, { transform: [{ rotate: lean }] }]}>
+          <Svg width={60} height={50} viewBox="0 0 60 50">
+            <Circle cx="38" cy="17" r="10" fill={dark ? '#3E8E5A' : '#4CAF50'} />
+            <Circle cx="31.5" cy="21" r="6" fill={dark ? '#4FA06B' : '#66BB6A'} />
+            <Circle cx="44.5" cy="21" r="6.5" fill={dark ? '#357A4D' : '#43A047'} />
+            <Circle cx="18.75" cy="25" r="7" fill={dark ? '#4FA06B' : '#7CC576'} />
+          </Svg>
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -278,6 +303,7 @@ export function SectionLabel({ text, color, testID }: { text: string; color: str
 const styles = StyleSheet.create({
   tile: { flex: 1, overflow: 'hidden', borderRadius: 20, padding: 12, justifyContent: 'flex-end', gap: 3 },
   sky: { minHeight: 122 },
+  skyBig: { minHeight: 146 },
   teach: { minHeight: 150, backgroundColor: '#05583A' },
   card: { minHeight: 112, borderWidth: 1 },
   pressed: { transform: [{ scale: 0.97 }] },
@@ -289,10 +315,13 @@ const styles = StyleSheet.create({
   onDarkMuted: { color: '#CFEBDD' },
   bar: { height: 5, borderRadius: 3, overflow: 'hidden', marginTop: 5 },
   barFill: { height: 5, borderRadius: 3 },
-  sunWrap: { position: 'absolute', top: 12, start: 14, width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  sunGlow: { position: 'absolute', width: 50, height: 50, borderRadius: 25, backgroundColor: 'rgba(255,196,64,0.32)' },
+  sunWrap: { position: 'absolute', top: 12, width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  sunGlow: { position: 'absolute', width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,214,90,0.3)' },
+  sunGlowDark: { backgroundColor: 'rgba(255,200,61,0.16)' },
   sun: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFC83D' },
   hill: { position: 'absolute', bottom: -30, start: '-15%', width: '130%', height: 58, borderRadius: 60, opacity: 0.6 },
+  trees: { position: 'absolute', top: 10, width: 60, height: 50 },
+  crown: { position: 'absolute', top: 0, left: 0, width: 60, height: 50 },
   moon: { position: 'absolute', top: 12, start: 14 },
   star: { position: 'absolute', width: 3, height: 3, borderRadius: 1.5, backgroundColor: '#FFFFFF' },
   teachRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 10 },

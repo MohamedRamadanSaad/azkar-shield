@@ -73,6 +73,24 @@ describe('«طالب العلم»', () => {
     expect(saved?.talib.items.map((i) => i.id)).toEqual([pool[0].id]);
   });
 
+  it('shows blanks as dots, lets a step be gone back to, and lets the student learn ahead', async () => {
+    await renderWithApp(<TalibStudy mode="new" onDone={jest.fn()} />, { settings: withTalib({}), now: NOW });
+    await screen.findByTestId('talib-study');
+    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('talib-read'));
+    expect(within(screen.getByTestId('talib-text-arabic')).getAllByText(/……/).length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('talib-step-back'));
+    expect(screen.getByTestId('talib-step-0').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('talib-read')).toBeTruthy();
+  });
+
+  it('offers «احفظ التالي الآن» once today\'s number is done', async () => {
+    const onStudy = jest.fn();
+    const items = [{ id: pool[0].id, learned: TODAY, reviews: [] }];
+    await renderWithApp(<TalibScreen {...road} onStudy={onStudy} />, { settings: withTalib({ items }), now: NOW });
+    await fireEvent.press(await screen.findByTestId('talib-ahead'));
+    expect(onStudy).toHaveBeenCalledWith('new', [pool[1].id]);
+  });
+
   it('holds the test until the ten are in and reviewed twice, then opens the gate', async () => {
     await renderWithApp(<TalibScreen {...road} />, { settings: withTalib({ items: tenItems }), now: NOW });
     expect(await screen.findByTestId('talib-today-stage')).toBeTruthy();

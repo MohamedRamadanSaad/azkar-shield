@@ -751,11 +751,12 @@ function Page() {
       );
     case 'home-quran':
     case 'home-books':
+    case 'home-now':
       // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
       return (
         <Frame tab="home">
           <HomeScreen onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
-          <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : 'home-sec-books'} />
+          <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />
         </Frame>
       );
     default:

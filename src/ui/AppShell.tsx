@@ -26,6 +26,7 @@ const KAHF = 18;
 import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
+import { IconButton } from './components/IconButton';
 import { TopBar } from './components/TopBar';
 import { AzkarScreen } from './screens/AzkarScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -379,6 +380,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                     : undefined
             }
             backA11y={t.common.back}
+            extra={
+              // The programme's own settings beside the dark-mode button, coloured like the azkar
+              // settings button so it does not look like the app's gear (Mohamed, 16 Dec).
+              route.name === 'talib' && settings.talib.on ? (
+                <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={() => go({ name: 'talibSetup', back: route })} background={tokens.accent} color={tokens.onAccent} />
+              ) : undefined
+            }
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }

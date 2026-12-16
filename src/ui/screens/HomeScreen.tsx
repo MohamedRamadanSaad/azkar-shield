@@ -312,8 +312,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, exactAlarms, 
             <View style={s.contInfo}>
               <Text style={[s.wirdTitle, { color: c.ink }]}>{t.quran.continue}</Text>
               <Text style={[s.muted, { color: c.muted }]}>{`${t.quran.continueAt(suraName(lastRef.sura, lang), lastRef.aya)}${t.common.comma}${t.quran.pageOf(lastPage)}`}</Text>
-              <View style={[s.wirdTrack, { backgroundColor: c.track }]}>
-                <View style={[s.wirdFill, { backgroundColor: SECTION_COLORS.quran, width: `${Math.max(2, Math.round((lastPage / PAGE_STARTS.length) * 100))}%` }]} />
+              {/* What the bar shows, written beside it (Mohamed, 16 Dec: «الشريط الأخضر بيدل على إيه؟»). */}
+              <View style={s.shareRow}>
+                <View style={[s.wirdTrack, s.shareTrack, { backgroundColor: c.track }]}>
+                  <View style={[s.wirdFill, { backgroundColor: SECTION_COLORS.quran, width: `${Math.max(2, Math.round((lastPage / PAGE_STARTS.length) * 100))}%` }]} />
+                </View>
+                <Text testID="home-continue-share" style={[s.share, { color: SECTION_COLORS.quran }]}>{t.home.mushafShare(f.num(Math.round((lastPage / PAGE_STARTS.length) * 100)))}</Text>
               </View>
             </View>
             <Chevron direction={rtl ? 'left' : 'right'} color={c.muted} size={16} />
@@ -424,6 +428,9 @@ const styles = StyleSheet.create({
   wirdTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   wirdLine: { fontFamily: FONTS.semibold, fontSize: 14.5 },
   wirdTrack: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 4 },
+  shareRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  shareTrack: { flex: 1, marginTop: 0 },
+  share: { fontFamily: FONTS.bold, fontSize: 12, flexShrink: 0 },
   wirdFill: { height: 6, borderRadius: 3 },
   content: { padding: 20, paddingTop: 8, paddingBottom: 32, gap: 16 },
   header: { gap: 4 },

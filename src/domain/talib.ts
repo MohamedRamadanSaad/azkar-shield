@@ -223,6 +223,12 @@ export function phaseOf(s: TalibState, today: string): Phase {
 
 export const passed = (a: Pick<TalibAttempt, 'score' | 'total'>) => a.score >= Math.ceil(a.total * PASS_SHARE);
 
+/** Room left in the stage for new hadiths, whatever the day's number (to learn ahead). */
+export function roomLeft(s: TalibState, today: string): number {
+  if (phaseOf(s, today).kind !== 'learn') return 0;
+  return Math.max(0, STAGE_SIZE - itemsOfStage(s, currentStage(s)).length);
+}
+
 /** How many new hadiths may still be learned today. */
 export function newLeft(s: TalibState, today: string): number {
   if (phaseOf(s, today).kind !== 'learn') return 0;

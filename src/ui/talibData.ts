@@ -12,6 +12,7 @@ import {
   itemsOfStage,
   matnOf,
   newLeft,
+  roomLeft,
   phaseOf,
   poolOf,
   type Phase,
@@ -38,6 +39,8 @@ export interface TalibView {
   readonly stageItems: readonly TalibHadith[];
   /** The next new hadiths for today (up to what is left today). */
   readonly nextNew: readonly TalibHadith[];
+  /** The next one to learn ahead, today's number done (Mohamed, 16 Dec: «احفظ التالي الآن»). */
+  readonly ahead: TalibHadith | null;
   /** How many more the chosen chapters hold. */
   readonly poolSize: number;
   readonly due: readonly TalibHadith[];
@@ -68,6 +71,7 @@ export function useTalib(): TalibView {
   const phase = phaseOf(s, today);
   const left = newLeft(s, today);
   const nextNew = useMemo(() => pool.slice(0, left).map((h) => byId(h.id)).filter((x): x is TalibHadith => !!x), [pool, left, byId]);
+  const ahead = useMemo(() => (left === 0 && roomLeft(s, today) > 0 && pool[0] ? byId(pool[0].id) : null), [left, s, today, pool, byId]);
   const stageItems = useMemo(() => itemsOfStage(s, stage).map((i) => byId(i.id)).filter((x): x is TalibHadith => !!x), [s, stage, byId]);
   const due = useMemo(() => dueReviews(s, today).map((i) => byId(i.id)).filter((x): x is TalibHadith => !!x), [s, today, byId]);
   const update = useCallback((change: (x: TalibState) => TalibState) => updateSettings((x) => ({ ...x, talib: change(x.talib) })), [updateSettings]);
@@ -89,6 +93,7 @@ export function useTalib(): TalibView {
     phase,
     stageItems,
     nextNew,
+    ahead,
     poolSize: pool.length,
     due,
     byId,

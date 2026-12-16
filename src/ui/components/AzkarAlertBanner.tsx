@@ -31,6 +31,8 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
   const { t, rtl } = useUi();
   const comma = t.common.comma;
   const breath = useBreath(level === 'urgent');
+  // The «!» blinks softly too (Mohamed, 16 Dec: «عاوزها تقيد وتطفي»); still under reduced motion.
+  const blink = useBreath(level === 'due');
 
   if (level === 'none') return null;
   const bg = dark ? AMBER.darkBg : AMBER.bg;
@@ -54,9 +56,12 @@ export function AzkarAlertBanner({ level, title, detail, dark, onPress, testID =
             <View testID={`${testID}-lamp`} style={[styles.lamp, { backgroundColor: AMBER.lamp }]} />
           </>
         ) : (
-          <View testID={`${testID}-bang`} style={[styles.bang, { backgroundColor: AMBER.lamp }]}>
-            <Text style={styles.bangText}>!</Text>
-          </View>
+          <>
+            <Animated.View style={[styles.glow, { backgroundColor: AMBER.glow, opacity: blink.interpolate({ inputRange: [0, 1], outputRange: [0, 0.45] }), transform: [{ scale: blink.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.25] }) }] }]} />
+            <Animated.View testID={`${testID}-bang`} style={[styles.bang, { backgroundColor: AMBER.lamp, opacity: blink.interpolate({ inputRange: [0, 1], outputRange: [1, 0.45] }) }]}>
+              <Text style={styles.bangText}>!</Text>
+            </Animated.View>
+          </>
         )}
       </View>
       <View style={styles.texts}>

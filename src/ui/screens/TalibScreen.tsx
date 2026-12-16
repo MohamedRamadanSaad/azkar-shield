@@ -85,7 +85,7 @@ export function TalibSetup({ onDone, editing = false }: { onDone: () => void; ed
                 <View style={[styles.check, { borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : 'transparent' }]}>{on ? <Icon name="check" size={14} color={c.onAccent} strokeWidth={3} /> : null}</View>
                 <View style={styles.grow}>
                   <Text style={[styles.label, { color: c.ink }]}>{title(r)}</Text>
-                  <Text style={[styles.small, { color: c.muted }]}>{t.hadith.count(f.num(n))}</Text>
+                  <Text style={[styles.small, { color: c.muted }]}>{t.talib.hadiths(n, f.num(n))}</Text>
                 </View>
               </Pressable>
               {kids.length ? (
@@ -100,7 +100,13 @@ export function TalibSetup({ onDone, editing = false }: { onDone: () => void; ed
                   const kOn = chapters.includes(k.id) || on;
                   return (
                     <Pressable key={k.id} testID={`talib-chapter-${k.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: kOn, disabled: on }} disabled={on} onPress={() => toggle(k.id)} style={[styles.chip, { backgroundColor: kOn ? c.accentSoft : c.bg, borderColor: kOn ? c.accent : c.line }]}>
-                      <Text style={[styles.chipText, { color: kOn ? c.accent : c.ink }]}>{`${title(k)} (${f.num(count(k.id))})`}</Text>
+                      {/* The count in a badge of its own: a number in brackets at the end of the line is cut on the phone. */}
+                      <View style={styles.chipRow}>
+                        <Text style={[styles.chipText, { color: kOn ? c.accent : c.ink }]}>{title(k)}</Text>
+                        <View style={[styles.badge, { backgroundColor: kOn ? c.accent : c.chip }]}>
+                          <Text maxFontSizeMultiplier={1.2} style={[styles.badgeText, { color: kOn ? c.onAccent : c.muted }]}>{f.num(count(k.id))}</Text>
+                        </View>
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -196,7 +202,7 @@ export function TalibScreen(p: HomeProps) {
   return <TalibRoad {...p} />;
 }
 
-function TalibRoad({ onStudy, onTest, onCert, onSetup }: HomeProps) {
+function TalibRoad({ onStudy, onTest, onCert }: HomeProps) {
   const { t, f, tokens: c, rtl } = useUi();
   const v = useTalib();
   const { s, phase, stage, stageItems, nextNew, due } = v;
@@ -249,6 +255,12 @@ function TalibRoad({ onStudy, onTest, onCert, onSetup }: HomeProps) {
     return (
       <View testID="talib-today-done" style={[styles.card, { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]}>
         <Text style={[styles.body, { color: c.ink }]}>{t.talib.doneToday}</Text>
+        {v.ahead ? (
+          // The day's number is done, the stage still has room: learning ahead is the student's choice.
+          <Pressable testID="talib-ahead" accessibilityRole="button" onPress={() => onStudy('new', [v.ahead!.h.id])} style={[styles.btn, { backgroundColor: c.accent }]}>
+            <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.learnAhead}</Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   })();
@@ -263,9 +275,6 @@ function TalibRoad({ onStudy, onTest, onCert, onSetup }: HomeProps) {
             <Text style={[styles.pillText, { color: c.ink }]}>{t.talib.certs(f.num(s.certs.length))}</Text>
           </Pressable>
         ) : null}
-        <Pressable testID="talib-settings" accessibilityRole="button" accessibilityLabel={t.talib.settings} onPress={onSetup} style={[styles.iconBtn, { backgroundColor: c.card }]}>
-          <Icon name="settings" size={20} color={c.muted} />
-        </Pressable>
       </View>
       {today}
       {due.length && phase.kind !== 'review' ? (
@@ -339,6 +348,9 @@ function Road({ stage, items, gate, onStation }: { stage: number; items: readonl
 
 // ---------------------------------------------------------------- memorising
 
+/** The arrow pointing back: right in Arabic, left otherwise. */
+const rtlArrow = (rtl: boolean) => (rtl ? '→' : '←');
+
 /** The hadith in its words, some of them hidden (bars) or blanks. */
 function HadithWords({ matn, hidden, blanks, filled }: { matn: string; hidden?: boolean; blanks?: readonly number[]; filled?: readonly number[] }) {
   const { tokens: c } = useUi();
@@ -357,8 +369,9 @@ function HadithWords({ matn, hidden, blanks, filled }: { matn: string; hidden?: 
       {words.map((w, i) => {
         const blank = blanks?.includes(i) && !filled?.includes(i);
         return (
-          <Text key={i} style={blank ? { color: 'transparent', textDecorationLine: 'underline', textDecorationColor: c.accent } : filled?.includes(i) ? { color: c.accent } : undefined}>
-            {`${w}${i < words.length - 1 ? ' ' : ''}`}
+          // A blank shows dots, never the word (Mohamed, 16 Dec: «نقاط زي ما اتفقنا»).
+          <Text key={i} style={blank ? { color: c.accent } : filled?.includes(i) ? { color: c.accent } : undefined}>
+            {`${blank ? '……' : w}${i < words.length - 1 ? ' ' : ''}`}
           </Text>
         );
       })}
@@ -369,7 +382,7 @@ function HadithWords({ matn, hidden, blanks, filled }: { matn: string; hidden?: 
 
 /** Memorising or reviewing, hadith after hadith: read it three times, fill its gaps, recite it hidden. */
 export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; onDone: () => void }) {
-  const { t, f, tokens: c } = useUi();
+  const { t, f, tokens: c, rtl } = useUi();
   const v = useTalib();
   // The queue is fixed when the screen opens, so it does not shift as the hadiths are marked.
   const [queue] = useState<readonly TalibHadith[]>(() =>
@@ -400,15 +413,31 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
     }
   };
   const steps = [t.talib.steps.read, t.talib.steps.fill, t.talib.steps.recite];
+  const goTo = (i: 0 | 1 | 2) => {
+    setStep(i);
+    setShown(false);
+    setWrong(false);
+    if (i <= 1) setFilled([]);
+    if (i === 0) setReads(0);
+  };
 
   return (
     <ScrollView testID="talib-study" contentContainerStyle={styles.page}>
       <Text style={[styles.small, { color: c.muted }]}>{t.talib.hadithOf(f.num(at + 1), f.num(queue.length))}</Text>
       <View style={styles.steps}>
         {steps.map((x, i) => (
-          <View key={x} testID={`talib-step-${i}`} accessibilityState={{ selected: i === step }} style={[styles.step, { backgroundColor: i < step ? c.accentSoft : i === step ? c.accent : c.chip }]}>
+          // A step already done can be opened again, to read once more before reciting (Mohamed, 16 Dec).
+          <Pressable
+            key={x}
+            testID={`talib-step-${i}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: i === step, disabled: i > step }}
+            disabled={i >= step}
+            onPress={() => goTo(i as 0 | 1 | 2)}
+            style={[styles.step, { backgroundColor: i < step ? c.accentSoft : i === step ? c.accent : c.chip }]}
+          >
             <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.stepText, { color: i < step ? c.accent : i === step ? c.onAccent : c.muted }]}>{x}</Text>
-          </View>
+          </Pressable>
         ))}
       </View>
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
@@ -428,9 +457,21 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
               setStep(1);
             } else setReads(reads + 1);
           }}
+          accessibilityLabel={`${t.talib.readOnce}، ${t.talib.readCount(f.num(reads + 1))}`}
           style={[styles.btn, { backgroundColor: c.accent }]}
         >
-          <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.readTap(f.num(reads + 1))}</Text>
+          <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.readOnce}</Text>
+          {/* Three dots fill with the readings, no number in brackets (cut on the phone). */}
+          <View testID="talib-read-dots" style={styles.dots}>
+            {[0, 1, 2].map((k) => (
+              <View key={k} style={[styles.dot, { borderColor: c.onAccent, backgroundColor: k < reads ? c.onAccent : 'transparent' }]} />
+            ))}
+          </View>
+        </Pressable>
+      ) : null}
+      {step > 0 ? (
+        <Pressable testID="talib-step-back" accessibilityRole="button" onPress={() => goTo((step - 1) as 0 | 1)} style={styles.link}>
+          <Text style={[styles.linkText, { color: c.accent }]}>{`${rtlArrow(rtl)} ${t.talib.back}`}</Text>
         </Pressable>
       ) : null}
 
@@ -814,7 +855,12 @@ const styles = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: MIN_TOUCH - 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 18, borderWidth: 1, justifyContent: 'center' },
-  chipText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20 },
+  chipText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 20, flexShrink: 1 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: FONTS.bold, fontSize: 11.5, lineHeight: 16 },
+  dots: { flexDirection: 'row', gap: 6 },
+  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
   wordChip: { fontSize: 19, lineHeight: 32 },
   input: { minHeight: MIN_TOUCH + 4, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: 12, fontFamily: FONTS.semibold, fontSize: 16 },
   btn: { minHeight: MIN_TOUCH + 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, flexDirection: 'row', gap: 8 },
