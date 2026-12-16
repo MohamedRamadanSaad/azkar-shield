@@ -47,7 +47,7 @@ export function AboutScreen({ onOpenHadith, onSources }: Props) {
     </Pressable>
   );
   return (
-    <ScrollView testID="about-screen" style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content}>
+    <ScrollView testID="about-screen" style={{ backgroundColor: 'transparent' }} contentContainerStyle={styles.content}>
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
         <View style={[styles.heart, { backgroundColor: c.accentSoft }]}>
           <Icon name="heart" size={30} color={c.accent} />

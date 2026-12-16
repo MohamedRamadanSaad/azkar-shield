@@ -299,7 +299,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.bg }]}>
+    <View style={styles.screen}>
       <TopBar
         title={t.tabs.calendar}
         tokens={c}
@@ -310,7 +310,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
     <View style={styles.screen}>
     <ScrollView
       ref={scrollRef}
-      style={{ backgroundColor: c.bg }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={styles.content}
       testID="calendar-screen"
       scrollEventThrottle={32}

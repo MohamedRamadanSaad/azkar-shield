@@ -34,7 +34,7 @@ import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
 import { NawawiScreen } from './screens/NawawiScreen';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
 import { TalibPrograms } from './screens/TalibPrograms';
-import { AppBackground } from './components/AppBackground';
+import { AppBackground, HeaderFade } from './components/AppBackground';
 import { availableBuild, installedBuild, openUpdate } from '../services/appUpdate';
 import { offerUpdate } from '../domain/appUpdate';
 import { dateKey } from '../domain/sessions';
@@ -388,8 +388,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         ]}
       >
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
-        {/* The geometric background (design أ, Mohamed 16 Dec), behind the header and the top of home. */}
-        {route.name === 'home' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} height={insets.top + 520} /> : null}
+        {/* The geometric background (design أ), fixed behind every page but the mushaf's paper (Mohamed, 16 Dec). */}
+        {route.name !== 'mushaf' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
         {!ownHeader ? (
           <TopBar
             title={title}
@@ -558,6 +558,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
           )}
           </ScreenFade>
+          {/* The header does not cut the page: what scrolls up fades into it (Mohamed, 16 Dec). */}
+          {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
           {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}

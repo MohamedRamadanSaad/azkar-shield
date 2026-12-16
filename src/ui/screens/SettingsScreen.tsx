@@ -18,6 +18,9 @@ import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAl
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
 import { TestToolsCard, type TestToolsDeps } from '../components/TestToolsCard';
 import { useTestBuild } from '../useTestBuild';
+import { TONE_LINES, star8 } from '../components/AppBackground';
+import Svg, { Path } from 'react-native-svg';
+import { BACKGROUND_TONES } from '../../domain/types';
 import { installedBuild } from '../../services/appUpdate';
 import VERSION from '../../../version.json';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
@@ -146,7 +149,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const sunriseBeside = besideTitle((['notify', 'vibrate', 'silent'] as const).map((m) => t.settings.sunriseModes[m]));
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="settings-screen">
+    <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={styles.content} testID="settings-screen">
       <ExactAlarmWarning control={exactAlarms} />
 
       <Text style={h2}>{t.settings.general}</Text>
@@ -189,6 +192,35 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
                     ))}
                   </View>
                   <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={[styles.themeName, { color: c.ink }]}>{themeName(th, lang)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {/* The background pattern's colour (Mohamed, 16 Dec), or none. */}
+        <View style={[styles.themeBlock, styles.toneBlock]}>
+          <Text style={title}>{t.settings.bgTone}</Text>
+          <View style={styles.tones} accessibilityRole="radiogroup" accessibilityLabel={t.settings.bgTone}>
+            {BACKGROUND_TONES.map((tone) => {
+              const selected = settings.backgroundTone === tone;
+              const line = tone === 'off' ? null : c.mode === 'dark' ? TONE_LINES[tone].night : TONE_LINES[tone].day;
+              return (
+                <Pressable
+                  key={tone}
+                  testID={`bg-tone-${tone}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={t.settings.bgTones[tone]}
+                  onPress={() => updateSettings((s) => ({ ...s, backgroundTone: tone }))}
+                  style={[styles.tone, { borderColor: selected ? c.accent : c.line, backgroundColor: c.bg }]}
+                >
+                  {line ? (
+                    <Svg width={26} height={26} viewBox="0 0 64 64">
+                      <Path d={star8(32, 32, 22)} fill="none" stroke={line} strokeWidth={4} />
+                    </Svg>
+                  ) : (
+                    <Text style={[styles.toneOff, { color: c.muted }]}>{t.settings.bgTones.off}</Text>
+                  )}
                 </Pressable>
               );
             })}
@@ -530,6 +562,10 @@ export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca
 export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
 
 const styles = StyleSheet.create({
+  toneBlock: { paddingTop: 4 },
+  tones: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tone: { minWidth: 42, height: 42, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  toneOff: { fontFamily: FONTS.semibold, fontSize: 12 },
   allowRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: StyleSheet.hairlineWidth },
   // Outlined, radius 14: the same as the other «allow» buttons in settings (design أ, 13 Dec).
   allowBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, justifyContent: 'center' },

@@ -240,10 +240,15 @@ export interface Settings {
   readonly updateDismissed: number;
   /** The temperature in the next-prayer card (domain/weather); on by default. */
   readonly showWeather: boolean;
+  /** The background pattern's colour, or 'off' for a plain background (Mohamed, 16 Dec). */
+  readonly backgroundTone: BackgroundTone;
   readonly vibration: VibrationSettings;
 }
 
 export type WidgetTheme = 'dark' | 'light';
+
+export type BackgroundTone = 'gold' | 'green' | 'blue' | 'rose' | 'grey' | 'off';
+export const BACKGROUND_TONES: readonly BackgroundTone[] = ['gold', 'green', 'blue', 'rose', 'grey', 'off'];
 
 /** `${kind}:${YYYY-MM-DD}` — one bucket of progress per session. */
 export type SessionKey = `${SessionKind}:${string}`;

@@ -273,6 +273,17 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('location-label').props.children).toBe('الرياض');
   });
 
+  it('picks the colour of the background pattern, or none', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('bg-tone-gold').props.accessibilityState.selected).toBe(true);
+    for (const id of ['green', 'blue', 'rose', 'grey', 'off']) expect(screen.getByTestId(`bg-tone-${id}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('bg-tone-blue'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ backgroundTone: 'blue' })));
+    await fireEvent.press(screen.getByTestId('bg-tone-off'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ backgroundTone: 'off' })));
+  });
+
   it('switches the widget theme and refreshes the widgets', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');

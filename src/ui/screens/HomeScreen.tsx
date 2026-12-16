@@ -186,7 +186,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           {/* Both dates read as tappable (Mohamed, 15 Dec, design ج): a soft shadow under the letters
               and a small arrow after each, like «اقرأها الآن». */}
           <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={(st) => (small ? pressed(st) : [s.dateTap, pressed(st)])} hitSlop={8}>
-            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, dateShadow, { color: c.muted }]}>{tintYears(f.gregorianYear(now), lang, c.hijriYear)}</Text>
+            <Text testID="home-gregorian" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.muted, s.bold, dateShadow, { color: c.muted }]}>{tintYears(f.gregorianYear(now), lang, c.hijriYear)}</Text>
             {/* Under 360 dp the arrow would squeeze the date against the place name; the shadow stays. */}
             {onOpenCalendar && !small ? <Chevron testID="home-gregorian-arrow" direction={rtl ? 'left' : 'right'} color={c.muted} size={14} /> : null}
           </Pressable>
@@ -224,7 +224,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         <View style={[s.rowBetween, s.skyRow]}>
           <View style={s.shrink}>
             <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
-            {reading ? <WeatherChip w={reading} ink={c.onAccent} /> : null}
           </View>
           <SkyArc sky={sky} ink={c.onAccent} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
         </View>
@@ -236,6 +235,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           <Text testID="next-countdown" style={[s.nextLabel, s.shrink, { color: c.onAccent }]}>{countdown.phrase}</Text>
           <Animated.Text testID="next-clock" style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
         </View>
+        {/* The weather, last in the card, under the countdown (Mohamed, 16 Dec). */}
+        {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} /></View> : null}
       </Pressable>
 
       <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
@@ -439,6 +440,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 }
 
 const styles = StyleSheet.create({
+  weatherRow: { flexDirection: 'row', marginTop: 8 },
   root: { flex: 1 },
   wirdCard: { padding: 16, gap: 6 },
   wirdHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

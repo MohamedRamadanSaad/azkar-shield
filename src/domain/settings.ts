@@ -12,7 +12,8 @@ import { cleanChapterIds } from './hisn';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, Appearance, AzkarReminder, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
+import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
+import { BACKGROUND_TONES } from './types';
 import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
@@ -111,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   widgetFont: 1,
   updateDismissed: 0,
   showWeather: true,
+  backgroundTone: 'gold',
   language: 'ar',
   appearance: 'light',
   themeId: DEFAULT_THEME_ID,
@@ -208,6 +210,7 @@ export function mergeSettings(raw: unknown): Settings {
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
     showWeather: s.showWeather !== false,
+    backgroundTone: BACKGROUND_TONES.includes(s.backgroundTone as BackgroundTone) ? (s.backgroundTone as BackgroundTone) : 'gold',
     updateDismissed: typeof s.updateDismissed === 'number' && Number.isInteger(s.updateDismissed) && s.updateDismissed > 0 ? s.updateDismissed : 0,
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',
     appearance: s.appearance && APPEARANCES.includes(s.appearance) ? s.appearance : 'light',

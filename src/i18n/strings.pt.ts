@@ -1047,6 +1047,8 @@ export const pt: Strings = {
     vibrateCountHint: 'Uma vibração leve a cada toque no contador',
     sunrise: 'Nascer do sol',
     sunriseModes: { notify: 'Takbir', vibrate: 'Vibração', silent: 'Silêncio' },
+    bgTone: 'Cor do padrão',
+    bgTones: { gold: 'Dourado', green: 'Verde', blue: 'Azul', rose: 'Rosa', grey: 'Cinzento', off: 'Nenhum' },
     version: (name: string, build: string | null) => (build ? `Versão ${name} (${build})` : `Versão ${name}`),
     weather: 'Temperatura no início',
     weatherHint: 'No cartão da próxima oração, via Open-Meteo, para o local guardado',

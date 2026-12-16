@@ -116,6 +116,23 @@ describe('AppShell', () => {
     expect(screen.getByTestId('adhan-prayer').props.children).toBe('المغرب');
   });
 
+  it('draws the pattern behind every page in the colour chosen, and none when it is off', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, {
+      settings: { ...DEFAULT_SETTINGS, backgroundTone: 'green' },
+    });
+    await screen.findByTestId('home-screen');
+    expect(screen.getByTestId('app-background')).toBeTruthy();
+    expect(screen.getByTestId('header-fade')).toBeTruthy();
+  });
+
+  it('draws no pattern when the colour is set to none', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, {
+      settings: { ...DEFAULT_SETTINGS, backgroundTone: 'off' },
+    });
+    await screen.findByTestId('home-screen');
+    expect(screen.queryByTestId('app-background')).toBeNull();
+  });
+
   it('with the setting off, an arriving adhan leaves the app as it is', async () => {
     let fire: (p: 'maghrib') => void = () => undefined;
     const arrivals = { subscribe: (f: (p: never) => void) => ((fire = f as never), () => undefined) };

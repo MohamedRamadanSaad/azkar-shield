@@ -101,7 +101,7 @@ export function QiblaScreen({ heading, tilt }: Props) {
 
   return (
     // Scrolls on short phones so the guidance card is never hidden under the tab bar.
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.screen} testID="qibla-screen">
+    <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={styles.screen} testID="qibla-screen">
       <View style={styles.stats}>
         <Stat label={t.qibla.heading} value={reading ? `${f.num(reading.heading)}°` : '—'} color={c} testID="qibla-heading" />
         <Stat label={t.qibla.kaaba} value={`${f.num(Math.round(bearing))}°`} color={c} big testID="qibla-bearing" />
@@ -179,8 +179,8 @@ function Level({ tilt, tokens: c, okLabel, tiltLabel }: { tilt?: TiltSource; tok
 function Stat({ label, value, color: c, big = false, testID }: { label: string; value: string; color: { ink: string; muted: string }; big?: boolean; testID: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={[styles.statLabel, { color: c.muted }]}>{label}</Text>
-      <Text testID={testID} style={[big ? styles.statBig : styles.statValue, { color: c.ink }]}>{value}</Text>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} style={[styles.statLabel, styles.center, { color: c.muted }]}>{label}</Text>
+      <Text testID={testID} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} style={[big ? styles.statBig : styles.statValue, { color: c.ink }]}>{value}</Text>
     </View>
   );
 }
@@ -235,7 +235,8 @@ const styles = StyleSheet.create({
   level: { position: 'absolute', width: LEVEL_R * 2, height: LEVEL_R * 2, top: 14 + DIAL / 2 - LEVEL_R, alignItems: 'center', justifyContent: 'center' },
   bubble: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: '#FFFFFF' },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  stat: { alignItems: 'center', minWidth: 80 },
+  stat: { flex: 1, alignItems: 'center', minWidth: 0 },
+  center: { textAlign: 'center' },
   statLabel: { fontFamily: FONTS.regular, fontSize: 13 },
   statValue: { fontFamily: FONTS.bold, fontSize: 20 },
   statBig: { fontFamily: FONTS.bold, fontSize: 40 },

@@ -349,7 +349,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
       </ScrollView>
 
       {/* the basket: what is chosen, then on to the settings */}
-      <View style={[styles.basketWrap, { backgroundColor: c.bg }]}>
+      <View style={styles.basketWrap}>
         <View ref={basket} testID="talib-basket" style={[styles.basket, { borderColor: '#E9C766', backgroundColor: c.mode === 'dark' ? '#2B2410' : '#FFF6D8' }]}>
           <View ref={basketIcon} collapsable={false}>
             <Animated.View style={[styles.basketIcon, { transform: [{ scale: bumpScale }] }]}>

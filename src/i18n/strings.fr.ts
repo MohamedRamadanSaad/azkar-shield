@@ -1038,6 +1038,8 @@ export const fr: Strings = {
     vibrateCountHint: 'Une légère vibration chaque fois que vous touchez le compteur',
     sunrise: 'Chourouq',
     sunriseModes: { notify: 'Takbir', vibrate: 'Vibration', silent: 'Silencieux' },
+    bgTone: 'Couleur du motif',
+    bgTones: { gold: 'Doré', green: 'Vert', blue: 'Bleu', rose: 'Rose', grey: 'Gris', off: 'Aucun' },
     version: (name: string, build: string | null) => (build ? `Version ${name} (${build})` : `Version ${name}`),
     weather: 'Température à l’accueil',
     weatherHint: 'Dans la carte de la prochaine prière, via Open-Meteo, pour votre lieu enregistré',

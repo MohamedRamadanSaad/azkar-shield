@@ -132,7 +132,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const spoken = (n: number, format: (n: number) => string) => (n === 0 ? t.stats.zeroA11y : format(n));
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.content} testID="stats-screen">
+    <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={styles.content} testID="stats-screen">
       <View
         style={[softCard(c), styles.streak, { backgroundColor: c.showcase }]}
         testID="streak-card"
@@ -630,7 +630,7 @@ function Tile({
         <Icon name={icon} size={18} color={sectionColor(icon, c.accent)} strokeWidth={2.1} />
       </View>
       <Text testID={`${testID}-value`} style={[styles.tileValue, { color: n === 0 ? c.muted : c.ink }]}>{statValue(n, format)}</Text>
-      <Text style={[styles.tileLabel, { color: c.muted }]} numberOfLines={2}>{label}</Text>
+      <Text style={[styles.tileLabel, { color: c.muted }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{label}</Text>
     </View>
   );
 }

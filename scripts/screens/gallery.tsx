@@ -50,7 +50,7 @@ import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { IconButton } from '../../src/ui/components/IconButton';
-import { AppBackground } from '../../src/ui/components/AppBackground';
+import { AppBackground, HeaderFade } from '../../src/ui/components/AppBackground';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -71,7 +71,9 @@ const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'gps', 'long'];
 const parts = hash.split('-');
 const flags = parts.filter((x) => FLAGS.includes(x));
 // «fsNNN» is the phone's font-size setting, read by the react-native shim.
-const page = parts.filter((x) => !FLAGS.includes(x) && !/^fs\d+$/.test(x)).join('-');
+const page = parts.filter((x) => !FLAGS.includes(x) && !/^fs\d+$/.test(x) && !/^tone[a-z]+$/.test(x)).join('-');
+/** «toneblue» etc.: the background pattern's colour (Settings «لون الزخرفة»). */
+const toneFlag = parts.find((x) => /^tone[a-z]+$/.test(x))?.slice(4);
 const light = flags.includes('light');
 const uiLang: Lang = (['en', 'fr', 'de', 'pt'] as const).find((l) => flags.includes(l)) ?? 'ar';
 /**
@@ -164,6 +166,7 @@ const settings = {
     riwayat: page.startsWith('mushaf-warsh') ? { current: 'warsh' as const, pages: { warsh: page === 'mushaf-warsh-1' ? 1 : 22 } } : DEFAULT_SETTINGS.quran.riwayat,
     page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
+  ...(toneFlag ? { backgroundTone: toneFlag as never } : {}),
   language: uiLang,
   location,
   method: flags.includes('long') ? ('germany' as const) : DEFAULT_SETTINGS.method,
@@ -298,11 +301,12 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
-  const homePage = tab === 'home' && (page === 'home' || page.startsWith('home-'));
+  const mushafPage = page.startsWith('mushaf') || page.startsWith('app-mushaf');
   const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
-      {homePage ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} height={insets.top + 520} /> : null}
+      {/* As AppShell: the pattern behind every page but the mushaf's paper. */}
+      {!mushafPage ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
@@ -324,6 +328,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
       ) : null}
       <View style={{ flex: 1 }}>
         {children}
+        {top && tab !== 'calendar' && tab !== 'hisn' ? <HeaderFade color={tokens.bg} /> : null}
         {more ? (
           <MoreSheet
             title={t.more.title}

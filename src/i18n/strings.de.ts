@@ -1033,6 +1033,8 @@ export const de: Strings = {
     vibrateCountHint: 'Eine leichte Vibration bei jedem Tippen auf den Zähler',
     sunrise: 'Sonnenaufgang',
     sunriseModes: { notify: 'Takbir', vibrate: 'Vibration', silent: 'Lautlos' },
+    bgTone: 'Farbe des Musters',
+    bgTones: { gold: 'Gold', green: 'Grün', blue: 'Blau', rose: 'Rosa', grey: 'Grau', off: 'Aus' },
     version: (name: string, build: string | null) => (build ? `Version ${name} (${build})` : `Version ${name}`),
     weather: 'Temperatur auf der Startseite',
     weatherHint: 'In der Karte des nächsten Gebets, über Open-Meteo für deinen gespeicherten Ort',

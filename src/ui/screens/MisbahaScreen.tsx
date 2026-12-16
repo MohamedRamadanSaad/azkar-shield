@@ -118,7 +118,7 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
   const endDir = rtl ? 'left' : 'right';
 
   return (
-    <View style={[styles.root, { backgroundColor: c.bg }]} testID="misbaha-screen">
+    <View style={styles.root} testID="misbaha-screen">
       <View style={styles.segWrap}>
         <Segmented
           testID="misbaha-view"
@@ -172,21 +172,21 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
             </Pressable>
 
             <View style={[styles.dock, { backgroundColor: c.card }]}>
-              <SideButton tokens={c} testID="misbaha-reset" icon="restart" label={m.reset} a11y={m.resetA11y} onPress={() => dispatch({ type: 'reset' })} />
+              <SideButton tokens={c} testID="misbaha-reset" narrow={narrow} icon="restart" label={m.reset} a11y={m.resetA11y} onPress={() => dispatch({ type: 'reset' })} />
               <TapCounter
                 testID="misbaha-counter"
                 remaining={cur.target - cur.count}
                 total={cur.target}
                 palette={c}
                 onPress={tap}
-                size={narrow ? 112 : 132}
+                size={narrow ? 104 : 132}
                 countUp
                 ofLabel={m.of}
                 labels={{ tap: m.tap, done: m.tap, tapA11y: () => m.tapA11y(f.num(cur.count), f.num(cur.target)), doneA11y: m.roundDone, num: (n) => f.num(n) }}
               />
               {/* The tap lock on the counter's end side, as on the azkar card. */}
               <LockToggle testID="misbaha-lock" open={tapAnywhere} onToggle={toggleLock} palette={{ ...c, card: c.cardAlt }} size={44} label={m.tapAnywhere} hint={tapAnywhere ? m.tapAnywhereOn : m.tapAnywhereOff} />
-              <SideButton tokens={c} testID="misbaha-options" icon="settings" label={m.options} a11y={m.options} onPress={() => setOptions(true)} active={state.autoAdvance} />
+              <SideButton tokens={c} testID="misbaha-options" narrow={narrow} icon="settings" label={m.options} a11y={m.options} onPress={() => setOptions(true)} active={state.autoAdvance} />
             </View>
           </View>
         ) : (
@@ -278,13 +278,13 @@ export function MisbahaScreen({ load = loadMisbaha, save = saveMisbaha, initialV
   );
 }
 
-function SideButton({ tokens: c, icon, label, a11y, onPress, testID, active = false }: { tokens: Tokens; icon: 'restart' | 'settings'; label: string; a11y: string; onPress: () => void; testID: string; active?: boolean }) {
+function SideButton({ tokens: c, icon, label, a11y, onPress, testID, active = false, narrow = false }: { tokens: Tokens; icon: 'restart' | 'settings'; label: string; a11y: string; onPress: () => void; testID: string; active?: boolean; narrow?: boolean }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={styles.side}>
       <View style={[styles.sideCircle, { backgroundColor: active ? c.accent : c.cardAlt }]}>
         <Icon name={icon} size={22} color={active ? c.onAccent : c.accent} />
       </View>
-      <Text style={[styles.sideLabel, { color: c.muted }]}>{label}</Text>
+      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={narrow ? 1 : 1.2} style={[styles.sideLabel, styles.sideText, narrow && styles.sideSmall, { color: c.muted }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -407,12 +407,14 @@ const styles = StyleSheet.create({
   stat: { fontFamily: FONTS.medium, fontSize: 15 },
   round: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center', height: 24, lineHeight: 24 },
   roundSpace: { height: 24 },
-  dock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 14, paddingHorizontal: 12, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: 6 },
-  side: { alignItems: 'center', gap: 6, minWidth: 64 },
+  dock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 14, paddingHorizontal: 8, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: 6 },
+  side: { flex: 1, alignItems: 'center', gap: 6, minWidth: 0 },
   textTap: { flexGrow: 1, justifyContent: 'center' },
   hint: { fontFamily: FONTS.medium, fontSize: 13, paddingHorizontal: 16 },
   sideCircle: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   sideLabel: { fontFamily: FONTS.medium, fontSize: 13 },
+  sideText: { textAlign: 'center' },
+  sideSmall: { fontSize: 11 },
   list: { padding: 16, gap: 12, paddingBottom: 32 },
   item: { padding: 16, gap: 12 },
   itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
