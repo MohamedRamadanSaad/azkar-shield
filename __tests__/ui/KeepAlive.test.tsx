@@ -49,6 +49,7 @@ describe('«فحص الأذان»: the maker’s settings', () => {
   it('Xiaomi: its steps, auto start and battery buttons', async () => {
     const k = keep('Xiaomi');
     await renderWithApp(<AdhanCheckCard settings={DEFAULT_SETTINGS} reschedule={jest.fn()} deps={checkDeps} keepDeps={k} />);
+    await press('adhan-check-head');
     expect((await screen.findByTestId('adhan-check-keep-steps')).props.children).toContain('شاومي');
     await press('adhan-check-keep-autostart');
     expect(k.openAutostart).toHaveBeenCalled();
@@ -58,18 +59,21 @@ describe('«فحص الأذان»: the maker’s settings', () => {
 
   it('Samsung: never-sleeping apps, and no auto start button', async () => {
     await renderWithApp(<AdhanCheckCard settings={DEFAULT_SETTINGS} reschedule={jest.fn()} deps={checkDeps} keepDeps={keep('samsung')} />);
+    await press('adhan-check-head');
     expect((await screen.findByTestId('adhan-check-keep-steps')).props.children).toContain('لا تنام أبدًا');
     expect(screen.queryByTestId('adhan-check-keep-autostart')).toBeNull();
   });
 
   it('says where «Unrestricted» is: the battery button opens the app page (9 Dec)', async () => {
     await renderWithApp(<AdhanCheckCard settings={DEFAULT_SETTINGS} reschedule={jest.fn()} deps={checkDeps} keepDeps={keep('samsung')} />);
+    await press('adhan-check-head');
     expect((await screen.findByTestId('adhan-check-keep-hint')).props.children).toContain('غير مقيّدة');
   });
 
   it('when a maker has no page the app knows, auto start falls back to the battery list', async () => {
     const k = { ...keep('oppo'), openAutostart: jest.fn(() => false) };
     await renderWithApp(<AdhanCheckCard settings={DEFAULT_SETTINGS} reschedule={jest.fn()} deps={checkDeps} keepDeps={k} />);
+    await press('adhan-check-head');
     await screen.findByTestId('adhan-check-keep-autostart');
     await press('adhan-check-keep-autostart');
     expect(k.openBattery).toHaveBeenCalled();

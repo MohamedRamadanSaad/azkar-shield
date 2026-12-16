@@ -31,7 +31,7 @@ export function LanguageTiles({ value, onPick, tokens: c, label }: Props) {
             style={[styles.tile, { backgroundColor: on ? c.chip : c.bg, borderColor: on ? c.accent : c.track }]}
           >
             <Text style={styles.flag} accessible={false}>{l.flag}</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.name, { color: on ? c.chipInk : c.ink }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.name, { color: on ? c.chipInk : c.ink }]}>
               {l.name}
             </Text>
           </Pressable>

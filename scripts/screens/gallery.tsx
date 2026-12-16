@@ -761,6 +761,7 @@ function Page() {
       return <Frame tab="home"><AboutScreen onOpenHadith={noop} onSources={noop} /></Frame>;
     case 'settings':
     case 'settings-end':
+    case 'settings-tools':
     case 'settings-azkar':
     case 'settings-widget':
     case 'settings-adhan':
@@ -789,11 +790,14 @@ function Page() {
               open: noop,
               allowExact: async () => true,
             }}
+            testTools={page === 'settings-tools' || page === 'settings-end' ? { reminder: asyncNoop, quiz: asyncNoop } : undefined}
           />
           {page === 'settings-end' ? <ScrollTo id="privacy-policy" /> : null}
           {page === 'settings-azkar' ? <ScrollTo id="reminder-m" /> : null}
           {page === 'settings-widget' ? <ScrollTo id="widget-theme" /> : null}
+          {page === 'settings-adhan' ? <Press id="adhan-check-head" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
+          {page === 'settings-tools' ? <ScrollTo id="test-tools" /> : null}
           {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
           {page === 'settings-prealarm' || page === 'settings-prealarm-custom' ? <Press id="pre-alarm-asr" /> : null}

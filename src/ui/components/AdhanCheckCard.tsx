@@ -42,6 +42,8 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keep
   const s = t.settings.adhanCheck;
   const [check, setCheck] = useState<AdhanCheck | null>(null);
   const [tested, setTested] = useState(false);
+  // Folded to one small row (Mohamed, 16 Dec: it took the top of the alerts with text he did not need).
+  const [open, setOpen] = useState(false);
 
   const refresh = useCallback(() => {
     deps
@@ -74,10 +76,16 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keep
     });
 
   return (
-    <View testID="adhan-check" style={[styles.card, { backgroundColor: c.card, borderColor: ok ? c.line : '#E5484D' }]}>
-      <View style={styles.head}>
+    <View testID="adhan-check" style={[styles.card, { backgroundColor: c.card, borderColor: ok ? c.line : '#E5A1A3' }]}>
+      <Pressable
+        testID="adhan-check-head"
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((x) => !x)}
+        style={styles.head}
+      >
         <View style={[styles.dot, { backgroundColor: ok ? '#16A34A' : '#E5484D' }]}>
-          <Icon name={ok ? 'check' : 'close'} size={14} color="#FFFFFF" strokeWidth={2.6} />
+          <Icon name={ok ? 'check' : 'close'} size={11} color="#FFFFFF" strokeWidth={2.8} />
         </View>
         <View style={styles.flex}>
           <Text testID="adhan-check-title" style={[styles.title, { color: c.ink }]}>
@@ -89,49 +97,54 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keep
             </Text>
           ) : null}
         </View>
-      </View>
-      {problems.map((p) => (
-        <View key={p.key} testID={`adhan-check-${p.key}`} style={[styles.problem, { borderTopColor: c.line }]}>
-          <Text style={[styles.problemText, { color: c.ink }]}>{p.text}</Text>
-          <Pressable testID={`adhan-check-fix-${p.key}`} accessibilityRole="button" onPress={p.onFix} style={[styles.fix, { borderColor: c.accent }]}>
-            <Text style={[styles.fixText, { color: c.accent }]}>{p.fix}</Text>
-          </Pressable>
-        </View>
-      ))}
-      {/* Always: the maker's own settings that keep the adhan while the app is closed (8 Dec). */}
-      <View style={[styles.problem, { borderTopColor: c.line }]}>
-        <KeepAliveTips deps={keepDeps} testID="adhan-check-keep" />
-      </View>
-      {check.next ? (
-        <Pressable
-          testID="adhan-check-test"
-          accessibilityRole="button"
-          onPress={() =>
-            deps
-              .test(settings)
-              .then(setTested)
-              .catch(() => undefined)
-          }
-          style={[styles.test, { backgroundColor: c.accent }]}
-        >
-          <Text style={[styles.testText, { color: c.onAccent }]}>{tested ? s.testSent : s.test}</Text>
-        </Pressable>
+        <Icon name={open ? 'up' : 'down'} size={16} color={c.muted} />
+      </Pressable>
+      {open ? (
+        <>
+          {problems.map((p) => (
+            <View key={p.key} testID={`adhan-check-${p.key}`} style={[styles.problem, { borderTopColor: c.line }]}>
+              <Text style={[styles.problemText, { color: c.ink }]}>{p.text}</Text>
+              <Pressable testID={`adhan-check-fix-${p.key}`} accessibilityRole="button" onPress={p.onFix} style={[styles.fix, { borderColor: c.accent }]}>
+                <Text style={[styles.fixText, { color: c.accent }]}>{p.fix}</Text>
+              </Pressable>
+            </View>
+          ))}
+          {/* The maker's own settings that keep the adhan while the app is closed (8 Dec). */}
+          <View style={[styles.problem, { borderTopColor: c.line }]}>
+            <KeepAliveTips deps={keepDeps} testID="adhan-check-keep" />
+          </View>
+          {check.next ? (
+            <Pressable
+              testID="adhan-check-test"
+              accessibilityRole="button"
+              onPress={() =>
+                deps
+                  .test(settings)
+                  .then(setTested)
+                  .catch(() => undefined)
+              }
+              style={[styles.test, { borderColor: c.accent }]}
+            >
+              <Text style={[styles.testText, { color: c.accent }]}>{tested ? s.testSent : s.test}</Text>
+            </Pressable>
+          ) : null}
+        </>
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, borderWidth: 1.5, padding: 14, gap: 10, marginBottom: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  card: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 4, gap: 8, marginTop: 8, marginBottom: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH },
+  dot: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
-  title: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'justify', writingDirection: 'auto' },
-  sub: { fontFamily: FONTS.regular, fontSize: 13, textAlign: 'justify', writingDirection: 'auto' },
+  title: { fontFamily: FONTS.semibold, fontSize: 13.5, textAlign: 'justify', writingDirection: 'auto' },
+  sub: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'justify', writingDirection: 'auto' },
   problem: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 10, gap: 8 },
-  problemText: { fontFamily: FONTS.medium, fontSize: 14, lineHeight: 21, textAlign: 'justify', writingDirection: 'auto' },
+  problemText: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 20, textAlign: 'justify', writingDirection: 'auto' },
   fix: { alignSelf: 'flex-start', minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, justifyContent: 'center' },
   fixText: { fontFamily: FONTS.bold, fontSize: 14 },
-  test: { minHeight: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  testText: { fontFamily: FONTS.bold, fontSize: 15 },
+  test: { minHeight: MIN_TOUCH, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  testText: { fontFamily: FONTS.bold, fontSize: 14 },
 });

@@ -16,6 +16,8 @@ import type { Appearance, CalcMethod, DeviceLocation, MuezzinId, PrayerId, Sunri
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
+import { TestToolsCard, type TestToolsDeps } from '../components/TestToolsCard';
+import { useTestBuild } from '../useTestBuild';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { AlarmBell } from '../components/AlarmBell';
 import { LanguageTiles } from '../components/LanguageTiles';
@@ -42,13 +44,16 @@ interface Props {
   exactAlarms?: ExactAlarmControl;
   /** «فحص الأذان»'s checks and actions (tests pass their own). */
   adhanCheck?: AdhanCheckDeps;
+  /** Tests: shows «أدوات التجربة» with these, whatever the build. */
+  testTools?: TestToolsDeps;
   /** The ringtone and file pickers (tests pass their own). */
   pickers?: SoundPickers;
 }
 
 const DEFAULT_PICKERS: SoundPickers = { ringtone: pickRingtone, file: pickAudioFile };
 
-export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, adhanCheck, pickers = DEFAULT_PICKERS }: Props) {
+export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, adhanCheck, testTools, pickers = DEFAULT_PICKERS }: Props) {
+  const testBuild = useTestBuild();
   const { settings, snapshot, updateSettings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
   // Three theme cards a row, two on narrow phones so the names keep one line.
@@ -190,7 +195,6 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       </View>
 
       <Text style={h2}>{t.settings.alerts}</Text>
-      <AdhanCheckCard settings={settings} reschedule={() => updateSettings((s) => ({ ...s }))} deps={adhanCheck} />
       <View style={card}>
         {PRAYER_IDS.map((id) => (
           <Fragment key={id}>
@@ -488,6 +492,9 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       />
       <PlacePicker visible={picking} selectedId={settings.location.placeId} onPick={pickPlace} onUseGps={refreshLocation} onClose={() => setPicking(false)} tokens={c} t={t} lang={lang} />
 
+      {/* At the end, small and folded (Mohamed, 16 Dec): the details open on a tap. */}
+      <AdhanCheckCard settings={settings} reschedule={() => updateSettings((s) => ({ ...s }))} deps={adhanCheck} />
+      {testBuild || testTools ? <TestToolsCard deps={testTools} /> : null}
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.note}</Text>
       <View style={styles.links}>
         <Pressable testID="official-website" accessibilityRole="link" onPress={() => Linking.openURL(WEBSITE_URL).catch(() => undefined)} style={styles.privacyLink}>

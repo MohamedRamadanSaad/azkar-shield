@@ -13,6 +13,13 @@ export interface UpdateConfig {
   readonly minBuild: number;
   /** An optional message per language, in place of the standard one. */
   readonly message: Partial<Record<Lang, string>>;
+  /**
+   * The build now in production (or sent to its review). Builds above it are test builds and
+   * show «أدوات التجربة» (Mohamed, 16 Dec); 0 when the file does not say, and then no build does.
+   * The same file goes from internal testing to production, so a build-time switch could not
+   * tell them apart: raising this number when a build is promoted hides its tools everywhere.
+   */
+  readonly productionBuild: number;
 }
 
 const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
@@ -31,7 +38,9 @@ export function cleanUpdateConfig(raw: unknown): UpdateConfig | null {
       if (typeof v === 'string' && v.trim()) message[l] = v.trim();
     }
   }
-  return { minBuild, message };
+  const pb = o.productionBuild;
+  const productionBuild = typeof pb === 'number' && Number.isInteger(pb) && pb > 0 ? pb : 0;
+  return { minBuild, message, productionBuild };
 }
 
 /**
@@ -41,6 +50,12 @@ export function cleanUpdateConfig(raw: unknown): UpdateConfig | null {
 export function offerUpdate(build: number | null, available: number, dismissed: number, forced: boolean): boolean {
   if (forced || build === null || !Number.isFinite(build)) return false;
   return available > build && available !== dismissed;
+}
+
+/** «أدوات التجربة»: only on a build newer than the one in production. */
+export function isTestBuild(build: number | null, config: UpdateConfig | null): boolean {
+  if (!config || !config.productionBuild || build === null || !Number.isFinite(build)) return false;
+  return build > config.productionBuild;
 }
 
 /** True when this install (its versionCode) is older than the oldest allowed build. */

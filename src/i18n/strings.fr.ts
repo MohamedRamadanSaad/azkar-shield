@@ -1110,6 +1110,14 @@ export const fr: Strings = {
     later: (name) => `${name} une minute plus tard`,
     minutes: (n) => (n === 0 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n)} min`),
     widget: 'Widget',
+    testTools: {
+      title: 'Outils de test',
+      hint: 'Seulement dans les versions de test ; absents de la version du store.',
+      talib: 'Rappel « Étudiant en science » dans 5 secondes',
+      quiz: 'La question après la prière, avec ses trois boutons, dans 5 secondes',
+      sent: 'Arrive dans 5 secondes ; verrouillez l’écran pour le voir',
+      none: 'Aucun hadith appris ou chargé ; ouvrez une fois « Étudiant en science », puis réessayez',
+    },
     adhanCheck: {
       keep: {
         title: 'Pour que l’adhan sonne application fermée',

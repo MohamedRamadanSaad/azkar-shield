@@ -1118,6 +1118,14 @@ export const pt: Strings = {
     later: (name) => `${name} um minuto mais tarde`,
     minutes: (n) => (n === 0 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n)} min`),
     widget: 'Widget',
+    testTools: {
+      title: 'Ferramentas de teste',
+      hint: 'Só nas versões de teste; não existem na versão da loja.',
+      talib: 'Lembrete «Estudante do conhecimento» em 5 segundos',
+      quiz: 'A pergunta depois da oração, com os três botões, em 5 segundos',
+      sent: 'Chega em 5 segundos; bloqueie o ecrã para a ver lá',
+      none: 'Ainda não há hadith aprendido ou carregado; abra «Estudante do conhecimento» uma vez e tente',
+    },
     adhanCheck: {
       keep: {
         title: 'Para o adhan tocar com a aplicação fechada',

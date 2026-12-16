@@ -25,6 +25,7 @@ describe('فحص الأذان in settings', () => {
     const d = deps(good);
     await render(d);
     expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('الأذان جاهز');
+    await fireEvent.press(screen.getByTestId('adhan-check-head'));
     expect(screen.getByText('الأذان القادم: العصر، ٢:٤٣ م')).toBeTruthy();
     expect(screen.queryByTestId('adhan-check-notifications')).toBeNull();
     await fireEvent.press(screen.getByTestId('adhan-check-test'));
@@ -36,6 +37,7 @@ describe('فحص الأذان in settings', () => {
     const d = deps({ ...good, notifications: false, channel: { id: 'adhan_ch', ok: false }, exact: false, battery: false, next: { ...good.next!, scheduled: false } });
     const { services } = await render(d);
     expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('إعداد في الهاتف قد يمنع الأذان');
+    await fireEvent.press(screen.getByTestId('adhan-check-head'));
     await fireEvent.press(screen.getByTestId('adhan-check-fix-notifications'));
     expect(d.open).toHaveBeenLastCalledWith('notifications', null);
     await fireEvent.press(screen.getByTestId('adhan-check-fix-channel'));
@@ -52,6 +54,27 @@ describe('فحص الأذان in settings', () => {
   it('every prayer silent: says no adhan is scheduled, no test', async () => {
     await render(deps({ ...good, next: null, channel: null, allSilent: true }));
     expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('جميع الصلوات على «صامت»، فلا أذان مجدول');
+    await fireEvent.press(screen.getByTestId('adhan-check-head'));
     expect(screen.queryByTestId('adhan-check-test')).toBeNull();
+  });
+});
+
+describe('folded at the end of the settings (Mohamed, 16 Dec)', () => {
+  it('shows one small row until tapped, under the other settings', async () => {
+    await render(deps({ ...good, battery: false }));
+    expect((await screen.findByTestId('adhan-check-title')).props.children).toBe('إعداد في الهاتف قد يمنع الأذان');
+    expect(screen.queryByTestId('adhan-check-battery')).toBeNull();
+    expect(screen.queryByTestId('adhan-check-test')).toBeNull();
+    await fireEvent.press(screen.getByTestId('adhan-check-head'));
+    expect(screen.getByTestId('adhan-check-battery')).toBeTruthy();
+    // below the sunrise switches, just above the privacy note
+    const ids: string[] = [];
+    const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
+      if (typeof n === 'string') return;
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children as never[] | undefined)?.forEach(walk);
+    };
+    walk(screen.toJSON() as never);
+    expect(ids.indexOf('adhan-check')).toBeGreaterThan(ids.indexOf('sunrise-in-widget'));
   });
 });

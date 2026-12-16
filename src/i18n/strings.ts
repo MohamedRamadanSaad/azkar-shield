@@ -1149,6 +1149,14 @@ const ar = {
     later: (name: string) => `تأخير ${name} دقيقة`,
     minutes: (n: number) => (n === 0 ? fmt('ar').num(0) : `${n > 0 ? '+' : '−'}${fmt('ar').num(Math.abs(n))} د`),
     widget: 'الويدجت',
+    testTools: {
+      title: 'أدوات التجربة',
+      hint: 'تظهر في نسخ الاختبار فقط، وتختفي في نسخة المتجر.',
+      talib: 'تذكير درس «طالب العلم» بعد ٥ ثوانٍ',
+      quiz: 'سؤال بعد الصلاة بأزراره الثلاثة بعد ٥ ثوانٍ',
+      sent: 'يظهر بعد ٥ ثوانٍ؛ أغلق الشاشة لتراه على شاشة القفل',
+      none: 'لا حديث محفوظ بعد ولا أحاديث محمّلة؛ افتح «طالب العلم» مرة ثم جرّب',
+    },
     adhanCheck: {
       keep: {
         title: 'ليعمل الأذان والتطبيق مغلق',
@@ -2421,6 +2429,14 @@ export const en: Strings = {
     later: (name) => `${name} one minute later`,
     minutes: (n) => (n === 0 ? '0' : `${n > 0 ? '+' : '−'}${Math.abs(n)} min`),
     widget: 'Widget',
+    testTools: {
+      title: 'Test tools',
+      hint: 'Shown on test builds only; gone in the store version.',
+      talib: '«Student of Knowledge» reminder in 5 seconds',
+      quiz: 'The question after prayer, with its three buttons, in 5 seconds',
+      sent: 'Coming in 5 seconds; lock the screen to see it there',
+      none: 'No hadith learned or loaded yet; open «Student of Knowledge» once, then try',
+    },
     adhanCheck: {
       keep: {
         title: 'So the adhan sounds with the app closed',
