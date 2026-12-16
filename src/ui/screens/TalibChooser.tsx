@@ -23,6 +23,7 @@ import { hadithData } from '../hadithData';
 import { TALIB_RIYADH_BOOKS, juzOf, riyadhSayingsOnce } from '../talibData';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useReducedMotion } from '../useBreath';
+import { physicalLeft } from '../sides';
 import { useUi } from '../useUi';
 import { NAWAWI_TINT } from './NawawiScreen';
 import { GenderPick } from './TalibScreen';
@@ -49,7 +50,7 @@ interface Tile {
 }
 
 export function TalibChooser({ onDone, editing = false }: { onDone: () => void; editing?: boolean }) {
-  const { t, f, tokens: c, lang } = useUi();
+  const { t, f, tokens: c, lang, rtl } = useUi();
   const { settings, updateSettings } = useApp();
   const s = settings.talib;
   const still = useReducedMotion();
@@ -93,9 +94,13 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
     [data, chapters, src, done],
   );
 
-  // ---- the gold pop: from the tile just taken to the basket
+  // ---- the gold pop: from the tile just taken, over the basket, then down into it.
+  // Mohamed's phone (16 Dec): it was too quick and flew off the screen. On the phone (Fabric) a
+  // right-to-left layout swaps `left`, so the coin started mirrored; it is now placed by the
+  // physical side (sides.ts), aims at the basket's own drawing, and takes 1.6 s.
   const root = useRef<HostInstance>(null);
   const basket = useRef<HostInstance>(null);
+  const basketIcon = useRef<HostInstance>(null);
   const tiles = useRef(new Map<string, HostInstance | null>());
   const [pop, setPop] = useState<{ n: number; x: number; y: number; dx: number; dy: number; key: number } | null>(null);
   const flight = useRef(new Animated.Value(0)).current;
@@ -103,20 +108,19 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const celebrate = (tileKey: string, n: number) => {
     if (still || !n) return;
     const node = tiles.current.get(tileKey);
-    if (!node || !root.current || !basket.current) return;
-    root.current.measureInWindow((rx, ry) => {
+    const target = basketIcon.current ?? basket.current;
+    if (!node || !root.current || !target) return;
+    root.current.measureInWindow((rx, ry, rw) => {
       node.measureInWindow((tx, ty, tw, th) => {
-        basket.current?.measureInWindow((bx, by, bw, bh) => {
-          const x = tx - rx + tw / 2 - 28;
-          const y = ty - ry + th / 2 - 28;
-          setPop({ n, x, y, dx: bx - rx + bw * 0.18 - 28 - x, dy: by - ry + bh / 2 - 28 - y, key: Date.now() });
+        target.measureInWindow((bx, by, bw, bh) => {
+          setPop({ n, ...coinFlight([rx, ry, rw], [tx, ty, tw, th], [bx, by, bw, bh]), key: Date.now() });
           flight.setValue(0);
-          Animated.timing(flight, { toValue: 1, duration: 950, easing: Easing.bezier(0.3, 0.7, 0.4, 1), useNativeDriver: true }).start(() => {
+          Animated.timing(flight, { toValue: 1, duration: FLIGHT_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(() => {
             setPop(null);
             bump.setValue(0);
             Animated.sequence([
-              Animated.timing(bump, { toValue: 1, duration: 160, useNativeDriver: true }),
-              Animated.timing(bump, { toValue: 0, duration: 240, useNativeDriver: true }),
+              Animated.timing(bump, { toValue: 1, duration: 180, useNativeDriver: true }),
+              Animated.timing(bump, { toValue: 0, duration: 280, useNativeDriver: true }),
             ]).start();
           });
         });
@@ -347,9 +351,11 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
       {/* the basket: what is chosen, then on to the settings */}
       <View style={[styles.basketWrap, { backgroundColor: c.bg }]}>
         <View ref={basket} testID="talib-basket" style={[styles.basket, { borderColor: '#E9C766', backgroundColor: c.mode === 'dark' ? '#2B2410' : '#FFF6D8' }]}>
-          <Animated.View style={[styles.basketIcon, { transform: [{ scale: bumpScale }] }]}>
-            <BasketArt />
-          </Animated.View>
+          <View ref={basketIcon} collapsable={false}>
+            <Animated.View style={[styles.basketIcon, { transform: [{ scale: bumpScale }] }]}>
+              <BasketArt />
+            </Animated.View>
+          </View>
           <View style={styles.grow}>
             <Text style={[styles.small, { color: c.mode === 'dark' ? '#F3D98A' : '#6B4A00' }]}>{t.talib.basket}</Text>
             <Text testID="talib-basket-count" style={[styles.basketCount, { color: c.mode === 'dark' ? '#FFE7A3' : '#6B4A00' }]}>{t.talib.lessons(left, f.num(left))}</Text>
@@ -367,14 +373,15 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
           testID="talib-pop"
           style={[
             styles.coin,
+            physicalLeft(rtl, pop.x),
             {
-              left: pop.x,
               top: pop.y,
-              opacity: flight.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0.2] }),
+              // pop up, glide to just above the basket, then drop into it
+              opacity: flight.interpolate({ inputRange: [0, 0.88, 1], outputRange: [1, 1, 0] }),
               transform: [
-                { translateX: flight.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, pop.dx] }) },
-                { translateY: flight.interpolate({ inputRange: [0, 0.22, 0.4, 1], outputRange: [0, -24, -24, pop.dy] }) },
-                { scale: flight.interpolate({ inputRange: [0, 0.22, 0.4, 1], outputRange: [0.2, 1.25, 1, 0.35] }) },
+                { translateX: flight.interpolate({ inputRange: [0, 0.25, 0.75, 1], outputRange: [0, 0, pop.dx, pop.dx] }) },
+                { translateY: flight.interpolate({ inputRange: [0, 0.15, 0.25, 0.75, 1], outputRange: [0, -22, -22, pop.dy - 44, pop.dy] }) },
+                { scale: flight.interpolate({ inputRange: [0, 0.15, 0.25, 0.75, 1], outputRange: [0.2, 1.2, 1, 0.8, 0.3] }) },
               ],
             },
           ]}
@@ -430,6 +437,25 @@ function BasketArt() {
   );
 }
 
+/**
+ * Where the coin starts (the middle of the tile just taken) and how far it travels to land on the
+ * middle of the basket's drawing, in the screen's own frame, kept inside its width.
+ */
+export function coinFlight(
+  [rx, ry, rw]: readonly [number, number, number],
+  [tx, ty, tw, th]: readonly [number, number, number, number],
+  [bx, by, bw, bh]: readonly [number, number, number, number],
+) {
+  const keep = (v: number) => Math.max(4, Math.min(rw - COIN - 4, v));
+  const x = keep(tx - rx + tw / 2 - COIN / 2);
+  const y = Math.max(4, ty - ry + th / 2 - COIN / 2);
+  return { x, y, dx: keep(bx - rx + bw / 2 - COIN / 2) - x, dy: by - ry + bh / 2 - COIN / 2 - y };
+}
+
+/** The gold «+N» coin, and how long it takes to reach the basket (slower, Mohamed 16 Dec). */
+const COIN = 56;
+const FLIGHT_MS = 1600;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { padding: 16, paddingBottom: 32, gap: 12 },
@@ -469,9 +495,9 @@ const styles = StyleSheet.create({
   basketCount: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 24 },
   coin: {
     position: 'absolute',
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: COIN,
+    height: COIN,
+    borderRadius: COIN / 2,
     backgroundColor: GOLD,
     borderWidth: 3,
     borderColor: '#FFE07A',

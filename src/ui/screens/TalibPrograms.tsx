@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { allPrograms, newProgram, switchProgram, waitsToday, type TalibState } from '../../domain/talib';
+import { allPrograms, newProgram, renameProgram, switchProgram, waitsToday, type TalibState } from '../../domain/talib';
 import { dateKey } from '../../domain/sessions';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -68,7 +68,8 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
   const { settings, updateSettings, now } = useApp();
   const stageLine = useStageLine();
   const today = dateKey(now);
-  const [naming, setNaming] = useState(false);
+  // the name sheet: a new programme, or renaming one (its id)
+  const [naming, setNaming] = useState<false | 'new' | { id: string }>(false);
   const [name, setName] = useState('');
   const list = allPrograms(settings.talib, settings.talibPrograms);
   const dark = c.mode === 'dark';
@@ -111,12 +112,28 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
                 </View>
               ) : null}
             </View>
+            <Pressable
+              testID={`talib-program-${p.id}-rename`}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.talib.renameProgram}${t.common.comma}${title}`}
+              hitSlop={6}
+              onPress={() => {
+                setName(p.title || t.talib.title);
+                setNaming({ id: p.id });
+              }}
+              style={[styles.pen, { backgroundColor: c.accentSoft }]}
+            >
+              <Icon name="edit" size={18} color={c.accent} />
+            </Pressable>
             <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
           </Pressable>
         );
       })}
       {list.length < 10 ? (
-        <Pressable testID="talib-program-new" accessibilityRole="button" onPress={() => setNaming(true)} style={[styles.newCard, { borderColor: dark ? '#4A5A78' : '#B8C3D6', backgroundColor: dark ? '#18202E' : '#F9FBFF' }]}>
+        <Pressable testID="talib-program-new" accessibilityRole="button" onPress={() => {
+          setName('');
+          setNaming('new');
+        }} style={[styles.newCard, { borderColor: dark ? '#4A5A78' : '#B8C3D6', backgroundColor: dark ? '#18202E' : '#F9FBFF' }]}>
           <Icon name="plus" size={18} color={c.accent} />
           <Text style={[styles.newText, { color: c.accent }]}>{t.talib.newProgram}</Text>
         </Pressable>
@@ -125,7 +142,7 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
 
       {naming ? (
         <BottomSheet visible onClose={() => setNaming(false)} background={c.card} rtl={lang === 'ar'} testID="talib-program-naming">
-          <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{t.talib.newProgram}</Text>
+          <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{naming === 'new' ? t.talib.newProgram : t.talib.renameProgram}</Text>
           <TextInput
             testID="talib-program-name"
             value={name}
@@ -144,20 +161,27 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
             ))}
           </View>
           <Pressable
-            testID="talib-program-create"
+            testID={naming === 'new' ? 'talib-program-create' : 'talib-program-save-name'}
             accessibilityRole="button"
             accessibilityState={{ disabled: !name.trim() }}
             disabled={!name.trim()}
             onPress={() => {
               const title = name.trim();
-              updateSettings((x) => ({ ...x, ...newProgram(x.talib, x.talibPrograms, title, Date.now()) }));
-              setNaming(false);
-              setName('');
-              onNew();
+              if (naming === 'new') {
+                updateSettings((x) => ({ ...x, ...newProgram(x.talib, x.talibPrograms, title, Date.now()) }));
+                setNaming(false);
+                setName('');
+                onNew();
+              } else if (naming) {
+                const id = naming.id;
+                updateSettings((x) => ({ ...x, ...renameProgram(x.talib, x.talibPrograms, id, title) }));
+                setNaming(false);
+                setName('');
+              }
             }}
             style={[styles.btn, { backgroundColor: name.trim() ? c.accent : c.chip }]}
           >
-            <Text style={[styles.btnText, { color: name.trim() ? c.onAccent : c.muted }]}>{t.talib.nextChoose}</Text>
+            <Text style={[styles.btnText, { color: name.trim() ? c.onAccent : c.muted }]}>{naming === 'new' ? t.talib.nextChoose : t.talib.saveName}</Text>
           </Pressable>
         </BottomSheet>
       ) : null}
@@ -183,6 +207,7 @@ const styles = StyleSheet.create({
   bang: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' },
   bangText: { fontFamily: FONTS.bold, fontSize: 11, lineHeight: 14, color: '#FFFFFF' },
   dueText: { fontFamily: FONTS.bold, fontSize: 11.5, lineHeight: 16, color: '#8A4B00' },
+  pen: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   newCard: { minHeight: MIN_TOUCH + 12, borderRadius: RADIUS.card, borderWidth: 2, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   newText: { fontFamily: FONTS.bold, fontSize: 15 },
   hint: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20 },

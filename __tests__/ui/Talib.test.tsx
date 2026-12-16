@@ -352,3 +352,75 @@ describe('«طالب العلم»', () => {
     expect(newProgram(DEFAULT_TALIB, [], 'x', 1000).talibPrograms).toEqual([]);
   });
 });
+
+describe('the gold coin into the basket (Mohamed, 16 Dec)', () => {
+  const { coinFlight } = require('../../src/ui/screens/TalibChooser');
+  it('lands on the middle of the basket drawing', () => {
+    const r = coinFlight([0, 80, 400], [200, 300, 180, 120], [330, 760, 46, 46]);
+    expect(r.x + r.dx + 28).toBe(353);
+    expect(r.y + r.dy + 28).toBe(783 - 80);
+  });
+  it('never starts or ends past the screen edges', () => {
+    const r = coinFlight([0, 0, 360], [330, 100, 60, 60], [-20, 700, 46, 46]);
+    expect(r.x).toBeLessThanOrEqual(360 - 56 - 4);
+    expect(r.x + r.dx).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', () => {
+  const shell = <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
+
+  it('has a quick button at the top of home, beside dark mode, that opens «برامجي»', async () => {
+    await renderWithApp(shell, { settings: withTalib({ popupDay: TODAY }), now: NOW });
+    const quick = await screen.findByTestId('home-talib-quick');
+    expect(quick.props.accessibilityLabel).toBe('برامجي');
+    expect(within(quick).getByTestId('talib-mark')).toBeTruthy();
+    expect(screen.queryByTestId('top-extra-row')).toBeNull();
+    await fireEvent.press(quick);
+    expect(await screen.findByTestId('talib-programs')).toBeTruthy();
+  });
+
+  it('keeps the programme\'s settings button at the top, never on a row of its own', async () => {
+    await renderWithApp(shell, { settings: withTalib({ popupDay: TODAY }), now: NOW });
+    await fireEvent.press(await screen.findByTestId('home-talib-quick'));
+    await fireEvent.press(await screen.findByTestId('talib-program-main'));
+    expect(await screen.findByTestId('talib-settings')).toBeTruthy();
+    expect(screen.queryByTestId('top-extra-row')).toBeNull();
+  });
+
+  it('renames a programme from its card', async () => {
+    const { services } = await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'x1', title: 'برنامج الأسرة' }] }, now: NOW });
+    await fireEvent.press(await screen.findByTestId('home-talib-quick'));
+    await fireEvent.press(await screen.findByTestId('talib-program-x1-rename'));
+    expect(screen.getByTestId('talib-program-name').props.value).toBe('برنامج الأسرة');
+    await fireEvent.changeText(screen.getByTestId('talib-program-name'), '  ');
+    expect(screen.getByTestId('talib-program-save-name').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('talib-program-name'), 'حفظ الأبناء');
+    await fireEvent.press(screen.getByTestId('talib-program-save-name'));
+    const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talibPrograms.find((p) => p.id === 'x1')!.title).toBe('حفظ الأبناء');
+    expect(saved.talib.title).toBe('الأول');
+    // Still on the list, which shows the new name.
+    expect(screen.getByTestId('talib-programs')).toBeTruthy();
+    expect(within(screen.getByTestId('talib-program-x1')).getByText('حفظ الأبناء')).toBeTruthy();
+  });
+
+  it('shows the real certificate locked at the road\'s end, with nothing to share or save', async () => {
+    await renderWithApp(<TalibScreen {...road} />, { settings: withTalib({ items: tenItems.slice(0, 4) }), now: NOW });
+    await fireEvent.press(await screen.findByTestId('talib-gate'));
+    expect(await screen.findByTestId('talib-cert-peek')).toBeTruthy();
+    expect(screen.getByTestId('talib-cert-lock', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('talib-share')).toBeNull();
+    expect(screen.queryByTestId('talib-cert-name')).toBeNull();
+    await fireEvent.press(screen.getByTestId('talib-cert-peek-close'));
+    expect(screen.queryByTestId('talib-cert-peek')).toBeNull();
+  });
+
+  it('opens the test from the road\'s end once it is open', async () => {
+    road.onTest.mockClear();
+    await renderWithApp(<TalibScreen {...road} />, { settings: readyForTest, now: NOW });
+    await fireEvent.press(await screen.findByTestId('talib-gate'));
+    expect(road.onTest).toHaveBeenCalled();
+    expect(screen.queryByTestId('talib-cert-peek')).toBeNull();
+  });
+});

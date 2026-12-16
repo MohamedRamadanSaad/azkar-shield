@@ -25,6 +25,12 @@ interface Props {
   menu?: { onPress: () => void; a11y: string; testID: string; color: string };
   /** A screen's own controls in the header row, before the light/dark switch (the calendar's views). */
   extra?: ReactNode;
+  /**
+   * The extra is one square button (طالب العلم's settings): it always stays at the top beside the
+   * light/dark switch, and the title shrinks or wraps instead (Mohamed, 16 Dec: on his phone it
+   * had dropped to a row of its own).
+   */
+  extraFits?: boolean;
 }
 
 export function TopBar(p: Props) {
@@ -40,7 +46,7 @@ export function TopBar(p: Props) {
   const [extraW, setExtraW] = useState(0);
   const [restW, setRestW] = useState(0);
   const room = rowW - extraW - restW - 8 - (p.onBack ? MIN_TOUCH + 10 : 0) - 10;
-  const extraBelow = !!p.extra && (width < 380 || (width < 430 && fontScale > 1.15) || (rowW > 0 && titleW > room));
+  const extraBelow = !!p.extra && !p.extraFits && (width < 380 || (width < 430 && fontScale > 1.15) || (rowW > 0 && titleW > room));
   return (
     <View>
     {p.extra ? (
@@ -80,7 +86,7 @@ export function TopBar(p: Props) {
         </View>
       </View>
     </View>
-    {extraBelow ? <View style={styles.extraRow} onLayout={(e) => setExtraW(e.nativeEvent.layout.width - 2 * HEADER_PAD.x)}>{p.extra}</View> : null}
+    {extraBelow ? <View testID="top-extra-row" style={styles.extraRow} onLayout={(e) => setExtraW(e.nativeEvent.layout.width - 2 * HEADER_PAD.x)}>{p.extra}</View> : null}
     </View>
   );
 }

@@ -8,7 +8,7 @@ import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-goo
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
@@ -49,6 +49,8 @@ import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
+import { IconButton } from '../../src/ui/components/IconButton';
+import { TalibMark } from '../../src/ui/components/TalibScene';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -291,12 +293,25 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
+  const homePage = tab === 'home' && (page === 'home' || page.startsWith('home-'));
+  const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
+          title={talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
+          // As AppShell: the quick «برامجي» button on home, the programme's settings on its road.
+          extra={
+            homePage ? (
+              <Pressable testID="home-talib-quick" accessibilityRole="button" accessibilityLabel={t.talib.myPrograms} style={{ width: 44, height: 44, borderRadius: 14, overflow: 'hidden', borderWidth: 1.5, borderColor: tokens.mode === 'dark' ? '#5A4A26' : '#E2C38A' }}>
+                <TalibMark dark={tokens.mode === 'dark'} mirror={!rtl} />
+              </Pressable>
+            ) : talibRoad && settings.talib.on ? (
+              <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
+            ) : undefined
+          }
+          extraFits={homePage || talibRoad}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -523,6 +538,10 @@ function Page() {
       return <Frame tab="home"><TalibQuiz pick={1} onRoad={noop} /></Frame>;
     case 'talib-programs':
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /></Frame>;
+    case 'talib-cert-peek':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-gate" /></Frame>;
+    case 'talib-programs-rename':
+      return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-main-rename" /></Frame>;
     case 'talib-programs-new':
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-new" /></Frame>;
     case 'home-talib':

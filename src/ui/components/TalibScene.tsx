@@ -181,6 +181,22 @@ export function TalibScene({ still, dark, mirror = false, id = 'ts' }: { still: 
   );
 }
 
+/**
+ * The same picture, still and cropped close to the elder and the boy, for a small square button
+ * (the quick way to «برامجي» at the top of the home page, Mohamed 16 Dec).
+ */
+export function TalibMark({ dark, mirror = false, id = 'tm' }: { dark: boolean; mirror?: boolean; id?: string }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, mirror ? styles.mirror : null]} pointerEvents="none" testID="talib-mark">
+      <Svg width="100%" height="100%" viewBox="46 40 146 136" preserveAspectRatio="xMidYMax slice">
+        <Room look={dark ? DARK : LIGHT} id={id} />
+        <ElderHead />
+        <BoyHead />
+      </Svg>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   mirror: { transform: [{ scaleX: -1 }] },
 });

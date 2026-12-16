@@ -221,6 +221,14 @@ export function deleteProgram(active: TalibState, others: readonly TalibState[])
   return { talib: rest[0], talibPrograms: rest.slice(1) };
 }
 
+/** Gives programme `id` a new name (Mohamed, 16 Dec); an empty name is left as it was. */
+export function renameProgram(active: TalibState, others: readonly TalibState[], id: string, title: string): { talib: TalibState; talibPrograms: TalibState[] } {
+  const name = title.trim().slice(0, 40);
+  if (!name) return { talib: active, talibPrograms: [...others] };
+  const named = (p: TalibState) => (p.id === id ? { ...p, title: name } : p);
+  return { talib: named(active), talibPrograms: others.map(named) };
+}
+
 /** Every lesson learned in any programme: none is offered again in another (Mohamed, 16 Dec). */
 export function learnedEverywhere(active: TalibState, others: readonly TalibState[]): Set<number> {
   return new Set([active, ...others].flatMap((p) => p.items.map((i) => i.id)));

@@ -173,6 +173,8 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: 
   const { s, phase, stage, stageItems, nextNew, due } = v;
   const total = STAGE_SIZE;
   const need = Math.ceil(total * PASS_SHARE);
+  // the road's end: the certificate it leads to, shown locked (Mohamed, 16 Dec)
+  const [peek, setPeek] = useState(false);
 
   const today = (() => {
     if (phase.kind === 'test')
@@ -255,7 +257,14 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: 
           </Pressable>
         </View>
       ) : null}
-      <Road stage={stage} items={stageItems} gate={phase.kind === 'test' ? 'open' : 'locked'} onStation={(id) => onStudy('review', [id])} />
+      <Road
+        stage={stage}
+        items={stageItems}
+        gate={phase.kind === 'test' ? 'open' : 'locked'}
+        onStation={(id) => onStudy('review', [id])}
+        onGate={() => (phase.kind === 'test' ? onTest() : setPeek(true))}
+      />
+      {peek ? <CertPeek stage={stage} items={stageItems} onClose={() => setPeek(false)} /> : null}
       <TalibVirtue />
       <Pressable testID="talib-guide-open" accessibilityRole="button" onPress={onGuide} style={styles.link}>
         <Text style={[styles.linkText, { color: c.accent }]}>{t.talib.guideOpen}</Text>
@@ -267,7 +276,7 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: 
 const STEP_H = 58;
 
 /** The stage's road, bottom to top: ten stations, the test's gate, and the next stage locked. */
-function Road({ stage, items, gate, onStation }: { stage: number; items: readonly TalibHadith[]; gate: 'open' | 'locked'; onStation: (id: number) => void }) {
+function Road({ stage, items, gate, onStation, onGate }: { stage: number; items: readonly TalibHadith[]; gate: 'open' | 'locked'; onStation: (id: number) => void; onGate: () => void }) {
   const { t, f, tokens: c, rtl } = useUi();
   const { width } = useWindowDimensions();
   const w = Math.min(width - 32, 520);
@@ -285,10 +294,10 @@ function Road({ stage, items, gate, onStation }: { stage: number; items: readonl
         <Text style={[styles.bandText, { color: c.muted }]}>{v.stageTitle(stage + 1)}</Text>
         <View style={[styles.bandLine, { backgroundColor: c.line }]} />
       </View>
-      <View testID="talib-gate" style={[styles.gate, { top: 26, backgroundColor: gate === 'open' ? '#F3D27A' : c.chip, borderColor: gate === 'open' ? '#B8912F' : c.line }]}>
+      <Pressable testID="talib-gate" accessibilityRole="button" onPress={onGate} style={[styles.gate, { top: 26, backgroundColor: gate === 'open' ? '#F3D27A' : c.chip, borderColor: gate === 'open' ? '#B8912F' : c.line }]}>
         <Icon name={gate === 'open' ? 'star' : 'contents'} size={14} color={gate === 'open' ? '#3E2E05' : c.muted} />
         <Text style={[styles.gateText, { color: gate === 'open' ? '#3E2E05' : c.muted }]}>{gate === 'open' ? t.talib.testOpen(t.talib.stage(stage)) : `${t.talib.testOpen(t.talib.stage(stage))}${rtl ? '، ' : ', '}${t.talib.locked}`}</Text>
-      </View>
+      </Pressable>
       {pts.map((p, i) => {
         const item = items[i];
         const now = i === items.length;
@@ -942,6 +951,47 @@ export function TalibQuiz({ pick, onRoad }: { pick: number; onRoad: () => void }
 
 // ---------------------------------------------------------------- the certificate
 
+/**
+ * The certificate at the end of the road, before it is earned (Mohamed, 16 Dec): the real one
+ * with this stage and the lessons taken so far, under a veil and a lock. No share or save here;
+ * those come on its own page after the test is passed.
+ */
+function CertPeek({ stage, items, onClose }: { stage: number; items: readonly TalibHadith[]; onClose: () => void }) {
+  const { t, tokens: c, lang } = useUi();
+  const v = useTalib();
+  const { width, height, fontScale } = useWindowDimensions();
+  // small enough that the title, the hint, the certificate and the button fit on most phones; the
+  // hint comes first, so on the smallest only the picture scrolls
+  const w = Math.max(170, Math.min(width - 40, 520, ((height - 360 * fontScale) * CERT_W) / CERT_H));
+  const hadiths = Array.from({ length: STAGE_SIZE }, (_, i) => {
+    const x = items[i];
+    return x ? (x.kind === 'quran' ? x.lead : opening(x.matn, 34)) : '…';
+  });
+  return (
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-cert-peek">
+      <Text accessibilityRole="header" style={[styles.h2, styles.center, { color: c.ink }]}>{t.talib.certPeekTitle(v.stageTitle(stage))}</Text>
+      <Text testID="talib-cert-peek-hint" style={[styles.body, styles.center, { color: c.muted }]}>{t.talib.certPeekHint}</Text>
+      <ScrollView style={styles.peekScroll} contentContainerStyle={styles.peekBody}>
+      <View testID="talib-cert-peek-arabic" style={[styles.peekFrame, { width: w, borderColor: c.line }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <TalibCertificate width={w} name={v.s.name.trim() || '—'} gender={v.s.gender} stage={stage} hadiths={hadiths} date={new Date()} score={0} total={STAGE_SIZE} no={0} />
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.peekVeil]}>
+          <View testID="talib-cert-lock" style={styles.lockBadge}>
+            <Svg width={34} height={34} viewBox="0 0 24 24">
+              <Path d="M6 10V8a6 6 0 0 1 12 0v2" fill="none" stroke="#FFF6D8" strokeWidth={2.2} strokeLinecap="round" />
+              <Path d="M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="#FFF6D8" />
+              <Path d="M12 14v3" stroke="#7A5200" strokeWidth={2.2} strokeLinecap="round" />
+            </Svg>
+          </View>
+        </View>
+      </View>
+      </ScrollView>
+      <Pressable testID="talib-cert-peek-close" accessibilityRole="button" onPress={onClose} style={[styles.btn, { backgroundColor: c.accent }]}>
+        <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.certPeekOk}</Text>
+      </Pressable>
+    </BottomSheet>
+  );
+}
+
 export function TalibCert({ stage }: { stage: number }) {
   const { t, tokens: c } = useUi();
   const v = useTalib();
@@ -1056,6 +1106,11 @@ export function useStageLine() {
 }
 
 const styles = StyleSheet.create({
+  peekScroll: { flexShrink: 1 },
+  peekBody: { gap: 10 },
+  peekFrame: { alignSelf: 'center', borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
+  peekVeil: { backgroundColor: 'rgba(246, 235, 207, 0.55)', alignItems: 'center', justifyContent: 'center' },
+  lockBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#8A5A00', borderWidth: 3, borderColor: '#E9C766', alignItems: 'center', justifyContent: 'center' },
   page: { padding: 16, paddingBottom: 32, gap: 12 },
   guideDots: { justifyContent: 'center', gap: 6 },
   guideDot: { height: 8, borderRadius: 4 },
