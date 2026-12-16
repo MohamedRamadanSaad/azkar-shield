@@ -7,8 +7,8 @@ import { planNotifications } from '../../src/domain/notificationPlan';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { CHANNELS, QUIZ_ACTION, channelFor, openTargetOf, quizCategory, reschedule, soundFor, toRequest, vibrates } from '../../src/services/notifications';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { DEFAULT_TALIB, STAGE_SIZE, buildTest, matnOf, plusDays, poolOf, quizOf, type TalibState } from '../../src/domain/talib';
-import type { Settings } from '../../src/domain/types';
+import { DEFAULT_TALIB, STAGE_SIZE, buildTest, deleteProgram, learnedEverywhere, matnOf, newProgram, plusDays, poolOf, quizOf, switchProgram, type TalibState } from '../../src/domain/talib';
+import type { PrayerId, Settings } from '../../src/domain/types';
 import { AppShell } from '../../src/ui/AppShell';
 import { TalibCert, TalibQuiz, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
 import { renderWithApp } from '../helpers';
@@ -221,6 +221,10 @@ describe('«طالب العلم»', () => {
     const banner = await screen.findByTestId('talib-alert-banner');
     expect(banner.props.accessibilityLabel).toBe('لم تُكمل درس «طالب العلم» اليوم');
     await fireEvent.press(banner);
+    // «برامجي» first (Mohamed, 16 Dec), the programme marked as waiting.
+    expect(await screen.findByTestId('talib-programs')).toBeTruthy();
+    expect(screen.getByTestId('talib-program-main-due')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-program-main'));
     expect(await screen.findByTestId('talib-road')).toBeTruthy();
   });
 
@@ -291,5 +295,60 @@ describe('«طالب العلم»', () => {
       expect(qs[0].answer).toBe('8');
       expect([...qs[0].options].sort()).toEqual(['13', '3', '8']);
     }
+  });
+
+  it('keeps several programmes by name: «برامجي», a new one with its name, and none repeats another\'s lessons', async () => {
+    const first = withTalib({ items: pool.slice(0, 3).map((h, i) => ({ id: h.id, learned: plusDays('2026-12-10', i), reviews: [] })), popupDay: TODAY });
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: first, now: NOW });
+    await fireEvent.press(await screen.findByTestId('hadith-talib'));
+    expect(await screen.findByTestId('talib-programs')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-program-new'));
+    expect(screen.getByTestId('talib-program-create').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByTestId('talib-program-name'), 'برنامج الأسرة');
+    await fireEvent.press(screen.getByTestId('talib-program-create'));
+    // Straight to choosing (the guide was seen), with the name kept.
+    expect(await screen.findByTestId('talib-setup')).toBeTruthy();
+    let saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talib.title).toBe('برنامج الأسرة');
+    expect(saved.talib.items).toEqual([]);
+    expect(saved.talibPrograms.map((p) => p.id)).toEqual(['main']);
+    // Choosing the same chapter: what «طالب العلم» learned is not offered again.
+    await fireEvent.press(screen.getByTestId('talib-tile-hadith-5'));
+    if (screen.queryByTestId('talib-kids-all')) {
+      await fireEvent.press(screen.getByTestId('talib-kids-all'));
+      await fireEvent.press(screen.getByTestId('talib-kids-done'));
+    }
+    await fireEvent.press(screen.getByTestId('talib-next-settings'));
+    await fireEvent.press(screen.getByTestId('talib-start'));
+    expect(await screen.findByTestId('talib-road')).toBeTruthy();
+    saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talib.on).toBe(true);
+    // Both in the list; opening the first brings it back with its lessons.
+    await fireEvent.press(screen.getByTestId('top-back'));
+    expect(await screen.findByTestId('talib-programs')).toBeTruthy();
+    expect(screen.getByTestId('talib-program-main')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-program-main'));
+    expect(await screen.findByTestId('talib-road')).toBeTruthy();
+    saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talib.id).toBe('main');
+    expect(saved.talib.items).toHaveLength(3);
+    expect(saved.talibPrograms.map((p) => p.title)).toEqual(['برنامج الأسرة']);
+  });
+
+  it('never offers in a new programme what another learned, and reminds once per prayer naming the programmes', () => {
+    const a = { ...DEFAULT_TALIB, on: true, chapters: [5], remind: ['asr'] as PrayerId[], items: pool.slice(0, 2).map((h) => ({ id: h.id, learned: '2026-12-10', reviews: [] })) };
+    const b = { ...DEFAULT_TALIB, id: 'k1', title: 'برنامج الأسرة', on: true, chapters: [5], remind: ['asr', 'isha'] as PrayerId[] };
+    expect([...learnedEverywhere(b, [a])]).toEqual(a.items.map((i) => i.id));
+    const s = { ...withTalib({}), talib: b, talibPrograms: [a] };
+    const plan = planNotifications(NOW, s, 1).filter((p) => p.kind === 'talib');
+    const asr = plan.find((p) => p.id === `${TODAY}:talib:asr`)!;
+    expect(asr.body).toBe('دروس اليوم تنتظرك: برنامج الأسرة، طالب العلم');
+    expect(plan.find((p) => p.id === `${TODAY}:talib:isha`)!.title).toBe('برنامج الأسرة: درس اليوم');
+    // Opening one sends the other back to the list; deleting opens the next.
+    const sw = switchProgram(b, [a], 'main');
+    expect(sw.talib.id).toBe('main');
+    expect(sw.talibPrograms.map((p) => p.id)).toEqual(['k1']);
+    expect(deleteProgram(b, [a]).talib.id).toBe('main');
+    expect(newProgram(DEFAULT_TALIB, [], 'x', 1000).talibPrograms).toEqual([]);
   });
 });

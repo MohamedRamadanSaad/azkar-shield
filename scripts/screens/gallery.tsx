@@ -57,6 +57,7 @@ import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { useUi } from '../../src/ui/useUi';
+import { TalibPrograms } from '../../src/ui/screens/TalibPrograms';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
 import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex } from '../../src/domain/hadith';
@@ -123,9 +124,18 @@ const talib: TalibState = page.startsWith('talib-setup') || page.startsWith('tal
       popupDay: page === 'talib-popup' ? null : '2026-11-28',
     }
   : DEFAULT_TALIB;
+/** Several programmes (Mohamed, 16 Dec): «برامجي» and the home tile with a second one. */
+const severalPrograms = page.startsWith('home-talib') || page.startsWith('talib-programs');
+const talibPrograms: TalibState[] = severalPrograms
+  ? [
+      { ...DEFAULT_TALIB, id: 'k1', title: uiLang === 'ar' ? 'فهم جزء عمّ مع ابني' : 'Juz ʿAmma with my son', on: true, guided: true, chapters: [], sources: { quran: [30], nawawi: [], riyadh: [] }, items: [] },
+      { ...DEFAULT_TALIB, id: 'k2', title: uiLang === 'ar' ? 'رياض الصالحين' : 'Riyad as-Salihin', guided: true },
+    ]
+  : [];
 const settings = {
   ...DEFAULT_SETTINGS,
   talib,
+  talibPrograms,
   ...(page.startsWith('adhan-screen') ? { prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, [ADHAN_PAGE.prayer]: ADHAN_PAGE.own } } : {}),
   // The first-launch tour covers the app shell; only the onboarding pages show it.
   onboarded: !page.startsWith('onboarding'),
@@ -511,6 +521,10 @@ function Page() {
       return <Frame tab="home"><TalibStudy mode="new" onDone={noop} /><Press id="talib-verse-read" /><Press id="talib-verse-understood" /><Press id="talib-meaning-0" /></Frame>;
     case 'talib-quiz':
       return <Frame tab="home"><TalibQuiz pick={1} onRoad={noop} /></Frame>;
+    case 'talib-programs':
+      return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /></Frame>;
+    case 'talib-programs-new':
+      return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-new" /></Frame>;
     case 'home-talib':
     case 'home-talib-programs':
       return (

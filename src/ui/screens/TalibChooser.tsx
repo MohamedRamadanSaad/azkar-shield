@@ -11,7 +11,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, V
 import Svg, { Path } from 'react-native-svg';
 import { NAWAWI } from '../../data/nawawi';
 import type { HadithCategory } from '../../domain/hadith';
-import { matnOf, poolOf } from '../../domain/talib';
+import { deleteProgram, learnedEverywhere, matnOf, poolOf } from '../../domain/talib';
 import { NO_SOURCES, mixedPool, sourcePools, type TalibSources } from '../../domain/talibSources';
 import type { PrayerId } from '../../domain/types';
 import { useApp } from '../../state/AppState';
@@ -63,6 +63,8 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const [remind, setRemind] = useState<readonly PrayerId[]>(s.remind);
   const [quiz, setQuiz] = useState(s.quiz);
   const [name, setName] = useState(s.name);
+  const [progTitle, setProgTitle] = useState(s.title);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [gender, setGender] = useState(s.gender);
 
   // ---- counts: what each chapter holds (all of it), and what is left to learn for the basket
@@ -82,7 +84,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
     const keys = [...riyadhSayingsOnce().keys()];
     return TALIB_RIYADH_BOOKS.map((b) => (b.first === undefined ? 0 : keys.filter((n) => n >= b.first! && n <= b.last!).length));
   }, [needRiyadh]);
-  const done = useMemo(() => new Set(s.items.map((i) => i.id)), [s.items]);
+  const done = useMemo(() => learnedEverywhere(s, settings.talibPrograms), [s, settings.talibPrograms]);
   const left = useMemo(
     () =>
       mixedPool(
@@ -205,13 +207,16 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   ];
 
   const save = () => {
-    updateSettings((x) => ({ ...x, talib: { ...x.talib, on: true, chapters, sources: src, perDay, remind, quiz, name: name.trim(), gender } }));
+    updateSettings((x) => ({ ...x, talib: { ...x.talib, on: true, chapters, sources: src, perDay, remind, quiz, name: name.trim(), gender, title: progTitle.trim().slice(0, 40) } }));
     onDone();
   };
 
   if (step === 'settings')
     return (
       <ScrollView testID="talib-setup-settings" contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        {/* The programme's name (Mohamed, 16 Dec: several programmes, each with its name). */}
+        <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.programName}</Text>
+        <TextInput testID="talib-program-title" value={progTitle} onChangeText={setProgTitle} maxLength={40} placeholder={t.talib.title} placeholderTextColor={c.muted} accessibilityLabel={t.talib.programName} style={[styles.input, { color: c.ink, backgroundColor: c.card, borderColor: c.line }]} />
         <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.perDay}</Text>
         <Segmented
           testID="talib-perday"
@@ -255,6 +260,25 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
         <Pressable testID="talib-back-sources" accessibilityRole="button" onPress={() => setStep('sources')} style={styles.link}>
           <Text style={[styles.linkText, { color: c.accent }]}>{t.talib.back}</Text>
         </Pressable>
+        {editing && settings.talibPrograms.length ? (
+          confirmDelete ? (
+            <View testID="talib-delete-confirm" style={[styles.card, { backgroundColor: c.card, borderColor: '#F2B8B5' }]}>
+              <Text style={[styles.label, { color: c.ink }]}>{t.talib.deleteConfirm(s.title || t.talib.title)}</Text>
+              <View style={styles.row}>
+                <Pressable testID="talib-delete-yes" accessibilityRole="button" onPress={() => { updateSettings((x) => ({ ...x, ...deleteProgram(x.talib, x.talibPrograms) })); onDone(); }} style={[styles.btnSmall, styles.grow, { backgroundColor: '#B3261E' }]}>
+                  <Text style={[styles.btnText, { color: '#FFFFFF' }]}>{t.talib.deleteYes}</Text>
+                </Pressable>
+                <Pressable testID="talib-delete-no" accessibilityRole="button" onPress={() => setConfirmDelete(false)} style={[styles.btnSmall, styles.grow, { backgroundColor: c.chip }]}>
+                  <Text style={[styles.btnText, { color: c.ink }]}>{t.talib.cancel}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable testID="talib-delete" accessibilityRole="button" onPress={() => setConfirmDelete(true)} style={styles.link}>
+              <Text style={[styles.linkText, { color: '#B3261E' }]}>{t.talib.deleteProgram}</Text>
+            </Pressable>
+          )
+        ) : null}
         {editing && s.on ? (
           <Pressable testID="talib-stop" accessibilityRole="button" accessibilityHint={t.talib.stopConfirm} onPress={() => { updateSettings((x) => ({ ...x, talib: { ...x.talib, on: false } })); onDone(); }} style={styles.link}>
             <Text style={[styles.linkText, { color: c.muted }]}>{t.talib.stop}</Text>

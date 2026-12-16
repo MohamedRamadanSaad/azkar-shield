@@ -5,7 +5,7 @@ import { DEFAULT_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
 import { cleanNawawiMemo } from './nawawi';
-import { DEFAULT_TALIB, cleanTalib } from './talib';
+import { DEFAULT_TALIB, cleanPrograms, cleanTalib } from './talib';
 import { cleanMarks, cleanNotes } from './quranNotes';
 import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
@@ -100,6 +100,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hadithLast: null,
   nawawiMemo: {},
   talib: DEFAULT_TALIB,
+  talibPrograms: [],
   wird: DEFAULT_WIRD,
   quranNotes: [],
   quranMarks: [],
@@ -191,6 +192,7 @@ export function mergeSettings(raw: unknown): Settings {
     hadithLast: cleanHadithIds([s.hadithLast])[0] ?? null,
     nawawiMemo: cleanNawawiMemo(s.nawawiMemo),
     talib: cleanTalib(s.talib),
+    talibPrograms: cleanPrograms(s.talibPrograms, cleanTalib(s.talib)),
     wird: cleanWird(s.wird),
     quranNotes: cleanNotes(s.quranNotes),
     quranMarks: cleanMarks(s.quranMarks),

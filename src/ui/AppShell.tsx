@@ -33,6 +33,7 @@ import { CalendarScreen } from './screens/CalendarScreen';
 import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
 import { NawawiScreen } from './screens/NawawiScreen';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
+import { TalibPrograms } from './screens/TalibPrograms';
 import { dateKey } from '../domain/sessions';
 import { HadithReaderScreen } from './screens/HadithReaderScreen';
 import { HadithScreen } from './screens/HadithScreen';
@@ -77,6 +78,7 @@ export type Route =
   | { name: 'nawawi'; back: Route }
   | { name: 'talib'; back: Route }
   | { name: 'talibSetup'; back: Route }
+  | { name: 'talibPrograms'; back: Route }
   | { name: 'talibStudy'; mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; back: Route }
   | { name: 'talibTest'; back: Route }
   | { name: 'talibCert'; stage: number; back: Route }
@@ -95,8 +97,8 @@ export type Route =
   | { name: 'settings'; back?: Route };
 
 /** The pages of «طالب العلم», each with the page to go back to. */
-const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' | 'talibQuiz' }> =>
-  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert' || r.name === 'talibQuiz';
+const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' | 'talibQuiz' | 'talibPrograms' }> =>
+  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert' || r.name === 'talibQuiz' || r.name === 'talibPrograms';
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -252,6 +254,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       case 'talibTest':
       case 'talibCert':
       case 'talibQuiz':
+      case 'talibPrograms':
         return 'home';
       case 'settings':
       case 'hadith':
@@ -330,8 +333,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 ? t.talib.settings
               : route.name === 'talibTest'
                 ? t.talib.testTitle(t.talib.stage(settings.talib.certs.length + 1))
+              : route.name === 'talibPrograms'
+                ? t.talib.myPrograms
               : isTalib(route)
-                ? t.talib.title
+                ? settings.talib.title || t.talib.title
               : route.name === 'hadithRead'
                 ? t.hadith.hadith
                 : route.name === 'wird'
@@ -413,7 +418,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 go(key === 'nawawi' ? { name: 'nawawi', back: { name: 'home' } } : { name: key });
               }}
               onOpenQuran={({ page, listen }) => go({ name: 'mushaf', page, listen, back: { name: 'home' } })}
-              onOpenTalib={() => go({ name: 'talib', back: { name: 'home' } })}
+              // One programme not started yet: straight in (guide, then sources); otherwise «برامجي».
+              onOpenTalib={() => go(settings.talib.on || settings.talibPrograms.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'talib', back: { name: 'home' } })}
               exactAlarms={exactAlarms}
             />
           )}
@@ -457,6 +463,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             />
           )}
           {route.name === 'talibSetup' && <TalibSetup editing onDone={() => setRoute(route.back)} />}
+          {route.name === 'talibPrograms' && (
+            <TalibPrograms onOpen={() => go({ name: 'talib', back: route })} onNew={() => go({ name: 'talib', back: route })} />
+          )}
           {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => setRoute(route.back)} />}
           {route.name === 'talibTest' && <TalibTest onCert={(stage) => setRoute({ name: 'talibCert', stage, back: route.back })} onDone={() => setRoute(route.back)} />}
           {route.name === 'talibCert' && <TalibCert stage={route.stage} />}

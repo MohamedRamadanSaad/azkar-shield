@@ -145,11 +145,19 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     // CHANNELS.talib), today's hadith opening said to be his ﷺ
     // (kept in settings when the day's hadith is set; later days say the hadith is waiting).
     const tb = settings.talib;
+    // Every programme that is on (Mohamed, 16 Dec): one reminder per prayer, naming the programmes
+    // when several remind at the same prayer.
+    const progs = [tb, ...(settings.talibPrograms ?? [])].filter((p) => p?.on && p.items !== undefined);
+    for (const id of PRAYER_IDS) {
+      const here = progs.filter((p) => p.remind.includes(id));
+      if (!here.length) continue;
+      const one = here.length === 1 ? here[0] : null;
+      const cue = one && one.cue && one.cue.day === dk ? one.cue.text : null;
+      const titled = one && one.title ? t.talib.notifTitleOf(one.title) : t.talib.notifTitle;
+      const body = one ? (cue ? t.talib.notifSaid(cue) : t.talib.popupTitle) : t.talib.notifMany(here.map((p) => p.title || t.talib.title).join(t.common.comma));
+      plan.push({ id: `${dk}:talib:${id}`, at: new Date(times[id].getTime() + TALIB_AFTER_MIN * 60_000), kind: 'talib', title: titled, body });
+    }
     if (tb?.on && tb.items !== undefined) {
-      for (const id of tb.remind) {
-        const cue = tb.cue && tb.cue.day === dk ? tb.cue.text : null;
-        plan.push({ id: `${dk}:talib:${id}`, at: new Date(times[id].getTime() + TALIB_AFTER_MIN * 60_000), kind: 'talib', title: t.talib.notifTitle, body: cue ? t.talib.notifSaid(cue) : t.talib.popupTitle });
-      }
       // The question (Mohamed, 16 Dec): once a day, after the last chosen prayer's reminder (after
       // the isha when none is chosen), with the day's learned hadith; it only exists for today.
       const q = tb.quiz && tb.quizCue && tb.quizCue.day === dk && kindOf(tb.quizCue.id) !== 'quran' ? tb.quizCue : null;

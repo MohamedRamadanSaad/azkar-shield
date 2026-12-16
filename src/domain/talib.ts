@@ -49,6 +49,10 @@ export interface TalibCert {
 }
 
 export interface TalibState {
+  /** Which programme this is (Mohamed, 16 Dec: several, each with its name). The first is 'main'. */
+  readonly id: string;
+  /** The programme's name; empty for the first one, shown as «طالب العلم». */
+  readonly title: string;
   readonly on: boolean;
   /** The topics chosen (category ids; a topic includes the topics under it). */
   readonly chapters: readonly number[];
@@ -90,6 +94,8 @@ export interface TalibQuiz {
 }
 
 export const DEFAULT_TALIB: TalibState = {
+  id: 'main',
+  title: '',
   on: false,
   chapters: [],
   // Written out, not NO_SOURCES: talibSources imports this module, so its constants may not exist yet here.
@@ -147,6 +153,8 @@ export function cleanTalib(raw: unknown): TalibState {
     return [{ stage, day: o.day, score, total, no }];
   });
   return {
+    id: typeof r.id === 'string' && /^[a-z0-9]{1,16}$/.test(r.id) ? r.id : 'main',
+    title: typeof r.title === 'string' ? r.title.trim().slice(0, 40) : '',
     on: r.on === true,
     chapters: Array.isArray(r.chapters) ? [...new Set(r.chapters.filter((x): x is number => Number.isInteger(x) && x > 0))] : [],
     sources: cleanSources(r.sources),
@@ -164,6 +172,70 @@ export function cleanTalib(raw: unknown): TalibState {
     cue: r.cue && typeof (r.cue as { day?: unknown }).day === 'string' && typeof (r.cue as { text?: unknown }).text === 'string' ? { day: (r.cue as { day: string }).day, text: (r.cue as { text: string }).text.slice(0, 200) } : null,
     quizCue: cleanQuiz(r.quizCue),
   };
+}
+
+// ---------- several programmes (Mohamed, 16 Dec) ----------
+
+/** The programmes kept aside while another is open: at most nine, each cleaned, ids unique. */
+export function cleanPrograms(raw: unknown, active: TalibState): TalibState[] {
+  const ids = new Set([active.id]);
+  const out: TalibState[] = [];
+  for (const r of Array.isArray(raw) ? raw : []) {
+    const p = cleanTalib(r);
+    if (ids.has(p.id) || out.length >= 9) continue;
+    ids.add(p.id);
+    out.push(p);
+  }
+  return out;
+}
+
+/** Every programme, in the order they were made ('main' first, then by id, which counts up). */
+export function allPrograms(active: TalibState, others: readonly TalibState[]): TalibState[] {
+  const key = (p: TalibState) => (p.id === 'main' ? '' : p.id.padStart(16, '0'));
+  return [active, ...others].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+/** Opens programme `id`: it becomes the active one, the one open before goes back to the list. */
+export function switchProgram(active: TalibState, others: readonly TalibState[], id: string): { talib: TalibState; talibPrograms: TalibState[] } {
+  if (id === active.id) return { talib: active, talibPrograms: [...others] };
+  const next = others.find((p) => p.id === id);
+  if (!next) return { talib: active, talibPrograms: [...others] };
+  return { talib: next, talibPrograms: [...others.filter((p) => p.id !== id), active] };
+}
+
+/** A new programme with its name, open at once (the guide already seen, the sources to choose). */
+export function newProgram(active: TalibState, others: readonly TalibState[], title: string, now: number): { talib: TalibState; talibPrograms: TalibState[] } {
+  const used = new Set([active.id, ...others.map((p) => p.id)]);
+  let n = now;
+  while (used.has(n.toString(36))) n++;
+  const fresh: TalibState = { ...DEFAULT_TALIB, id: n.toString(36), title: title.trim().slice(0, 40), guided: true, remind: active.remind, name: active.name, gender: active.gender };
+  // The one open until now waits in the list, unless it was never started (then it is replaced).
+  const keep = active.on || active.items.length ? [...others, active] : [...others];
+  return { talib: fresh, talibPrograms: keep };
+}
+
+/** Deletes the open programme and opens the first of the others (or a fresh one). */
+export function deleteProgram(active: TalibState, others: readonly TalibState[]): { talib: TalibState; talibPrograms: TalibState[] } {
+  const rest = others.length ? allPrograms(others[0], others.slice(1)) : [];
+  if (!rest.length) return { talib: { ...DEFAULT_TALIB, guided: active.guided }, talibPrograms: [] };
+  return { talib: rest[0], talibPrograms: rest.slice(1) };
+}
+
+/** Every lesson learned in any programme: none is offered again in another (Mohamed, 16 Dec). */
+export function learnedEverywhere(active: TalibState, others: readonly TalibState[]): Set<number> {
+  return new Set([active, ...others].flatMap((p) => p.items.map((i) => i.id)));
+}
+
+/**
+ * Whether a programme has something waiting today (its card's «!» and the home banner), worked
+ * out from its own state: a new lesson still to take, a review due, the stage's review or its test.
+ */
+export function waitsToday(p: TalibState, today: string): boolean {
+  if (!p.on) return false;
+  const phase = phaseOf(p, today);
+  if (phase.kind === 'test') return true;
+  if (phase.kind === 'review') return !(p.stageReviews[String(currentStage(p))] ?? []).includes(today);
+  return dueReviews(p, today).length > 0 || (phase.kind === 'learn' && newLeft(p, today) > 0);
 }
 
 /** YYYY-MM-DD plus n days (calendar days, no clock). */

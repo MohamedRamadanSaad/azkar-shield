@@ -27,13 +27,14 @@ import {
 } from '../../domain/talib';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
-import { ColorTile, SECTION_COLORS } from '../components/ColorTile';
+import { SECTION_COLORS } from '../components/ColorTile';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { CERT_H, CERT_W, TalibCertificate } from '../components/TalibCertificate';
 import { hadithData } from '../hadithData';
 import { physicalLeft } from '../sides';
 import { ayahOf } from '../../domain/talibSources';
+import type { TalibState } from '../../domain/talib';
 import { opening, suraAyaOf, useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../talibData';
 import { ARABIC_TEXT, ayahMark } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
@@ -1043,30 +1044,15 @@ export function TalibPopup({ onStart }: { onStart: (mode: 'new' | 'review') => v
 
 // ---------------------------------------------------------------- the tile in «الأحاديث»
 
-/** The programme's tile above the topics: where the student is, or what it is. */
-export function TalibTile({ onPress }: { onPress: () => void }) {
-  const { t, f, tokens: c, rtl } = useUi();
-  const { settings } = useApp();
-  const s = settings.talib;
-  const stage = s.certs.length + 1;
-  const done = Math.min(STAGE_SIZE, Math.max(0, s.items.length - (stage - 1) * STAGE_SIZE));
-  const names = t.talib.stageNames;
-  const sub = s.on ? t.talib.tileStage(`${t.talib.stage(stage)}${rtl ? '، ' : ', '}${names[Math.min(stage, names.length) - 1]}`, f.num(done)) : t.talib.tileSub;
-  return (
-    <Pressable testID="hadith-talib" accessibilityRole="button" accessibilityLabel={`${t.talib.title}${rtl ? '، ' : ', '}${sub}`} onPress={onPress} style={[styles.tile, { backgroundColor: c.card, borderColor: c.line }]}>
-      <ColorTile icon="hadith" color={TALIB_TINT} size={44} iconSize={24} />
-      <View style={styles.grow}>
-        <Text style={[styles.label, { color: c.ink }]}>{t.talib.title}</Text>
-        <Text testID="hadith-talib-sub" style={[styles.small, { color: s.on ? c.accent : c.muted }]}>{sub}</Text>
-        {s.on ? (
-          <View style={[styles.tileBar, { backgroundColor: c.chip }]}>
-            <View style={{ width: `${(done / STAGE_SIZE) * 100}%`, height: '100%', backgroundColor: c.accent, borderRadius: 3 }} />
-          </View>
-        ) : null}
-      </View>
-      <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
-    </Pressable>
-  );
+/** Where a programme is: «المرحلة الأولى، التأسيس، حفظت ٢ من ١٠», or what the programme is. */
+export function useStageLine() {
+  const { t, f, rtl } = useUi();
+  return (p: TalibState) => {
+    const stage = p.certs.length + 1;
+    const done = Math.min(STAGE_SIZE, Math.max(0, p.items.length - (stage - 1) * STAGE_SIZE));
+    const names = t.talib.stageNames;
+    return { done, line: t.talib.tileStage(`${t.talib.stage(stage)}${rtl ? '، ' : ', '}${names[Math.min(stage, names.length) - 1]}`, f.num(done)) };
+  };
 }
 
 const styles = StyleSheet.create({

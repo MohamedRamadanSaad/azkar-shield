@@ -17,6 +17,7 @@ import {
   currentStage,
   dueReviews,
   itemsOfStage,
+  learnedEverywhere,
   matnOf,
   quizOf,
   newLeft,
@@ -210,7 +211,9 @@ export function useTalib(): TalibView {
     [data, lang, t, f],
   );
 
-  const done = useMemo(() => new Set(s.items.map((i) => i.id)), [s.items]);
+  // What any programme learned is never offered again (Mohamed, 16 Dec).
+  const others = settings.talibPrograms;
+  const done = useMemo(() => learnedEverywhere(s, others), [s, others]);
   const pool = useMemo(() => {
     const pools = sourcePools(
       { index: data.index, nawawi: NAWAWI_IDS, hadith: (id) => data.index.byId.get(id), riyadh: riyadhSayingsOnce, books: TALIB_RIYADH_BOOKS, juzVerses: juzOf },
@@ -224,7 +227,7 @@ export function useTalib(): TalibView {
       const e = byId(id);
       return e ? wordsKey(e.matn) : null;
     };
-    const taken = new Set(s.items.map((i) => keyOf(i.id)).filter((k): k is string => !!k));
+    const taken = new Set([...done].map((id) => keyOf(id)).filter((k): k is string => !!k));
     return mixedPool(pools, keyOf, taken);
   }, [data, s.chapters, s.sources, done, byId]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage = currentStage(s);
@@ -271,8 +274,8 @@ export function useTalib(): TalibView {
   const quizNeeded = s.on && s.quiz && s.quizCue?.day !== today;
   useEffect(() => {
     if (!quizNeeded) return;
-    const learned = s.items.filter((i) => kindOf(i.id) !== 'quran').slice(-30).map((i) => byId(i.id)).filter((x): x is TalibEntry => !!x && !!x.matn);
-    const seed = Number(today.replace(/-/g, '')) + s.items.length;
+    const learned = [...done].filter((id) => kindOf(id) !== 'quran').slice(-30).map((id) => byId(id)).filter((x): x is TalibEntry => !!x && !!x.matn);
+    const seed = Number(today.replace(/-/g, '')) + done.size;
     const q = quizOf(learned.map((x) => ({ id: x.id, matn: x.matn })), today, seed);
     update((x) => ({ ...x, quizCue: q }));
   }, [quizNeeded, today]); // eslint-disable-line react-hooks/exhaustive-deps
