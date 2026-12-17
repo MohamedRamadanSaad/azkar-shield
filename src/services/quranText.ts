@@ -8,6 +8,7 @@
  * tests and the screen gallery pass a few pages from scripts/quran/sample.json.
  */
 import type { TafsirId } from '../data/quranMeta';
+import type { SarfRow } from '../domain/sarf';
 
 export interface AyahText {
   /** 0-based over the whole Quran. */
@@ -47,11 +48,13 @@ export interface QuranText {
   page(n: number): Promise<MushafLine[]>;
   /** One ayah's tafsir: التفسير الميسر unless another is asked for. Empty when the book says nothing of it (معاني الكلمات). */
   tafsir(g: number, source?: TafsirId): Promise<string>;
+  /** One ayah's words with the Quranic Arabic Corpus's analysis («الصرف»), in order. */
+  sarf(g: number): Promise<SarfRow[]>;
 }
 
 /** A source over pages already in memory (tests, the gallery). What it lacks comes back empty. */
 export function memoryQuran(sample: {
-  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string })[];
+  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[] })[];
   readonly pages: readonly { readonly page: number; readonly lines: readonly MushafLine[] }[];
 }): QuranText {
   const by = new Map(sample.ayahs.map((r) => [r.g, r]));
@@ -63,7 +66,8 @@ export function memoryQuran(sample: {
       const r = by.get(g);
       return (source === 'mokhtasar' ? r?.mokhtasar : source === 'seraj' ? r?.seraj : r?.tafsir) ?? '';
     },
+    sarf: async (g) => (by.get(g)?.sarf ?? []).map((r) => ({ tokens: [...r.tokens], segs: r.segs.map((s) => [s[0] ?? '', s[1] ?? '', s[2] ?? ''] as const) })),
   };
 }
 
-export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '' };
+export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [] };

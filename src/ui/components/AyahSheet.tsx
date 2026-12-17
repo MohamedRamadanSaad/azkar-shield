@@ -13,15 +13,18 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NOTE_MAX, noteOf, setNote, toggleMark } from '../../domain/quranNotes';
-import { TAFSIRS, type TafsirId } from '../../data/quranMeta';
+import { SARF_SOURCE } from '../../data/quranMeta';
+import { SHEET_TABS, type SheetTab } from '../../domain/quranSettings';
+import type { SarfRow } from '../../domain/sarf';
 import { dateKeyOf, juzOf } from '../../domain/wird';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
-import { ARABIC_TEXT, ayahMark, suraName, tafsirCredit } from '../quranUi';
+import { ARABIC_TEXT, ayahMark, suraName, tafsirCredit, tafsirVersion } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { Icon, type IconName } from './Icon';
+import { SarfTable } from './SarfTable';
 import { Segmented } from './Segmented';
 
 interface Props {
@@ -34,8 +37,9 @@ interface Props {
 export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
   const { settings, updateSettings, quran, clock } = useApp();
   const { t, tokens: c, rtl, lang } = useUi();
-  const book: TafsirId = settings.quran.tafsir;
+  const book: SheetTab = settings.quran.tafsir;
   const [tafsir, setTafsir] = useState<string | null>(null);
+  const [sarf, setSarf] = useState<SarfRow[] | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState(false);
@@ -51,20 +55,27 @@ export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
 
   useEffect(() => {
     setTafsir(null);
+    setSarf(null);
     if (g < 0) return undefined;
     let live = true;
-    quran
-      .tafsir(g, book)
-      .then((x) => live && setTafsir(x))
-      .catch(() => live && setTafsir(''));
+    if (book === 'sarf')
+      quran
+        .sarf(g)
+        .then((x) => live && setSarf(x))
+        .catch(() => live && setSarf([]));
+    else
+      quran
+        .tafsir(g, book)
+        .then((x) => live && setTafsir(x))
+        .catch(() => live && setTafsir(''));
     return () => {
       live = false;
     };
   }, [g, book]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ayah) return null;
-  const credit = tafsirCredit(book, t, lang);
-  const chooseBook = (b: TafsirId) => updateSettings((s) => ({ ...s, quran: { ...s.quran, tafsir: b } }));
+  const credit = book === 'sarf' ? { text: t.wird.sheet.sarf.credit(tafsirVersion(SARF_SOURCE.version, lang)), url: SARF_SOURCE.url } : tafsirCredit(book, t, lang);
+  const chooseBook = (b: SheetTab) => updateSettings((s) => ({ ...s, quran: { ...s.quran, tafsir: b } }));
   const plain = `${ayah.text}${ayahMark(ayah.aya)}\n[${t.wird.ayah(suraName(ayah.sura, lang), ayah.aya)}]`;
   const save = () => {
     updateSettings((s) => ({ ...s, quranNotes: setNote(s.quranNotes, g, draft, dateKeyOf(clock())) }));
@@ -156,10 +167,16 @@ export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
             lines={2}
             value={book}
             onChange={chooseBook}
-            options={TAFSIRS.map((x) => ({ value: x.id, label: t.wird.sheet.books[x.id].tab }))}
+            options={SHEET_TABS.map((x) => ({ value: x, label: x === 'sarf' ? t.wird.sheet.sarf.tab : t.wird.sheet.books[x].tab }))}
             colors={{ track: c.accentSoft, active: c.accent, activeInk: c.onAccent, ink: c.ink }}
           />
-          {tafsir === null ? (
+          {book === 'sarf' ? (
+            sarf === null ? (
+              <Text style={[styles.tafsir, { color: c.muted }]}>{t.wird.reader.loading}</Text>
+            ) : (
+              <SarfTable ayahText={ayah.text} rows={sarf} />
+            )
+          ) : tafsir === null ? (
             <Text style={[styles.tafsir, { color: c.muted }]}>{t.wird.reader.loading}</Text>
           ) : !tafsir.trim() ? (
             <Text testID="ayah-tafsir-empty" style={[styles.tafsir, { color: c.muted }]}>{t.wird.sheet.noWords}</Text>

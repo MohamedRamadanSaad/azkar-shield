@@ -8,6 +8,9 @@ export const QURAN_SOURCE = {"name":"King Fahd Glorious Quran Printing Complex",
 export const TAFSIRS = [{"id":"muyassar","name":"التفسير الميسر","by":"مجمع الملك فهد لطباعة المصحف الشريف","version":"1.0.1","date":"2026-11-09","url":"https://quranenc.com/ar/browse/arabic_moyassar"},{"id":"mokhtasar","name":"المختصر في تفسير القرآن الكريم","by":"مركز تفسير للدراسات القرآنية","version":"1.0.0","date":"2017-02-15","url":"https://quranenc.com/ar/browse/arabic_mokhtasar"},{"id":"seraj","name":"معاني الكلمات","by":"","version":"1.0.0","date":"2017-02-15","url":"https://quranenc.com/ar/browse/arabic_seraj"}] as const;
 export type TafsirId = (typeof TAFSIRS)[number]['id'];
 
+/** صرف الكلمات: the Quranic Arabic Corpus, as its terms ask it to be named and linked. */
+export const SARF_SOURCE = {"name":"Quranic Arabic Corpus","by":"University of Leeds","version":"0.4","url":"http://corpus.quran.com","checksum":"a1d12923815341face765083805d2148ed2d9f5cc3f7d6665219d887675d8c46"} as const;
+
 /** All three tafsir texts together (the bundled database's file name carries it). */
 export const TAFSIR_SOURCE = {"via":"QuranEnc.com","url":"https://quranenc.com","checksum":"d101a9102e5c8def6a6210992b3ade02723982df09087d5a198241334878dea8"} as const;
 

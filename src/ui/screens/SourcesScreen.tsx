@@ -6,7 +6,7 @@
 import { RIYADH_SOURCE } from '../../data/riyadhToc';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HADEETHENC } from '../../data/hadeethenc';
-import { QURAN_SOURCE, TAFSIRS, TAFSIR_SOURCE } from '../../data/quranMeta';
+import { QURAN_SOURCE, SARF_SOURCE, TAFSIRS, TAFSIR_SOURCE } from '../../data/quranMeta';
 import { AUDIO_SOURCE } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS, softCard, type Tokens } from '../theme';
@@ -23,6 +23,7 @@ export function SourcesScreen() {
       <Item c={c} icon="quran" title={s.quran} name={s.quranName(ver(QURAN_SOURCE.textVersion))} body={s.quranBody} url={QURAN_SOURCE.url} testID="source-quran" />
       <Item c={c} icon="quran" title={s.riwayat} name={s.riwayatName} body={s.riwayatBody} testID="source-riwayat" />
       <Item c={c} icon="scroll" title={s.tafsir} name={s.tafsirName} body={s.tafsirBody(...(TAFSIRS.map((x) => tafsirVersion(x.version, lang)) as [string, string, string]))} url={TAFSIR_SOURCE.url} testID="source-tafsir" />
+      <Item c={c} icon="scroll" title={s.sarf} name={s.sarfName(tafsirVersion(SARF_SOURCE.version, lang))} body={s.sarfBody} url={SARF_SOURCE.url} testID="source-sarf" />
       <Item c={c} icon="quran" title={s.audio} name={s.audioName} body={s.audioBody} url={AUDIO_SOURCE.url} testID="source-audio" />
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />
       <Item c={c} icon="hisn" title={s.hisn} name={s.hisnName} body={s.hisnBody} testID="source-hisn" />

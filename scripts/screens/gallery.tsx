@@ -650,6 +650,8 @@ function Page() {
     case 'quran-tafsir-mokhtasar':
     case 'quran-tafsir-seraj':
     case 'quran-tafsir-empty':
+    case 'quran-sarf':
+    case 'quran-sarf-open':
     case 'quran-plain-listen':
     case 'quran-plain-pick':
     case 'quran-plain-options': {
@@ -661,9 +663,12 @@ function Page() {
           {page === 'quran-sheet' || page === 'quran-tafsir' || page === 'quran-plain-sheet' || page === 'quran-plain-tafsir' ? <Press id="ayah-149" /> : null}
           {page === 'quran-tafsir' || page === 'quran-plain-tafsir' ? <Press id="menu-tafsir" /> : null}
           {/* The three tafsirs (17 Dec): المختصر and معاني الكلمات on 2:143, and an ayah without uncommon words (2:142). */}
-          {page === 'quran-tafsir-mokhtasar' || page === 'quran-tafsir-seraj' ? <Press id="ayah-149" /> : null}
+          {page === 'quran-tafsir-mokhtasar' || page === 'quran-tafsir-seraj' || page === 'quran-sarf' || page === 'quran-sarf-open' ? <Press id="ayah-149" /> : null}
           {page === 'quran-tafsir-empty' ? <Press id="ayah-148" /> : null}
-          {page === 'quran-tafsir-mokhtasar' || page === 'quran-tafsir-seraj' || page === 'quran-tafsir-empty' ? <Press id="menu-tafsir" /> : null}
+          {page === 'quran-tafsir-mokhtasar' || page === 'quran-tafsir-seraj' || page === 'quran-tafsir-empty' || page === 'quran-sarf' || page === 'quran-sarf-open' ? <Press id="menu-tafsir" /> : null}
+          {/* «الصرف» (17 Dec): 2:143's words, and its fourth word opened. */}
+          {page === 'quran-sarf' || page === 'quran-sarf-open' ? <Press id="ayah-tafsir-books-sarf" /> : null}
+          {page === 'quran-sarf-open' ? <Press id="sarf-row-3" /> : null}
           {page === 'quran-tafsir-mokhtasar' ? <Press id="ayah-tafsir-books-mokhtasar" /> : null}
           {page === 'quran-tafsir-seraj' || page === 'quran-tafsir-empty' ? <Press id="ayah-tafsir-books-seraj" /> : null}
           {page === 'quran-listen' || page === 'quran-pick' || page === 'quran-plain-listen' || page === 'quran-plain-pick' ? <Press id="mushaf-listen" /> : null}

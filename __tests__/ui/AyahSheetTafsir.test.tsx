@@ -102,3 +102,20 @@ describe('the tafsir setting and the database', () => {
     expect(oldCopies([now, 'quran-527b62d7e2-0123abcd-033a175166.db', 'muslim-shield.db', 'quran-x.db-journal'], now)).toEqual(['quran-527b62d7e2-0123abcd-033a175166.db']);
   });
 });
+
+describe('«الصرف» in the ayah sheet (design ب, 17 Dec)', () => {
+  it('shows the words of the ayah with kind, root and case, and a word opens its details', async () => {
+    const { services } = await renderWithApp(<AyahSheet ayah={ayah(1)} onClose={jest.fn()} />);
+    await fireEvent.press(await screen.findByTestId('ayah-tafsir-books-sarf'));
+    await waitFor(() => expect(lastSaved(services).quran.tafsir).toBe('sarf'));
+    expect((await screen.findByTestId('sarf-word-arabic-0')).props.children).toBe(ayah(1).text.split(' ')[0]);
+    expect(screen.getByTestId('sarf-kind-0').props.children).toBe('اسم');
+    expect(screen.getByTestId('sarf-root-arabic-0').props.children).toBe('ح م د');
+    expect(screen.getByTestId('sarf-state-0').props.children).toBe('مرفوع');
+    expect(screen.queryByTestId('sarf-details-0')).toBeNull();
+    await fireEvent.press(screen.getByTestId('sarf-row-0'));
+    expect(screen.getByTestId('sarf-details-0')).toBeTruthy();
+    expect(screen.getByText('ال التعريف + اسم')).toBeTruthy();
+    expect(screen.getByTestId('ayah-tafsir-credit').props.children).toBe('المدونة القرآنية العربية \u2066(Quranic Arabic Corpus)\u2069، جامعة ليدز، الإصدار \u20660.4\u2069، \u2066corpus.quran.com\u2069');
+  });
+});

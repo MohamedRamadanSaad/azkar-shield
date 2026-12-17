@@ -13,8 +13,8 @@ import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { PAGE_STARTS, SURAS, TAFSIRS } from '../../data/quranMeta';
-import { chooseReciter, MUSHAF_LOOKS, PAUSE_STEPS, planOf, reciterOrder, reciterStyle, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
+import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
+import { chooseReciter, MUSHAF_LOOKS, PAUSE_STEPS, planOf, reciterOrder, reciterStyle, SHEET_TABS, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
 import { onPreview, stopPreview, togglePreview } from '../../services/reciterPreview';
 import { RIWAYAT, riwayaPage, withRiwayaPage, type RiwayaId } from '../../domain/riwayat';
 import type { Settings } from '../../domain/types';
@@ -683,7 +683,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <Segmented
             c={c}
             value={settings.quran.tafsir}
-            items={TAFSIRS.map((x) => ({ value: x.id, label: t.wird.sheet.books[x.id].tab, testID: `tafsir-first-${x.id}` }))}
+            grid
+            items={SHEET_TABS.map((x) => ({ value: x, label: x === 'sarf' ? t.wird.sheet.sarf.tab : t.wird.sheet.books[x].tab, testID: `tafsir-first-${x}` }))}
             onChange={(v) => setQuran({ tafsir: v })}
           />
           <ToggleRow
@@ -933,9 +934,10 @@ function MenuItem({ c, icon, label, onPress, testID, active }: { c: MushafColors
   );
 }
 
-function Segmented<V extends string>({ c, value, items, onChange }: { c: MushafColors; value: V; items: { value: V; label: string; testID: string }[]; onChange: (v: V) => void }) {
+/** `grid`: two to a row (the four of «ما يظهر عند فتح الآية», 17 Dec: four in one row do not fit a small phone). */
+function Segmented<V extends string>({ c, value, items, onChange, grid = false }: { c: MushafColors; value: V; items: { value: V; label: string; testID: string }[]; onChange: (v: V) => void; grid?: boolean }) {
   return (
-    <View style={[styles.seg, { backgroundColor: c.chip }]}>
+    <View style={[styles.seg, grid && styles.segGrid, { backgroundColor: c.chip }]}>
       {items.map((it) => {
         const on = it.value === value;
         return (
@@ -945,7 +947,7 @@ function Segmented<V extends string>({ c, value, items, onChange }: { c: MushafC
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(it.value)}
-            style={[styles.segItem, on && { backgroundColor: c.green }]}
+            style={[styles.segItem, grid && styles.segGridItem, on && { backgroundColor: c.green }]}
           >
             {/* Two lines, a little smaller when needed: «Bis zu einem Vers» took three at 320 with 130% text. */}
             <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.segText, { color: on ? c.onGreen : c.ink }]}>
@@ -1451,6 +1453,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   segText: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
+  segGrid: { flexWrap: 'wrap' },
+  segGridItem: { flexBasis: '48%', flexGrow: 1 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

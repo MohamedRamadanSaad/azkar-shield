@@ -679,7 +679,7 @@ const ar = {
       copy: 'نسخ',
       copied: 'نُسخت',
       share: 'مشاركة',
-      tafsir: 'التفسير',
+      tafsir: 'التفسير وتحليل الكلمات',
       /** The three tafsirs: the button over the text, and the book and who issued it, under it. */
       books: {
         muyassar: { tab: 'الميسر', name: 'التفسير الميسر', by: 'مجمع الملك فهد لطباعة المصحف الشريف' },
@@ -689,6 +689,35 @@ const ar = {
       /** Under each text, as QuranEnc asks: the book, its publisher, the version and the source. */
       credit: (name: string, by: string, version: string) => `${name}، ${by ? `${by}، ` : ''}الإصدار ${version}، عن موسوعة القرآن الكريم \u2066QuranEnc.com\u2069`,
       noWords: 'لا شرح لكلمات هذه الآية في هذا الكتاب. تجد معناها في «الميسر» أو «المختصر».',
+      /**
+       * «تحليل الكلمات» (design ب, 17 Dec): the Quranic Arabic Corpus. Part-of-speech and feature names in
+       * Arabic are its documentation's own (tagset and morphological features), spelled correctly; the
+       * labels, «ال التعريف», «لفظ الجلالة», «حرف صلة للتوكيد», the person, gender and number values are
+       * ours, after the Islamic review (17 Dec), and wait for a grammarian's review.
+       */
+      sarf: {
+        tab: 'تحليل الكلمات',
+        head: { word: 'الكلمة', kind: 'نوعها', root: 'الجذر', state: 'الحالة' },
+        hint: 'اضغط كلمة لتفاصيلها. والحالة هنا لا تفرّق بين المعرب والمبني.',
+        labels: { parts: 'أجزاؤها', lemma: 'المدخل المعجمي', aspect: 'نوع الفعل', voice: 'صيغة الفعل', derivation: 'صيغة الاسم', person: 'الإسناد', gender: 'التذكير والتأنيث', number: 'العدد' },
+        allah: 'لفظ الجلالة',
+        person: { '1': 'المتكلم', '1P': 'المتكلم، ومعه غيره أو معظِّمًا نفسه', '2': 'المخاطب', '3': 'الغائب' } as Record<string, string>,
+        tags: {
+          N: 'اسم', PN: 'اسم علم', ADJ: 'صفة', IMPN: 'اسم فعل أمر', PRON: 'ضمير', DEM: 'اسم إشارة', REL: 'اسم موصول', T: 'ظرف زمان', LOC: 'ظرف مكان', V: 'فعل',
+          P: 'حرف جر', EMPH: 'لام التوكيد', IMPV: 'لام الأمر', PRP: 'لام التعليل', CONJ: 'حرف عطف', SUB: 'حرف مصدري', ACC: 'حرف نصب', AMD: 'حرف استدراك', ANS: 'حرف جواب',
+          AVR: 'حرف ردع', CAUS: 'حرف سببية', CERT: 'حرف تحقيق', CIRC: 'حرف حال', COM: 'واو المعية', COND: 'حرف شرط', EQ: 'حرف تسوية', EXH: 'حرف تحضيض', EXL: 'حرف تفصيل',
+          EXP: 'أداة استثناء', FUT: 'حرف استقبال', INC: 'حرف ابتداء', INT: 'حرف تفسير', INTG: 'حرف استفهام', NEG: 'حرف نفي', PREV: 'حرف كافّ (ما الكافّة)', PRO: 'حرف نهي', REM: 'حرف استئناف',
+          RES: 'أداة حصر', RET: 'حرف إضراب', RSLT: 'حرف واقع في جواب الشرط', SUP: 'حرف صلة للتوكيد', SUR: 'حرف فجاءة', VOC: 'حرف نداء', INL: 'حروف مقطعة', DET: 'ال التعريف',
+        } as Record<string, string>,
+        caseOf: { NOM: 'مرفوع', ACC: 'منصوب', GEN: 'مجرور' } as Record<string, string>,
+        mood: { SUBJ: 'منصوب', JUS: 'مجزوم' } as Record<string, string>,
+        aspect: { PERF: 'ماضٍ', IMPF: 'مضارع', IMPV: 'أمر' } as Record<string, string>,
+        passive: 'مبني للمفعول',
+        derivation: { ACT_PCPL: 'اسم فاعل', PASS_PCPL: 'اسم مفعول', VN: 'مصدر' } as Record<string, string>,
+        gender: { M: 'مذكر', F: 'مؤنث' } as Record<string, string>,
+        number: { S: 'مفرد', D: 'مثنى', P: 'جمع' } as Record<string, string>,
+        credit: (version: string) => `المدونة القرآنية العربية \u2066(Quranic Arabic Corpus)\u2069، جامعة ليدز، الإصدار ${version}، \u2066corpus.quran.com\u2069`,
+      },
       myNote: 'ملاحظتي',
       notePlaceholder: 'اكتب ملاحظتك على هذه الآية',
       save: 'حفظ',
@@ -774,7 +803,7 @@ const ar = {
     viewScroll: 'صفحات تحت بعض',
     look: 'شكل المصحف',
     /** The mushaf's options: the tafsir an ayah opens on (the ayah's sheet changes it too). */
-    tafsirFirst: 'التفسير الذي يظهر عند فتح الآية',
+    tafsirFirst: 'ما يظهر عند فتح الآية',
     lookGreen: 'مصحف المجمع',
     lookBlue: 'مصحف المدينة',
     lookRed: 'مصحف الأقصى',
@@ -949,6 +978,9 @@ const ar = {
     audio: 'التلاوة',
     audioName: 'شبكة إسلاميك نتورك، موقع القرآن السحابي',
     audioBody: 'تلاوة سبعة عشر قارئًا، منهم الشيخان محمد صديق المنشاوي ومحمود خليل الحصري، آيةً آية من الإنترنت، وتُحفظ كل آية على الهاتف بعد سماعها إن اخترت ذلك في إعدادات التلاوة. والمصدر يتيحها مجانًا لإعادة النشر غير التجاري، وللاستماع الشخصي والتعليمي.',
+    sarf: 'تحليل كلمات القرآن',
+    sarfName: (v: string) => `المدونة القرآنية العربية، جامعة ليدز، الإصدار ${v}`,
+    sarfBody: 'نوع كل كلمة وجذرها ومدخلها في المعجم وحالتها الإعرابية، من ملف المدونة دون تغيير في بياناته، وكل كلمة مربوطة بكلمتها في نص المجمع. وأسماء الأنواع من توثيق المدونة، وبعض التسميات من عملنا وهي تحت مراجعة متخصص في النحو. والمدونة مبنية على نص مشروع تنزيل. وهو تحليل لغوي من عمل باحثين، وليس تفسيرًا، وليس فيه إعراب الجمل، وقد يقع فيه خطأ، والمرجع كتب إعراب القرآن المعتمدة.',
     tafsir: 'التفاسير',
     tafsirName: 'موسوعة القرآن الكريم \u2066QuranEnc.com\u2069',
     tafsirBody: (muyassar: string, mokhtasar: string, seraj: string) =>
@@ -2015,7 +2047,7 @@ export const en: Strings = {
       copy: 'Copy',
       copied: 'Copied',
       share: 'Share',
-      tafsir: 'Tafsir (Arabic)',
+      tafsir: 'Tafsir and word analysis',
       books: {
         muyassar: { tab: 'Muyassar', name: 'Al-Tafsir al-Muyassar', by: "King Fahd Glorious Qur'an Printing Complex" },
         mokhtasar: { tab: 'Mukhtasar', name: "Al-Mukhtasar fi Tafsir al-Qur'an al-Karim", by: 'Tafsir Center for Quranic Studies' },
@@ -2023,6 +2055,29 @@ export const en: Strings = {
       } as Record<TafsirId, { tab: string; name: string; by: string }>,
       credit: (name: string, by: string, version: string) => `${name}, ${by ? `${by}, ` : ''}version ${version}, from QuranEnc.com`,
       noWords: 'This book explains no words in this ayah. Its meaning is in Al-Muyassar or Al-Mukhtasar.',
+      sarf: {
+        tab: 'Word analysis',
+        head: { word: 'Word', kind: 'Type', root: 'Root', state: 'Case' },
+        hint: 'Tap a word for its details. The case here does not tell declinable from indeclinable words.',
+        labels: { parts: 'Parts', lemma: 'Dictionary form', aspect: 'Verb type', voice: 'Voice', derivation: 'Noun form', person: 'Person', gender: 'Gender', number: 'Number' },
+        allah: 'The name of Allah',
+        person: { '1': 'First person', '1P': 'First person, with others or in majesty', '2': 'Second person', '3': 'Third person' } as Record<string, string>,
+        tags: {
+          N: 'Noun', PN: 'Proper noun', ADJ: 'Adjective', IMPN: 'Imperative verbal noun', PRON: 'Pronoun', DEM: 'Demonstrative pronoun', REL: 'Relative pronoun', T: 'Time adverb', LOC: 'Location adverb', V: 'Verb',
+          P: 'Preposition', EMPH: 'Emphatic lām', IMPV: 'Imperative lām', PRP: 'Purpose lām', CONJ: 'Coordinating conjunction', SUB: 'Subordinating conjunction', ACC: 'Accusative particle', AMD: 'Amendment particle', ANS: 'Answer particle',
+          AVR: 'Aversion particle', CAUS: 'Particle of cause', CERT: 'Particle of certainty', CIRC: 'Circumstantial particle', COM: 'Comitative particle', COND: 'Conditional particle', EQ: 'Equalization particle', EXH: 'Exhortation particle', EXL: 'Explanation particle',
+          EXP: 'Exceptive particle', FUT: 'Future particle', INC: 'Inceptive particle', INT: 'Particle of interpretation', INTG: 'Interrogative particle', NEG: 'Negative particle', PREV: 'Preventive particle', PRO: 'Prohibition particle', REM: 'Resumption particle',
+          RES: 'Restriction particle', RET: 'Retraction particle', RSLT: 'Result particle', SUP: 'Particle of connection (emphasis)', SUR: 'Surprise particle', VOC: 'Vocative particle', INL: 'Quranic initials', DET: 'Definite article (al-)',
+        } as Record<string, string>,
+        caseOf: { NOM: 'Nominative', ACC: 'Accusative', GEN: 'Genitive' } as Record<string, string>,
+        mood: { SUBJ: 'Subjunctive', JUS: 'Jussive' } as Record<string, string>,
+        aspect: { PERF: 'Perfect', IMPF: 'Imperfect', IMPV: 'Imperative' } as Record<string, string>,
+        passive: 'Passive',
+        derivation: { ACT_PCPL: 'Active participle', PASS_PCPL: 'Passive participle', VN: 'Verbal noun' } as Record<string, string>,
+        gender: { M: 'Masculine', F: 'Feminine' } as Record<string, string>,
+        number: { S: 'Singular', D: 'Dual', P: 'Plural' } as Record<string, string>,
+        credit: (version: string) => `Quranic Arabic Corpus, University of Leeds, version ${version}, corpus.quran.com`,
+      },
       myNote: 'My note',
       notePlaceholder: 'Write your note on this ayah',
       save: 'Save',
@@ -2103,7 +2158,7 @@ export const en: Strings = {
     viewPages: 'Page by page',
     viewScroll: 'Pages one under another',
     look: 'Mushaf style',
-    tafsirFirst: 'Tafsir shown when an ayah opens',
+    tafsirFirst: 'Shown when an ayah opens',
     lookGreen: 'Complex mushaf',
     lookBlue: 'Madinah mushaf',
     lookRed: 'Al-Aqsa mushaf',
@@ -2276,6 +2331,9 @@ export const en: Strings = {
     audio: 'Recitation',
     audioName: 'Islamic Network (alquran.cloud)',
     audioBody: 'Ayah-by-ayah recitations by seventeen reciters, among them Sheikh Muhammad Siddiq al-Minshawi and Sheikh Mahmoud Khalil al-Husary, streamed from the internet, and each ayah is saved on the phone once heard if you choose so in the recitation settings. The source offers them free for non-commercial redistribution and for personal and educational listening.',
+    sarf: 'Quran word analysis',
+    sarfName: (v: string) => `Quranic Arabic Corpus, University of Leeds, version ${v}`,
+    sarfBody: "Each word's type, root, dictionary form and case, from the corpus file with no change to its data, each word linked to its word in the Complex's text. The type names are the corpus's own; some labels are ours and await a grammarian's review. The corpus is built on the Tanzil project's text. It is linguistic analysis by researchers, not tafsir, has no sentence-level i'rab, may contain errors, and the reference remains the established books of Quranic i'rab.",
     tafsir: 'Tafsir',
     tafsirName: 'QuranEnc.com (the Noble Quran Encyclopedia)',
     tafsirBody: (muyassar: string, mokhtasar: string, seraj: string) =>

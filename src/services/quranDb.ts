@@ -6,11 +6,12 @@
  */
 import { Directory, File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
-import { QURAN_SOURCE, TAFSIR_SOURCE, type TafsirId } from '../data/quranMeta';
+import { QURAN_SOURCE, SARF_SOURCE, TAFSIR_SOURCE, type TafsirId } from '../data/quranMeta';
+import type { SarfRow, SarfSeg } from '../domain/sarf';
 import type { AyahText, MushafLine, QuranText } from './quranText';
 
-// Both checksums: a new text or a new tafsir gives a new file name, so the old copy is not reused.
-const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}.db`;
+// The checksums: a new text, tafsir or corpus gives a new file name, so the old copy is not reused.
+const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}-${SARF_SOURCE.checksum.slice(0, 8)}.db`;
 
 /** Copies left by earlier builds of the database (another quran-*.db in the same folder). */
 export const oldCopies = (names: readonly string[], current = NAME) => names.filter((n) => /^quran-[0-9a-f-]+\.db$/.test(n) && n !== current);
@@ -80,5 +81,10 @@ export const sqliteQuran: QuranText = {
     const d = await db();
     const row = await d.getFirstAsync<{ text: string }>(`SELECT text FROM tafsir WHERE source = ? AND g = ?`, source, g);
     return row?.text ?? '';
+  },
+  async sarf(g) {
+    const d = await db();
+    const rows = await d.getAllAsync<{ tokens: string; segs: string }>(`SELECT tokens, segs FROM sarf WHERE g = ? ORDER BY row`, g);
+    return rows.map((r): SarfRow => ({ tokens: r.tokens.split(',').map(Number), segs: JSON.parse(r.segs) as SarfSeg[] }));
   },
 };

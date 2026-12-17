@@ -196,6 +196,82 @@ const tafsirs = Object.fromEntries(
 pinned('TAFSIR_CHECKSUMS.json', JSON.stringify(tafsirSums, null, 2), 'the tafsir texts');
 const tafsirSum = sha(Object.values(tafsirSums).map((x) => x.text).join(''));
 
+// --- صرف الكلمات: the Quranic Arabic Corpus (Leeds), version 0.4 -------------
+// The file is a verbatim copy (its terms: copies unchanged; use in any app with the corpus named and
+// linked). Its words are Tanzil's; the app shows the Complex's. Words match one for one in all but
+// five ayat, where the two texts split a word differently: those are linked here by hand.
+const SARF_FILE = 'quranic-corpus-morphology-0.4.txt';
+const sarfRaw = readFileSync(join(SOURCE, SARF_FILE), 'utf8');
+const sarfHeader = sarfRaw.split(/\r?\n/).filter((l) => l.startsWith('#')).join('\n');
+if (!sarfHeader.includes('Quranic Arabic Corpus (morphology, version 0.4)') || !sarfHeader.includes('CHANGING IT IS NOT ALLOWED')) fail('the corpus copyright block is missing');
+const sarfByAyah = new Map(); // "s:a" → Map(word → [[form, tag, features], …])
+let sarfSegments = 0;
+for (const line of sarfRaw.split(/\r?\n/)) {
+  if (!line.startsWith('(')) continue;
+  const [loc, form, tag, features] = line.split('\t');
+  const [s, a, w] = loc.slice(1, -1).split(':').map(Number);
+  const key = `${s}:${a}`;
+  if (!sarfByAyah.has(key)) sarfByAyah.set(key, new Map());
+  const words = sarfByAyah.get(key);
+  if (!words.has(w)) words.set(w, []);
+  words.get(w).push([form, tag, features]);
+  sarfSegments++;
+}
+if (sarfSegments !== 128219) fail(`expected 128219 corpus segments, found ${sarfSegments}`);
+// The Complex's words (letters, not stop marks alone) and, for the five ayat, which corpus words each takes.
+const LETTER = /[\u0621-\u064A\u0671]/;
+const SARF_LINKS = {
+  '2:181': { 3: [3], 4: [3] }, // بَعۡدَ مَا = بَعْدَمَا
+  '8:6': { 4: [4], 5: [4] },
+  '13:37': { 8: [8], 9: [8] },
+  '15:7': { 1: [1, 2] }, // لَّوۡمَا = لَّوْ + مَا
+  '37:130': { 3: [3], 4: [3] }, // إِلۡ يَاسِينَ = إِلْيَاسِينَ
+};
+const sarf = ayahs.map((a) => {
+  const key = `${a.sura}:${a.aya}`;
+  const words = sarfByAyah.get(key);
+  if (!words) fail(`no corpus words for ${key}`);
+  const complex = a.text.split(' ').map((t, i) => (LETTER.test(t) ? i : -1)).filter((i) => i >= 0);
+  const links = SARF_LINKS[key];
+  if (!links && complex.length !== words.size) fail(`${key}: ${complex.length} words in the Complex text, ${words.size} in the corpus`);
+  let shift = 0;
+  const takes = complex.map((_, n) => {
+    const own = links?.[n + 1];
+    if (own) {
+      shift = own[own.length - 1] - (n + 1);
+      return own;
+    }
+    return [n + 1 + shift];
+  });
+  // Rows: Complex words that share corpus words are one row («بَعۡدَ مَا»).
+  const rows = [];
+  takes.forEach((ws, n) => {
+    const last = rows[rows.length - 1];
+    if (last && last.ws.join() === ws.join()) last.tokens.push(complex[n]);
+    else rows.push({ tokens: [complex[n]], ws });
+  });
+  const used = rows.flatMap((r) => r.ws);
+  if (used.length !== words.size || used.some((w, i) => w !== i + 1)) fail(`${key}: the corpus words are not all linked once, in order`);
+  return rows.map((r) => ({ tokens: r.tokens, segs: r.ws.flatMap((w) => words.get(w)) }));
+});
+// Guard (Quran review, 17 Dec): each row's corpus letters are its Complex words' letters, so a later
+// text or corpus cannot link words wrongly unnoticed. Consonant skeletons are compared.
+const BW_LETTERS = { "'": 'ء', '>': 'ا', '&': 'ء', '<': 'ا', '}': 'ء', A: 'ا', b: 'ب', p: 'ة', t: 'ت', v: 'ث', j: 'ج', H: 'ح', x: 'خ', d: 'د', '*': 'ذ', r: 'ر', z: 'ز', s: 'س', $: 'ش', S: 'ص', D: 'ض', T: 'ط', Z: 'ظ', E: 'ع', g: 'غ', f: 'ف', q: 'ق', k: 'ك', l: 'ل', m: 'م', n: 'ن', h: 'ه', w: 'و', Y: 'ي', y: 'ي', '{': 'ا', '`': 'ا' };
+// The consonants only: alif, waw, ya and hamza in all their forms are written differently in the two texts.
+const fold = (x) => x.replace(/[^ب-غف-ي]/g, '').replace(/[ويى]/g, '');
+const unmatched = [];
+sarf.forEach((rows, g) => {
+  const tokens = ayahs[g].text.split(' ');
+  rows.forEach((r) => {
+    const complex = fold(r.tokens.map((i) => tokens[i]).join(''));
+    const corpus = fold(r.segs.map((sg) => [...sg[0]].map((c) => BW_LETTERS[c] ?? '').join('')).join(''));
+    if (complex !== corpus) unmatched.push(`${ayahs[g].sura}:${ayahs[g].aya} «${r.tokens.map((i) => tokens[i]).join(' ')}»`);
+  });
+});
+if (unmatched.length) fail(`corpus words that do not match the Complex text: ${unmatched.slice(0, 12).join(', ')}${unmatched.length > 12 ? ` (+${unmatched.length - 12})` : ''}`);
+const sarfSum = sha(sarfRaw);
+pinned('SARF_CHECKSUM', sarfSum, 'the corpus file');
+
 const lastStartAtOrBefore = (xs, g) => {
   let lo = 0;
   let hi = xs.length - 1;
@@ -229,6 +305,7 @@ db.exec(`
     PRIMARY KEY (riwaya, page, line)
   ) WITHOUT ROWID;
   CREATE TABLE tafsir (source TEXT NOT NULL, g INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (source, g)) WITHOUT ROWID;
+  CREATE TABLE sarf (g INTEGER NOT NULL, row INTEGER NOT NULL, tokens TEXT NOT NULL, segs TEXT NOT NULL, PRIMARY KEY (g, row)) WITHOUT ROWID;
 `);
 const meta = db.prepare('INSERT INTO meta VALUES (?, ?)');
 for (const [k, v] of Object.entries({
@@ -246,7 +323,10 @@ for (const [k, v] of Object.entries({
     ]),
   ),
   tafsir_terms: 'QuranEnc.com: no change, addition or deletion; name the publisher and QuranEnc.com with the version; report errors; update to new versions',
-  schema: '4',
+  sarf: 'Quranic Arabic Corpus (morphology, version 0.4), University of Leeds, http://corpus.quran.com: copied unchanged, linked word by word to the Complex text',
+  sarf_copyright: sarfHeader,
+  sarf_checksum_sha256: sarfSum,
+  schema: '5',
 })) meta.run(k, v);
 const insert = db.prepare('INSERT INTO ayahs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
 const putLine = db.prepare('INSERT INTO mushaf VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -261,6 +341,8 @@ for (const { page, lines } of MUSHAF)
     putLine.run(RIWAYA, page, i + 1, l.k, l.s ?? null, l.t ?? null, l.p ? JSON.stringify(l.p) : null, l.w, k ? JSON.stringify(k.p) : null, k ? k.w : null);
   });
 for (const d of TAFSIRS) tafsirs[d.id].forEach((text, g) => putTafsir.run(d.id, g, text));
+const putSarf = db.prepare('INSERT INTO sarf VALUES (?, ?, ?, ?)');
+sarf.forEach((rows, g) => rows.forEach((r, i) => putSarf.run(g, i, r.tokens.join(','), JSON.stringify(r.segs))));
 db.exec('COMMIT');
 // Read it back: what is stored must be the source, byte for byte.
 const back = db.prepare('SELECT sura, aya, bismillah, text FROM ayahs WHERE riwaya = ? ORDER BY g').all(RIWAYA);
@@ -292,6 +374,9 @@ export const QURAN_SOURCE = ${JSON.stringify({ name: 'King Fahd Glorious Quran P
 /** The tafsirs, from QuranEnc.com (its terms: unchanged, publisher and version named, kept up to date). */
 export const TAFSIRS = ${JSON.stringify(TAFSIRS.map((d) => ({ id: d.id, name: d.name, by: d.by, version: d.version, date: d.date, url: `https://quranenc.com/ar/browse/${d.key}` })))} as const;
 export type TafsirId = (typeof TAFSIRS)[number]['id'];
+
+/** صرف الكلمات: the Quranic Arabic Corpus, as its terms ask it to be named and linked. */
+export const SARF_SOURCE = ${JSON.stringify({ name: 'Quranic Arabic Corpus', by: 'University of Leeds', version: '0.4', url: 'http://corpus.quran.com', checksum: sarfSum })} as const;
 
 /** All three tafsir texts together (the bundled database's file name carries it). */
 export const TAFSIR_SOURCE = ${JSON.stringify({ via: 'QuranEnc.com', url: 'https://quranenc.com', checksum: tafsirSum })} as const;
@@ -349,7 +434,7 @@ export const TAFSIR_GROUP_STARTS: readonly number[] = ${JSON.stringify(groupStar
 const samplePages = new Set([1, 2, 3, 22, 23, 42, 78, 79, 562, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
-    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g] }))
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g] }))
     .filter((a) => samplePages.has(a.page)),
   pages: MUSHAF.filter((p) => samplePages.has(p.page)).map((p) => ({
     page: p.page,
