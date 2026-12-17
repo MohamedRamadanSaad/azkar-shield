@@ -26,11 +26,14 @@ export async function downloadEngine(_files: unknown, onProgress: (done: number,
   await new Promise(() => undefined);
 }
 
-const at = (surah: number, ayah: number, word: number) => ({ surah, ayah, word });
+// The page's word (from 0), sent as the engine counts it (from 1).
+const at = (surah: number, ayah: number, word: number) => ({ surah, ayah, word: word + 1 });
+// Marks on words with a kasra and with tanween under the line (ٱلنَّاسِ، صِرَٰطࣲ), to look at them at 320 (18 Dec).
 const SCRIPT: TasmeeEvent[] = [
   { type: 'position', state: 'locked', observed: [{ word: at(2, 143, 9), span: { start: at(2, 142, 0), end: at(2, 143, 9) } }] },
   { type: 'checker', id: 'w', state: 'confirmed', errorClass: 'wrong_word', location: at(2, 142, 3) },
   { type: 'checker', id: 'o', state: 'suspected', errorClass: 'omitted_word', location: at(2, 142, 7), due: true },
+  { type: 'checker', id: 'p2', state: 'confirmed', errorClass: 'ghunna', location: at(2, 142, 19) },
   { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'added_word', location: at(2, 143, 2) },
   { type: 'checker', id: 'p', state: 'confirmed', errorClass: 'madd_natural', location: at(2, 143, 5) },
 ];

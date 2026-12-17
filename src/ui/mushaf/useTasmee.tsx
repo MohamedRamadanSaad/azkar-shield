@@ -84,7 +84,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const [status, setStatus] = useState<'off' | 'loading' | 'listening' | 'paused'>('off');
   const [quiet, setQuiet] = useState(false);
   const [note, setNote] = useState<WordAt | null>(null);
-  const [summary, setSummary] = useState<{ scope: Scope; notes: Note[] } | null>(null);
+  /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
+  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean } | null>(null);
   const [words, setWords] = useState<Map<number, string[]>>(new Map());
   const running = useRef<Running | null>(null);
   const liveRef = useRef(live);
@@ -165,8 +166,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     }
   };
 
-  const begin = async () => {
-    const sc = scopeOf(choice);
+  const begin = async (again?: Scope) => {
+    const sc = again ?? scopeOf(choice);
     // The pronunciation checker is a small second download, only once its notes are wanted.
     if (ts.pron && !haveFile(TASMEE_VERIFIER)) return download([TASMEE_VERIFIER], { k: 'choose' });
     if (!(await askMic())) return setStep({ k: 'mic', denied: true });
@@ -195,7 +196,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         passage,
         ts.pron,
         (events: TasmeeEvent[]) => {
-          setLive((st) => applyEvents(st, events, wordsOf, pronRef.current));
+          setLive((st) => applyEvents(st, events, wordsOf, pronRef.current, sc));
         },
         (db) => {
           // Low sound for five seconds: say so, without stopping.
@@ -250,11 +251,22 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     const st = liveRef.current;
     const notes = placesOf(st.notes.values());
     const sc = scope ?? { kind: 'free' as const };
-    // What was recited: the scope, or (anywhere) from the first word heard to the last.
+    // What was recited (Islamic review, 18 Dec): only as far as the phone followed, never the whole
+    // passage when the reader stopped early, so nothing unheard reads as recited without notes.
+    // Anywhere: from the first word heard to the furthest.
+    const reached = st.furthest;
     const readGs = [...st.read].map((k) => Number(k.split(':')[0]));
-    const span = sc.kind === 'range' ? { from: sc.from, to: sc.to } : readGs.length ? { from: Math.min(...readGs), to: Math.max(...readGs) } : null;
+    const span =
+      sc.kind === 'range'
+        ? reached
+          ? { from: sc.from, to: Math.max(sc.from, Math.min(sc.to, reached.g)) }
+          : null
+        : readGs.length && reached
+          ? { from: Math.min(...readGs), to: reached.g }
+          : null;
+    const early = sc.kind === 'range' && (!reached || reached.g < sc.to || reached.w < wordsOf(sc.to) - 1);
     if (span) updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: recordTasmee(x.quran.tasmee, Date.now(), span.from, span.to, notes) } }));
-    setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, notes });
+    setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early });
     setNote(null);
     setQuiet(false);
   };
@@ -320,7 +332,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const Notice = () => (
     <View style={[styles.notice, { borderColor: c.line }]}>
       <Icon name="contents" size={15} color={c.muted} />
-      <Text testID="tasmee-notice" style={[styles.noticeText, { color: c.muted }]}>
+      <Text testID="tasmee-notice" style={[styles.noticeText, { color: c.ink }]}>
         {s.notice}
       </Text>
     </View>
@@ -523,6 +535,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const addedHere = note ? [...live.notes.values()].filter((x) => x.kind === 'added' && x.at.g === note.g && x.at.w === note.w) : [];
   const shownNotes = [...noteFor.filter((x) => x.kind !== 'added'), ...addedHere];
   const counts = summary ? countsOf(summary.notes) : null;
+  // The ayahs recited today, from the history on the phone (no streaks, no comparison).
+  const today = new Date().toDateString();
+  const todayAyat = ts.history.filter((h) => new Date(h.at).toDateString() === today).reduce((n, h) => n + h.to - h.from + 1, 0);
 
   const ui: ReactNode = (
     <>
@@ -575,7 +590,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 <Text style={[styles.body, { color: c.ink }]}>
                   {x.kind === 'added' ? s.addedText : x.kind === 'different' ? s.differentText : x.kind === 'notHeard' ? s.notHeardText : x.pron ? s.pronText[x.pron] : ''}
                 </Text>
-                {x.kind === 'pron' ? <Text style={[styles.small, { color: c.muted }]}>{s.hafsWays}</Text> : null}
+                {x.kind === 'pron' && x.pron === 'madd' ? <Text style={[styles.small, { color: c.ink }]}>{s.hafsWays}</Text> : null}
+                {x.kind === 'pron' ? <Text style={[styles.small, { color: c.ink }]}>{s.twoWays}</Text> : null}
               </View>
             ))}
             <Btn
@@ -607,7 +623,13 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         {summary && counts ? (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.sheetBody}>
             <Text style={[styles.title, { color: c.ink }]}>{s.done}</Text>
-            <Text style={[styles.hint, styles.center, { color: c.muted }]}>{rangeLabel(summary.scope)}</Text>
+            <Text style={[styles.hint, styles.center, { color: c.muted }]}>{summary.reached || summary.scope.kind === 'free' ? rangeLabel(summary.scope) : rangeLabel(summary.planned)}</Text>
+            {summary.early ? (
+              <Text testID="tasmee-followed" style={[styles.body, { color: c.ink }]}>
+                {summary.reached ? s.followedTo(shortRef(summary.reached.g)) : s.followedNone}
+              </Text>
+            ) : null}
+            {todayAyat > 0 ? <Text style={[styles.hint, { color: c.muted }]}>{s.today(todayAyat)}</Text> : null}
             <Text style={[styles.rowLabel, { color: c.ink }]}>{s.notesTitle}</Text>
             {(['different', 'notHeard', 'added', 'pron'] as const).map((k) => (
               <View key={k} style={styles.repRow}>
@@ -636,19 +658,20 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </Text>
                 <View style={styles.flex}>
                   <Text style={[styles.hint, { color: c.ink }]}>{shortRef(x.at.g)}</Text>
-                  <Text style={[styles.hint, { color: c.muted }]}>{s.kinds[x.kind]}</Text>
+                  <Text style={[styles.hint, { color: c.muted }]}>{x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}</Text>
                 </View>
               </Pressable>
             ))}
-            {summary.scope.kind === 'range' ? (
+            {summary.planned.kind === 'range' ? (
               <Btn
                 testID="tasmee-again"
                 label={s.again}
                 primary={false}
                 onPress={() => {
+                  // The same passage again, as it was chosen (a sura or a wird stays a sura or a wird).
+                  const again = summary.planned;
                   setSummary(null);
-                  setChoice('page');
-                  setStep({ k: 'choose' });
+                  void begin(again);
                 }}
               />
             ) : null}
@@ -676,7 +699,7 @@ const styles = StyleSheet.create({
   rowLabel: { fontFamily: FONTS.semibold, fontSize: 14.5, lineHeight: 22 },
   word: { fontFamily: FONTS.mushaf, fontSize: 22, lineHeight: 40 },
   notice: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', borderTopWidth: 1, paddingTop: 8 },
-  noticeText: { flex: 1, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
+  noticeText: { flex: 1, fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
   btn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8 },
   btnText: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center' },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH },

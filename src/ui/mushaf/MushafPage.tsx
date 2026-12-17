@@ -203,6 +203,8 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const words = tints.words ?? null;
   const wordsOfFn = words?.wordsOf;
   // Whether the page's first ayah begins on it (its first line is a sura header, or the ayah before ends on the page before).
+  // PAGE_STARTS holds each page's first ayah, so in the Hafs data this is always true and no page starts
+  // mid-ayah (Quran review, 18 Dec). The count-back branch in wordIndexes is for data where one does.
   const firstStarts = useMemo(() => {
     const firstText = lines.find((l) => l.k === 'txt');
     const firstG = firstText && firstText.k === 'txt' ? (firstText.p[0]?.[0] ?? -1) : -1;
@@ -273,7 +275,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const hidden = look === 'hidden';
                   const marked = look === 'different' || look === 'notHeard' || look === 'pron';
                   const added = !!words && wi !== null && words.addedBefore(t.g, wi);
-                  const tasmeeBg = words ? (hidden ? words.colors.veil : look === 'current' ? words.colors.current : marked ? words.colors.markBg : undefined) : undefined;
+                  const tasmeeBg = words ? (hidden ? words.colors.veil : look === 'current' ? words.colors.current : look === 'notHeard' ? words.colors.markBg : undefined) : undefined;
                   const bg = tasmeeBg ?? (words ? undefined : tint(t.g));
                   const gapBg = words ? (hidden && nextHidden ? words.colors.veil : undefined) : next && next.g === t.g ? bg : undefined;
                   const onPress = words ? () => (wi !== null && (marked || added) ? words.onWord(t.g, wi) : undefined) : () => onAyah(t.g);
@@ -283,18 +285,24 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                       key={`w${j}`}
                       style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }, bg && { backgroundColor: bg }]}
                     >
-                      {/* A note on a word: a line under it (a dashed outline for a word not heard), in slate blue. */}
-                      {marked && words ? (
+                      {/*
+                        A note on a word (Islamic review, 18 Dec: no dots or dashes on or around the Quran's words,
+                        which read as letter dots and harakat): a different word, a solid line at the foot of the
+                        line; a pronunciation note, a thinner, lighter solid line; a word not heard, a tint behind
+                        it only (above). All slate blue.
+                      */}
+                      {(look === 'different' || look === 'pron') && words ? (
                         <View
                           pointerEvents="none"
                           style={[
-                            look === 'notHeard' ? styles.notHeard : styles.underline,
-                            { borderColor: words.colors.mark, left: room * MARK_ROOM_EM * lineFs, right: room * MARK_ROOM_EM * lineFs, height: look === 'notHeard' ? lineH * 0.86 : undefined, bottom: look === 'notHeard' ? lineH * 0.07 : lineH * 0.1 },
-                            look === 'pron' && styles.dotted,
+                            styles.underline,
+                            look === 'pron' && styles.underlineLight,
+                            { borderColor: words.colors.mark, left: room * MARK_ROOM_EM * lineFs, right: room * MARK_ROOM_EM * lineFs, bottom: lineH * 0.02 },
                           ]}
                         />
                       ) : null}
-                      {added && words ? <View pointerEvents="none" style={[styles.caret, { backgroundColor: words.colors.mark, right: room * MARK_ROOM_EM * lineFs - 3, height: lineH * 0.62, top: lineH * 0.19 }]} /> : null}
+                      {/* Something added before the word: a small triangle at the foot of the gap, touching no letter (never an upright stroke, which reads as an alif). */}
+                      {added && words ? <View pointerEvents="none" style={[styles.addedMark, { borderBottomColor: words.colors.mark, right: room * MARK_ROOM_EM * lineFs - 5, bottom: 0 }]} /> : null}
                       <Text
                         allowFontScaling={false}
                         testID={words && wi !== null && (marked || added) ? `tasmee-word-${t.g}-${wi}` : j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
@@ -349,8 +357,7 @@ const styles = StyleSheet.create({
   wordBox: { justifyContent: 'center', overflow: 'visible', zIndex: 1 },
   // Full line height, so a tinted ayah reads as one band with no light notches between its words.
   space: { flexGrow: 1, alignSelf: 'stretch', minWidth: 2 },
-  underline: { position: 'absolute', borderBottomWidth: 2.5 },
-  dotted: { borderStyle: 'dotted' },
-  notHeard: { position: 'absolute', borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 6 },
-  caret: { position: 'absolute', width: 2.5, borderRadius: 2 },
+  underline: { position: 'absolute', borderBottomWidth: 2 },
+  underlineLight: { borderBottomWidth: 1.25, opacity: 0.6 },
+  addedMark: { position: 'absolute', width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
 });

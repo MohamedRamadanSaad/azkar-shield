@@ -7,6 +7,7 @@ import { RIYADH_SOURCE } from '../../data/riyadhToc';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HADEETHENC } from '../../data/hadeethenc';
 import { QURAN_SOURCE, TAFSIRS, TAFSIR_SOURCE } from '../../data/quranMeta';
+import { TILAWA_LICENSE } from '../../data/tasmeeModels';
 import { AUDIO_SOURCE } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS, softCard, type Tokens } from '../theme';
@@ -24,6 +25,14 @@ export function SourcesScreen() {
       <Item c={c} icon="quran" title={s.riwayat} name={s.riwayatName} body={s.riwayatBody} testID="source-riwayat" />
       <Item c={c} icon="scroll" title={s.tafsir} name={s.tafsirName} body={s.tafsirBody(...(TAFSIRS.map((x) => tafsirVersion(x.version, lang)) as [string, string, string]))} url={TAFSIR_SOURCE.url} testID="source-tafsir" />
       <Item c={c} icon="mic" title={t.tasmee.sourceTitle} name={t.tasmee.sourceName} body={t.tasmee.sourceBody} url="https://github.com/yazinsai/tilawa" testID="source-tasmee" />
+      {/* The engine's copyright line and licence, as they are, and the text its word reference comes from (Islamic review, 18 Dec). */}
+      <View testID="source-tasmee-licence" style={[softCard(c, 18), styles.card]}>
+        <Text style={[styles.name, { color: c.ink }]}>{t.tasmee.sourceLicence}</Text>
+        <Text testID="source-tasmee-licence-original" style={[styles.licence, { color: c.muted }]}>
+          {TILAWA_LICENSE}
+        </Text>
+      </View>
+      <Item c={c} icon="quran" title={t.tasmee.sourceTitle} name={t.tasmee.tanzil} body="" url="https://tanzil.net" testID="source-tasmee-tanzil" />
       <Item c={c} icon="quran" title={s.audio} name={s.audioName} body={s.audioBody} url={AUDIO_SOURCE.url} testID="source-audio" />
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />
       <Item c={c} icon="hisn" title={s.hisn} name={s.hisnName} body={s.hisnBody} testID="source-hisn" />
@@ -70,5 +79,6 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 15, flex: 1 },
   name: { fontFamily: FONTS.semibold, fontSize: 13.5 },
   text: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20 },
+  licence: { fontFamily: FONTS.regular, fontSize: 11.5, lineHeight: 17, writingDirection: 'ltr' },
   report: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19, borderWidth: 1, borderRadius: 14, padding: 12 },
 });

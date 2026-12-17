@@ -66,8 +66,9 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     expect(await screen.findByTestId('tasmee-bar')).toBeTruthy();
     expect(screen.getByTestId('tasmee-status').props.children).toBe('أتعرف على موضعك… واصل القراءة');
     await emit([
-      { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 1 }, span: { start: { surah: 1, ayah: 1, word: 0 }, end: { surah: 1, ayah: 2, word: 1 } } }] },
-      { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 0 } },
+      // The engine counts words from 1: its word 2 of ayah 2 is the page's second word (1), its word 1 the first (0).
+      { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] },
+      { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
     ]);
     expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
     // The marked word opens its note; nothing the phone heard is written in the page.
@@ -80,7 +81,9 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     expect(screen.getByTestId('tasmee-count-different').props.children).toBe('١');
     expect(screen.getByTestId('tasmee-count-notHeard').props.children).toBe('٠');
     expect(mockFake.stopped).toBe(1);
-    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 6, memo: 1, pron: 0 }));
+    // Stopped in ayah 2: only that far is recorded, and the summary says where the phone stopped following.
+    expect(screen.getByTestId('tasmee-followed').props.children).toBe('تابعك الجهاز إلى الفاتحة، الآية ٢، وما بعده لم يُسمَّع في هذا التسميع.');
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 1, memo: 1, pron: 0 }));
   });
 
   it('opens from an ayah, and stays with Hafs', async () => {

@@ -5,7 +5,7 @@
  */
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
-import { TASMEE_EN } from './tasmee';
+import { TASMEE_FR } from './tasmee';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -902,7 +902,7 @@ export const fr: Strings = {
     send: 'Envoyer le rapport',
     later: 'Pas maintenant',
   },
-  tasmee: TASMEE_EN,
+  tasmee: TASMEE_FR,
   sources: {
     title: 'Sources',
     sub: 'D’où vient chaque texte de l’application, et avec quelle autorisation',

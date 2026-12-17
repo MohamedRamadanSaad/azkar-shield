@@ -69,11 +69,16 @@ export const before = (a: WordAt, b: WordAt) => a.g < b.g || (a.g === b.g && a.w
 /** The ayah index of a sura and ayah. */
 export const gOf = (surah: number, ayah: number) => (SURAS[surah - 1]?.start ?? 0) + ayah - 1;
 
-/** The engine's word (Tanzil) as the Complex's word. */
+/**
+ * The engine's word (Tanzil) as the Complex's word. The engine counts words from 1 (its README:
+ * "1-based word index"; its reference builds `word: i + 1`); the page counts from 0 (Quran review,
+ * 18 Dec: everything landed one word late). In al-Hijr 7 the engine's 1 and 2 («لَّوْ», «مَا») are
+ * the Complex's one word «لَّوۡمَا».
+ */
 export function mushafWord(surah: number, ayah: number, word: number): WordAt {
   const g = gOf(surah, ayah);
-  if (surah === 15 && ayah === 7) return { g, w: word <= 1 ? 0 : word - 1 };
-  return { g, w: word };
+  if (surah === 15 && ayah === 7) return { g, w: word <= 2 ? 0 : word - 2 };
+  return { g, w: Math.max(0, word - 1) };
 }
 
 /** The engine's events, as far as this file reads them. */
@@ -106,8 +111,9 @@ export function wordsBetween(a: WordAt, b: WordAt, wordsOf: (g: number) => numbe
   for (let g = a.g; g <= b.g; g++) {
     const n = wordsOf(g);
     const from = g === a.g ? a.w : 0;
-    const to = g === b.g ? b.w : n - 1;
-    for (let w = from; w <= to && w < Math.max(n, to + 1); w++) out.push({ g, w });
+    // Never past the ayah's last word, even if the engine names a word the ayah does not have.
+    const to = Math.min(g === b.g ? b.w : n - 1, n - 1);
+    for (let w = from; w <= to; w++) out.push({ g, w });
     if (out.length > 4000) break;
   }
   return out;
@@ -115,8 +121,12 @@ export function wordsBetween(a: WordAt, b: WordAt, wordsOf: (g: number) => numbe
 
 const MEMO: Readonly<Record<string, NoteKind>> = { wrong_word: 'different', omitted_word: 'notHeard', skipped_passage: 'notHeard', added_word: 'added' };
 
-/** The page's state after a batch of the engine's events. */
-export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsOf: (g: number) => number, pron: boolean): LiveState {
+/**
+ * The page's state after a batch of the engine's events. An addition is noted only inside the chosen
+ * passage (Islamic review, 18 Dec): words said after its end («صدق الله العظيم» and the like) are
+ * not marked on the next ayah.
+ */
+export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsOf: (g: number) => number, pron: boolean, scope: Scope = { kind: 'free' }): LiveState {
   let read = s.read as Set<string>;
   let notes = s.notes as Map<string, Note>;
   let { current, furthest, tracking } = s;
@@ -155,6 +165,7 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       const shown = e.state === 'confirmed' || (e.state === 'suspected' && e.due === true && memo === 'notHeard');
       if (!shown) continue;
       const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
+      if (memo === 'added' && scope.kind === 'range' && (at.g < scope.from || at.g > scope.to)) continue;
       writeNotes().set(e.id, memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk });
     }
   }

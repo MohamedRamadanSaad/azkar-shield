@@ -3,7 +3,7 @@
  *
  * - The files (the light listener, 24.9 MB; the reference, 8.5 MB; the pronunciation checker,
  *   2.3 MB, only when its notes are on) are downloaded once, on the reader's consent, into the
- *   app's own folder, and checked by size. Nothing else goes to the internet: the engine's usage
+ *   app's own folder, and checked by size and SHA-256. Nothing else goes to the internet: the engine's usage
  *   counts (on by default in the library) are turned off, and the audio never leaves the phone,
  *   nor is it saved: each 100 ms of sound goes to the engine and is dropped.
  * - The engine and the microphone are loaded only when the reader starts; this file imports
@@ -11,6 +11,7 @@
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import { TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER, type TasmeeFile } from '../data/tasmeeModels';
+import { TASMEE_PHRASES } from '../data/tasmeePhrases';
 import type { TasmeeEvent } from '../domain/tasmee';
 import { PRON_CLASSES } from '../domain/tasmee';
 
@@ -82,6 +83,19 @@ export async function downloadEngine(files: readonly TasmeeFile[], onProgress: (
     const got = fileOf(f);
     if (!got.exists || got.size !== f.bytes) {
       if (got.exists) got.delete();
+      throw new TasmeeDownloadError('size', before);
+    }
+    // The file decides how a recitation is heard: its SHA-256 must be the engine's (Islamic review,
+    // 18 Dec), computed natively by expo-file-system. A phone where digests are not available keeps
+    // the size check alone.
+    let hex: string | null = null;
+    try {
+      hex = typeof got.digest === 'function' ? (await got.digest('SHA-256')).toLowerCase() : null;
+    } catch {
+      hex = null;
+    }
+    if (hex !== null && hex !== f.sha256.toLowerCase()) {
+      got.delete();
       throw new TasmeeDownloadError('size', before);
     }
     before += f.bytes;
@@ -163,6 +177,8 @@ export async function loadEngine(pron: boolean): Promise<Engine> {
       storage,
       pathOf: (k: string) => plainPath(fileOf(k).uri),
       reference,
+      // The engine's phrases and three more said around a recitation (src/data/tasmeePhrases).
+      phrases: TASMEE_PHRASES,
       threads: 2,
       ...(pron && haveFile(TASMEE_VERIFIER) ? {} : { wordVerifier: false }),
     });

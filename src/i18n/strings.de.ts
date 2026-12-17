@@ -1,7 +1,7 @@
 /** German interface text (informal "du"). Mirrors the English object in strings.ts. */
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
-import { TASMEE_EN } from './tasmee';
+import { TASMEE_DE } from './tasmee';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -897,7 +897,7 @@ export const de: Strings = {
     send: 'Bericht senden',
     later: 'Nicht jetzt',
   },
-  tasmee: TASMEE_EN,
+  tasmee: TASMEE_DE,
   sources: {
     title: 'Quellen',
     sub: 'Woher jeder Text in der App stammt und mit welcher Erlaubnis',
