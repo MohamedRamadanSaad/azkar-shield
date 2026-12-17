@@ -4,11 +4,12 @@
  * are sent (same channel, same buttons), so they can be checked on the lock screen.
  */
 import * as Notifications from 'expo-notifications';
-import type { PlannedNotification } from '../domain/notificationPlan';
+import { nudgesAt, type PlannedNotification } from '../domain/notificationPlan';
 import type { TalibQuiz } from '../domain/talib';
 import type { Settings } from '../domain/types';
 import { STRINGS } from '../i18n/strings';
-import { pendingTests, QUIZ_ACTION, quizCategory, toRequest } from './notifications';
+import { liveTestNudges, pendingTests, QUIZ_ACTION, quizCategory, testNudges, toRequest, type VibrationSink } from './notifications';
+import { prayerVibration } from '../../modules/prayer-vibration';
 
 type Api = Pick<typeof Notifications, 'scheduleNotificationAsync'> & Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync'>>;
 
@@ -50,4 +51,37 @@ export async function testTalibQuiz(settings: Settings, q: TalibQuiz, now: Date 
   // Kept until it shows: saving the question reschedules everything (notifications pendingTests).
   pendingTests.set(p.id, req);
   await api.scheduleNotificationAsync(req);
+}
+
+/**
+ * «تنبيه باهتزاز حتى فتح الأذكار» on demand (Mohamed, 17 Dec): 15 seconds after the button, the
+ * azkar reminder of this half of the day (morning before noon, evening after) and the taps every
+ * second. Tapping the reminder, or opening any azkar list, stops them; else they end after five
+ * minutes. It works whether the setting is on or off.
+ */
+export async function testAzkarNudge(
+  settings: Settings,
+  now: Date = new Date(),
+  api: Api = Notifications,
+  vibration: Pick<VibrationSink, 'scheduleNudges'> = prayerVibration,
+  seconds = 15,
+  minutes = 5,
+): Promise<{ at: number; until: number }> {
+  const t = STRINGS[settings.language];
+  const morning = now.getHours() < 12;
+  const at = now.getTime() + seconds * 1000;
+  const until = at + minutes * 60_000;
+  const p: PlannedNotification = {
+    id: 'test-azkar',
+    at: new Date(at),
+    kind: morning ? 'azkar-m' : 'azkar-e',
+    title: morning ? t.notif.morningTitle : t.notif.eveningTitle,
+    body: morning ? t.notif.morningBody : t.notif.eveningBody,
+  };
+  testNudges.set('test', { at, until });
+  vibration.scheduleNudges([...nudgesAt(now, settings), ...liveTestNudges(now.getTime())]);
+  const req = toRequest(p, settings);
+  pendingTests.set(p.id, req);
+  await api.scheduleNotificationAsync(req);
+  return { at, until };
 }

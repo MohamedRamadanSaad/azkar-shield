@@ -1,14 +1,14 @@
 /**
  * «أدوات التجربة» at the end of Settings, on test builds only (Mohamed, 16 Dec): the «طالب العلم»
- * reminder and the question with its three buttons, five seconds after the button, to check them
- * on the lock screen. The store version never shows them (useTestBuild).
+ * reminder and the question with its three buttons, and (17 Dec) the vibration until the azkar are
+ * opened, 15 seconds after the button, to check them on the lock screen. The store version never shows them (useTestBuild).
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NAWAWI } from '../../data/nawawi';
 import { quizOf } from '../../domain/talib';
 import { kindOf } from '../../domain/talibSources';
-import { testTalibQuiz, testTalibReminder } from '../../services/testTools';
+import { testAzkarNudge, testTalibQuiz, testTalibReminder } from '../../services/testTools';
 import { useApp } from '../../state/AppState';
 import { opening, useTalib, type TalibEntry } from '../talibData';
 import { FONTS, MIN_TOUCH } from '../theme';
@@ -17,9 +17,10 @@ import { useUi } from '../useUi';
 export interface TestToolsDeps {
   readonly reminder: typeof testTalibReminder;
   readonly quiz: typeof testTalibQuiz;
+  readonly nudge: (settings: Parameters<typeof testAzkarNudge>[0]) => Promise<unknown>;
 }
 
-const DEPS: TestToolsDeps = { reminder: testTalibReminder, quiz: testTalibQuiz };
+const DEPS: TestToolsDeps = { reminder: testTalibReminder, quiz: testTalibQuiz, nudge: (settings) => testAzkarNudge(settings) };
 
 export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
   const { t, tokens: c } = useUi();
@@ -51,6 +52,10 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
     deps.quiz(settings, q).then(() => setNote(s.sent)).catch(() => undefined);
   };
 
+  const vibrate = () => {
+    deps.nudge(settings).then(() => setNote(s.nudgeSent)).catch(() => undefined);
+  };
+
   return (
     <View testID="test-tools" style={[styles.card, { borderColor: '#C4B5FD', backgroundColor: c.mode === 'dark' ? '#1E1B2E' : '#F5F3FF' }]}>
       <Text style={[styles.title, { color: c.ink }]}>{s.title}</Text>
@@ -60,6 +65,9 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
       </Pressable>
       <Pressable testID="test-talib-quiz" accessibilityRole="button" onPress={ask} style={[styles.btn, { borderColor: c.accent }]}>
         <Text style={[styles.btnText, { color: c.accent }]}>{s.quiz}</Text>
+      </Pressable>
+      <Pressable testID="test-azkar-nudge" accessibilityRole="button" onPress={vibrate} style={[styles.btn, { borderColor: c.accent }]}>
+        <Text style={[styles.btnText, { color: c.accent }]}>{s.nudge}</Text>
       </Pressable>
       {note ? (
         <Text testID="test-tools-note" style={[styles.hint, { color: c.ink }]}>

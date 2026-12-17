@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
+import { testNudges } from '../../src/services/notifications';
 
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(() => Promise.resolve()),
@@ -39,6 +40,14 @@ describe('AzkarScreen', () => {
     expect(services.dismissNudges).toHaveBeenLastCalledWith(times.sunrise.getTime());
     await fireEvent.press(screen.getByTestId('kind-e'));
     expect(services.dismissNudges).toHaveBeenLastCalledWith(times.maghrib.getTime());
+  });
+
+  it('opening any azkar list also ends a vibration started from the test tools (17 Dec)', async () => {
+    testNudges.set('test', { at: 1, until: 9_999_999_999_999 });
+    const { services } = await renderWithApp(<AzkarScreen initialKind="e" />, { now: at(20, 0) });
+    await screen.findByTestId('azkar-screen');
+    expect(services.dismissNudges).toHaveBeenCalledWith(9_999_999_999_999);
+    expect(testNudges.size).toBe(0);
   });
 
   it('opens on the first zikr with its full count', async () => {

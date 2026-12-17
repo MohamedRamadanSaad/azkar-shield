@@ -1156,6 +1156,8 @@ export const pt: Strings = {
       quiz: 'A pergunta depois da oração, com os três botões, daqui a 15 segundos',
       sent: 'Aparece daqui a 15 segundos; bloqueie o ecrã para o ver no ecrã de bloqueio',
       none: 'Ainda não há hadith aprendido ou carregado; abra «Estudante do conhecimento» uma vez e tente de novo',
+      nudge: 'Lembrete dos adhkar com vibração até abrir, daqui a 15 segundos',
+      nudgeSent: 'Daqui a 15 segundos chega o lembrete dos adhkar e começa uma vibração curta a cada segundo. Bloqueie o ecrã agora. A vibração para quando abrir os adhkar a partir do lembrete; caso contrário, ao fim de 5 minutos.',
     },
     adhanCheck: {
       keep: {

@@ -824,7 +824,7 @@ function Page() {
               open: noop,
               allowExact: async () => true,
             }}
-            testTools={page === 'settings-tools' || page === 'settings-end' ? { reminder: asyncNoop, quiz: asyncNoop } : undefined}
+            testTools={page === 'settings-tools' || page === 'settings-end' ? { reminder: asyncNoop, quiz: asyncNoop, nudge: asyncNoop } : undefined}
           />
           {page === 'settings-end' ? <ScrollTo id="privacy-policy" /> : null}
           {page === 'settings-azkar' ? <ScrollTo id="reminder-m" /> : null}

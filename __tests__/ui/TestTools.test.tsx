@@ -6,8 +6,9 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_TALIB } from '../../src/domain/talib';
 import type { Settings } from '../../src/domain/types';
-import { QUIZ_ACTION } from '../../src/services/notifications';
-import { testTalibQuiz, testTalibReminder } from '../../src/services/testTools';
+import { liveTestNudges, QUIZ_ACTION, reschedule, testNudges } from '../../src/services/notifications';
+import { STRINGS } from '../../src/i18n/strings';
+import { testAzkarNudge, testTalibQuiz, testTalibReminder } from '../../src/services/testTools';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { renderWithApp } from '../helpers';
 
@@ -38,6 +39,38 @@ describe('the test notifications', () => {
   });
 });
 
+describe('the vibration until the azkar are opened, from the test tools (17 Dec)', () => {
+  afterEach(() => testNudges.clear());
+
+  it('sends the evening reminder in 15 seconds and hands the phone five minutes of taps, even with the setting off', async () => {
+    const a = api();
+    const sink = { scheduleNudges: jest.fn() };
+    const r = await testAzkarNudge({ ...settings, azkarNudge: false }, NOW, a as never, sink);
+    const req = a.scheduleNotificationAsync.mock.calls[0][0] as { content: { title: string; data: { kind: string } }; trigger: { date: Date } };
+    // 17:00 is the evening half: the evening reminder, opening the evening azkar when tapped.
+    expect(req.content.data.kind).toBe('azkar-e');
+    expect(req.content.title).toBe(STRINGS.ar.notif.eveningTitle);
+    expect(req.trigger.date.getTime() - NOW.getTime()).toBe(15000);
+    expect(r.until - r.at).toBe(5 * 60_000);
+    expect(sink.scheduleNudges).toHaveBeenCalledWith([{ at: r.at, until: r.until }]);
+  });
+
+  it('a reschedule keeps it, and it is forgotten once over', async () => {
+    const a = api();
+    const r = await testAzkarNudge(settings, new Date(Date.now()), a as never, { scheduleNudges: jest.fn() });
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), scheduleAdhanScreens: jest.fn() };
+    await reschedule(settings, new Date(), { ...a, cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined) } as never, 'android', sink);
+    expect(sink.scheduleNudges.mock.calls[0][0]).toContainEqual({ at: r.at, until: r.until });
+    expect(liveTestNudges(r.until + 1)).toEqual([]);
+  });
+
+  it('the morning reminder before noon', async () => {
+    const a = api();
+    await testAzkarNudge(settings, new Date(2026, 11, 17, 6, 0), a as never, { scheduleNudges: jest.fn() });
+    expect((a.scheduleNotificationAsync.mock.calls[0][0] as { content: { data: { kind: string } } }).content.data.kind).toBe('azkar-m');
+  });
+});
+
 describe('the card in Settings', () => {
   it('is hidden on a store build', async () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings, now: NOW });
@@ -46,7 +79,7 @@ describe('the card in Settings', () => {
   });
 
   it('sends both from its buttons on a test build', async () => {
-    const deps = { reminder: jest.fn(async () => undefined), quiz: jest.fn(async () => undefined) };
+    const deps = { reminder: jest.fn(async () => undefined), quiz: jest.fn(async () => undefined), nudge: jest.fn(async () => undefined) };
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} testTools={deps} />, { settings, now: NOW });
     await act(async () => {
       await fireEvent.press(await screen.findByTestId('test-talib-reminder'));
@@ -57,6 +90,12 @@ describe('the card in Settings', () => {
     });
     // From the Forty when nothing is learned yet, or «nothing loaded» when the hadiths are not in.
     expect(deps.quiz.mock.calls.length + (screen.queryByTestId('test-tools-note') ? 1 : 0)).toBeGreaterThan(0);
+    // The vibration until the azkar are opened (17 Dec).
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('test-azkar-nudge'));
+    });
+    expect(deps.nudge).toHaveBeenCalled();
+    expect(screen.getByTestId('test-tools-note').props.children).toBe(STRINGS.ar.settings.testTools.nudgeSent);
   });
 });
 

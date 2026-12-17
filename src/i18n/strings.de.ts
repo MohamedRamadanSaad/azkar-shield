@@ -1142,6 +1142,8 @@ export const de: Strings = {
       quiz: 'Die Frage nach dem Gebet mit ihren drei Schaltflächen in 15 Sekunden',
       sent: 'Erscheint in 15 Sekunden; sperre den Bildschirm, um es auf dem Sperrbildschirm zu sehen',
       none: 'Noch kein Hadith gelernt oder geladen; öffne einmal „Student des Wissens“ und versuche es dann',
+      nudge: 'Adhkar-Erinnerung mit Vibration bis zum Öffnen, in 15 Sekunden',
+      nudgeSent: 'In 15 Sekunden kommt die Adhkar-Erinnerung, und das Handy vibriert jede Sekunde kurz. Sperre jetzt den Bildschirm. Die Vibration hört auf, wenn du die Adhkar über die Erinnerung öffnest, sonst nach 5 Minuten.',
     },
     adhanCheck: {
       keep: {

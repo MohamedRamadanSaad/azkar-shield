@@ -1187,6 +1187,8 @@ const ar = {
       quiz: 'سؤال بعد الصلاة بأزراره الثلاثة بعد ١٥ ثانية',
       sent: 'يظهر بعد ١٥ ثانية؛ اقفل الشاشة الآن لتراه على شاشة القفل كما يصل فعلًا',
       none: 'لا حديث محفوظ بعد ولا أحاديث محمّلة؛ افتح «طالب العلم» مرة ثم جرّب',
+      nudge: 'تذكير الأذكار مع الاهتزاز حتى فتحها بعد ١٥ ثانية',
+      nudgeSent: 'بعد ١٥ ثانية يصل تذكير الأذكار وتبدأ نبضة كل ثانية. اقفل الشاشة الآن. يتوقف الاهتزاز إذا فتحت الأذكار من التذكير، وإلا فبعد ٥ دقائق.',
     },
     adhanCheck: {
       keep: {
@@ -2499,6 +2501,8 @@ export const en: Strings = {
       quiz: 'The question after prayer, with its three buttons, in 15 seconds',
       sent: 'Coming in 15 seconds; lock the screen now to see it there as it really arrives',
       none: 'No hadith learned or loaded yet; open «Student of Knowledge» once, then try',
+      nudge: 'Azkar reminder with the vibration until opened, in 15 seconds',
+      nudgeSent: 'In 15 seconds the azkar reminder arrives and a pulse every second begins. Lock the screen now. The vibration stops when you open the azkar from the reminder, or else after 5 minutes.',
     },
     adhanCheck: {
       keep: {

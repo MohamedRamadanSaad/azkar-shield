@@ -271,6 +271,18 @@ export async function askExactAlarms(api: ExactAlarmApi = Notifications): Promis
  */
 export const pendingTests = new Map<string, Notifications.NotificationRequestInput>();
 
+/**
+ * The vibration until the azkar are opened, started from «أدوات التجربة» (Mohamed, 17 Dec): kept
+ * here so a reschedule hands it to the phone again, and ended when any azkar list is opened.
+ */
+export const testNudges = new Map<string, Nudge>();
+
+/** The test vibrations still running at `now` (the finished ones are forgotten). */
+export function liveTestNudges(now: number = Date.now()): Nudge[] {
+  for (const [id, n] of testNudges) if (n.until <= now) testNudges.delete(id);
+  return [...testNudges.values()];
+}
+
 /** Replaces every pending notification with a fresh plan. Returns how many were scheduled. */
 export async function reschedule(
   settings: Settings,
@@ -304,7 +316,7 @@ export async function reschedule(
   }
   if (os === 'android') {
     vibration.schedule(vibrationTimes(plan, settings));
-    vibration.scheduleNudges(nudgesAt(now, settings));
+    vibration.scheduleNudges([...nudgesAt(now, settings), ...liveTestNudges()]);
     vibration.scheduleAlarms(alarmItems(plan, settings));
     vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));
   }

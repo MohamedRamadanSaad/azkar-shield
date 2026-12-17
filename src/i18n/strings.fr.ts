@@ -1148,6 +1148,8 @@ export const fr: Strings = {
       quiz: 'La question après la prière, avec ses trois boutons, dans 15 secondes',
       sent: 'Il s’affichera dans 15 secondes ; verrouillez l’écran pour le voir sur l’écran de verrouillage',
       none: 'Aucun hadith appris ni chargé pour l’instant ; ouvrez une fois « Étudiant en science », puis réessayez',
+      nudge: 'Rappel des adhkar avec vibration jusqu’à l’ouverture, dans 15 secondes',
+      nudgeSent: 'Dans 15 secondes, le rappel des adhkar arrivera et une brève vibration se répétera chaque seconde. Verrouillez l’écran maintenant. La vibration s’arrête quand vous ouvrez les adhkar depuis le rappel, sinon après 5 minutes.',
     },
     adhanCheck: {
       keep: {

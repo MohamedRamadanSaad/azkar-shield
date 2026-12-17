@@ -9,6 +9,7 @@ import { AZKAR } from '../data/azkar';
 import { userAzkar } from '../domain/azkarCounts';
 import { EMPTY_PROGRESS, createProgressReducer, summarize, type SessionSummary } from '../domain/progress';
 import { sessionEnd } from '../domain/notificationPlan';
+import { testNudges } from '../services/notifications';
 import { wirdDay } from '../domain/wird';
 import { noQuran, type QuranText } from '../services/quranText';
 import { computeDayTimes } from '../domain/prayerTimes';
@@ -218,7 +219,12 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
         svc.stats.saveMakeup({ day, kind, index }).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined),
       undo: (kind, index) => dispatch({ type: 'undo', key: bucketFor(kind), index }),
       reset: (kind) => dispatch({ type: 'reset', key: bucketFor(kind) }),
-      openedAzkar: (kind) => svc.dismissNudges(sessionEnd(kind, clockRef.current(), settings).getTime()),
+      openedAzkar: (kind) => {
+        svc.dismissNudges(sessionEnd(kind, clockRef.current(), settings).getTime());
+        // A vibration started from «أدوات التجربة» ends with any azkar list opened.
+        for (const n of testNudges.values()) svc.dismissNudges(n.until);
+        testNudges.clear();
+      },
       updateSettings: (change) => setSettings((s) => change(s)),
       wirdDayNow: () => {
         const t = clockRef.current();
