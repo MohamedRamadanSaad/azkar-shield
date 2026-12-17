@@ -118,4 +118,37 @@ describe('the mushaf and the phone’s font size', () => {
     expect(texts.length).toBeGreaterThan(3);
     for (const t of texts) expect(t.props.allowFontScaling).toBe(false);
   });
+
+  it.each([false, true])('draws the basmala word by word, so «الرحيم» can never wrap out of its line (bold %s; Mohamed, 17 Dec)', async (bold) => {
+    const lines = [
+      { k: 'sura' as const, t: 'سُورَةُ الأَنفَالِ', s: 8 },
+      { k: 'bsm' as const, t: 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ' },
+      { k: 'txt' as const, w: 12, p: [[1, 'يَسۡـَٔلُونَكَ عَنِ ٱلۡأَنفَالِ']] as [number, string][] },
+    ];
+    {
+      await renderWithApp(
+        <MushafPage page={177} lines={lines as never} width={320} height={560} c={MUSHAF_DAY} tints={{}} onAyah={jest.fn()} ayahLabel={() => ''} bold={bold} />,
+      );
+      type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
+      let row: Node | null = null;
+      const find = (n: Node | string | null) => {
+        if (!n || typeof n === 'string') return;
+        if (n.props.testID === 'mushaf-basmala') row = n;
+        n.children?.forEach(find);
+      };
+      const tree = screen.toJSON() as Node | Node[];
+      (Array.isArray(tree) ? tree : [tree]).forEach(find);
+      // Each word its own Text, and together exactly the source, letter for letter, in order.
+      const flat = (n: Node | string | null): string => (!n ? '' : typeof n === 'string' ? n : (n.children ?? []).map(flat).join(''));
+      const words: string[] = [];
+      const texts = (n: Node | string | null) => {
+        if (!n || typeof n === 'string') return;
+        if (n.type === 'Text') words.push(flat(n).replace(/\u00a0/g, ''));
+        else n.children?.forEach(texts);
+      };
+      texts(row);
+      expect(words).toHaveLength(4);
+      expect(words.join(' ')).toBe(lines[1].t);
+    }
+  });
 });

@@ -172,9 +172,25 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                 </View>
               );
             if (l.k === 'bsm')
+              // Word by word, like the other lines (Mohamed, 17 Dec: «الرحيم» was missing at Al-Anfal).
+              // As one Text the basmala could wrap when measured wider than the line (a font not ready yet,
+              // the bold stroke), and the line's fixed height hid the wrapped word. A word can't wrap.
               return (
-                <View key={i} style={[styles.line, { height: lineH, justifyContent: 'center' }]}>
-                  <Text allowFontScaling={false} style={[styles.word, face, bold && styles.bold, { fontSize: fs, lineHeight: lineH, color: c.ink }]}>{l.t}</Text>
+                <View key={i} testID="mushaf-basmala" style={[styles.line, styles.row, { height: lineH, paddingHorizontal: padX, justifyContent: 'center', gap: fs * 0.32 }]}>
+                  {l.t.split(' ').map((w, j) => {
+                    // The same room for overhanging marks as the ayah words (hamzat al-wasl, Warsh's saktah),
+                    // and no numberOfLines: Android would put «…» on a word measured too narrow.
+                    const room = markRoom(w);
+                    return (
+                      <View key={j} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * fs }]}>
+                        <Text allowFontScaling={false} style={[styles.word, face, bold && styles.bold, { fontSize: fs, color: c.ink }]}>
+                          {NBSP.repeat(room)}
+                          {bold ? <BoldWord text={w} /> : w}
+                          {NBSP.repeat(room)}
+                        </Text>
+                      </View>
+                    );
+                  })}
                 </View>
               );
             const tokens = tokenLines[i];

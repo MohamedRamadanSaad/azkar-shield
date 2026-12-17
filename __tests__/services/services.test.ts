@@ -242,10 +242,15 @@ describe('sunrise notifications', () => {
     expect(vibrationTimes([sunrise('sunrise-vibrate')], { ...tobar, vibration: { ...tobar.vibration, adhan: false, notifications: false } })).toHaveLength(1);
   });
 
-  it('leaves the azkar reminder\'s single vibration to the taps when they are on (Mohamed, 16 Dec)', () => {
+  it('keeps the azkar reminder\'s strong vibration with the taps on too (Mohamed, 17 Dec: nothing before sunrise)', () => {
+    const morning: PlannedNotification = { id: '2026-12-17:azkar-m', at: new Date(2026, 11, 17, 6, 20), endsAt: new Date(2026, 11, 17, 6, 35), kind: 'azkar-m', title: 't', body: 'b' };
     const evening: PlannedNotification = { id: '2026-12-16:azkar-e', at: new Date(2026, 11, 16, 16, 47), endsAt: new Date(2026, 11, 16, 17, 7), kind: 'azkar-e', title: 't', body: 'b' };
     const on = { ...tobar, vibration: { ...tobar.vibration, notifications: true } };
-    expect(vibrationTimes([evening], { ...on, azkarNudge: true })).toEqual([]);
+    expect(vibrationTimes([morning, evening], { ...on, azkarNudge: true })).toEqual([morning.at.getTime(), evening.at.getTime()]);
+    // Asked for with «الاهتزاز حتى الفتح», even with «vibrate with notifications» off.
+    const off = { ...tobar, vibration: { ...tobar.vibration, notifications: false } };
+    expect(vibrationTimes([morning], { ...off, azkarNudge: true })).toEqual([morning.at.getTime()]);
+    expect(vibrationTimes([morning], { ...off, azkarNudge: false })).toEqual([]);
     expect(vibrationTimes([evening], { ...on, azkarNudge: false })).toEqual([evening.at.getTime()]);
   });
 

@@ -697,6 +697,7 @@ function Page() {
         </Frame>
       );
     case 'riwaya-sheet':
+    case 'riwaya-plain-sheet':
     case 'mushaf-warsh':
     case 'mushaf-warsh-1':
     case 'mushaf-warsh-note':
@@ -707,7 +708,7 @@ function Page() {
       return (
         <Frame tab="quran" top={false}>
           <MushafScreen onBack={noop} onIndex={noop} />
-          {page === 'riwaya-sheet' ? <Press id="riwaya-chip" /> : null}
+          {page === 'riwaya-sheet' || page === 'riwaya-plain-sheet' ? <Press id="riwaya-chip" /> : null}
           {page === 'mushaf-warsh-note' || page.startsWith('mushaf-find') ? <Press id="mushaf-search" /> : null}
           {page === 'mushaf-find-suras' ? <Press id="mushaf-find-suras" /> : page === 'mushaf-find-page' ? <Press id="mushaf-find-page" /> : null}
           {page === 'mushaf-find-suras' ? <Type id="mushaf-search-input" text="ال" after={700} /> : page === 'mushaf-find-page' ? <Type id="mushaf-search-input" text="٦٠٠" after={700} /> : page === 'mushaf-find' ? <Type id="mushaf-search-input" text="الرحمن" after={700} /> : null}
@@ -734,6 +735,15 @@ function Page() {
         <Frame tab="quran" top={false}>
           <MushafScreen page={page === 'mushaf-plain-night' ? 583 : 582} onBack={noop} onIndex={noop} />
           {page === 'mushaf-plain-full' ? <Press id="mushaf-full" /> : null}
+        </Frame>
+      );
+    case 'mushaf-plain-mulk':
+    case 'mushaf-plain-mulk-full':
+      // Surat al-Mulk (page 562) with the default look, no frame, full screen: the store images (17 Dec).
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={562} onBack={noop} onIndex={noop} />
+          {page === 'mushaf-plain-mulk-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
     case 'mushaf-p78':

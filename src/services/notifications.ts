@@ -160,6 +160,8 @@ export function vibrates(p: PlannedNotification, settings: Settings): boolean {
   if (p.kind === 'talib' || p.kind === 'talib-quiz') return false;
   // Sunrise with the takbir vibrates like the prayers.
   if (isPrayerAlert(p) || p.kind === 'sunrise-notify') return settings.vibration.adhan;
+  // «الاهتزاز حتى الفتح» is a vibration the user asked for: its first one comes whatever the general setting.
+  if (settings.azkarNudge && (p.kind === 'azkar-m' || p.kind === 'azkar-e')) return true;
   return settings.vibration.notifications;
 }
 
@@ -183,11 +185,11 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
  * "vibrate with notifications" is on.
  */
 export function vibrationTimes(plan: readonly PlannedNotification[], settings: Settings): number[] {
-  // With «الاهتزاز حتى الفتح» the azkar reminder's own vibration is the taps (AzkarNudge): a second
-  // one at the same second cut them short (Mohamed, 16 Dec).
-  const tapped = (p: PlannedNotification) => settings.azkarNudge && (p.kind === 'azkar-m' || p.kind === 'azkar-e');
+  // The azkar reminder keeps its own strong vibration even with «الاهتزاز حتى الفتح» (Mohamed, 17 Dec:
+  // 15 minutes before sunrise nothing vibrated): leaving it to the taps alone meant silence whenever
+  // they did not run. Buzz.play hands back to the taps afterwards (AzkarNudge.resumeAfter).
   return plan
-    .filter((p) => p.kind !== 'pre' && !tapped(p) && vibrates(p, settings))
+    .filter((p) => p.kind !== 'pre' && vibrates(p, settings))
     .map((p) => p.at.getTime());
 }
 

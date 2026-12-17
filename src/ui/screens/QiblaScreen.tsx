@@ -179,7 +179,8 @@ function Level({ tilt, tokens: c, okLabel, tiltLabel }: { tilt?: TiltSource; tok
 function Stat({ label, value, color: c, big = false, testID }: { label: string; value: string; color: { ink: string; muted: string }; big?: boolean; testID: string }) {
   return (
     <View style={styles.stat}>
-      <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} style={[styles.statLabel, styles.center, { color: c.muted }]}>{label}</Text>
+      {/* No adjustsFontSizeToFit here: on Android it clipped the last letter («الكعبا», Mohamed 17 Dec). */}
+      <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.statLabel, styles.center, { color: c.muted }]}>{label}</Text>
       <Text testID={testID} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} style={[big ? styles.statBig : styles.statValue, { color: c.ink }]}>{value}</Text>
     </View>
   );
