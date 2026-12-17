@@ -16,6 +16,9 @@ const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/ap
 
 // Medium (4x2) and large (4x4) cells differ by launcher and phone width.
 const SIZES = [
+  // 4 cells on a 5-column launcher, or a narrow phone (Mohamed's report, 17 Dec): the widget's own minimum is 250 dp.
+  { name: 'narrow250', w: 250, medium: 110, large: 180 },
+  { name: 'narrow275', w: 275, medium: 130, large: 250 },
   { name: 'small-phone', w: 300, medium: 150, large: 300 },
   { name: 'phone', w: 340, medium: 170, large: 330 },
   { name: 'large-phone', w: 368, medium: 183, large: 300 },

@@ -80,6 +80,8 @@ export interface Snapshot {
   readonly azkarAlert: { level: AzkarAlertLevel; endsAtMs: number | null; endsLabel: string; endsAt: 'sunrise' | 'maghrib' | null };
   /** Next moment the widget picture changes on its own (next prayer, the azkar alert, or the sky moving on). */
   readonly refreshAtMs: number;
+  /** When the snapshot was taken: the widget sizes the live countdown for the time then left. */
+  readonly builtAtMs?: number;
   /** Sun or moon on their arc, for the sky picture. */
   readonly sky: SkyState;
   /** The wird card of the khatma widget. */
@@ -195,6 +197,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       endsAt: alert.endsAt ? (session.kind === 'm' ? 'sunrise' : 'maghrib') : null,
     },
     refreshAtMs,
+    builtAtMs: now.getTime(),
     sky: skyState(now, settings.location, today),
     wird: wirdCard(now, settings.wird, today.fajr, lang),
   };

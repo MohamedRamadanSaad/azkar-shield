@@ -122,7 +122,10 @@
               "minHeight": "110dp",
               "targetCellWidth": 2,
               "targetCellHeight": 2,
-              "updatePeriodMillis": 3600000
+              "updatePeriodMillis": 3600000,
+              "resizeMode": "horizontal|vertical",
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
             },
             {
               "name": "AzkarTimes",
@@ -133,7 +136,9 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 3600000
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
             },
             {
               "name": "AzkarBoard",
@@ -144,7 +149,9 @@
               "targetCellWidth": 4,
               "targetCellHeight": 3,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 3600000
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
             },
             {
               "name": "AzkarWird",
@@ -155,7 +162,9 @@
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 3600000
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
             }
           ]
         }

@@ -96,6 +96,11 @@ export const BOARD_CELL_MIN = 22;
 /** Cell size when the widget size is unknown (a typical 4x4 on a phone). */
 export const BOARD_CELL_DEFAULT = 28;
 
+/** Height of the big widget's header row (shield and title, next prayer and countdown) at widget text size f. */
+function boardHeaderH(kb: number, f: number): number {
+  return Math.max(sc(56, kb), line(sc(17, kb * f)) + line(sc(15, kb * f)), line(sc(13, kb * f)) + Math.max(sc(26, kb), line(sc(18, kb * f))) + Math.max(sc(26, kb), Math.round(sc(20, kb * f) * 1.3)));
+}
+
 /**
  * Medallion size for the big widget: as large as fits the room left under the
  * header, sky and times, so adding the sky never pushes the medallions out.
@@ -104,13 +109,17 @@ export function boardCell(size?: WidgetSize, font = 1): number {
   if (!size || !(size.width > 0) || !(size.height > 0)) return BOARD_CELL_DEFAULT;
   // Larger widget text (Settings → Widget) makes the times panel taller: the medallions give way.
   const kb = widgetScale(size);
-  const header = (f: number) => Math.max(sc(56, kb), line(sc(17, kb * f)) + line(sc(15, kb * f)), line(sc(13, kb * f)) + Math.max(sc(26, kb), line(sc(18, kb * f))) + Math.max(sc(26, kb), Math.round(sc(20, kb * f) * 1.3)));
+  const header = (f: number) => boardHeaderH(kb, f);
   // The header was planned 68 dp tall (BOARD_FIXED_H); its text rows may need more.
   const grow = (font > 1 ? panelHeight(sc(18, kb * font), sc(19, kb * font)) - panelHeight(sc(18, kb), sc(19, kb)) : 0) + Math.max(0, header(font) - 68);
   const byHeight = (size.height - BOARD_FIXED_H - grow - 6 - (BOARD_ROWS - 1) * BOARD_GAP) / BOARD_ROWS;
   const byWidth = (size.width - 28 - (BOARD_COLS - 1) * BOARD_GAP) / BOARD_COLS;
   // With larger widget text the medallions may get smaller than usual, so the times always fit.
-  return Math.max(grow > 0 ? 14 : BOARD_CELL_MIN, Math.min(BOARD_CELL_MAX, Math.floor(Math.min(byHeight, byWidth))));
+  const min = grow > 0 ? 14 : BOARD_CELL_MIN;
+  // Too short for the medallions (a 4x2 board on a narrow launcher, 180 dp): they give way
+  // to the times, which were cut at the bottom (17 Dec).
+  if (byHeight < 14) return 0;
+  return Math.max(min, Math.min(BOARD_CELL_MAX, Math.floor(Math.min(byHeight, byWidth))));
 }
 /**
  * The real Bold face (a separate file, assets/fonts/IBMPlexSansArabicBold.ttf): with only the
@@ -159,6 +168,21 @@ export function Flash({
       {children}
     </FlexWidget>
   );
+}
+
+/**
+ * Width of the live countdown in em at its text size, with room to spare. The native
+ * Chronometer shows "MM:SS" under an hour but "H:MM:SS" above it (and "HH:MM:SS" from
+ * ten hours, Isha to Fajr in winter): sized for "01:55" alone it was cut to «٥:٢…» on
+ * a narrow launcher (Mohamed, 17 Dec). Sized for the time left when the widget is drawn;
+ * the countdown only gets shorter until the next redraw.
+ */
+export function countEms(snapshot: Snapshot): number {
+  const target = urgentOf(snapshot) ? snapshot.azkarAlert.endsAtMs! : snapshot.next.atMs;
+  const left = snapshot.builtAtMs === undefined ? Infinity : target - snapshot.builtAtMs;
+  if (left < 3600_000) return 3.2;
+  if (left < 36_000_000) return 4.3;
+  return 5;
 }
 
 /**
@@ -359,14 +383,18 @@ function card(C: WidgetPalette, theme: WidgetTheme) {
 /** Small 2x2: the shield and the count; the shield takes the height the text leaves. */
 export function ShieldWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
-  const f = snapshot.font ?? 1;
   const alert = snapshot.azkarAlert.level !== 'none';
-  const titleSize = Math.round(17 * f);
-  const countSize = Math.round(15 * f);
   const H = size && size.height > 0 ? size.height : 170;
   const W = size && size.width > 0 ? size.width : 170;
-  const textH = line(titleSize) + Math.max(line(countSize), alert ? 22 : 0);
-  const shieldW = Math.max(40, Math.min(86, Math.floor((H - 16 - 6 - textH) / (96 / 86)), W - 16));
+  const textOf = (f: number) => line(Math.round(17 * f)) + Math.max(line(Math.round(15 * f)), alert ? 22 : 0);
+  // A small square (2x2 on a narrow launcher) with large widget text: the text steps down so
+  // the smallest shield and both lines still fit (17 Dec).
+  let f = snapshot.font ?? 1;
+  while (f > 0.8 && 16 + 6 + Math.round((40 * 96) / 86) + textOf(f) > H) f -= 0.05;
+  const titleSize = Math.round(17 * f);
+  const countSize = Math.round(15 * f);
+  const textH = textOf(f);
+  const shieldW = Math.max(40, Math.min(140, Math.floor((H - 16 - 6 - textH) / (96 / 86)), W - 16));
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(C, snapshot.theme), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
       <Flash snapshot={snapshot} kind="halo" size={{ width: shieldW, height: Math.round((shieldW * 96) / 86) }}>
@@ -445,7 +473,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     const placeSize = Math.min(fitSize(placeText, placeW, Math.round(13 * t)), gregSize);
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
     const nextSize = fitSize(snapshot.next.name, Math.round(skyW * 0.5), Math.round(Math.min(13 * t, skyW / 6)));
-    const countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / 3.2));
+    const countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
     const nameSize = Math.round(15 * t);
     const timeSize = Math.round(16 * t);
     const padV = Math.max(5, Math.round(7 * k));
@@ -545,7 +573,12 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const C = paletteOf(snapshot);
   const cell = boardCell(size, snapshot.font ?? 1);
   const kb = widgetScale(size);
-  const fb = kb * (snapshot.font ?? 1);
+  // Too short for the chosen widget text even without the medallions (a 4x2 board on a narrow
+  // launcher with large text): the text steps down until the header and the times fit (17 Dec).
+  let font = snapshot.font ?? 1;
+  if (cell === 0 && size && size.height > 0)
+    while (font > 0.8 && 24 + boardHeaderH(kb, font) + 8 + panelHeight(sc(18, kb * font), sc(19, kb * font)) > size.height) font -= 0.05;
+  const fb = kb * font;
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
   const nextW = sc(NEXT_W, kb);
@@ -553,7 +586,8 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const nextSize = fitSize(nextText, nextW - 6, sc(18, fb));
   // Rows as tall as their text (larger widget text makes them taller), so the countdown never sits on the prayer.
   const nextH = Math.max(sc(26, kb), line(nextSize));
-  const countSize = sc(20, fb);
+  // The countdown stays inside its column whatever it shows ("H:MM:SS" is wider than "MM:SS").
+  const countSize = Math.min(sc(20, fb), Math.floor((nextW - 4) / countEms(snapshot)));
   const countH = Math.max(sc(26, kb), Math.round(countSize * 1.3));
   const nextBlock = (
     <FlexWidget key="next" style={{ width: nextW, flexDirection: 'column', alignItems: 'flex-end' }}>
@@ -561,7 +595,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
         <TextWidget allowFontScaling={false} text={nextText} maxLines={1} style={{ adjustsFontSizeToFit: true, width: nextW - 4, height: nextH, fontSize: nextSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: 'right' }} />
       </Flash>
-      <CountdownSlot snapshot={snapshot} width={Math.max(sc(104, kb), Math.round(countSize * 3.4))} height={countH} size={countSize} />
+      <CountdownSlot snapshot={snapshot} width={Math.min(nextW, Math.max(sc(104, kb), Math.round(countSize * countEms(snapshot))))} height={countH} size={countSize} />
     </FlexWidget>
   );
   // What is left for the title beside the shield, the sky and the next-prayer block.
@@ -574,12 +608,14 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
         </Flash>,
         ...(snapshot.azkarAlert.level === 'none' ? [] : [<AlertMark key="alert" snapshot={snapshot} size={16} />]),
         <FlexWidget key="t" style={{ width: titleW, flexDirection: 'column', alignItems: align, marginLeft: rtl ? 0 : 8, marginRight: rtl ? 8 : 0 }}>
-          <TextWidget allowFontScaling={false} text={snapshot.title} maxLines={1} truncate="END" style={{ fontSize: fitSize(snapshot.title, titleW, sc(17, fb)), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+          <TextWidget allowFontScaling={false} text={snapshot.title} maxLines={1} truncate="END" style={{ fontSize: fitSize(snapshot.title, titleW - 6, sc(17, fb)), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
           <TextWidget allowFontScaling={false} text={snapshot.count} maxLines={1} style={{ fontSize: sc(15, fb), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
         </FlexWidget>,
       ])}
     </FlexWidget>
   );
+  // Without the medallions the sky stays only where the height has room for it as well.
+  const showSky = cell > 0 || !size || size.height >= 24 + 68 + SKY_BOARD.h + 8 + panelHeight(sc(18, fb), sc(19, fb));
   // The sun or moon arc gets its own small row under the header, leaving the
   // header's width to the large, bold text.
   const sky = (
@@ -592,13 +628,15 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
         {rtl ? [nextBlock, shieldBlock] : [shieldBlock, nextBlock]}
       </FlexWidget>
-      {sky}
-      <FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
-        <SvgWidget
-          svg={boardSvg(snapshot.cells, snapshot.session.kind, BOARD_COLS, cell, BOARD_GAP, snapshot.theme, rtl)}
-          style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
-        />
-      </FlexWidget>
+      {showSky ? sky : null}
+      {cell > 0 ? (
+        <FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
+          <SvgWidget
+            svg={boardSvg(snapshot.cells, snapshot.session.kind, BOARD_COLS, cell, BOARD_GAP, snapshot.theme, rtl)}
+            style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
+          />
+        </FlexWidget>
+      ) : null}
       <PrayerPanel snapshot={snapshot} marginTop={8} nameSize={sc(18, fb)} timeSize={sc(19, fb)} width={size?.width} />
     </FlexWidget>
   );

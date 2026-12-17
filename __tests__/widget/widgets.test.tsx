@@ -6,7 +6,7 @@ import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
 import { buildSnapshot } from '../../src/domain/snapshot';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
-import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, paletteOf, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { skySvg } from '../../src/art/sky';
 import { currentSnapshot, renderWidgetFor, widgetTaskHandler } from '../../src/widget/widgetTaskHandler';
 
@@ -146,6 +146,25 @@ describe('widget layouts', () => {
     expect(slot.props.clickAction).toBe('OPEN_APP');
     expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: expect.any(Number), refreshAt: snap.refreshAtMs + 1500 });
     expect((slot.props.clickActionData as { size: number }).size).toBeGreaterThanOrEqual(19);
+  });
+
+  it('the live countdown fits its slot with hours left, on narrow launchers too (17 Dec «٥:٢…»)', () => {
+    // 09:00 → Dhuhr: over two hours, so the chronometer shows "H:MM:SS"; 23:00 → Fajr: about six hours.
+    for (const h of [9, 23])
+      for (const width of [250, 275, 300, 340, 368, 420]) {
+        const snap = snapshotAt(h);
+        expect(countEms(snap)).toBe(4.3);
+        for (const tree of [buildWidgetTree(<TimesWidget snapshot={snap} size={{ width, height: 150 }} />), buildWidgetTree(<BoardWidget snapshot={snap} size={{ width, height: 330 }} />)]) {
+          const [slot] = slots(tree);
+          const size = (slot.props.clickActionData as { size: number }).size;
+          // "5:23:10" in bold is about 3.5 em wide.
+          expect(size * 3.5).toBeLessThanOrEqual(slot.props.width as number);
+        }
+      }
+    // Under an hour: "MM:SS", sized as before.
+    const soon = snapshotAt(11);
+    expect(soon.next.atMs - soon.builtAtMs!).toBeLessThan(3600_000);
+    expect(countEms(soon)).toBe(3.2);
   });
 
   it('English widgets read left to right', () => {
@@ -309,7 +328,10 @@ describe('big widget medallions fit the room left by the sky', () => {
     expect(boardCell()).toBe(BOARD_CELL_DEFAULT);
     expect(boardCell({ width: 0, height: 0 })).toBe(BOARD_CELL_DEFAULT);
     expect(boardCell({ width: 400, height: 600 })).toBe(BOARD_CELL_MAX);
-    expect(boardCell({ width: 250, height: 250 })).toBe(BOARD_CELL_MIN);
+    // Too short for the medallions at their smallest: they give way to the times (17 Dec).
+    expect(boardCell({ width: 250, height: 250 })).toBe(0);
+    expect(boardCell({ width: 250, height: 180 })).toBe(0);
+    expect(boardCell({ width: 300, height: 300 })).toBe(BOARD_CELL_MIN);
     const mid = boardCell({ width: 320, height: 340 });
     expect(mid).toBeGreaterThan(BOARD_CELL_MIN);
     expect(mid).toBeLessThan(BOARD_CELL_MAX);
