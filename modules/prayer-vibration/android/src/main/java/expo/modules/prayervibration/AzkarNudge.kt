@@ -12,15 +12,14 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * The vibrating azkar reminder: from the reminder time, a short, strong burst every minute until
- * the user opens that session's azkar (the app calls dismiss) or the azkar time ends (sunrise /
- * Maghrib).
+ * The vibrating azkar reminder: from the reminder time, a firm tap every second until the user
+ * opens that session's azkar (the app calls dismiss) or the azkar time ends (sunrise / Maghrib).
  *
- * Each burst is its own alarm-clock alarm and its own short vibration, like the prayer alerts,
- * which do come through. It used to be one long waveform of a tap every second, restarted every
- * ten minutes: on Mohamed's phone the system cut it short and nothing came for the rest of the ten
- * minutes, or at all (17 Dec: «نبض الاهتزاز حتى الفتح ما اشتغلش… يعمله بعدها بدقيقة»). A burst of
- * two seconds is not cut short, and a missed one is followed by the next a minute later.
+ * Every minute is its own alarm-clock alarm, which arms the next minute first and then plays that
+ * minute's taps as one waveform. It used to be one waveform for ten minutes: on Mohamed's phone the
+ * system cut it short and nothing came for the rest of the ten minutes (17 Dec). Now a cut costs
+ * the rest of one minute at most (17 Dec, design أ: «كل ثانية هزة»). A prayer or reminder alert that
+ * cuts the taps short starts them again once it ends (resumeAfter).
  * Alarm usage: background apps may only vibrate for alarms and calls.
  */
 object AzkarNudge {
@@ -39,10 +38,11 @@ object AzkarNudge {
   private const val REQUEST_CONTINUE = 0x5bff
   private const val REQUEST_SHOW = 0x5bfe
   private const val MAX = 32
-  /** One burst a minute (Mohamed, 17 Dec). */
+  /** Each minute is armed on its own (Mohamed, 17 Dec). */
   const val EVERY_MS = 60_000L
-  /** Three firm pulses, about two seconds, at full strength (13 Dec: every vibration strong). */
-  val BURST = longArrayOf(0, 450, 250, 450, 250, 450)
+  /** One tap a second, at full strength (13 Dec: every vibration strong). */
+  const val TAP_MS = 80L
+  const val TAP_AMPLITUDE = 255
 
   fun schedule(context: Context, items: List<Pair<Long, Long>>) {
     val now = System.currentTimeMillis()
@@ -89,7 +89,20 @@ object AzkarNudge {
     if (next < until) {
       pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, until, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, next, it) }
     }
-    burst(context)
+    taps(context, minOf(until - now, EVERY_MS + 2_000L))
+  }
+
+  /**
+   * A prayer or reminder alert (Buzz.ALERT) has just cut the taps short, since Android plays one
+   * vibration at a time: they start again when it ends rather than at the next minute. Only the
+   * alerts call this: the tasbih's counts used to re-arm it at every count.
+   */
+  fun resumeAfter(context: Context, delayMs: Long) {
+    val now = System.currentTimeMillis()
+    val prefs = prefs(context)
+    val active = prefs.getLong(KEY_ACTIVE, 0L)
+    if (active <= now + delayMs || isDismissed(prefs, active)) return
+    pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, active, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, now + delayMs, it) }
   }
 
   /**
@@ -113,20 +126,39 @@ object AzkarNudge {
   private fun isDismissed(prefs: android.content.SharedPreferences, until: Long): Boolean =
     dismissedList(prefs).any { kotlin.math.abs(it - until) <= MATCH_MS }
 
-  /** No vibration to cut short any more: the next burst is simply not armed. */
+  /**
+   * The next minute is not armed, and the taps under way stop: a 1 ms, near-silent alarm vibration
+   * replaces them even when the process that started them is gone, then is cancelled.
+   */
   private fun stop(context: Context) {
     prefs(context).edit().putLong(KEY_ACTIVE, 0L).apply()
     pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, 0L, PendingIntent.FLAG_NO_CREATE)?.let {
       alarms(context).cancel(it)
       it.cancel()
     }
+    val v = vibrator(context) ?: return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      v.vibrate(VibrationEffect.createOneShot(1L, 1), VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      @Suppress("DEPRECATION")
+      v.vibrate(VibrationEffect.createOneShot(1L, 1), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+    }
+    v.cancel()
   }
 
-  private fun burst(context: Context) {
+  /** A firm tap at the start of every second for `durationMs`. */
+  private fun taps(context: Context, durationMs: Long) {
     val v = vibrator(context) ?: return
-    val amplitudes = IntArray(BURST.size) { i -> if (i % 2 == 1) 255 else 0 }
+    val count = (durationMs / 1_000L).toInt().coerceAtLeast(1)
+    val timings = LongArray(count * 2 + 1)
+    val amplitudes = IntArray(count * 2 + 1)
+    for (i in 0 until count) {
+      timings[i * 2 + 1] = TAP_MS
+      amplitudes[i * 2 + 1] = TAP_AMPLITUDE
+      timings[i * 2 + 2] = 1_000L - TAP_MS
+    }
     val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(BURST, amplitudes, -1) else VibrationEffect.createWaveform(BURST, -1)
+      if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1) else VibrationEffect.createWaveform(timings, -1)
     } else null
     when {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && effect != null ->
@@ -136,7 +168,7 @@ object AzkarNudge {
         v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
       else ->
         @Suppress("DEPRECATION")
-        v.vibrate(BURST, -1)
+        v.vibrate(timings, -1)
     }
   }
 

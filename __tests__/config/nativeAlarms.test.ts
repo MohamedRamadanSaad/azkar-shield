@@ -18,14 +18,14 @@ describe('native alarms', () => {
     }
   });
 
-  it('the azkar vibration (start and its burst every minute) goes through an alarm-clock alarm', () => {
+  it('the azkar vibration (start, every minute, and after an alert) goes through an alarm-clock alarm', () => {
     const nudge = source('AzkarNudge.kt');
     const setAlarm = nudge.slice(nudge.indexOf('private fun setAlarm('), nudge.indexOf('private fun showApp('));
     expect(setAlarm).toContain('alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at,');
     // The only other path is the fallback when the phone refuses exact alarms.
     expect(setAlarm).toContain('!alarms.canScheduleExactAlarms()');
-    // The reminder time and the burst every minute use that one function.
-    expect(nudge.match(/setAlarm\(context, /g)?.length).toBe(2);
+    // The reminder time, every minute and the restart after an alert use that one function.
+    expect(nudge.match(/setAlarm\(context, /g)?.length).toBe(3);
   });
 
   it('inexact alarms appear only as the fallback when exact alarms are refused', () => {
@@ -64,19 +64,29 @@ describe('native alarms', () => {
 describe('the azkar vibration until opened (Mohamed, 16 and 17 Dec)', () => {
   // Case: an alarm 20 minutes before Maghrib and the evening taps at the same minute. Android plays
   // one vibration at a time, so the alarm's vibration ended the taps and they never came back.
-  it('a short strong burst every minute, each from its own alarm (17 Dec: the long waveform was cut short)', () => {
+  it('a tap every second, each minute from its own alarm (17 Dec, design أ)', () => {
     const nudge = source('AzkarNudge.kt');
     expect(nudge).toContain('const val EVERY_MS = 60_000L');
-    const on = nudge.slice(nudge.indexOf('fun onAlarm('), nudge.indexOf('fun dismiss('));
-    // the next minute is armed before the burst plays, so a burst the system drops costs one minute only
+    const on = nudge.slice(nudge.indexOf('fun onAlarm('), nudge.indexOf('fun resumeAfter('));
+    // the next minute is armed before the taps play, so a cut costs one minute at most
     expect(on.indexOf('setAlarm(context, next')).toBeGreaterThan(-1);
-    expect(on.indexOf('setAlarm(context, next')).toBeLessThan(on.indexOf('burst(context)'));
-    // about two seconds of firm pulses, with alarm usage
-    const burst = nudge.match(/val BURST = longArrayOf\(([^)]*)\)/)![1].split(',').map((x) => Number(x.trim()));
-    expect(burst.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(2500);
+    expect(on.indexOf('setAlarm(context, next')).toBeLessThan(on.indexOf('taps(context'));
+    // that minute's taps only (plus a little overlap), never ten minutes in one waveform
+    expect(on).toContain('minOf(until - now, EVERY_MS + 2_000L)');
+    const taps = nudge.slice(nudge.indexOf('private fun taps('));
+    expect(taps).toContain('1_000L - TAP_MS');
     expect(nudge).toContain('USAGE_ALARM');
-    // no long waveform any more, and the app's other vibrations no longer re-arm it
     expect(nudge).not.toContain('SEGMENT_MS');
+  });
+
+  it('only the prayer and reminder alerts restart the taps, not the tasbih counts', () => {
     expect(source('Buzz.kt')).not.toContain('resumeAfter');
+    const sched = source('PrayerVibrationScheduler.kt');
+    expect(sched).toMatch(/AzkarNudge\.resumeAfter\(context, Buzz\.ALERT\.sum\(\) \+ \d+L\)/);
+    const nudge = source('AzkarNudge.kt');
+    const resume = nudge.slice(nudge.indexOf('fun resumeAfter('), nudge.indexOf('fun dismiss('));
+    expect(resume).toContain('getLong(KEY_ACTIVE, 0L)');
+    expect(resume).toContain('isDismissed(');
+    expect(resume).toContain('setAlarm(context, now + delayMs');
   });
 });

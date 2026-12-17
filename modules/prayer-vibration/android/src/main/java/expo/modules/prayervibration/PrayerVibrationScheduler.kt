@@ -55,6 +55,8 @@ object PrayerVibrationScheduler {
 
   fun vibrate(context: Context) {
     Buzz.play(context, Buzz.ALERT)
+    // The alert replaces the azkar taps (one vibration at a time): they come back when it ends.
+    AzkarNudge.resumeAfter(context, Buzz.ALERT.sum() + 400L)
   }
 
   private fun cancelAll(context: Context) {

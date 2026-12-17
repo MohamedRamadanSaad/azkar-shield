@@ -1068,7 +1068,7 @@ export const fr: Strings = {
     azkarAlert: 'Alerte des adhkar sur le widget',
     azkarAlertHint: 'Un « ! » jusqu’à ce que vous terminiez, et une lampe discrète avec un compte à rebours vers la fin du temps (avec « Avant »)',
     azkarNudge: 'Vibrer jusqu’à l’ouverture des adhkar',
-    azkarNudgeHint: 'Une forte vibration chaque minute dès le rappel, jusqu’à ce que vous ouvriez les adhkar ou que leur temps se termine.',
+    azkarNudgeHint: 'Une forte impulsion de vibration chaque seconde dès le rappel, jusqu’à ce que vous ouvriez les adhkar ou que leur temps se termine.',
     kahf: 'Rappel de la sourate al-Kahf le vendredi',
     kahfHint: 'Une notification le vendredi qui ouvre la sourate al-Kahf (La Caverne, sourate 18) dans le Mushaf. Son temps dure jusqu’au Maghrib du vendredi ; beaucoup de savants y incluent la nuit de jeudi à vendredi',
     kahfAfterAsr: 'Après Asr',
