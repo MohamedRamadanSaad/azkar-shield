@@ -25,10 +25,13 @@
  *   src/data/quranMeta.ts      the divisions the plan logic needs (no text).
  *   scripts/quran/sample.json  a few pages for the screen gallery and the tests.
  *
- * التفسير الميسر (King Fahad Quran Complex) is Tanzil's copy (ar.muyassar.txt):
- * Tanzil's terms for translations allow non-commercial use, and this app is free
- * with no ads or purchases. It is copied unchanged, checked against
- * scripts/quran/TAFSIR_CHECKSUM.
+ * The three tafsirs are QuranEnc's (موسوعة القرآن الكريم, quranenc.com), one JSON file each
+ * in scripts/quran/source/quranenc, as its API serves them: التفسير الميسر (King Fahd
+ * Complex, v1.0.1; it replaced Tanzil's 2011 copy, Mohamed 17 Dec), المختصر في تفسير القرآن
+ * الكريم (Tafsir Center for Quranic Studies, v1.0.0) and معاني الكلمات (v1.0.0). Its terms:
+ * no change, addition or deletion; name the publisher and QuranEnc.com with the version;
+ * report errors to it; update to its new versions. Each text is stored unchanged and checked
+ * against scripts/quran/TAFSIR_CHECKSUMS.json. docs/references/sources-register.md lists them.
  *
  * Kashida: each mushaf line also has `shown`, the same line with tatweels added
  * at word joins so it fills the page width without wide gaps. The build checks
@@ -164,22 +167,34 @@ const checksum = sha(
 );
 pinned('CHECKSUM', checksum, 'the Quran text');
 
-// --- التفسير الميسر --------------------------------------------------------
-const tafsirRaw = readFileSync(join(SOURCE, 'ar.muyassar.txt'), 'utf8');
-const tafsirFooter = (tafsirRaw.match(/#\s*-{10,}[\s\S]*$/) ?? [])[0]?.trim();
-if (!tafsirFooter || !tafsirFooter.includes('ID: ar.muyassar')) fail('the tafsir file footer is missing');
-const tafsirUpdated = (tafsirFooter.match(/Last Update:\s*([^\n]+)/) ?? [])[1]?.trim() ?? '';
-const tafsir = tafsirRaw
-  .split('\n')
-  .filter((l) => /^\d+\|\d+\|/.test(l))
-  .map((l) => {
-    const [sura, aya, ...rest] = l.split('|');
-    return { sura: Number(sura), aya: Number(aya), text: rest.join('|') };
-  });
-if (tafsir.length !== 6236) fail(`expected 6236 tafsir entries, found ${tafsir.length}`);
-tafsir.forEach((t, i) => (t.sura !== ayahs[i].sura || t.aya !== ayahs[i].aya) && fail(`tafsir entry ${i} is ${t.sura}:${t.aya}`));
-const tafsirSum = sha(tafsir.map((t) => `${t.sura}|${t.aya}|${t.text}\n`).join(''));
-pinned('TAFSIR_CHECKSUM', tafsirSum, 'the tafsir text');
+// --- The tafsirs (QuranEnc) ------------------------------------------------
+// id: the key in the tafsir table and the app; the file; who issued it; the version and its date.
+const TAFSIRS = [
+  { id: 'muyassar', key: 'arabic_moyassar', file: 'quranenc-arabic_moyassar-v1.0.1.json', name: 'التفسير الميسر', by: 'مجمع الملك فهد لطباعة المصحف الشريف', version: '1.0.1', date: '2026-11-09' },
+  { id: 'mokhtasar', key: 'arabic_mokhtasar', file: 'quranenc-arabic_mokhtasar-v1.0.0.json', name: 'المختصر في تفسير القرآن الكريم', by: 'مركز تفسير للدراسات القرآنية', version: '1.0.0', date: '2017-02-15' },
+  // QuranEnc names this one «معاني الكلمات» and names no author on its page; so does the app.
+  { id: 'seraj', key: 'arabic_seraj', file: 'quranenc-arabic_seraj-v1.0.0.json', name: 'معاني الكلمات', by: '', version: '1.0.0', date: '2017-02-15' },
+];
+const tafsirSums = {};
+const tafsirs = Object.fromEntries(
+  TAFSIRS.map((d) => {
+    const fileSum = sha(readFileSync(join(SOURCE, 'quranenc', d.file)));
+    const rows = JSON.parse(readFileSync(join(SOURCE, 'quranenc', d.file), 'utf8'));
+    if (!Array.isArray(rows) || rows.length !== 6236) fail(`${d.file}: expected 6236 entries, found ${rows?.length}`);
+    rows.sort((a, b) => Number(a.sura) - Number(b.sura) || Number(a.aya) - Number(b.aya));
+    rows.forEach((r, i) => {
+      if (Number(r.sura) !== ayahs[i].sura || Number(r.aya) !== ayahs[i].aya) fail(`${d.file}: entry ${i} is ${r.sura}:${r.aya}`);
+      if (typeof r.translation !== 'string') fail(`${d.file}: ${r.sura}:${r.aya} has no text`);
+    });
+    // معاني الكلمات explains the uncommon words only: an ayah may have none. The other two explain every ayah.
+    if (d.id !== 'seraj' && rows.some((r) => !r.translation.trim())) fail(`${d.file}: an ayah without tafsir`);
+    const texts = rows.map((r) => r.translation);
+    tafsirSums[d.id] = { file: fileSum, text: sha(texts.map((t, g) => `${ayahs[g].sura}|${ayahs[g].aya}|${t}\n`).join('')) };
+    return [d.id, texts];
+  }),
+);
+pinned('TAFSIR_CHECKSUMS.json', JSON.stringify(tafsirSums, null, 2), 'the tafsir texts');
+const tafsirSum = sha(Object.values(tafsirSums).map((x) => x.text).join(''));
 
 const lastStartAtOrBefore = (xs, g) => {
   let lo = 0;
@@ -224,12 +239,14 @@ for (const [k, v] of Object.entries({
   metadata: `Hizb quarters and Latin sura names: Tanzil Quran Metadata, version ${metaInfo.version} ${metaInfo.copyright}, licence ${metaInfo.license}`,
   riwayas: RIWAYA,
   checksum_sha256: checksum,
-  tafsir_muyassar: 'التفسير الميسر · King Fahad Quran Complex · from Tanzil.net (ar.muyassar)',
-  tafsir_muyassar_updated: tafsirUpdated,
-  tafsir_muyassar_terms: 'Tanzil translations: for non-commercial purposes only',
-  tafsir_muyassar_footer: tafsirFooter,
-  tafsir_muyassar_checksum_sha256: tafsirSum,
-  schema: '3',
+  ...Object.fromEntries(
+    TAFSIRS.flatMap((d) => [
+      [`tafsir_${d.id}`, `${d.name}${d.by ? `, ${d.by}` : ''}, version ${d.version} (${d.date}), from QuranEnc.com (${d.key})`],
+      [`tafsir_${d.id}_checksum_sha256`, tafsirSums[d.id].text],
+    ]),
+  ),
+  tafsir_terms: 'QuranEnc.com: no change, addition or deletion; name the publisher and QuranEnc.com with the version; report errors; update to new versions',
+  schema: '4',
 })) meta.run(k, v);
 const insert = db.prepare('INSERT INTO ayahs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
 const putLine = db.prepare('INSERT INTO mushaf VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -243,7 +260,7 @@ for (const { page, lines } of MUSHAF)
     const k = shownOf(page, i, l);
     putLine.run(RIWAYA, page, i + 1, l.k, l.s ?? null, l.t ?? null, l.p ? JSON.stringify(l.p) : null, l.w, k ? JSON.stringify(k.p) : null, k ? k.w : null);
   });
-tafsir.forEach((t, g) => putTafsir.run('muyassar', g, t.text));
+for (const d of TAFSIRS) tafsirs[d.id].forEach((text, g) => putTafsir.run(d.id, g, text));
 db.exec('COMMIT');
 // Read it back: what is stored must be the source, byte for byte.
 const back = db.prepare('SELECT sura, aya, bismillah, text FROM ayahs WHERE riwaya = ? ORDER BY g').all(RIWAYA);
@@ -253,8 +270,10 @@ const backSum = sha(
     lineBack.map((l) => `${l.page}|${l.kind}|${l.text ?? l.pieces}\n`).join(''),
 );
 if (backSum !== checksum) fail('the database text differs from the source');
-const tBack = db.prepare("SELECT text FROM tafsir WHERE source = 'muyassar' ORDER BY g").all();
-if (sha(tBack.map((t, g) => `${ayahs[g].sura}|${ayahs[g].aya}|${t.text}\n`).join('')) !== tafsirSum) fail('the database tafsir differs from the source');
+for (const d of TAFSIRS) {
+  const tBack = db.prepare('SELECT text FROM tafsir WHERE source = ? ORDER BY g').all(d.id);
+  if (sha(tBack.map((t, g) => `${ayahs[g].sura}|${ayahs[g].aya}|${t.text}\n`).join('')) !== tafsirSums[d.id].text) fail(`the database's ${d.id} differs from the source`);
+}
 db.exec('VACUUM');
 db.close();
 
@@ -270,8 +289,12 @@ const ts = `/* Generated by scripts/quran/build.mjs — do not edit by hand. */
 
 export const QURAN_SOURCE = ${JSON.stringify({ name: 'King Fahd Glorious Quran Printing Complex', url: 'https://qurancomplex.gov.sa/fonts/hafs', textVersion: '3.0', metadata: 'Tanzil Project', metadataUrl: 'https://tanzil.net', metadataVersion: metaInfo.version, metadataLicence: 'CC BY 3.0', riwaya: RIWAYA, checksum, layout })} as const;
 
-/** التفسير الميسر, as Tanzil distributes it (translations: non-commercial use). */
-export const TAFSIR_SOURCE = ${JSON.stringify({ name: 'التفسير الميسر', author: 'King Fahad Quran Complex', via: 'Tanzil Project', url: 'https://tanzil.net/trans/', id: 'ar.muyassar', updated: tafsirUpdated, checksum: tafsirSum })} as const;
+/** The tafsirs, from QuranEnc.com (its terms: unchanged, publisher and version named, kept up to date). */
+export const TAFSIRS = ${JSON.stringify(TAFSIRS.map((d) => ({ id: d.id, name: d.name, by: d.by, version: d.version, date: d.date, url: `https://quranenc.com/ar/browse/${d.key}` })))} as const;
+export type TafsirId = (typeof TAFSIRS)[number]['id'];
+
+/** All three tafsir texts together (the bundled database's file name carries it). */
+export const TAFSIR_SOURCE = ${JSON.stringify({ via: 'QuranEnc.com', url: 'https://quranenc.com', checksum: tafsirSum })} as const;
 
 /** Suras in order: Arabic name (as the Complex heads it), Latin transliteration, number of ayahs, index of the first ayah (0-based). */
 export const SURAS: readonly { readonly name: string; readonly tname: string; readonly ayas: number; readonly start: number; readonly place: 'makki' | 'madani' }[] = ${JSON.stringify(suras)};
@@ -293,12 +316,40 @@ export const AYAH_WEIGHTS: readonly number[] = ${JSON.stringify(weights)};
 `;
 writeFileSync(join(ROOT, 'src', 'data', 'quranMeta.ts'), ts);
 
+// --- التفسير الميسر's groups ------------------------------------------------
+// Some verses are explained together, one text for the group: a verse starts a group unless its
+// text is the verse before's, in the same sura (Islamic review, 16 Dec: a verse's meaning is its group's).
+// QuranEnc repeats a group's text with small differences of writing (Quran review, 17 Dec): marks in
+// another order (shadda before or after the haraka), «فى» for «في», «مكيلا» for «مكيلاً». So they are
+// compared without marks; and a text that is the whole of the one before plus a note on the opening
+// letters (14:1 holds 14:2's) is one group too. Only for grouping: the stored text is never changed.
+const bare = (x) => x.normalize('NFC').replace(/[\u064B-\u0652\u0670]/g, '').replace(/\u0649/g, '\u064A').replace(/\s+/g, ' ').trim();
+const sameGroup = (g) => {
+  if (ayahs[g].sura !== ayahs[g - 1].sura) return false;
+  const a = bare(tafsirs.muyassar[g - 1]);
+  const b = bare(tafsirs.muyassar[g]);
+  return a === b || (b.length >= 40 && a.endsWith(b));
+};
+const groupStarts = ayahs.map((a, g) => g).filter((g) => g === 0 || !sameGroup(g));
+writeFileSync(
+  join(ROOT, 'src', 'data', 'tafsirGroups.ts'),
+  `/**
+ * التفسير الميسر explains some verses together, one text for the group (Islamic review, 16 Dec:
+ * a verse's «meaning» must be its group's, never the first verse's alone). These are the first
+ * verses (0-based over the Quran) of each group, in order. Generated by scripts/quran/build.mjs
+ * from QuranEnc's التفسير الميسر: same text as the verse before, in the same sura → same group.
+ */
+export const TAFSIR_GROUP_STARTS: readonly number[] = ${JSON.stringify(groupStarts)};
+`,
+);
+
 // --- A few pages for the screen gallery and the tests ----------------------
 // 78 and 79: a page with long lines in this font and one with short lines (Mohamed, 3 Dec: their sizes).
-const samplePages = new Set([1, 2, 3, 22, 23, 78, 79, 582, 583, 603, 604]);
+// 42: آية الكرسي, the ayah sheet's three tafsirs in the gallery; 562: سورة الملك, the store images.
+const samplePages = new Set([1, 2, 3, 22, 23, 42, 78, 79, 562, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
-    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsir[g].text }))
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g] }))
     .filter((a) => samplePages.has(a.page)),
   pages: MUSHAF.filter((p) => samplePages.has(p.page)).map((p) => ({
     page: p.page,

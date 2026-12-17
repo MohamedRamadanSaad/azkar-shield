@@ -2,11 +2,28 @@
  * Small helpers shared by the wird and Quran screens: sura names in the
  * interface language, the ayah-number mark, and dates from wird day keys.
  */
-import { SURAS } from '../data/quranMeta';
+import { SURAS, TAFSIRS, type TafsirId } from '../data/quranMeta';
 import type { Lang } from '../domain/types';
 import { describe, refOf, type Portion, type PortionInfo } from '../domain/wird';
 import { fmt } from '../i18n/format';
 import type { Strings } from '../i18n/strings';
+
+/**
+ * The line under a tafsir, as QuranEnc asks (17 Dec): the book, its publisher, the version and
+ * QuranEnc.com; with the book's page there, where errors are reported.
+ */
+export function tafsirCredit(id: TafsirId, t: Strings, lang: Lang): { text: string; url: string } {
+  const info = TAFSIRS.find((x) => x.id === id) ?? TAFSIRS[0];
+  const named = t.wird.sheet.books[info.id];
+  return { text: t.wird.sheet.credit(named.name, named.by, tafsirVersion(info.version, lang)), url: info.url };
+}
+
+/**
+ * A version number as QuranEnc writes it, «1.0.1», in Latin digits in every language: in Arabic
+ * digits the zeros are dots and it reads as a fraction (Quran review, 17 Dec). Kept as one piece
+ * inside Arabic text.
+ */
+export const tafsirVersion = (v: string, lang: Lang) => (lang === 'ar' ? `\u2066${v}\u2069` : v);
 
 /** Arabic name in Arabic, the Latin transliteration in other languages. */
 export const suraName = (sura: number, lang: Lang) => (lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname);

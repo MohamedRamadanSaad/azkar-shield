@@ -647,6 +647,9 @@ function Page() {
     case 'quran-plain':
     case 'quran-plain-sheet':
     case 'quran-plain-tafsir':
+    case 'quran-tafsir-mokhtasar':
+    case 'quran-tafsir-seraj':
+    case 'quran-tafsir-empty':
     case 'quran-plain-listen':
     case 'quran-plain-pick':
     case 'quran-plain-options': {
@@ -657,6 +660,12 @@ function Page() {
           <MushafScreen page={22} portion={portion} onBack={noop} />
           {page === 'quran-sheet' || page === 'quran-tafsir' || page === 'quran-plain-sheet' || page === 'quran-plain-tafsir' ? <Press id="ayah-149" /> : null}
           {page === 'quran-tafsir' || page === 'quran-plain-tafsir' ? <Press id="menu-tafsir" /> : null}
+          {/* The three tafsirs (17 Dec): المختصر and معاني الكلمات on 2:143, and an ayah without uncommon words (2:142). */}
+          {page === 'quran-tafsir-mokhtasar' || page === 'quran-tafsir-seraj' ? <Press id="ayah-149" /> : null}
+          {page === 'quran-tafsir-empty' ? <Press id="ayah-148" /> : null}
+          {page === 'quran-tafsir-mokhtasar' || page === 'quran-tafsir-seraj' || page === 'quran-tafsir-empty' ? <Press id="menu-tafsir" /> : null}
+          {page === 'quran-tafsir-mokhtasar' ? <Press id="ayah-tafsir-books-mokhtasar" /> : null}
+          {page === 'quran-tafsir-seraj' || page === 'quran-tafsir-empty' ? <Press id="ayah-tafsir-books-seraj" /> : null}
           {page === 'quran-listen' || page === 'quran-pick' || page === 'quran-plain-listen' || page === 'quran-plain-pick' ? <Press id="mushaf-listen" /> : null}
           {page === 'quran-pick' || page === 'quran-plain-pick' ? <Press id="scope-range" /> : null}
           {page === 'quran-save' ? <Press id="mushaf-listen" /> : null}

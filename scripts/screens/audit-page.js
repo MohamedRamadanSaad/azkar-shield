@@ -27,7 +27,7 @@ function __audit({ lang, mode }) {
   const ARABIC_ORIGINAL = /zikr-text|zikr-card|qada-text|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|mushaf|original|shield/i;
   // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list,
   // and the hadith encyclopedia's own name (its terms ask to name it).
-  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT|HadeethEnc\.com)\b/g;
+  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT|HadeethEnc\.com|QuranEnc\.com)\b/g;
   // The language list names each language in its own script.
   const LATIN_OK_CONTAINER = /language|lang-|muezzin-name/i;
 
@@ -52,7 +52,11 @@ function __audit({ lang, mode }) {
       if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.02) return false;
     }
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0;
+    if (r.width <= 0 || r.height <= 0) return false;
+    // A sheet closed under another one (the ayah menu under the ayah sheet) can linger below the
+    // screen in its fixed layer: wholly below the screen in a fixed layer is not on the screen.
+    if (r.top >= innerHeight) for (let a = el; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return false;
+    return true;
   };
   const ownText = (el) =>
     [...el.childNodes]

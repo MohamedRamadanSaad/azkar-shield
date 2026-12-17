@@ -13,7 +13,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
+import { PAGE_STARTS, SURAS, TAFSIRS } from '../../data/quranMeta';
 import { chooseReciter, MUSHAF_LOOKS, PAUSE_STEPS, planOf, reciterOrder, reciterStyle, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
 import { onPreview, stopPreview, togglePreview } from '../../services/reciterPreview';
 import { RIWAYAT, riwayaPage, withRiwayaPage, type RiwayaId } from '../../domain/riwayat';
@@ -648,65 +648,75 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         }}
       />
       <BottomSheet visible={options} onClose={() => setOptions(false)} background={c.card} rtl={rtl} testID="mushaf-options-sheet">
-        <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.view}</Text>
-        <Segmented
-          c={c}
-          value={view}
-          items={[
-            { value: 'pages', label: t.quran.viewPages, testID: 'view-pages' },
-            {
-              value: 'scroll',
-              label: t.quran.viewScroll,
-              testID: 'view-scroll',
-            },
-          ]}
-          onChange={(v) => {
-            setView(v);
-            setQuran({ view: v });
-          }}
-        />
-        <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.look}</Text>
-        <LookPicker
-          c={c}
-          value={look}
-          night={night}
-          white={white}
-          labels={{ green: t.quran.lookGreen, blue: t.quran.lookBlue, red: t.quran.lookRed, egypt: t.quran.lookEgypt, plain: t.quran.lookPlain }}
-          onChange={(v) => {
-            setLook(v);
-            setQuran({ look: v });
-          }}
-        />
-        <ToggleRow
-          c={c}
-          label={t.quran.bold}
-          value={bold}
-          testID="mushaf-bold"
-          onChange={(v) => {
-            setBold(v);
-            setQuran({ bold: v });
-          }}
-        />
-        <ToggleRow
-          c={c}
-          label={t.quran.white}
-          value={white}
-          testID="mushaf-white"
-          onChange={(v) => {
-            setWhite(v);
-            setQuran({ white: v });
-          }}
-        />
-        <ToggleRow
-          c={c}
-          label={t.quran.night}
-          value={night}
-          testID="mushaf-night"
-          onChange={(v) => {
-            setNight(v);
-            setQuran({ night: v });
-          }}
-        />
+        {/* Scrolls when the options do not fit: a small phone with large text (17 Dec, with the tafsir row). */}
+        <ScrollView style={styles.optionsScroll} contentContainerStyle={styles.optionsBody}>
+          <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.view}</Text>
+          <Segmented
+            c={c}
+            value={view}
+            items={[
+              { value: 'pages', label: t.quran.viewPages, testID: 'view-pages' },
+              {
+                value: 'scroll',
+                label: t.quran.viewScroll,
+                testID: 'view-scroll',
+              },
+            ]}
+            onChange={(v) => {
+              setView(v);
+              setQuran({ view: v });
+            }}
+          />
+          <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.look}</Text>
+          <LookPicker
+            c={c}
+            value={look}
+            night={night}
+            white={white}
+            labels={{ green: t.quran.lookGreen, blue: t.quran.lookBlue, red: t.quran.lookRed, egypt: t.quran.lookEgypt, plain: t.quran.lookPlain }}
+            onChange={(v) => {
+              setLook(v);
+              setQuran({ look: v });
+            }}
+          />
+          <Text style={[styles.sheetTitle, styles.titlePad, { color: c.ink }]}>{t.quran.tafsirFirst}</Text>
+          <Segmented
+            c={c}
+            value={settings.quran.tafsir}
+            items={TAFSIRS.map((x) => ({ value: x.id, label: t.wird.sheet.books[x.id].tab, testID: `tafsir-first-${x.id}` }))}
+            onChange={(v) => setQuran({ tafsir: v })}
+          />
+          <ToggleRow
+            c={c}
+            label={t.quran.bold}
+            value={bold}
+            testID="mushaf-bold"
+            onChange={(v) => {
+              setBold(v);
+              setQuran({ bold: v });
+            }}
+          />
+          <ToggleRow
+            c={c}
+            label={t.quran.white}
+            value={white}
+            testID="mushaf-white"
+            onChange={(v) => {
+              setWhite(v);
+              setQuran({ white: v });
+            }}
+          />
+          <ToggleRow
+            c={c}
+            label={t.quran.night}
+            value={night}
+            testID="mushaf-night"
+            onChange={(v) => {
+              setNight(v);
+              setQuran({ night: v });
+            }}
+          />
+        </ScrollView>
       </BottomSheet>
 
       <ListenSheet
@@ -960,7 +970,7 @@ function LookPicker({ c, value, night, white, labels, onChange }: { c: MushafCol
             <View style={[styles.lookSwatch, { backgroundColor: lc.page, borderColor: on ? c.green : c.line, borderWidth: on ? 2.5 : 1 }]}>
               {k === 'plain' ? <View style={[styles.lookRule, { backgroundColor: lc.green }]} /> : <View style={[styles.lookFrame, { borderColor: lc.green }]} />}
             </View>
-            <Text numberOfLines={2} style={[styles.lookLabel, { color: on ? c.green : c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
+            <Text numberOfLines={4} style={[styles.lookLabel, { color: on ? c.green : c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
               {labels[k]}
             </Text>
           </Pressable>
@@ -1423,6 +1433,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   sheetTitle: { fontFamily: FONTS.bold, fontSize: 17, textAlign: 'center' },
+  optionsScroll: { flexGrow: 0 },
+  optionsBody: { gap: 10, paddingHorizontal: 2 },
+  titlePad: { paddingHorizontal: 4 },
   seg: {
     flexDirection: 'row',
     borderRadius: RADIUS.control,

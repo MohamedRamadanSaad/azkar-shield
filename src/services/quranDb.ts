@@ -2,14 +2,30 @@
  * The bundled database behind services/quranText. On first use it is copied
  * from the app's assets into the app's database folder (expo-sqlite), then
  * opened read-only. The file name carries the text and tafsir checksums, so a new build of
- * the database replaces the old copy.
+ * the database replaces the old copy, and the old copy is then deleted (it is about 12 MB).
  */
+import { Directory, File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
-import { QURAN_SOURCE, TAFSIR_SOURCE } from '../data/quranMeta';
+import { QURAN_SOURCE, TAFSIR_SOURCE, type TafsirId } from '../data/quranMeta';
 import type { AyahText, MushafLine, QuranText } from './quranText';
 
 // Both checksums: a new text or a new tafsir gives a new file name, so the old copy is not reused.
 const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}.db`;
+
+/** Copies left by earlier builds of the database (another quran-*.db in the same folder). */
+export const oldCopies = (names: readonly string[], current = NAME) => names.filter((n) => /^quran-[0-9a-f-]+\.db$/.test(n) && n !== current);
+
+function dropOldCopies() {
+  try {
+    const at = String(SQLite.defaultDatabaseDirectory ?? '');
+    if (!at) return;
+    const dir = new Directory(at.startsWith('file:') ? at : `file://${at}`);
+    const names = dir.list().filter((x): x is File => x instanceof File).map((f) => f.name);
+    for (const n of oldCopies(names)) SQLite.deleteDatabaseAsync(n).catch(() => undefined);
+  } catch {
+    // Nothing to tidy, or the folder is not readable: the old copy only takes room.
+  }
+}
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 function db(): Promise<SQLite.SQLiteDatabase> {
@@ -17,7 +33,9 @@ function db(): Promise<SQLite.SQLiteDatabase> {
     opening = (async () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       await SQLite.importDatabaseFromAssetAsync(NAME, { assetId: require('../../assets/quran/quran.db') });
-      return SQLite.openDatabaseAsync(NAME, { useNewConnection: true });
+      const opened = await SQLite.openDatabaseAsync(NAME, { useNewConnection: true });
+      dropOldCopies();
+      return opened;
     })();
     opening.catch(() => {
       opening = null;
@@ -58,9 +76,9 @@ export const sqliteQuran: QuranText = {
             : { k: 'txt', p: JSON.parse(r.pieces ?? '[]'), w: r.width },
     );
   },
-  async tafsir(g) {
+  async tafsir(g, source: TafsirId = 'muyassar') {
     const d = await db();
-    const row = await d.getFirstAsync<{ text: string }>(`SELECT text FROM tafsir WHERE source = 'muyassar' AND g = ?`, g);
+    const row = await d.getFirstAsync<{ text: string }>(`SELECT text FROM tafsir WHERE source = ? AND g = ?`, source, g);
     return row?.text ?? '';
   },
 };

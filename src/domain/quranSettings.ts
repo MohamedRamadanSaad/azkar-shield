@@ -7,6 +7,7 @@
  * reciters or their estates for free, non-commercial redistribution; streaming
  * and embedding for personal and educational use. This app is free with no ads.
  */
+import { TAFSIRS, type TafsirId } from '../data/quranMeta';
 import { cleanHistory } from './readingHistory';
 import { cleanRecitations } from './recitations';
 import { cleanRiwayat, DEFAULT_RIWAYAT, type RiwayatSettings } from './riwayat';
@@ -122,10 +123,12 @@ export interface QuranSettings {
   readonly history: readonly import('./readingHistory').Reading[];
   /** «المصحف بروايات متعددة»: the riwaya read and the page left in each (Hafs keeps `page`). */
   readonly riwayat: RiwayatSettings;
+  /** The tafsir an ayah's sheet opens on: the one chosen last there, or in the mushaf's options (17 Dec). */
+  readonly tafsir: TafsirId;
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar' };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -154,6 +157,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     recitations: cleanRecitations(q.recitations),
     history: cleanHistory(q.history),
     riwayat: cleanRiwayat(q.riwayat),
+    tafsir: TAFSIRS.some((x) => x.id === q.tafsir) ? (q.tafsir as TafsirId) : 'muyassar',
   };
 }
 

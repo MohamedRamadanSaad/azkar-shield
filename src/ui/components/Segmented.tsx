@@ -25,9 +25,11 @@ interface Props<T extends string> {
   fill?: boolean;
   /** Cap on how far the labels grow with the phone's text size (four short words in one row). */
   maxScale?: number;
+  /** Lines a label may take before it shrinks (the ayah sheet's «معاني الكلمات» at large text). */
+  lines?: number;
 }
 
-export function Segmented<T extends string>({ options, value, onChange, label, colors, testID, compact = false, fill = false, maxScale }: Props<T>) {
+export function Segmented<T extends string>({ options, value, onChange, label, colors, testID, compact = false, fill = false, maxScale, lines = 1 }: Props<T>) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID} style={[styles.track, { backgroundColor: colors.track }]}>
       {options.map((o) => {
@@ -48,7 +50,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             {o.icon ? (
               <Icon name={o.icon} size={20} color={selected ? colors.activeInk : colors.ink} />
             ) : (
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={maxScale} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+              <Text numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={maxScale} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
             )}
           </Pressable>
         );
@@ -63,5 +65,5 @@ const styles = StyleSheet.create({
   optionFill: { flex: 1 },
   option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 1 },
   optionCompact: { minWidth: MIN_TOUCH, paddingHorizontal: 12 },
-  text: { fontFamily: FONTS.semibold, fontSize: 13 },
+  text: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
 });

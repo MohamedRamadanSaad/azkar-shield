@@ -36,7 +36,7 @@ import { physicalLeft } from '../sides';
 import { ayahOf } from '../../domain/talibSources';
 import type { TalibState } from '../../domain/talib';
 import { opening, suraAyaOf, useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../talibData';
-import { ARABIC_TEXT, ayahMark } from '../quranUi';
+import { ARABIC_TEXT, ayahMark, tafsirCredit } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { TalibChooser } from './TalibChooser';
@@ -572,7 +572,7 @@ function VerseChoice({ o, picked, tint, disabled, onPress, testID }: { o: VerseO
  * meaning given as this one's).
  */
 function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEntry; count: string; isNew: boolean; onLearnt: () => void; onLater: () => void }) {
-  const { t, tokens: c, rtl } = useUi();
+  const { t, tokens: c, rtl, lang } = useUi();
   const g = ayahOf(entry.id);
   const choices = useVerseChoices([g]);
   const [step, setStep] = useState<0 | 1 | 2>(0);
@@ -594,6 +594,7 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
         <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
       </View>
       <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{entry.tafsir}</Text>
+      <Text testID="talib-tafsir-credit" style={[styles.credit, { color: c.muted }]}>{tafsirCredit('muyassar', t, lang).text}</Text>
     </View>
   );
   if (!entry.verses?.length)
@@ -726,7 +727,7 @@ function StageReview({ queue, onDone }: { queue: readonly TalibHadith[]; onDone:
 // ---------------------------------------------------------------- the test
 
 export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void; onDone: () => void }) {
-  const { t, f, tokens: c } = useUi();
+  const { t, f, tokens: c, lang } = useUi();
   const v = useTalib();
   const { clock } = useApp();
   // The stage being tested, kept: once passed, the programme moves on to the next one.
@@ -861,6 +862,7 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
           <View style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#16281F' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
             <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
             <Text testID="talib-q-text-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{q.tafsir}</Text>
+            <Text style={[styles.credit, { color: c.muted }]}>{tafsirCredit('muyassar', t, lang).text}</Text>
           </View>
           {q.options.map((m, i) => {
             const o = optionOf.get(m);
@@ -1125,6 +1127,7 @@ const styles = StyleSheet.create({
   h1: { fontFamily: FONTS.bold, fontSize: 21, lineHeight: 32, textAlign: 'center' },
   h2: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 26 },
   body: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
+  credit: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
   hint: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20 },
   label: { fontFamily: FONTS.semibold, fontSize: 14.5, lineHeight: 22 },
   small: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 18 },

@@ -55,3 +55,20 @@ describe('«طالب العلم»: a Quran lesson is a group of التفسير �
     expect(lessons[0]).toBe(JUZ_STARTS[29]);
   });
 });
+
+describe('verse lessons learned under the earlier tafsir copy (17 Dec)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { sourcePools, quranId } = require('../../src/domain/talibSources');
+  const data = (starts: number[]) => ({ index: { inCategory: () => [] }, nawawi: [], hadith: () => undefined, riyadh: () => new Map(), books: [], juzVerses: (j: number) => (j === 30 ? starts : []) });
+  const src = { quran: [30], nawawi: [], riyadh: [] };
+
+  it('counts a group learned when a learned verse lies inside it', () => {
+    // Today's groups start at 5906, 5910 and 5915; verse 5911 was learned as a lesson's start before.
+    const pools = sourcePools(data([5906, 5910, 5915]), [], src, new Set([quranId(5911)]));
+    expect(pools.quran).toEqual([quranId(5906), quranId(5915)]);
+  });
+
+  it('still offers every group when nothing was learned', () => {
+    expect(sourcePools(data([5906, 5910, 5915]), [], src, new Set()).quran).toEqual([5906, 5910, 5915].map(quranId));
+  });
+});

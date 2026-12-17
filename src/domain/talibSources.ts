@@ -139,7 +139,18 @@ export interface SourceData {
 
 /** Each source's next ones, shortest first for sayings, mushaf order for verses (juz 30 first). */
 export function sourcePools(d: SourceData, chapters: readonly number[], src: TalibSources, done: ReadonlySet<number>) {
-  const quran = [...src.quran].sort((a, b) => b - a).flatMap((j) => d.juzVerses(j).map(quranId)).filter((id) => !done.has(id));
+  // A verse lesson is a group of التفسير الميسر. A lesson learned under the earlier copy's groups
+  // (Tanzil's, before 17 Dec) may start a verse or two inside today's group: any learned verse
+  // inside a group counts the group as learned, so it is not offered again.
+  const learnedVerses = [...done].filter((id) => kindOf(id) === 'quran').map((id) => id - QURAN_BASE);
+  const quran = [...src.quran]
+    .sort((a, b) => b - a)
+    .flatMap((j) => {
+      const starts = d.juzVerses(j);
+      const after = j < 30 ? (d.juzVerses(j + 1)[0] ?? 6236) : 6236;
+      return starts.filter((g, i) => !learnedVerses.some((x) => x >= g && x < (starts[i + 1] ?? after))).map(quranId);
+    })
+    .filter((id) => !done.has(id));
   const forty = d.nawawi.filter((id, i) => src.nawawi.includes(i < 20 ? 1 : 2) && !done.has(id) && !!d.hadith(id) && !!matnOf({ ...d.hadith(id)!, id }));
   const seen = new Set<number>(forty);
   const riyadh: number[] = [];

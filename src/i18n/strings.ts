@@ -4,6 +4,7 @@
  * Rule: no « · » separators in Arabic (the dot reads like the digit «٠»).
  */
 import type { AlertMode, CalcMethod, IconKey, Lang, PrayerId, ReminderAnchor, SessionKind, SunriseAlert, TimeId, ZikrKind } from '../domain/types';
+import type { TafsirId } from '../data/quranMeta';
 import { fmt } from './format';
 
 /** 18.5 → «١٨٫٥°». */
@@ -678,8 +679,16 @@ const ar = {
       copy: 'نسخ',
       copied: 'نُسخت',
       share: 'مشاركة',
-      tafsir: 'التفسير الميسر',
-      tafsirSource: 'مجمع الملك فهد لطباعة المصحف الشريف، عن مشروع تنزيل',
+      tafsir: 'التفسير',
+      /** The three tafsirs: the button over the text, and the book and who issued it, under it. */
+      books: {
+        muyassar: { tab: 'الميسر', name: 'التفسير الميسر', by: 'مجمع الملك فهد لطباعة المصحف الشريف' },
+        mokhtasar: { tab: 'المختصر', name: 'المختصر في تفسير القرآن الكريم', by: 'مركز تفسير للدراسات القرآنية' },
+        seraj: { tab: 'معاني الكلمات', name: 'معاني الكلمات، من كتاب «السراج في بيان غريب القرآن»', by: '' },
+      } as Record<TafsirId, { tab: string; name: string; by: string }>,
+      /** Under each text, as QuranEnc asks: the book, its publisher, the version and the source. */
+      credit: (name: string, by: string, version: string) => `${name}، ${by ? `${by}، ` : ''}الإصدار ${version}، عن موسوعة القرآن الكريم \u2066QuranEnc.com\u2069`,
+      noWords: 'لا شرح لكلمات هذه الآية في هذا الكتاب. تجد معناها في «الميسر» أو «المختصر».',
       myNote: 'ملاحظتي',
       notePlaceholder: 'اكتب ملاحظتك على هذه الآية',
       save: 'حفظ',
@@ -764,6 +773,8 @@ const ar = {
     viewPages: 'صفحة صفحة',
     viewScroll: 'صفحات تحت بعض',
     look: 'شكل المصحف',
+    /** The mushaf's options: the tafsir an ayah opens on (the ayah's sheet changes it too). */
+    tafsirFirst: 'التفسير الذي يظهر عند فتح الآية',
     lookGreen: 'مصحف المجمع',
     lookBlue: 'مصحف المدينة',
     lookRed: 'مصحف الأقصى',
@@ -780,7 +791,7 @@ const ar = {
     full: 'ملء الشاشة',
     exitFull: 'الخروج من ملء الشاشة',
     menu: {
-      tafsir: 'التفسير الميسر',
+      tafsir: 'التفسير',
       mark: 'علامة',
       unmark: 'إزالة العلامة',
       note: 'ملاحظة',
@@ -808,7 +819,7 @@ const ar = {
       remove: (name: string) => `حذف ملف رواية ${name} من الهاتف`,
       source: 'النص والخط من مجمع الملك فهد لطباعة المصحف الشريف، كما نشرهما دون تغيير.',
       chipA11y: (name: string) => `الرواية: ${name}. تغيير الرواية`,
-      hafsOnly: 'التفسير الميسر والاستماع والبحث والملاحظات مرتبطة بنص رواية حفص وترقيم آياتها، فتجدها عند القراءة برواية حفص.',
+      hafsOnly: 'التفاسير والاستماع والبحث والملاحظات مرتبطة بنص رواية حفص وترقيم آياتها، فتجدها عند القراءة برواية حفص.',
       openInHafs: 'افتح هذه الصفحة برواية حفص',
     },
     listen: {
@@ -914,7 +925,7 @@ const ar = {
     azkarTitle: 'أذكار الصباح والمساء',
     azkarBody: 'بأعداد حصن المسلم وتذييله. اضغط العدّاد مع كل ذكر، ولكل ذكر وسام يضيء حين تتمّه. «مستعجل؟» للأذكار الأساسية، وزر الإعدادات لترتيبها وعددها.',
     quranTitle: 'القرآن الكريم',
-    quranBody: 'مصحف المدينة بتلاوة آيةً آية للحفظ والترديد، والتفسير الميسر بضغطة على الآية، و«ورد الختمة» يقسم لك الختمة على الأيام.',
+    quranBody: 'مصحف المدينة بتلاوة آيةً آية للحفظ والترديد، وتفسيران مع معاني الكلمات بضغطة على الآية، و«ورد الختمة» يقسم لك الختمة على الأيام.',
     adhanTitle: 'الأذان والتنبيهات',
     adhanBody: 'الأذان في دقيقته، ومنبّه قبل الصلاة، وتذكير بالأذكار قبل خروج وقتها. اسمح بالإشعارات حتى يصلك الأذان.',
     notifAllow: 'السماح بالإشعارات',
@@ -938,10 +949,12 @@ const ar = {
     audio: 'التلاوة',
     audioName: 'شبكة إسلاميك نتورك، موقع القرآن السحابي',
     audioBody: 'تلاوة سبعة عشر قارئًا، منهم الشيخان محمد صديق المنشاوي ومحمود خليل الحصري، آيةً آية من الإنترنت، وتُحفظ كل آية على الهاتف بعد سماعها إن اخترت ذلك في إعدادات التلاوة. والمصدر يتيحها مجانًا لإعادة النشر غير التجاري، وللاستماع الشخصي والتعليمي.',
-    tafsir: 'التفسير الميسر',
-    tafsirBody: 'تأليف مجمع الملك فهد لطباعة المصحف الشريف، بنسخة مشروع تنزيل، التي يتيحها للاستخدام غير التجاري. والتطبيق مجاني بلا إعلانات ولا مشتريات.',
+    tafsir: 'التفاسير',
+    tafsirName: 'موسوعة القرآن الكريم \u2066QuranEnc.com\u2069',
+    tafsirBody: (muyassar: string, mokhtasar: string, seraj: string) =>
+      `التفسير الميسر من مجمع الملك فهد لطباعة المصحف الشريف، الإصدار ${muyassar}، والمختصر في تفسير القرآن الكريم من مركز تفسير للدراسات القرآنية، الإصدار ${mokhtasar}، ومعاني الكلمات من كتاب «السراج في بيان غريب القرآن»، الإصدار ${seraj}. كما نشرتها الموسوعة دون أي تغيير، ويُحدَّث التطبيق إلى إصداراتها الجديدة.`,
     hadith: 'الأحاديث',
-    hadithName: (v: string) => `موسوعة الأحاديث النبوية، الإصدار ${v}`,
+    hadithName: (v: string) => `موسوعة الأحاديث النبوية \u2066HadeethEnc.com\u2069، الإصدار ${v}`,
     hadithBody: 'وترجماتها بأرقام إصداراتها',
     hisn: 'حصن المسلم',
     hisnName: 'كتاب حصن المسلم، الطبعة ٤٢',
@@ -2002,8 +2015,14 @@ export const en: Strings = {
       copy: 'Copy',
       copied: 'Copied',
       share: 'Share',
-      tafsir: 'Al-Tafsir al-Muyassar (Arabic)',
-      tafsirSource: 'King Fahd Complex for the Printing of the Holy Quran · via the Tanzil project',
+      tafsir: 'Tafsir (Arabic)',
+      books: {
+        muyassar: { tab: 'Muyassar', name: 'Al-Tafsir al-Muyassar', by: "King Fahd Glorious Qur'an Printing Complex" },
+        mokhtasar: { tab: 'Mukhtasar', name: "Al-Mukhtasar fi Tafsir al-Qur'an al-Karim", by: 'Tafsir Center for Quranic Studies' },
+        seraj: { tab: 'Word meanings', name: 'Word meanings, from Al-Siraj fi Bayan Gharib al-Quran', by: '' },
+      } as Record<TafsirId, { tab: string; name: string; by: string }>,
+      credit: (name: string, by: string, version: string) => `${name}, ${by ? `${by}, ` : ''}version ${version}, from QuranEnc.com`,
+      noWords: 'This book explains no words in this ayah. Its meaning is in Al-Muyassar or Al-Mukhtasar.',
       myNote: 'My note',
       notePlaceholder: 'Write your note on this ayah',
       save: 'Save',
@@ -2084,6 +2103,7 @@ export const en: Strings = {
     viewPages: 'Page by page',
     viewScroll: 'Pages one under another',
     look: 'Mushaf style',
+    tafsirFirst: 'Tafsir shown when an ayah opens',
     lookGreen: 'Complex mushaf',
     lookBlue: 'Madinah mushaf',
     lookRed: 'Al-Aqsa mushaf',
@@ -2099,7 +2119,7 @@ export const en: Strings = {
     full: 'Full screen',
     exitFull: 'Leave full screen',
     menu: {
-      tafsir: 'Al-Tafsir al-Muyassar (Arabic)',
+      tafsir: 'Tafsir (Arabic)',
       mark: 'Mark',
       unmark: 'Remove mark',
       note: 'Note',
@@ -2127,7 +2147,7 @@ export const en: Strings = {
       remove: (name: string) => `Remove the ${name} file from the phone`,
       source: 'Text and font from the King Fahd Glorious Quran Printing Complex, as it published them, unchanged.',
       chipA11y: (name: string) => `Riwaya: ${name}. Change riwaya`,
-      hafsOnly: 'The al-Muyassar tafsir, listening, search and notes are tied to the text of the riwaya of Hafs and its ayah numbering, so you will find them when reading in Hafs.',
+      hafsOnly: 'The tafsirs, listening, search and notes are tied to the text of the riwaya of Hafs and its ayah numbering, so you will find them when reading in Hafs.',
       openInHafs: 'Open this page in Hafs',
     },
     listen: {
@@ -2256,8 +2276,10 @@ export const en: Strings = {
     audio: 'Recitation',
     audioName: 'Islamic Network (alquran.cloud)',
     audioBody: 'Ayah-by-ayah recitations by seventeen reciters, among them Sheikh Muhammad Siddiq al-Minshawi and Sheikh Mahmoud Khalil al-Husary, streamed from the internet, and each ayah is saved on the phone once heard if you choose so in the recitation settings. The source offers them free for non-commercial redistribution and for personal and educational listening.',
-    tafsir: 'Al-Tafsir al-Muyassar',
-    tafsirBody: 'By the King Fahd Complex for the Printing of the Holy Quran, in the Tanzil project edition, which Tanzil provides for non-commercial use. The app is free, with no ads or purchases.',
+    tafsir: 'Tafsir',
+    tafsirName: 'QuranEnc.com (the Noble Quran Encyclopedia)',
+    tafsirBody: (muyassar: string, mokhtasar: string, seraj: string) =>
+      `Al-Tafsir al-Muyassar by the King Fahd Glorious Qur'an Printing Complex, version ${muyassar}; Al-Mukhtasar fi Tafsir al-Qur'an al-Karim by the Tafsir Center for Quranic Studies, version ${mokhtasar}; and Word meanings, from Al-Siraj fi Bayan Gharib al-Quran, version ${seraj}. In Arabic, as the encyclopedia publishes them, with no change; the app follows its new versions.`,
     hadith: 'Hadith',
     hadithName: (v: string) => `HadeethEnc encyclopedia · version ${v}`,
     hadithBody: 'And its translations, with their version numbers',

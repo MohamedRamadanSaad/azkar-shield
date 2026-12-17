@@ -11,6 +11,7 @@
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import type { Strings } from './strings';
+import type { TafsirId } from '../data/quranMeta';
 
 type WirdUnit = 'juz' | 'hizb' | 'quarter' | 'page';
 /** «1 página», «20 páginas». */
@@ -656,8 +657,14 @@ export const pt: Strings = {
       copy: 'Copiar',
       copied: 'Copiado',
       share: 'Partilhar',
-      tafsir: 'At-Tafsir al-Muyassar (em árabe)',
-      tafsirSource: 'Complexo do Rei Fahd para a Impressão do Nobre Alcorão · através do projeto Tanzil',
+      tafsir: 'Tafsir (em árabe)',
+      books: {
+        muyassar: { tab: 'Muyassar', name: 'At-Tafsir al-Muyassar', by: 'Complexo do Rei Fahd para a Impressão do Nobre Alcorão' },
+        mokhtasar: { tab: 'Mukhtasar', name: 'Al-Mukhtasar fi Tafsir al-Qur’an al-Karim', by: 'Centro Tafsir de Estudos Corânicos' },
+        seraj: { tab: 'Glossário', name: 'Significado das palavras, de As-Siraj fi Bayan Gharib al-Qur’an', by: '' },
+      } as Record<TafsirId, { tab: string; name: string; by: string }>,
+      credit: (name: string, by: string, version: string) => `${name}, ${by ? `${by}, ` : ''}versão ${version} (fonte: QuranEnc.com)`,
+      noWords: 'Este livro não explica nenhuma palavra deste versículo. O seu sentido encontra-se em Al-Muyassar ou Al-Mukhtasar.',
       myNote: 'A minha nota',
       notePlaceholder: 'Escreva a sua nota sobre este versículo',
       save: 'Guardar',
@@ -738,6 +745,7 @@ export const pt: Strings = {
     viewPages: 'Página a página',
     viewScroll: 'Páginas umas por baixo das outras',
     look: 'Estilo do Mushaf',
+    tafsirFirst: 'Tafsir mostrado ao abrir um versículo',
     lookGreen: 'Mushaf do Complexo',
     lookBlue: 'Mushaf de Medina',
     lookRed: 'Mushaf de Al-Aqsa',
@@ -754,7 +762,7 @@ export const pt: Strings = {
     full: 'Ecrã inteiro',
     exitFull: 'Sair do ecrã inteiro',
     menu: {
-      tafsir: 'At-Tafsir al-Muyassar (em árabe)',
+      tafsir: 'Tafsir (em árabe)',
       mark: 'Marcar',
       unmark: 'Remover marcador',
       note: 'Nota',
@@ -782,7 +790,7 @@ export const pt: Strings = {
       remove: (name: string) => `Apagar o ficheiro da riwaya ${name} do telemóvel`,
       source: 'Texto e fonte do Complexo do Rei Fahd para a Impressão do Nobre Alcorão, tal como os publicou, sem alterações.',
       chipA11y: (name: string) => `Riwaya: ${name}. Mudar de riwaya`,
-      hafsOnly: 'O tafsir al-Muyassar, a recitação em áudio, a pesquisa e as notas estão ligados ao texto da riwaya de Hafs e à numeração dos seus versículos: encontra-os ao ler segundo a riwaya de Hafs.',
+      hafsOnly: 'Os tafsires, a recitação em áudio, a pesquisa e as notas estão ligados ao texto da riwaya de Hafs e à numeração dos seus versículos: encontra-os ao ler segundo a riwaya de Hafs.',
       openInHafs: 'Abrir esta página em Hafs',
     },
     listen: {
@@ -911,8 +919,10 @@ export const pt: Strings = {
     audio: 'Recitação',
     audioName: 'Islamic Network (alquran.cloud)',
     audioBody: 'Recitações versículo a versículo de dezassete recitadores, entre os quais o Sheikh Muhammad Siddiq al-Minshawi e o Sheikh Mahmoud Khalil al-Husary, transmitidas pela internet, e cada versículo fica guardado no telemóvel depois de ouvido, se assim o escolher nas definições da recitação. A fonte disponibiliza-as gratuitamente para redistribuição não comercial e para audição pessoal e educativa.',
-    tafsir: 'At-Tafsir al-Muyassar',
-    tafsirBody: 'Da autoria do Complexo do Rei Fahd para a Impressão do Nobre Alcorão, na edição do projeto Tanzil, que o Tanzil disponibiliza para uso não comercial. A app é gratuita, sem anúncios nem compras.',
+    tafsir: 'Tafsir',
+    tafsirName: 'QuranEnc.com (Enciclopédia do Nobre Alcorão)',
+    tafsirBody: (muyassar: string, mokhtasar: string, seraj: string) =>
+      `At-Tafsir al-Muyassar, do Complexo do Rei Fahd para a Impressão do Nobre Alcorão, versão ${muyassar}; Al-Mukhtasar fi Tafsir al-Qur’an al-Karim, do Centro Tafsir de Estudos Corânicos, versão ${mokhtasar}; e Significado das palavras, de As-Siraj fi Bayan Gharib al-Qur’an, versão ${seraj}. Em árabe, tal como a enciclopédia os publica, sem qualquer alteração; a app acompanha as suas novas versões.`,
     hadith: 'Hadiths',
     hadithName: (v) => `Enciclopédia HadeethEnc · versão ${v}`,
     hadithBody: 'E as suas traduções, com os respetivos números de versão',

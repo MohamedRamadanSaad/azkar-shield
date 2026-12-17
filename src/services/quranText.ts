@@ -1,12 +1,14 @@
 /**
- * Reading the bundled Quran text, its mushaf pages and التفسير الميسر
+ * Reading the bundled Quran text, its mushaf pages and its three tafsirs
  * (assets/quran/quran.db, built by scripts/quran/build.mjs from the King Fahd
- * Complex's Madinah mushaf, word for word).
+ * Complex's Madinah mushaf, word for word; the tafsirs from QuranEnc.com).
  *
  * The app reads it through this small interface, so screens and tests do not
  * depend on SQLite: App.tsx passes the database (services/quranDb.ts); the
  * tests and the screen gallery pass a few pages from scripts/quran/sample.json.
  */
+import type { TafsirId } from '../data/quranMeta';
+
 export interface AyahText {
   /** 0-based over the whole Quran. */
   readonly g: number;
@@ -43,13 +45,13 @@ export interface QuranText {
   ayahs(gs: readonly number[]): Promise<AyahText[]>;
   /** The lines of one of the 604 pages (15, or 8 on the first two). */
   page(n: number): Promise<MushafLine[]>;
-  /** التفسير الميسر of one ayah. */
-  tafsir(g: number): Promise<string>;
+  /** One ayah's tafsir: التفسير الميسر unless another is asked for. Empty when the book says nothing of it (معاني الكلمات). */
+  tafsir(g: number, source?: TafsirId): Promise<string>;
 }
 
 /** A source over pages already in memory (tests, the gallery). What it lacks comes back empty. */
 export function memoryQuran(sample: {
-  readonly ayahs: readonly (AyahText & { tafsir?: string })[];
+  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string })[];
   readonly pages: readonly { readonly page: number; readonly lines: readonly MushafLine[] }[];
 }): QuranText {
   const by = new Map(sample.ayahs.map((r) => [r.g, r]));
@@ -57,7 +59,10 @@ export function memoryQuran(sample: {
   return {
     ayahs: async (gs) => gs.map((g) => by.get(g)).filter((r): r is AyahText & { tafsir?: string } => !!r),
     page: async (n) => [...(pages.get(n) ?? [])],
-    tafsir: async (g) => by.get(g)?.tafsir ?? '',
+    tafsir: async (g, source = 'muyassar') => {
+      const r = by.get(g);
+      return (source === 'mokhtasar' ? r?.mokhtasar : source === 'seraj' ? r?.seraj : r?.tafsir) ?? '';
+    },
   };
 }
 
