@@ -24,7 +24,7 @@ describe('the forced update', () => {
   it('ships a file that forces nobody yet, and names the build in production', () => {
     const file = cleanUpdateConfig(JSON.parse(readFileSync(join(__dirname, '../../update.json'), 'utf8')));
     expect(file?.minBuild).toBe(1);
-    expect(file?.productionBuild).toBe(136);
+    expect(file?.productionBuild).toBe(152);
   });
 });
 

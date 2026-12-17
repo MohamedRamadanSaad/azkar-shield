@@ -1,5 +1,5 @@
 {
   "minBuild": 1,
-  "productionBuild": 136,
+  "productionBuild": 152,
   "about": "Installs older than minBuild (the Android versionCode, = the build number) see only the update screen. Raise it to force an update; builds before 103 (1.1.2) do not read this file. Optional: \"message\": {\"ar\": \"…\", \"en\": \"…\"}. productionBuild: the build in production (or sent to its review); builds above it show the test tools in Settings, so raise it whenever a build is promoted."
 }
