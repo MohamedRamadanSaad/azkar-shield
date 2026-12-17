@@ -1,8 +1,10 @@
 name: Android APK
 
-# On every push to main: type-check, run the test suite, build a release APK
-# (to install directly) and an Android App Bundle (for Google Play), and
-# publish both as a GitHub release (download them from the Releases page).
+# On every push to main: build a release APK (to install directly) and an
+# Android App Bundle (for Google Play), and publish both as a GitHub release
+# (download them from the Releases page). The type check and the test suite run
+# before every push in the working copy, not here (Mohamed, 17 Dec: the build
+# only builds; the tests stay in the repository for that local run).
 # The bundle is debug-signed here; it is re-signed with the Play upload key
 # before uploading, and the key never enters the repository.
 # The APK goes to Releases, not workflow artifacts, so it does not use the
@@ -23,20 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test -- --ci
-
   apk:
-    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
