@@ -50,9 +50,6 @@ object Buzz {
   /** Plays `timings` (off, on, off, on…) with every "on" at `amplitude` (1–255, full by default). */
   fun play(context: Context, timings: LongArray, amplitude: Int = 255) {
     val v = vibrator(context) ?: return
-    // Android plays one vibration at a time: this one cuts the azkar taps short (Mohamed, 16 Dec:
-    // the alarm before Maghrib, at the same minute, stopped them). They start again after it.
-    AzkarNudge.resumeAfter(context, timings.sum() + 400L)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
       @Suppress("DEPRECATION")
       v.vibrate(timings, -1)

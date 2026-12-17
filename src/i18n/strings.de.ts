@@ -1062,7 +1062,7 @@ export const de: Strings = {
     azkarAlert: 'Adhkar-Hinweis im Widget',
     azkarAlertHint: 'Ein „!“, bis du fertig bist, und eine ruhige Lampe mit Countdown kurz vor Ende der Zeit (bei „Vor“)',
     azkarNudge: 'Vibrieren bis zum Öffnen der Adhkar',
-    azkarNudgeHint: 'Ab der Erinnerung vibriert es jede Sekunde kurz, bis du die Adhkar öffnest oder ihre Zeit endet.',
+    azkarNudgeHint: 'Ab der Erinnerung vibriert es jede Minute kräftig, bis du die Adhkar öffnest oder ihre Zeit endet.',
     kahf: 'Freitags-Erinnerung an die Sure al-Kahf',
     kahfHint: 'Eine Benachrichtigung am Freitag öffnet die Sure al-Kahf (Die Höhle, Sure 18) im Mushaf. Ihre Zeit dauert bis zum Maghrib am Freitag; viele Gelehrte zählen auch die Nacht davor dazu',
     kahfAfterAsr: 'Nach Asr',

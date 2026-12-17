@@ -12,16 +12,16 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * The vibrating azkar reminder: from the reminder time, a light tap every
- * second until the user opens that session's azkar (the app calls dismiss) or
- * the azkar time ends (sunrise / Maghrib).
+ * The vibrating azkar reminder: from the reminder time, a short, strong burst every minute until
+ * the user opens that session's azkar (the app calls dismiss) or the azkar time ends (sunrise /
+ * Maghrib).
  *
- * The taps are one long, non-repeating waveform up to the end of the azkar
- * time, so they go on after this receiver returns. A follow-up alarm every few
- * minutes starts the rest again, in case the system cut a long waveform short.
+ * Each burst is its own alarm-clock alarm and its own short vibration, like the prayer alerts,
+ * which do come through. It used to be one long waveform of a tap every second, restarted every
+ * ten minutes: on Mohamed's phone the system cut it short and nothing came for the rest of the ten
+ * minutes, or at all (17 Dec: «نبض الاهتزاز حتى الفتح ما اشتغلش… يعمله بعدها بدقيقة»). A burst of
+ * two seconds is not cut short, and a missed one is followed by the next a minute later.
  * Alarm usage: background apps may only vibrate for alarms and calls.
- * Stopping plays a 1 ms, near-silent alarm vibration, which replaces the taps
- * even when the app process that started them is gone, then cancels it.
  */
 object AzkarNudge {
   const val ACTION_START = "expo.modules.prayervibration.NUDGE"
@@ -39,12 +39,10 @@ object AzkarNudge {
   private const val REQUEST_CONTINUE = 0x5bff
   private const val REQUEST_SHOW = 0x5bfe
   private const val MAX = 32
-  /** How often the rest of the taps is started again. */
-  private const val SEGMENT_MS = 10 * 60_000L
-  /** One light tap per second. */
-  private const val TAP_MS = 80L
-  /** Full strength (Mohamed, 13 Dec: every vibration strong). */
-  private const val TAP_AMPLITUDE = 255
+  /** One burst a minute (Mohamed, 17 Dec). */
+  const val EVERY_MS = 60_000L
+  /** Three firm pulses, about two seconds, at full strength (13 Dec: every vibration strong). */
+  val BURST = longArrayOf(0, 450, 250, 450, 250, 450)
 
   fun schedule(context: Context, items: List<Pair<Long, Long>>) {
     val now = System.currentTimeMillis()
@@ -81,31 +79,17 @@ object AzkarNudge {
     )
   }
 
-  /** At the reminder time, and again every few minutes until the end. */
+  /** At the reminder time, and again every minute until the end. */
   fun onAlarm(context: Context, until: Long) {
     val now = System.currentTimeMillis()
     val prefs = prefs(context)
     if (until <= now || isDismissed(prefs, until)) return
-    tap(context, until - now)
     prefs.edit().putLong(KEY_ACTIVE, until).apply()
-    val next = now + SEGMENT_MS
+    val next = now + EVERY_MS
     if (next < until) {
       pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, until, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, next, it) }
     }
-  }
-
-  /**
-   * Another vibration of the app (the alarm before a prayer, a prayer, a reminder) has just cut the
-   * taps short: Android plays only one vibration at a time, and the taps were one long waveform, so
-   * they stayed silent until the next restart ten minutes later (Mohamed, 16 Dec: the alarm 20
-   * minutes before Maghrib and the taps began together, and the taps never came). They start again
-   * once it ends, by an alarm-clock alarm, so they come back even if this process is gone by then.
-   */
-  fun resumeAfter(context: Context, delayMs: Long) {
-    val now = System.currentTimeMillis()
-    val active = prefs(context).getLong(KEY_ACTIVE, 0L)
-    if (active <= now + delayMs || isDismissed(prefs(context), active)) return
-    pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, active, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, now + delayMs, it) }
+    burst(context)
   }
 
   /**
@@ -129,35 +113,21 @@ object AzkarNudge {
   private fun isDismissed(prefs: android.content.SharedPreferences, until: Long): Boolean =
     dismissedList(prefs).any { kotlin.math.abs(it - until) <= MATCH_MS }
 
+  /** No vibration to cut short any more: the next burst is simply not armed. */
   private fun stop(context: Context) {
     prefs(context).edit().putLong(KEY_ACTIVE, 0L).apply()
     pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, 0L, PendingIntent.FLAG_NO_CREATE)?.let {
       alarms(context).cancel(it)
       it.cancel()
     }
-    val v = vibrator(context) ?: return
-    val blip = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) VibrationEffect.createOneShot(1L, 1) else null
-    play(v, blip, longArrayOf(0, 1))
-    v.cancel()
   }
 
-  private fun tap(context: Context, durationMs: Long) {
+  private fun burst(context: Context) {
     val v = vibrator(context) ?: return
-    val taps = (minOf(durationMs, SEGMENT_MS + 60_000L) / 1_000L).toInt().coerceAtLeast(1)
-    val timings = LongArray(taps * 2 + 1)
-    val amplitudes = IntArray(taps * 2 + 1)
-    for (i in 0 until taps) {
-      timings[i * 2 + 1] = TAP_MS
-      amplitudes[i * 2 + 1] = TAP_AMPLITUDE
-      timings[i * 2 + 2] = 1_000L - TAP_MS
-    }
+    val amplitudes = IntArray(BURST.size) { i -> if (i % 2 == 1) 255 else 0 }
     val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1) else VibrationEffect.createWaveform(timings, -1)
+      if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(BURST, amplitudes, -1) else VibrationEffect.createWaveform(BURST, -1)
     } else null
-    play(v, effect, timings)
-  }
-
-  private fun play(v: Vibrator, effect: VibrationEffect?, legacy: LongArray) {
     when {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && effect != null ->
         v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
@@ -166,7 +136,7 @@ object AzkarNudge {
         v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
       else ->
         @Suppress("DEPRECATION")
-        v.vibrate(legacy, -1)
+        v.vibrate(BURST, -1)
     }
   }
 
