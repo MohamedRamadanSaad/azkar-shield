@@ -8,7 +8,7 @@ import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'r
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { Icon, type IconName } from '../components/Icon';
-import { PRIVACY_POLICY_URL, WEBSITE_URL } from './SettingsScreen';
+import { FACEBOOK_URL, PRIVACY_POLICY_URL, WEBSITE_URL } from './SettingsScreen';
 
 /** The app's Google Play page. */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mramadan.muslimshield';
@@ -74,6 +74,7 @@ export function AboutScreen({ onOpenHadith, onSources }: Props) {
         {row('about-rate', 'star', a.rate, () => Linking.openURL(PLAY_URL).catch(() => undefined))}
         {onSources ? row('about-sources', 'scroll', t.sources.title, onSources) : null}
         {row('about-website', 'globe', t.settings.website, () => Linking.openURL(WEBSITE_URL).catch(() => undefined))}
+        {row('about-facebook', 'community', t.settings.facebook, () => Linking.openURL(FACEBOOK_URL).catch(() => undefined))}
         {row('about-privacy', 'link', t.settings.privacy, () => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined))}
       </View>
     </ScrollView>

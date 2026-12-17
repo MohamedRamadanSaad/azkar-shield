@@ -560,6 +560,8 @@ export const PRIVACY_POLICY_URL = 'https://gist.github.com/MohamedRamadanSaad/ca
 
 /** The app's official page on سبيل المؤمنين. */
 export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
+/** The app's Facebook page (Mohamed, 17 Dec). */
+export const FACEBOOK_URL = 'https://www.facebook.com/share/1CvLGZcuZm/';
 
 const styles = StyleSheet.create({
   toneBlock: { paddingTop: 4 },

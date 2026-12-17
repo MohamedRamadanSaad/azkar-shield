@@ -1238,6 +1238,7 @@ const ar = {
     note: 'تُحسب المواقيت على جهازك. ولا يخرج موقعك إلا مقرّبًا لكيلومتر إلى خدمة الطقس لعرض درجة الحرارة، ويتوقف ذلك إن أخفيتها.',
     privacy: 'سياسة الخصوصية',
     website: 'الموقع الرسمي',
+    facebook: 'صفحتنا على فيسبوك',
   },
   stats: {
     month: 'هذا الشهر',
@@ -2549,6 +2550,7 @@ export const en: Strings = {
     note: 'Prayer times are calculated on your phone. Your location leaves it only rounded to about a kilometre, to the weather service for the temperature, and not at all if you hide it.',
     privacy: 'Privacy policy',
     website: 'Official website',
+    facebook: 'Our Facebook page',
   },
   stats: {
     month: 'This month',

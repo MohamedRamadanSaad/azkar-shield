@@ -1193,6 +1193,7 @@ export const de: Strings = {
     note: 'Die Gebetszeiten werden auf deinem Handy berechnet. Dein Standort verlässt es nur auf etwa einen Kilometer gerundet, an den Wetterdienst für die Temperatur, und gar nicht, wenn du sie ausblendest.',
     privacy: 'Datenschutzerklärung',
     website: 'Offizielle Website',
+    facebook: 'Unsere Facebook-Seite',
   },
   stats: {
     month: 'Dieser Monat',

@@ -1207,6 +1207,7 @@ export const pt: Strings = {
     note: 'Os horários de oração são calculados no seu telemóvel. A sua localização só sai dele arredondada a cerca de um quilómetro, para o serviço meteorológico mostrar a temperatura, e não sai de todo se ocultar a temperatura.',
     privacy: 'Política de privacidade',
     website: 'Site oficial',
+    facebook: 'A nossa página no Facebook',
   },
   stats: {
     month: 'Este mês',

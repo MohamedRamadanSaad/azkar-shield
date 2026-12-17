@@ -55,6 +55,8 @@ export const ICONS = {
   dawah: 'M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
   history: 'M4 20h16M5 20V10l7-5 7 5v10M9 20v-5h6v5M12 5V3',
   copy: 'M9 9h10v11H9zM5 15V4h10',
+  /** Two speech bubbles: our page on social media. */
+  community: 'M4 5h11a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H9l-3.5 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM18 9h2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1.5v2.6L15.5 17H11a1 1 0 0 1-1-1v-.5',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   textSmaller: 'M3 18 7.5 6 12 18M4.6 14h5.8M15 12h6',
   textLarger: 'M3 18 7.5 6 12 18M4.6 14h5.8M15 12h6M18 9v6',

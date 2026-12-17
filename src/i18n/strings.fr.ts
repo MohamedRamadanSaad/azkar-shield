@@ -1199,6 +1199,7 @@ export const fr: Strings = {
     note: 'Les horaires de prière sont calculés sur votre téléphone. Votre position n’en sort qu’arrondie à environ un kilomètre, vers le service météo pour afficher la température, et pas du tout si vous masquez celle-ci.',
     privacy: 'Confidentialité',
     website: 'Site officiel',
+    facebook: 'Notre page Facebook',
   },
   stats: {
     month: 'Ce mois-ci',

@@ -69,6 +69,9 @@ describe('share and about', () => {
     expect(share).toHaveBeenCalledTimes(1);
     await press('about-rate');
     expect(open).toHaveBeenLastCalledWith(PLAY_URL);
+    // The Facebook page sits under the website (Mohamed, 17 Dec).
+    await press('about-facebook');
+    expect(open).toHaveBeenLastCalledWith('https://www.facebook.com/share/1CvLGZcuZm/');
     await press('about-sources');
     expect(screen.getByTestId('sources-screen')).toBeTruthy();
     open.mockRestore();
