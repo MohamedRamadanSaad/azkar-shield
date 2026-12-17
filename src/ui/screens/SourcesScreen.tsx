@@ -23,6 +23,7 @@ export function SourcesScreen() {
       <Item c={c} icon="quran" title={s.quran} name={s.quranName(ver(QURAN_SOURCE.textVersion))} body={s.quranBody} url={QURAN_SOURCE.url} testID="source-quran" />
       <Item c={c} icon="quran" title={s.riwayat} name={s.riwayatName} body={s.riwayatBody} testID="source-riwayat" />
       <Item c={c} icon="scroll" title={s.tafsir} name={s.tafsirName} body={s.tafsirBody(...(TAFSIRS.map((x) => tafsirVersion(x.version, lang)) as [string, string, string]))} url={TAFSIR_SOURCE.url} testID="source-tafsir" />
+      <Item c={c} icon="mic" title={t.tasmee.sourceTitle} name={t.tasmee.sourceName} body={t.tasmee.sourceBody} url="https://github.com/yazinsai/tilawa" testID="source-tasmee" />
       <Item c={c} icon="quran" title={s.audio} name={s.audioName} body={s.audioBody} url={AUDIO_SOURCE.url} testID="source-audio" />
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />
       <Item c={c} icon="hisn" title={s.hisn} name={s.hisnName} body={s.hisnBody} testID="source-hisn" />

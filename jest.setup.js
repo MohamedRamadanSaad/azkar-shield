@@ -36,6 +36,9 @@ jest.mock('expo-audio', () => ({
     trackCount: 0,
   }),
   setAudioModeAsync: () => Promise.resolve(),
+  // «التسميع»: the microphone permission (allowed in the tests; nothing records).
+  getRecordingPermissionsAsync: () => Promise.resolve({ granted: false }),
+  requestRecordingPermissionsAsync: () => Promise.resolve({ granted: true }),
 }));
 
 // expo-file-system's native module is not in jest: nothing is saved (saved recitations are tested through a fake).

@@ -1,0 +1,68 @@
+/**
+ * «التسميع»: the phone's microphone as 16 kHz PCM for the on-device recitation engine. Android
+ * only; absent on iOS, on the web and in tests, where `available` is false and nothing records.
+ * Nothing is stored or sent: each 100 ms chunk is handed to the engine and dropped.
+ */
+import { requireOptionalNativeModule } from 'expo';
+
+interface Native {
+  granted(): boolean;
+  start(sampleRate: number): boolean;
+  stop(): void;
+  addListener(event: 'onPcm', fn: (e: { data: string; rate: number; db: number }) => void): { remove(): void };
+  addListener(event: 'onMicError', fn: (e: { message: string }) => void): { remove(): void };
+}
+
+const native = requireOptionalNativeModule<Native>('TasmeeMic');
+
+export const micAvailable = !!native;
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const LOOKUP = (() => {
+  const t = new Uint8Array(128);
+  for (let i = 0; i < B64.length; i++) t[B64.charCodeAt(i)] = i;
+  return t;
+})();
+
+/** Little-endian 16-bit PCM in base64, as samples from -1 to 1. */
+export function pcmFromBase64(b64: string): Float32Array {
+  const clean = b64.replace(/=+$/, '');
+  const bytes = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = LOOKUP[clean.charCodeAt(i)];
+    const b = LOOKUP[clean.charCodeAt(i + 1)];
+    const c = i + 2 < clean.length ? LOOKUP[clean.charCodeAt(i + 2)] : 0;
+    const d = i + 3 < clean.length ? LOOKUP[clean.charCodeAt(i + 3)] : 0;
+    const n = (a << 18) | (b << 12) | (c << 6) | d;
+    if (o < bytes.length) bytes[o++] = (n >> 16) & 255;
+    if (o < bytes.length) bytes[o++] = (n >> 8) & 255;
+    if (o < bytes.length) bytes[o++] = n & 255;
+  }
+  const out = new Float32Array(bytes.length >> 1);
+  for (let i = 0; i < out.length; i++) {
+    let v = bytes[2 * i] | (bytes[2 * i + 1] << 8);
+    if (v >= 0x8000) v -= 0x10000;
+    out[i] = v / 32768;
+  }
+  return out;
+}
+
+export const micGranted = () => native?.granted() ?? false;
+
+/** Starts the microphone; `onChunk` gets each 100 ms of samples and its level in dBFS. False when it cannot start. */
+export function startMic(onChunk: (samples: Float32Array, rate: number, db: number) => void, onError: (message: string) => void): (() => void) | null {
+  if (!native) return null;
+  const a = native.addListener('onPcm', (e) => onChunk(pcmFromBase64(e.data), e.rate, e.db));
+  const b = native.addListener('onMicError', (e) => onError(e.message));
+  if (!native.start(16000)) {
+    a.remove();
+    b.remove();
+    return null;
+  }
+  return () => {
+    native.stop();
+    a.remove();
+    b.remove();
+  };
+}

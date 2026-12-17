@@ -6,6 +6,7 @@
 import type { AlertMode, CalcMethod, IconKey, Lang, PrayerId, ReminderAnchor, SessionKind, SunriseAlert, TimeId, ZikrKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { fmt } from './format';
+import { TASMEE_AR, TASMEE_EN } from './tasmee';
 
 /** 18.5 → «١٨٫٥°». */
 const arDeg = (n: number) => `${String(n).replace('.', '٫').replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])}°`;
@@ -940,6 +941,7 @@ const ar = {
     send: 'إرسال التقرير',
     later: 'ليس الآن',
   },
+  tasmee: TASMEE_AR,
   sources: {
     title: 'المصادر',
     sub: 'من أين جاء كل نص في التطبيق، وبأي إذن',
@@ -2267,6 +2269,7 @@ export const en: Strings = {
     send: 'Send report',
     later: 'Not now',
   },
+  tasmee: TASMEE_EN,
   sources: {
     title: 'Sources',
     sub: 'Where every text in the app comes from, and under what permission',

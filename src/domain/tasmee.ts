@@ -1,0 +1,284 @@
+/**
+ * «التسميع» (design أ, Mohamed 17 Dec): the reader recites from memory on the mushaf page itself
+ * and the on-device engine (Tilawa) follows word by word. This file turns the engine's events into
+ * what the page shows, with no engine or UI code, so it is tested on its own:
+ *
+ * - each word of the Complex's text: read, the current one, or still hidden («إخفاء الآيات للحفظ»);
+ * - the notes: a different word, a word not heard, something added between two words (a thin mark
+ *   between them, never letters inside the line), and, when turned on, the experimental notes on
+ *   pronunciation (harakat, tafkhim and tarqiq, madd, shadda, ghunna only);
+ * - the summary of the passage and the history kept on the phone.
+ *
+ * The engine's words are Tanzil's; they match the Complex's word for word, except al-Hijr 7, where
+ * the engine has «لَّوْ مَا» as two words and the Complex «لَّوۡمَا» as one.
+ * Notes follow the engine's rule: a mistake is shown once `confirmed` (or `due`, an omission the
+ * reader has read past), and taken down when it ends `resolved` (the reader corrected it) or
+ * `uncertain`.
+ */
+import { SURAS } from '../data/quranMeta';
+
+/** A word of the Complex's text: the ayah (0-based over the Quran) and its place in the ayah (0-based). */
+export interface WordAt {
+  readonly g: number;
+  readonly w: number;
+}
+
+export type NoteKind = 'different' | 'notHeard' | 'added' | 'pron';
+
+/** The pronunciation notes shown (experimental, off unless turned on), by what the reader sees. */
+export type PronKind = 'harakat' | 'tafkheem' | 'madd' | 'shadda' | 'ghunna';
+
+/** The engine's classes behind each kind; every other class (letters, qalqalah) is not shown. */
+export const PRON_CLASSES: Readonly<Record<string, PronKind>> = {
+  short_vowel: 'harakat',
+  long_vowel: 'harakat',
+  vowel_length: 'harakat',
+  tafkheem: 'tafkheem',
+  madd_natural: 'madd',
+  missing_shadda: 'shadda',
+  ghunna: 'ghunna',
+};
+
+export interface Note {
+  readonly id: string;
+  readonly kind: NoteKind;
+  readonly at: WordAt;
+  /** For a pronunciation note. */
+  readonly pron?: PronKind;
+}
+
+/** What is recited: a range of ayahs (inclusive), or anywhere («من حيث تبدأ»). */
+export type Scope = { readonly kind: 'free' } | { readonly kind: 'range'; readonly from: number; readonly to: number };
+
+export interface LiveState {
+  /** Words read, as `g:w`. */
+  readonly read: ReadonlySet<string>;
+  readonly current: WordAt | null;
+  /** The furthest word reached, for hiding what comes after it. */
+  readonly furthest: WordAt | null;
+  readonly notes: ReadonlyMap<string, Note>;
+  /** The engine's tracker: still finding the place, following, unsure or lost. */
+  readonly tracking: 'acquiring' | 'locked' | 'ambiguous' | 'lost';
+}
+
+export const EMPTY_LIVE: LiveState = { read: new Set(), current: null, furthest: null, notes: new Map(), tracking: 'acquiring' };
+
+export const keyOf = (a: WordAt) => `${a.g}:${a.w}`;
+export const before = (a: WordAt, b: WordAt) => a.g < b.g || (a.g === b.g && a.w < b.w);
+
+/** The ayah index of a sura and ayah. */
+export const gOf = (surah: number, ayah: number) => (SURAS[surah - 1]?.start ?? 0) + ayah - 1;
+
+/** The engine's word (Tanzil) as the Complex's word. */
+export function mushafWord(surah: number, ayah: number, word: number): WordAt {
+  const g = gOf(surah, ayah);
+  if (surah === 15 && ayah === 7) return { g, w: word <= 1 ? 0 : word - 1 };
+  return { g, w: word };
+}
+
+/** The engine's events, as far as this file reads them. */
+export interface EngineWordRef {
+  readonly surah: number;
+  readonly ayah: number;
+  readonly word: number;
+}
+export type TasmeeEvent =
+  | {
+      readonly type: 'position';
+      readonly state: LiveState['tracking'];
+      readonly observed: readonly { readonly word: EngineWordRef; readonly span: { readonly start: EngineWordRef; readonly end: EngineWordRef } }[];
+      readonly withdrawn?: readonly EngineWordRef[];
+    }
+  | {
+      readonly type: 'checker';
+      readonly id: string;
+      readonly state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain';
+      readonly errorClass: string;
+      readonly location: EngineWordRef;
+      readonly due?: true;
+    }
+  | { readonly type: 'capabilities' };
+
+/** Every word from `a` to `b` (inclusive), given the number of words of each ayah. */
+export function wordsBetween(a: WordAt, b: WordAt, wordsOf: (g: number) => number): WordAt[] {
+  const out: WordAt[] = [];
+  if (before(b, a)) return out;
+  for (let g = a.g; g <= b.g; g++) {
+    const n = wordsOf(g);
+    const from = g === a.g ? a.w : 0;
+    const to = g === b.g ? b.w : n - 1;
+    for (let w = from; w <= to && w < Math.max(n, to + 1); w++) out.push({ g, w });
+    if (out.length > 4000) break;
+  }
+  return out;
+}
+
+const MEMO: Readonly<Record<string, NoteKind>> = { wrong_word: 'different', omitted_word: 'notHeard', skipped_passage: 'notHeard', added_word: 'added' };
+
+/** The page's state after a batch of the engine's events. */
+export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsOf: (g: number) => number, pron: boolean): LiveState {
+  let read = s.read as Set<string>;
+  let notes = s.notes as Map<string, Note>;
+  let { current, furthest, tracking } = s;
+  let copiedRead = false;
+  let copiedNotes = false;
+  const writeRead = () => {
+    if (!copiedRead) read = new Set(read);
+    copiedRead = true;
+    return read;
+  };
+  const writeNotes = () => {
+    if (!copiedNotes) notes = new Map(notes);
+    copiedNotes = true;
+    return notes;
+  };
+  for (const e of events) {
+    if (e.type === 'position') {
+      tracking = e.state;
+      for (const w of e.withdrawn ?? []) writeRead().delete(keyOf(mushafWord(w.surah, w.ayah, w.word)));
+      const top = e.observed[0];
+      if (e.state !== 'locked' || !top) continue;
+      const start = mushafWord(top.span.start.surah, top.span.start.ayah, top.span.start.word);
+      const at = mushafWord(top.word.surah, top.word.ayah, top.word.word);
+      const r = writeRead();
+      for (const w of wordsBetween(start, at, wordsOf)) r.add(keyOf(w));
+      current = at;
+      if (!furthest || before(furthest, at)) furthest = at;
+    } else if (e.type === 'checker') {
+      const memo = MEMO[e.errorClass];
+      const pk = PRON_CLASSES[e.errorClass];
+      if (!memo && !(pron && pk)) continue;
+      if (e.state === 'resolved' || e.state === 'uncertain') {
+        if (notes.has(e.id)) writeNotes().delete(e.id);
+        continue;
+      }
+      const shown = e.state === 'confirmed' || (e.state === 'suspected' && e.due === true && memo === 'notHeard');
+      if (!shown) continue;
+      const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
+      writeNotes().set(e.id, memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk });
+    }
+  }
+  return { read, notes, current, furthest, tracking };
+}
+
+/** How one word shows on the page. */
+export type WordLook = 'hidden' | 'read' | 'current' | 'different' | 'notHeard' | 'pron' | 'plain';
+
+/** The notes on a word, the strongest first (a memorisation note before a pronunciation one). */
+export function notesAt(s: LiveState, at: WordAt): Note[] {
+  const order: Record<NoteKind, number> = { different: 0, notHeard: 1, added: 2, pron: 3 };
+  return [...s.notes.values()].filter((n) => n.at.g === at.g && n.at.w === at.w).sort((a, b) => order[a.kind] - order[b.kind]);
+}
+
+/** The look of a word, inside the scope and while hiding what is not read yet. */
+export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): WordLook {
+  const inScope = scope.kind === 'free' || (at.g >= scope.from && at.g <= scope.to);
+  if (!inScope) return 'plain';
+  const n = notesAt(s, at).find((x) => x.kind !== 'added');
+  if (n) return n.kind === 'pron' ? 'pron' : n.kind === 'different' ? 'different' : 'notHeard';
+  if (s.current && s.current.g === at.g && s.current.w === at.w) return 'current';
+  if (s.read.has(keyOf(at))) return 'read';
+  if (!hide) return 'plain';
+  // A word before the furthest reached and not heard stays visible: the reader passed it.
+  if (s.furthest && before(at, s.furthest)) return 'plain';
+  return 'hidden';
+}
+
+/** Whether something was added just before this word (a thin mark between it and the word before). */
+export const addedBefore = (s: LiveState, at: WordAt) => [...s.notes.values()].some((n) => n.kind === 'added' && n.at.g === at.g && n.at.w === at.w);
+
+export interface Counts {
+  readonly different: number;
+  readonly notHeard: number;
+  readonly added: number;
+  readonly pron: number;
+}
+
+export function countsOf(notes: Iterable<Note>): Counts {
+  const c = { different: 0, notHeard: 0, added: 0, pron: 0 };
+  for (const n of notes) c[n.kind] += 1;
+  return c;
+}
+
+/** The places to review, in mushaf order. */
+export const placesOf = (notes: Iterable<Note>): Note[] => [...notes].sort((a, b) => (before(a.at, b.at) ? -1 : before(b.at, a.at) ? 1 : 0));
+
+// ---------- What is kept on the phone ----------
+
+/** One tasmee, for «التسميعات السابقة»: when, which ayahs, and how many notes of each kind (no audio, no text heard). */
+export interface TasmeeRecord {
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
+  readonly memo: number;
+  readonly pron: number;
+}
+
+export interface TasmeeSettings {
+  /** Hide the ayahs not read yet (for memorisation). */
+  readonly hide: boolean;
+  /** The experimental pronunciation notes. */
+  readonly pron: boolean;
+  /** The reader agreed to the download and has the files (set after the first download). */
+  readonly ready: boolean;
+  readonly history: readonly TasmeeRecord[];
+  /** Places noted more than once: `g:w` → times, the most recent 60 places. */
+  readonly weak: Readonly<Record<string, number>>;
+}
+
+export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {} };
+export const HISTORY_MAX = 30;
+const WEAK_MAX = 60;
+
+const int = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+
+export function cleanTasmee(raw: unknown): TasmeeSettings {
+  const r = (raw ?? {}) as Partial<Record<keyof TasmeeSettings, unknown>>;
+  const history: TasmeeRecord[] = [];
+  for (const h of Array.isArray(r.history) ? r.history : []) {
+    const o = (h ?? {}) as Record<string, unknown>;
+    const at = typeof o.at === 'number' && Number.isFinite(o.at) ? o.at : null;
+    const from = int(o.from, 0, 6235);
+    const to = int(o.to, 0, 6235);
+    const memo = int(o.memo, 0, 100000);
+    const pron = int(o.pron, 0, 100000);
+    if (at === null || from === null || to === null || memo === null || pron === null || to < from) continue;
+    history.push({ at, from, to, memo, pron });
+  }
+  const weak: Record<string, number> = {};
+  if (r.weak && typeof r.weak === 'object')
+    for (const [k, v] of Object.entries(r.weak as Record<string, unknown>)) {
+      const n = int(v, 1, 100000);
+      if (n !== null && /^\d{1,4}:\d{1,3}$/.test(k)) weak[k] = n;
+    }
+  return { hide: r.hide !== false, pron: r.pron === true, ready: r.ready === true, history: history.slice(0, HISTORY_MAX), weak };
+}
+
+/** The history and weak places after a tasmee ends. */
+export function recordTasmee(t: TasmeeSettings, at: number, from: number, to: number, notes: Iterable<Note>): TasmeeSettings {
+  const list = [...notes];
+  const memo = list.filter((n) => n.kind !== 'pron').length;
+  const pron = list.length - memo;
+  const weak: Record<string, number> = { ...t.weak };
+  for (const n of list) if (n.kind !== 'pron') weak[keyOf(n.at)] = (weak[keyOf(n.at)] ?? 0) + 1;
+  const keys = Object.keys(weak);
+  // Keep the places noted most, then the latest.
+  const kept = keys.length > WEAK_MAX ? Object.fromEntries(keys.sort((a, b) => weak[b] - weak[a]).slice(0, WEAK_MAX).map((k) => [k, weak[k]])) : weak;
+  return { ...t, history: [{ at, from, to, memo, pron }, ...t.history].slice(0, HISTORY_MAX), weak: kept };
+}
+
+/** Places noted at least twice, most first. */
+export const repeatedPlaces = (t: TasmeeSettings): { at: WordAt; times: number }[] =>
+  Object.entries(t.weak)
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([k, times]) => {
+      const [g, w] = k.split(':').map(Number);
+      return { at: { g, w }, times };
+    });
+
+// ---------- The words of the Complex's text ----------
+
+/** An ayah's words as the page shows them: tokens with an Arabic letter (pause marks and the ayah number stand alone). */
+export const ayahWords = (text: string) => text.split(/\s+/).filter((w) => /[\u0621-\u064A\u0671-\u06D3]/.test(w));

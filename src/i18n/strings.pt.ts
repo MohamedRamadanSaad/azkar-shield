@@ -10,6 +10,7 @@
  */
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
+import { TASMEE_EN } from './tasmee';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -910,6 +911,7 @@ export const pt: Strings = {
     send: 'Enviar relatório',
     later: 'Agora não',
   },
+  tasmee: TASMEE_EN,
   sources: {
     title: 'Fontes',
     sub: 'De onde vem cada texto da app, e com que autorização',

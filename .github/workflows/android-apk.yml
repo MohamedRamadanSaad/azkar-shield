@@ -54,7 +54,13 @@ jobs:
       - name: Name the APK and bundle
         run: |
           # The name stays until a production release; the build number tells builds apart.
-          V="$(node version.js ${{ github.run_number }})-${{ github.run_number }}"
+          # A build of another branch is named after the branch (feature-tasmee-160), so it is never
+          # taken for a store build; its version code is still the run number, which main never reuses.
+          if [ "${{ github.ref_name }}" = main ]; then
+            V="$(node version.js ${{ github.run_number }})-${{ github.run_number }}"
+          else
+            V="$(echo '${{ github.ref_name }}' | tr '/' '-')-${{ github.run_number }}"
+          fi
           echo "APP_VERSION=$V" >> "$GITHUB_ENV"
           cp android/app/build/outputs/apk/release/app-release.apk "azkar-shield-$V.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "muslim-shield-$V.aab"

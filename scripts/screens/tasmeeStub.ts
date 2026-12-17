@@ -1,0 +1,41 @@
+/**
+ * The screens gallery's stand-in for services/tasmee (the engine and the microphone are native):
+ * the files are there except on the first-use pages, and a tasmee plays a fixed set of the
+ * engine's events on page 22 (al-Baqara 142–143), so the page, the note and the summary show.
+ */
+import type { TasmeeEvent } from '../../src/domain/tasmee';
+
+const hash = typeof window !== 'undefined' ? window.location.hash : '';
+const firstUse = /tasmee-(intro|download)/.test(hash);
+
+export const haveEngine = () => !firstUse;
+export const haveFile = () => !firstUse;
+export const deleteEngine = () => undefined;
+export const releaseEngine = async () => undefined;
+export class TasmeeDownloadError extends Error {
+  constructor(
+    readonly reason: 'network' | 'space' | 'size',
+    readonly done: number,
+  ) {
+    super(reason);
+  }
+}
+export async function downloadEngine(_files: unknown, onProgress: (done: number, total: number) => void) {
+  // Halfway, as the board shows it.
+  onProgress(16e6, 33.4e6);
+  await new Promise(() => undefined);
+}
+
+const at = (surah: number, ayah: number, word: number) => ({ surah, ayah, word });
+const SCRIPT: TasmeeEvent[] = [
+  { type: 'position', state: 'locked', observed: [{ word: at(2, 143, 9), span: { start: at(2, 142, 0), end: at(2, 143, 9) } }] },
+  { type: 'checker', id: 'w', state: 'confirmed', errorClass: 'wrong_word', location: at(2, 142, 3) },
+  { type: 'checker', id: 'o', state: 'suspected', errorClass: 'omitted_word', location: at(2, 142, 7), due: true },
+  { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'added_word', location: at(2, 143, 2) },
+  { type: 'checker', id: 'p', state: 'confirmed', errorClass: 'madd_natural', location: at(2, 143, 5) },
+];
+
+export async function startTasmee(_passage: unknown, _pron: boolean, onEvents: (e: TasmeeEvent[]) => void) {
+  setTimeout(() => onEvents(SCRIPT), 150);
+  return { pause: () => undefined, resume: () => true, stop: async () => undefined };
+}
