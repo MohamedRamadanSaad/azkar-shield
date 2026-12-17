@@ -115,6 +115,19 @@
           ],
           "widgets": [
             {
+              "name": "AzkarTimes",
+              "label": "درع المسلم",
+              "description": "مواقيت الصلاة والعد التنازلي ودرجة الحرارة والدرع",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
+            },
+            {
               "name": "AzkarShield",
               "label": "درع المسلم: الدرع",
               "description": "درع الأذكار ونسبته",
@@ -124,19 +137,6 @@
               "targetCellHeight": 2,
               "updatePeriodMillis": 3600000,
               "resizeMode": "horizontal|vertical",
-              "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
-            },
-            {
-              "name": "AzkarTimes",
-              "label": "درع المسلم: المواقيت",
-              "description": "مواقيت الصلاة والعد التنازلي والدرع",
-              "minWidth": "250dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 4,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
               "maxResizeHeight": "2000dp"
             },

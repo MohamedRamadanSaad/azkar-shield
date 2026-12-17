@@ -23,6 +23,7 @@ import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from
 import type { Snapshot } from '../domain/snapshot';
 import type { WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
+import { weatherSvg } from '../art/weather';
 import { arcSvg, skySvg } from '../art/sky';
 import { boardSvg, shieldSvg } from './svg';
 
@@ -468,22 +469,31 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     const dateSize = Math.max(9, Math.min(Math.round(15 * t), Math.floor((colW - 10) / textEms(hijriText))));
     const gregSize = Math.max(9, Math.min(dateSize, Math.floor(colW / textEms(snapshot.dates.gregorian))));
     const pin = { w: Math.round(10 * Math.min(k, 1.3)), h: Math.round(13 * Math.min(k, 1.3)) };
-    const placeW = colW - pin.w - 5;
+    // The temperature ends the place line (Mohamed, 17 Dec): picture and degrees, as big as
+    // the Gregorian date but never bigger than 14 at the designed size; the place gives way first.
+    const tempSize = snapshot.weather ? Math.min(gregSize, Math.round(14 * t)) : 0;
+    const tempIcon = snapshot.weather ? Math.round(tempSize * 1.35) : 0;
+    // Digits and the degree sign, Arabic-Indic too, run about 0.62 em each in bold (textEms counts Arabic digits as letters).
+    const tempW = snapshot.weather ? tempIcon + 3 + Math.ceil(snapshot.weather.deg.length * 0.62 * tempSize) + 2 : 0;
+    const placeW = colW - pin.w - 5 - (tempW ? tempW + 6 : 0);
     // The place never outgrows the dates above it.
     const placeSize = Math.min(fitSize(placeText, placeW, Math.round(13 * t)), gregSize);
+    // With the temperature the place takes only its own width, so the degrees sit right after it
+    // rather than at the far end of the column.
+    const placeBox = snapshot.weather ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
     const nextSize = fitSize(snapshot.next.name, Math.round(skyW * 0.5), Math.round(Math.min(13 * t, skyW / 6)));
     const countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
     const nameSize = Math.round(15 * t);
     const timeSize = Math.round(16 * t);
     const padV = Math.max(5, Math.round(7 * k));
-    const datesH = line(dateSize) + line(gregSize) + 2 + Math.max(line(placeSize), pin.h);
+    const datesH = line(dateSize) + line(gregSize) + 2 + Math.max(line(placeSize), pin.h, tempSize ? line(tempSize) : 0);
     // The arc holds the next prayer and the countdown on its horizon.
     const skyNeed = Math.ceil((line(nextSize) + Math.round(countSize * 1.3) + 3) / 0.8);
     const topH = Math.max(Math.round(iconW * 1.1), skyH, datesH, skyNeed);
     const marginTop = Math.round(8 * Math.min(k, 1.4));
     const total = 20 + topH + marginTop + panelHeight(nameSize, timeSize, padV);
-    return { iconW, alertW, skyW, skyH: Math.max(skyH, skyNeed), colW, dateSize, gregSize, pin, placeW, placeSize, nextSize, countSize, nameSize, timeSize, padV, marginTop, total };
+    return { iconW, alertW, skyW, skyH: Math.max(skyH, skyNeed), colW, dateSize, gregSize, pin, placeW, placeBox, placeSize, tempSize, tempIcon, tempW, nextSize, countSize, nameSize, timeSize, padV, marginTop, total };
   };
   // First the largest scale at which everything fits the height at the designed text size;
   // then the widget's own text size (Settings → Widget) scales the text from there, and the
@@ -538,8 +548,20 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
                 text={placeText}
                 maxLines={1}
                 truncate="END"
-                style={{ width: L.placeW, fontSize: L.placeSize, color: C.muted, fontFamily: FONT, fontWeight: 'bold', textAlign: rtl ? 'right' : 'left' }}
+                style={{ width: L.placeBox, fontSize: L.placeSize, color: C.muted, fontFamily: FONT, fontWeight: 'bold', textAlign: rtl ? 'right' : 'left' }}
               />,
+              ...(snapshot.weather
+                ? [
+                    <FlexWidget key="tgap" style={{ width: 6 }} />,
+                    <FlexWidget key="temp" accessibilityLabel={snapshot.weather.a11y} style={{ width: L.tempW, flexDirection: 'row', alignItems: 'center' }}>
+                      {ordered(snapshot, [
+                        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light')} style={{ width: L.tempIcon, height: L.tempIcon }} />,
+                        <FlexWidget key="g" style={{ width: 3 }} />,
+                        <TextWidget key="deg" allowFontScaling={false} text={snapshot.weather.deg} maxLines={1} style={{ fontSize: L.tempSize, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />,
+                      ])}
+                    </FlexWidget>,
+                  ]
+                : []),
             ])}
           </FlexWidget>
         </FlexWidget>,

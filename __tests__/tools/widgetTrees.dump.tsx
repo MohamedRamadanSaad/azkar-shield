@@ -7,7 +7,8 @@
 import { writeFileSync } from 'node:fs';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { buildSnapshot } from '../../src/domain/snapshot';
+import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
+import { roundCoord } from '../../src/domain/weather';
 import type { Lang, WidgetTheme } from '../../src/domain/types';
 import { BoardWidget, ShieldWidget, TimesWidget, WirdWidget } from '../../src/widget/ShieldWidgets';
 import { applyRead, newPlan, todayOf } from '../../src/domain/wird';
@@ -36,7 +37,7 @@ const PLACES = {
 };
 
 // Plus the soft red of pending azkar (morning at 13:00, evening at 20:00, with the "!"), and the widget's own text size at both ends.
-const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean }> = {
+const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean; noWeather?: boolean }> = {
   '': {},
   gps: { location: PLACES.gps },
   long: { location: PLACES.long },
@@ -46,6 +47,8 @@ const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]
   font08: { font: 0.8 },
   // The evening azkar time running out (before Maghrib, «before» reminder): the shield, Maghrib and the countdown flash.
   urgent: { alert: true, at: new Date(2026, 10, 28, 16, 50), urgent: true },
+  // The temperature switched off in Settings (every other variant shows it; the long place with a wide "-12°").
+  noweather: { noWeather: true },
 };
 
 it('dumps widget trees', () => {
@@ -53,9 +56,11 @@ it('dumps widget trees', () => {
   for (const lang of LANGS)
     for (const theme of THEMES)
       for (const [variant, v] of Object.entries(VARIANTS)) {
-        const s = { ...DEFAULT_SETTINGS, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1, ...(v.urgent ? { reminders: { ...DEFAULT_SETTINGS.reminders, e: { ...DEFAULT_SETTINGS.reminders.e, anchor: 'before' as const, minutes: 30 } } } : {}) };
+        const s = { ...DEFAULT_SETTINGS, showWeather: !v.noWeather, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1, ...(v.urgent ? { reminders: { ...DEFAULT_SETTINGS.reminders, e: { ...DEFAULT_SETTINGS.reminders.e, anchor: 'before' as const, minutes: 30 } } } : {}) };
         // 06:54: before sunrise, the morning session open, the longest next-prayer label in most languages.
-        const snap = buildSnapshot(v.at ?? new Date(2026, 10, 28, 4, 54), s, { buckets: { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) } });
+        const when = v.at ?? new Date(2026, 10, 28, 4, 54);
+        const reading = { at: when.getTime() - 60_000, lat: roundCoord(s.location.latitude), lon: roundCoord(s.location.longitude), temp: variant === 'long' ? -12 : 24, max: 28, min: 15, code: variant === 'gps' ? 61 : 2, day: true };
+        const snap = withWeather(buildSnapshot(when, s, { buckets: { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) } }), reading, when.getTime());
         // The wird widget: today's portion (a long one, al-Baqara into Al Imran), and today read.
         const plan = newPlan({ startDate: '2026-11-27', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
         const wired = { ...s, wird: { ...s.wird, plan: { ...plan, read: todayOf(plan, '2026-11-27').portion.to } } };

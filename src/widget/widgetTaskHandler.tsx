@@ -8,7 +8,9 @@
  */
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
-import { buildSnapshot, type Snapshot } from '../domain/snapshot';
+import { buildSnapshot, withWeather, type Snapshot } from '../domain/snapshot';
+import { weatherDue } from '../domain/weather';
+import { fetchWeather, loadWeather } from '../services/weather';
 import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
 import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, WirdWidget, type WidgetSize } from './ShieldWidgets';
@@ -20,9 +22,18 @@ export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetS
   return <ShieldWidget snapshot={snapshot} size={size} />;
 }
 
-export async function currentSnapshot(now: Date = new Date()): Promise<Snapshot> {
+/**
+ * The snapshot with the temperature (Mohamed, 17 Dec). The kept reading is shown at once; on
+ * the periodic refresh a new one is fetched when the half hour is up, so the widget's degrees
+ * stay fresh with the app closed (Open-Meteo, the same request the home card makes).
+ */
+export async function currentSnapshot(now: Date = new Date(), refresh = false, fetchNew = fetchWeather): Promise<Snapshot> {
   const [settings, progress] = await Promise.all([loadSettings(), loadProgress(), loadHijriStarts()]);
-  return buildSnapshot(now, settings, progress);
+  const snapshot = buildSnapshot(now, settings, progress);
+  let kept = await loadWeather();
+  const spot = snapshot.weatherSpot;
+  if (refresh && spot && weatherDue(kept, now.getTime(), spot.lat, spot.lon)) kept = (await fetchNew(spot.lat, spot.lon, now.getTime()).catch(() => null)) ?? kept;
+  return withWeather(snapshot, kept, now.getTime());
 }
 
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<void> {
@@ -32,7 +43,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<
     case 'WIDGET_RESIZED':
     case 'WIDGET_CLICK': {
       if (props.widgetAction === 'WIDGET_UPDATE') await refreshHijri(new Date()).catch(() => false);
-      const snapshot = await currentSnapshot();
+      const snapshot = await currentSnapshot(new Date(), props.widgetAction !== 'WIDGET_CLICK');
       props.renderWidget(renderWidgetFor(props.widgetInfo.widgetName, snapshot, props.widgetInfo));
       break;
     }

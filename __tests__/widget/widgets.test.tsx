@@ -3,7 +3,9 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import { AZKAR } from '../../src/data/azkar';
 import { EMPTY_PROGRESS } from '../../src/domain/progress';
 import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
-import { buildSnapshot } from '../../src/domain/snapshot';
+import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
+import { roundCoord, type Weather } from '../../src/domain/weather';
+import { loadWeather, WEATHER_KEY } from '../../src/services/weather';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
 import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
@@ -218,6 +220,78 @@ describe('widget task handler (app closed)', () => {
     expect(renderWidget).toHaveBeenCalledTimes(1);
     await widgetTaskHandler({ widgetAction: 'WIDGET_DELETED', widgetInfo: info, renderWidget });
     expect(renderWidget).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('temperature in the medium widget (17 Dec)', () => {
+  const at = new Date(2026, 10, 19, 9);
+  const loc = DEFAULT_SETTINGS.location;
+  const reading = (over: Partial<Weather> = {}): Weather => ({ at: at.getTime() - 10 * 60_000, lat: roundCoord(loc.latitude), lon: roundCoord(loc.longitude), temp: 24, max: 29, min: 16, code: 0, day: true, ...over });
+  const degText = (tree: Node) => texts(tree).find((x) => /°$/.test(String(x)));
+  // services/weather is mocked for every test (jest.setup); here the kept reading is really read.
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    (loadWeather as jest.Mock).mockImplementation(jest.requireActual('../../src/services/weather').loadWeather);
+  });
+  afterEach(() => (loadWeather as jest.Mock).mockImplementation(async () => null));
+
+  it('ends the place line with the sky picture and the degrees', () => {
+    const snap = withWeather(buildSnapshot(at, DEFAULT_SETTINGS, EMPTY_PROGRESS), reading(), at.getTime());
+    expect(snap.weather?.deg).toBe('٢٤°');
+    expect(snap.weather?.kind).toBe('sun');
+    const tree = buildWidgetTree(<TimesWidget snapshot={snap} size={{ width: 368, height: 170 }} />);
+    expect(degText(tree)).toBe('٢٤°');
+    expect(svgs(tree).some((x) => x.includes('#F5B92E'))).toBe(true);
+    expect(flatten(tree).some((n) => typeof n.props.accessibilityLabel === 'string' && (n.props.accessibilityLabel as string).includes('٢٤°'))).toBe(true);
+    // English digits in English.
+    const en = withWeather(buildSnapshot(at, { ...DEFAULT_SETTINGS, language: 'en' }, EMPTY_PROGRESS), reading({ temp: -3 }), at.getTime());
+    expect(en.weather?.deg).toBe('-3°');
+  });
+
+  it('is left out when switched off, from another place, or too old', () => {
+    const off = withWeather(buildSnapshot(at, { ...DEFAULT_SETTINGS, showWeather: false }, EMPTY_PROGRESS), reading(), at.getTime());
+    expect(off.weather).toBeUndefined();
+    const base = buildSnapshot(at, DEFAULT_SETTINGS, EMPTY_PROGRESS);
+    expect(withWeather(base, reading({ lat: 30.04 }), at.getTime()).weather).toBeUndefined();
+    expect(withWeather(base, reading({ at: at.getTime() - 3 * 3600_000 }), at.getTime()).weather).toBeUndefined();
+    expect(withWeather(base, null, at.getTime()).weather).toBeUndefined();
+    expect(degText(buildWidgetTree(<TimesWidget snapshot={base} size={{ width: 368, height: 170 }} />))).toBeUndefined();
+  });
+
+  it('the place gives way to the degrees, never the other way', () => {
+    for (const width of [250, 275, 300, 368]) {
+      const plain = buildWidgetTree(<TimesWidget snapshot={buildSnapshot(at, DEFAULT_SETTINGS, EMPTY_PROGRESS)} size={{ width, height: 150 }} />);
+      const snap = withWeather(buildSnapshot(at, DEFAULT_SETTINGS, EMPTY_PROGRESS), reading({ temp: -12 }), at.getTime());
+      const tree = buildWidgetTree(<TimesWidget snapshot={snap} size={{ width, height: 150 }} />);
+      expect(degText(tree)).toBe('-١٢°');
+      const placeW = (t: Node) => flatten(t).find((n) => n.type === 'TextWidget' && n.props.text === snap.place)!.props.width as number;
+      expect(placeW(tree)).toBeLessThanOrEqual(placeW(plain));
+    }
+  });
+
+  it('the widget shows the kept reading, and fetches a new one on its refresh when due', async () => {
+    await AsyncStorage.setItem(WEATHER_KEY, JSON.stringify(reading()));
+    const fetchNew = jest.fn(async () => reading({ temp: 31, at: at.getTime() }));
+    // A click redraws at once from the kept reading, no network.
+    expect((await currentSnapshot(at, false, fetchNew)).weather?.deg).toBe('٢٤°');
+    expect(fetchNew).not.toHaveBeenCalled();
+    // Within the half hour: kept.
+    expect((await currentSnapshot(at, true, fetchNew)).weather?.deg).toBe('٢٤°');
+    expect(fetchNew).not.toHaveBeenCalled();
+    // After it: a new reading.
+    const later = new Date(at.getTime() + 40 * 60_000);
+    expect((await currentSnapshot(later, true, fetchNew)).weather?.deg).toBe('٣١°');
+    // Offline: the kept one stays (it is not yet two hours old).
+    const offline = jest.fn(async () => null);
+    expect((await currentSnapshot(later, true, offline)).weather?.deg).toBe('٢٤°');
+  });
+
+  it('the app passes the kept reading to the widgets', async () => {
+    (requestWidgetUpdate as jest.Mock).mockClear();
+    await AsyncStorage.setItem(WEATHER_KEY, JSON.stringify({ ...reading(), at: Date.now() - 60_000 }));
+    await updateWidgets(buildSnapshot(new Date(), DEFAULT_SETTINGS, EMPTY_PROGRESS), 'android');
+    const times = (requestWidgetUpdate as jest.Mock).mock.calls.map((c) => c[0]).find((c) => c.widgetName === WIDGET_NAMES.times);
+    expect(times.renderWidget().props.snapshot.weather?.deg).toBe('٢٤°');
   });
 });
 

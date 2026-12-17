@@ -1,17 +1,20 @@
 /** Pushes the latest snapshot to every placed widget (Android only). */
 import { Platform } from 'react-native';
 import { requestWidgetUpdate } from 'react-native-android-widget';
-import type { Snapshot } from '../domain/snapshot';
+import { withWeather, type Snapshot } from '../domain/snapshot';
+import { loadWeather } from './weather';
 import { WIDGET_NAMES } from '../widget/ShieldWidgets';
 import { renderWidgetFor } from '../widget/widgetTaskHandler';
 
 export async function updateWidgets(snapshot: Snapshot, os = Platform.OS): Promise<void> {
   if (os !== 'android') return;
+  // The app's snapshot has no temperature: the kept reading (the home card refreshes it) is added here.
+  const shown = withWeather(snapshot, await loadWeather(), Date.now());
   await Promise.all(
     Object.values(WIDGET_NAMES).map((widgetName) =>
       requestWidgetUpdate({
         widgetName,
-        renderWidget: (info) => renderWidgetFor(widgetName, snapshot, info),
+        renderWidget: (info) => renderWidgetFor(widgetName, shown, info),
       }).catch(() => undefined),
     ),
   );

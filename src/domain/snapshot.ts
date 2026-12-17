@@ -17,6 +17,7 @@ import { summarize, type SessionSummary } from './progress';
 import { activeSession, sessionKey, type ActiveSession } from './sessions';
 import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
 import { SURAS } from '../data/quranMeta';
+import { shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
 import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
 
 export interface PrayerRow {
@@ -82,6 +83,10 @@ export interface Snapshot {
   readonly refreshAtMs: number;
   /** When the snapshot was taken: the widget sizes the live countdown for the time then left. */
   readonly builtAtMs?: number;
+  /** Where the temperature is read (the saved place), or absent when it is switched off in Settings. */
+  readonly weatherSpot?: { readonly lat: number; readonly lon: number };
+  /** The temperature in the medium widget (Mohamed, 17 Dec), added by withWeather. */
+  readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string };
   /** Sun or moon on their arc, for the sky picture. */
   readonly sky: SkyState;
   /** The wird card of the khatma widget. */
@@ -198,7 +203,24 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     },
     refreshAtMs,
     builtAtMs: now.getTime(),
+    weatherSpot: settings.showWeather ? { lat: settings.location.latitude, lon: settings.location.longitude } : undefined,
     sky: skyState(now, settings.location, today),
     wird: wirdCard(now, settings.wird, today.fajr, lang),
   };
+}
+
+/**
+ * The snapshot with the kept temperature, when it is on, read at this place and not too old
+ * (the same rule as the home card, domain/weather). Kept apart from buildSnapshot, which stays
+ * free of storage: the widget's own refresh and the app both read the kept reading first.
+ */
+export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: number): Snapshot {
+  const spot = snapshot.weatherSpot;
+  const w = spot ? shownWeather(kept, nowMs, spot.lat, spot.lon) : null;
+  if (!w) return snapshot.weather ? { ...snapshot, weather: undefined } : snapshot;
+  const f = fmt(snapshot.lang);
+  const t = strings(snapshot.lang);
+  const kind = weatherKind(w.code, w.day);
+  const deg = (n: number) => `${f.num(n)}°`;
+  return { ...snapshot, weather: { deg: deg(w.temp), kind, a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } };
 }
