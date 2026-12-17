@@ -687,7 +687,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0 },
-  sheetBody: { gap: 12, paddingBottom: 4, paddingHorizontal: 2 },
+  sheetBody: { gap: 12, paddingBottom: 4, paddingHorizontal: 4 },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   head: { alignItems: 'center', gap: 8 },
@@ -698,7 +698,7 @@ const styles = StyleSheet.create({
   hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
   rowLabel: { fontFamily: FONTS.semibold, fontSize: 14.5, lineHeight: 22 },
   word: { fontFamily: FONTS.mushaf, fontSize: 22, lineHeight: 40 },
-  notice: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', borderTopWidth: 1, paddingTop: 8 },
+  notice: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', borderTopWidth: 1, paddingTop: 8, paddingEnd: 3 },
   noticeText: { flex: 1, fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
   btn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8 },
   btnText: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center' },
@@ -712,7 +712,7 @@ const styles = StyleSheet.create({
   repRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, paddingVertical: 6, minHeight: MIN_TOUCH },
   noteBlock: { gap: 6 },
-  bar: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10, gap: 8 },
+  bar: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6, gap: 6 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   barTitle: { fontFamily: FONTS.bold, fontSize: 14.5 },
   dot: { width: 12, height: 12, borderRadius: 6 },

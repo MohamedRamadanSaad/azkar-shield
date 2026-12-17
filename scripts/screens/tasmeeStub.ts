@@ -38,7 +38,23 @@ const SCRIPT: TasmeeEvent[] = [
   { type: 'checker', id: 'p', state: 'confirmed', errorClass: 'madd_natural', location: at(2, 143, 5) },
 ];
 
+// Marks on words with descenders and tanween kasr (شَيۡءࣲ، فِي، تَفَٰوُتࣲ، ٱلرَّحِيمِ), on al-Mulk (page 562) and al-Fatiha (page 1).
+const MULK: TasmeeEvent[] = [
+  { type: 'position', state: 'locked', observed: [{ word: at(67, 3, 12), span: { start: at(67, 1, 0), end: at(67, 3, 12) } }] },
+  { type: 'checker', id: 'm1', state: 'confirmed', errorClass: 'wrong_word', location: at(67, 1, 7) },
+  { type: 'checker', id: 'm2', state: 'confirmed', errorClass: 'ghunna', location: at(67, 3, 7) },
+  { type: 'checker', id: 'm3', state: 'suspected', errorClass: 'omitted_word', location: at(67, 3, 9), due: true },
+  { type: 'checker', id: 'm4', state: 'confirmed', errorClass: 'wrong_word', location: at(67, 3, 11) },
+  { type: 'checker', id: 'm5', state: 'confirmed', errorClass: 'added_word', location: at(67, 3, 8) },
+];
+const FATIHA: TasmeeEvent[] = [
+  { type: 'position', state: 'locked', observed: [{ word: at(1, 4, 0), span: { start: at(1, 1, 0), end: at(1, 4, 0) } }] },
+  { type: 'checker', id: 'f1', state: 'confirmed', errorClass: 'wrong_word', location: at(1, 1, 3) },
+  { type: 'checker', id: 'f2', state: 'confirmed', errorClass: 'madd_natural', location: at(1, 3, 1) },
+  { type: 'checker', id: 'f3', state: 'confirmed', errorClass: 'added_word', location: at(1, 3, 1) },
+];
+
 export async function startTasmee(_passage: unknown, _pron: boolean, onEvents: (e: TasmeeEvent[]) => void) {
-  setTimeout(() => onEvents(SCRIPT), 150);
+  setTimeout(() => onEvents(/tasmee-marks-1\b/.test(hash) ? FATIHA : /tasmee-marks\b/.test(hash) ? MULK : SCRIPT), 150);
   return { pause: () => undefined, resume: () => true, stop: async () => undefined };
 }

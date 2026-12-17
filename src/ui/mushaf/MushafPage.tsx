@@ -279,6 +279,9 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const bg = tasmeeBg ?? (words ? undefined : tint(t.g));
                   const gapBg = words ? (hidden && nextHidden ? words.colors.veil : undefined) : next && next.g === t.g ? bg : undefined;
                   const onPress = words ? () => (wi !== null && (marked || added) ? words.onWord(t.g, wi) : undefined) : () => onAyah(t.g);
+                  // A noted word that carries its ayah's end sign (word + no-break space + ۝n): drawn in two pieces.
+                  const signAt = (look === 'different' || look === 'pron') && words ? t.text.indexOf('\u00A0\u06DD') : -1;
+                  const tail = signAt > 0 ? { word: t.text.slice(0, signAt), sign: t.text.slice(signAt) } : null;
                   return [
                     // The box is the line's height and carries the tint; the word inside keeps the font's full height.
                     <View
@@ -291,7 +294,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                         line; a pronunciation note, a thinner, lighter solid line; a word not heard, a tint behind
                         it only (above). All slate blue.
                       */}
-                      {(look === 'different' || look === 'pron') && words ? (
+                      {(look === 'different' || look === 'pron') && words && !tail ? (
                         <View
                           pointerEvents="none"
                           style={[
@@ -303,20 +306,48 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                       ) : null}
                       {/* Something added before the word: a small triangle at the foot of the gap, touching no letter (never an upright stroke, which reads as an alif). */}
                       {added && words ? <View pointerEvents="none" style={[styles.addedMark, { borderBottomColor: words.colors.mark, right: room * MARK_ROOM_EM * lineFs - 5, bottom: 0 }]} /> : null}
-                      <Text
-                        allowFontScaling={false}
-                        testID={words && wi !== null && (marked || added) ? `tasmee-word-${t.g}-${wi}` : j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
-                        accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
-                        accessibilityElementsHidden={hidden}
-                        importantForAccessibility={hidden ? 'no-hide-descendants' : undefined}
-                        onPress={onPress}
-                        suppressHighlighting
-                        style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: hidden ? 'transparent' : c.ink }]}
-                      >
-                        {NBSP.repeat(room)}
-                        {bold ? <BoldWord text={t.text} /> : t.text}
-                        {NBSP.repeat(room)}
-                      </Text>
+                      {tail && words ? (
+                        // The last word of an ayah with a note: the line goes under the word only, not
+                        // under the end-of-ayah sign joined to it (18 Dec). Same text, in two pieces.
+                        <View style={[styles.splitWord, { height: lineH }]}>
+                          <View style={styles.splitPiece}>
+                            <View
+                              pointerEvents="none"
+                              style={[styles.underline, look === 'pron' && styles.underlineLight, { borderColor: words.colors.mark, left: 0, right: room * MARK_ROOM_EM * lineFs, bottom: lineH * 0.02 }]}
+                            />
+                            <Text
+                              allowFontScaling={false}
+                              testID={wi !== null && (marked || added) ? `tasmee-word-${t.g}-${wi}` : j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
+                              accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
+                              onPress={onPress}
+                              suppressHighlighting
+                              style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
+                            >
+                              {NBSP.repeat(room)}
+                              {bold ? <BoldWord text={tail.word} /> : tail.word}
+                            </Text>
+                          </View>
+                          <Text allowFontScaling={false} onPress={onPress} suppressHighlighting style={[styles.word, styles.splitPiece, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}>
+                            {bold ? <BoldWord text={tail.sign} /> : tail.sign}
+                            {NBSP.repeat(room)}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text
+                          allowFontScaling={false}
+                          testID={words && wi !== null && (marked || added) ? `tasmee-word-${t.g}-${wi}` : j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
+                          accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
+                          accessibilityElementsHidden={hidden}
+                          importantForAccessibility={hidden ? 'no-hide-descendants' : undefined}
+                          onPress={onPress}
+                          suppressHighlighting
+                          style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: hidden ? 'transparent' : c.ink }]}
+                        >
+                          {NBSP.repeat(room)}
+                          {bold ? <BoldWord text={t.text} /> : t.text}
+                          {NBSP.repeat(room)}
+                        </Text>
+                      )}
                     </View>,
                     next && !centred ? <View key={`s${j}`} style={[styles.space, gapBg && { backgroundColor: gapBg }]} /> : null,
                   ];
@@ -355,6 +386,9 @@ const styles = StyleSheet.create({
   // Words above the gaps (zIndex), so a tinted gap never covers a mark reaching into it; the word
   // overflows its box above and below (a closer pitch than the font's height).
   wordBox: { justifyContent: 'center', overflow: 'visible', zIndex: 1 },
+  splitWord: { flexDirection: 'row', direction: 'rtl', alignItems: 'stretch' },
+  splitPiece: { justifyContent: 'center' },
+  splitText: { textAlign: 'center' },
   // Full line height, so a tinted ayah reads as one band with no light notches between its words.
   space: { flexGrow: 1, alignSelf: 'stretch', minWidth: 2 },
   underline: { position: 'absolute', borderBottomWidth: 2 },

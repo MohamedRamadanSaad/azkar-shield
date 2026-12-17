@@ -465,7 +465,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               onPress={() => setRiwayaSheet(true)}
               style={[styles.riwayaChip, { height: hb, maxWidth: chipW, backgroundColor: inHafs ? c.chip : c.green }]}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
                 {t.quran.riwayat.names[riwaya]}
               </Text>
               {chipW > 50 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}

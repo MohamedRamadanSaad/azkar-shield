@@ -753,6 +753,17 @@ function Page() {
           {page === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
         </Frame>
       );
+    case 'tasmee-marks':
+    case 'tasmee-marks-1':
+      // The marks on words with descenders and tanween kasr, to look at at 320 (18 Dec): al-Mulk and al-Fatiha.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page === 'tasmee-marks-1' ? 1 : 562} onBack={noop} onIndex={noop} />
+          <Press id="mushaf-tasmee" />
+          <Press id="tasmee-choice-page" />
+          <Press id="tasmee-begin" />
+        </Frame>
+      );
     case 'mushaf-warsh-tasmee':
       return (
         <Frame tab="quran" top={false}>
