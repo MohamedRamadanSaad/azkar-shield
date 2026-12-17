@@ -482,7 +482,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               <View key={i} testID={`tasmee-record-${i}`} style={[styles.record, { borderColor: c.line }]}>
                 <Text style={[styles.rowLabel, { color: c.ink }]}>{rangeLabel({ kind: 'range', from: h.from, to: h.to })}</Text>
                 <Text style={[styles.hint, { color: c.muted }]}>{`${f.gregorian(new Date(h.at))} ${f.clock(new Date(h.at))}`}</Text>
-                <Text style={[styles.hint, { color: c.ink }]}>{h.memo === 0 && h.pron === 0 ? s.noNotes : [s.memoNotes(h.memo), ...(h.pron ? [s.pronNotes(h.pron)] : [])].join('، ')}</Text>
+                <Text style={[styles.hint, { color: c.ink }]}>{h.memo === 0 && h.pron === 0 ? s.noNotes : [s.memoNotes(h.memo), ...(h.pron ? [s.pronNotes(h.pron)] : [])].join(lang === 'ar' ? '، ' : ', ')}</Text>
               </View>
             ))}
             {rep.length ? <Text style={[styles.rowLabel, { color: c.ink }]}>{s.repeated}</Text> : null}
@@ -567,7 +567,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 {x.kind !== 'added' ? (
                   <View style={styles.repRow}>
                     <Text style={[styles.hint, { color: c.muted }]}>{s.inMushaf}</Text>
-                    <Text accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
+                    <Text testID="tasmee-quran-word" accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
                       {wordText(x.at)}
                     </Text>
                   </View>
@@ -631,7 +631,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 }}
                 style={[styles.place, { borderColor: c.line }]}
               >
-                <Text accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
+                <Text testID="tasmee-quran-place" accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
                   {wordText(x.at)}
                 </Text>
                 <View style={styles.flex}>
@@ -669,8 +669,8 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   head: { alignItems: 'center', gap: 8 },
   headIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26, textAlign: 'center' },
-  body: { fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 23 },
+  title: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26, textAlign: 'center', paddingHorizontal: 4 },
+  body: { fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 23, paddingHorizontal: 4 },
   small: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
   hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
   rowLabel: { fontFamily: FONTS.semibold, fontSize: 14.5, lineHeight: 22 },
