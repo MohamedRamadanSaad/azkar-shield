@@ -9,16 +9,22 @@
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { beginRecordingFile, endRecordingFile, exportToMusic } from '../../modules/tasmee-mic';
+import { beginRecordingFile, endRecordingFile, exportToMusic, noBackupDir } from '../../modules/tasmee-mic';
 import type { KeepDays, TasmeeRecord } from '../domain/tasmee';
+import type { TimelineStep } from '../domain/tasmeeTimeline';
 
 /** The folder under Music for exported recordings. */
 export const EXPORT_FOLDER = 'درع المسلم';
 
-/** One step of the timeline: milliseconds into the recording, and the word the engine was on. */
-export type TimelineStep = readonly [ms: number, g: number, w: number];
+export type { TimelineStep } from '../domain/tasmeeTimeline';
+export { timeOfAyah, wordAtTime } from '../domain/tasmeeTimeline';
 
-const dir = () => new Directory(Paths.document, 'tasmee-rec');
+// In the no-backup folder, so Android's Auto Backup never carries a recording off the phone; the
+// documents folder only where that is absent (tests).
+const dir = () => {
+  const nb = noBackupDir();
+  return nb ? new Directory(nb, 'tasmee-rec') : new Directory(Paths.document, 'tasmee-rec');
+};
 const safe = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, '_');
 export const audioFile = (id: string) => new File(dir(), `${safe(id)}.wav`);
 const timeFile = (id: string) => new File(dir(), `${safe(id)}.json`);
@@ -148,25 +154,4 @@ export async function shareRecording(id: string): Promise<'shared' | 'failed'> {
   } catch {
     return 'failed';
   }
-}
-
-/** The word lit at `ms` into the recording: the latest step at or before it (null before the first). */
-export function wordAtTime(timeline: readonly TimelineStep[], ms: number): { g: number; w: number } | null {
-  let lo = 0;
-  let hi = timeline.length - 1;
-  let found = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (timeline[mid][0] <= ms) {
-      found = mid;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  return found < 0 ? null : { g: timeline[found][1], w: timeline[found][2] };
-}
-
-/** The time an ayah starts in the recording (its first step), or null when the engine never reached it. */
-export function timeOfAyah(timeline: readonly TimelineStep[], g: number): number | null {
-  const s = timeline.find((x) => x[1] === g);
-  return s ? s[0] : null;
 }

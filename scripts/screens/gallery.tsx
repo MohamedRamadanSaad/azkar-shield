@@ -169,8 +169,13 @@ const settings = {
       ...DEFAULT_SETTINGS.quran.tasmee,
       ready: !/tasmee-(intro|download)/.test(page),
       pron: page.startsWith('tasmee'),
-      history: page === 'tasmee-history' ? [{ at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1 }, { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0 }, { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 }] : [],
-      weak: (page === 'tasmee-history' ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+      history: /^tasmee-(history|player)/.test(page) ? [{ at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 } }, { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0 }, { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 }] : [],
+      weak: (/^tasmee-(history|player)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+      // «التسجيل» (design أ, 18 Dec): asked on its own page, kept elsewhere so the pages go on to the tasmee.
+      record: page === 'tasmee-rec-ask' ? ('ask' as const) : ('yes' as const),
+      // The progress: al-Fatiha whole and some of al-Baqara; the home card continues al-Baqara.
+      done: /^tasmee-(history|player)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152]] as [number, number][]) : [],
+      lastSura: page === 'home-tasmee' ? 2 : 0,
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
     tajweed: page.includes('tajweed'), tajweedKey: !page.endsWith('-folded'),
@@ -751,6 +756,9 @@ function Page() {
     case 'tasmee-note':
     case 'tasmee-summary':
     case 'tasmee-history':
+    case 'tasmee-history-end':
+    case 'tasmee-rec-ask':
+    case 'tasmee-player':
       // «التسميع» (design أ, 17 Dec) on page 22: first use, what to recite, the page while reciting
       // (al-Baqara 142–143, the engine's events played by the gallery's stand-in), a note, the summary.
       return (
@@ -760,9 +768,11 @@ function Page() {
           {page === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
           {page === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
           {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
-          {page === 'tasmee-history' ? <Press id="tasmee-history-open" /> : null}
-          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' ? <Press id="tasmee-choice-page" /> : null}
-          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' ? <Press id="tasmee-begin" /> : null}
+          {/^tasmee-(history|player)/.test(page) ? <Press id="tasmee-history-open" /> : null}
+          {page === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
+          {page === 'tasmee-player' ? <Press id="tasmee-play-0" /> : null}
+          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
+          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
           {page === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
           {page === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
         </Frame>
@@ -956,11 +966,12 @@ function Page() {
     case 'home-quran':
     case 'home-books':
     case 'home-now':
+    case 'home-tasmee':
       // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
       return (
         <Frame tab="home">
           <HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
-          <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />
+          {page === 'home-tasmee' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />}
         </Frame>
       );
     default:

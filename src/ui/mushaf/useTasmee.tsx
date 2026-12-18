@@ -97,7 +97,7 @@ const MB = (n: number) => Math.round(n / 1e6);
 const pageEnd = (p: number) => (p < PAGE_STARTS.length ? PAGE_STARTS[p] : TOTAL_AYAHS) - 1;
 
 export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs }: Options) {
-  const { settings, updateSettings, quran, wirdDayNow } = useApp();
+  const { settings, updateSettings, quran, wirdDayNow, now: appNow } = useApp();
   const { t, lang, rtl, f } = useUi();
   const s = t.tasmee;
   const ts = settings.quran.tasmee;
@@ -749,7 +749,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       case 'history': {
         const rep = repeatedPlaces(ts);
         const prog = progressOf(ts.done);
-        const week = ayatThisWeek(ts, Date.now());
+        const week = ayatThisWeek(ts, appNow.getTime());
         const space = usedSpace();
         return (
           <>
@@ -769,12 +769,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               <Text style={[styles.rowLabel, { color: c.ink }]}>{s.progressTitle}</Text>
               <View style={styles.statRow}>
                 <View style={styles.flex}>
-                  <Text testID="tasmee-progress-percent" style={[styles.statNum, { color: c.green }]}>{`${f.num(prog.percent)}٪`.replace('٪', lang === 'ar' ? '٪' : '%')}</Text>
-                  <Text style={[styles.hint, { color: c.muted }]}>{s.quranPercent}</Text>
+                  <Text testID="tasmee-progress-percent" style={[styles.statNum, styles.center, { color: c.green }]}>{`${f.num(prog.percent)}٪`.replace('٪', lang === 'ar' ? '٪' : '%')}</Text>
+                  <Text style={[styles.hint, styles.center, { color: c.muted }]}>{s.quranPercent}</Text>
                 </View>
                 <View style={styles.flex}>
-                  <Text testID="tasmee-progress-suras" style={[styles.statNum, { color: c.green }]}>{f.num(prog.suras)}</Text>
-                  <Text style={[styles.hint, { color: c.muted }]}>{s.surasDone}</Text>
+                  <Text testID="tasmee-progress-suras" style={[styles.statNum, styles.center, { color: c.green }]}>{f.num(prog.suras)}</Text>
+                  <Text style={[styles.hint, styles.center, { color: c.muted }]}>{s.surasDone}</Text>
                 </View>
               </View>
               <View style={[styles.track, { backgroundColor: c.chip }]}>
@@ -821,7 +821,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             {ts.history.length === 0 ? <Text style={[styles.body, { color: c.muted }]}>{s.historyEmpty}</Text> : null}
             {ts.history.map((h, i) => {
               const can = !!h.id && !!h.rec && hasRecording(h.id);
-              const k = h.counts ?? { different: h.memo, notHeard: 0, added: 0, pron: h.pron };
+              // Older tasmees kept only the two totals: shown as they were counted.
+              const chips = h.counts
+                ? (['different', 'notHeard', 'added', 'pron'] as const).map((x) => `${s.countsShort[x]} ${f.num(h.counts![x])}`)
+                : [s.memoNotes(h.memo), s.pronNotes(h.pron)];
               return (
                 <View key={i} testID={`tasmee-record-${i}`} style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
                   <View style={styles.barRow}>
@@ -846,9 +849,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     )}
                   </View>
                   <View style={styles.chips}>
-                    {(['different', 'notHeard', 'added', 'pron'] as const).map((x) => (
+                    {chips.map((x) => (
                       <View key={x} style={[styles.chip, { backgroundColor: c.chip }]}>
-                        <Text style={[styles.small, { color: c.ink }]}>{`${s.countsShort[x]} ${f.num(k[x])}`}</Text>
+                        <Text style={[styles.small, { color: c.ink }]}>{x}</Text>
                       </View>
                     ))}
                   </View>

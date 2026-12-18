@@ -10,7 +10,9 @@ const STUBS = ['expo-sqlite', 'react-native-android-widget', 'expo-notifications
 config.resolver.resolveRequest = (ctx, name, platform) =>
   STUBS.includes(name)
     ? { type: 'sourceFile', filePath: path.join(__dirname, 'stub.js') }
-    : /services\/tasmee$/.test(name)
+    : /services\/tasmeeRecordings$/.test(name)
+      ? { type: 'sourceFile', filePath: path.join(__dirname, 'tasmeeRecordingsStub.ts') }
+      : /services\/tasmee$/.test(name)
       ? { type: 'sourceFile', filePath: path.join(__dirname, 'tasmeeStub.ts') }
       : /services\/riwayaPacks$/.test(name)
       ? { type: 'sourceFile', filePath: path.join(__dirname, 'riwayaStub.ts') }

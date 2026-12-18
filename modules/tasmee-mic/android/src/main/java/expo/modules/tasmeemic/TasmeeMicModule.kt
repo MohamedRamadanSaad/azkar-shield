@@ -56,6 +56,12 @@ class TasmeeMicModule : Module() {
       stopRecording()
     }
 
+    // The recordings' folder: the app's no-backup files, so Android's Auto Backup never copies a
+    // reader's voice to his cloud account (the policy says they stay on the phone).
+    Function("privateDir") {
+      appContext.reactContext?.noBackupFilesDir?.absolutePath
+    }
+
     Function("beginFile") { path: String ->
       beginFile(path)
     }

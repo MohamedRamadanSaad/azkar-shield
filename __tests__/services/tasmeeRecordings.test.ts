@@ -42,8 +42,9 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Directory, Paths: { document: new Directory('file:///doc') } };
 });
-const mockMic = { begun: [] as string[], ms: 0, exported: null as string | null };
+const mockMic = { begun: [] as string[], ms: 0, exported: null as string | null, nb: 'file:///nb' as string | null };
 jest.mock('../../modules/tasmee-mic', () => ({
+  noBackupDir: () => mockMic.nb,
   beginRecordingFile: (uri: string) => {
     mockMic.begun.push(uri);
     // The native side writes the WAV: here a stand-in of a few bytes past the header.
@@ -78,6 +79,7 @@ beforeEach(() => {
   mockMic.begun = [];
   mockMic.ms = 0;
   mockMic.exported = null;
+  mockMic.nb = 'file:///nb';
 });
 
 const DAY = 24 * 3600 * 1000;
@@ -86,7 +88,7 @@ describe('«تسجيلات التسميع»', () => {
   it('keeps the recording and its timeline in the app’s own folder', () => {
     const id = newRecordingId(1_700_000_000_000);
     expect(startRecording(id)).toBe(true);
-    expect(mockMic.begun[0]).toBe(`file:///doc/tasmee-rec/${id}.wav`);
+    expect(mockMic.begun[0]).toBe(`file:///nb/tasmee-rec/${id}.wav`);
     mockMic.ms = 61000;
     expect(finishRecording(id, [[0, 5, 0], [900, 5, 1]])).toBe(61000);
     expect(hasRecording(id)).toBe(true);
@@ -95,6 +97,14 @@ describe('«تسجيلات التسميع»', () => {
       [900, 5, 1],
     ]);
     expect(usedSpace()).toEqual({ count: 1, bytes: 100 });
+  });
+
+  it('keeps them out of Android’s cloud backup: the no-backup folder, the documents only where it is absent', () => {
+    startRecording('nb1');
+    expect(mockMic.begun[0]).toBe('file:///nb/tasmee-rec/nb1.wav');
+    mockMic.nb = null;
+    startRecording('doc1');
+    expect(mockMic.begun[1]).toBe('file:///doc/tasmee-rec/doc1.wav');
   });
 
   it('keeps nothing when nothing was recorded', () => {
@@ -131,11 +141,11 @@ describe('«تسجيلات التسميع»', () => {
     finishRecording('t2', []);
     mockMic.exported = 'content://media/external/audio/media/9';
     expect(await exportRecording('t2', 'التسميع الفاتحة 1-7')).toBe('saved');
-    expect(exportToMusic).toHaveBeenLastCalledWith('file:///doc/tasmee-rec/t2.wav', 'التسميع الفاتحة 1-7.wav', EXPORT_FOLDER);
+    expect(exportToMusic).toHaveBeenLastCalledWith('file:///nb/tasmee-rec/t2.wav', 'التسميع الفاتحة 1-7.wav', EXPORT_FOLDER);
     expect(EXPORT_FOLDER).toBe('درع المسلم');
     mockMic.exported = null;
     expect(await exportRecording('t2', 'x')).toBe('shared');
-    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///doc/tasmee-rec/t2.wav', { mimeType: 'audio/wav' });
+    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///nb/tasmee-rec/t2.wav', { mimeType: 'audio/wav' });
     expect(await exportRecording('missing', 'x')).toBe('failed');
   });
 

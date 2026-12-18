@@ -10,6 +10,7 @@ interface Native {
   granted(): boolean;
   start(sampleRate: number): boolean;
   stop(): void;
+  privateDir?(): string | null;
   beginFile?(path: string): boolean;
   endFile?(): number;
   exportAudio?(path: string, name: string, folder: string): Promise<string | null>;
@@ -73,6 +74,19 @@ export function startMic(onChunk: (samples: Float32Array, rate: number, db: numb
 
 /** A path the native side can open, from an expo-file-system uri. */
 const plain = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ''));
+
+/**
+ * The app's no-backup folder as a file uri (Android's Auto Backup leaves it out), or null where
+ * the native module is absent.
+ */
+export const noBackupDir = (): string | null => {
+  try {
+    const p = native?.privateDir?.();
+    return p ? `file://${encodeURI(p)}` : null;
+  } catch {
+    return null;
+  }
+};
 
 /** Starts keeping the microphone's samples in a WAV file (kept across pause and resume). False when it cannot. */
 export const beginRecordingFile = (uri: string): boolean => {
