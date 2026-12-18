@@ -30,6 +30,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -50,7 +51,7 @@ TANWEEN = '\u064b\u064c\u064d'
 # The letters each rule's span can start on, in either text.
 FIRST = {
     'hamzat_wasl': 'ٱ', 'lam_shamsiyyah': 'ل',
-    'madd_2': '\u0670ۥۦۧ', 'madd_246': 'يوا\u0670ىۥ' + HARAKAT, 'madd_6': 'اآ\u0670مسلصوعقكنحطهيرض',
+    'madd_2': '\u0670ۥۦۧ', 'madd_246': 'يوا\u0670ىۥ', 'madd_6': 'اآ\u0670مسلصوعقكنحطهيرض',
     'madd_munfasil': 'اآوى\u0670ۥۦي', 'madd_muttasil': 'اآ\u0670وىي',
     'silent': 'اويىصۥ', 'ghunnah': 'نم', 'qalqalah': 'بدجقط',
     'ikhfa': 'ن' + TANWEEN + 'ۭۢ', 'ikhfa_shafawi': 'م', 'idghaam_shafawi': 'م',
@@ -120,12 +121,16 @@ def tanzil_2017(sura, aya):
 
 
 def tatweel_choices(x, anns):
-    """Ways to drop tatweels from x so every rule starts on one of its letters, fewest drops first."""
+    """Ways to drop tatweels from x so every rule starts on one of its letters, fewest drops first.
+
+    Two ways with as many drops can differ in which tatweels they drop, so each is kept (keyed by the
+    drops and the last one): keeping only the first could keep a wrong one that happens to pass.
+    """
     tatweels = [i for i, c in enumerate(x) if c == TATWEEL]
-    states = {0: []}  # dropped so far -> the dropped positions
+    states = {(0, -1): []}  # (dropped so far, last dropped) -> the dropped positions
     for a in sorted(anns, key=lambda a: a['start']):
         nxt = {}
-        for dropped, dl in states.items():
+        for (dropped, _last), dl in states.items():
             options = [(dropped, dl)]
             acc = list(dl)
             for u in tatweels:
@@ -137,12 +142,13 @@ def tatweel_choices(x, anns):
                 i = a['start'] + o
                 if (opt and opt[-1] >= i) or i >= len(x):
                     continue
-                if x[i] in FIRST[a['rule']] and o not in nxt:
-                    nxt[o] = opt
+                key = (o, opt[-1] if opt else -1)
+                if x[i] in FIRST[a['rule']] and key not in nxt:
+                    nxt[key] = opt
         states = nxt
         if not states:
             return []
-    return [dl for _o, dl in sorted(states.items())]
+    return [dl for _k, dl in sorted(states.items())]
 
 
 # --- 2. Letter by letter -----------------------------------------------------------------------
@@ -158,15 +164,51 @@ IQLAB = {'\u064b': '\u064e', '\u064c': '\u064f', '\u064d': '\u0650'}
 
 
 def letters(t, norm):
+    """The letters of t to compare, each with its index in t (tatweels left out).
+
+    The marks after a letter are compared in one fixed order: the two texts sometimes write the same
+    marks in another order (the hamza above and the tanween in شَيۡـًٔا), which is the same letter.
+    """
     idx = [i for i, ch in enumerate(t) if ch != TATWEEL]
-    out = []
+    chars = []
     for p, i in enumerate(idx):
         ch = norm(t[i])
         after = t[idx[p + 1]] if p + 1 < len(idx) else ''
         if ch in IQLAB and after in '\u06e2\u06ed':  # iqlab: the tanween's second stroke as a small meem
             ch = IQLAB[ch]
-        out.append(ch)
-    return out, idx
+        chars.append((ch, i))
+    out, at, k = [], [], 0
+    while k < len(chars):
+        j = k + 1
+        while j < len(chars) and unicodedata.category(t[chars[j][1]]) == 'Mn':
+            j += 1
+        group = [chars[k]] + sorted(chars[k + 1:j])
+        out += [c for c, _ in group]
+        at += [i for _, i in group]
+        k = j
+    return out, at
+
+
+# Spans the data gets wrong in a way a learner would see (Quran review, 18 Dec), left uncoloured; reported
+# upstream. Each is the rule in one word of one ayah, the word named by its letters without marks.
+EXCLUDE = [
+    (5, 29, 'madd_munfasil', 'تبوأ'),      # تَبُوٓأَ: muttasil, not munfasil
+    (28, 76, 'madd_munfasil', 'لتنوأ'),    # لَتَنُوٓأُ: muttasil
+    (30, 10, 'madd_munfasil', 'السوأى'),   # ٱلسُّوٓأَىٰٓ: muttasil
+    (2, 245, 'silent', 'ويبصط'),           # وَيَبۡصُۜطُ: the sad is read as sin, not silent
+    (7, 69, 'silent', 'بصطة'),             # بَصۜۡطَةً: likewise
+]
+BARE = re.compile('[^\u0621-\u064a\u0671]')
+
+
+def word_at(t, i):
+    a = t.rfind(' ', 0, i) + 1
+    b = t.find(' ', i)
+    return BARE.sub('', t[a:] if b < 0 else t[a:b]).replace('ٱ', 'ا')
+
+
+def excluded(kt, lo, sura, aya, rule):
+    return any(s == sura and a == aya and r == rule and word_at(kt, lo) == w for s, a, r, w in EXCLUDE)
 
 
 def place(sura, aya, anns):
@@ -201,23 +243,40 @@ def place(sura, aya, anns):
             if kt[lo] not in FIRST[an['rule']] and kt[lo] not in COMPLEX_EXTRA:
                 ok = False
                 break
+            # A silent letter carries the Complex's mark for it (sukun-shaped U+0652, or the dagger alif after
+            # the waw of الصلوٰة): otherwise the span sits on the wrong letter (كَانُواْ coloured on «وا»).
+            if an['rule'] == 'silent' and not excluded(kt, lo, sura, aya, 'silent') and (lo + 1 >= len(kt) or kt[lo + 1] not in '\u0652\u0670'):
+                ok = False
+                break
             spans.append([lo, hi, RULES.index(an['rule'])])
         if ok:
-            return g, sorted(spans), None
+            kept = []
+            for lo, hi, r in sorted(spans):
+                if excluded(kt, lo, sura, aya, RULES[r]):
+                    continue
+                # The pause marks inside a span stay ink-coloured (Quran review, 18 Dec): split around them.
+                start = lo
+                for i in range(lo, hi + 1):
+                    if i == hi or kt[i] in PAUSE:
+                        if i > start:
+                            kept.append([start, i, r])
+                        start = i + 1
+            return g, kept, None
     return g, None, 'the Complex text'
 
 
-ayahs, uncoloured = {}, []
+ayahs, uncoloured, unmatched = {}, [], []
 for r in annotations:
     g, spans, why = place(r['surah'], r['ayah'], r['annotations'])
     if spans is None:
         uncoloured.append((r['surah'], r['ayah'], why))
+        unmatched.append(g)
     elif spans:
         ayahs[str(g)] = spans
 
 coloured = 6236 - len(uncoloured)
 (HERE / 'tajweed.json').write_text(
-    json.dumps({'rules': RULES, 'source_sha256': PINNED, 'coloured': coloured, 'ayahs': ayahs}, ensure_ascii=False, separators=(',', ':')) + '\n'
+    json.dumps({'rules': RULES, 'source_sha256': PINNED, 'coloured': coloured, 'unmatched': sorted(unmatched), 'ayahs': ayahs}, ensure_ascii=False, separators=(',', ':')) + '\n'
 )
 report = [
     '# التجويد الملوّن: مطابقة بيانات cpfair على نص المجمع',
@@ -230,5 +289,14 @@ report = [
 ]
 for s, a, why in uncoloured:
     report.append(f'- {s}:{a} — لم تُطابق {"نص تنزيل لعام 2017" if why.startswith("the 2017") else "نص المجمع"}')
+report += [
+    '',
+    '## مواضع تُركت بلا تلوين لأن البيانات أخطأت فيها (مراجعة القرآن، 18 ديسمبر، وتُبلَّغ للمشروع)',
+    '',
+    '- 5:29 تَبُوٓأَ، و28:76 لَتَنُوٓأُ، و30:10 ٱلسُّوٓأَىٰٓ: مدّها متصل، والبيانات جعلته منفصلًا.',
+    '- 2:245 وَيَبۡصُۜطُ، و7:69 بَصۜۡطَةً: الصاد تُقرأ سينًا، والبيانات جعلتها حرفًا لا يُنطق.',
+    '',
+    'وعلامات الوقف داخل حكم تبقى بلون الحبر. والأحكام التي بين آيتين لا تُلوَّن، لأن البيانات لكل آية وحدها.',
+]
 (HERE / 'tajweed-report.md').write_text('\n'.join(report) + '\n')
 print(f'tajweed: {coloured} ayahs coloured, {len(uncoloured)} left uncoloured')

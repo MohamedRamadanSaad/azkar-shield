@@ -60,6 +60,8 @@ export const ICONS = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   textSmaller: 'M3 18 7.5 6 12 18M4.6 14h5.8M15 12h6',
   textLarger: 'M3 18 7.5 6 12 18M4.6 14h5.8M15 12h6M18 9v6',
+  /** «التجويد الملوّن»: a painter's palette (no letter shapes, which could read as Quran text). */
+  palette: 'M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3zM7.5 12a1 1 0 1 0 0 .01M10 7.5a1 1 0 1 0 0 .01M14.5 7.5a1 1 0 1 0 0 .01M17 11a1 1 0 1 0 0 .01',
 } as const;
 
 export type IconName = keyof typeof ICONS;

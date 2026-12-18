@@ -22,7 +22,7 @@ jest.mock('../../src/services/riwayaPacks', () => ({
 }));
 
 const ROOT = join(__dirname, '..', '..');
-const data = JSON.parse(readFileSync(join(ROOT, 'scripts', 'quran', 'tajweed.json'), 'utf8')) as { rules: string[]; coloured: number; ayahs: Record<string, [number, number, number][]> };
+const data = JSON.parse(readFileSync(join(ROOT, 'scripts', 'quran', 'tajweed.json'), 'utf8')) as { rules: string[]; coloured: number; unmatched: number[]; ayahs: Record<string, [number, number, number][]> };
 const sample = require('../../scripts/quran/sample.json') as { ayahs: { g: number; text: string }[]; pages: { page: number; lines: { k: string; p?: [number, string][]; d?: [number, string][]; j?: [number, number, number][][] }[] }[] };
 const textOf = (g: number) => sample.ayahs.find((a) => a.g === g)!.text;
 const rule = (name: string) => TAJWEED_RULES.indexOf(name as (typeof TAJWEED_RULES)[number]);
@@ -46,9 +46,56 @@ const drawnColors = () => {
 };
 
 describe('«التجويد الملوّن»: the data placed on the Complex text', () => {
-  it('keeps the rules in the app’s order, and leaves 28 ayahs uncoloured', () => {
+  it('keeps the rules in the app’s order, and leaves 30 ayahs uncoloured, listed', () => {
     expect(data.rules).toEqual([...TAJWEED_RULES]);
-    expect(data.coloured).toBe(6208);
+    expect(data.coloured).toBe(6206);
+    expect(data.unmatched).toHaveLength(30);
+  });
+
+  // Quran review, 18 Dec: in 34 ayat the colour sat one letter early (the haraka before the madd, «وا» of كَانُواْ).
+  const mushaf = JSON.parse(readFileSync(join(ROOT, 'scripts', 'quran', 'mushaf.json'), 'utf8')) as { lines: { k: string; p?: [number, string][] }[] }[];
+  const full = new Map<number, string>();
+  for (const pg of mushaf) for (const l of pg.lines) if (l.k === 'txt') for (const [g, t] of l.p!) full.set(g, (full.get(g) ?? '') + t);
+  const ayahText = (g: number) => full.get(g)!.replace(/^ ?(\u06de\u00a0)?/, '').replace(/\u00a0\u06dd[^]*$/, '');
+  const SURA_START = [0, 7, 293, 493, 669, 789, 954, 1160, 1235, 1364, 1473, 1596, 1707, 1750, 1802, 1901, 2029, 2140, 2250, 2348, 2483, 2595, 2673, 2791, 2855, 2932, 3159, 3252, 3340, 3409, 3469, 3503, 3533, 3606, 3660, 3705, 3788, 3970, 4058, 4133, 4218, 4272, 4325, 4414, 4473, 4510, 4545, 4583, 4612, 4630, 4675, 4735, 4784, 4846, 4901, 4979, 5075, 5104, 5126, 5150, 5163, 5177, 5188, 5199, 5217, 5229, 5241, 5271];
+  const gOf = (s: number, a: number) => SURA_START[s - 1] + a - 1;
+
+  it('never starts a madd ʿārid on a haraka, nor a silent letter on one without its mark', () => {
+    let madd = 0;
+    for (const [g, spans] of Object.entries(data.ayahs)) {
+      const t = ayahText(Number(g));
+      for (const [s, , r] of spans) {
+        if (r === rule('madd_246')) {
+          madd++;
+          expect('\u064e\u064f\u0650').not.toContain(t[s]);
+        }
+        if (r === rule('silent') && t[s] !== 'ص') expect('\u0652\u0670').toContain(t[s + 1]);
+      }
+    }
+    expect(madd).toBeGreaterThan(4000);
+  });
+
+  it('colours the madd letter of يُوقِنُونَ and the alif of كَانُواْ, and leaves out the five spans the data gets wrong', () => {
+    const spansOf = (s: number, a: number) => data.ayahs[String(gOf(s, a))] ?? [];
+    const t = ayahText(gOf(2, 4));
+    const [s] = spansOf(2, 4).find((x) => x[2] === rule('madd_246'))!;
+    expect(t[s]).toBe('و');
+    for (const [su, a] of [[16, 41], [39, 26], [68, 33]]) {
+      const tt = ayahText(gOf(su, a));
+      for (const [b, e, r] of spansOf(su, a)) if (r === rule('silent') && tt.slice(b - 1, e).startsWith('و')) expect(tt[b]).not.toBe('و');
+    }
+    // 2:245 and 7:69: the sad of يبصط and بصطة, read as sin, is not coloured silent.
+    for (const [su, a] of [[2, 245], [7, 69]]) {
+      const tt = ayahText(gOf(su, a));
+      expect(spansOf(su, a).filter(([b, , r]) => r === rule('silent') && tt[b] === 'ص')).toEqual([]);
+    }
+  });
+
+  it('keeps the pause marks ink-coloured inside a rule', () => {
+    for (const [g, spans] of Object.entries(data.ayahs)) {
+      const t = ayahText(Number(g));
+      for (const [s, e] of spans) expect(/[\u06d6-\u06dc]/.test(t.slice(s, e))).toBe(false);
+    }
   });
 
   it('marks hamzat al-wasl on ٱ and the sun lam on ل in al-Fatiha 1 and 2', () => {
@@ -69,7 +116,7 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
       for (const [s, , r] of data.ayahs[String(a.g)] ?? []) if (r === rule('qalqalah')) expect('قطبجد').toContain(a.text[s]);
   });
 
-  it('carries the runs through the kashida: each coloured letter on the drawn line has that rule in the ayah', () => {
+  it('carries the runs through the kashida: each drawn letter, with all its marks, has the rule the ayah gives it', () => {
     // Where each ayah's joined pieces stand: the ayah text starts after an optional space or quarter sign.
     const read = new Map<number, number>();
     const joined = new Map<number, string>();
@@ -86,16 +133,32 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
           const at = new Map<number, number>();
           for (const [s, e, r] of data.ayahs[String(g)] ?? []) for (let i = s; i < e; i++) at.set(from + i, r);
           const runs = l.j?.[k] ?? [];
+          // The rule of each drawn character in the data (tatweels added by the kashida: null).
+          const want: (number | null)[] = [];
           let o = 0;
-          [...shown].forEach((ch, i) => {
-            const run = runs.find(([s, e]) => i >= s && i < e);
-            if (o < orig.length && ch === orig[o]) {
-              expect(run ? run[2] : -1).toBe(at.get(base + o) ?? -1);
-              if (run) checked++;
-              o++;
-            } else expect(ch).toBe('\u0640');
+          [...shown].forEach((ch) => {
+            if (o < orig.length && ch === orig[o]) want.push(at.get(base + o++) ?? -1);
+            else {
+              expect(ch).toBe('\u0640');
+              want.push(null);
+            }
           });
           expect(o).toBe(orig.length);
+          // Whole letters: a letter and its marks (not the pause marks or the ayah sign) take the first rule among them.
+          const mark = (ch: string) => /\p{Mn}/u.test(ch) && !/[\u06d6-\u06dd]/.test(ch);
+          const runAt = (i: number) => runs.find(([s, e]) => i >= s && i < e)?.[2] ?? -1;
+          for (let i = 0; i < shown.length; ) {
+            let j = i + 1;
+            while (j < shown.length && mark(shown[j])) j++;
+            const r = want.slice(i, j).find((x) => x !== null && x >= 0);
+            for (let x = i; x < j; x++) {
+              if (want[x] === null && r === undefined) continue; // an added tatweel between coloured stretches may carry their colour
+              if (want[x] === null) continue;
+              expect(runAt(x)).toBe(r ?? -1);
+              if (r !== undefined) checked++;
+            }
+            i = j;
+          }
         });
       }
     expect(checked).toBeGreaterThan(500);
@@ -151,7 +214,7 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     await fireEvent(screen.getByTestId('mushaf-tajweed-option'), 'valueChange', true);
     await waitFor(() => expect(drawnColors()).toContain(tajweedColors(false)[rule('hamzat_wasl')]));
     expect(screen.getByTestId('tajweed-key')).toBeTruthy();
-    expect(screen.getAllByText('همزة وصل، لام شمسية، حرف لا يُنطق').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ما لا يُنطق عند الوصل').length).toBeGreaterThan(0);
     const saved = services.saveSettings.mock.calls.at(-1)![0] as Settings;
     expect(saved.quran.tajweed).toBe(true);
     // One touch under the page hides them again.
@@ -187,7 +250,7 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true }) });
     await layout();
     await fireEvent.press(await screen.findByTestId('tajweed-key-toggle'));
-    expect(screen.queryByText('همزة وصل، لام شمسية، حرف لا يُنطق')).toBeNull();
+    expect(screen.queryByText('ما لا يُنطق عند الوصل')).toBeNull();
     await fireEvent.press(screen.getByTestId('ayah-0'));
     const row = await screen.findByTestId('ayah-tajweed');
     expect(row).toBeTruthy();
@@ -214,5 +277,53 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     await fireEvent.press(screen.getByTestId('mushaf-options'));
     await fireEvent(screen.getByTestId('mushaf-tajweed-option'), 'valueChange', true);
     expect(await screen.findByTestId('hafs-only')).toBeTruthy();
+  });
+  // Mohamed, 18 Dec («تحت الصفحة»): a button beside the mic under the page, only where the page number's foot stays clear.
+  const room = async (wrap: number, foot: number) => {
+    await fireEvent(screen.getByTestId('mushaf-view-wrap'), 'layout', { nativeEvent: { layout: { width: wrap, height: 760 } } });
+    for (const el of screen.getAllByTestId(/^foot-measure-/, { includeHiddenElements: true }))
+      await fireEvent(el, 'layout', { nativeEvent: { layout: { width: foot, height: 30 } } });
+  };
+
+  it('shows its button beside the mic where there is room, and toggles the layer with it', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
+    await layout();
+    await room(440, 200);
+    const btn = await screen.findByTestId('mushaf-tajweed-button');
+    expect(btn.props.accessibilityState).toEqual({ checked: false });
+    await fireEvent.press(btn);
+    await waitFor(() => expect(screen.getByTestId('tajweed-key')).toBeTruthy());
+    expect((services.saveSettings.mock.calls.at(-1)![0] as Settings).quran.tajweed).toBe(true);
+    expect(screen.getByTestId('mushaf-tajweed-button').props.accessibilityState).toEqual({ checked: true });
+    await fireEvent.press(screen.getByTestId('mushaf-tajweed-button'));
+    await waitFor(() => expect(screen.queryByTestId('tajweed-key')).toBeNull());
+  });
+
+  it('hides the button where it would reach the page number (the options switch stays)', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
+    await layout();
+    await room(320, 200);
+    expect(screen.queryByTestId('mushaf-tajweed-button')).toBeNull();
+    await fireEvent.press(screen.getByTestId('mushaf-options'));
+    expect(screen.getByTestId('mushaf-tajweed-option')).toBeTruthy();
+    expect(screen.getByTestId('mushaf-tajweed-note').props.children).toContain('العمدة في التجويد التلقّي عن مقرئ متقن');
+  });
+
+  it('keeps the page\'s own height with the key on: the key sits in the page\'s foot, «تجريبي» even when folded', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true, tajweedKey: false }) });
+    await layout();
+    const key = await screen.findByTestId('tajweed-key');
+    const flat = (st: unknown): Record<string, unknown> => (Array.isArray(st) ? Object.assign({}, ...st.map(flat)) : st && typeof st === 'object' ? (st as Record<string, unknown>) : {});
+    expect(flat(key.props.style).position).toBe('absolute');
+    expect(screen.getAllByText('تجريبي').length).toBeGreaterThan(0);
+  });
+
+  it('shows no button in another riwaya, nor while tasmee runs', async () => {
+    const settings = withQuran({ riwayat: { current: 'warsh', pages: {} } as Settings['quran']['riwayat'] });
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings });
+    await layout();
+    await waitFor(() => expect(screen.getByTestId('riwaya-chip').props.accessibilityLabel).toContain('ورش'));
+    await room(440, 200);
+    expect(screen.queryByTestId('mushaf-tajweed-button')).toBeNull();
   });
 });

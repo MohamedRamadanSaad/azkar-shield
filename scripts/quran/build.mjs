@@ -193,6 +193,9 @@ const ruleAt = raw.map((r, g) => {
 const spanLetters = ruleAt.reduce((n, at) => n + at.filter((x) => x >= 0).length, 0);
 const tajweedRead = new Array(6236).fill(0);
 let tajweedDrawn = 0;
+/** A combining mark (Unicode Mn): it belongs to the letter before it. */
+const isMark = (ch) => /\p{Mn}/u.test(ch);
+const PAUSE_MARK = /[\u06d6-\u06dc\u06dd]/;
 /** The runs to colour in one drawn piece: [start, end, rule] over `shown` (only tatweels added). */
 const runsOf = (g, text, shown) => {
   const base = tajweedRead[g];
@@ -212,6 +215,17 @@ const runsOf = (g, text, shown) => {
   if (o !== text.length) fail(`tajweed: ayah ${g}: the drawn piece is not its text with tatweels`);
   // An added tatweel takes the colour of a coloured stretch it sits inside.
   rules.forEach((r, i) => r === null && (rules[i] = i > 0 && i + 1 < rules.length && rules[i - 1] === rules[i + 1] ? rules[i - 1] : -1));
+  // Whole letters: a letter is coloured with all its marks, never a mark alone or a letter without its
+  // marks (a colour boundary inside a letter loses or detaches the marks: seen in the web gallery on
+  // إِذࣰا and عِظَٰمࣰا, and printed tajweed mushafs colour the letter). The rule of a letter is the first
+  // rule found among it and its marks. Pause marks and the ayah-end sign stay ink-coloured.
+  for (let i = 0; i < shown.length; ) {
+    let j = i + 1;
+    while (j < shown.length && isMark(shown[j]) && !PAUSE_MARK.test(shown[j])) j++;
+    const r = rules.slice(i, j).find((x) => x >= 0);
+    if (r !== undefined) for (let k = i; k < j; k++) rules[k] = r;
+    i = j;
+  }
   const runs = [];
   rules.forEach((r, i) => {
     if (r < 0) return;
@@ -451,6 +465,8 @@ export const SARF_SOURCE = ${JSON.stringify({ name: 'Quranic Arabic Corpus', by:
 
 /** The tajweed layer's data: cpfair/quran-tajweed, automatic, placed on the Complex text (scripts/quran/tajweed.py). */
 export const TAJWEED_SOURCE = ${JSON.stringify({ name: 'cpfair/quran-tajweed', url: 'https://github.com/cpfair/quran-tajweed', licence: 'CC BY 4.0', commit: '496f71c', ayahs: TAJWEED.coloured, checksum: tajweedSum, placed: sha(readFileSync(join(HERE, 'tajweed.json'))) })} as const;
+/** The ayahs tajweed.py could not match to the Complex's text, so none of their letters is coloured (a matched ayah may simply have no rule). */
+export const TAJWEED_UNMATCHED: readonly number[] = ${JSON.stringify(TAJWEED.unmatched)};
 
 /** All three tafsir texts together (the bundled database's file name carries it). */
 export const TAFSIR_SOURCE = ${JSON.stringify({ via: 'QuranEnc.com', url: 'https://quranenc.com', checksum: tafsirSum })} as const;

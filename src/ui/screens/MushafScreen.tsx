@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tajweedColors, tajweedKey } from '../../domain/tajweed';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
+import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
 import { chooseReciter, MUSHAF_LOOKS, PAUSE_STEPS, planOf, reciterOrder, reciterStyle, SHEET_TABS, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
 import { onPreview, stopPreview, togglePreview } from '../../services/reciterPreview';
 import { RIWAYAT, riwayaPage, withRiwayaPage, type RiwayaId } from '../../domain/riwayat';
@@ -36,7 +36,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { sectionColor } from '../components/ColorTile';
-import { isRightPage, mushafColors, type MushafColors } from '../mushaf/mushafArt';
+import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { useTasmee } from '../mushaf/useTasmee';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
@@ -339,6 +339,17 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     const at = ayahPlace(PAGE_STARTS[n - 1]);
     return t.quran.quarterMark(at.hizb, at.rub);
   }, [t]);
+  // «التجويد الملوّن»'s button under the page, beside the mic (Mohamed, 18 Dec: «تحت الصفحة»), only where it
+  // leaves the page number's foot clear. The foot is measured, not guessed: its widest form in this look and
+  // language (the longest quarter labels), drawn unseen; its texts don't scale with the system font.
+  const [wrapW, setWrapW] = useState(0);
+  const [footW, setFootW] = useState<Record<number, number>>({});
+  const widestFeet = useMemo(() => {
+    const all = Array.from({ length: PAGE_STARTS.length }, (_, i) => i + 1);
+    return all.sort((a, b) => (quarterLabel(b) + sideLabel(b)).length - (quarterLabel(a) + sideLabel(a)).length).slice(0, 3);
+  }, [quarterLabel, sideLabel]);
+  const footMax = widestFeet.every((n) => footW[n] !== undefined) ? Math.max(...widestFeet.map((n) => footW[n])) : null;
+  const tajweedRoom = footMax !== null && wrapW > 0 && (wrapW - footMax) / 2 >= TAJWEED_BTN_END + 6;
 
   const first = refOf(PAGE_STARTS[page - 1]);
   const setQuran = (patch: Partial<typeof q>) => updateSettings((s) => ({ ...s, quran: { ...s.quran, ...patch } }));
@@ -530,7 +541,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         </View>
       ) : null}
 
-      <View style={styles.viewWrap}>
+      <View testID="mushaf-view-wrap" style={styles.viewWrap} onLayout={(e) => setWrapW(e.nativeEvent.layout.width)}>
         {inHafs || riwayaFont ? (
         <MushafView
           key={riwaya}
@@ -576,64 +587,92 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         >
           <FullGlyph color={c.ink} expand={!full} />
         </Pressable>
-      </View>
-
-      {/*
-        «التجويد الملوّن» (Mohamed, 18 Dec: an option, shown or hidden from the page): turned on in the options,
-        and while on, this bar under the page holds the colour key (one row that scrolls, or folded) and hides
-        the colours in one touch. There is no room for another button beside the page number on narrow phones.
-      */}
-      {showTajweed && !full ? (
-        <View testID="tajweed-key" style={[styles.keyBar, { backgroundColor: c.panel, borderColor: c.line }]}>
-          {/* One line (it costs the page as little height as it can): fold, the key that scrolls sideways, hide. */}
+        {/* «التجويد الملوّن» shown or hidden from the page, beside the mic: only where the page number's foot stays clear. */}
+        {tajweedRoom && inHafs && !tasmee.active && !full ? (
           <Pressable
-            testID="tajweed-key-toggle"
-            accessibilityRole="button"
-            accessibilityState={{ expanded: tajweedKeyOpen }}
-            accessibilityLabel={tajweedKeyOpen ? t.quran.tajweed.keyClose : t.quran.tajweed.keyOpen}
-            onPress={() => {
-              setTajweedKeyOpen(!tajweedKeyOpen);
-              setQuran({ tajweedKey: !tajweedKeyOpen });
-            }}
+            testID="mushaf-tajweed-button"
+            accessibilityRole="switch"
+            accessibilityState={{ checked: tajweedOn }}
+            accessibilityLabel={`${t.quran.tajweed.title} (${t.quran.tajweed.experimental})`}
+            onPress={() => toggleTajweed(!tajweedOn)}
             hitSlop={6}
-            style={[styles.keyFold, !tajweedKeyOpen && styles.shrink]}
+            style={[styles.tajweedEnter, { backgroundColor: tajweedOn ? c.green : c.chip }]}
           >
-            <Icon name={tajweedKeyOpen ? 'chevronRight' : 'chevronLeft'} size={16} color={c.muted} />
-            {tajweedKeyOpen ? null : (
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.keyTitle, styles.shrink, { color: c.green }]}>
-                {t.quran.tajweed.key}
-              </Text>
+            <Icon name="palette" size={20} color={tajweedOn ? c.onGreen : c.ink} />
+          </Pressable>
+        ) : null}
+        {/*
+          The colour key sits in the page's own foot, over the page-number pill (the number stays at its start), so
+          the page keeps the height and line pitch it has without the layer (on a 320 wide phone at 130% the bar
+          under the page brought the lines closer). Open: the key scrolls sideways; folded: the number, the
+          «تجريبي» badge and the fold. ✕ hides the colours on every phone.
+        */}
+        {showTajweed && !full ? (
+          <View
+            testID="tajweed-key"
+            style={[styles.keyBar, { backgroundColor: c.panel, borderColor: c.line, start: tajweedRoom ? TAJWEED_BTN_END + 6 : MIC_END + 6, end: MIC_END + 6 }]}
+          >
+            <Text allowFontScaling={false} style={[styles.keyNum, { color: c.green }]}>{pageNumber(page)}</Text>
+            <Pressable
+              testID="tajweed-key-toggle"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: tajweedKeyOpen }}
+              accessibilityLabel={tajweedKeyOpen ? t.quran.tajweed.keyClose : t.quran.tajweed.keyOpen}
+              onPress={() => {
+                setTajweedKeyOpen(!tajweedKeyOpen);
+                setQuran({ tajweedKey: !tajweedKeyOpen });
+              }}
+              hitSlop={5}
+              style={styles.keyFold}
+            >
+              <Icon name={tajweedKeyOpen ? 'chevronRight' : 'chevronLeft'} size={16} color={c.muted} />
+            </Pressable>
+            <Text maxFontSizeMultiplier={1.15} style={[styles.expBadge, styles.expInRow, { color: c.ink, backgroundColor: c.chip }]}>
+              {t.quran.tajweed.experimental}
+            </Text>
+            {tajweedKeyOpen ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex1} contentContainerStyle={styles.keyRow}>
+                {tajweedKey(night).map((e) => (
+                  <View key={e.color} style={[styles.ruleChip, { backgroundColor: c.chip }]}>
+                    <View style={[styles.keyDot, { backgroundColor: e.color }]} />
+                    <Text maxFontSizeMultiplier={1.15} style={[styles.keyText, { color: c.ink }]}>
+                      {e.rules.includes('silent') ? t.quran.tajweed.greyGroup : e.rules.map((r) => t.quran.tajweed.rules[r]).join(lang === 'ar' ? '، ' : ', ')}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            ) : (
+              // Folded: no title (the fold button says «إظهار مفتاح الألوان»), so it fits the narrowest phone.
+              <View style={styles.flex1} />
             )}
-          </Pressable>
-          {tajweedKeyOpen ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex1} contentContainerStyle={styles.keyRow}>
-              <Text maxFontSizeMultiplier={1.3} style={[styles.expBadge, styles.expInRow, { color: c.ink, backgroundColor: c.chip }]}>
-                {t.quran.tajweed.experimental}
-              </Text>
-              {tajweedKey(night).map((e) => (
-                <View key={e.color} style={[styles.ruleChip, { backgroundColor: c.chip }]}>
-                  <View style={[styles.keyDot, { backgroundColor: e.color }]} />
-                  <Text maxFontSizeMultiplier={1.3} style={[styles.keyText, { color: c.ink }]}>
-                    {e.rules.map((r) => t.quran.tajweed.rules[r]).join(lang === 'ar' ? '، ' : ', ')}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
-          ) : (
-            <View style={styles.flex1} />
-          )}
-          <Pressable
-            testID="mushaf-tajweed"
-            accessibilityRole="button"
-            accessibilityLabel={t.quran.tajweed.hide}
-            onPress={() => toggleTajweed(false)}
-            hitSlop={8}
-            style={[styles.keyHide, { backgroundColor: c.chip }]}
-          >
-            <Icon name="close" size={15} color={c.ink} />
-          </Pressable>
+            <Pressable
+              testID="mushaf-tajweed"
+              accessibilityRole="button"
+              accessibilityLabel={t.quran.tajweed.hide}
+              onPress={() => toggleTajweed(false)}
+              hitSlop={7}
+              style={[styles.keyHide, { backgroundColor: c.chip }]}
+            >
+              <Icon name="close" size={16} color={c.ink} />
+            </Pressable>
+          </View>
+        ) : null}
+        {/* The widest page-number feet of this look, drawn unseen to measure the room beside the mic. */}
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.measure}>
+          {widestFeet.map((n) => (
+            <View key={`${look}-${n}`} testID={`foot-measure-${n}`} style={styles.measureItem} onLayout={(e) => {
+              const w = e.nativeEvent.layout.width;
+              setFootW((f) => (f[n] === w ? f : { ...f, [n]: w }));
+            }}>
+              {look === 'plain' ? (
+                <PlainPageFoot c={c} number={pageNumber(n)} quarter={quarterLabel(n)} side={sideLabel(n)} />
+              ) : (
+                <PageSide page={n} c={c} number={pageNumber(n)} side={sideLabel(n)} />
+              )}
+            </View>
+          ))}
         </View>
-      ) : null}
+      </View>
 
       {hafsOnly ? (
         <View testID="hafs-only" style={[styles.hafsNote, { backgroundColor: c.panel, borderColor: c.line }]}>
@@ -701,7 +740,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                       </View>
                     ))
                   ) : (
-                    <Text style={[styles.keyText, styles.expInRow, { color: c.muted }]}>{t.quran.tajweed.none}</Text>
+                    <Text style={[styles.keyText, styles.expInRow, { color: c.muted }]}>{TAJWEED_UNMATCHED.includes(ayahRules.g) ? t.quran.tajweed.none : t.quran.tajweed.noRules}</Text>
                   )}
                 </ScrollView>
               ) : null}
@@ -842,6 +881,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             testID="mushaf-tajweed-option"
             onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
           />
+          {/* The Islamic review (18 Dec): say plainly under the switch what these colours are. */}
+          <Text testID="mushaf-tajweed-note" style={[styles.toggleNote, { color: c.muted }]}>{t.quran.tajweed.note}</Text>
           <ToggleRow
             c={c}
             label={t.quran.white}
@@ -1493,6 +1534,11 @@ function Headphones({ color }: { color: string }) {
   );
 }
 
+/** Where the mic button under the page ends, and where the tajweed button beside it ends (from the start edge). */
+const MIC_END = 12 + MIN_TOUCH;
+const TAJWEED_BTN_END = MIC_END + 6 + MIN_TOUCH;
+const KEY_BAR_H = 34;
+
 const styles = StyleSheet.create({
   reciterItem: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   reciterMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 6 },
@@ -1748,17 +1794,24 @@ const styles = StyleSheet.create({
   hafsNoteBtn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
   hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  keyBar: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 10, marginBottom: 6, borderWidth: 1, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 3, gap: 6 },
+  // Lower than the mic (34 high, 3 from the bottom), so it stays inside the page's foot under the last line's marks.
+  keyBar: { position: 'absolute', bottom: 3, height: KEY_BAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: KEY_BAR_H / 2, paddingStart: 12, paddingEnd: 2, gap: 6 },
+  keyNum: { fontFamily: FONTS.bold, fontSize: 15 },
+  toggleNote: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20, marginTop: -4, marginBottom: 6 },
+  tajweedEnter: { position: 'absolute', bottom: 0, start: MIC_END + 6, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
+  measure: { position: 'absolute', start: 0, bottom: 0, opacity: 0, zIndex: -1 },
+  measureItem: { position: 'absolute', start: 0, bottom: 0, alignSelf: 'flex-start' },
   keyHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
-  keyFold: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
-  keyHide: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  keyFold: { width: 30, height: KEY_BAR_H - 2, alignItems: 'center', justifyContent: 'center' },
+  // 30 drawn, 44 to the touch with its hitSlop.
+  keyHide: { width: KEY_BAR_H - 4, height: KEY_BAR_H - 4, borderRadius: (KEY_BAR_H - 4) / 2, alignItems: 'center', justifyContent: 'center' },
   shrink: { flexShrink: 1 },
   expInRow: { alignSelf: 'center' },
   keyRow: { gap: 6, alignItems: 'center', paddingVertical: 4 },
-  keyTitle: { fontFamily: FONTS.bold, fontSize: 13 },
+  keyTitle: { fontFamily: FONTS.bold, fontSize: 13.5 },
   expBadge: { fontFamily: FONTS.bold, fontSize: 11, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, overflow: 'hidden' },
   keyDot: { width: 11, height: 11, borderRadius: 3 },
-  keyText: { fontFamily: FONTS.regular, fontSize: 12.5, flexShrink: 1 },
+  keyText: { fontFamily: FONTS.regular, fontSize: 13.5, flexShrink: 1 },
   ayahRules: { borderTopWidth: 1, paddingTop: 2, flexGrow: 0 },
   ayahRuleRow: { alignItems: 'center', paddingTop: 6, paddingBottom: 9 },
   ruleChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, maxWidth: '100%' },

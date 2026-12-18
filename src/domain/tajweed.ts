@@ -7,7 +7,7 @@
  *
  * Colours (Mohamed, 18 Dec, design أ, after «الالوان متقاربه جدا»): each rule its own clear colour;
  * the madds from dark red (6) to pink (natural), the ghunnah family in greens, ikhfa purple, iqlab sky,
- * qalqalah blue, idgham without ghunnah brown, letters not pronounced grey. Lighter on the dark page.
+ * qalqalah blue, idgham without ghunnah brown, letters not pronounced grey (#8A8A8A, darker than the first #A0A0A0 so it reads on the cream page: Islamic review, 18 Dec). Lighter on the dark page; there idgham with ghunnah is lime (#C0CA33), apart from the mint ghunnah (Quran review, 18 Dec).
  * Only the colour changes: the letters and their places are the Complex's.
  */
 export const TAJWEED_RULES = [
@@ -49,9 +49,9 @@ const LIGHT: Record<TajweedRule, string> = {
   idghaam_mutajanisayn: '#795548',
   idghaam_mutaqaribayn: '#795548',
   qalqalah: '#1A3FBF',
-  hamzat_wasl: '#A0A0A0',
-  lam_shamsiyyah: '#A0A0A0',
-  silent: '#A0A0A0',
+  hamzat_wasl: '#8A8A8A',
+  lam_shamsiyyah: '#8A8A8A',
+  silent: '#8A8A8A',
 };
 const DARK: Record<TajweedRule, string> = {
   madd_6: '#FF6B6B',
@@ -63,8 +63,8 @@ const DARK: Record<TajweedRule, string> = {
   ikhfa: '#CE93D8',
   ikhfa_shafawi: '#CE93D8',
   iqlab: '#4FC3F7',
-  idghaam_ghunnah: '#A5D6A7',
-  idghaam_shafawi: '#A5D6A7',
+  idghaam_ghunnah: '#C0CA33',
+  idghaam_shafawi: '#C0CA33',
   idghaam_no_ghunnah: '#BCAAA4',
   idghaam_mutajanisayn: '#BCAAA4',
   idghaam_mutaqaribayn: '#BCAAA4',
