@@ -94,7 +94,7 @@ export type Route =
   | { name: 'wird' }
   | { name: 'wirdSetup' }
   | { name: 'quran' }
-  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; listen?: boolean; back: Route }
+  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; listen?: boolean; tasmee?: number; back: Route }
   | { name: 'quranNotes' }
   | { name: 'sources'; back: Route }
   | { name: 'about' }
@@ -447,7 +447,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 if (key === 'riyadh' && !settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
                 go(key === 'nawawi' ? { name: 'nawawi', back: { name: 'home' } } : { name: key });
               }}
-              onOpenQuran={({ page, listen }) => go({ name: 'mushaf', page, listen, back: { name: 'home' } })}
+              onOpenQuran={({ page, listen, tasmee }) => go({ name: 'mushaf', page, listen, tasmee, back: { name: 'home' } })}
               // One programme not started yet: straight in (guide, then sources); otherwise «برامجي».
               onOpenTalib={openTalib}
               update={
@@ -542,13 +542,14 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {route.name === 'quran' && <QuranScreen onOpen={(target) => go({ name: 'mushaf', ...target, back: { name: 'quran' } })} />}
           {route.name === 'mushaf' && (
             <MushafScreen
-              key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}-${route.listen ? 'l' : ''}`}
+              key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}-${route.listen ? 'l' : ''}-${route.tasmee ?? ''}`}
               page={route.page}
               at={route.at}
               mark={route.mark}
               portion={route.portion}
               recite={route.recite}
               listen={route.listen}
+              tasmee={route.tasmee}
               onFull={setFullScreen}
               onBack={() => setRoute(route.back)}
               onIndex={route.portion ? undefined : () => setRoute({ name: 'quran' })}

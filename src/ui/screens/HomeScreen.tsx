@@ -6,7 +6,8 @@ import { userAzkar } from '../../domain/azkarCounts';
 import { NAWAWI } from '../../data/nawawi';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { isCore, memoCounts } from '../../domain/nawawi';
-import { refOf } from '../../domain/wird';
+import { pageOf, refOf } from '../../domain/wird';
+import { firstUndone, suraLeft } from '../../domain/tasmee';
 import { suraName } from '../quranUi';
 import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { essentialIndices, orderedIndices } from '../../domain/essentials';
@@ -72,7 +73,8 @@ interface Props {
   /** The quick links at the end of the Hijri date (Mohamed, 12 Dec), and the book tiles. */
   onOpenSection?: (key: QuickSection) => void;
   /** Opens the mushaf on a page; `listen` opens its recitation sheet («المصحف المعلّم»). */
-  onOpenQuran?: (target: { page: number; listen?: boolean }) => void;
+  /** `tasmee`: the ayah to start «التسميع» from (the home card of a sura in progress). */
+  onOpenQuran?: (target: { page: number; listen?: boolean; tasmee?: number }) => void;
   /** Opens «طالب العلم» (the programmes section and its reminder banner). */
   onOpenTalib?: () => void;
   /** «تحديث متاح»: shown first when Play offers this phone a newer build (AppShell). */
@@ -145,7 +147,21 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
   // The sliding cards in place of the four quick links, «طالب العلم» first (Mohamed, 16 Dec).
   const art = (key: IconName) => <Icon name={key} size={46} color="#FFFFFF" strokeWidth={1.8} />;
+  // «التسميع» of a sura in progress (Mohamed, 18 Dec): how much of it is left, first among the cards.
+  const tasmeeSura = settings.quran.tasmee.lastSura;
+  const tasmeeLeft = tasmeeSura ? suraLeft(settings.quran.tasmee.done, tasmeeSura) : null;
+  const tasmeeNext = tasmeeSura && tasmeeLeft !== null ? firstUndone(settings.quran.tasmee.done, tasmeeSura) : null;
   const cards: QuickCard[] = ([
+    onOpenQuran &&
+      tasmeeNext !== null &&
+      tasmeeLeft !== null && {
+        key: 'tasmee',
+        title: t.tasmee.homeTitle(suraName(tasmeeSura, lang)),
+        sub: t.tasmee.homeLeft(tasmeeLeft),
+        color: '#8A5A12',
+        art: art('mic'),
+        onOpen: () => onOpenQuran({ page: pageOf(tasmeeNext), tasmee: tasmeeNext }),
+      },
     onOpenTalib && { key: 'talib', title: settings.talib.title || t.talib.title, sub: t.home.cards.talib, color: '#9A6B1F', art: <TalibMark dark={false} mirror={!rtl} id="hc" />, onOpen: onOpenTalib },
     onOpenQuran && { key: 'quran', title: t.quran.title, sub: t.home.cards.quran, color: SECTION_COLORS.quran, art: art('quran'), onOpen: () => onOpenQuran({ page: settings.quran.page }) },
     onOpenSection && { key: 'riyadh', title: t.riyadh.title, sub: t.home.cards.riyadh, color: '#4D7C0F', art: art('riyadh'), onOpen: () => onOpenSection('riyadh') },

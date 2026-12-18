@@ -13,14 +13,20 @@
  *
  * Hafs only: another riwaya shows why, with a way to open Hafs.
  */
-import { requestRecordingPermissionsAsync, getRecordingPermissionsAsync } from 'expo-audio';
+import { createAudioPlayer, requestRecordingPermissionsAsync, getRecordingPermissionsAsync, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { TASMEE_FIRST_BYTES, TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER } from '../../data/tasmeeModels';
 import {
+  addDone,
   addedBefore,
   applyEvents,
+  ayatThisWeek,
+  followedAyahs,
+  KEEP_DAYS,
+  progressOf,
+  type TasmeeRecord,
   ayahWords,
   countsOf,
   EMPTY_LIVE,
@@ -37,6 +43,23 @@ import {
 } from '../../domain/tasmee';
 import { pageOf, refOf, todayOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
 import { downloadEngine, haveEngine, haveFile, releaseEngine, startTasmee, TasmeeDownloadError, deleteEngine, type Running } from '../../services/tasmee';
+import {
+  audioFile,
+  exportRecording,
+  finishRecording,
+  hasRecording,
+  newRecordingId,
+  purgeRecordings,
+  readTimeline,
+  removeAllRecordings,
+  removeRecording,
+  shareRecording,
+  startRecording,
+  timeOfAyah,
+  usedSpace,
+  wordAtTime,
+  type TimelineStep,
+} from '../../services/tasmeeRecordings';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
@@ -54,6 +77,7 @@ type Step =
   | { k: 'mic'; denied: boolean }
   | { k: 'download'; done: number; total: number; busy: boolean; error: 'network' | 'space' | 'size' | null }
   | { k: 'choose' }
+  | { k: 'recAsk'; scope?: Scope }
   | { k: 'history' }
   | { k: 'failed' };
 
@@ -85,7 +109,16 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const [quiet, setQuiet] = useState(false);
   const [note, setNote] = useState<WordAt | null>(null);
   /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
-  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean } | null>(null);
+  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null } | null>(null);
+  /** Listening to a kept recording, the words lighting up from the engine's timeline (design أ). */
+  const [play, setPlay] = useState<{ rec: TasmeeRecord; timeline: TimelineStep[]; pos: number; dur: number; playing: boolean; rate: number; msg: string | null } | null>(null);
+  const playerRef = useRef<AudioPlayer | null>(null);
+  const seekWidth = useRef(0);
+  /** The recording being kept for this tasmee, its timeline and its clock (paused time not counted). */
+  const recId = useRef<string | null>(null);
+  const timeline = useRef<TimelineStep[]>([]);
+  const clock = useRef<{ acc: number; since: number | null }>({ acc: 0, since: null });
+  const elapsed = () => clock.current.acc + (clock.current.since !== null ? Date.now() - clock.current.since : 0);
   const [words, setWords] = useState<Map<number, string[]>>(new Map());
   const running = useRef<Running | null>(null);
   const liveRef = useRef(live);
@@ -118,6 +151,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const open = (at?: number) => {
     // While reciting, the button is the bar's: nothing new opens.
     if (status !== 'off') return;
+    purgeRecordings(ts.history, ts.keepDays, Date.now());
     setFrom(at ?? null);
     setChoice(at !== undefined ? 'from' : 'page');
     if (!inHafs) return setStep({ k: 'hafs' });
@@ -166,7 +200,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     }
   };
 
-  const begin = async (again?: Scope) => {
+  const begin = async (again?: Scope, keepChoice?: boolean) => {
+    // Keeping the recording is asked once, before the first tasmee (design أ).
+    if (keepChoice === undefined && ts.record === 'ask') return setStep({ k: 'recAsk', scope: again ?? scopeOf(choice) });
+    const keep = keepChoice ?? ts.record === 'yes';
     const sc = again ?? scopeOf(choice);
     // The pronunciation checker is a small second download, only once its notes are wanted.
     if (ts.pron && !haveFile(TASMEE_VERIFIER)) return download([TASMEE_VERIFIER], { k: 'choose' });
@@ -196,7 +233,14 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         passage,
         ts.pron,
         (events: TasmeeEvent[]) => {
-          setLive((st) => applyEvents(st, events, wordsOf, pronRef.current, sc));
+          setLive((st) => {
+            const next = applyEvents(st, events, wordsOf, pronRef.current, sc);
+            // The timeline of the recording: when the engine moved to a new word.
+            const c = next.current;
+            const last = timeline.current[timeline.current.length - 1];
+            if (recId.current && c && (!last || last[1] !== c.g || last[2] !== c.w)) timeline.current.push([Math.round(elapsed()), c.g, c.w]);
+            return next;
+          });
         },
         (db) => {
           // Low sound for five seconds: say so, without stopping.
@@ -216,6 +260,13 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         return setStep({ k: 'mic', denied: true });
       }
       running.current = r;
+      clock.current = { acc: 0, since: Date.now() };
+      timeline.current = [];
+      recId.current = null;
+      if (keep) {
+        const id = newRecordingId(Date.now());
+        if (startRecording(id)) recId.current = id;
+      }
       setStatus('listening');
     } catch {
       setStatus('off');
@@ -238,10 +289,14 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
   const pause = () => {
     running.current?.pause();
+    if (clock.current.since !== null) clock.current = { acc: elapsed(), since: null };
     setStatus('paused');
   };
   const resume = () => {
-    if (running.current?.resume()) setStatus('listening');
+    if (running.current?.resume()) {
+      clock.current = { acc: clock.current.acc, since: Date.now() };
+      setStatus('listening');
+    }
   };
   const finish = async () => {
     const r = running.current;
@@ -265,8 +320,27 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           ? { from: Math.min(...readGs), to: reached.g }
           : null;
     const early = sc.kind === 'range' && (!reached || reached.g < sc.to || reached.w < wordsOf(sc.to) - 1);
-    if (span) updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: recordTasmee(x.quran.tasmee, Date.now(), span.from, span.to, notes) } }));
-    setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early });
+    // The recording ends with the tasmee; its length counts only listening time.
+    const id = recId.current;
+    recId.current = null;
+    const took = elapsed();
+    clock.current = { acc: 0, since: null };
+    const recMs = id ? finishRecording(id, timeline.current) : 0;
+    if (id && !span) removeRecording(id);
+    const kept = !!id && recMs > 0 && !!span;
+    let rec: TasmeeRecord | null = null;
+    if (span) {
+      // The progress: ayahs whose every word the phone followed (Mohamed, 18 Dec).
+      const followed = followedAyahs(st.read, span.from, span.to, wordsOf);
+      const now = Date.now();
+      updateSettings((x) => {
+        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: id ?? undefined, ms: kept ? recMs : took, rec: kept });
+        rec = t0.history[0] ?? null;
+        return { ...x, quran: { ...x.quran, tasmee: { ...t0, done: addDone(t0.done, followed), lastSura: refOf(span.to).sura } } };
+      });
+      rec ??= { at: now, from: span.from, to: span.to, memo: 0, pron: 0, ...(kept && id ? { id, rec: true, ms: recMs } : {}) };
+    }
+    setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early, rec });
     setNote(null);
     setQuiet(false);
   };
@@ -275,10 +349,114 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     () => () => {
       void running.current?.stop();
       running.current = null;
+      // A tasmee left unfinished keeps no recording.
+      if (recId.current) {
+        finishRecording(recId.current, []);
+        removeRecording(recId.current);
+        recId.current = null;
+      }
+      const pl = playerRef.current;
+      playerRef.current = null;
+      try {
+        pl?.pause();
+        pl?.remove();
+      } catch {
+        // already gone
+      }
       void releaseEngine();
     },
     [],
   );
+
+  // ---------- Listening to a recording ----------
+  const closePlayer = () => {
+    const pl = playerRef.current;
+    playerRef.current = null;
+    try {
+      pl?.pause();
+      pl?.remove();
+    } catch {
+      // already gone
+    }
+    setPlay(null);
+  };
+  const openPlayer = (rec: TasmeeRecord) => {
+    if (!rec.id || !hasRecording(rec.id)) return;
+    closePlayer();
+    setStep({ k: 'closed' });
+    setSummary(null);
+    setScope(null);
+    setLive(EMPTY_LIVE);
+    const tl = readTimeline(rec.id);
+    void loadWords(Array.from({ length: Math.min(rec.to - rec.from + 1, 400) }, (_, i) => rec.from + i));
+    if (pageOf(rec.from) !== page) goToPage(pageOf(rec.from));
+    try {
+      const pl = createAudioPlayer({ uri: audioFile(rec.id).uri }, { updateInterval: 200 });
+      playerRef.current = pl;
+      pl.addListener('playbackStatusUpdate', (st) => {
+        if (playerRef.current !== pl) return;
+        setPlay((p) => (p ? { ...p, pos: Math.round((st.currentTime ?? 0) * 1000), dur: st.duration ? Math.round(st.duration * 1000) : p.dur, playing: !!st.playing && !st.didJustFinish } : p));
+      });
+      setPlay({ rec, timeline: tl, pos: 0, dur: rec.ms ?? 0, playing: true, rate: 1, msg: null });
+      pl.play();
+    } catch {
+      setPlay(null);
+    }
+  };
+  const seek = (ms: number) => {
+    const pl = playerRef.current;
+    if (!pl || !play) return;
+    const to = Math.max(0, Math.min(ms, play.dur || ms));
+    void pl.seekTo(to / 1000).catch(() => undefined);
+    setPlay((p) => (p ? { ...p, pos: to } : p));
+  };
+  const togglePlay = () => {
+    const pl = playerRef.current;
+    if (!pl || !play) return;
+    if (play.playing) pl.pause();
+    else {
+      if (play.dur && play.pos >= play.dur - 200) void pl.seekTo(0).catch(() => undefined);
+      pl.play();
+    }
+    setPlay((p) => (p ? { ...p, playing: !p.playing } : p));
+  };
+  const RATES = [1, 1.25, 1.5, 0.75];
+  const nextRate = () => {
+    if (!play) return;
+    const r = RATES[(RATES.indexOf(play.rate) + 1) % RATES.length];
+    try {
+      playerRef.current?.setPlaybackRate(r);
+    } catch {
+      // unsupported: stays at the old speed
+    }
+    setPlay((p) => (p ? { ...p, rate: r } : p));
+  };
+  const playWord = play ? wordAtTime(play.timeline, play.pos) : null;
+  const toAyah = (dir: -1 | 1) => {
+    if (!play) return;
+    const g = (playWord?.g ?? play.rec.from) + dir;
+    const t = timeOfAyah(play.timeline, g);
+    if (t !== null) seek(t);
+    else if (dir < 0) seek(0);
+  };
+  // The page follows the words being heard.
+  useEffect(() => {
+    if (!playWord) return;
+    const p = pageOf(playWord.g);
+    if (p !== page) goToPage(p);
+  }, [playWord?.g]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exportNow = async () => {
+    if (!play?.rec.id) return;
+    const r = await exportRecording(play.rec.id, fileTitle(play.rec));
+    setPlay((p) => (p ? { ...p, msg: r === 'saved' ? s.savedTo : r === 'failed' ? s.exportFailed : null } : p));
+  };
+  const deleteNow = () => {
+    const id = play?.rec.id;
+    closePlayer();
+    if (!id) return;
+    removeRecording(id);
+    updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, history: x.quran.tasmee.history.map((h) => (h.id === id ? { ...h, rec: false } : h)) } } }));
+  };
 
   const colors = useMemo(
     () => ({
@@ -296,9 +474,18 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     }),
     [c, night],
   );
+  const playScope: Scope | null = play ? { kind: 'range', from: play.rec.from, to: play.rec.to } : null;
   const marks: WordMarks | null = useMemo(
     () =>
-      active && scope
+      play && playScope
+        ? {
+            look: (g, w) => (playWord && playWord.g === g && playWord.w === w ? 'current' : 'plain'),
+            addedBefore: () => false,
+            wordsOf,
+            onWord: () => undefined,
+            colors,
+          }
+        : active && scope
         ? {
             look: (g, w) => lookOf(live, { g, w }, scope, ts.hide),
             addedBefore: (g, w) => addedBefore(live, { g, w }),
@@ -316,7 +503,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               colors,
             }
           : null,
-    [active, scope, live, ts.hide, wordsOf, colors, summary],
+    [active, scope, live, ts.hide, wordsOf, colors, summary, play?.rec.id, playWord?.g, playWord?.w], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const shortRef = (g: number) => s.ayahRef(suraName(refOf(g).sura, lang), refOf(g).aya);
@@ -325,6 +512,24 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     const a = refOf(sc.from);
     const b = refOf(sc.to);
     return a.sura === b.sura ? s.range(suraName(a.sura, lang), a.aya, b.aya) : `${s.range(suraName(a.sura, lang), a.aya, a.aya)} – ${s.range(suraName(b.sura, lang), b.aya, b.aya)}`;
+  };
+  /** A recording's file name: the passage and when (Latin digits, so the files sort by date). */
+  const fileTitle = (r: TasmeeRecord) => {
+    const a = refOf(r.from);
+    const b = refOf(r.to);
+    const d = new Date(r.at);
+    const two = (n: number) => String(n).padStart(2, '0');
+    const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}`;
+    const where = a.sura === b.sura ? `${suraName(a.sura, 'ar')} ${a.aya}-${b.aya}` : `${suraName(a.sura, 'ar')} ${a.aya} - ${suraName(b.sura, 'ar')} ${b.aya}`;
+    return `${s.title} ${where} ${when}`.replace(/[\\/:*?"<>|]/g, '-');
+  };
+  const duration = (ms: number) => {
+    const secs = Math.max(0, Math.round(ms / 1000));
+    return s.minutes(Math.floor(secs / 60), secs % 60);
+  };
+  const clockOf = (ms: number) => {
+    const secs = Math.max(0, Math.floor(ms / 1000));
+    return f.num(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
   };
   const wordText = (at: WordAt) => wordsRef.current.get(at.g)?.[at.w] ?? '';
   const ignore = (at: WordAt) =>
@@ -482,7 +687,30 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 );
               })}
             </View>
-            <Toggle label={s.hide} hint={s.hideHint} value={ts.hide} onChange={(v) => set({ hide: v })} testID="tasmee-hide" />
+            <Text style={[styles.rowLabel, { color: c.ink }]}>{s.mode}</Text>
+            <View accessibilityRole="radiogroup" style={styles.choices}>
+              {(
+                [
+                  { hide: true, label: s.modeReview, hint: s.modeReviewHint, id: 'review' },
+                  { hide: false, label: s.modeFollow, hint: s.modeFollowHint, id: 'follow' },
+                ] as const
+              ).map((m) => {
+                const on = ts.hide === m.hide;
+                return (
+                  <Pressable
+                    key={m.id}
+                    testID={`tasmee-mode-${m.id}`}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => set({ hide: m.hide })}
+                    style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
+                  >
+                    <Text style={[styles.rowLabel, { color: c.ink }]}>{m.label}</Text>
+                    <Text style={[styles.hint, { color: c.muted }]}>{m.hint}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Toggle label={s.pron} hint={s.pronHint} value={ts.pron} onChange={(v) => set({ pron: v })} testID="tasmee-pron" />
             <Btn testID="tasmee-begin" label={s.begin} onPress={() => void begin()} />
             <Text style={[styles.small, styles.center, { color: c.muted }]}>{s.offline}</Text>
@@ -490,28 +718,191 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Notice />
           </>
         );
-      case 'history': {
-        const rep = repeatedPlaces(ts);
+      case 'recAsk':
         return (
           <>
-            <Text style={[styles.title, { color: c.ink }]}>{s.history}</Text>
-            {ts.history.length === 0 ? <Text style={[styles.body, { color: c.muted }]}>{s.historyEmpty}</Text> : null}
-            {ts.history.map((h, i) => (
-              <View key={i} testID={`tasmee-record-${i}`} style={[styles.record, { borderColor: c.line }]}>
-                <Text style={[styles.rowLabel, { color: c.ink }]}>{rangeLabel({ kind: 'range', from: h.from, to: h.to })}</Text>
-                <Text style={[styles.hint, { color: c.muted }]}>{`${f.gregorian(new Date(h.at))} ${f.clock(new Date(h.at))}`}</Text>
-                <Text style={[styles.hint, { color: c.ink }]}>{h.memo === 0 && h.pron === 0 ? s.noNotes : [s.memoNotes(h.memo), ...(h.pron ? [s.pronNotes(h.pron)] : [])].join(lang === 'ar' ? '، ' : ', ')}</Text>
+            <Head icon="mic" title={s.recAskTitle} body={s.recAskBody} />
+            <View style={styles.barRow}>
+              <Btn
+                testID="tasmee-rec-no"
+                label={s.recDont}
+                primary={false}
+                onPress={() => {
+                  set({ record: 'no' });
+                  void begin(step.scope, false);
+                }}
+              />
+              <Btn
+                testID="tasmee-rec-yes"
+                label={s.recSave}
+                onPress={() => {
+                  set({ record: 'yes' });
+                  void begin(step.scope, true);
+                }}
+              />
+            </View>
+            <Text style={[styles.small, styles.center, { color: c.muted }]}>{s.recLater}</Text>
+          </>
+        );
+      case 'history': {
+        const rep = repeatedPlaces(ts);
+        const prog = progressOf(ts.done);
+        const week = ayatThisWeek(ts, Date.now());
+        const space = usedSpace();
+        return (
+          <>
+            <Text style={[styles.title, { color: c.ink }]}>{s.historyTitle}</Text>
+            <View style={styles.statRow}>
+              <View testID="tasmee-stat-week" style={[styles.stat, { backgroundColor: c.chip }]}>
+                <Text style={[styles.statNum, { color: c.green }]}>{f.num(week)}</Text>
+                <Text style={[styles.hint, styles.center, { color: c.ink }]}>{s.weekAyat}</Text>
               </View>
-            ))}
+              <View testID="tasmee-stat-repeated" style={[styles.stat, { backgroundColor: c.chip }]}>
+                <Text style={[styles.statNum, { color: c.green }]}>{f.num(rep.length)}</Text>
+                <Text style={[styles.hint, styles.center, { color: c.ink }]}>{s.repeatedCount}</Text>
+              </View>
+            </View>
+
+            <View testID="tasmee-progress-card" style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Text style={[styles.rowLabel, { color: c.ink }]}>{s.progressTitle}</Text>
+              <View style={styles.statRow}>
+                <View style={styles.flex}>
+                  <Text testID="tasmee-progress-percent" style={[styles.statNum, { color: c.green }]}>{`${f.num(prog.percent)}٪`.replace('٪', lang === 'ar' ? '٪' : '%')}</Text>
+                  <Text style={[styles.hint, { color: c.muted }]}>{s.quranPercent}</Text>
+                </View>
+                <View style={styles.flex}>
+                  <Text testID="tasmee-progress-suras" style={[styles.statNum, { color: c.green }]}>{f.num(prog.suras)}</Text>
+                  <Text style={[styles.hint, { color: c.muted }]}>{s.surasDone}</Text>
+                </View>
+              </View>
+              <View style={[styles.track, { backgroundColor: c.chip }]}>
+                <View style={[styles.fill, { backgroundColor: c.green, width: `${Math.min(100, prog.percent)}%` }]} />
+              </View>
+              {prog.bySura.slice(0, 40).map((x) => (
+                <View key={x.sura} testID={`tasmee-sura-${x.sura}`} style={styles.suraRow}>
+                  <Text numberOfLines={1} style={[styles.hint, styles.suraName, { color: c.ink }]}>
+                    {suraName(x.sura, lang)}
+                  </Text>
+                  <View style={[styles.track, styles.flex, { backgroundColor: c.chip }]}>
+                    <View style={[styles.fill, { backgroundColor: x.done === x.of ? c.green : c.gold ?? c.green, width: `${Math.round((100 * x.done) / x.of)}%` }]} />
+                  </View>
+                  <Text style={[styles.hint, { color: c.muted }]}>{s.ofAyat(x.done, x.of)}</Text>
+                </View>
+              ))}
+              <Text style={[styles.small, { color: c.muted }]}>{s.progressHint}</Text>
+            </View>
+
             {rep.length ? <Text style={[styles.rowLabel, { color: c.ink }]}>{s.repeated}</Text> : null}
             {rep.map((r) => (
-              <View key={`${r.at.g}:${r.at.w}`} style={styles.repRow}>
-                <Text style={[styles.hint, { color: c.ink }]}>{shortRef(r.at.g)}</Text>
-                <Text style={[styles.hint, { color: c.muted }]}>{f.times(r.times)}</Text>
-              </View>
+              <Pressable
+                key={`${r.at.g}:${r.at.w}`}
+                accessibilityRole="button"
+                testID={`tasmee-repeated-${r.at.g}-${r.at.w}`}
+                onPress={() => {
+                  setStep({ k: 'closed' });
+                  goToPage(pageOf(r.at.g));
+                }}
+                style={[styles.place, { borderColor: c.line }]}
+              >
+                <Text accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
+                  {wordText(r.at)}
+                </Text>
+                <View style={styles.flex}>
+                  <Text style={[styles.hint, { color: c.ink }]}>{shortRef(r.at.g)}</Text>
+                  <Text style={[styles.hint, { color: c.muted }]}>{f.times(r.times)}</Text>
+                </View>
+                <Text style={[styles.hint, { color: c.green }]}>{`${s.review} ›`}</Text>
+              </Pressable>
             ))}
+
+            <Text style={[styles.rowLabel, { color: c.ink }]}>{s.sessions}</Text>
+            {ts.history.length === 0 ? <Text style={[styles.body, { color: c.muted }]}>{s.historyEmpty}</Text> : null}
+            {ts.history.map((h, i) => {
+              const can = !!h.id && !!h.rec && hasRecording(h.id);
+              const k = h.counts ?? { different: h.memo, notHeard: 0, added: 0, pron: h.pron };
+              return (
+                <View key={i} testID={`tasmee-record-${i}`} style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+                  <View style={styles.barRow}>
+                    <View style={styles.flex}>
+                      <Text style={[styles.rowLabel, { color: c.ink }]}>{rangeLabel({ kind: 'range', from: h.from, to: h.to })}</Text>
+                      <Text style={[styles.hint, { color: c.muted }]}>
+                        {[`${f.gregorian(new Date(h.at))} ${f.clock(new Date(h.at))}`, ...(h.ms ? [duration(h.ms)] : [])].join(lang === 'ar' ? '، ' : ', ')}
+                      </Text>
+                    </View>
+                    {can ? (
+                      <Pressable
+                        testID={`tasmee-play-${i}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={s.listen}
+                        onPress={() => openPlayer(h)}
+                        style={[styles.playBtn, { backgroundColor: c.green }]}
+                      >
+                        <Icon name="play" size={18} color={c.onGreen} />
+                      </Pressable>
+                    ) : (
+                      <Text style={[styles.small, { color: c.muted }]}>{s.noRec}</Text>
+                    )}
+                  </View>
+                  <View style={styles.chips}>
+                    {(['different', 'notHeard', 'added', 'pron'] as const).map((x) => (
+                      <View key={x} style={[styles.chip, { backgroundColor: c.chip }]}>
+                        <Text style={[styles.small, { color: c.ink }]}>{`${s.countsShort[x]} ${f.num(k[x])}`}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              );
+            })}
+
+            <View testID="tasmee-rec-settings" style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Text style={[styles.rowLabel, { color: c.ink }]}>{s.recSettings}</Text>
+              <Toggle label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-rec-keep" />
+              <Text style={[styles.hint, { color: c.ink }]}>{s.keepFor}</Text>
+              <View accessibilityRole="radiogroup" style={styles.chips}>
+                {KEEP_DAYS.map((d) => {
+                  const on = ts.keepDays === d;
+                  return (
+                    <Pressable
+                      key={d}
+                      testID={`tasmee-keep-${d}`}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => set({ keepDays: d })}
+                      style={[styles.keepChip, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
+                    >
+                      <Text style={[styles.small, { color: c.ink }]}>{s.keepDays[d]}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {space.count ? <Text testID="tasmee-rec-used" style={[styles.hint, { color: c.muted }]}>{s.used(space.count, f.num(String(Math.round(space.bytes / 1e5) / 10)).replace('.', lang === 'ar' ? '٫' : '.'))}</Text> : null}
+              {space.count ? (
+                <Btn
+                  testID="tasmee-rec-delete-all"
+                  label={s.deleteAllRec}
+                  primary={false}
+                  onPress={() => {
+                    removeAllRecordings();
+                    set({ history: ts.history.map((h) => (h.rec ? { ...h, rec: false } : h)) });
+                    setStep({ k: 'history' });
+                  }}
+                />
+              ) : null}
+              <Text style={[styles.small, { color: c.muted }]}>{s.exportHint}</Text>
+            </View>
+
             <Text style={[styles.small, { color: c.muted }]}>{s.historyPrivacy}</Text>
-            {ts.history.length ? <Btn testID="tasmee-clear" label={s.clearHistory} primary={false} onPress={() => set({ history: [], weak: {} })} /> : null}
+            {ts.history.length ? (
+              <Btn
+                testID="tasmee-clear"
+                label={s.clearHistory}
+                primary={false}
+                onPress={() => {
+                  removeAllRecordings();
+                  set({ history: [], weak: {} });
+                }}
+              />
+            ) : null}
             <Btn
               testID="tasmee-remove-files"
               label={s.removeFiles}
@@ -572,6 +963,74 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Btn testID="tasmee-finish" label={s.finish} disabled={status === 'loading'} onPress={() => void finish()} />
           </View>
           <Notice />
+        </View>
+      ) : null}
+
+      {play ? (
+        <View testID="tasmee-player" style={[styles.bar, { backgroundColor: c.panel, borderColor: c.line }]}>
+          <View style={styles.barRow}>
+            <View style={styles.flex}>
+              <Text testID="tasmee-player-title" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
+                {s.listenTitle}
+              </Text>
+              <Text numberOfLines={1} style={[styles.hint, { color: c.muted }]}>
+                {`${rangeLabel({ kind: 'range', from: play.rec.from, to: play.rec.to })}، ${f.gregorian(new Date(play.rec.at))} ${f.clock(new Date(play.rec.at))}`.replace('،', lang === 'ar' ? '،' : ',')}
+              </Text>
+            </View>
+            <Pressable testID="tasmee-player-close" accessibilityRole="button" accessibilityLabel={s.close} onPress={closePlayer} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
+              <Icon name="close" size={18} color={c.ink} />
+            </Pressable>
+          </View>
+          <Pressable
+            testID="tasmee-seek"
+            accessibilityRole="adjustable"
+            accessibilityLabel={`${clockOf(play.pos)} / ${clockOf(play.dur)}`}
+            onLayout={(e) => (seekWidth.current = e.nativeEvent.layout.width)}
+            onPress={(e) => {
+              const w = seekWidth.current || 1;
+              const x = Math.max(0, Math.min(1, e.nativeEvent.locationX / w));
+              seek((rtl ? 1 - x : x) * play.dur);
+            }}
+            style={styles.seek}
+          >
+            <View style={[styles.track, { backgroundColor: c.chip }]}>
+              <View style={[styles.fill, { backgroundColor: c.green, width: `${play.dur ? Math.min(100, (100 * play.pos) / play.dur) : 0}%` }]} />
+            </View>
+          </Pressable>
+          <View style={styles.times}>
+            <Text testID="tasmee-player-pos" style={[styles.small, { color: c.muted }]}>{clockOf(play.pos)}</Text>
+            <Text style={[styles.small, { color: c.muted }]}>{clockOf(play.dur)}</Text>
+          </View>
+          <View style={styles.barRow}>
+            <Pressable testID="tasmee-back5" accessibilityRole="button" accessibilityLabel={s.back5} onPress={() => seek(play.pos - 5000)} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
+              <Text style={[styles.btnText, { color: c.ink }]}>{f.num('−5')}</Text>
+            </Pressable>
+            <Pressable testID="tasmee-toggle" accessibilityRole="button" accessibilityLabel={play.playing ? s.stop : s.play} onPress={togglePlay} style={[styles.iconBtn, styles.flex, { backgroundColor: c.green }]}>
+              <Icon name={play.playing ? 'pause' : 'play'} size={20} color={c.onGreen} />
+            </Pressable>
+            <Pressable testID="tasmee-fwd5" accessibilityRole="button" accessibilityLabel={s.fwd5} onPress={() => seek(play.pos + 5000)} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
+              <Text style={[styles.btnText, { color: c.ink }]}>{f.num('+5')}</Text>
+            </Pressable>
+            <Pressable testID="tasmee-speed" accessibilityRole="button" accessibilityLabel={s.speed(f.num(String(play.rate)))} onPress={nextRate} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
+              <Text style={[styles.btnText, { color: c.ink }]}>{`${f.num(String(play.rate)).replace('.', lang === 'ar' ? '٫' : '.')}×`}</Text>
+            </Pressable>
+          </View>
+          <View style={styles.barRow}>
+            <Btn testID="tasmee-prev-ayah" label={s.prevAyah} primary={false} onPress={() => toAyah(-1)} />
+            <Btn testID="tasmee-next-ayah" label={s.nextAyah} primary={false} onPress={() => toAyah(1)} />
+          </View>
+          <View style={styles.barRow}>
+            <Btn testID="tasmee-export" label={s.saveToPhone} primary={false} onPress={() => void exportNow()} />
+            <Btn testID="tasmee-share" label={s.share} primary={false} onPress={() => play.rec.id && void shareRecording(play.rec.id)} />
+            <Btn testID="tasmee-delete" label={s.deleteRec} primary={false} onPress={deleteNow} />
+          </View>
+          {play.msg ? (
+            <Text testID="tasmee-player-msg" style={[styles.hint, { color: c.ink }]}>
+              {play.msg}
+            </Text>
+          ) : (
+            <Text style={[styles.small, { color: c.muted }]}>{s.lightHint}</Text>
+          )}
         </View>
       ) : null}
 
@@ -668,6 +1127,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </View>
               </Pressable>
             ))}
+            {summary.rec?.id && summary.rec.rec && hasRecording(summary.rec.id) ? <Btn testID="tasmee-listen" label={s.listen} onPress={() => openPlayer(summary.rec!)} /> : null}
             {summary.planned.kind === 'range' ? (
               <Btn
                 testID="tasmee-again"
@@ -688,7 +1148,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     </>
   );
 
-  return { open, ui, words: marks, active };
+  return { open, ui, words: marks, active: active || !!play };
 }
 
 const styles = StyleSheet.create({
@@ -722,4 +1182,17 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   barTitle: { fontFamily: FONTS.bold, fontSize: 14.5 },
   dot: { width: 12, height: 12, borderRadius: 6 },
+  statRow: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', gap: 2 },
+  statNum: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 30 },
+  card: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 8 },
+  suraRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  suraName: { width: 88 },
+  playBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  keepChip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  seek: { height: MIN_TOUCH, justifyContent: 'center' },
+  times: { flexDirection: 'row', justifyContent: 'space-between' },
+  iconBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 });

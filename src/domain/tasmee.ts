@@ -338,6 +338,14 @@ export function suraLeft(done: Ranges, sura: number): number | null {
   return Math.max(1, Math.ceil((100 * (s.ayas - n)) / s.ayas));
 }
 
+/** The first ayah of a sura not recited yet (null when it is complete). */
+export function firstUndone(done: Ranges, sura: number): number | null {
+  const s = SURAS[sura - 1];
+  if (!s) return null;
+  for (let g = s.start; g < s.start + s.ayas; g++) if (doneIn(done, g, g) === 0) return g;
+  return null;
+}
+
 /** The ayahs of [from, to] whose every word was followed (`read` holds `g:w`). */
 export function followedAyahs(read: ReadonlySet<string>, from: number, to: number, wordsOf: (g: number) => number): number[] {
   const out: number[] = [];

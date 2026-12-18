@@ -62,6 +62,8 @@ interface Props {
   readonly recite?: { readonly id: string; readonly fromStart?: boolean };
   /** Opens with the recitation sheet up, from the top of the page («المصحف المعلّم» on the home page). */
   readonly listen?: boolean;
+  /** Opens «التسميع» from this ayah (the home card of a sura in progress). */
+  readonly tasmee?: number;
 }
 
 const arNum = (n: number) => fmt('ar').num(n);
@@ -96,7 +98,7 @@ export function refIn(ayas: readonly number[], g: number): { sura: number; aya: 
   return { sura: ayas.length, aya: ayas[ayas.length - 1] ?? 1 };
 }
 
-export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, listen: openWithListen, onFull }: Props) {
+export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, listen: openWithListen, tasmee: openTasmeeAt, onFull }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
@@ -274,6 +276,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     if (listenController().state().active) listenController().stop();
     tasmee.open(at);
   };
+  useEffect(() => {
+    if (openTasmeeAt !== undefined) openTasmee(openTasmeeAt);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
   // The layer shows in Hafs only, and never with «التسميع»'s words.

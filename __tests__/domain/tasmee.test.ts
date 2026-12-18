@@ -2,8 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TASMEE_BASE, TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER } from '../../src/data/tasmeeModels';
 import {
+  addDone,
   addedBefore,
   applyEvents,
+  ayatThisWeek,
+  firstUndone,
+  followedAyahs,
+  progressOf,
+  suraLeft,
   ayahWords,
   cleanTasmee,
   countsOf,
@@ -178,7 +184,25 @@ describe('«التسميع»: what is kept on the phone', () => {
       ready: true,
       history: [{ at: 1, from: 5, to: 9, memo: 2, pron: 0 }],
       weak: { '5:2': 3 },
+      record: 'ask',
+      keepDays: 30,
+      done: [],
+      lastSura: 0,
     });
+    // Design أ (18 Dec): the recording choice, the days kept, the progress and the sura in progress.
+    expect(
+      cleanTasmee({ record: 'yes', keepDays: 7, done: [[10, 12], [11, 20], [30, 30], [5, 'x'], [9, 3]], lastSura: 2, history: [{ at: 1, from: 5, to: 9, memo: 2, pron: 0, id: 'tab', ms: 60000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 0 } }] }),
+    ).toMatchObject({
+      record: 'yes',
+      keepDays: 7,
+      done: [
+        [10, 20],
+        [30, 30],
+      ],
+      lastSura: 2,
+      history: [{ at: 1, from: 5, to: 9, memo: 2, pron: 0, id: 'tab', ms: 60000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 0 } }],
+    });
+    expect(cleanTasmee({ record: 'maybe', keepDays: 5, lastSura: 200 })).toMatchObject({ record: 'ask', keepDays: 30, lastSura: 0 });
   });
 
   it('records a tasmee and the places that recur, with no sound and no text', () => {
@@ -189,10 +213,51 @@ describe('«التسميع»: what is kept on the phone', () => {
     let t = recordTasmee(DEFAULT_TASMEE, 100, 5, 9, notes);
     t = recordTasmee(t, 200, 5, 9, notes.slice(0, 1));
     expect(t.history).toEqual([
-      { at: 200, from: 5, to: 9, memo: 1, pron: 0 },
-      { at: 100, from: 5, to: 9, memo: 1, pron: 1 },
+      { at: 200, from: 5, to: 9, memo: 1, pron: 0, counts: { different: 1, notHeard: 0, added: 0, pron: 0 } },
+      { at: 100, from: 5, to: 9, memo: 1, pron: 1, counts: { different: 1, notHeard: 0, added: 0, pron: 1 } },
     ]);
+    // With a kept recording: its id and length.
+    const r = recordTasmee(DEFAULT_TASMEE, 300, 5, 9, [], { id: 'tq', ms: 61234.6, rec: true });
+    expect(r.history[0]).toMatchObject({ id: 'tq', ms: 61235, rec: true });
     expect(repeatedPlaces(t)).toEqual([{ at: { g: 5, w: 2 }, times: 2 }]);
+  });
+});
+
+describe('«التسميع»: the progress (Mohamed, 18 Dec)', () => {
+  // Al-Fatiha: 0–6; Al-Baqarah: 7–292.
+  it('merges the ayahs recited and counts them by sura and over the Quran', () => {
+    let done = addDone([], [0, 1, 2]);
+    done = addDone(done, [3, 4, 5, 6, 7, 9]);
+    expect(done).toEqual([
+      [0, 7],
+      [9, 9],
+    ]);
+    const p = progressOf(done);
+    expect(p.suras).toBe(1);
+    expect(p.ayat).toBe(9);
+    expect(p.percent).toBe(1); // 9 of 6236: never shown as 0 once something is done
+    expect(p.bySura).toEqual([
+      { sura: 1, done: 7, of: 7 },
+      { sura: 2, done: 2, of: 286 },
+    ]);
+    expect(progressOf([]).percent).toBe(0);
+    expect(progressOf([[0, 6235]])).toMatchObject({ suras: 114, percent: 100 });
+  });
+
+  it('says what is left of a sura, and where to go on', () => {
+    expect(suraLeft([[7, 149]], 2)).toBe(50); // 143 of 286 done: half left
+    expect(suraLeft([[7, 7]], 2)).toBe(100); // one ayah of 286 done: 285 left, 99.65 rounded up
+    expect(suraLeft([[7, 291]], 2)).toBe(1); // one ayah left never reads 0
+    expect(suraLeft([[7, 292]], 2)).toBeNull(); // complete
+    expect(suraLeft([], 2)).toBeNull(); // not started
+    expect(firstUndone([[7, 10]], 2)).toBe(11);
+    expect(firstUndone([[0, 6]], 1)).toBeNull();
+  });
+
+  it('counts an ayah only when the phone followed every word of it', () => {
+    const read = new Set(['5:0', '5:1', '5:2', '6:0', '6:2']);
+    expect(followedAyahs(read, 5, 6, () => 3)).toEqual([5]);
+    expect(ayatThisWeek({ ...DEFAULT_TASMEE, history: [{ at: 6 * 864e5, from: 0, to: 6, memo: 0, pron: 0 }, { at: 0, from: 7, to: 9, memo: 0, pron: 0 }] }, 7.5 * 864e5)).toBe(7);
   });
 });
 

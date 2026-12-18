@@ -28,7 +28,7 @@ jest.mock('../../src/services/tasmee', () => ({
 
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
 const lastSaved = (services: { saveSettings: jest.Mock }) => services.saveSettings.mock.calls[services.saveSettings.mock.calls.length - 1][0] as Settings;
-const ready: Settings = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, tasmee: { ...DEFAULT_TASMEE, ready: true } } };
+const ready: Settings = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, tasmee: { ...DEFAULT_TASMEE, ready: true, record: 'no' } } };
 const emit = (events: TasmeeEvent[]) => act(async () => mockFake.onEvents?.(events));
 
 beforeEach(() => {
