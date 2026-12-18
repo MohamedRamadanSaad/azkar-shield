@@ -106,3 +106,40 @@ export function tajweedPieces(text: string, runs: readonly (readonly [number, nu
   if (at < text.length) out.push([text.slice(at), -1]);
   return out;
 }
+
+const ZWJ = '\u200D';
+/** Letters that join only to the letter before them (never to the next): alefs, dal, dhal, ra, zay, waw, ta marbuta. */
+const RIGHT_ONLY = new Set('\u0622\u0623\u0624\u0625\u0627\u0629\u062F\u0630\u0631\u0632\u0648\u0671');
+const NON_JOINING = new Set(['\u0621', ' ', '\u00A0', '\u06DD']);
+const isMark = (ch: string) => /\p{Mn}/u.test(ch);
+const isArabicLetter = (ch: string) => /[\u0620-\u064A\u0640\u066E-\u06D3\u06D5\u06FA-\u06FC\u08A0-\u08B4]/.test(ch);
+/** The last base letter of a piece (its marks skipped). */
+const lastBase = (t: string) => {
+  for (let i = t.length - 1; i >= 0; i--) if (!isMark(t[i]) && t[i] !== ZWJ) return t[i];
+  return '';
+};
+const firstBase = (t: string) => {
+  for (const ch of t) if (!isMark(ch) && ch !== ZWJ) return ch;
+  return '';
+};
+
+/**
+ * Pieces that still join where a colour changes inside a word. Android shapes each coloured span of a
+ * nested Text on its own (Mohamed's phone, 19 Dec: «الكلام ده الملت مقطعه», ٱلۡكِتَٰبُ drawn as
+ * ٱلۡكِ تَٰ بُ), so at a cut between a letter that joins forward and one that joins back, a zero-width
+ * joiner goes on both sides: each span then shapes its edge letters in their joined forms. Nothing is
+ * added after a letter that never joins forward (alef, dal, ra, waw…) or before hamza, where the word
+ * is cut in print too. The text itself is unchanged; the joiner draws nothing.
+ */
+export function joinedPieces(pieces: readonly (readonly [string, number])[]): readonly (readonly [string, number])[] {
+  const out = pieces.map(([t, r]) => [t, r] as [string, number]);
+  for (let i = 0; i + 1 < out.length; i++) {
+    const a = lastBase(out[i][0]);
+    const b = firstBase(out[i + 1][0]);
+    if (!a || !b || !isArabicLetter(a) || !isArabicLetter(b)) continue;
+    if (RIGHT_ONLY.has(a) || NON_JOINING.has(a) || NON_JOINING.has(b)) continue;
+    out[i][0] += ZWJ;
+    out[i + 1][0] = ZWJ + out[i + 1][0];
+  }
+  return out;
+}

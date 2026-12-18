@@ -22,7 +22,7 @@ import type { WordLook } from '../../domain/tasmee';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
-import { tajweedPieces } from '../../domain/tajweed';
+import { joinedPieces, tajweedPieces } from '../../domain/tajweed';
 
 /** «آياتها ٥٢» and «مكية» for a sura's header; none for an unknown number. */
 /** The header's «آياتها» and place; a riwaya passes its own ayah counts (they differ from Hafs's). */
@@ -200,7 +200,7 @@ function TajweedWord({ text, runs, colors, bold }: { text: string; runs: NonNull
   const [word, number] = bold ? splitAyahNumber(text) : [text, ''];
   return (
     <>
-      {tajweedPieces(word, runs).map(([t, r], i) =>
+      {joinedPieces(tajweedPieces(word, runs)).map(([t, r], i) =>
         // allowFontScaling={false} like the word itself: a nested Text scales on its own, so at a 130% system
         // font its letters drew a third larger than the rest of the word (and the line grew past the page).
         r >= 0 ? (

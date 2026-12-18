@@ -267,7 +267,8 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
       await r.rerender(page(p, tajweedColors(false)));
       const on = screen.toJSON();
       expect(off.length).toBeGreaterThan(100);
-      expect(textOfTree(on)).toBe(off);
+      // The same letters: only zero-width joiners added where a colour cuts a word (Android shapes each span alone).
+      expect(textOfTree(on).replace(/\u200D/g, "")).toBe(off);
       coloured += JSON.stringify(on).split(tajweedColors(false)[rule('hamzat_wasl')]).length - 1;
     }
     expect(coloured).toBeGreaterThan(50);
@@ -352,5 +353,22 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     await waitFor(() => expect(screen.getByTestId('riwaya-chip').props.accessibilityLabel).toContain('ورش'));
     await room(440, 200);
     expect(screen.queryByTestId('mushaf-tajweed-button')).toBeNull();
+  });
+});
+
+// Mohamed's phone, 19 Dec: Android shaped each coloured span alone (ٱلۡكِتَٰبُ as ٱلۡكِ تَٰ بُ).
+describe('joinedPieces', () => {
+  const { joinedPieces } = require('../../src/domain/tajweed');
+  const Z = '\u200D';
+  it('puts a joiner on both sides of a cut between letters that join', () => {
+    expect(joinedPieces([['ٱلۡكِ', -1], ['تَٰ', 3], ['بُ', -1]])).toEqual([['ٱلۡكِ' + Z, -1], [Z + 'تَٰ' + Z, 3], [Z + 'بُ', -1]]);
+  });
+  it('adds nothing after a letter that never joins forward, or before hamza', () => {
+    expect(joinedPieces([['ءَا', -1], ['مَنُ', 6]])).toEqual([['ءَا', -1], ['مَنُ', 6]]);
+    expect(joinedPieces([['شَىۡ', -1], ['ءࣲ', 5]])).toEqual([['شَىۡ', -1], ['ءࣲ', 5]]);
+  });
+  it('keeps the text when the joiners are taken out', () => {
+    const pieces = [['يُ', -1], ['ن', 6], ['فِقُونَ', -1]] as const;
+    expect(joinedPieces(pieces).map(([t]: [string]) => t).join('').replaceAll(Z, '')).toBe('يُنفِقُونَ');
   });
 });
