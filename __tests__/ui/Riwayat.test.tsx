@@ -107,6 +107,28 @@ describe('«المصحف بروايات متعددة» on the mushaf (Mohamed, 1
     expect(screen.getByText('حفص')).toBeTruthy();
   });
 
+  // Mohamed, 18 Dec: «زر حفص… ساعات يفتح وساعات لا». Opened from the index at a sura, a juz or a
+  // bookmark, the pill was a plain label.
+  it('opens a sura from the index in the riwaya last read, on the sura’s page', async () => {
+    mockReady.add('warsh');
+    await renderWithApp(<MushafScreen at={7} onBack={jest.fn()} />, { settings: withRiwaya('warsh', { warsh: 50 }) });
+    await layout();
+    await waitFor(() => expect(screen.getByTestId('riwaya-chip').props.accessibilityLabel).toContain('ورش'));
+    expect(screen.getByTestId('mushaf-head-sub').props.children).toBe('صفحة ٢');
+  });
+
+  it('opens an ayah from search or a juz in Hafs, with the pill still switching, on the same page', async () => {
+    mockReady.add('warsh');
+    await renderWithApp(<MushafScreen at={500} mark onBack={jest.fn()} />, { settings: withRiwaya('warsh', { warsh: 50 }) });
+    await layout();
+    expect(screen.queryByTestId('riwaya-label')).toBeNull();
+    expect(screen.getByTestId('riwaya-chip').props.accessibilityLabel).toContain('حفص');
+    await fireEvent.press(screen.getByTestId('riwaya-chip'));
+    await fireEvent.press(await screen.findByTestId('riwaya-warsh'));
+    await waitFor(() => expect(screen.getByTestId('riwaya-chip').props.accessibilityLabel).toContain('ورش'));
+    expect(screen.getByTestId('mushaf-head-sub').props.children).toBe('صفحة ٧٨');
+  });
+
   it('counts a riwaya’s ayahs by its own suras, and keeps al-Susi’s al-Mulk 9 number with its word', () => {
     expect(refIn([7, 285, 200], 0)).toEqual({ sura: 1, aya: 1 });
     expect(refIn([7, 285, 200], 7)).toEqual({ sura: 2, aya: 1 });

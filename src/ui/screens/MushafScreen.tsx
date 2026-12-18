@@ -104,10 +104,16 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [view, setView] = useState(q.view);
   const [look, setLook] = useState<MushafLook>(q.look);
   const [bold, setBold] = useState(q.bold);
-  // «المصحف بروايات متعددة» (design أ): free reading opens in the riwaya last read; the wird and an
-  // ayah opened from search stay in Hafs, whose numbering they use.
-  const fixedHafs = at !== undefined || !!portion || !!openWithListen;
-  const [riwaya, setRiwaya] = useState<RiwayaId>(() => (fixedHafs || !isReady(q.riwayat.current) ? 'hafs' : q.riwayat.current));
+  // «المصحف بروايات متعددة» (design أ): free reading opens in the riwaya last read. The wird, listening
+  // and a recitation stay in Hafs, whose numbering they use, with no way to switch. An ayah opened from
+  // search, a juz or a bookmark opens in Hafs too, but the pill still switches (Mohamed, 18 Dec: «ساعات
+  // يفتح وساعات لا»). A sura from the index opens in the riwaya last read: its first page is the same
+  // page in all of them (checked on the five packs).
+  const fixedHafs = !!portion || !!openWithListen || !!recite;
+  const suraStart = at !== undefined && SURAS.some((s) => s.start === at);
+  const [riwaya, setRiwaya] = useState<RiwayaId>(() =>
+    fixedHafs || (at !== undefined && !suraStart) || !isReady(q.riwayat.current) ? 'hafs' : q.riwayat.current,
+  );
   const [riwayaFont, setRiwayaFont] = useState<string | null>(null);
   const [riwayaAyas, setRiwayaAyas] = useState<number[] | null>(null);
   const [riwayaSheet, setRiwayaSheet] = useState(false);
@@ -126,9 +132,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       return { ...saved, quran: { ...saved.quran, riwayat: { ...saved.quran.riwayat, current: id } } };
     });
     setSelected(null);
+    setFound(null);
     setRiwaya(id);
-    // «افتح هذه الصفحة برواية حفص» keeps the page in view; the sheet opens each riwaya where it was left.
-    setPage(here ? left : id === 'hafs' ? settings.quran.page : riwayaPage(settings.quran.riwayat, id, settings.quran.page));
+    // «افتح هذه الصفحة برواية حفص» keeps the page in view, and so does a mushaf opened at a sura or an
+    // ayah (the page the reader came for); otherwise the sheet opens each riwaya where it was left.
+    const keep = here || at !== undefined;
+    setPage(keep ? left : id === 'hafs' ? settings.quran.page : riwayaPage(settings.quran.riwayat, id, settings.quran.page));
   };
   const [page, setPage] = useState(at !== undefined ? pageOf(at) : (openPage ?? riwayaPage(q.riwayat, riwaya, q.page)));
   const noteShown = useRef(false);
