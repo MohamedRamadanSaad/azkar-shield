@@ -100,3 +100,16 @@ describe('Google Play build', () => {
     expect(android.package.startsWith('com.example')).toBe(false);
   });
 });
+
+describe('the microphone is optional (Play kept 16 devices without one, 18 Dec)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { addOptionalMicrophone } = require('../../plugins/withOptionalMicrophone');
+  it('is in the plugins and declares android.hardware.microphone not required, once', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const app = require('../../app.json');
+    expect(app.expo.plugins).toContain('./plugins/withOptionalMicrophone');
+    const out = addOptionalMicrophone({ manifest: { 'uses-feature': [{ $: { 'android:name': 'android.hardware.microphone', 'android:required': 'true' } }] } });
+    expect(out.manifest['uses-feature']).toEqual([{ $: { 'android:name': 'android.hardware.microphone', 'android:required': 'false' } }]);
+    expect(addOptionalMicrophone({ manifest: {} }).manifest['uses-feature']).toHaveLength(1);
+  });
+});

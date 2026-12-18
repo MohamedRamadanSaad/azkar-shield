@@ -178,7 +178,8 @@
       ],
       "expo-sqlite",
       "onnxruntime-react-native",
-      "./plugins/withUploadSigning"
+      "./plugins/withUploadSigning",
+      "./plugins/withOptionalMicrophone"
     ]
   }
 }
