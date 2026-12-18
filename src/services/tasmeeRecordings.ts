@@ -2,18 +2,19 @@
  * «تسجيلات التسميع» (design أ, Mohamed 18 Dec): each tasmee's sound, kept only when the reader
  * agreed, in the app's private folder (no other app can read it), with the times the engine moved
  * from word to word. Nothing is sent anywhere. A recording is deleted after the days he chose
- * (7, 30, or until he deletes it), or by him. «حفظ في ملفات الهاتف» copies one to Music › درع المسلم
- * (MediaStore, Android 10 and later); on older phones the share sheet lets him choose where.
+ * (7, 30, or until he deletes it), or by him. «حفظ في ملفات الهاتف» copies one to Download › درع المسلم
+ * (MediaStore, Android 10 and later; not Music, so recitation never sits among songs: the Islamic
+ * review, 18 Dec); on older phones the share sheet lets him choose where.
  *
  * Format: WAV, 16 kHz mono 16-bit, the very samples the engine hears (about 1.9 MB a minute).
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { beginRecordingFile, endRecordingFile, exportToMusic, noBackupDir } from '../../modules/tasmee-mic';
+import { beginRecordingFile, endRecordingFile, exportToDownloads, noBackupDir } from '../../modules/tasmee-mic';
 import type { KeepDays, TasmeeRecord } from '../domain/tasmee';
 import type { TimelineStep } from '../domain/tasmeeTimeline';
 
-/** The folder under Music for exported recordings. */
+/** The folder under Download for exported recordings. */
 export const EXPORT_FOLDER = 'درع المسلم';
 
 export type { TimelineStep } from '../domain/tasmeeTimeline';
@@ -124,21 +125,47 @@ export function expiredIds(history: readonly TasmeeRecord[], keepDays: KeepDays,
   return history.filter((h) => h.id && h.rec && now - h.at > limit).map((h) => h.id!);
 }
 
-/** Deletes the recordings past their days; the ids deleted. */
-export function purgeRecordings(history: readonly TasmeeRecord[], keepDays: KeepDays, now: number): string[] {
-  const ids = expiredIds(history, keepDays, now);
-  for (const id of ids) removeRecording(id);
-  return ids;
+/**
+ * Deletes the recordings past their days, and every file in the folder that no record in the history
+ * keeps (a record leaves the history after 30 tasmees; its recording goes with it, so «يُحذف بعد المدة»
+ * always holds: the Islamic review, 18 Dec). Run when the app starts and when the tasmee sheet opens.
+ * `except`: a recording being made now. The ids deleted.
+ */
+export function purgeRecordings(history: readonly TasmeeRecord[], keepDays: KeepDays, now: number, except?: string): string[] {
+  const expired = expiredIds(history, keepDays, now);
+  const keep = new Set(history.filter((h) => h.id && h.rec).map((h) => safe(h.id!)));
+  for (const id of expired) keep.delete(safe(id));
+  if (except) keep.add(safe(except));
+  const gone = new Set<string>();
+  try {
+    const d = dir();
+    if (d.exists)
+      for (const x of d.list()) {
+        if (!(x instanceof File)) continue;
+        const m = /^(.+)\.(wav|json)$/.exec(x.name);
+        const id = m ? m[1] : null;
+        if (id && keep.has(id)) continue;
+        try {
+          x.delete();
+          if (id) gone.add(id);
+        } catch {
+          // Already gone.
+        }
+      }
+  } catch {
+    // No folder yet.
+  }
+  return [...gone];
 }
 
 /**
- * «حفظ في ملفات الهاتف»: a copy in Music › درع المسلم. 'saved' on Android 10 and later; 'shared'
+ * «حفظ في ملفات الهاتف»: a copy in Download › درع المسلم. 'saved' on Android 10 and later; 'shared'
  * when the share sheet was opened instead (older phones); 'failed' otherwise.
  */
 export async function exportRecording(id: string, name: string): Promise<'saved' | 'shared' | 'failed'> {
   const f = audioFile(id);
   if (!f.exists) return 'failed';
-  const uri = await exportToMusic(f.uri, `${name}.wav`, EXPORT_FOLDER);
+  const uri = await exportToDownloads(f.uri, `${name}.wav`, EXPORT_FOLDER);
   if (uri) return 'saved';
   return shareRecording(id);
 }

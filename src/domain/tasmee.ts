@@ -235,6 +235,12 @@ export interface TasmeeRecord {
   readonly counts?: Counts;
   /** Whether a recording was kept (it may have been deleted since: the file decides). */
   readonly rec?: boolean;
+  /**
+   * The mode: true for «مراجعة الحفظ» (from memory), false for «تلاوة مع المتابعة» (the text shown).
+   * Only from-memory tasmees count as recited (Islamic review, 18 Dec: reading from the mushaf is not
+   * tasmee). Records from before the modes have none, and count for neither.
+   */
+  readonly hide?: boolean;
 }
 
 /** Keeping recordings: not asked yet, yes, no. */
@@ -264,11 +270,13 @@ export interface TasmeeSettings {
   readonly keepDays: KeepDays;
   /** The progress: ayahs recited with every word followed. */
   readonly done: Ranges;
-  /** The sura of the latest tasmee, for the home card while it is not complete (0: none). */
+  /** The sura of the latest tasmee from memory, for the home card while it is not complete (0: none). */
   readonly lastSura: number;
+  /** The home card of the sura in progress: shown (true) or hidden by a long press on it (false). */
+  readonly homeCard: boolean;
 }
 
-export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {}, record: 'ask', keepDays: 30, done: [], lastSura: 0 };
+export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {}, record: 'ask', keepDays: 30, done: [], lastSura: 0, homeCard: true };
 export const HISTORY_MAX = 30;
 const WEAK_MAX = 60;
 
@@ -307,8 +315,10 @@ export interface Progress {
   readonly suras: number;
   /** Ayahs recited, over the whole Quran. */
   readonly ayat: number;
-  /** Percent of the Quran's ayahs (whole number, 0 to 100; above 0 when anything is done). */
+  /** Percent of the Quran's ayahs, rounded down (0 to 100). */
   readonly percent: number;
+  /** Something recited, but less than one percent (shown «أقل من ١٪», never rounded up to 1). */
+  readonly underOne: boolean;
   /** Each sura with something recited: its number, ayahs done and its ayahs. */
   readonly bySura: readonly { readonly sura: number; readonly done: number; readonly of: number }[];
 }
@@ -325,8 +335,8 @@ export function progressOf(done: Ranges): Progress {
     bySura.push({ sura: i + 1, done: n, of: s.ayas });
   });
   const total = SURAS.reduce((n, s) => n + s.ayas, 0);
-  const percent = ayat === 0 ? 0 : Math.max(1, Math.floor((100 * ayat) / total));
-  return { suras, ayat, percent, bySura };
+  const percent = Math.floor((100 * ayat) / total);
+  return { suras, ayat, percent, underOne: ayat > 0 && percent === 0, bySura };
 }
 
 /** What is left of a sura, in whole percent (rounded up, so 1 ayah left never reads 0); null when none was recited or it is complete. */
@@ -383,7 +393,19 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     const id = typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(o.id) ? o.id : undefined;
     const ms = int(o.ms, 0, 24 * 3600 * 1000) ?? undefined;
     const counts = cleanCounts(o.counts);
-    history.push({ at, from, to, memo, pron, ...(id ? { id } : {}), ...(ms !== undefined ? { ms } : {}), ...(counts ? { counts } : {}), ...(o.rec === true && id ? { rec: true } : {}) });
+    const hide = typeof o.hide === 'boolean' ? o.hide : undefined;
+    history.push({
+      at,
+      from,
+      to,
+      memo,
+      pron,
+      ...(id ? { id } : {}),
+      ...(ms !== undefined ? { ms } : {}),
+      ...(counts ? { counts } : {}),
+      ...(o.rec === true && id ? { rec: true } : {}),
+      ...(hide !== undefined ? { hide } : {}),
+    });
   }
   const weak: Record<string, number> = {};
   if (r.weak && typeof r.weak === 'object')
@@ -401,11 +423,29 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     if (a !== null && b !== null && a <= b) pairs.push([a, b]);
   }
   const lastSura = int(r.lastSura, 0, 114) ?? 0;
-  return { hide: r.hide !== false, pron: r.pron === true, ready: r.ready === true, history: history.slice(0, HISTORY_MAX), weak, record, keepDays, done: mergeRanges(pairs), lastSura };
+  return {
+    hide: r.hide !== false,
+    pron: r.pron === true,
+    ready: r.ready === true,
+    history: history.slice(0, HISTORY_MAX),
+    weak,
+    record,
+    keepDays,
+    done: mergeRanges(pairs),
+    lastSura,
+    homeCard: r.homeCard !== false,
+  };
 }
 
 /** The history and weak places after a tasmee ends. */
-export function recordTasmee(t: TasmeeSettings, at: number, from: number, to: number, notes: Iterable<Note>, extra: { id?: string; ms?: number; rec?: boolean } = {}): TasmeeSettings {
+export function recordTasmee(
+  t: TasmeeSettings,
+  at: number,
+  from: number,
+  to: number,
+  notes: Iterable<Note>,
+  extra: { id?: string; ms?: number; rec?: boolean; hide?: boolean } = {},
+): TasmeeSettings {
   const list = [...notes];
   const memo = list.filter((n) => n.kind !== 'pron').length;
   const pron = list.length - memo;
@@ -424,13 +464,43 @@ export function recordTasmee(t: TasmeeSettings, at: number, from: number, to: nu
     ...(extra.id ? { id: extra.id } : {}),
     ...(extra.ms !== undefined ? { ms: Math.round(extra.ms) } : {}),
     ...(extra.rec && extra.id ? { rec: true } : {}),
+    ...(extra.hide !== undefined ? { hide: extra.hide } : {}),
   };
   return { ...t, history: [rec, ...t.history].slice(0, HISTORY_MAX), weak: kept };
 }
 
-/** Ayahs recited in the seven days before `now` (no streaks, no comparison). */
-export const ayatThisWeek = (t: TasmeeSettings, now: number) =>
-  t.history.filter((h) => now - h.at < 7 * 24 * 3600 * 1000).reduce((n, h) => n + h.to - h.from + 1, 0);
+/**
+ * Ayahs in the seven days before `now` (no streaks, no comparison): recited from memory by default,
+ * or read with the text shown (`hide` false). Records from before the modes count for neither.
+ */
+export const ayatThisWeek = (t: TasmeeSettings, now: number, hide = true) =>
+  t.history.filter((h) => h.hide === hide && now - h.at < 7 * 24 * 3600 * 1000).reduce((n, h) => n + h.to - h.from + 1, 0);
+
+/** Ayahs recited from memory on the same calendar day as `now`. */
+export const ayatToday = (t: TasmeeSettings, now: number) => {
+  const day = new Date(now).toDateString();
+  return t.history.filter((h) => h.hide === true && new Date(h.at).toDateString() === day).reduce((n, h) => n + h.to - h.from + 1, 0);
+};
+
+/** Days without a tasmee of the sura after which its home card goes away by itself. */
+export const HOME_CARD_DAYS = 14;
+
+/**
+ * The home card «تسميع سورة X / بقي N٪»: the sura of the latest tasmee from memory while it is not
+ * complete, unless the reader hid the card (a long press) or 14 days passed without a tasmee of it
+ * from memory (the Islamic review, 18 Dec: a reminder, not insistence). Null: no card.
+ */
+export function homeCardOf(t: TasmeeSettings, now: number): { sura: number; left: number; next: number } | null {
+  if (!t.homeCard || !t.lastSura) return null;
+  const s = SURAS[t.lastSura - 1];
+  if (!s) return null;
+  const end = s.start + s.ayas - 1;
+  const last = t.history.find((h) => h.hide === true && h.to >= s.start && h.from <= end);
+  if (!last || now - last.at > HOME_CARD_DAYS * 24 * 3600 * 1000) return null;
+  const left = suraLeft(t.done, t.lastSura);
+  const next = left === null ? null : firstUndone(t.done, t.lastSura);
+  return left === null || next === null ? null : { sura: t.lastSura, left, next };
+}
 
 /** Places noted at least twice, most first. */
 export const repeatedPlaces = (t: TasmeeSettings): { at: WordAt; times: number }[] =>

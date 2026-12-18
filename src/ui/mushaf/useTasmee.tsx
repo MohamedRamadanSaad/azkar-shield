@@ -23,6 +23,7 @@ import {
   addedBefore,
   applyEvents,
   ayatThisWeek,
+  ayatToday,
   followedAyahs,
   KEEP_DAYS,
   progressOf,
@@ -336,11 +337,16 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       const followed = followedAyahs(st.read, span.from, span.to, wordsOf);
       const now = Date.now();
       updateSettings((x) => {
-        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: id ?? undefined, ms: kept ? recMs : took, rec: kept });
+        // The mode it was recited in: only «مراجعة الحفظ» counts as recited from memory (progress, the
+        // home card, the day's and week's ayahs). Islamic review, 18 Dec: reading with the text shown
+        // is not tasmee, and counting it would tell the reader he memorised what he read.
+        const fromMemory = x.quran.tasmee.hide;
+        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: id ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory });
         rec = t0.history[0] ?? null;
-        return { ...x, quran: { ...x.quran, tasmee: { ...t0, done: addDone(t0.done, followed), lastSura: refOf(span.to).sura } } };
+        const counted = fromMemory ? { done: addDone(t0.done, followed), lastSura: refOf(span.to).sura } : {};
+        return { ...x, quran: { ...x.quran, tasmee: { ...t0, ...counted } } };
       });
-      rec ??= { at: now, from: span.from, to: span.to, memo: 0, pron: 0, ...(kept && id ? { id, rec: true, ms: recMs } : {}) };
+      rec ??= { at: now, from: span.from, to: span.to, memo: 0, pron: 0, hide: ts.hide, ...(kept && id ? { id, rec: true, ms: recMs } : {}) };
     }
     setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early, rec });
     setNote(null);
@@ -747,9 +753,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   void begin(step.scope, false);
                 }}
               />
+              {/* Both choices of equal weight (Islamic review, 18 Dec): the reader's privacy is not nudged. */}
               <Btn
                 testID="tasmee-rec-yes"
                 label={s.recSave}
+                primary={false}
                 onPress={() => {
                   set({ record: 'yes' });
                   void begin(step.scope, true);
@@ -763,6 +771,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         const rep = repeatedPlaces(ts);
         const prog = progressOf(ts.done);
         const week = ayatThisWeek(ts, appNow.getTime());
+        // Read with the text shown: apart, never counted as recited from memory (Islamic review, 18 Dec).
+        const weekFollow = ayatThisWeek(ts, appNow.getTime(), false);
         const space = usedSpace();
         return (
           <>
@@ -772,17 +782,29 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 <Text style={[styles.statNum, { color: c.green }]}>{f.num(week)}</Text>
                 <Text style={[styles.hint, styles.center, { color: c.ink }]}>{s.weekAyat}</Text>
               </View>
-              <View testID="tasmee-stat-repeated" style={[styles.stat, { backgroundColor: c.chip }]}>
-                <Text style={[styles.statNum, { color: c.green }]}>{f.num(rep.length)}</Text>
-                <Text style={[styles.hint, styles.center, { color: c.ink }]}>{s.repeatedCount}</Text>
-              </View>
+              {/* No counter of places with notes beside it (Islamic review, 18 Dec: it read as a tally of
+                  mistakes); the places are listed below as «مواضع للمراجعة». */}
+              {weekFollow > 0 ? (
+                <View testID="tasmee-stat-follow" style={[styles.stat, { backgroundColor: c.chip }]}>
+                  <Text style={[styles.statNum, { color: c.muted }]}>{f.num(weekFollow)}</Text>
+                  <Text style={[styles.hint, styles.center, { color: c.ink }]}>{s.weekFollow}</Text>
+                </View>
+              ) : null}
             </View>
 
             <View testID="tasmee-progress-card" style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
               <Text style={[styles.rowLabel, { color: c.ink }]}>{s.progressTitle}</Text>
               <View style={styles.statRow}>
                 <View style={styles.flex}>
-                  <Text testID="tasmee-progress-percent" style={[styles.statNum, styles.center, { color: c.green }]}>{`${f.num(prog.percent)}٪`.replace('٪', lang === 'ar' ? '٪' : '%')}</Text>
+                  {prog.underOne ? (
+                    <Text testID="tasmee-progress-percent" style={[styles.statSmall, styles.center, { color: c.green }]}>
+                      {s.underOne}
+                    </Text>
+                  ) : (
+                    <Text testID="tasmee-progress-percent" style={[styles.statNum, styles.center, { color: c.green }]}>
+                      {`${f.num(prog.percent)}٪`.replace('٪', lang === 'ar' ? '٪' : '%')}
+                    </Text>
+                  )}
                   <Text style={[styles.hint, styles.center, { color: c.muted }]}>{s.quranPercent}</Text>
                 </View>
                 <View style={styles.flex}>
@@ -791,7 +813,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </View>
               </View>
               <View style={[styles.track, { backgroundColor: c.chip }]}>
-                <View style={[styles.fill, { backgroundColor: c.green, width: `${Math.min(100, prog.percent)}%` }]} />
+                <View style={[styles.fill, { backgroundColor: c.green, width: `${prog.underOne ? 0.6 : Math.min(100, prog.percent)}%` }]} />
               </View>
               {prog.bySura.slice(0, 40).map((x) => (
                 <View key={x.sura} testID={`tasmee-sura-${x.sura}`} style={styles.suraRow}>
@@ -910,6 +932,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               <Text style={[styles.small, { color: c.muted }]}>{s.exportHint(EXPORT_FOLDER)}</Text>
             </View>
 
+            {/* The way back for the home card hidden by a long press (Islamic review, 18 Dec). */}
+            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Toggle label={s.homeCardShow} hint={s.homeCardHint} value={ts.homeCard} onChange={(v) => set({ homeCard: v })} testID="tasmee-home-card" />
+            </View>
             <Text style={[styles.small, { color: c.muted }]}>{s.historyPrivacy}</Text>
             {ts.history.length ? (
               <Btn
@@ -952,8 +978,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const shownNotes = [...noteFor.filter((x) => x.kind !== 'added'), ...addedHere];
   const counts = summary ? countsOf(summary.notes) : null;
   // The ayahs recited today, from the history on the phone (no streaks, no comparison).
-  const today = new Date().toDateString();
-  const todayAyat = ts.history.filter((h) => new Date(h.at).toDateString() === today).reduce((n, h) => n + h.to - h.from + 1, 0);
+  const todayAyat = ayatToday(ts, Date.now());
 
   const ui: ReactNode = (
     <>
@@ -1225,6 +1250,8 @@ const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', gap: 2 },
   statNum: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 30 },
+  // «أقل من ١٪»: words, not a number, in the number's place.
+  statSmall: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 30 },
   card: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 8 },
   suraRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   suraName: { width: 88 },

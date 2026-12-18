@@ -3,6 +3,7 @@
  * separate from App.tsx so it is testable. The root view sets the layout
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
+import { purgeRecordings } from '../services/tasmeeRecordings';
 import { HomeBell } from './components/HomeBell';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -148,6 +149,16 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       sub?.remove();
     };
   }, []);
+  // «تسجيلات التسميع»: recordings past their days, and files no record keeps, go when the app starts
+  // (as well as when the tasmee sheet opens), so the promise «يُحذف بعد المدة» holds even for a reader
+  // who stopped reciting (Islamic review, 18 Dec). Once a launch.
+  const purged = useRef(false);
+  useEffect(() => {
+    if (purged.current) return;
+    purged.current = true;
+    const ts = settings.quran.tasmee;
+    purgeRecordings(ts.history, ts.keepDays, Date.now());
+  }, [settings.quran.tasmee]);
   const showUpdate = offerUpdate(installedBuild(), storeBuild, settings.updateDismissed, false);
   // «طالب العلم» from home (its tile, its banner and the quick button at the top): the list of
   // programmes once there is one, else the first programme's start.

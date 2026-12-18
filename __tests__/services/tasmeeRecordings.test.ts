@@ -1,5 +1,5 @@
 // «تسجيلات التسميع» (design أ, Mohamed 18 Dec): kept in the app's folder, deleted after the days
-// chosen, exported to Music › درع المسلم (or shared on older phones), the words lit by time.
+// chosen, exported to Download › درع المسلم (or shared on older phones), the words lit by time.
 const mockFiles = new Map<string, string>();
 jest.mock('expo-file-system', () => {
   class Node {
@@ -52,11 +52,11 @@ jest.mock('../../modules/tasmee-mic', () => ({
     return true;
   },
   endRecordingFile: () => mockMic.ms,
-  exportToMusic: jest.fn(async () => mockMic.exported),
+  exportToDownloads: jest.fn(async () => mockMic.exported),
 }));
 
 import * as Sharing from 'expo-sharing';
-import { exportToMusic } from '../../modules/tasmee-mic';
+import { exportToDownloads } from '../../modules/tasmee-mic';
 import type { TasmeeRecord } from '../../src/domain/tasmee';
 import {
   EXPORT_FOLDER,
@@ -135,13 +135,36 @@ describe('«تسجيلات التسميع»', () => {
     expect(usedSpace().count).toBe(0);
   });
 
-  it('exports to Music › درع المسلم, or opens the share sheet on older phones', async () => {
+  // Islamic review, 18 Dec: «يُحذف بعد المدة» must always hold, also once a record has left the
+  // 30-item history (its file had no record left to expire it).
+  it('deletes every recording no record keeps, but not one being made now', () => {
+    for (const id of ['kept', 'orphan', 'live']) {
+      startRecording(id);
+      mockMic.ms = 1000;
+      finishRecording(id, [[0, 1, 0]]);
+    }
+    const h: TasmeeRecord[] = [
+      { at: 10 * DAY, from: 0, to: 6, memo: 0, pron: 0, id: 'kept', rec: true },
+      { at: 10 * DAY, from: 0, to: 6, memo: 0, pron: 0, id: 'deleted', rec: false },
+    ];
+    expect(purgeRecordings(h, 30, 11 * DAY, 'live').sort()).toEqual(['orphan']);
+    expect(hasRecording('kept')).toBe(true);
+    expect(readTimeline('kept')).toEqual([[0, 1, 0]]);
+    expect(hasRecording('live')).toBe(true);
+    expect(hasRecording('orphan')).toBe(false);
+    expect([...mockFiles.keys()].some((k) => k.includes('orphan'))).toBe(false);
+    // Without `except`, nothing in the history keeps «live»: it goes too.
+    expect(purgeRecordings(h, 30, 11 * DAY)).toEqual(['live']);
+    expect(usedSpace().count).toBe(1);
+  });
+
+  it('exports to Download › درع المسلم, or opens the share sheet on older phones', async () => {
     startRecording('t2');
     mockMic.ms = 1000;
     finishRecording('t2', []);
     mockMic.exported = 'content://media/external/audio/media/9';
     expect(await exportRecording('t2', 'التسميع الفاتحة 1-7')).toBe('saved');
-    expect(exportToMusic).toHaveBeenLastCalledWith('file:///nb/tasmee-rec/t2.wav', 'التسميع الفاتحة 1-7.wav', EXPORT_FOLDER);
+    expect(exportToDownloads).toHaveBeenLastCalledWith('file:///nb/tasmee-rec/t2.wav', 'التسميع الفاتحة 1-7.wav', EXPORT_FOLDER);
     expect(EXPORT_FOLDER).toBe('درع المسلم');
     mockMic.exported = null;
     expect(await exportRecording('t2', 'x')).toBe('shared');

@@ -6,6 +6,9 @@ import {
   addedBefore,
   applyEvents,
   ayatThisWeek,
+  ayatToday,
+  HOME_CARD_DAYS,
+  homeCardOf,
   firstUndone,
   followedAyahs,
   progressOf,
@@ -188,6 +191,7 @@ describe('«التسميع»: what is kept on the phone', () => {
       keepDays: 30,
       done: [],
       lastSura: 0,
+      homeCard: true,
     });
     // Design أ (18 Dec): the recording choice, the days kept, the progress and the sura in progress.
     expect(
@@ -200,6 +204,7 @@ describe('«التسميع»: what is kept on the phone', () => {
         [30, 30],
       ],
       lastSura: 2,
+      homeCard: true,
       history: [{ at: 1, from: 5, to: 9, memo: 2, pron: 0, id: 'tab', ms: 60000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 0 } }],
     });
     expect(cleanTasmee({ record: 'maybe', keepDays: 5, lastSura: 200 })).toMatchObject({ record: 'ask', keepDays: 30, lastSura: 0 });
@@ -235,12 +240,15 @@ describe('«التسميع»: the progress (Mohamed, 18 Dec)', () => {
     const p = progressOf(done);
     expect(p.suras).toBe(1);
     expect(p.ayat).toBe(9);
-    expect(p.percent).toBe(1); // 9 of 6236: never shown as 0 once something is done
+    // 9 of 6236 is 0.14%: shown «أقل من ١٪», never rounded up to 1% (Islamic review, 18 Dec).
+    expect(p.percent).toBe(0);
+    expect(p.underOne).toBe(true);
+    expect(progressOf([[0, 99]])).toMatchObject({ percent: 1, underOne: false });
     expect(p.bySura).toEqual([
       { sura: 1, done: 7, of: 7 },
       { sura: 2, done: 2, of: 286 },
     ]);
-    expect(progressOf([]).percent).toBe(0);
+    expect(progressOf([])).toMatchObject({ percent: 0, underOne: false });
     expect(progressOf([[0, 6235]])).toMatchObject({ suras: 114, percent: 100 });
   });
 
@@ -257,7 +265,36 @@ describe('«التسميع»: the progress (Mohamed, 18 Dec)', () => {
   it('counts an ayah only when the phone followed every word of it', () => {
     const read = new Set(['5:0', '5:1', '5:2', '6:0', '6:2']);
     expect(followedAyahs(read, 5, 6, () => 3)).toEqual([5]);
-    expect(ayatThisWeek({ ...DEFAULT_TASMEE, history: [{ at: 6 * 864e5, from: 0, to: 6, memo: 0, pron: 0 }, { at: 0, from: 7, to: 9, memo: 0, pron: 0 }] }, 7.5 * 864e5)).toBe(7);
+    expect(ayatThisWeek({ ...DEFAULT_TASMEE, history: [{ at: 6 * 864e5, from: 0, to: 6, memo: 0, pron: 0, hide: true }, { at: 0, from: 7, to: 9, memo: 0, pron: 0, hide: true }] }, 7.5 * 864e5)).toBe(7);
+  });
+
+  // Islamic review, 18 Dec: reading with the text shown is not tasmee: it never counts as recited
+  // from memory, and records from before the two modes count for neither.
+  it('counts the week and the day from memory only, and reading with the text apart', () => {
+    const day = 864e5;
+    const t = {
+      ...DEFAULT_TASMEE,
+      history: [
+        { at: 6 * day, from: 0, to: 6, memo: 0, pron: 0, hide: true },
+        { at: 6 * day + 1000, from: 7, to: 9, memo: 0, pron: 0, hide: false },
+        { at: 6 * day + 2000, from: 10, to: 19, memo: 0, pron: 0 },
+      ],
+    };
+    expect(ayatThisWeek(t, 7 * day)).toBe(7);
+    expect(ayatThisWeek(t, 7 * day, false)).toBe(3);
+    expect(ayatToday(t, 6 * day + 5000)).toBe(7);
+    expect(cleanTasmee(t).history.map((h) => h.hide)).toEqual([true, false, undefined]);
+  });
+
+  it('shows the home card of a sura recited from memory, until hidden or 14 days without it', () => {
+    const day = 864e5;
+    const base = { ...DEFAULT_TASMEE, done: [[7, 20]] as [number, number][], lastSura: 2 };
+    const memo = { at: 10 * day, from: 7, to: 20, memo: 0, pron: 0, hide: true };
+    expect(homeCardOf({ ...base, history: [memo] }, 11 * day)).toEqual({ sura: 2, left: 96, next: 21 });
+    expect(homeCardOf({ ...base, history: [memo], homeCard: false }, 11 * day)).toBeNull();
+    expect(homeCardOf({ ...base, history: [memo] }, 10 * day + HOME_CARD_DAYS * day + 1)).toBeNull();
+    expect(homeCardOf({ ...base, history: [{ ...memo, hide: false }] }, 11 * day)).toBeNull();
+    expect(homeCardOf({ ...base, history: [memo], done: [[7, 292]] }, 11 * day)).toBeNull();
   });
 });
 

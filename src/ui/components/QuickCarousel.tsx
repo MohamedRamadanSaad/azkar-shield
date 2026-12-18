@@ -22,6 +22,9 @@ export interface QuickCard {
   readonly color: string;
   readonly art: ReactNode;
   readonly onOpen: () => void;
+  /** A long press hides the card (the tasmee card: Islamic review, 18 Dec); its hint is read aloud. */
+  readonly onHide?: () => void;
+  readonly hideHint?: string;
 }
 
 const GAP = 10;
@@ -160,6 +163,10 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
       importantForAccessibility={current ? 'auto' : 'no-hide-descendants'}
       aria-hidden={!current}
       onPress={card.onOpen}
+      onLongPress={card.onHide}
+      accessibilityHint={card.onHide ? card.hideHint : undefined}
+      accessibilityActions={card.onHide ? [{ name: 'longpress', label: card.hideHint }] : undefined}
+      onAccessibilityAction={card.onHide ? (e) => e.nativeEvent.actionName === 'longpress' && card.onHide?.() : undefined}
       style={({ pressed }) => [styles.card, { backgroundColor: card.color, direction: rtl ? 'rtl' : 'ltr', opacity: pressed ? 0.9 : 1 }]}
     >
       {/* Soft round shapes, like the cards in his video. */}

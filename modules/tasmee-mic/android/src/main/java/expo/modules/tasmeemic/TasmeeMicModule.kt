@@ -27,7 +27,7 @@ import java.nio.ByteOrder
  * Keeping a recording (Mohamed, 18 Dec, design أ: «تسجيلات التسميع»), only when the reader agreed:
  * beginFile(path) writes the same samples to a WAV file in the app's private folder until endFile(),
  * across pauses (the microphone stops and starts again, the file stays open). Nothing is sent
- * anywhere. exportAudio copies a kept file to Music/<folder> through MediaStore (Android 10 and
+ * anywhere. exportAudio copies a kept file to Download/<folder> through MediaStore (Android 10 and
  * later, no storage permission); on older phones it returns null and the app offers sharing.
  */
 class TasmeeMicModule : Module() {
@@ -202,17 +202,18 @@ class TasmeeMicModule : Module() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
     val ctx = appContext.reactContext ?: return null
     val resolver = ctx.contentResolver
+    // Download, not Music (Islamic review, 18 Dec): a recitation is kept as a file, never among songs.
     val values = ContentValues().apply {
-      put(MediaStore.Audio.Media.DISPLAY_NAME, name)
-      put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
-      put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/" + folder)
-      put(MediaStore.Audio.Media.IS_PENDING, 1)
+      put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+      put(MediaStore.MediaColumns.MIME_TYPE, "audio/wav")
+      put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + folder)
+      put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
-    val uri = resolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return null
+    val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return null
     return try {
       resolver.openOutputStream(uri)?.use { out -> File(path).inputStream().use { it.copyTo(out) } } ?: throw IllegalStateException("no stream")
       values.clear()
-      values.put(MediaStore.Audio.Media.IS_PENDING, 0)
+      values.put(MediaStore.MediaColumns.IS_PENDING, 0)
       resolver.update(uri, values, null, null)
       uri.toString()
     } catch (e: Exception) {

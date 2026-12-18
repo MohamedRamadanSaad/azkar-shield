@@ -106,8 +106,8 @@ export const endRecordingFile = (): number => {
   }
 };
 
-/** Copies a kept recording to Music/<folder> (Android 10 and later); null when the phone is older or it failed. */
-export async function exportToMusic(uri: string, name: string, folder: string): Promise<string | null> {
+/** Copies a kept recording to Download/<folder> (Android 10 and later); null when the phone is older or it failed. */
+export async function exportToDownloads(uri: string, name: string, folder: string): Promise<string | null> {
   try {
     return (await native?.exportAudio?.(plain(uri), name, folder)) ?? null;
   } catch {

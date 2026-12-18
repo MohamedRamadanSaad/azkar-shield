@@ -7,7 +7,7 @@ import { NAWAWI } from '../../data/nawawi';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { isCore, memoCounts } from '../../domain/nawawi';
 import { pageOf, refOf } from '../../domain/wird';
-import { firstUndone, suraLeft } from '../../domain/tasmee';
+import { homeCardOf } from '../../domain/tasmee';
 import { suraName } from '../quranUi';
 import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { essentialIndices, orderedIndices } from '../../domain/essentials';
@@ -87,7 +87,7 @@ type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
 export type QuickSection = QuickLink | 'hisn' | 'nawawi' | 'qibla';
 
 export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, update, weather, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
-  const { now, clock, settings, snapshot, summaryFor } = useApp();
+  const { now, clock, settings, snapshot, summaryFor, updateSettings } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
   const dateShadow = c.mode === 'dark'
@@ -148,19 +148,20 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // The sliding cards in place of the four quick links, «طالب العلم» first (Mohamed, 16 Dec).
   const art = (key: IconName) => <Icon name={key} size={46} color="#FFFFFF" strokeWidth={1.8} />;
   // «التسميع» of a sura in progress (Mohamed, 18 Dec): how much of it is left, first among the cards.
-  const tasmeeSura = settings.quran.tasmee.lastSura;
-  const tasmeeLeft = tasmeeSura ? suraLeft(settings.quran.tasmee.done, tasmeeSura) : null;
-  const tasmeeNext = tasmeeSura && tasmeeLeft !== null ? firstUndone(settings.quran.tasmee.done, tasmeeSura) : null;
+  // Only a tasmee from memory counts; a long press hides it, and it goes by itself after 14 days
+  // without a tasmee of the sura (Islamic review, 18 Dec: a reminder, not insistence).
+  const tasmeeCard = homeCardOf(settings.quran.tasmee, now.getTime());
   const cards: QuickCard[] = ([
     onOpenQuran &&
-      tasmeeNext !== null &&
-      tasmeeLeft !== null && {
+      tasmeeCard && {
         key: 'tasmee',
-        title: t.tasmee.homeTitle(suraName(tasmeeSura, lang)),
-        sub: t.tasmee.homeLeft(tasmeeLeft),
+        title: t.tasmee.homeTitle(suraName(tasmeeCard.sura, lang)),
+        sub: t.tasmee.homeLeft(tasmeeCard.left),
         color: '#8A5A12',
         art: art('mic'),
-        onOpen: () => onOpenQuran({ page: pageOf(tasmeeNext), tasmee: tasmeeNext }),
+        onOpen: () => onOpenQuran({ page: pageOf(tasmeeCard.next), tasmee: tasmeeCard.next }),
+        onHide: () => updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, homeCard: false } } })),
+        hideHint: t.tasmee.homeCardA11y,
       },
     onOpenTalib && { key: 'talib', title: settings.talib.title || t.talib.title, sub: t.home.cards.talib, color: '#9A6B1F', art: <TalibMark dark={false} mirror={!rtl} id="hc" />, onOpen: onOpenTalib },
     onOpenQuran && { key: 'quran', title: t.quran.title, sub: t.home.cards.quran, color: SECTION_COLORS.quran, art: art('quran'), onOpen: () => onOpenQuran({ page: settings.quran.page }) },

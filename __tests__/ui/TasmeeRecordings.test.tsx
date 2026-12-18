@@ -3,7 +3,8 @@
  * listened to with the words lighting; the two modes; the history as cards with progress; the
  * home card of the sura in progress.
  */
-import { fireEvent, screen, waitFor, act } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, act, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_TASMEE, type TasmeeEvent, type TasmeeSettings } from '../../src/domain/tasmee';
@@ -76,7 +77,7 @@ describe('«تسجيل التسميع»', () => {
     await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
     await fireEvent.press(screen.getByTestId('tasmee-begin'));
     expect(await screen.findByText('هل تحفظ تسجيل التسميع؟')).toBeTruthy();
-    expect(screen.getByText('سيُحفظ صوتك على هذا الهاتف فقط، ولا يُرسل إلى أي مكان. يمكنك حذفه متى شئت.')).toBeTruthy();
+    expect(screen.getByText('سيُحفظ صوتك على هذا الهاتف فقط، ويُحذف بعد ٣٠ يومًا. يمكنك تغيير المدة أو حذفه متى شئت.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tasmee-rec-yes'));
     await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
     expect(lastSaved(services).quran.tasmee.record).toBe('yes');
@@ -87,12 +88,41 @@ describe('«تسجيل التسميع»', () => {
     await fireEvent.press(screen.getByTestId('tasmee-finish'));
     expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
     expect(mockRec.finished).toEqual(['r1']);
-    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ id: 'r1', ms: 42000, rec: true }));
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ id: 'r1', ms: 42000, rec: true, hide: true }));
     // The whole sura followed: its seven ayahs are in the progress, and it is the sura of the home card.
     expect(lastSaved(services).quran.tasmee.done).toEqual([[0, 6]]);
     expect(lastSaved(services).quran.tasmee.lastSura).toBe(1);
     await fireEvent.press(screen.getByTestId('tasmee-listen'));
     expect(await screen.findByTestId('tasmee-player')).toBeTruthy();
+  });
+
+  // Islamic review, 18 Dec: reading with the text shown is not tasmee from memory.
+  it('reading «تلاوة مع المتابعة» is kept in the history but not counted as recited', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withTasmee({ record: 'no', hide: false }) });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    await act(async () =>
+      mockFake.onEvents?.([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]),
+    );
+    await fireEvent.press(screen.getByTestId('tasmee-finish'));
+    expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 6, hide: false }));
+    expect(lastSaved(services).quran.tasmee.done).toEqual([]);
+    expect(lastSaved(services).quran.tasmee.lastSura).toBe(0);
+  });
+
+  it('asks with two choices of equal weight', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withTasmee({}) });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    const yes = StyleSheet.flatten(screen.getByTestId('tasmee-rec-yes').props.style);
+    const no = StyleSheet.flatten(screen.getByTestId('tasmee-rec-no').props.style);
+    expect(yes.backgroundColor).toBe(no.backgroundColor);
   });
 
   it('«لا تحفظ» records nothing and is not asked again', async () => {
@@ -122,8 +152,9 @@ describe('«تسجيل التسميع»', () => {
 describe('the history, the progress and the player', () => {
   const now = Date.now();
   const history: TasmeeSettings['history'] = [
-    { at: now - 3600_000, from: 0, to: 6, memo: 2, pron: 1, id: 'h1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 } },
-    { at: now - 2 * 86400_000, from: 7, to: 11, memo: 0, pron: 0 },
+    { at: now - 3600_000, from: 0, to: 6, memo: 2, pron: 1, id: 'h1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 }, hide: true },
+    { at: now - 2 * 86400_000, from: 7, to: 11, memo: 0, pron: 0, hide: true },
+    { at: now - 3 * 86400_000, from: 12, to: 14, memo: 0, pron: 0, hide: false },
   ];
   const settings = withTasmee({ record: 'yes', history, weak: { '1:0': 3, '5:2': 2 }, done: [[0, 6], [7, 11]], lastSura: 2 });
 
@@ -136,7 +167,13 @@ describe('the history, the progress and the player', () => {
     expect(await screen.findByTestId('tasmee-progress-card')).toBeTruthy();
     // Al-Fatiha complete, five ayahs of al-Baqara.
     expect(screen.getByTestId('tasmee-progress-suras').props.children).toBe('١');
-    expect(screen.getByTestId('tasmee-progress-percent').props.children).toBe('١٪');
+    // 12 of 6236 ayahs: «أقل من ١٪», never rounded up (Islamic review, 18 Dec).
+    expect(screen.getByTestId('tasmee-progress-percent').props.children).toBe('أقل من ١٪');
+    // The week from memory (12 ayahs) and, apart, what was read with the text (3).
+    expect(within(screen.getByTestId('tasmee-stat-week')).getByText('١٢')).toBeTruthy();
+    expect(within(screen.getByTestId('tasmee-stat-follow')).getByText('٣')).toBeTruthy();
+    expect(screen.queryByTestId('tasmee-stat-repeated')).toBeNull();
+    expect(screen.getByText('مواضع للمراجعة')).toBeTruthy();
     expect(screen.getByTestId('tasmee-sura-1')).toBeTruthy();
     expect(screen.getByText('٥ من ٢٨٦')).toBeTruthy();
     expect(screen.getByTestId('tasmee-repeated-1-0')).toBeTruthy();
@@ -144,6 +181,7 @@ describe('the history, the progress and the player', () => {
     // The one with its recording plays; the other says it has none.
     expect(screen.getByTestId('tasmee-play-0')).toBeTruthy();
     expect(screen.queryByTestId('tasmee-play-1')).toBeNull();
+    expect(screen.queryByTestId('tasmee-play-2')).toBeNull();
     expect(screen.getByTestId('tasmee-rec-used')).toBeTruthy();
   });
 
@@ -186,7 +224,8 @@ describe('the home card of the sura in progress', () => {
 
   it('says how much of the sura is left and continues from the first ayah not recited', async () => {
     const onOpenQuran = jest.fn();
-    await renderWithApp(home(onOpenQuran), { now: at(13), settings: withTasmee({ done: [[0, 2]], lastSura: 1 }) });
+    const memo = { at: at(9).getTime(), from: 0, to: 2, memo: 0, pron: 0, hide: true };
+    await renderWithApp(home(onOpenQuran), { now: at(13), settings: withTasmee({ done: [[0, 2]], lastSura: 1, history: [memo] }) });
     fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
     expect(await screen.findByText('تسميع سورة الفاتحة')).toBeTruthy();
     expect(screen.getByText('بقي ٥٨٪ من السورة')).toBeTruthy();
@@ -196,6 +235,24 @@ describe('the home card of the sura in progress', () => {
 
   it('is not shown once the sura is complete', async () => {
     await renderWithApp(home(jest.fn()), { now: at(13), settings: withTasmee({ done: [[0, 6]], lastSura: 1 }) });
+    fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
+    expect(await screen.findByTestId('home-card-quran')).toBeTruthy();
+    expect(screen.queryByTestId('home-card-tasmee')).toBeNull();
+  });
+
+  // Islamic review, 18 Dec: a reminder, not insistence.
+  it('hides with a long press, and goes by itself after 14 days without a tasmee of the sura', async () => {
+    const memo = { at: at(9).getTime(), from: 0, to: 2, memo: 0, pron: 0, hide: true };
+    const { services } = await renderWithApp(home(jest.fn()), { now: at(13), settings: withTasmee({ done: [[0, 2]], lastSura: 1, history: [memo] }) });
+    fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
+    await fireEvent(await screen.findByTestId('home-card-tasmee'), 'longPress');
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.homeCard).toBe(false));
+    await waitFor(() => expect(screen.queryByTestId('home-card-tasmee')).toBeNull());
+  });
+
+  it('is not shown 14 days after the last tasmee of the sura', async () => {
+    const old = { at: at(9, 0, 4).getTime(), from: 0, to: 2, memo: 0, pron: 0, hide: true };
+    await renderWithApp(home(jest.fn()), { now: at(13), settings: withTasmee({ done: [[0, 2]], lastSura: 1, history: [old] }) });
     fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
     expect(await screen.findByTestId('home-card-quran')).toBeTruthy();
     expect(screen.queryByTestId('home-card-tasmee')).toBeNull();
