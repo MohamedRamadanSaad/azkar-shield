@@ -2,8 +2,9 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
  */
+import { HomeBell } from '../../src/ui/components/HomeBell';
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
@@ -326,9 +327,12 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
               <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
             ) : tab === 'misbaha' ? (
               <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
+            ) : tab === 'home' ? (
+              // As AppShell: the day's warnings beside the dark-mode button (18 Dec, design ب).
+              <HomeBell onOpenAzkar={noop} onOpenTalib={noop} />
             ) : undefined
           }
-          extraFits={talibRoad || tab === 'misbaha'}
+          extraFits={talibRoad || tab === 'misbaha' || tab === 'home'}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -585,10 +589,13 @@ function Page() {
       );
     case 'home-talib':
     case 'home-talib-programs':
+    case 'home-talib-bell':
       return (
         <Frame tab="home">
           <HomeScreen weather={galleryWeather} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} />
           {page === 'home-talib-programs' ? <ScrollTo id="home-sec-programs" /> : null}
+          {/* The bell's panel open: the morning azkar and today's lesson (18 Dec, design ب). */}
+          {page === 'home-talib-bell' ? <Press id="home-bell" /> : null}
         </Frame>
       );
     case 'talib-settings':

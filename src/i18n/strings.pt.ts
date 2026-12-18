@@ -85,7 +85,7 @@ export const pt: Strings = {
     done: 'O seu escudo está completo. Que Allah lhe conceda a Sua proteção',
   },
   common: { comma: ', ', back: 'Voltar', close: 'Fechar', edit: 'Editar', today: 'Hoje', now: 'Agora', on: 'Ligado', off: 'Desligado' },
-  topBar: { dark: 'Modo escuro', light: 'Modo claro', settings: 'Definições' },
+  topBar: { dark: 'Modo escuro', light: 'Modo claro', settings: 'Definições', alerts: 'Lembretes de hoje', alertsA11y: (n) => `Lembretes de hoje: ${n}` },
   home: {
     cardOpen: 'Abrir',
     cards: {

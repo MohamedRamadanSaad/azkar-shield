@@ -216,11 +216,13 @@ describe('«طالب العلم»', () => {
     expect(planNotifications(NOW, { ...s, talib: { ...s.talib, on: false } }, 2).some((p) => p.kind === 'talib')).toBe(false);
   });
 
-  it('shows a blinking «!» banner on home while today\'s lesson waits, and it opens the programme', async () => {
+  it('rings the home bell while today\'s lesson waits, and its row opens the programme', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: withTalib({ popupDay: TODAY }), now: NOW });
-    const banner = await screen.findByTestId('talib-alert-banner');
-    expect(banner.props.accessibilityLabel).toBe('لم تُكمل درس «طالب العلم» اليوم');
-    await fireEvent.press(banner);
+    await fireEvent.press(await screen.findByTestId('home-bell'));
+    const row = screen.getByTestId('home-bell-row-talib');
+    expect(row.props.accessibilityLabel).toBe('لم تُكمل درس «طالب العلم» اليوم');
+    expect(row.props.accessibilityHint).toBe('أكمله');
+    await fireEvent.press(row);
     // «برامجي» first (Mohamed, 16 Dec), the programme marked as waiting.
     expect(await screen.findByTestId('talib-programs')).toBeTruthy();
     expect(screen.getByTestId('talib-program-main-due')).toBeTruthy();

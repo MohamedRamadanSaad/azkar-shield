@@ -75,7 +75,7 @@ export const de: Strings = {
     done: 'Dein Schild ist vollständig. Möge Allah dich beschützen',
   },
   common: { comma: ', ', back: 'Zurück', close: 'Schließen', edit: 'Bearbeiten', today: 'Heute', now: 'Jetzt', on: 'An', off: 'Aus' },
-  topBar: { dark: 'Dunkler Modus', light: 'Heller Modus', settings: 'Einstellungen' },
+  topBar: { dark: 'Dunkler Modus', light: 'Heller Modus', settings: 'Einstellungen', alerts: 'Erinnerungen für heute', alertsA11y: (n) => `Erinnerungen für heute: ${n}` },
   home: {
     cardOpen: 'Öffnen',
     cards: {

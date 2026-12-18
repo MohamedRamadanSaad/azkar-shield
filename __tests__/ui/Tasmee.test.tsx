@@ -86,6 +86,34 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 1, memo: 1, pron: 0 }));
   });
 
+  // Mohamed, 18 Dec: «لون الكلمة اللي بتتقرا قريب أو شبه اللي بعدها». The current word was the
+  // ayah highlight, a pale green next to the veil's pale green; now amber.
+  it('shows the word being read in a colour of its own, apart from the hidden words after it', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    // The reader is on the first word of ayah 3; ayah 4 is still hidden.
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 1 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 1 } } }] }]);
+    // The tint is on the word's box, the nearest ancestor with a background.
+    const bgOf = (id: string) => {
+      let n = screen.getByTestId(id, { includeHiddenElements: true }).parent;
+      for (let i = 0; n && i < 6; i++, n = n.parent) {
+        const bg = ([n.props.style].flat(Infinity).filter(Boolean) as { backgroundColor?: string }[]).reduce<string | undefined>((b, x) => x.backgroundColor ?? b, undefined);
+        if (bg) return bg;
+      }
+      return undefined;
+    };
+    const current = bgOf('ayah-2');
+    const hidden = bgOf('ayah-3');
+    expect(current).toBe('#F0C75A');
+    expect(hidden).toBeDefined();
+    expect(hidden).not.toBe(current);
+  });
+
   it('opens from an ayah, and stays with Hafs', async () => {
     mockFake.have = true;
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
