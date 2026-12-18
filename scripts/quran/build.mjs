@@ -193,6 +193,9 @@ const ruleAt = raw.map((r, g) => {
 const spanLetters = ruleAt.reduce((n, at) => n + at.filter((x) => x >= 0).length, 0);
 const tajweedRead = new Array(6236).fill(0);
 let tajweedDrawn = 0;
+/** The madds written with the madda sign: they win a letter shared with another rule. */
+const MADD_SIGN = new Set(['madd_6', 'madd_muttasil', 'madd_munfasil', 'madd_246'].map((n) => TAJWEED.rules.indexOf(n)).filter((x) => x >= 0));
+if (MADD_SIGN.size !== 4) fail('tajweed: the madd rules are missing from tajweed.json');
 /** A combining mark (Unicode Mn): it belongs to the letter before it. */
 const isMark = (ch) => /\p{Mn}/u.test(ch);
 const PAUSE_MARK = /[\u06d6-\u06dc\u06dd]/;
@@ -219,10 +222,19 @@ const runsOf = (g, text, shown) => {
   // marks (a colour boundary inside a letter loses or detaches the marks: seen in the web gallery on
   // إِذࣰا and عِظَٰمࣰا, and printed tajweed mushafs colour the letter). The rule of a letter is the first
   // rule found among it and its marks. Pause marks and the ayah-end sign stay ink-coloured.
+  // When two rules meet on one letter (the Hafs review, 18 Dec: 11 madd signs drawn in another rule's
+  // colour, some grey, and a tanween's own rule drawn in the colour of the letter receiving the one
+  // before it), the letter takes, in order: a madd marked with the madda sign (lazim, muttasil,
+  // munfasil, ʿarid); else a rule that begins on this letter or its marks; else the first rule.
+  const orig = rules.slice();
+  const begins = (k) => orig[k] >= 0 && (k === 0 || orig[k - 1] !== orig[k]);
   for (let i = 0; i < shown.length; ) {
     let j = i + 1;
     while (j < shown.length && isMark(shown[j]) && !PAUSE_MARK.test(shown[j])) j++;
-    const r = rules.slice(i, j).find((x) => x >= 0);
+    const here = orig.slice(i, j);
+    let r = here.find((x) => x >= 0 && MADD_SIGN.has(x));
+    if (r === undefined) for (let k = i; k < j && r === undefined; k++) if (begins(k)) r = orig[k];
+    if (r === undefined) r = here.find((x) => x >= 0);
     if (r !== undefined) for (let k = i; k < j; k++) rules[k] = r;
     i = j;
   }

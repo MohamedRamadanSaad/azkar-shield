@@ -1797,7 +1797,8 @@ const styles = StyleSheet.create({
   // Lower than the mic (34 high, 3 from the bottom), so it stays inside the page's foot under the last line's marks.
   keyBar: { position: 'absolute', bottom: 3, height: KEY_BAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: KEY_BAR_H / 2, paddingStart: 12, paddingEnd: 2, gap: 6 },
   keyNum: { fontFamily: FONTS.bold, fontSize: 15 },
-  toggleNote: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20, marginTop: -4, marginBottom: 6 },
+  // A little room at the sides: a long French or German line's last glyph overhung the sheet by a pixel at 130%.
+  toggleNote: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20, marginTop: -4, marginBottom: 6, paddingHorizontal: 2 },
   tajweedEnter: { position: 'absolute', bottom: 0, start: MIC_END + 6, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   measure: { position: 'absolute', start: 0, bottom: 0, opacity: 0, zIndex: -1 },
   measureItem: { position: 'absolute', start: 0, bottom: 0, alignSelf: 'flex-start' },

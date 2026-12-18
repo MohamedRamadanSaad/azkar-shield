@@ -144,13 +144,20 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
             }
           });
           expect(o).toBe(orig.length);
-          // Whole letters: a letter and its marks (not the pause marks or the ayah sign) take the first rule among them.
+          // Whole letters: a letter and its marks (not the pause marks or the ayah sign) take one rule: a madd
+          // with the madda sign first, else a rule beginning on the letter, else the first (the Hafs review).
           const mark = (ch: string) => /\p{Mn}/u.test(ch) && !/[\u06d6-\u06dd]/.test(ch);
           const runAt = (i: number) => runs.find(([s, e]) => i >= s && i < e)?.[2] ?? -1;
+          const filled = want.map((x, i) => (x !== null ? x : i > 0 && i + 1 < want.length && want[i - 1] === want[i + 1] ? want[i - 1] : -1));
+          const begins = (k: number) => filled[k]! >= 0 && (k === 0 || filled[k - 1] !== filled[k]);
+          const maddSign = new Set(['madd_6', 'madd_muttasil', 'madd_munfasil', 'madd_246'].map((n) => data.rules.indexOf(n)));
           for (let i = 0; i < shown.length; ) {
             let j = i + 1;
             while (j < shown.length && mark(shown[j])) j++;
-            const r = want.slice(i, j).find((x) => x !== null && x >= 0);
+            const here = filled.slice(i, j) as number[];
+            let r: number | undefined = here.find((x) => x >= 0 && maddSign.has(x));
+            for (let k = i; k < j && r === undefined; k++) if (begins(k)) r = filled[k]!;
+            if (r === undefined) r = here.find((x) => x >= 0);
             for (let x = i; x < j; x++) {
               if (want[x] === null && r === undefined) continue; // an added tatweel between coloured stretches may carry their colour
               if (want[x] === null) continue;
