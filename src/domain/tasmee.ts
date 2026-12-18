@@ -216,17 +216,41 @@ export const placesOf = (notes: Iterable<Note>): Note[] => [...notes].sort((a, b
 
 // ---------- What is kept on the phone ----------
 
-/** One tasmee, for «التسميعات السابقة»: when, which ayahs, and how many notes of each kind (no audio, no text heard). */
+/**
+ * One tasmee, for «سجل التسميع»: when, which ayahs, how long, and how many notes of each kind
+ * (never the text heard). `id` names its recording when the reader keeps recordings (design أ,
+ * Mohamed 18 Dec); the recording itself is a file on the phone (services/tasmeeRecordings).
+ */
 export interface TasmeeRecord {
   readonly at: number;
   readonly from: number;
   readonly to: number;
+  /** Memorisation notes (different, not heard, added) and pronunciation notes. */
   readonly memo: number;
   readonly pron: number;
+  readonly id?: string;
+  /** Length in milliseconds (of the recording, or of the tasmee when none was kept). */
+  readonly ms?: number;
+  /** The notes by kind. */
+  readonly counts?: Counts;
+  /** Whether a recording was kept (it may have been deleted since: the file decides). */
+  readonly rec?: boolean;
 }
 
+/** Keeping recordings: not asked yet, yes, no. */
+export type RecordChoice = 'ask' | 'yes' | 'no';
+/** How long a recording is kept, in days; 0: until the reader deletes it. */
+export const KEEP_DAYS = [7, 30, 0] as const;
+export type KeepDays = (typeof KEEP_DAYS)[number];
+
+/** Ayahs recited with the phone following every word, as sorted ranges [from, to] (inclusive). */
+export type Ranges = readonly (readonly [number, number])[];
+
 export interface TasmeeSettings {
-  /** Hide the ayahs not read yet (for memorisation). */
+  /**
+   * The mode (Mohamed, 18 Dec): «مراجعة الحفظ» hides the ayahs not read yet (true); «تلاوة مع
+   * المتابعة» shows the text and the marker follows (false).
+   */
   readonly hide: boolean;
   /** The experimental pronunciation notes. */
   readonly pron: boolean;
@@ -235,13 +259,107 @@ export interface TasmeeSettings {
   readonly history: readonly TasmeeRecord[];
   /** Places noted more than once: `g:w` → times, the most recent 60 places. */
   readonly weak: Readonly<Record<string, number>>;
+  /** Keeping each tasmee's recording on the phone (asked once, before the first). */
+  readonly record: RecordChoice;
+  readonly keepDays: KeepDays;
+  /** The progress: ayahs recited with every word followed. */
+  readonly done: Ranges;
+  /** The sura of the latest tasmee, for the home card while it is not complete (0: none). */
+  readonly lastSura: number;
 }
 
-export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {} };
+export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {}, record: 'ask', keepDays: 30, done: [], lastSura: 0 };
 export const HISTORY_MAX = 30;
 const WEAK_MAX = 60;
 
 const int = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+
+/** Sorted, merged ranges of ayahs. */
+export function mergeRanges(list: Iterable<readonly [number, number]>): [number, number][] {
+  const xs = [...list].filter(([a, b]) => a <= b).sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  for (const [a, b] of xs) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1] + 1) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
+/** The ranges with these ayahs added. */
+export function addDone(done: Ranges, gs: Iterable<number>): [number, number][] {
+  return mergeRanges([...done, ...[...gs].map((g) => [g, g] as [number, number])]);
+}
+
+/** How many ayahs of [from, to] the ranges hold. */
+export function doneIn(done: Ranges, from: number, to: number): number {
+  let n = 0;
+  for (const [a, b] of done) {
+    const lo = Math.max(a, from);
+    const hi = Math.min(b, to);
+    if (hi >= lo) n += hi - lo + 1;
+  }
+  return n;
+}
+
+export interface Progress {
+  /** Suras with every ayah recited. */
+  readonly suras: number;
+  /** Ayahs recited, over the whole Quran. */
+  readonly ayat: number;
+  /** Percent of the Quran's ayahs (whole number, 0 to 100; above 0 when anything is done). */
+  readonly percent: number;
+  /** Each sura with something recited: its number, ayahs done and its ayahs. */
+  readonly bySura: readonly { readonly sura: number; readonly done: number; readonly of: number }[];
+}
+
+export function progressOf(done: Ranges): Progress {
+  const bySura: { sura: number; done: number; of: number }[] = [];
+  let suras = 0;
+  let ayat = 0;
+  SURAS.forEach((s, i) => {
+    const n = doneIn(done, s.start, s.start + s.ayas - 1);
+    if (!n) return;
+    ayat += n;
+    if (n === s.ayas) suras += 1;
+    bySura.push({ sura: i + 1, done: n, of: s.ayas });
+  });
+  const total = SURAS.reduce((n, s) => n + s.ayas, 0);
+  const percent = ayat === 0 ? 0 : Math.max(1, Math.floor((100 * ayat) / total));
+  return { suras, ayat, percent, bySura };
+}
+
+/** What is left of a sura, in whole percent (rounded up, so 1 ayah left never reads 0); null when none was recited or it is complete. */
+export function suraLeft(done: Ranges, sura: number): number | null {
+  const s = SURAS[sura - 1];
+  if (!s) return null;
+  const n = doneIn(done, s.start, s.start + s.ayas - 1);
+  if (n === 0 || n === s.ayas) return null;
+  return Math.max(1, Math.ceil((100 * (s.ayas - n)) / s.ayas));
+}
+
+/** The ayahs of [from, to] whose every word was followed (`read` holds `g:w`). */
+export function followedAyahs(read: ReadonlySet<string>, from: number, to: number, wordsOf: (g: number) => number): number[] {
+  const out: number[] = [];
+  for (let g = from; g <= to; g++) {
+    const n = wordsOf(g);
+    if (n <= 0) continue;
+    let all = true;
+    for (let w = 0; w < n && all; w++) all = read.has(`${g}:${w}`);
+    if (all) out.push(g);
+  }
+  return out;
+}
+
+function cleanCounts(v: unknown): Counts | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const o = v as Record<string, unknown>;
+  const d = int(o.different, 0, 100000);
+  const n = int(o.notHeard, 0, 100000);
+  const a = int(o.added, 0, 100000);
+  const p = int(o.pron, 0, 100000);
+  return d === null || n === null || a === null || p === null ? undefined : { different: d, notHeard: n, added: a, pron: p };
+}
 
 export function cleanTasmee(raw: unknown): TasmeeSettings {
   const r = (raw ?? {}) as Partial<Record<keyof TasmeeSettings, unknown>>;
@@ -254,7 +372,10 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     const memo = int(o.memo, 0, 100000);
     const pron = int(o.pron, 0, 100000);
     if (at === null || from === null || to === null || memo === null || pron === null || to < from) continue;
-    history.push({ at, from, to, memo, pron });
+    const id = typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(o.id) ? o.id : undefined;
+    const ms = int(o.ms, 0, 24 * 3600 * 1000) ?? undefined;
+    const counts = cleanCounts(o.counts);
+    history.push({ at, from, to, memo, pron, ...(id ? { id } : {}), ...(ms !== undefined ? { ms } : {}), ...(counts ? { counts } : {}), ...(o.rec === true && id ? { rec: true } : {}) });
   }
   const weak: Record<string, number> = {};
   if (r.weak && typeof r.weak === 'object')
@@ -262,11 +383,21 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
       const n = int(v, 1, 100000);
       if (n !== null && /^\d{1,4}:\d{1,3}$/.test(k)) weak[k] = n;
     }
-  return { hide: r.hide !== false, pron: r.pron === true, ready: r.ready === true, history: history.slice(0, HISTORY_MAX), weak };
+  const record: RecordChoice = r.record === 'yes' || r.record === 'no' ? r.record : 'ask';
+  const keepDays: KeepDays = (KEEP_DAYS as readonly unknown[]).includes(r.keepDays) ? (r.keepDays as KeepDays) : 30;
+  const pairs: [number, number][] = [];
+  for (const x of Array.isArray(r.done) ? r.done : []) {
+    if (!Array.isArray(x)) continue;
+    const a = int(x[0], 0, 6235);
+    const b = int(x[1], 0, 6235);
+    if (a !== null && b !== null && a <= b) pairs.push([a, b]);
+  }
+  const lastSura = int(r.lastSura, 0, 114) ?? 0;
+  return { hide: r.hide !== false, pron: r.pron === true, ready: r.ready === true, history: history.slice(0, HISTORY_MAX), weak, record, keepDays, done: mergeRanges(pairs), lastSura };
 }
 
 /** The history and weak places after a tasmee ends. */
-export function recordTasmee(t: TasmeeSettings, at: number, from: number, to: number, notes: Iterable<Note>): TasmeeSettings {
+export function recordTasmee(t: TasmeeSettings, at: number, from: number, to: number, notes: Iterable<Note>, extra: { id?: string; ms?: number; rec?: boolean } = {}): TasmeeSettings {
   const list = [...notes];
   const memo = list.filter((n) => n.kind !== 'pron').length;
   const pron = list.length - memo;
@@ -275,8 +406,23 @@ export function recordTasmee(t: TasmeeSettings, at: number, from: number, to: nu
   const keys = Object.keys(weak);
   // Keep the places noted most, then the latest.
   const kept = keys.length > WEAK_MAX ? Object.fromEntries(keys.sort((a, b) => weak[b] - weak[a]).slice(0, WEAK_MAX).map((k) => [k, weak[k]])) : weak;
-  return { ...t, history: [{ at, from, to, memo, pron }, ...t.history].slice(0, HISTORY_MAX), weak: kept };
+  const rec: TasmeeRecord = {
+    at,
+    from,
+    to,
+    memo,
+    pron,
+    counts: countsOf(list),
+    ...(extra.id ? { id: extra.id } : {}),
+    ...(extra.ms !== undefined ? { ms: Math.round(extra.ms) } : {}),
+    ...(extra.rec && extra.id ? { rec: true } : {}),
+  };
+  return { ...t, history: [rec, ...t.history].slice(0, HISTORY_MAX), weak: kept };
 }
+
+/** Ayahs recited in the seven days before `now` (no streaks, no comparison). */
+export const ayatThisWeek = (t: TasmeeSettings, now: number) =>
+  t.history.filter((h) => now - h.at < 7 * 24 * 3600 * 1000).reduce((n, h) => n + h.to - h.from + 1, 0);
 
 /** Places noted at least twice, most first. */
 export const repeatedPlaces = (t: TasmeeSettings): { at: WordAt; times: number }[] =>
