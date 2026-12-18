@@ -287,6 +287,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       // أو شبه اللي بعدها»). It was the ayah highlight (c.hl), a pale green beside the veil's pale
       // green (contrast 1.05 to 1.34 between them); amber stands apart from the veil, the page and the
       // slate-blue notes in every look, by day and by night, and keeps the ink readable (5.8 to 11).
+      // Islamic review (18 Dec): approved. Amber means «the place of recitation now» and nothing else, like
+      // the gold of the ayah being listened to (c.play): never use it, or red, for a mistake or a warning here.
       current: night ? '#6A531A' : '#F0C75A',
       read: 'transparent',
       mark: night ? '#9DB7D6' : '#3E5C80',
