@@ -108,7 +108,7 @@ const ar = {
     done: 'اكتمل درعك، حفظك الله',
   },
   common: { comma: '، ', back: 'رجوع', close: 'إغلاق', edit: 'تعديل', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
-  topBar: { dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات' },
+  topBar: { dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات', alerts: 'تذكير اليوم', alertsA11y: (n: string) => `تذكير اليوم: ${n}` },
   home: {
     cardOpen: 'افتح',
     cards: {
@@ -1481,7 +1481,7 @@ export const en: Strings = {
     done: 'Your shield is complete. May Allah protect you',
   },
   common: { comma: ', ', back: 'Back', close: 'Close', edit: 'Edit', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
-  topBar: { dark: 'Dark mode', light: 'Light mode', settings: 'Settings' },
+  topBar: { dark: 'Dark mode', light: 'Light mode', settings: 'Settings', alerts: "Today's reminders", alertsA11y: (n) => `Today's reminders: ${n}` },
   home: {
     cardOpen: 'Open',
     cards: {

@@ -3,6 +3,7 @@
  * separate from App.tsx so it is testable. The root view sets the layout
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
+import { HomeBell } from './components/HomeBell';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { goBack, navigate, type Nav } from './navHistory';
@@ -416,12 +417,15 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               // settings button so it does not look like the app's gear (Mohamed, 16 Dec).
               route.name === 'talib' && settings.talib.on ? (
                 <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={() => go({ name: 'talibSetup', back: route })} background={tokens.accent} color={tokens.onAccent} />
+              ) : route.name === 'home' ? (
+                // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
+                <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
               ) : route.name === 'misbaha' ? (
                 // The misbaha's own settings beside dark mode, like Hisn al-Muslim (Mohamed, 16 Dec).
                 <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={() => setMisbahaOptions(true)} background={tokens.accent} color={tokens.onAccent} />
               ) : undefined
             }
-            extraFits={route.name === 'talib' || route.name === 'misbaha'}
+            extraFits={route.name === 'talib' || route.name === 'misbaha' || route.name === 'home'}
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
