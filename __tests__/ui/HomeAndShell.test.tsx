@@ -5,6 +5,7 @@ import { HIJRI_YEAR } from '../../src/ui/theme';
 import { AppShell } from '../../src/ui/AppShell';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
+import { HomeBell } from '../../src/ui/components/HomeBell';
 import { at, fullBucket, progressWith, renderWithApp } from '../helpers';
 
 describe('HomeScreen', () => {
@@ -388,14 +389,16 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     expect(screen.getByTestId('prayer-row-dhuhr').props.accessibilityState.selected).toBe(true);
   });
 
-  it('breathes the amber lamp with a countdown before Maghrib when the reminder is "before"', async () => {
+  // The azkar warning is in the bell beside the light/dark switch (Mohamed, 18 Dec, design ب).
+  it('lists the evening azkar with a countdown in the bell before Maghrib when the reminder is "before"', async () => {
     const settings = { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, e: { on: true, anchor: 'before', minutes: 20 } } };
     const onOpenAzkar = jest.fn();
-    await renderWithApp(<HomeScreen onOpenAzkar={onOpenAzkar} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings });
-    expect(await screen.findByTestId('azkar-alert-banner-lamp')).toBeTruthy();
-    expect(screen.getByTestId('azkar-alert-banner-detail').props.children).toBe('باقي ١٠ دقائق حتى المغرب');
-    await fireEvent.press(screen.getByTestId('azkar-alert-banner'));
+    await renderWithApp(<HomeBell onOpenAzkar={onOpenAzkar} />, { now: new Date(times.maghrib.getTime() - 10 * 60000), settings });
+    await fireEvent.press(await screen.findByTestId('home-bell'));
+    expect(screen.getByTestId('home-bell-row-azkar-detail').props.children).toBe('باقي ١٠ دقائق حتى المغرب');
+    await fireEvent.press(screen.getByTestId('home-bell-row-azkar'));
     expect(onOpenAzkar).toHaveBeenCalledWith('e');
+    expect(screen.queryByTestId('home-bell-panel')).toBeNull();
   });
 
   it('flashes Maghrib, its countdown and the shield while the evening azkar time runs out', async () => {
@@ -408,39 +411,36 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     expect(typeof screen.getByTestId('next-clock').props.style.opacity).not.toBe('undefined');
   });
 
-  it('flashes nothing when the azkar are only due', async () => {
+  it('flashes nothing when the azkar are only due, and the warning cards are gone from the page', async () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
-    await screen.findByTestId('azkar-alert-banner-bang');
+    await screen.findByTestId('home-screen');
     expect(screen.queryByTestId('shield-flash')).toBeNull();
     expect(screen.queryByTestId('prayer-row-maghrib-flash')).toBeNull();
+    expect(screen.queryByTestId('azkar-alert-banner')).toBeNull();
+    expect(screen.queryByText('لم تقرأ أذكار المساء بعد')).toBeNull();
   });
 
-  it('shows "!" once the "after" reminder time has come, and nothing when the azkar are done', async () => {
-    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 30 * 60000) });
-    expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();
-    expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
-    // It reads as a button, not a flag (Mohamed, 12 Dec).
-    expect(screen.getByTestId('azkar-alert-banner-go')).toBeTruthy();
-    expect(screen.getByText('اقرأها الآن')).toBeTruthy();
-  });
-
-  it('warns that the azkar are not read yet as soon as the session starts, right under the Hijri date', async () => {
+  it('rings for the evening azkar as soon as the session starts, with the action of the old card', async () => {
     // A minute after Asr: the evening session has begun, its reminder has not come yet.
-    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 60000) });
-    expect(await screen.findByTestId('azkar-alert-banner-bang')).toBeTruthy();
+    await renderWithApp(<HomeBell onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 60000) });
+    const bell = await screen.findByTestId('home-bell');
+    expect(bell.props.accessibilityLabel).toBe('تنبيهات اليوم: ١');
+    await fireEvent.press(bell);
+    expect(screen.getByText('تنبيهات اليوم')).toBeTruthy();
     expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
-    const order = screen.toJSON() as unknown as { children: { props: { testID?: string }; children?: unknown[] }[] };
-    const ids = JSON.stringify(order).match(/"testID":"(home-hijri|azkar-alert-banner|next-name)"/g)!;
-    expect(ids).toEqual(['"testID":"home-hijri"', '"testID":"azkar-alert-banner"', '"testID":"next-name"']);
+    expect(screen.getByText('اقرأها الآن')).toBeTruthy();
+    // A tap outside closes the panel.
+    await fireEvent.press(screen.getByTestId('home-bell-outside'));
+    expect(screen.queryByTestId('home-bell-panel')).toBeNull();
   });
 
-  it('shows nothing when the evening azkar are complete', async () => {
-    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} />, {
+  it('has no bell when the evening azkar are complete', async () => {
+    await renderWithApp(<HomeBell onOpenAzkar={jest.fn()} />, {
       now: new Date(times.asr.getTime() + 30 * 60000),
       progress: progressWith({ 'e:2026-11-19': fullBucket() }),
     });
-    await screen.findByTestId('home-screen');
-    expect(screen.queryByTestId('azkar-alert-banner')).toBeNull();
+    await act(async () => undefined);
+    expect(screen.queryByTestId('home-bell')).toBeNull();
   });
 });
 

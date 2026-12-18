@@ -17,7 +17,6 @@ import type { PrayerId, SessionKind } from '../../domain/types';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
-import { AzkarAlertBanner } from '../components/AzkarAlertBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { WeatherChip } from '../components/WeatherChip';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
@@ -45,7 +44,7 @@ import { locationLabel, useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 import { flashOpacity, useBreath, useReducedMotion } from '../useBreath';
 
-import { ProgramsSection, TalibHomeBanner } from '../components/TalibHome';
+import { ProgramsSection } from '../components/TalibHome';
 
 /** The khatma and Nawawi colours of the board (design أ). */
 const WIRD_COLOR = '#0B6E8C';
@@ -100,9 +99,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   const quick = subsetProgress(summaryFor(snapshot.session.kind), essentialIndices(azkar, settings.order));
   const countdown = useCountdown(snapshot.next.atMs, clock, f);
   const alert = snapshot.azkarAlert;
-  const sessionDone = snapshot.summary.doneCount >= snapshot.summary.total;
-  const homeLevel = alert.level !== 'none' ? alert.level : sessionDone ? 'none' : 'due';
-  const alertLeft = useCountdown(alert.endsAtMs ?? snapshot.next.atMs, clock, f);
   // While the azkar time runs out, the closing time (Maghrib or sunrise), its
   // countdown and the shield breathe in amber, like the widget.
   const urgent = alert.level === 'urgent' && alert.endsAtMs !== null;
@@ -207,20 +203,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       </View>
 
       {update ? <UpdateBanner onUpdate={update.onUpdate} onClose={update.onClose} /> : null}
-      {/* First thing under the date: the azkar of this time are not read yet. It shows
-          as soon as the session starts (before its reminder) and breathes once its
-          reminder says time is running out. */}
-      <AzkarAlertBanner
-        level={homeLevel}
-        title={t.azkar.pending(snapshot.session.kind)}
-        detail={alert.level === 'urgent' ? t.home.alertLeft(alertLeft.phrase, alert.endsLabel) : undefined}
-        dark={c.mode === 'dark'}
-        onPress={() => onOpenAzkar(snapshot.session.kind)}
-      />
-      {onOpenTalib ? <TalibHomeBanner onPress={onOpenTalib} /> : null}
-
+      {/* The azkar and «طالب العلم» warnings moved to the bell beside the light/dark switch (Mohamed,
+          18 Dec, design ب: components/HomeBell). */}
       {/* Every section, one card at a time, «طالب العلم» first (Mohamed, 16 Dec: board أ), right
-          under the azkar warning, which stays the first thing under the date (12 Dec). */}
+          right under the date. */}
       {cards.length ? <QuickCarousel cards={cards} /> : null}
 
       <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
