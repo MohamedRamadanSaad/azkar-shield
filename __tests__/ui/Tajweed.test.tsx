@@ -224,6 +224,26 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     expect((services.saveSettings.mock.calls.at(-1)![0] as Settings).quran.tajweed).toBe(false);
   });
 
+  // On a 130% system font the coloured pieces drew a third larger than their word: a nested Text scales on
+  // its own unless it says not to, like the word does.
+  it('keeps each coloured piece at its word\'s fixed size (no font scaling of its own)', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true }) });
+    await layout();
+    await screen.findByTestId('ayah-0');
+    const pieces: Node[] = [];
+    const walk = (n: Node | Node[] | string | null) => {
+      if (!n || typeof n === 'string') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      const st = n.props.style;
+      const color = (Array.isArray(st) ? Object.assign({}, ...st.flat(9).filter(Boolean)) : st ?? {}).color;
+      if (n.type === 'Text' && tajweedColors(false).includes(color)) pieces.push(n);
+      (n.children ?? []).forEach(walk);
+    };
+    walk(screen.toJSON() as Node);
+    expect(pieces.length).toBeGreaterThan(5);
+    expect(pieces.every((p) => (p.props as { allowFontScaling?: boolean }).allowFontScaling === false)).toBe(true);
+  });
+
   it('draws exactly the same letters with the layer on as off, on every sample page (the text never changes)', async () => {
     const { render } = require('@testing-library/react-native');
     const { MushafPage } = require('../../src/ui/mushaf/MushafPage');

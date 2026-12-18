@@ -193,14 +193,25 @@ interface Props {
 
 /**
  * A word drawn with its tajweed colours: the same text, cut into nested Texts that change the colour
- * only (no size, weight or font), so the letters join and shape as one word.
+ * only (no size, weight or font), so the letters join and shape as one word. Each piece keeps the word's
+ * fixed size (allowFontScaling={false}), or the system font scale would enlarge the coloured letters alone.
  */
 function TajweedWord({ text, runs, colors, bold }: { text: string; runs: NonNullable<Token['runs']>; colors: readonly string[]; bold: boolean }) {
   const [word, number] = bold ? splitAyahNumber(text) : [text, ''];
   return (
     <>
-      {tajweedPieces(word, runs).map(([t, r], i) => (r >= 0 ? <Text key={i} style={{ color: colors[r] }}>{t}</Text> : t))}
-      {number ? <Text style={styles.regular}>{number}</Text> : null}
+      {tajweedPieces(word, runs).map(([t, r], i) =>
+        // allowFontScaling={false} like the word itself: a nested Text scales on its own, so at a 130% system
+        // font its letters drew a third larger than the rest of the word (and the line grew past the page).
+        r >= 0 ? (
+          <Text key={i} allowFontScaling={false} style={{ color: colors[r] }}>
+            {t}
+          </Text>
+        ) : (
+          t
+        ),
+      )}
+      {number ? <Text allowFontScaling={false} style={styles.regular}>{number}</Text> : null}
     </>
   );
 }
@@ -211,7 +222,7 @@ function BoldWord({ text }: { text: string }) {
   return (
     <>
       {word}
-      <Text style={styles.regular}>{number}</Text>
+      <Text allowFontScaling={false} style={styles.regular}>{number}</Text>
     </>
   );
 }
