@@ -784,7 +784,7 @@ export const fr: Strings = {
       keyClose: 'Replier la légende',
       inAyah: 'Règles de tajwid dans ce verset',
       none: 'Ce verset n’est pas coloré, car ses données ne correspondaient pas au texte du mushaf',
-      note: 'Des couleurs trouvées automatiquement par un programme, pas encore vérifiées par un récitateur qualifié, et qui peuvent se tromper. En tajwid, la référence est l’apprentissage auprès d’un récitateur qualifié. Les règles qui relient un verset au suivant ne sont pas colorées, car les données sont par verset.',
+      note: 'Couleurs déterminées automatiquement par un programme, pas encore vérifiées par un récitateur qualifié\u00a0; elles peuvent comporter des erreurs. En tajwid, la référence est d’apprendre auprès d’un récitateur qualifié. Les règles qui relient un verset au suivant ne sont pas colorées, car les données sont établies verset par verset.',
       noRules: 'Aucune règle colorée dans ce verset',
       greyGroup: 'Non prononcé en liaison',
       rules: {
@@ -793,7 +793,7 @@ export const fr: Strings = {
         madd_munfasil: 'Madd munfaṣil',
         madd_246: 'Madd ʿâriḍ li-s-sukûn ou madd lîn',
         madd_2: 'Madd de deux temps',
-        ghunnah: 'Ghunna du nûn et du mîm doublés',
+        ghunnah: 'Ghunna du nûn et du mîm avec chadda',
         ikhfa: 'Ikhfâʾ',
         ikhfa_shafawi: 'Ikhfâʾ shafawî',
         iqlab: 'Iqlâb',
