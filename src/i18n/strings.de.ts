@@ -772,7 +772,7 @@ export const de: Strings = {
     /** «التجويد الملوّن» (تجريبي, Hafs only). */
     tajweed: {
       title: 'Farbiges Tadschwid',
-      experimental: 'Experimentell',
+      experimental: 'experimentell',
       hide: 'Tadschwid-Farben ausblenden',
       key: 'Farblegende',
       keyOpen: 'Farblegende zeigen',
@@ -797,7 +797,7 @@ export const de: Strings = {
         qalqalah: 'Qalqala',
         hamzat_wasl: 'Hamzat al-waṣl',
         lam_shamsiyyah: 'Sonnen-Lām',
-        silent: 'Nicht gesprochener Buchstabe',
+        silent: 'Stummer Buchstabe',
       },
     },
     full: 'Vollbild',
@@ -964,8 +964,8 @@ export const de: Strings = {
     sarf: 'Wortanalyse des Qur’an',
     sarfName: (v: string) => `Quranic Arabic Corpus, Universität Leeds, Version ${v}`,
     tajweed: 'Farbiges Tadschwid (experimentell)',
-    tajweedName: 'Offenes Projekt quran-tajweed, Lizenz Creative Commons Namensnennung',
-    tajweedBody: 'Die Tadschwid-Farben im Mushaf von Hafs: von einem Programm automatisch gefundene Daten, nicht von einem Rezitator geprüft, Buchstabe für Buchstabe auf den Text des Komplexes gelegt, ohne einen Buchstaben zu ändern; ein Vers, der nicht genau übereinstimmte, bleibt ungefärbt. Es ist eine Lernhilfe, die Fehler enthalten kann, und wird von einem kundigen Rezitator geprüft; maßgeblich bleibt ein Lehrer. Iẓhār wird nicht gefärbt, weil die Daten es nicht kennzeichnen.',
+    tajweedName: 'Freies Projekt quran-tajweed, Lizenz Creative Commons Namensnennung',
+    tajweedBody: 'Die Tadschwid-Farben im Mushaf von Hafs: von einem Programm automatisch ermittelte Daten, die kein Rezitator geprüft hat, Buchstabe für Buchstabe auf den Text des Komplexes gelegt, ohne einen Buchstaben zu ändern; ein Vers, der nicht genau übereinstimmte, bleibt ungefärbt. Die Farben sind eine Lernhilfe, die Fehler enthalten kann, und werden derzeit von einem kundigen Rezitator geprüft; maßgeblich bleibt der Lehrer. Iẓhār wird nicht gefärbt, weil die Daten es nicht kennzeichnen.',
     sarfBody: 'Wortart, Wurzel, Wörterbuchform und Kasus jedes Wortes, aus der Datei des Korpus ohne jede Änderung seiner Daten; jedes Wort ist mit seinem Wort im Text des Komplexes verknüpft. Die Namen der Wortarten stammen vom Korpus selbst; einige Bezeichnungen sind von uns und werden noch von einem Grammatiker geprüft. Das Korpus beruht auf dem Text des Tanzil-Projekts. Es ist eine sprachliche Analyse von Forschern, kein Tafsir, enthält keine I‘rab-Analyse ganzer Sätze und kann Fehler enthalten; maßgeblich bleiben die anerkannten Werke zum I‘rab des Qur’an.',
     tafsir: 'Tafsir',
     tafsirName: 'QuranEnc.com (Enzyklopädie des edlen Qur’an)',

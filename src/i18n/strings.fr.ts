@@ -777,7 +777,7 @@ export const fr: Strings = {
     /** «التجويد الملوّن» (تجريبي, Hafs only). */
     tajweed: {
       title: 'Tajwid en couleurs',
-      experimental: 'Expérimental',
+      experimental: 'expérimental',
       hide: 'Masquer les couleurs du tajwid',
       key: 'Légende des couleurs',
       keyOpen: 'Afficher la légende',
@@ -802,7 +802,7 @@ export const fr: Strings = {
         qalqalah: 'Qalqala',
         hamzat_wasl: 'Hamzat al-waṣl',
         lam_shamsiyyah: 'Lâm solaire',
-        silent: 'Lettre non prononcée',
+        silent: 'Lettre muette',
       },
     },
     full: 'Plein écran',
@@ -969,8 +969,8 @@ export const fr: Strings = {
     sarf: 'Analyse des mots du Coran',
     sarfName: (v: string) => `Quranic Arabic Corpus, Université de Leeds, version ${v}`,
     tajweed: 'Tajwid en couleurs (expérimental)',
-    tajweedName: 'Projet ouvert quran-tajweed, licence Creative Commons Attribution',
-    tajweedBody: 'Les couleurs du tajwid sur le mushaf de Hafs\u00a0: des données trouvées automatiquement par un programme et non vérifiées par un récitateur, placées lettre par lettre sur le texte du Complexe sans changer aucune lettre\u00a0; un verset qui ne correspondait pas exactement reste sans couleur. C’est une aide à l’apprentissage qui peut comporter des erreurs, en cours de révision par un récitateur qualifié\u00a0; la référence reste un maître. L’iẓhâr n’est pas coloré car les données ne le marquent pas.',
+    tajweedName: 'Projet libre quran-tajweed, licence Creative Commons Attribution',
+    tajweedBody: 'Les couleurs du tajwid sur le mushaf de Hafs\u00a0: des données extraites automatiquement par un programme et non vérifiées par un récitateur, placées lettre par lettre sur le texte du Complexe sans modifier aucune lettre\u00a0; un verset qui ne correspondait pas exactement reste sans couleur. C’est une aide à l’apprentissage qui peut comporter des erreurs et qui est en cours de révision par un récitateur qualifié\u00a0; la référence reste l’enseignant. L’iẓhâr n’est pas coloré, car les données ne le signalent pas.',
     sarfBody: 'La nature, la racine, la forme du dictionnaire et le cas de chaque mot, tirés du fichier du corpus sans aucune modification de ses données, chaque mot étant relié au mot correspondant dans le texte du Complexe. Les noms des catégories sont ceux du corpus\u00a0; certaines étiquettes sont les nôtres et attendent la révision d’un grammairien. Le corpus repose sur le texte du projet Tanzil. Il s’agit d’une analyse linguistique faite par des chercheurs, et non d’un tafsir\u00a0; elle ne contient pas l’i‘rab des phrases et peut comporter des erreurs. La référence reste les ouvrages reconnus d’i‘rab du Coran.',
     tafsir: 'Tafsir',
     tafsirName: 'QuranEnc.com (Encyclopédie du Noble Coran)',
