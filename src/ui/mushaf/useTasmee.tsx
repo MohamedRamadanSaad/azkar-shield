@@ -15,7 +15,7 @@
  */
 import { createAudioPlayer, requestRecordingPermissionsAsync, getRecordingPermissionsAsync, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { TASMEE_FIRST_BYTES, TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER } from '../../data/tasmeeModels';
 import {
@@ -63,7 +63,7 @@ import {
 } from '../../services/tasmeeRecordings';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import type { MushafColors } from './mushafArt';
 import type { WordMarks } from './MushafPage';
 import { suraName } from '../quranUi';
@@ -99,6 +99,7 @@ const pageEnd = (p: number) => (p < PAGE_STARTS.length ? PAGE_STARTS[p] : TOTAL_
 export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs }: Options) {
   const { settings, updateSettings, quran, wirdDayNow, now: appNow } = useApp();
   const { t, lang, rtl, f } = useUi();
+  const { height: winH } = useWindowDimensions();
   const s = t.tasmee;
   const ts = settings.quran.tasmee;
   const [step, setStep] = useState<Step>({ k: 'closed' });
@@ -112,7 +113,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
   const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null } | null>(null);
   /** Listening to a kept recording, the words lighting up from the engine's timeline (design أ). */
-  const [play, setPlay] = useState<{ rec: TasmeeRecord; timeline: TimelineStep[]; pos: number; dur: number; playing: boolean; rate: number; msg: string | null } | null>(null);
+  const [play, setPlay] = useState<{ rec: TasmeeRecord; timeline: TimelineStep[]; pos: number; dur: number; playing: boolean; rate: number; msg: string | null; more?: boolean } | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
   const seekWidth = useRef(0);
   /** The recording being kept for this tasmee, its timeline and its clock (paused time not counted). */
@@ -562,6 +563,17 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       <Text style={[styles.btnText, { color: primary ? c.onGreen : c.ink }]}>{label}</Text>
     </Pressable>
   );
+  /** A small action of the player: an icon and a short word, a full touch target. */
+  const Chip = ({ testID, icon, label, onPress, after }: { testID: string; icon: IconName; label: string; onPress: () => void; after?: boolean }) => {
+    const glyph = <Icon name={icon} size={16} color={c.ink} />;
+    return (
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.actChip, { backgroundColor: c.chip }]}>
+        {after ? null : glyph}
+        <Text style={[styles.small, { color: c.ink }]}>{label}</Text>
+        {after ? glyph : null}
+      </Pressable>
+    );
+  };
   const Head = ({ icon, title, body }: { icon: 'mic' | 'down' | 'quran' | 'close'; title: string; body?: string }) => (
     <View style={styles.head}>
       <View style={[styles.headIcon, { backgroundColor: c.chip }]}>
@@ -684,7 +696,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
                   >
                     <Text style={[styles.rowLabel, { color: c.ink }]}>{x.label}</Text>
-                    {x.hint ? <Text style={[styles.hint, { color: c.muted }]}>{x.hint}</Text> : null}
+                    {x.hint ? <Text style={[styles.hint, { color: on ? c.ink : c.muted }]}>{x.hint}</Text> : null}
                   </Pressable>
                 );
               })}
@@ -708,7 +720,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
                   >
                     <Text style={[styles.rowLabel, { color: c.ink }]}>{m.label}</Text>
-                    <Text style={[styles.hint, { color: c.muted }]}>{m.hint}</Text>
+                    {/* On the chosen card's tint the muted grey falls under 4.5:1: ink there. */}
+                    <Text style={[styles.hint, { color: on ? c.ink : c.muted }]}>{m.hint}</Text>
                   </Pressable>
                 );
               })}
@@ -893,6 +906,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   }}
                 />
               ) : null}
+              <Text style={[styles.small, { color: c.muted }]}>{s.lightHint}</Text>
               <Text style={[styles.small, { color: c.muted }]}>{s.exportHint(EXPORT_FOLDER)}</Text>
             </View>
 
@@ -972,14 +986,18 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       ) : null}
 
       {play ? (
-        <View testID="tasmee-player" style={[styles.bar, { backgroundColor: c.panel, borderColor: c.line }]}>
+        <ScrollView
+          testID="tasmee-player"
+          style={[styles.playerWrap, { maxHeight: Math.round(winH * 0.45), backgroundColor: c.panel, borderColor: c.line }]}
+          contentContainerStyle={[styles.bar, styles.noBorder]}
+        >
           <View style={styles.barRow}>
             <View style={styles.flex}>
               <Text testID="tasmee-player-title" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
                 {s.listenTitle}
               </Text>
-              <Text numberOfLines={1} style={[styles.hint, { color: c.muted }]}>
-                {`${rangeLabel({ kind: 'range', from: play.rec.from, to: play.rec.to })}، ${f.gregorian(new Date(play.rec.at))} ${f.clock(new Date(play.rec.at))}`.replace('،', lang === 'ar' ? '،' : ',')}
+              <Text numberOfLines={2} style={[styles.hint, { color: c.muted }]}>
+                {`${rangeLabel({ kind: 'range', from: play.rec.from, to: play.rec.to })}، ${f.gregorian(new Date(play.rec.at))}`.replace('،', lang === 'ar' ? '،' : ',')}
               </Text>
             </View>
             <Pressable testID="tasmee-player-close" accessibilityRole="button" accessibilityLabel={s.close} onPress={closePlayer} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
@@ -990,6 +1008,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             testID="tasmee-seek"
             accessibilityRole="adjustable"
             accessibilityLabel={`${clockOf(play.pos)} / ${clockOf(play.dur)}`}
+            accessibilityHint={s.lightHint}
             onLayout={(e) => (seekWidth.current = e.nativeEvent.layout.width)}
             onPress={(e) => {
               const w = seekWidth.current || 1;
@@ -1004,6 +1023,16 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           </Pressable>
           <View style={styles.times}>
             <Text testID="tasmee-player-pos" style={[styles.small, { color: c.muted }]}>{clockOf(play.pos)}</Text>
+            {/* The ayahs: before, «آية», after. */}
+            <View style={styles.ayahNav}>
+              <Pressable testID="tasmee-prev-ayah" accessibilityRole="button" accessibilityLabel={s.prevAyah} onPress={() => toAyah(-1)} style={[styles.chipBtn, { backgroundColor: c.chip }]}>
+                <Icon name={rtl ? 'chevronRight' : 'chevronLeft'} size={18} color={c.ink} />
+              </Pressable>
+              <Text style={[styles.small, { color: c.ink }]}>{s.ayahWord}</Text>
+              <Pressable testID="tasmee-next-ayah" accessibilityRole="button" accessibilityLabel={s.nextAyah} onPress={() => toAyah(1)} style={[styles.chipBtn, { backgroundColor: c.chip }]}>
+                <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.ink} />
+              </Pressable>
+            </View>
             <Text style={[styles.small, { color: c.muted }]}>{clockOf(play.dur)}</Text>
           </View>
           <View style={styles.barRow}>
@@ -1019,24 +1048,30 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Pressable testID="tasmee-speed" accessibilityRole="button" accessibilityLabel={s.speed(rateText)} onPress={nextRate} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
               <Text style={[styles.btnText, { color: c.ink }]}>{`${rateText}×`}</Text>
             </Pressable>
+            <Pressable
+              testID="tasmee-more"
+              accessibilityRole="button"
+              accessibilityLabel={s.moreActions}
+              accessibilityState={{ expanded: !!play.more }}
+              onPress={() => setPlay((p) => (p ? { ...p, more: !p.more } : p))}
+              style={[styles.iconBtn, { backgroundColor: play.more ? c.hl : c.chip }]}
+            >
+              <Icon name="more" size={18} color={c.ink} />
+            </Pressable>
           </View>
-          <View style={styles.barRow}>
-            <Btn testID="tasmee-prev-ayah" label={s.prevAyah} primary={false} onPress={() => toAyah(-1)} />
-            <Btn testID="tasmee-next-ayah" label={s.nextAyah} primary={false} onPress={() => toAyah(1)} />
-          </View>
-          <View style={styles.barRow}>
-            <Btn testID="tasmee-export" label={s.saveToPhone} primary={false} onPress={() => void exportNow()} />
-            <Btn testID="tasmee-share" label={s.share} primary={false} onPress={() => play.rec.id && void shareRecording(play.rec.id)} />
-            <Btn testID="tasmee-delete" label={s.deleteRec} primary={false} onPress={deleteNow} />
-          </View>
+          {play.more ? (
+            <View style={[styles.chips, styles.centerRow]}>
+              <Chip testID="tasmee-export" icon="file" label={s.saveToPhone} onPress={() => void exportNow()} />
+              <Chip testID="tasmee-share" icon="share" label={s.share} onPress={() => play.rec.id && void shareRecording(play.rec.id)} />
+              <Chip testID="tasmee-delete" icon="close" label={s.deleteRec} onPress={deleteNow} />
+            </View>
+          ) : null}
           {play.msg ? (
             <Text testID="tasmee-player-msg" style={[styles.hint, { color: c.ink }]}>
               {play.msg}
             </Text>
-          ) : (
-            <Text style={[styles.small, { color: c.muted }]}>{s.lightHint}</Text>
-          )}
-        </View>
+          ) : null}
+        </ScrollView>
       ) : null}
 
       <BottomSheet visible={!!note && shownNotes.length > 0} onClose={() => setNote(null)} background={c.card} rtl={rtl} testID="tasmee-note">
@@ -1195,9 +1230,15 @@ const styles = StyleSheet.create({
   suraName: { width: 88 },
   playBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  centerRow: { justifyContent: 'center', alignItems: 'center' },
+  actChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, borderRadius: 999, paddingHorizontal: 12 },
+  chipBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   keepChip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: MIN_TOUCH, justifyContent: 'center' },
   seek: { height: MIN_TOUCH, justifyContent: 'center' },
-  times: { flexDirection: 'row', justifyContent: 'space-between' },
+  times: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
+  ayahNav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  playerWrap: { borderTopWidth: 1, flexGrow: 0 },
+  noBorder: { borderTopWidth: 0 },
   iconBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 });

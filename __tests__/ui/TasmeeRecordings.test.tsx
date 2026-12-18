@@ -158,6 +158,9 @@ describe('the history, the progress and the player', () => {
     expect(screen.getByTestId('tasmee-speed')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tasmee-speed'));
     expect(screen.getByLabelText('السرعة ١٫٢٥×')).toBeTruthy();
+    // Save, share and delete wait behind «⋯», so the page stays in view.
+    expect(screen.queryByTestId('tasmee-export')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tasmee-more'));
     await fireEvent.press(screen.getByTestId('tasmee-export'));
     await waitFor(() => expect(screen.getByTestId('tasmee-player-msg')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('tasmee-delete'));

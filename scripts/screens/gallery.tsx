@@ -759,6 +759,7 @@ function Page() {
     case 'tasmee-history-end':
     case 'tasmee-rec-ask':
     case 'tasmee-player':
+    case 'tasmee-player-more':
       // «التسميع» (design أ, 17 Dec) on page 22: first use, what to recite, the page while reciting
       // (al-Baqara 142–143, the engine's events played by the gallery's stand-in), a note, the summary.
       return (
@@ -770,7 +771,8 @@ function Page() {
           {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
           {/^tasmee-(history|player)/.test(page) ? <Press id="tasmee-history-open" /> : null}
           {page === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
-          {page === 'tasmee-player' ? <Press id="tasmee-play-0" /> : null}
+          {/^tasmee-player/.test(page) ? <Press id="tasmee-play-0" /> : null}
+          {page === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
           {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
           {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
           {page === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
