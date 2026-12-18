@@ -169,7 +169,18 @@ const settings = {
       ...DEFAULT_SETTINGS.quran.tasmee,
       ready: !/tasmee-(intro|download)/.test(page),
       pron: page.startsWith('tasmee'),
-      history: /^tasmee-(history|player)/.test(page) ? [{ at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 } }, { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0 }, { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 }] : [],
+      // From memory, from memory, read with the text shown (apart: Islamic review, 18 Dec), and one from
+      // before the modes. The home card's sura was recited from memory yesterday.
+      history: /^tasmee-(history|player)/.test(page)
+        ? [
+            { at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 }, hide: true },
+            { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0, hide: true },
+            { at: NOW.getTime() - 2 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0, hide: false },
+            { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 },
+          ]
+        : page === 'home-tasmee'
+          ? [{ at: NOW.getTime() - 26 * 3600e3, from: 7, to: 60, memo: 0, pron: 0, hide: true }]
+          : [],
       weak: (/^tasmee-(history|player)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
       // «التسجيل» (design أ, 18 Dec): asked on its own page, kept elsewhere so the pages go on to the tasmee.
       record: page === 'tasmee-rec-ask' ? ('ask' as const) : ('yes' as const),
