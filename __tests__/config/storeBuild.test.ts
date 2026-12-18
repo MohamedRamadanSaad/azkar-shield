@@ -86,15 +86,16 @@ describe('Google Play build', () => {
       expect.arrayContaining([
         'android.permission.USE_EXACT_ALARM',
         'android.permission.ACTIVITY_RECOGNITION',
-        'android.permission.RECORD_AUDIO',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'com.google.android.gms.permission.AD_ID',
       ]),
     );
-    // No microphone. The Quran recitation plays on in the background (Mohamed, 1 Dec 2026), so the
-    // media-playback foreground service is declared; Play Console needs its foreground-service declaration.
+    // The microphone only for «التسميع» (feature/tasmee, 17 Dec): asked when the reader starts, and
+    // never in the background. The Quran recitation plays on in the background (Mohamed, 1 Dec 2026),
+    // so the media-playback foreground service is declared; Play Console needs its declaration.
     const audio = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-audio');
-    expect(audio[1]).toMatchObject({ recordAudioAndroid: false, enableBackgroundPlayback: true, microphonePermission: false });
+    expect(audio[1]).toMatchObject({ recordAudioAndroid: true, enableBackgroundPlayback: true, microphonePermission: false });
+    expect(audio[1].enableBackgroundRecording).toBeUndefined();
     expect(android.blockedPermissions).not.toContain('android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK');
     expect(android.package.startsWith('com.example')).toBe(false);
   });

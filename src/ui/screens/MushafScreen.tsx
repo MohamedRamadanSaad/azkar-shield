@@ -37,6 +37,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
+import { useTasmee } from '../mushaf/useTasmee';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
@@ -241,9 +242,28 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     [portion],
   );
 
+  // «التسميع» (design أ): on the page itself; Hafs only.
+  const tasmee = useTasmee({
+    page,
+    c,
+    night,
+    inHafs,
+    portion,
+    goToPage: (p: number) => {
+      onPage(p);
+      setGoTo({ page: p, at: Date.now() });
+    },
+    openHafs: () => switchRiwaya('hafs', true),
+  });
+  const openTasmee = (at?: number) => {
+    setSelected(null);
+    // The microphone and a recitation playing at once would hear the recitation.
+    if (listenController().state().active) listenController().stop();
+    tasmee.open(at);
+  };
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
-  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found }), [selected, playing, marks, pickRange?.[0], found]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found, words: tasmee.words }), [selected, playing, marks, pickRange?.[0], found, tasmee.words]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const scopeRef = useRef(q.listen.scope);
@@ -445,7 +465,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               onPress={() => setRiwayaSheet(true)}
               style={[styles.riwayaChip, { height: hb, maxWidth: chipW, backgroundColor: inHafs ? c.chip : c.green }]}
             >
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
                 {t.quran.riwayat.names[riwaya]}
               </Text>
               {chipW > 50 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}
@@ -504,6 +524,17 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         ) : (
           <ActivityIndicator testID="riwaya-loading" style={styles.flex1} color={c.green} />
         )}
+        {/* «التسميع»: under the page, on the other side of the page number (the header has no room left). */}
+        <Pressable
+          testID="mushaf-tasmee"
+          accessibilityRole="button"
+          accessibilityLabel={t.tasmee.title}
+          onPress={() => openTasmee()}
+          hitSlop={6}
+          style={[styles.tasmeeEnter, { backgroundColor: tasmee.active ? c.green : c.chip }]}
+        >
+          <Icon name="mic" size={20} color={tasmee.active ? c.onGreen : c.ink} />
+        </Pressable>
         {/* Full screen on and off: beside the page number, under the page (never over the text). */}
         <Pressable
           testID={full ? 'mushaf-full-exit' : 'mushaf-full'}
@@ -543,7 +574,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         <PlayerBar c={c} state={listen} label={listen.step ? ayahLabel(listen.step.g) : ''} onSettings={() => openListen(listen.step?.g ?? PAGE_STARTS[page - 1])} />
       ) : null}
 
-      {portion && !full ? (
+      {portion && !full && !tasmee.active ? (
         <View style={[styles.wirdBar, { backgroundColor: c.panel, borderColor: c.line }]}>
           {done ? (
             <View style={styles.doneRow}>
@@ -557,6 +588,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           )}
         </View>
       ) : null}
+
+      {tasmee.ui}
 
       {/* Ayah menu */}
       <BottomSheet visible={!!selected && !sheet} onClose={() => setSelected(null)} background={c.card} rtl={rtl} testID="ayah-menu">
@@ -611,6 +644,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                 }
               />
               <MenuItem c={c} icon="share" label={t.quran.menu.share} testID="menu-share" onPress={() => Share.share({ message: plain }).catch(() => undefined)} />
+              <MenuItem c={c} icon="mic" label={t.tasmee.fromHere} testID="menu-tasmee" onPress={() => openTasmee(selected.g)} />
             </View>
           </>
         ) : null}
@@ -1603,6 +1637,7 @@ const styles = StyleSheet.create({
   hafsNoteBtn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
   hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  tasmeeEnter: { position: 'absolute', bottom: 0, start: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   fullEnter: { position: 'absolute', bottom: 0, end: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   playerBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   round: {

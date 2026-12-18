@@ -164,6 +164,13 @@ const settings = {
     ],
     // The riwayat pages read Warsh (the gallery's stand-in has it downloaded).
     riwayat: page.startsWith('mushaf-warsh') ? { current: 'warsh' as const, pages: { warsh: page === 'mushaf-warsh-1' ? 1 : 22 } } : DEFAULT_SETTINGS.quran.riwayat,
+    tasmee: {
+      ...DEFAULT_SETTINGS.quran.tasmee,
+      ready: !/tasmee-(intro|download)/.test(page),
+      pron: page.startsWith('tasmee'),
+      history: page === 'tasmee-history' ? [{ at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1 }, { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0 }, { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 }] : [],
+      weak: (page === 'tasmee-history' ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+    },
     page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   ...(toneFlag ? { backgroundTone: toneFlag as never } : {}),
@@ -726,6 +733,47 @@ function Page() {
           {page === 'mushaf-warsh-note' || page.startsWith('mushaf-find') ? <Press id="mushaf-search" /> : null}
           {page === 'mushaf-find-suras' ? <Press id="mushaf-find-suras" /> : page === 'mushaf-find-page' ? <Press id="mushaf-find-page" /> : null}
           {page === 'mushaf-find-suras' ? <Type id="mushaf-search-input" text="ال" after={700} /> : page === 'mushaf-find-page' ? <Type id="mushaf-search-input" text="٦٠٠" after={700} /> : page === 'mushaf-find' ? <Type id="mushaf-search-input" text="الرحمن" after={700} /> : null}
+        </Frame>
+      );
+    case 'tasmee-intro':
+    case 'tasmee-download':
+    case 'tasmee-choose':
+    case 'tasmee-live':
+    case 'tasmee-note':
+    case 'tasmee-summary':
+    case 'tasmee-history':
+      // «التسميع» (design أ, 17 Dec) on page 22: first use, what to recite, the page while reciting
+      // (al-Baqara 142–143, the engine's events played by the gallery's stand-in), a note, the summary.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={22} onBack={noop} onIndex={noop} />
+          <Press id="mushaf-tasmee" />
+          {page === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
+          {page === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
+          {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
+          {page === 'tasmee-history' ? <Press id="tasmee-history-open" /> : null}
+          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' ? <Press id="tasmee-choice-page" /> : null}
+          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' ? <Press id="tasmee-begin" /> : null}
+          {page === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
+          {page === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
+        </Frame>
+      );
+    case 'tasmee-marks':
+    case 'tasmee-marks-1':
+      // The marks on words with descenders and tanween kasr, to look at at 320 (18 Dec): al-Mulk and al-Fatiha.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page === 'tasmee-marks-1' ? 1 : 562} onBack={noop} onIndex={noop} />
+          <Press id="mushaf-tasmee" />
+          <Press id="tasmee-choice-page" />
+          <Press id="tasmee-begin" />
+        </Frame>
+      );
+    case 'mushaf-warsh-tasmee':
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen onBack={noop} onIndex={noop} />
+          <Press id="mushaf-tasmee" />
         </Frame>
       );
     case 'mushaf':

@@ -1,0 +1,215 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { TASMEE_BASE, TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER } from '../../src/data/tasmeeModels';
+import {
+  addedBefore,
+  applyEvents,
+  ayahWords,
+  cleanTasmee,
+  countsOf,
+  DEFAULT_TASMEE,
+  EMPTY_LIVE,
+  gOf,
+  lookOf,
+  mushafWord,
+  recordTasmee,
+  repeatedPlaces,
+  wordsBetween,
+  type TasmeeEvent,
+} from '../../src/domain/tasmee';
+import { policyOf } from '../../src/services/tasmee';
+import { wordIndexes } from '../../src/ui/mushaf/MushafPage';
+
+// The helpers take the page's word (from 0) and send it as the engine does, counting from 1.
+const pos = (surah: number, ayah: number, word: number, fromWord = 0, state: 'locked' | 'acquiring' = 'locked'): TasmeeEvent => ({
+  type: 'position',
+  state,
+  observed: [{ word: { surah, ayah, word: word + 1 }, span: { start: { surah, ayah, word: fromWord + 1 }, end: { surah, ayah, word: word + 1 } } }],
+});
+const chk = (id: string, state: 'suspected' | 'confirmed' | 'resolved' | 'uncertain', errorClass: string, surah: number, ayah: number, word: number, due?: true): TasmeeEvent => ({
+  type: 'checker',
+  id,
+  state,
+  errorClass,
+  location: { surah, ayah, word: word + 1 },
+  ...(due ? { due } : {}),
+});
+// Al-Mulk: ayahs of 10, 14, 14 words (enough for these tests).
+const MULK1 = gOf(67, 1);
+const wordsOf = (g: number) => (g === MULK1 ? 10 : 14);
+const range = { kind: 'range' as const, from: MULK1, to: MULK1 + 2 };
+
+describe('«التسميع»: the engine files', () => {
+  it('match the registry of the package the app ships', () => {
+    const dir = join(__dirname, '../../node_modules/@tilawa/core');
+    const reg = JSON.parse(readFileSync(join(dir, 'dist/models-v3.json'), 'utf8'));
+    const lite = reg.tiers.find((x: { tier: string }) => x.tier === 'lite');
+    expect(TASMEE_MODEL).toEqual({ key: `${lite.id}@${lite.version}/${lite.manifest.file}`, url: `${TASMEE_BASE}${lite.base}${lite.manifest.file}`, bytes: lite.bytes, sha256: lite.sha256 });
+    const v = reg.verifier;
+    expect(TASMEE_VERIFIER).toEqual({ key: `${v.id}@${v.version}/${v.file}`, url: `${TASMEE_BASE}${v.base}${v.file}`, bytes: v.bytes, sha256: v.sha256 });
+    const defaults = readFileSync(join(dir, 'dist/defaults.js'), 'utf8');
+    expect(defaults).toContain(`bytes: ${TASMEE_REFERENCE.bytes.toLocaleString('en').replace(/,/g, '_')}`);
+    expect(defaults).toContain(TASMEE_REFERENCE.sha256);
+    // The code and the v3 and v5 weights are MIT (the package's LICENSE and NOTICE).
+    expect(readFileSync(join(dir, 'LICENSE'), 'utf8')).toMatch(/^MIT License/);
+    expect(readFileSync(join(dir, 'NOTICE.md'), 'utf8')).toMatch(/MIT licence\]\(LICENSE\) covers Tilawa’s weights for the v5 word verifier .* both v3 trackers/);
+  });
+
+  it('asks only for the pronunciation kinds shown, and accepts every Hafs madd length', () => {
+    expect(policyOf(false)).toEqual({ countSelfCorrections: false });
+    const p = policyOf(true) as { pronunciation: { classes: string[]; maddHarakat: Record<number, { min: number }> } };
+    expect(p.pronunciation.classes.sort()).toEqual(['ghunna', 'long_vowel', 'madd_natural', 'missing_shadda', 'short_vowel', 'tafkheem', 'vowel_length']);
+    expect(p.pronunciation.classes).not.toContain('qalqalah');
+    expect(p.pronunciation.maddHarakat[2].min).toBe(4); // munfasil: 4 or 5
+    expect(p.pronunciation.maddHarakat[5].min).toBe(2); // before a stop: 2, 4 or 6
+  });
+});
+
+describe('«التسميع»: words', () => {
+  it('maps the engine’s words (from 1) to the Complex’s (from 0), al-Hijr 7 included', () => {
+    expect(mushafWord(67, 1, 1)).toEqual({ g: MULK1, w: 0 });
+    expect(mushafWord(67, 1, 4)).toEqual({ g: MULK1, w: 3 });
+    // «لَّوْ» (1) and «مَا» (2) are the Complex's «لَّوۡمَا» (0); «تَأْتِينَا» (3) is its second word.
+    expect(mushafWord(15, 7, 1)).toEqual({ g: gOf(15, 7), w: 0 });
+    expect(mushafWord(15, 7, 2)).toEqual({ g: gOf(15, 7), w: 0 });
+    expect(mushafWord(15, 7, 3)).toEqual({ g: gOf(15, 7), w: 1 });
+    expect(mushafWord(15, 7, 8)).toEqual({ g: gOf(15, 7), w: 6 });
+  });
+
+  it('counts words from 1, as the engine’s own reference does', () => {
+    const ref = readFileSync(join(__dirname, '../../node_modules/@tilawa/core/dist/engine/reference.js'), 'utf8');
+    expect(ref).toContain('word: i + 1');
+    expect(readFileSync(join(__dirname, '../../node_modules/@tilawa/core/README.md'), 'utf8')).toMatch(/1-based word index/);
+  });
+
+  it('never goes past an ayah’s last word', () => {
+    const all = wordsBetween({ g: MULK1, w: 8 }, { g: MULK1, w: 12 }, wordsOf);
+    expect(all).toEqual([{ g: MULK1, w: 8 }, { g: MULK1, w: 9 }]);
+  });
+
+  it('counts an ayah’s words without the lone marks', () => {
+    expect(ayahWords('تَبَٰرَكَ ٱلَّذِي بِيَدِهِ ٱلۡمُلۡكُ ۚ وَهُوَ')).toHaveLength(5);
+  });
+
+  it('places each token of a page in its ayah', () => {
+    const lines = [
+      [
+        { g: 5, text: 'آخر' },
+        { g: 5, text: 'كلمة\u00A0\u06DD٥' },
+        { g: 6, text: 'أول' },
+      ],
+      [
+        { g: 6, text: 'ۚ' },
+        { g: 6, text: 'ثانية' },
+      ],
+    ];
+    expect(wordIndexes(lines, (g) => (g === 5 ? 7 : 2), false)).toEqual([
+      [5, 6, 0],
+      [null, 1],
+    ]);
+  });
+});
+
+describe('«التسميع»: what the page shows', () => {
+  it('lights what is read and hides what comes after, for memorisation', () => {
+    const s = applyEvents(EMPTY_LIVE, [pos(67, 1, 3)], wordsOf, false);
+    expect(lookOf(s, { g: MULK1, w: 0 }, range, true)).toBe('read');
+    expect(lookOf(s, { g: MULK1, w: 3 }, range, true)).toBe('current');
+    expect(lookOf(s, { g: MULK1, w: 4 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1, w: 4 }, range, false)).toBe('plain');
+    // Outside the passage, the page stays as it is.
+    expect(lookOf(s, { g: MULK1 + 5, w: 0 }, range, true)).toBe('plain');
+  });
+
+  it('does not move before the place is found', () => {
+    const s = applyEvents(EMPTY_LIVE, [pos(67, 1, 3, 0, 'acquiring')], wordsOf, false);
+    expect(s.current).toBeNull();
+    expect(s.read.size).toBe(0);
+    expect(s.tracking).toBe('acquiring');
+  });
+
+  it('shows a mistake once confirmed, and takes it down when corrected', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 5), chk('a', 'suspected', 'wrong_word', 67, 1, 2)], wordsOf, false);
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
+    s = applyEvents(s, [chk('a', 'confirmed', 'wrong_word', 67, 1, 2)], wordsOf, false);
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('different');
+    s = applyEvents(s, [chk('a', 'resolved', 'wrong_word', 67, 1, 2)], wordsOf, false);
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
+  });
+
+  it('shows an omission the reader read past as not heard, and an addition as a mark before the word', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 6), chk('o', 'suspected', 'omitted_word', 67, 1, 4, true), chk('x', 'confirmed', 'added_word', 67, 1, 5)], wordsOf, false);
+    expect(lookOf(s, { g: MULK1, w: 4 }, range, true)).toBe('notHeard');
+    expect(addedBefore(s, { g: MULK1, w: 5 })).toBe(true);
+    // A word passed and not heard, with no note, still shows (the reader passed it).
+    s = applyEvents(s, [chk('o', 'uncertain', 'omitted_word', 67, 1, 4)], wordsOf, false);
+    expect(lookOf(s, { g: MULK1, w: 4 }, range, true)).toBe('read');
+    expect(countsOf(s.notes.values())).toEqual({ different: 0, notHeard: 0, added: 1, pron: 0 });
+  });
+
+  it('shows pronunciation notes only when turned on, and only of the kinds chosen', () => {
+    const ev = [pos(67, 1, 6), chk('p', 'confirmed', 'madd_natural', 67, 1, 2), chk('q', 'confirmed', 'qalqalah', 67, 1, 3), chk('r', 'confirmed', 'consonant_qaf_kaf', 67, 1, 4)];
+    expect(applyEvents(EMPTY_LIVE, ev, wordsOf, false).notes.size).toBe(0);
+    const on = applyEvents(EMPTY_LIVE, ev, wordsOf, true);
+    expect([...on.notes.values()].map((n) => [n.kind, n.pron])).toEqual([['pron', 'madd']]);
+  });
+
+  it('notes an addition only inside the chosen passage', () => {
+    // «صدق الله العظيم» after the last ayah: the engine names the next ayah's first word.
+    const after = applyEvents(EMPTY_LIVE, [pos(67, 3, 13), chk('x', 'confirmed', 'added_word', 67, 4, 0)], wordsOf, false, range);
+    expect(after.notes.size).toBe(0);
+    const inside = applyEvents(EMPTY_LIVE, [chk('y', 'confirmed', 'added_word', 67, 2, 3)], wordsOf, false, range);
+    expect(inside.notes.size).toBe(1);
+  });
+
+  it('takes back words the engine withdraws', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 3)], wordsOf, false);
+    s = applyEvents(s, [{ type: 'position', state: 'locked', observed: [], withdrawn: [{ surah: 67, ayah: 1, word: 2 }] }], wordsOf, false);
+    expect(s.read.has(`${MULK1}:1`)).toBe(false);
+  });
+});
+
+describe('«التسميع»: what is kept on the phone', () => {
+  it('cleans what it reads back', () => {
+    expect(cleanTasmee(undefined)).toEqual(DEFAULT_TASMEE);
+    expect(cleanTasmee({ hide: false, pron: true, ready: true, history: [{ at: 1, from: 5, to: 9, memo: 2, pron: 0 }, { at: 'x' }, { at: 2, from: 9, to: 5, memo: 0, pron: 0 }], weak: { '5:2': 3, bad: 1, '6:1': -1 } })).toEqual({
+      hide: false,
+      pron: true,
+      ready: true,
+      history: [{ at: 1, from: 5, to: 9, memo: 2, pron: 0 }],
+      weak: { '5:2': 3 },
+    });
+  });
+
+  it('records a tasmee and the places that recur, with no sound and no text', () => {
+    const notes = [
+      { id: 'a', kind: 'different' as const, at: { g: 5, w: 2 } },
+      { id: 'b', kind: 'pron' as const, at: { g: 5, w: 3 }, pron: 'madd' as const },
+    ];
+    let t = recordTasmee(DEFAULT_TASMEE, 100, 5, 9, notes);
+    t = recordTasmee(t, 200, 5, 9, notes.slice(0, 1));
+    expect(t.history).toEqual([
+      { at: 200, from: 5, to: 9, memo: 1, pron: 0 },
+      { at: 100, from: 5, to: 9, memo: 1, pron: 1 },
+    ]);
+    expect(repeatedPlaces(t)).toEqual([{ at: { g: 5, w: 2 }, times: 2 }]);
+  });
+});
+
+describe('«التسميع»: phrases set aside, and the licence shown', () => {
+  it('sets aside the engine’s phrases and three more, written in its own sound symbols', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { TASMEE_PHRASES, EXTRA_PHRASES } = require('../../src/data/tasmeePhrases');
+    const ref = JSON.parse(readFileSync(join(__dirname, '../../node_modules/@tilawa/core/assets/ref-v3.json'), 'utf8'));
+    const symbols = new Set<string>(ref.inventory.vocab.map((v: { char: string }) => v.char).filter((c: string) => c && c !== '|'));
+    expect(TASMEE_PHRASES.phrases.map((p: { name: string }) => p.name)).toEqual(expect.arrayContaining(['istiadha', 'takbir', 'amin', 'sadaqa', 'istiadha_samee', 'tahlil_takbir']));
+    for (const p of EXTRA_PHRASES) expect([...p.p].every((c) => symbols.has(c))).toBe(true);
+  });
+
+  it('shows the engine’s MIT licence word for word', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { TILAWA_LICENSE } = require('../../src/data/tasmeeModels');
+    expect(TILAWA_LICENSE).toBe(readFileSync(join(__dirname, '../../node_modules/@tilawa/core/LICENSE'), 'utf8').replace(/\n+$/, ''));
+    expect(TILAWA_LICENSE).toMatch(/^MIT License\n\nCopyright \(c\) 2026 yazinsai/);
+  });
+});

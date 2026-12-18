@@ -1,0 +1,98 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { DEFAULT_TASMEE, type TasmeeEvent } from '../../src/domain/tasmee';
+import type { Settings } from '../../src/domain/types';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { renderWithApp } from '../helpers';
+
+// The engine and the microphone are native: here a fake session the test drives.
+const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number } = { onEvents: null, have: false, passage: undefined, stopped: 0 };
+jest.mock('../../src/services/tasmee', () => ({
+  haveEngine: () => mockFake.have,
+  haveFile: () => mockFake.have,
+  deleteEngine: jest.fn(),
+  releaseEngine: jest.fn(async () => undefined),
+  downloadEngine: jest.fn(async (_files: unknown, onProgress: (d: number, t: number) => void) => {
+    onProgress(10, 20);
+    mockFake.have = true;
+  }),
+  TasmeeDownloadError: class extends Error {},
+  startTasmee: jest.fn(async (passage: unknown, _pron: boolean, onEvents: (e: TasmeeEvent[]) => void) => {
+    mockFake.passage = passage;
+    mockFake.onEvents = onEvents;
+    return { pause: jest.fn(), resume: jest.fn(() => true), stop: jest.fn(async () => void (mockFake.stopped += 1)) };
+  }),
+}));
+
+const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
+const lastSaved = (services: { saveSettings: jest.Mock }) => services.saveSettings.mock.calls[services.saveSettings.mock.calls.length - 1][0] as Settings;
+const ready: Settings = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, tasmee: { ...DEFAULT_TASMEE, ready: true } } };
+const emit = (events: TasmeeEvent[]) => act(async () => mockFake.onEvents?.(events));
+
+beforeEach(() => {
+  mockFake.onEvents = null;
+  mockFake.have = false;
+  mockFake.stopped = 0;
+});
+
+describe('«التسميع» on the mushaf page (design أ)', () => {
+  it('first use: the explanation, the microphone, then the one download', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    expect(await screen.findByText('سمّع حفظك على هاتفك')).toBeTruthy();
+    expect(screen.getByText('التسميع مبني على رواية حفص عن عاصم.')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-notice').props.children).toBe('ملاحظات آلية من الجهاز، قد تخطئ وقد تفوتها أخطاء، ولا تغني عن القراءة على معلّم متقن.');
+    await fireEvent.press(screen.getByTestId('tasmee-intro-next'));
+    await fireEvent.press(await screen.findByTestId('tasmee-mic-allow'));
+    // About 33 MB: the light listener and the reference.
+    expect(await screen.findByText('٣٣ ميغابايت تقريبًا')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tasmee-download'));
+    expect(await screen.findByText('ماذا تسمّع؟')).toBeTruthy();
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.ready).toBe(true));
+  });
+
+  it('recites the page: words lit and hidden on the page, a note on tap, then the summary and the history', async () => {
+    mockFake.have = true;
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    // Al-Fatiha, one sura: the engine is told the ayahs to expect.
+    expect(mockFake.passage).toEqual({ surah: 1, fromAyah: 1, toAyah: 7 });
+    expect(await screen.findByTestId('tasmee-bar')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-status').props.children).toBe('أتعرف على موضعك… واصل القراءة');
+    await emit([
+      // The engine counts words from 1: its word 2 of ayah 2 is the page's second word (1), its word 1 the first (0).
+      { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] },
+      { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
+    ]);
+    expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
+    // The marked word opens its note; nothing the phone heard is written in the page.
+    await fireEvent.press(await screen.findByTestId('tasmee-word-1-0'));
+    expect(await screen.findByText('كلمة مختلفة')).toBeTruthy();
+    expect(screen.getByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
+    await fireEvent(screen.getByTestId('tasmee-note-backdrop'), 'press');
+    await fireEvent.press(screen.getByTestId('tasmee-finish'));
+    expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-count-different').props.children).toBe('١');
+    expect(screen.getByTestId('tasmee-count-notHeard').props.children).toBe('٠');
+    expect(mockFake.stopped).toBe(1);
+    // Stopped in ayah 2: only that far is recorded, and the summary says where the phone stopped following.
+    expect(screen.getByTestId('tasmee-followed').props.children).toBe('تابعك الجهاز إلى الفاتحة، الآية ٢، وما بعده لم يُسمَّع في هذا التسميع.');
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 1, memo: 1, pron: 0 }));
+  });
+
+  it('opens from an ayah, and stays with Hafs', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(await screen.findByTestId('ayah-3'));
+    await fireEvent.press(await screen.findByTestId('menu-tasmee'));
+    expect(await screen.findByTestId('tasmee-choice-from')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-choice-from').props.accessibilityState.selected).toBe(true);
+  });
+});

@@ -9,12 +9,13 @@
  */
 import { TAFSIRS, type TafsirId } from '../data/quranMeta';
 import { cleanHistory } from './readingHistory';
-
-/** The ayah sheet's buttons: the three tafsirs, then «الصرف». */
-export type SheetTab = TafsirId | 'sarf';
-export const SHEET_TABS: readonly SheetTab[] = [...TAFSIRS.map((x) => x.id), 'sarf'];
 import { cleanRecitations } from './recitations';
 import { cleanRiwayat, DEFAULT_RIWAYAT, type RiwayatSettings } from './riwayat';
+import { cleanTasmee, DEFAULT_TASMEE, type TasmeeSettings } from './tasmee';
+
+/** The ayah sheet's buttons: the three tafsirs, then «تحليل الكلمات». */
+export type SheetTab = TafsirId | 'sarf';
+export const SHEET_TABS: readonly SheetTab[] = [...TAFSIRS.map((x) => x.id), 'sarf'];
 
 export type MushafView = 'pages' | 'scroll';
 
@@ -127,12 +128,14 @@ export interface QuranSettings {
   readonly history: readonly import('./readingHistory').Reading[];
   /** «المصحف بروايات متعددة»: the riwaya read and the page left in each (Hafs keeps `page`). */
   readonly riwayat: RiwayatSettings;
-  /** What an ayah's sheet opens on: a tafsir or «الصرف», the one chosen last there or in the mushaf's options (17 Dec). */
+  /** What an ayah's sheet opens on: a tafsir or «تحليل الكلمات», the one chosen last there or in the mushaf's options (17 Dec). */
   readonly tafsir: SheetTab;
+  /** «التسميع»: its choices and the history kept on the phone. */
+  readonly tasmee: TasmeeSettings;
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar' };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -162,6 +165,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     history: cleanHistory(q.history),
     riwayat: cleanRiwayat(q.riwayat),
     tafsir: q.tafsir === 'sarf' || TAFSIRS.some((x) => x.id === q.tafsir) ? (q.tafsir as SheetTab) : 'muyassar',
+    tasmee: cleanTasmee(q.tasmee),
   };
 }
 

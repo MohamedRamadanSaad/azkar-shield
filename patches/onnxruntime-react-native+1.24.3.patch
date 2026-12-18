@@ -1,0 +1,127 @@
+diff --git a/node_modules/onnxruntime-react-native/android/build.gradle b/node_modules/onnxruntime-react-native/android/build.gradle
+index 41b4359..19de9ee 100644
+--- a/node_modules/onnxruntime-react-native/android/build.gradle
++++ b/node_modules/onnxruntime-react-native/android/build.gradle
+@@ -1,17 +1,7 @@
+ import java.nio.file.Paths
+ 
+-buildscript {
+-  repositories {
+-    google()
+-    mavenCentral()
+-  }
+-
+-  dependencies {
+-    classpath 'com.android.tools.build:gradle:7.4.2'
+-    // noinspection DifferentKotlinGradleVersion
+-  }
+-}
+-
++// درع المسلم (feature/tasmee): the app's own Android Gradle Plugin (9.x) builds this module;
++// the old DSL below is written in today's names, and the ONNX Runtime aar is pinned to 1.24.3.
+ apply plugin: 'com.android.library'
+ 
+ def getExtOrDefault(name) {
+@@ -71,13 +61,9 @@ def REACT_NATIVE_MINOR_VERSION = REACT_NATIVE_VERSION.split("\\.")[1].toInteger(
+ android {
+ // This is needed by the new AndroidManifestNew.xml
+   namespace "ai.onnxruntime.reactnative"
+-  compileSdkVersion getExtOrIntegerDefault('compileSdkVersion')
+-  buildToolsVersion getExtOrDefault('buildToolsVersion')
++  compileSdk getExtOrIntegerDefault('compileSdkVersion')
+   defaultConfig {
+-    minSdkVersion getExtOrIntegerDefault('minSdkVersion')
+-    targetSdkVersion getExtOrIntegerDefault('targetSdkVersion')
+-    versionCode 1
+-    versionName "1.0"
++    minSdk getExtOrIntegerDefault('minSdkVersion')
+     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+     externalNativeBuild {
+       cmake {
+@@ -119,18 +105,15 @@ android {
+     }
+   }
+ 
+-  packagingOptions {
+-    pickFirst '**/libc++_shared.so'
+-    pickFirst '**/libfbjni.so'
+-    doNotStrip resolveBuildType() == 'debug' ? "**/**/*.so" : ''
+-    excludes = [
+-      "META-INF",
+-      "META-INF/**",
+-      "**/libjsi.so",
+-      "**/libfbjni.so",
+-      "**/libreact_nativemodule_core.so",
+-      "**/libturbomodulejsijni.so"
+-    ]
++  packaging {
++    jniLibs {
++      pickFirsts += ['**/libc++_shared.so', '**/libfbjni.so']
++      excludes += ['**/libjsi.so', '**/libfbjni.so', '**/libreact_nativemodule_core.so', '**/libturbomodulejsijni.so']
++      if (resolveBuildType() == 'debug') keepDebugSymbols += ['**/**/*.so']
++    }
++    resources {
++      excludes += ['META-INF', 'META-INF/**']
++    }
+   }
+ 
+   buildTypes {
+@@ -138,7 +121,7 @@ android {
+       minifyEnabled false
+     }
+   }
+-  lintOptions {
++  lint {
+     disable 'GradleCompatible'
+   }
+   compileOptions {
+@@ -237,24 +220,17 @@ repositories {
+ dependencies {
+   //noinspection GradleDynamicVersion
+   implementation "com.facebook.react:react-android:"+ REACT_NATIVE_VERSION
+-  api "org.mockito:mockito-core:2.28.2"
+-
+-  implementation "junit:junit:4.12"
+ 
+   if (useQnn) {
+-    extractLibs "com.microsoft.onnxruntime:onnxruntime-android-qnn:latest.integration@aar"
++    extractLibs "com.microsoft.onnxruntime:onnxruntime-android-qnn:1.24.3@aar"
+   } else {
+-    extractLibs "com.microsoft.onnxruntime:onnxruntime-android:latest.integration@aar"
++    extractLibs "com.microsoft.onnxruntime:onnxruntime-android:1.24.3@aar"
+   }
+ 
+-  if (VersionNumber.parse(REACT_NATIVE_VERSION) < VersionNumber.parse("0.71")) {
+-    extractLibs "com.facebook.fbjni:fbjni:+:headers"
+-    extractLibs "com.facebook.fbjni:fbjni:+"
+-  }
+ 
+   // By default it will just include onnxruntime full aar package
+   if (ortExtensionsEnabled) {
+-    implementation "com.microsoft.onnxruntime:onnxruntime-extensions-android:latest.integration@aar"
++    implementation "com.microsoft.onnxruntime:onnxruntime-extensions-android:1.24.3@aar"
+   }
+ }
+ 
+@@ -264,7 +240,7 @@ task extractLibs {
+       def file = it.absoluteFile
+       copy {
+         from zipTree(file)
+-        into "$buildDir/$file.name"
++        into layout.buildDirectory.dir(file.name)
+         include "**/*.h", "**/*.so"
+       }
+     }
+diff --git a/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java b/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java
+index c362e6a..6d16a50 100644
+--- a/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java
++++ b/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java
+@@ -48,7 +48,7 @@ public class OnnxruntimeModule extends ReactContextBaseJavaModule {
+       System.loadLibrary("onnxruntimejsi");
+       JavaScriptContextHolder jsContext = getReactApplicationContext().getJavaScriptContextHolder();
+       CallInvokerHolderImpl jsCallInvokerHolder =
+-        (CallInvokerHolderImpl) getReactApplicationContext().getCatalystInstance().getJSCallInvokerHolder();
++        (CallInvokerHolderImpl) getReactApplicationContext().getJSCallInvokerHolder(); // درع المسلم: bridgeless (React Native 0.88) has no CatalystInstance
+       nativeInstall(jsContext.get(), jsCallInvokerHolder);
+       return true;
+     } catch (Exception e) {
