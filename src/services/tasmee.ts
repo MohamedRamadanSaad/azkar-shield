@@ -10,6 +10,7 @@
  *   neither at the top, so the rest of the app (and the tests) never load them.
  */
 import { Directory, File, Paths } from 'expo-file-system';
+import { NativeModules } from 'react-native';
 import { TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER, type TasmeeFile } from '../data/tasmeeModels';
 import { TASMEE_PHRASES } from '../data/tasmeePhrases';
 import type { TasmeeEvent } from '../domain/tasmee';
@@ -143,8 +144,22 @@ export const policyOf = (pron: boolean) => ({
   ...(pron ? { pronunciation: { classes: Object.keys(PRON_CLASSES), maddHarakat: MADD_HAFS } } : {}),
 });
 
+/** The native ONNX Runtime is missing from this build: the reader sees «تعذّر», the app goes on. */
+export class TasmeeEngineMissing extends Error {}
+
+/**
+ * Whether the native ONNX Runtime the engine needs is in this build. onnxruntime-react-native calls
+ * `NativeModules.Onnxruntime.install()` while its module loads, and a throw there is fatal in a release
+ * bundle (Metro reports it before any catch sees it): 1.2.8 (164) closed on a Galaxy S24 Ultra, 18 Dec,
+ * because the module was not linked. So it is checked first, the same way the library looks for it.
+ */
+export function engineAvailable(): boolean {
+  return typeof (globalThis as { OrtApi?: unknown }).OrtApi !== 'undefined' || NativeModules.Onnxruntime != null;
+}
+
 /** Loads the engine from the downloaded files (with the pronunciation checker when asked). */
 export async function loadEngine(pron: boolean): Promise<Engine> {
+  if (!engineAvailable()) throw new TasmeeEngineMissing('ONNX Runtime is not in this build');
   if (loaded && loaded.pron === pron) return loaded.engine;
   if (loaded) {
     await loaded.engine.dispose().catch(() => undefined);
