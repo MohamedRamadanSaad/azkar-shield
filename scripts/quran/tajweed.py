@@ -258,8 +258,14 @@ def place(sura, aya, anns):
                 start = lo
                 for i in range(lo, hi + 1):
                     if i == hi or kt[i] in PAUSE:
-                        if i > start:
-                            kept.append([start, i, r])
+                        # A piece starts and ends on a letter or mark, not on the space after the pause mark.
+                        a, b = start, i
+                        while a < b and kt[a] == ' ':
+                            a += 1
+                        while b > a and kt[b - 1] == ' ':
+                            b -= 1
+                        if b > a:
+                            kept.append([a, b, r])
                         start = i + 1
             return g, kept, None
     return g, None, 'the Complex text'
