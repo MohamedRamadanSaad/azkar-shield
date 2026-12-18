@@ -80,7 +80,7 @@ export const fr: Strings = {
     done: 'Votre bouclier est complet. Qu’Allah vous protège',
   },
   common: { comma: ', ', back: 'Retour', close: 'Fermer', edit: 'Modifier', today: 'Aujourd’hui', now: 'Maintenant', on: 'Activé', off: 'Désactivé' },
-  topBar: { dark: 'Mode sombre', light: 'Mode clair', settings: 'Réglages', alerts: 'Rappels du jour', alertsA11y: (n) => `Rappels du jour : ${n}` },
+  topBar: { dark: 'Mode sombre', light: 'Mode clair', settings: 'Réglages', alerts: 'Rappels du jour', alertsA11y: (n) => `Rappels du jour\u00a0: ${n}` },
   home: {
     cardOpen: 'Ouvrir',
     cards: {
