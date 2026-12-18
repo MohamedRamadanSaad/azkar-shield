@@ -528,6 +528,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     const secs = Math.max(0, Math.round(ms / 1000));
     return s.minutes(Math.floor(secs / 60), secs % 60);
   };
+  const rateText = play ? f.num(String(play.rate)).replace('.', lang === 'ar' ? '٫' : '.') : '';
   const clockOf = (ms: number) => {
     const secs = Math.max(0, Math.floor(ms / 1000));
     return f.num(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
@@ -1012,8 +1013,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Pressable testID="tasmee-fwd5" accessibilityRole="button" accessibilityLabel={s.fwd5} onPress={() => seek(play.pos + 5000)} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
               <Text style={[styles.btnText, { color: c.ink }]}>{f.num('+5')}</Text>
             </Pressable>
-            <Pressable testID="tasmee-speed" accessibilityRole="button" accessibilityLabel={s.speed(f.num(String(play.rate)))} onPress={nextRate} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
-              <Text style={[styles.btnText, { color: c.ink }]}>{`${f.num(String(play.rate)).replace('.', lang === 'ar' ? '٫' : '.')}×`}</Text>
+            <Pressable testID="tasmee-speed" accessibilityRole="button" accessibilityLabel={s.speed(rateText)} onPress={nextRate} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
+              <Text style={[styles.btnText, { color: c.ink }]}>{`${rateText}×`}</Text>
             </Pressable>
           </View>
           <View style={styles.barRow}>

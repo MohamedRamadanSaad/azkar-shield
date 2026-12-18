@@ -174,7 +174,6 @@ export const TASMEE_AR = {
   progressHint: 'تُحسب الآية إذا تابع الجهاز كل كلماتها.',
   homeTitle: (sura: string) => `تسميع سورة ${sura}`,
   homeLeft: (pct: number) => `بقي ${ar.num(pct)}٪ من السورة`,
-  homeGo: 'أكمل التسميع',
 };
 
 export type TasmeeStrings = typeof TASMEE_AR;
@@ -336,7 +335,6 @@ export const TASMEE_EN: TasmeeStrings = {
   progressHint: 'A verse counts when the phone followed all its words.',
   homeTitle: (sura) => `Tasmee: ${sura}`,
   homeLeft: (pct) => `${en.num(pct)}% of the sura left`,
-  homeGo: 'Continue tasmee',
 };
 
 const fr = fmt('fr');
@@ -497,7 +495,6 @@ export const TASMEE_FR: TasmeeStrings = {
   progressHint: 'Un verset compte quand le téléphone a suivi tous ses mots.',
   homeTitle: (sura) => `Tasmî‘\u00a0: ${sura}`,
   homeLeft: (pct) => `Il reste ${fr.num(pct)}\u00a0% de la sourate`,
-  homeGo: 'Continuer le tasmî‘',
 };
 
 const de = fmt('de');
@@ -658,7 +655,6 @@ export const TASMEE_DE: TasmeeStrings = {
   progressHint: 'Ein Vers zählt, wenn das Handy allen seinen Wörtern folgte.',
   homeTitle: (sura) => `Tasmīʿ: ${sura}`,
   homeLeft: (pct) => `Noch ${de.num(pct)} % der Sure`,
-  homeGo: 'Tasmīʿ fortsetzen',
 };
 
 const pt = fmt('pt');
@@ -819,5 +815,4 @@ export const TASMEE_PT: TasmeeStrings = {
   progressHint: 'Um versículo conta quando o telemóvel acompanhou todas as suas palavras.',
   homeTitle: (sura) => `Tasmīʿ: ${sura}`,
   homeLeft: (pct) => `Falta ${pt.num(pct)}% da sura`,
-  homeGo: 'Continuar o tasmīʿ',
 };
