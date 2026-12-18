@@ -4,13 +4,12 @@
  * number or by a word with where it lies, and opens the mushaf where chosen.
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
 import { SURAS } from '../../src/data/quranMeta';
 import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { mushafColors } from '../../src/ui/mushaf/mushafArt';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
-import { renderWithApp } from '../helpers';
+import { renderWithApp, wordTint } from '../helpers';
 
 const baqara = (aya: number) => SURAS[1].start + aya - 1;
 const textsIn = (id: string) => within(screen.getByTestId(id)).queryAllByText(/./).map((n) => n.props.children);
@@ -83,7 +82,7 @@ describe('اختيار آية محددة', () => {
     await renderWithApp(<MushafScreen at={baqara(142)} mark onBack={jest.fn()} />);
     fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
     // The tint is on the word's box (the line's height), the parent of the pressable word.
-const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].parent?.props.style)?.backgroundColor;
+const bg = (g: number) => wordTint(screen.getAllByTestId(`ayah-${g}`)[0]);
     const found = mushafColors(DEFAULT_QURAN.look, false).found;
     await waitFor(() => expect(bg(baqara(142))).toBe(found));
     expect(bg(baqara(143))).toBeUndefined();
@@ -95,6 +94,6 @@ const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[
     await renderWithApp(<MushafScreen at={baqara(142)} onBack={jest.fn()} />);
     fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
     await screen.findAllByTestId(`ayah-${baqara(142)}`);
-    expect(StyleSheet.flatten(screen.getAllByTestId(`ayah-${baqara(142)}`)[0].parent?.props.style)?.backgroundColor).toBeUndefined();
+    expect(wordTint(screen.getAllByTestId(`ayah-${baqara(142)}`)[0])).toBeUndefined();
   });
 });
