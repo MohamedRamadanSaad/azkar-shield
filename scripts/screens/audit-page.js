@@ -27,7 +27,7 @@ function __audit({ lang, mode }) {
   const ARABIC_ORIGINAL = /zikr-text|zikr-card|qada-text|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|mushaf|original|shield/i;
   // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list,
   // and the hadith encyclopedia's own name (its terms ask to name it).
-  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT|HadeethEnc\.com|QuranEnc\.com|corpus\.quran\.com)\b/g;
+  const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT|HadeethEnc\.com|QuranEnc\.com|corpus\.quran\.com|quran-tajweed)\b/g;
   // The language list names each language in its own script.
   const LATIN_OK_CONTAINER = /language|lang-|muezzin-name/i;
 

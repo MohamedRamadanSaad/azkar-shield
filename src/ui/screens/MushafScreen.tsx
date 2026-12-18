@@ -11,6 +11,7 @@
 import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { tajweedColors, tajweedKey } from '../../domain/tajweed';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
@@ -166,6 +167,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [options, setOptions] = useState(false);
   const [searching, setSearching] = useState(false);
   const [full, setFull] = useState(false);
+  // «التجويد الملوّن» (Mohamed, 18 Dec: shown or hidden from the page itself; تجريبي, off by default).
+  const [tajweedOn, setTajweedOn] = useState(q.tajweed);
+  const [tajweedKeyOpen, setTajweedKeyOpen] = useState(q.tajweedKey);
   useEffect(() => {
     onFull?.(full);
   }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -272,7 +276,24 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   };
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
-  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found, words: tasmee.words }), [selected, playing, marks, pickRange?.[0], found, tasmee.words]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The layer shows in Hafs only, and never with «التسميع»'s words.
+  const showTajweed = tajweedOn && inHafs && !tasmee.active;
+  const tajweedPalette = useMemo(() => (showTajweed ? tajweedColors(night) : null), [showTajweed, night]);
+  const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found, words: tasmee.words, tajweed: tajweedPalette }), [selected, playing, marks, pickRange?.[0], found, tasmee.words, tajweedPalette]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleTajweed = (v: boolean) => {
+    setTajweedOn(v);
+    setQuran({ tajweed: v });
+  };
+  // The ayah menu names the rules marked in its ayah while the layer is on.
+  const [ayahRules, setAyahRules] = useState<{ g: number; rules: number[] } | null>(null);
+  useEffect(() => {
+    if (!selected || !showTajweed) return;
+    let live = true;
+    quran.tajweed(selected.g).then((rules) => live && setAyahRules({ g: selected.g, rules }));
+    return () => {
+      live = false;
+    };
+  }, [selected?.g, showTajweed, quran]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const scopeRef = useRef(q.listen.scope);
@@ -557,6 +578,63 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         </Pressable>
       </View>
 
+      {/*
+        «التجويد الملوّن» (Mohamed, 18 Dec: an option, shown or hidden from the page): turned on in the options,
+        and while on, this bar under the page holds the colour key (one row that scrolls, or folded) and hides
+        the colours in one touch. There is no room for another button beside the page number on narrow phones.
+      */}
+      {showTajweed && !full ? (
+        <View testID="tajweed-key" style={[styles.keyBar, { backgroundColor: c.panel, borderColor: c.line }]}>
+          {/* One line (it costs the page as little height as it can): fold, the key that scrolls sideways, hide. */}
+          <Pressable
+            testID="tajweed-key-toggle"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: tajweedKeyOpen }}
+            accessibilityLabel={tajweedKeyOpen ? t.quran.tajweed.keyClose : t.quran.tajweed.keyOpen}
+            onPress={() => {
+              setTajweedKeyOpen(!tajweedKeyOpen);
+              setQuran({ tajweedKey: !tajweedKeyOpen });
+            }}
+            hitSlop={6}
+            style={[styles.keyFold, !tajweedKeyOpen && styles.shrink]}
+          >
+            <Icon name={tajweedKeyOpen ? 'chevronRight' : 'chevronLeft'} size={16} color={c.muted} />
+            {tajweedKeyOpen ? null : (
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.keyTitle, styles.shrink, { color: c.green }]}>
+                {t.quran.tajweed.key}
+              </Text>
+            )}
+          </Pressable>
+          {tajweedKeyOpen ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.flex1} contentContainerStyle={styles.keyRow}>
+              <Text maxFontSizeMultiplier={1.3} style={[styles.expBadge, styles.expInRow, { color: c.ink, backgroundColor: c.chip }]}>
+                {t.quran.tajweed.experimental}
+              </Text>
+              {tajweedKey(night).map((e) => (
+                <View key={e.color} style={[styles.ruleChip, { backgroundColor: c.chip }]}>
+                  <View style={[styles.keyDot, { backgroundColor: e.color }]} />
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.keyText, { color: c.ink }]}>
+                    {e.rules.map((r) => t.quran.tajweed.rules[r]).join(lang === 'ar' ? '، ' : ', ')}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.flex1} />
+          )}
+          <Pressable
+            testID="mushaf-tajweed"
+            accessibilityRole="button"
+            accessibilityLabel={t.quran.tajweed.hide}
+            onPress={() => toggleTajweed(false)}
+            hitSlop={8}
+            style={[styles.keyHide, { backgroundColor: c.chip }]}
+          >
+            <Icon name="close" size={15} color={c.ink} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {hafsOnly ? (
         <View testID="hafs-only" style={[styles.hafsNote, { backgroundColor: c.panel, borderColor: c.line }]}>
           <Text style={[styles.hafsNoteText, { color: c.ink }]}>{t.quran.riwayat.hafsOnly}</Text>
@@ -610,6 +688,23 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                 {selected.text}
                 {ayahMark(selected.aya)}
               </Text>
+              {showTajweed && ayahRules?.g === selected.g ? (
+                // Under the ayah, inside its box (the menu keeps its height): one line that scrolls sideways.
+                <ScrollView testID="ayah-tajweed" horizontal showsHorizontalScrollIndicator={false} style={[styles.ayahRules, { borderColor: c.line }]} contentContainerStyle={[styles.keyRow, styles.ayahRuleRow]}>
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.keyTitle, styles.expInRow, { color: c.green }]}>{t.quran.tajweed.inAyah}</Text>
+                  <Text style={[styles.expBadge, styles.expInRow, { color: c.ink, backgroundColor: c.chip }]}>{t.quran.tajweed.experimental}</Text>
+                  {ayahRules.rules.length ? (
+                    tajweedKey(night, ayahRules.rules).map((e) => (
+                      <View key={e.color} style={[styles.ruleChip, { backgroundColor: c.chip }]}>
+                        <View style={[styles.keyDot, { backgroundColor: e.color }]} />
+                        <Text style={[styles.keyText, { color: c.ink }]}>{e.rules.map((r) => t.quran.tajweed.rules[r]).join(lang === 'ar' ? '، ' : ', ')}</Text>
+                      </View>
+                    ))
+                  ) : (
+                    <Text style={[styles.keyText, styles.expInRow, { color: c.muted }]}>{t.quran.tajweed.none}</Text>
+                  )}
+                </ScrollView>
+              ) : null}
             </ScrollView>
             <View style={styles.grid}>
               <MenuItem c={c} icon="hisn" label={t.quran.menu.tafsir} testID="menu-tafsir" onPress={() => setSheet({ ayah: selected, note: false })} />
@@ -739,6 +834,13 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               setBold(v);
               setQuran({ bold: v });
             }}
+          />
+          <ToggleRow
+            c={c}
+            label={`${t.quran.tajweed.title} (${t.quran.tajweed.experimental})`}
+            value={tajweedOn}
+            testID="mushaf-tajweed-option"
+            onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
           />
           <ToggleRow
             c={c}
@@ -1646,6 +1748,20 @@ const styles = StyleSheet.create({
   hafsNoteBtn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
   hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  keyBar: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 10, marginBottom: 6, borderWidth: 1, borderRadius: 14, paddingHorizontal: 6, paddingVertical: 3, gap: 6 },
+  keyHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
+  keyFold: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  keyHide: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  shrink: { flexShrink: 1 },
+  expInRow: { alignSelf: 'center' },
+  keyRow: { gap: 6, alignItems: 'center', paddingVertical: 4 },
+  keyTitle: { fontFamily: FONTS.bold, fontSize: 13 },
+  expBadge: { fontFamily: FONTS.bold, fontSize: 11, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, overflow: 'hidden' },
+  keyDot: { width: 11, height: 11, borderRadius: 3 },
+  keyText: { fontFamily: FONTS.regular, fontSize: 12.5, flexShrink: 1 },
+  ayahRules: { borderTopWidth: 1, paddingTop: 2, flexGrow: 0 },
+  ayahRuleRow: { alignItems: 'center', paddingTop: 6, paddingBottom: 9 },
+  ruleChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12, maxWidth: '100%' },
   tasmeeEnter: { position: 'absolute', bottom: 0, start: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   fullEnter: { position: 'absolute', bottom: 0, end: 12, width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   playerBtns: { flexDirection: 'row', alignItems: 'center', gap: 2 },

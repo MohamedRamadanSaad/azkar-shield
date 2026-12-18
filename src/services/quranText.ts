@@ -39,7 +39,15 @@ export type MushafLine =
       /** How the line is drawn: the same pieces with tatweels added (kashida), and its width; absent when not stretched. */
       readonly d?: readonly (readonly [number, string])[];
       readonly dw?: number;
+      /**
+       * «التجويد الملوّن»: for each drawn piece (of `d`, or of `p` when not stretched), the runs to colour,
+       * [start, end, rule] over that piece's own text (rule: index into TAJWEED_RULES). Absent when nothing is coloured.
+       */
+      readonly j?: TajweedRuns;
     };
+
+/** One line's tajweed runs, a list per drawn piece. */
+export type TajweedRuns = readonly (readonly (readonly [number, number, number])[])[];
 
 export interface QuranText {
   /** The ayahs asked for, in the order asked. */
@@ -50,11 +58,13 @@ export interface QuranText {
   tafsir(g: number, source?: TafsirId): Promise<string>;
   /** One ayah's words with the Quranic Arabic Corpus's analysis («الصرف»), in order. */
   sarf(g: number): Promise<SarfRow[]>;
+  /** The tajweed rules marked in one ayah (indexes into TAJWEED_RULES), in order; none when the ayah is not coloured. */
+  tajweed(g: number): Promise<number[]>;
 }
 
 /** A source over pages already in memory (tests, the gallery). What it lacks comes back empty. */
 export function memoryQuran(sample: {
-  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[] })[];
+  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[]; tajweed?: readonly number[] })[];
   readonly pages: readonly { readonly page: number; readonly lines: readonly MushafLine[] }[];
 }): QuranText {
   const by = new Map(sample.ayahs.map((r) => [r.g, r]));
@@ -67,7 +77,8 @@ export function memoryQuran(sample: {
       return (source === 'mokhtasar' ? r?.mokhtasar : source === 'seraj' ? r?.seraj : r?.tafsir) ?? '';
     },
     sarf: async (g) => (by.get(g)?.sarf ?? []).map((r) => ({ tokens: [...r.tokens], segs: r.segs.map((s) => [s[0] ?? '', s[1] ?? '', s[2] ?? ''] as const) })),
+    tajweed: async (g) => [...(by.get(g)?.tajweed ?? [])],
   };
 }
 
-export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [] };
+export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [], tajweed: async () => [] };

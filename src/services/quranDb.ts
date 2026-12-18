@@ -6,12 +6,12 @@
  */
 import { Directory, File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
-import { QURAN_SOURCE, SARF_SOURCE, TAFSIR_SOURCE, type TafsirId } from '../data/quranMeta';
+import { QURAN_SOURCE, SARF_SOURCE, TAFSIR_SOURCE, TAJWEED_SOURCE, type TafsirId } from '../data/quranMeta';
 import type { SarfRow, SarfSeg } from '../domain/sarf';
-import type { AyahText, MushafLine, QuranText } from './quranText';
+import type { AyahText, MushafLine, QuranText, TajweedRuns } from './quranText';
 
 // The checksums: a new text, tafsir or corpus gives a new file name, so the old copy is not reused.
-const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}-${SARF_SOURCE.checksum.slice(0, 8)}.db`;
+const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}-${SARF_SOURCE.checksum.slice(0, 8)}-${TAJWEED_SOURCE.placed.slice(0, 8)}.db`;
 
 /** Copies left by earlier builds of the database (another quran-*.db in the same folder). */
 export const oldCopies = (names: readonly string[], current = NAME) => names.filter((n) => /^quran-[0-9a-f-]+\.db$/.test(n) && n !== current);
@@ -62,8 +62,8 @@ export const sqliteQuran: QuranText = {
   },
   async page(n) {
     const d = await db();
-    const rows = await d.getAllAsync<{ kind: MushafLine['k']; sura: number | null; text: string | null; pieces: string | null; width: number; shown: string | null; shown_width: number | null }>(
-      `SELECT kind, sura, text, pieces, width, shown, shown_width FROM mushaf WHERE riwaya = ? AND page = ? ORDER BY line`,
+    const rows = await d.getAllAsync<{ kind: MushafLine['k']; sura: number | null; text: string | null; pieces: string | null; width: number; shown: string | null; shown_width: number | null; tajweed: string | null }>(
+      `SELECT kind, sura, text, pieces, width, shown, shown_width, tajweed FROM mushaf WHERE riwaya = ? AND page = ? ORDER BY line`,
       QURAN_SOURCE.riwaya,
       n,
     );
@@ -72,9 +72,13 @@ export const sqliteQuran: QuranText = {
         ? { k: 'sura', s: r.sura ?? 0, t: r.text ?? '', w: r.width }
         : r.kind === 'bsm'
           ? { k: 'bsm', t: r.text ?? '', w: r.width }
-          : r.shown
-            ? { k: 'txt', p: JSON.parse(r.pieces ?? '[]'), w: r.width, d: JSON.parse(r.shown), dw: r.shown_width ?? r.width }
-            : { k: 'txt', p: JSON.parse(r.pieces ?? '[]'), w: r.width },
+          : {
+              k: 'txt',
+              p: JSON.parse(r.pieces ?? '[]'),
+              w: r.width,
+              ...(r.shown ? { d: JSON.parse(r.shown), dw: r.shown_width ?? r.width } : {}),
+              ...(r.tajweed ? { j: JSON.parse(r.tajweed) as TajweedRuns } : {}),
+            },
     );
   },
   async tafsir(g, source: TafsirId = 'muyassar') {
@@ -86,5 +90,10 @@ export const sqliteQuran: QuranText = {
     const d = await db();
     const rows = await d.getAllAsync<{ tokens: string; segs: string }>(`SELECT tokens, segs FROM sarf WHERE g = ? ORDER BY row`, g);
     return rows.map((r): SarfRow => ({ tokens: r.tokens.split(',').map(Number), segs: JSON.parse(r.segs) as SarfSeg[] }));
+  },
+  async tajweed(g) {
+    const d = await db();
+    const row = await d.getFirstAsync<{ rules: string }>(`SELECT rules FROM tajweed WHERE g = ?`, g);
+    return row ? row.rules.split(',').map(Number) : [];
   },
 };

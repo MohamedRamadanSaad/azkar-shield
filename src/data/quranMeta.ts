@@ -11,6 +11,9 @@ export type TafsirId = (typeof TAFSIRS)[number]['id'];
 /** صرف الكلمات: the Quranic Arabic Corpus, as its terms ask it to be named and linked. */
 export const SARF_SOURCE = {"name":"Quranic Arabic Corpus","by":"University of Leeds","version":"0.4","url":"http://corpus.quran.com","checksum":"a1d12923815341face765083805d2148ed2d9f5cc3f7d6665219d887675d8c46"} as const;
 
+/** The tajweed layer's data: cpfair/quran-tajweed, automatic, placed on the Complex text (scripts/quran/tajweed.py). */
+export const TAJWEED_SOURCE = {"name":"cpfair/quran-tajweed","url":"https://github.com/cpfair/quran-tajweed","licence":"CC BY 4.0","commit":"496f71c","ayahs":6208,"checksum":"151d616ad37a4cc21a80f20d5e1104c5b408375107ddd4d71247dea4c05ebf67","placed":"59787d9183e56056c314cd98cb7b19ff62903a3842d55494fd9b2be2a4eaa5a5"} as const;
+
 /** All three tafsir texts together (the bundled database's file name carries it). */
 export const TAFSIR_SOURCE = {"via":"QuranEnc.com","url":"https://quranenc.com","checksum":"d101a9102e5c8def6a6210992b3ade02723982df09087d5a198241334878dea8"} as const;
 

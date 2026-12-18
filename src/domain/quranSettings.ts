@@ -132,10 +132,13 @@ export interface QuranSettings {
   readonly tafsir: SheetTab;
   /** «التسميع»: its choices and the history kept on the phone. */
   readonly tasmee: TasmeeSettings;
+  /** «التجويد الملوّن» (تجريبي, Hafs only): the coloured layer on the page, and its colour key open. Off by default. */
+  readonly tajweed: boolean;
+  readonly tajweedKey: boolean;
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -166,6 +169,8 @@ export function cleanQuran(raw: unknown): QuranSettings {
     riwayat: cleanRiwayat(q.riwayat),
     tafsir: q.tafsir === 'sarf' || TAFSIRS.some((x) => x.id === q.tafsir) ? (q.tafsir as SheetTab) : 'muyassar',
     tasmee: cleanTasmee(q.tasmee),
+    tajweed: q.tajweed === true,
+    tajweedKey: q.tajweedKey !== false,
   };
 }
 

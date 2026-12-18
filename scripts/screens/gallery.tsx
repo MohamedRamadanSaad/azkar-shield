@@ -171,7 +171,9 @@ const settings = {
       history: page === 'tasmee-history' ? [{ at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1 }, { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0 }, { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 }] : [],
       weak: (page === 'tasmee-history' ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
     },
-    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
+    // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
+    tajweed: page.includes('tajweed'), tajweedKey: !page.endsWith('-folded'),
+    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   ...(toneFlag ? { backgroundTone: toneFlag as never } : {}),
   language: uiLang,
@@ -797,6 +799,20 @@ function Page() {
         <Frame tab="quran" top={false}>
           <MushafScreen page={page === 'mushaf-plain-night' ? 583 : 582} onBack={noop} onIndex={noop} />
           {page === 'mushaf-plain-full' ? <Press id="mushaf-full" /> : null}
+        </Frame>
+      );
+    case 'mushaf-tajweed':
+    case 'mushaf-plain-tajweed':
+    case 'mushaf-plain-tajweed-night':
+    case 'mushaf-plain-tajweed-folded':
+    case 'mushaf-plain-tajweed-ayah':
+    case 'mushaf-plain-tajweed-full':
+      // «التجويد الملوّن» (design أ): an-Naba coloured with the key under the page, by night, folded, an ayah's rules, full screen.
+      return (
+        <Frame tab="quran" top={false}>
+          <MushafScreen page={page === 'mushaf-tajweed' ? 1 : page === 'mushaf-plain-tajweed-night' ? 583 : 582} onBack={noop} onIndex={noop} />
+          {page === 'mushaf-plain-tajweed-ayah' ? <Press id="ayah-5672" /> : null}
+          {page === 'mushaf-plain-tajweed-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
     case 'mushaf-plain-mulk':

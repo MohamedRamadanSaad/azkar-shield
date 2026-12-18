@@ -14,7 +14,7 @@
  */
 import { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import type { MushafLine } from '../../services/quranText';
+import type { MushafLine, TajweedRuns } from '../../services/quranText';
 import { FONTS } from '../theme';
 import type { MushafLook } from '../../domain/quranSettings';
 import { MushafFrame, PlainSuraHeader, SuraHeader, type MushafColors, type SuraInfo } from './mushafArt';
@@ -22,6 +22,7 @@ import type { WordLook } from '../../domain/tasmee';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
+import { tajweedPieces } from '../../domain/tajweed';
 
 /** «آياتها ٥٢» and «مكية» for a sura's header; none for an unknown number. */
 /** The header's «آياتها» and place; a riwaya passes its own ayah counts (they differ from Hafs's). */
@@ -78,6 +79,8 @@ export interface Tints {
   readonly found?: number | null;
   /** «التسميع»: how each word shows, word by word, while the reader recites from memory. */
   readonly words?: WordMarks | null;
+  /** «التجويد الملوّن» (تجريبي, Hafs only): the colour of each rule, when the layer is on. */
+  readonly tajweed?: readonly string[] | null;
 }
 
 /**
@@ -129,6 +132,8 @@ export function wordIndexes(tokenLines: readonly (readonly Token[])[], wordsOf: 
 interface Token {
   readonly g: number;
   readonly text: string;
+  /** «التجويد الملوّن»: the runs to colour, over this word's text. */
+  readonly runs?: readonly (readonly [number, number, number])[];
 }
 
 /** The words of a text line, each with its ayah (a word never spans two ayahs). */
@@ -144,17 +149,28 @@ export function splitAyahNumber(w: string): readonly [string, string] {
   return [w.slice(0, from), w.slice(from)];
 }
 
-export function tokensOf(pieces: readonly (readonly [number, string])[]): Token[] {
+/** The runs of a piece that fall in [from, to), shifted to start there. */
+const runsIn = (runs: TajweedRuns[number] | undefined, from: number, to: number, shift = 0) =>
+  (runs ?? []).filter(([s, e]) => e > from && s < to).map(([s, e, r]) => [Math.max(s, from) - from + shift, Math.min(e, to) - from + shift, r] as const);
+
+export function tokensOf(pieces: readonly (readonly [number, string])[], tajweed?: TajweedRuns): Token[] {
   const out: Token[] = [];
-  for (const [g, text] of pieces)
+  pieces.forEach(([g, text], k) => {
+    let at = 0;
     for (const w of text.split(' ')) {
+      const from = at;
+      at += w.length + 1;
       if (!w) continue;
+      const runs = tajweed ? runsIn(tajweed[k], from, from + w.length) : undefined;
       // An ayah number after a plain space stays with its word (al-Susi, al-Mulk 9: the Complex's
       // file has a space there where every other ayah has a no-break space; the text is kept as is).
       const prev = out[out.length - 1];
-      if (w.startsWith('\u06DD') && prev && prev.g === g) out[out.length - 1] = { g, text: `${prev.text}\u00A0${w}` };
-      else out.push({ g, text: w });
+      if (w.startsWith('\u06DD') && prev && prev.g === g) {
+        const joined = runs?.length ? [...(prev.runs ?? []), ...runs.map(([s, e, r]) => [s + prev.text.length + 1, e + prev.text.length + 1, r] as const)] : prev.runs;
+        out[out.length - 1] = { g, text: `${prev.text}\u00A0${w}`, ...(joined?.length ? { runs: joined } : {}) };
+      } else out.push({ g, text: w, ...(runs?.length ? { runs } : {}) });
     }
+  });
   return out;
 }
 
@@ -173,6 +189,20 @@ interface Props {
   /** Another riwaya: its own font (the Complex's, unchanged) and its sura ayah counts. */
   readonly font?: string;
   readonly suraAyas?: readonly number[];
+}
+
+/**
+ * A word drawn with its tajweed colours: the same text, cut into nested Texts that change the colour
+ * only (no size, weight or font), so the letters join and shape as one word.
+ */
+function TajweedWord({ text, runs, colors, bold }: { text: string; runs: NonNullable<Token['runs']>; colors: readonly string[]; bold: boolean }) {
+  const [word, number] = bold ? splitAyahNumber(text) : [text, ''];
+  return (
+    <>
+      {tajweedPieces(word, runs).map(([t, r], i) => (r >= 0 ? <Text key={i} style={{ color: colors[r] }}>{t}</Text> : t))}
+      {number ? <Text style={styles.regular}>{number}</Text> : null}
+    </>
+  );
 }
 
 function BoldWord({ text }: { text: string }) {
@@ -199,8 +229,11 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   // The page's widest drawn line sets the size, so every line fills the width with its own kashida.
   const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
-  const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p) : [])), [lines]);
   const words = tints.words ?? null;
+  // The coloured layer never shows with «التسميع»'s words (they have their own looks).
+  const colors = !words && tints.tajweed ? tints.tajweed : null;
+  const withRuns = !!colors;
+  const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p, withRuns ? l.j : undefined) : [])), [lines, withRuns]);
   const wordsOfFn = words?.wordsOf;
   // Whether the page's first ayah begins on it (its first line is a sura header, or the ayah before ends on the page before).
   // PAGE_STARTS holds each page's first ayah, so in the Hafs data this is always true and no page starts
@@ -344,7 +377,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: hidden ? 'transparent' : c.ink }]}
                         >
                           {NBSP.repeat(room)}
-                          {bold ? <BoldWord text={t.text} /> : t.text}
+                          {colors && t.runs ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
                           {NBSP.repeat(room)}
                         </Text>
                       )}

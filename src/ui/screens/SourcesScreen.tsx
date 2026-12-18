@@ -6,7 +6,7 @@
 import { RIYADH_SOURCE } from '../../data/riyadhToc';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HADEETHENC } from '../../data/hadeethenc';
-import { QURAN_SOURCE, SARF_SOURCE, TAFSIRS, TAFSIR_SOURCE } from '../../data/quranMeta';
+import { QURAN_SOURCE, SARF_SOURCE, TAFSIRS, TAFSIR_SOURCE, TAJWEED_SOURCE } from '../../data/quranMeta';
 import { TILAWA_LICENSE } from '../../data/tasmeeModels';
 import { AUDIO_SOURCE } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
@@ -25,6 +25,7 @@ export function SourcesScreen() {
       <Item c={c} icon="quran" title={s.riwayat} name={s.riwayatName} body={s.riwayatBody} testID="source-riwayat" />
       <Item c={c} icon="scroll" title={s.tafsir} name={s.tafsirName} body={s.tafsirBody(...(TAFSIRS.map((x) => tafsirVersion(x.version, lang)) as [string, string, string]))} url={TAFSIR_SOURCE.url} testID="source-tafsir" />
       <Item c={c} icon="scroll" title={s.sarf} name={s.sarfName(tafsirVersion(SARF_SOURCE.version, lang))} body={s.sarfBody} url={SARF_SOURCE.url} testID="source-sarf" />
+      <Item c={c} icon="quran" title={s.tajweed} name={s.tajweedName} body={s.tajweedBody} url={TAJWEED_SOURCE.url} testID="source-tajweed" />
       <Item c={c} icon="mic" title={t.tasmee.sourceTitle} name={t.tasmee.sourceName} body={t.tasmee.sourceBody} url="https://github.com/yazinsai/tilawa" testID="source-tasmee" />
       {/* The engine's copyright line and licence, as they are, and the text its word reference comes from (Islamic review, 18 Dec). */}
       <View testID="source-tasmee-licence" style={[softCard(c, 18), styles.card]}>

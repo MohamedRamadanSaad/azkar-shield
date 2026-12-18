@@ -5,6 +5,7 @@
  *   python3 scripts/quran/mushaf.py        first: the pages and lines (mushaf.json)
  *   python3 scripts/quran/kashida.py       then: how each line is drawn, lengthened
  *                                          with tatweel like the printed mushaf (kashida.json)
+ *   python3 scripts/quran/tajweed.py       then: the tajweed rules placed on the Complex's text (tajweed.json)
  *   node scripts/quran/build.mjs           build, and fail if the text changed
  *   node scripts/quran/build.mjs --pin     only when the source is changed on purpose
  *
@@ -37,6 +38,11 @@
  * at word joins so it fills the page width without wide gaps. The build checks
  * that `shown` is the line with only U+0640 added; ayahs, copying and search
  * use the text, never `shown`.
+ *
+ * Tajweed (optional coloured layer, Hafs only): cpfair/quran-tajweed (CC BY 4.0, automatic data),
+ * placed on the Complex's text by tajweed.py. Each mushaf line gets `tajweed`: for each drawn piece
+ * (`shown`, or the piece itself) the runs [start, end, rule] to colour, in that piece's own letters.
+ * Only colours: the text drawn is the same. The ayahs that tajweed.py could not match have none.
  *
  * The Quran text is never edited here: a checksum over every ayah and every
  * mushaf line is compared with scripts/quran/CHECKSUM, and the build fails on
@@ -167,6 +173,55 @@ const checksum = sha(
 );
 pinned('CHECKSUM', checksum, 'the Quran text');
 
+// --- Tajweed (cpfair/quran-tajweed, placed by tajweed.py) ---------------------
+const tajweedSum = sha(readFileSync(join(SOURCE, 'cpfair-tajweed', 'tajweed.hafs.uthmani-pause-sajdah.json')));
+pinned('TAJWEED_CHECKSUM', tajweedSum, 'the cpfair tajweed file');
+const TAJWEED = JSON.parse(readFileSync(join(HERE, 'tajweed.json'), 'utf8'));
+if (TAJWEED.source_sha256 !== tajweedSum) fail('tajweed.json was made from another copy of the cpfair file (run scripts/quran/tajweed.py)');
+// For each ayah, the rule of each letter of its joined pieces (-1: none).
+const ruleAt = raw.map((r, g) => {
+  const at = new Array(r.length).fill(-1);
+  const spans = TAJWEED.ayahs[String(g)] ?? [];
+  const from = r.indexOf(ayahs[g].text);
+  if (spans.length && from < 0) fail(`tajweed: ayah ${g} is not in its pieces`);
+  for (const [lo, hi, rule] of spans) {
+    if (hi > ayahs[g].text.length || lo >= hi || !TAJWEED.rules[rule]) fail(`tajweed: a bad span in ayah ${g}`);
+    for (let i = lo; i < hi; i++) at[from + i] = rule;
+  }
+  return at;
+});
+const spanLetters = ruleAt.reduce((n, at) => n + at.filter((x) => x >= 0).length, 0);
+const tajweedRead = new Array(6236).fill(0);
+let tajweedDrawn = 0;
+/** The runs to colour in one drawn piece: [start, end, rule] over `shown` (only tatweels added). */
+const runsOf = (g, text, shown) => {
+  const base = tajweedRead[g];
+  tajweedRead[g] += text.length;
+  if ([...shown].length !== shown.length) fail(`tajweed: ayah ${g}: a letter outside the basic plane`);
+  const rules = [];
+  let o = 0;
+  for (const ch of shown) {
+    if (o < text.length && ch === text[o]) {
+      const r = ruleAt[g][base + o++];
+      if (r >= 0) tajweedDrawn++;
+      rules.push(r);
+    }
+    else if (ch === '\u0640') rules.push(null);
+    else fail(`tajweed: ayah ${g}: the drawn piece is not its text with tatweels`);
+  }
+  if (o !== text.length) fail(`tajweed: ayah ${g}: the drawn piece is not its text with tatweels`);
+  // An added tatweel takes the colour of a coloured stretch it sits inside.
+  rules.forEach((r, i) => r === null && (rules[i] = i > 0 && i + 1 < rules.length && rules[i - 1] === rules[i + 1] ? rules[i - 1] : -1));
+  const runs = [];
+  rules.forEach((r, i) => {
+    if (r < 0) return;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === i && last[2] === r) last[1] = i + 1;
+    else runs.push([i, i + 1, r]);
+  });
+  return runs;
+};
+
 // --- The tafsirs (QuranEnc) ------------------------------------------------
 // id: the key in the tafsir table and the app; the file; who issued it; the version and its date.
 const TAFSIRS = [
@@ -283,6 +338,13 @@ const lastStartAtOrBefore = (xs, g) => {
   return lo + 1;
 };
 
+const runsByLine = new Map();
+/** A line's tajweed runs, one list per drawn piece; null when nothing on the line is coloured. */
+const lineRuns = (l, k) => {
+  const runs = l.p.map(([g, t], j) => runsOf(g, t, k ? k.p[j][1] : t));
+  return runs.some((r) => r.length) ? runs : null;
+};
+
 // --- The database -----------------------------------------------------------
 const dbPath = join(ROOT, 'assets', 'quran', 'quran.db');
 mkdirSync(dirname(dbPath), { recursive: true });
@@ -301,11 +363,12 @@ db.exec(`
   CREATE TABLE mushaf (
     riwaya TEXT NOT NULL, page INTEGER NOT NULL, line INTEGER NOT NULL,
     kind TEXT NOT NULL, sura INTEGER, text TEXT, pieces TEXT, width REAL NOT NULL,
-    shown TEXT, shown_width REAL,
+    shown TEXT, shown_width REAL, tajweed TEXT,
     PRIMARY KEY (riwaya, page, line)
   ) WITHOUT ROWID;
   CREATE TABLE tafsir (source TEXT NOT NULL, g INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (source, g)) WITHOUT ROWID;
   CREATE TABLE sarf (g INTEGER NOT NULL, row INTEGER NOT NULL, tokens TEXT NOT NULL, segs TEXT NOT NULL, PRIMARY KEY (g, row)) WITHOUT ROWID;
+  CREATE TABLE tajweed (g INTEGER PRIMARY KEY, rules TEXT NOT NULL) WITHOUT ROWID;
 `);
 const meta = db.prepare('INSERT INTO meta VALUES (?, ?)');
 for (const [k, v] of Object.entries({
@@ -326,10 +389,13 @@ for (const [k, v] of Object.entries({
   sarf: 'Quranic Arabic Corpus (morphology, version 0.4), University of Leeds, http://corpus.quran.com: copied unchanged, linked word by word to the Complex text',
   sarf_copyright: sarfHeader,
   sarf_checksum_sha256: sarfSum,
-  schema: '5',
+  tajweed: 'cpfair/quran-tajweed (https://github.com/cpfair/quran-tajweed, commit 496f71c), CC BY 4.0: automatic rules, placed letter by letter on the Complex text by scripts/quran/tajweed.py',
+  tajweed_checksum_sha256: tajweedSum,
+  tajweed_ayahs: String(TAJWEED.coloured),
+  schema: '6',
 })) meta.run(k, v);
 const insert = db.prepare('INSERT INTO ayahs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
-const putLine = db.prepare('INSERT INTO mushaf VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+const putLine = db.prepare('INSERT INTO mushaf VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
 const putTafsir = db.prepare('INSERT INTO tafsir VALUES (?, ?, ?)');
 db.exec('BEGIN');
 ayahs.forEach((a, g) =>
@@ -338,8 +404,13 @@ ayahs.forEach((a, g) =>
 for (const { page, lines } of MUSHAF)
   lines.forEach((l, i) => {
     const k = shownOf(page, i, l);
-    putLine.run(RIWAYA, page, i + 1, l.k, l.s ?? null, l.t ?? null, l.p ? JSON.stringify(l.p) : null, l.w, k ? JSON.stringify(k.p) : null, k ? k.w : null);
+    const runs = l.k === 'txt' ? lineRuns(l, k) : null;
+    if (runs) runsByLine.set(`${page}:${i}`, runs);
+    putLine.run(RIWAYA, page, i + 1, l.k, l.s ?? null, l.t ?? null, l.p ? JSON.stringify(l.p) : null, l.w, k ? JSON.stringify(k.p) : null, k ? k.w : null, runs ? JSON.stringify(runs) : null);
   });
+if (tajweedDrawn !== spanLetters) fail(`tajweed: ${spanLetters} letters to colour, ${tajweedDrawn} coloured`);
+const putTajweed = db.prepare('INSERT INTO tajweed VALUES (?, ?)');
+for (const [g, spans] of Object.entries(TAJWEED.ayahs)) putTajweed.run(Number(g), [...new Set(spans.map((x) => x[2]))].sort((a, b) => a - b).join(','));
 for (const d of TAFSIRS) tafsirs[d.id].forEach((text, g) => putTafsir.run(d.id, g, text));
 const putSarf = db.prepare('INSERT INTO sarf VALUES (?, ?, ?, ?)');
 sarf.forEach((rows, g) => rows.forEach((r, i) => putSarf.run(g, i, r.tokens.join(','), JSON.stringify(r.segs))));
@@ -377,6 +448,9 @@ export type TafsirId = (typeof TAFSIRS)[number]['id'];
 
 /** صرف الكلمات: the Quranic Arabic Corpus, as its terms ask it to be named and linked. */
 export const SARF_SOURCE = ${JSON.stringify({ name: 'Quranic Arabic Corpus', by: 'University of Leeds', version: '0.4', url: 'http://corpus.quran.com', checksum: sarfSum })} as const;
+
+/** The tajweed layer's data: cpfair/quran-tajweed, automatic, placed on the Complex text (scripts/quran/tajweed.py). */
+export const TAJWEED_SOURCE = ${JSON.stringify({ name: 'cpfair/quran-tajweed', url: 'https://github.com/cpfair/quran-tajweed', licence: 'CC BY 4.0', commit: '496f71c', ayahs: TAJWEED.coloured, checksum: tajweedSum, placed: sha(readFileSync(join(HERE, 'tajweed.json'))) })} as const;
 
 /** All three tafsir texts together (the bundled database's file name carries it). */
 export const TAFSIR_SOURCE = ${JSON.stringify({ via: 'QuranEnc.com', url: 'https://quranenc.com', checksum: tafsirSum })} as const;
@@ -434,13 +508,14 @@ export const TAFSIR_GROUP_STARTS: readonly number[] = ${JSON.stringify(groupStar
 const samplePages = new Set([1, 2, 3, 22, 23, 42, 78, 79, 562, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
-    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g] }))
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g], tajweed: [...new Set((TAJWEED.ayahs[String(g)] ?? []).map((x) => x[2]))].sort((x, y) => x - y) }))
     .filter((a) => samplePages.has(a.page)),
   pages: MUSHAF.filter((p) => samplePages.has(p.page)).map((p) => ({
     page: p.page,
     lines: p.lines.map((l, i) => {
       const k = KASHIDA[p.page]?.[i];
-      return k ? { ...l, d: k.p, dw: k.w } : l;
+      const j = runsByLine.get(`${p.page}:${i}`);
+      return { ...l, ...(k ? { d: k.p, dw: k.w } : {}), ...(j ? { j } : {}) };
     }),
   })),
 };

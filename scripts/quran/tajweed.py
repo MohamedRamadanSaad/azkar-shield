@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""
+The coloured tajweed layer for Hafs: cpfair/quran-tajweed's rules, placed letter by letter on the
+King Fahd Complex's text. Run after mushaf.py, before build.mjs:
+
+    python3 scripts/quran/tajweed.py
+
+Source: https://github.com/cpfair/quran-tajweed (commit 496f71c, 12 Oct 2021), its file
+output/tajweed.hafs.uthmani-pause-sajdah.json copied unchanged into source/cpfair-tajweed/, licence
+CC BY 4.0. The rules were found by decision trees (automatic, not checked by a reciter) and are
+given as letter positions in Tanzil's Uthmani text of 2017, not the Complex's text. So:
+
+1. The 2017 text is rebuilt from Tanzil's text kept here (source/quran-uthmani.xml): that file had
+   the basmala before the first ayah of every sura but 1 and 9, no pause marks (each was a space and
+   a mark), and no tatweel before the small alif (U+0670) or the small ya (U+06E7). Other tatweels
+   differ ayah by ayah, so for each ayah the ones the 2017 text lacked are found from the rules
+   themselves: every rule's first letter must be one of the letters that rule starts on.
+2. That text is aligned letter by letter with the Complex's (the ayah as the app stores it), with
+   the few differences of writing between the two made equal for the comparison only (sukun forms,
+   the small rounded zero, dotless ya, open tanween, iqlab's small meem).
+3. A rule is kept only if all its letters are matched and its first letter, on the Complex's side
+   too, is one that rule starts on. One rule that fails leaves the whole ayah uncoloured: no guess.
+
+Output: tajweed.json ({"rules": [...], "source_sha256": ..., "ayahs": {g: [[start, end, rule]]}},
+positions in the ayah's own text as stored) and tajweed-report.md (counts and every ayah left
+uncoloured). The Quran text is never changed.
+"""
+import difflib
+import hashlib
+import json
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE / 'source'
+CPFAIR = SOURCE / 'cpfair-tajweed' / 'tajweed.hafs.uthmani-pause-sajdah.json'
+PINNED = (HERE / 'TAJWEED_CHECKSUM').read_text().strip()
+
+# The rules, in the order the app numbers them (and colours them: src/domain/tajweed.ts).
+RULES = [
+    'madd_6', 'madd_muttasil', 'madd_munfasil', 'madd_246', 'madd_2',
+    'ghunnah', 'ikhfa', 'ikhfa_shafawi', 'iqlab', 'idghaam_ghunnah', 'idghaam_shafawi',
+    'idghaam_no_ghunnah', 'idghaam_mutajanisayn', 'idghaam_mutaqaribayn',
+    'qalqalah', 'hamzat_wasl', 'lam_shamsiyyah', 'silent',
+]
+HARAKAT = '\u064e\u064f\u0650'
+TANWEEN = '\u064b\u064c\u064d'
+# The letters each rule's span can start on, in either text.
+FIRST = {
+    'hamzat_wasl': 'ٱ', 'lam_shamsiyyah': 'ل',
+    'madd_2': '\u0670ۥۦۧ', 'madd_246': 'يوا\u0670ىۥ' + HARAKAT, 'madd_6': 'اآ\u0670مسلصوعقكنحطهيرض',
+    'madd_munfasil': 'اآوى\u0670ۥۦي', 'madd_muttasil': 'اآ\u0670وىي',
+    'silent': 'اويىصۥ', 'ghunnah': 'نم', 'qalqalah': 'بدجقط',
+    'ikhfa': 'ن' + TANWEEN + 'ۭۢ', 'ikhfa_shafawi': 'م', 'idghaam_shafawi': 'م',
+    'idghaam_ghunnah': 'ن' + TANWEEN, 'idghaam_no_ghunnah': 'ن' + TANWEEN,
+    # The Complex writes the iqlab tanween as a haraka with a small meem.
+    'iqlab': 'ۭۢن' + TANWEEN + HARAKAT,
+    'idghaam_mutajanisayn': 'دتذثبط', 'idghaam_mutaqaribayn': 'لق',
+}
+# On the Complex's side a span may also start on its own forms of sukun and open tanween.
+COMPLEX_EXTRA = '\u0652\u08f0\u08f1\u08f2\u06e1'
+PAUSE = '\u06d6\u06d7\u06d8\u06d9\u06da\u06db\u06dc'
+TATWEEL = '\u0640'
+
+
+def fail(msg):
+    sys.exit(f'tajweed.py: {msg}')
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+# --- The sources -----------------------------------------------------------------------------
+raw_source = CPFAIR.read_bytes()
+if sha(raw_source) != PINNED:
+    fail(f'{CPFAIR.name} is not the pinned copy (TAJWEED_CHECKSUM)')
+annotations = json.loads(raw_source)
+if len(annotations) != 6236:
+    fail('expected 6236 ayahs in the cpfair file')
+
+tanzil_root = ET.parse(SOURCE / 'quran-uthmani.xml').getroot()
+tanzil = {(int(s.get('index')), int(a.get('index'))): a.get('text') for s in tanzil_root.iter('sura') for a in s.iter('aya')}
+
+# The Complex's ayahs exactly as build.mjs stores them (textOf over the joined pieces).
+mushaf = json.loads((HERE / 'mushaf.json').read_text())
+joined = [''] * 6236
+for p in mushaf:
+    for l in p['lines']:
+        if l['k'] == 'txt':
+            for g, t in l['p']:
+                joined[g] += t
+
+
+def text_of(r):
+    r = re.sub(r'^\s*۞\s*', '', r)
+    r = re.sub(r' ۝[٠-٩]+\s*$', '', r)
+    return r.strip()
+
+
+complex_text = [text_of(r) for r in joined]
+starts, total = [], 0
+for s in range(1, 115):
+    starts.append(total)
+    total += sum(1 for (su, _a) in tanzil if su == s)
+if total != 6236:
+    fail('Tanzil text: expected 6236 ayahs')
+BASMALA = tanzil[(1, 1)]
+
+
+# --- 1. The 2017 text --------------------------------------------------------------------------
+def tanzil_2017(sura, aya):
+    x = tanzil[(sura, aya)]
+    if aya == 1 and sura not in (1, 9):
+        x = BASMALA + ' ' + x
+    x = x.replace(TATWEEL + '\u0670', '\u0670').replace(TATWEEL + '\u06e7', '\u06e7')
+    return re.sub(' [' + PAUSE + ']', '', x)
+
+
+def tatweel_choices(x, anns):
+    """Ways to drop tatweels from x so every rule starts on one of its letters, fewest drops first."""
+    tatweels = [i for i, c in enumerate(x) if c == TATWEEL]
+    states = {0: []}  # dropped so far -> the dropped positions
+    for a in sorted(anns, key=lambda a: a['start']):
+        nxt = {}
+        for dropped, dl in states.items():
+            options = [(dropped, dl)]
+            acc = list(dl)
+            for u in tatweels:
+                if u in dl or (dl and u <= dl[-1]):
+                    continue
+                acc = acc + [u]
+                options.append((dropped + 1, acc))
+            for o, opt in options:
+                i = a['start'] + o
+                if (opt and opt[-1] >= i) or i >= len(x):
+                    continue
+                if x[i] in FIRST[a['rule']] and o not in nxt:
+                    nxt[o] = opt
+        states = nxt
+        if not states:
+            return []
+    return [dl for _o, dl in sorted(states.items())]
+
+
+# --- 2. Letter by letter -----------------------------------------------------------------------
+def norm_tanzil(ch):
+    return {'\u0652': 'S', '\u06df': 'Z', '\u0649': 'Y', '\u064a': 'Y'}.get(ch, ch)
+
+
+def norm_complex(ch):
+    return {'\u06e1': 'S', '\u0652': 'Z', '\u0649': 'Y', '\u064a': 'Y', '\u08f0': '\u064b', '\u08f1': '\u064c', '\u08f2': '\u064d'}.get(ch, ch)
+
+
+IQLAB = {'\u064b': '\u064e', '\u064c': '\u064f', '\u064d': '\u0650'}
+
+
+def letters(t, norm):
+    idx = [i for i, ch in enumerate(t) if ch != TATWEEL]
+    out = []
+    for p, i in enumerate(idx):
+        ch = norm(t[i])
+        after = t[idx[p + 1]] if p + 1 < len(idx) else ''
+        if ch in IQLAB and after in '\u06e2\u06ed':  # iqlab: the tanween's second stroke as a small meem
+            ch = IQLAB[ch]
+        out.append(ch)
+    return out, idx
+
+
+def place(sura, aya, anns):
+    g = starts[sura - 1] + aya - 1
+    kt = complex_text[g]
+    x = tanzil_2017(sura, aya)
+    lead = len(BASMALA) + 1 if aya == 1 and sura not in (1, 9) else 0
+    choices = tatweel_choices(x, anns)
+    if not choices:
+        return g, None, 'the 2017 Tanzil text'
+    b, bi = letters(kt, norm_complex)
+    for dl in choices:
+        dropped = set(dl)
+        s = ''.join(ch for i, ch in enumerate(x) if i not in dropped)
+        a, ai = letters(s[lead:], norm_tanzil)
+        m = difflib.SequenceMatcher(None, a, b, autojunk=False)
+        to_complex = {}
+        for blk in m.get_matching_blocks():
+            for j in range(blk.size):
+                to_complex[ai[blk.a + j]] = bi[blk.b + j]
+        spans, ok = [], True
+        for an in anns:
+            s0, e0 = an['start'] - lead, an['end'] - lead
+            if e0 <= 0:
+                continue  # in the basmala the file puts before the first ayah
+            chars = [i for i in range(max(s0, 0), e0) if s[lead + i] != TATWEEL]
+            if not chars or any(i not in to_complex for i in chars):
+                ok = False
+                break
+            ks = [to_complex[i] for i in chars]
+            lo, hi = min(ks), max(ks) + 1
+            if kt[lo] not in FIRST[an['rule']] and kt[lo] not in COMPLEX_EXTRA:
+                ok = False
+                break
+            spans.append([lo, hi, RULES.index(an['rule'])])
+        if ok:
+            return g, sorted(spans), None
+    return g, None, 'the Complex text'
+
+
+ayahs, uncoloured = {}, []
+for r in annotations:
+    g, spans, why = place(r['surah'], r['ayah'], r['annotations'])
+    if spans is None:
+        uncoloured.append((r['surah'], r['ayah'], why))
+    elif spans:
+        ayahs[str(g)] = spans
+
+coloured = 6236 - len(uncoloured)
+(HERE / 'tajweed.json').write_text(
+    json.dumps({'rules': RULES, 'source_sha256': PINNED, 'coloured': coloured, 'ayahs': ayahs}, ensure_ascii=False, separators=(',', ':')) + '\n'
+)
+report = [
+    '# التجويد الملوّن: مطابقة بيانات cpfair على نص المجمع',
+    '',
+    'يولّده `scripts/quran/tajweed.py`. الآية التي لا يتطابق فيها حكم واحد حرفًا بحرف لا يُلوَّن فيها شيء.',
+    '',
+    f'- آيات ملوّنة: {coloured} من 6236',
+    f'- آيات بلا تلوين: {len(uncoloured)}',
+    '',
+]
+for s, a, why in uncoloured:
+    report.append(f'- {s}:{a} — لم تُطابق {"نص تنزيل لعام 2017" if why.startswith("the 2017") else "نص المجمع"}')
+(HERE / 'tajweed-report.md').write_text('\n'.join(report) + '\n')
+print(f'tajweed: {coloured} ayahs coloured, {len(uncoloured)} left uncoloured')
