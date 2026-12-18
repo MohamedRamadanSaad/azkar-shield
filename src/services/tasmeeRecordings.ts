@@ -8,6 +8,7 @@
  * Format: WAV, 16 kHz mono 16-bit, the very samples the engine hears (about 1.9 MB a minute).
  */
 import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { beginRecordingFile, endRecordingFile, exportToMusic } from '../../modules/tasmee-mic';
 import type { KeepDays, TasmeeRecord } from '../domain/tasmee';
 
@@ -141,7 +142,6 @@ export async function shareRecording(id: string): Promise<'shared' | 'failed'> {
   try {
     const f = audioFile(id);
     if (!f.exists) return 'failed';
-    const Sharing = await import('expo-sharing');
     if (!(await Sharing.isAvailableAsync())) return 'failed';
     await Sharing.shareAsync(f.uri, { mimeType: 'audio/wav' });
     return 'shared';

@@ -45,6 +45,7 @@ import { pageOf, refOf, todayOf, TOTAL_AYAHS, type Portion } from '../../domain/
 import { downloadEngine, haveEngine, haveFile, releaseEngine, startTasmee, TasmeeDownloadError, deleteEngine, type Running } from '../../services/tasmee';
 import {
   audioFile,
+  EXPORT_FOLDER,
   exportRecording,
   finishRecording,
   hasRecording,
@@ -448,7 +449,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const exportNow = async () => {
     if (!play?.rec.id) return;
     const r = await exportRecording(play.rec.id, fileTitle(play.rec));
-    setPlay((p) => (p ? { ...p, msg: r === 'saved' ? s.savedTo : r === 'failed' ? s.exportFailed : null } : p));
+    setPlay((p) => (p ? { ...p, msg: r === 'saved' ? s.savedTo(EXPORT_FOLDER) : r === 'failed' ? s.exportFailed : null } : p));
   };
   const deleteNow = () => {
     const id = play?.rec.id;
@@ -888,7 +889,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   }}
                 />
               ) : null}
-              <Text style={[styles.small, { color: c.muted }]}>{s.exportHint}</Text>
+              <Text style={[styles.small, { color: c.muted }]}>{s.exportHint(EXPORT_FOLDER)}</Text>
             </View>
 
             <Text style={[styles.small, { color: c.muted }]}>{s.historyPrivacy}</Text>
