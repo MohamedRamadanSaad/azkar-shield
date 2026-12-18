@@ -1,7 +1,11 @@
 package expo.modules.tasmeemic
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
@@ -9,19 +13,31 @@ import android.util.Base64
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
  * «التسميع»: the microphone as raw 16 kHz mono PCM for the on-device recitation engine (Tilawa).
- * Nothing is saved or sent: each 100 ms chunk goes to JS as base64 little-endian 16-bit samples,
- * with its level, and is dropped. Recording runs only between start() and stop(); the app asks
- * for the microphone permission itself, when the reader starts.
+ * Each 100 ms chunk goes to JS as base64 little-endian 16-bit samples, with its level. Recording
+ * runs only between start() and stop(); the app asks for the microphone permission itself, when
+ * the reader starts.
+ *
+ * Keeping a recording (Mohamed, 18 Dec, design أ: «تسجيلات التسميع»), only when the reader agreed:
+ * beginFile(path) writes the same samples to a WAV file in the app's private folder until endFile(),
+ * across pauses (the microphone stops and starts again, the file stays open). Nothing is sent
+ * anywhere. exportAudio copies a kept file to Music/<folder> through MediaStore (Android 10 and
+ * later, no storage permission); on older phones it returns null and the app offers sharing.
  */
 class TasmeeMicModule : Module() {
   private var record: AudioRecord? = null
   private var reader: Thread? = null
   @Volatile private var running = false
+  private val fileLock = Any()
+  private var wav: RandomAccessFile? = null
+  private var wavBytes = 0L
+  private var wavRate = 16000
 
   override fun definition() = ModuleDefinition {
     Name("TasmeeMic")
@@ -40,8 +56,21 @@ class TasmeeMicModule : Module() {
       stopRecording()
     }
 
+    Function("beginFile") { path: String ->
+      beginFile(path)
+    }
+
+    Function("endFile") {
+      endFile()
+    }
+
+    AsyncFunction("exportAudio") { path: String, name: String, folder: String ->
+      exportAudio(path, name, folder)
+    }
+
     OnDestroy {
       stopRecording()
+      endFile()
     }
   }
 
@@ -87,6 +116,18 @@ class TasmeeMicModule : Module() {
         }
         val rms = Math.sqrt(sum / n)
         val db = if (rms > 0) 20 * Math.log10(rms) else -120.0
+        synchronized(fileLock) {
+          val f = wav
+          if (f != null) {
+            try {
+              f.write(bytes.array(), 0, n * 2)
+              wavBytes += n * 2
+            } catch (_: Exception) {
+              // A full disk: the recording ends here; the recitation goes on.
+              closeWav()
+            }
+          }
+        }
         sendEvent("onPcm", mapOf("data" to Base64.encodeToString(bytes.array(), 0, n * 2, Base64.NO_WRAP), "rate" to rate, "db" to db))
       }
     }.apply { name = "TasmeeMic"; start() }
@@ -102,5 +143,75 @@ class TasmeeMicModule : Module() {
       it.release()
     }
     record = null
+  }
+
+  private fun header(f: RandomAccessFile, dataBytes: Long, rate: Int) {
+    val h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+    h.put("RIFF".toByteArray()).putInt((36 + dataBytes).toInt()).put("WAVE".toByteArray())
+    h.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
+    h.put("data".toByteArray()).putInt(dataBytes.toInt())
+    f.seek(0)
+    f.write(h.array())
+  }
+
+  private fun beginFile(path: String): Boolean {
+    synchronized(fileLock) {
+      closeWav()
+      return try {
+        val file = File(path)
+        file.parentFile?.mkdirs()
+        val f = RandomAccessFile(file, "rw")
+        f.setLength(0)
+        wavRate = 16000
+        header(f, 0, wavRate)
+        wav = f
+        wavBytes = 0
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+  }
+
+  private fun closeWav() {
+    val f = wav ?: return
+    wav = null
+    try {
+      header(f, wavBytes, wavRate)
+    } catch (_: Exception) {}
+    try { f.close() } catch (_: Exception) {}
+  }
+
+  /** Ends the kept recording; its length in milliseconds (0 when none). */
+  private fun endFile(): Double {
+    synchronized(fileLock) {
+      if (wav == null) return 0.0
+      val ms = wavBytes * 1000.0 / (wavRate * 2)
+      closeWav()
+      return ms
+    }
+  }
+
+  private fun exportAudio(path: String, name: String, folder: String): String? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+    val ctx = appContext.reactContext ?: return null
+    val resolver = ctx.contentResolver
+    val values = ContentValues().apply {
+      put(MediaStore.Audio.Media.DISPLAY_NAME, name)
+      put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav")
+      put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/" + folder)
+      put(MediaStore.Audio.Media.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return null
+    return try {
+      resolver.openOutputStream(uri)?.use { out -> File(path).inputStream().use { it.copyTo(out) } } ?: throw IllegalStateException("no stream")
+      values.clear()
+      values.put(MediaStore.Audio.Media.IS_PENDING, 0)
+      resolver.update(uri, values, null, null)
+      uri.toString()
+    } catch (e: Exception) {
+      try { resolver.delete(uri, null, null) } catch (_: Exception) {}
+      null
+    }
   }
 }

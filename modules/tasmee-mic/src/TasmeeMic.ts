@@ -1,7 +1,8 @@
 /**
  * «التسميع»: the phone's microphone as 16 kHz PCM for the on-device recitation engine. Android
  * only; absent on iOS, on the web and in tests, where `available` is false and nothing records.
- * Nothing is stored or sent: each 100 ms chunk is handed to the engine and dropped.
+ * Nothing is sent. Each 100 ms chunk is handed to the engine; when the reader chose to keep his
+ * recordings, the same samples are also written natively to a WAV file in the app's private folder.
  */
 import { requireOptionalNativeModule } from 'expo';
 
@@ -9,6 +10,9 @@ interface Native {
   granted(): boolean;
   start(sampleRate: number): boolean;
   stop(): void;
+  beginFile?(path: string): boolean;
+  endFile?(): number;
+  exportAudio?(path: string, name: string, folder: string): Promise<string | null>;
   addListener(event: 'onPcm', fn: (e: { data: string; rate: number; db: number }) => void): { remove(): void };
   addListener(event: 'onMicError', fn: (e: { message: string }) => void): { remove(): void };
 }
@@ -65,4 +69,34 @@ export function startMic(onChunk: (samples: Float32Array, rate: number, db: numb
     a.remove();
     b.remove();
   };
+}
+
+/** A path the native side can open, from an expo-file-system uri. */
+const plain = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ''));
+
+/** Starts keeping the microphone's samples in a WAV file (kept across pause and resume). False when it cannot. */
+export const beginRecordingFile = (uri: string): boolean => {
+  try {
+    return native?.beginFile?.(plain(uri)) ?? false;
+  } catch {
+    return false;
+  }
+};
+
+/** Ends the kept recording; its length in milliseconds (0 when there was none). */
+export const endRecordingFile = (): number => {
+  try {
+    return native?.endFile?.() ?? 0;
+  } catch {
+    return 0;
+  }
+};
+
+/** Copies a kept recording to Music/<folder> (Android 10 and later); null when the phone is older or it failed. */
+export async function exportToMusic(uri: string, name: string, folder: string): Promise<string | null> {
+  try {
+    return (await native?.exportAudio?.(plain(uri), name, folder)) ?? null;
+  } catch {
+    return null;
+  }
 }
