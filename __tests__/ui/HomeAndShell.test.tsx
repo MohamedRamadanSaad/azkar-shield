@@ -424,9 +424,9 @@ describe('HomeScreen sky, sunrise and azkar alert', () => {
     // A minute after Asr: the evening session has begun, its reminder has not come yet.
     await renderWithApp(<HomeBell onOpenAzkar={jest.fn()} />, { now: new Date(times.asr.getTime() + 60000) });
     const bell = await screen.findByTestId('home-bell');
-    expect(bell.props.accessibilityLabel).toBe('تنبيهات اليوم: ١');
+    expect(bell.props.accessibilityLabel).toBe('تذكير اليوم: ١');
     await fireEvent.press(bell);
-    expect(screen.getByText('تنبيهات اليوم')).toBeTruthy();
+    expect(screen.getByText('تذكير اليوم')).toBeTruthy();
     expect(screen.getByText('لم تقرأ أذكار المساء بعد')).toBeTruthy();
     expect(screen.getByText('اقرأها الآن')).toBeTruthy();
     // A tap outside closes the panel.

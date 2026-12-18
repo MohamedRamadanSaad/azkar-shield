@@ -4,11 +4,14 @@
  * badge carries their number; the bell is gone when there is none.
  *
  * Slow motion only («ب بس متخليهاش تقيد وتطفي بسرعه»): the badge fades softly and back over about
- * three seconds, never a hard on/off, and the bell gives a small swing about every six seconds.
+ * three seconds, never a hard on/off. The bell swings twice when home opens or a new reminder appears,
+ * then rests (Islamic review, 18 Dec: a swing every six seconds while home stays open, say on the
+ * prayer times, turns a reminder into nagging).
  * Under reduced motion, in the background or once another screen opens (the bell unmounts), it
  * stands still with a steady red badge.
  *
- * Tapping it opens a small panel right under it, «تنبيهات اليوم», one row per warning with the
+ * Tapping it opens a small panel right under it, «تذكير اليوم» (the Islamic review: تذكير, from
+ * ﴿وَذَكِّرْ﴾, rather than تنبيه, which reads as an alarm), one row per warning with the
  * card's own action. A tap outside closes it.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -29,8 +32,10 @@ import { useReducedMotion } from '../useBreath';
 export const BELL_RED = '#D93025';
 /** One fade of the badge, down and back up (Mohamed: slow, not a quick blink). */
 export const BADGE_FADE_MS = 2800;
-/** From one small swing of the bell to the next. */
-export const SWING_EVERY_MS = 6000;
+/** How many small swings the bell gives when home opens or a new reminder appears, then it rests. */
+export const SWING_TIMES = 2;
+/** The pause between those swings. */
+const SWING_GAP_MS = 500;
 const SWING_MS = 700;
 
 export interface Warning {
@@ -118,8 +123,9 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
         step(-0.8, SWING_MS * 0.3),
         step(0.4, SWING_MS * 0.25),
         step(0, SWING_MS * 0.2),
-        Animated.delay(SWING_EVERY_MS - SWING_MS),
+        Animated.delay(SWING_GAP_MS),
       ]),
+      { iterations: SWING_TIMES },
     );
     fading.start();
     swinging.start();
@@ -127,7 +133,7 @@ export function Bell({ warnings }: { readonly warnings: readonly Warning[] }) {
       fading.stop();
       swinging.stop();
     };
-  }, [moving, fade, swing]);
+  }, [moving, count, fade, swing]);
 
   useEffect(() => {
     if (count === 0) setOpen(false);

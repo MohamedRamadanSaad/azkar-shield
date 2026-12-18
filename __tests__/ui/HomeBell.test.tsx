@@ -1,7 +1,7 @@
 /** The home bell (Mohamed, 18 Dec, design ب): count, panel rows, and slow motion that stops under reduced motion. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { BADGE_FADE_MS, Bell, type Warning } from '../../src/ui/components/HomeBell';
+import { BADGE_FADE_MS, Bell, SWING_TIMES, type Warning } from '../../src/ui/components/HomeBell';
 import { renderWithApp } from '../helpers';
 
 const two = (a = jest.fn(), b = jest.fn()): Warning[] => [
@@ -19,7 +19,7 @@ describe('HomeBell', () => {
 
   it('counts the warnings on its red badge and in its label', async () => {
     await renderWithApp(<Bell warnings={two()} />);
-    expect(screen.getByTestId('home-bell').props.accessibilityLabel).toBe('تنبيهات اليوم: ٢');
+    expect(screen.getByTestId('home-bell').props.accessibilityLabel).toBe('تذكير اليوم: ٢');
     expect(screen.getByText('٢')).toBeTruthy();
   });
 
@@ -87,5 +87,19 @@ describe('HomeBell', () => {
       await r.unmount();
     });
     expect(loops.every((l) => l.stopped)).toBe(true);
+  });
+  // Islamic review, 18 Dec: the bell swings twice on opening, then rests; only the badge keeps its slow fade.
+  it('swings the bell a fixed number of times, while the badge fades on', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const real = Animated.loop;
+    const iterations: (number | undefined)[] = [];
+    jest.spyOn(Animated, 'loop').mockImplementation((...args: Parameters<typeof Animated.loop>) => {
+      iterations.push(args[1]?.iterations);
+      return real(...args);
+    });
+    await renderWithApp(<Bell warnings={two()} />);
+    await act(async () => undefined);
+    expect(iterations).toContain(SWING_TIMES);
+    expect(iterations).toContain(undefined);
   });
 });

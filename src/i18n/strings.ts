@@ -108,7 +108,7 @@ const ar = {
     done: 'اكتمل درعك، حفظك الله',
   },
   common: { comma: '، ', back: 'رجوع', close: 'إغلاق', edit: 'تعديل', today: 'اليوم', now: 'الآن', on: 'مفعّل', off: 'متوقف' },
-  topBar: { dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات', alerts: 'تنبيهات اليوم', alertsA11y: (n: string) => `تنبيهات اليوم: ${n}` },
+  topBar: { dark: 'الوضع الداكن', light: 'الوضع الفاتح', settings: 'الإعدادات', alerts: 'تذكير اليوم', alertsA11y: (n: string) => `تذكير اليوم: ${n}` },
   home: {
     cardOpen: 'افتح',
     cards: {
