@@ -11,13 +11,13 @@ import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors } from '../../src/ui/mushaf/mushafArt';
 import { MARK_ROOM_EM, MIN_PITCH, MushafPage, markRoom, splitAyahNumber } from '../../src/ui/mushaf/MushafPage';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
-import { renderWithApp } from '../helpers';
+import { renderWithApp, wordTint } from '../helpers';
 
 const plain = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look: 'plain' as const } };
 const green = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, look: 'green' as const } };
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
 // The tint is on the word's box (the line's height), the parent of the pressable word.
-const bg = (g: number) => StyleSheet.flatten(screen.getAllByTestId(`ayah-${g}`)[0].parent?.props.style)?.backgroundColor;
+const bg = (g: number) => wordTint(screen.getAllByTestId(`ayah-${g}`)[0]);
 // al-Baqara 142 is ayah 148 (0-based over the whole mushaf), on page 22.
 const B142 = 148;
 
