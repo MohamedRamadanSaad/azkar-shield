@@ -304,7 +304,11 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const prevWi = j > 0 ? (idx?.[i]?.[j - 1] ?? null) : null;
                   const look = words ? (wi !== null ? words.look(t.g, wi) : prevWi !== null && tokens[j - 1].g === t.g ? words.look(t.g, prevWi) : 'plain') : 'plain';
                   const nextWi = next ? (idx?.[i]?.[j + 1] ?? null) : null;
-                  const nextHidden = !!words && !!next && next.g === t.g && nextWi !== null && words.look(next.g, nextWi) === 'hidden';
+                  // The veil runs on across an ayah's end when the next word is hidden too (its tint stops at the
+                  // word's own width, so a gap left bare would show as a slit in the veil).
+                  // A lone mark after a word takes that word's look (as above).
+                  const nextLook = words && next ? (nextWi !== null ? words.look(next.g, nextWi) : next.g === t.g ? look : 'plain') : 'plain';
+                  const nextHidden = nextLook === 'hidden';
                   const hidden = look === 'hidden';
                   const marked = look === 'different' || look === 'notHeard' || look === 'pron';
                   const added = !!words && wi !== null && words.addedBefore(t.g, wi);
@@ -316,11 +320,15 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const signAt = (look === 'different' || look === 'pron') && words ? t.text.indexOf('\u00A0\u06DD') : -1;
                   const tail = signAt > 0 ? { word: t.text.slice(0, signAt), sign: t.text.slice(signAt) } : null;
                   return [
-                    // The box is the line's height and carries the tint; the word inside keeps the font's full height.
-                    <View
-                      key={`w${j}`}
-                      style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }, bg && { backgroundColor: bg }]}
-                    >
+                    // The box is the line's height; the word inside keeps the font's full height.
+                    <View key={`w${j}`} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }]}>
+                      {/*
+                        The tint covers the word's own width only, not the mark room the box reaches into its
+                        neighbours with (Mohamed, 18 Dec: «الحروف ساعات بتبقى مختفية… داخلة في بعضها»). Painted on
+                        the whole box, the veil or the amber of a word lay over the marks and letter ends of the word
+                        drawn before it, the box after being on top. The gap between tinted words is the space's own.
+                      */}
+                      {bg ? <View pointerEvents="none" testID={words ? `tint-${t.g}-${wi ?? 'x'}` : undefined} style={[styles.tint, { backgroundColor: bg, left: room * MARK_ROOM_EM * lineFs, right: room * MARK_ROOM_EM * lineFs }]} /> : null}
                       {/*
                         A note on a word (Islamic review, 18 Dec: no dots or dashes on or around the Quran's words,
                         which read as letter dots and harakat): a different word, a solid line at the foot of the
@@ -374,7 +382,10 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           importantForAccessibility={hidden ? 'no-hide-descendants' : undefined}
                           onPress={onPress}
                           suppressHighlighting
-                          style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: hidden ? 'transparent' : c.ink }]}
+                          // A hidden word is drawn at no opacity rather than in a transparent colour: on the phone
+                          // (Galaxy S24 Ultra, Android 17) the transparent colour did not always take, and the veiled
+                          // words showed through (Mohamed's page 106, 18 Dec).
+                          style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }, hidden && styles.hiddenWord]}
                         >
                           {NBSP.repeat(room)}
                           {colors && t.runs ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
@@ -424,6 +435,8 @@ const styles = StyleSheet.create({
   splitText: { textAlign: 'center' },
   // Full line height, so a tinted ayah reads as one band with no light notches between its words.
   space: { flexGrow: 1, alignSelf: 'stretch', minWidth: 2 },
+  tint: { position: 'absolute', top: 0, bottom: 0 },
+  hiddenWord: { opacity: 0 },
   underline: { position: 'absolute', borderBottomWidth: 2 },
   underlineLight: { borderBottomWidth: 1.25, opacity: 0.6 },
   addedMark: { position: 'absolute', width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderBottomWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent' },

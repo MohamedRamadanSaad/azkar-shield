@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { memoryQuran } from '../src/services/quranText';
 import { render } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
@@ -66,4 +67,18 @@ export async function renderWithApp(ui: ReactElement, opts: RenderOptions = {}) 
     </SafeAreaProvider>,
   );
   return { ...utils, services };
+}
+
+/**
+ * The tint behind a mushaf word: the word's box holds it as an absolute layer the width of the word
+ * (MushafPage, 18 Dec), so the tint of one word never lies over the marks of the word before.
+ */
+export function wordTint(word: { parent: unknown } | null | undefined): string | undefined {
+  const box = word?.parent as { children?: unknown[] } | null | undefined;
+  for (const child of box?.children ?? []) {
+    if (typeof child !== 'object' || child === null) continue;
+    const style = StyleSheet.flatten((child as { props?: { style?: unknown } }).props?.style as never) as { position?: string; backgroundColor?: string } | undefined;
+    if (style?.position === 'absolute' && style.backgroundColor) return style.backgroundColor;
+  }
+  return undefined;
 }

@@ -1,10 +1,11 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_TASMEE, type TasmeeEvent } from '../../src/domain/tasmee';
 import type { Settings } from '../../src/domain/types';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
-import { renderWithApp } from '../helpers';
+import { renderWithApp, wordTint } from '../helpers';
 
 // The engine and the microphone are native: here a fake session the test drives.
 const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number } = { onEvents: null, have: false, passage: undefined, stopped: 0 };
@@ -98,20 +99,41 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
     // The reader is on the first word of ayah 3; ayah 4 is still hidden.
     await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 1 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 1 } } }] }]);
-    // The tint is on the word's box, the nearest ancestor with a background.
-    const bgOf = (id: string) => {
-      let n = screen.getByTestId(id, { includeHiddenElements: true }).parent;
-      for (let i = 0; n && i < 6; i++, n = n.parent) {
-        const bg = ([n.props.style].flat(Infinity).filter(Boolean) as { backgroundColor?: string }[]).reduce<string | undefined>((b, x) => x.backgroundColor ?? b, undefined);
-        if (bg) return bg;
-      }
-      return undefined;
-    };
+    // The tint is a layer in the word's box, the width of the word.
+    const bgOf = (id: string) => wordTint(screen.getByTestId(id, { includeHiddenElements: true }));
     const current = bgOf('ayah-2');
     const hidden = bgOf('ayah-3');
     expect(current).toBe('#F0C75A');
     expect(hidden).toBeDefined();
     expect(hidden).not.toBe(current);
+  });
+
+  // Mohamed, 18 Dec (page 106, Galaxy S24 Ultra): «الحروف ساعات بتبقى مختفية… داخلة في بعضها». The veiled
+  // words showed through (a transparent colour did not always take on the phone), and the veil or the amber
+  // of one word, painted on its whole box, lay over the marks of the word drawn before it.
+  it('hides veiled words by opacity, and keeps every tint to its own word', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 1 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 1 } } }] }]);
+    const hidden = screen.getByTestId('ayah-3', { includeHiddenElements: true });
+    const style = StyleSheet.flatten(hidden.props.style);
+    expect(style.opacity).toBe(0);
+    expect(style.color).not.toBe('transparent');
+    // The box itself carries no colour; the tint layer stops short of the mark room on both sides.
+    for (const id of ['ayah-2', 'ayah-3']) {
+      const word = screen.getByTestId(id, { includeHiddenElements: true });
+      const box = word.parent as unknown as { props: { style: unknown }; children: { props: { style: unknown } }[] };
+      expect(StyleSheet.flatten(box.props.style as never).backgroundColor).toBeUndefined();
+      const tint = box.children.map((c) => StyleSheet.flatten(c.props?.style as never) as { position?: string; left?: number; right?: number }).find((x) => x?.position === 'absolute');
+      expect(tint?.left).toBeGreaterThan(0);
+      expect(tint?.right).toBe(tint?.left);
+      expect(-(StyleSheet.flatten(box.props.style as never).marginHorizontal as number)).toBeCloseTo(tint?.left as number);
+    }
   });
 
   it('opens from an ayah, and stays with Hafs', async () => {
