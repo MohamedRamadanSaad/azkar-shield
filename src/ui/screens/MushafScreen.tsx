@@ -1841,7 +1841,7 @@ const styles = StyleSheet.create({
   hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
   hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   // Lower than the mic (34 high, 3 from the bottom), so it stays inside the page's foot under the last line's marks.
-  hintLine: { paddingTop: 6 },
+  hintLine: { paddingTop: 6, paddingHorizontal: 4 },
   keyBar: { position: 'absolute', bottom: 3, height: KEY_BAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: KEY_BAR_H / 2, paddingStart: 12, paddingEnd: 2, gap: 6 },
   keyNum: { fontFamily: FONTS.bold, fontSize: 15 },
   // A little room at the sides: a long French or German line's last glyph overhung the sheet by a pixel at 130%.
