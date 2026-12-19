@@ -1010,7 +1010,7 @@ export const TASMEE_PT: TasmeeStrings = {
   placesCount: (n: number) => `Passagens a rever: ${n}`,
   notJudgment: 'O que o telemóvel diz não é um juízo sobre a sua recitação.',
   recCard: 'Gravação deste tasmi‘',
-  held: 'Palavra não ouvida',
+  held: 'Não ouvida',
   heldWhere: (aya: number) => `Volte ao versículo ${aya}`,
   heldGo: 'Continuar daqui',
   buzzOpt: 'Vibrar numa observação',
