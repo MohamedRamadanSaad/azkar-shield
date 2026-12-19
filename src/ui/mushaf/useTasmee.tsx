@@ -33,9 +33,11 @@ import {
   EMPTY_LIVE,
   lookOf,
   notesAt,
+  percentDone,
   placesOf,
   recitedSuras,
   recordTasmee,
+  releaseHold,
   repeatedPlaces,
   twoWaysFits,
   TWO_WAYS,
@@ -68,6 +70,7 @@ import {
   wordAtTime,
   type TimelineStep,
 } from '../../services/tasmeeRecordings';
+import { buzz } from '../../services/haptics';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon, type IconName } from '../components/Icon';
@@ -151,6 +154,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   /** The latest note, shown as a small card above the bar until the reader corrects it or it is hidden. */
   const [card, setCard] = useState<string | null>(null);
   const seenNotes = useRef<Set<string>>(new Set());
+  /** Places the phone already buzzed for in this tasmee: one buzz per note, never again while it stands. */
+  const buzzed = useRef<Set<string>>(new Set());
+  const buzzOn = useRef(ts.buzz);
+  buzzOn.current = ts.buzz;
 
   const set = (patch: Partial<typeof ts>) => updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, ...patch } } }));
 
@@ -241,6 +248,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     if (byPage !== true) {
       chain.current = null;
       seenNotes.current = new Set();
+      buzzed.current = new Set();
     }
     setCard(null);
     setScope(sc);
@@ -342,6 +350,24 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     const id = setTimeout(() => setCard(null), 8000);
     return () => clearTimeout(id);
   }, [card]);
+
+  // One short buzz (Mohamed, 19 Dec: «المفروض يقف ويعمل فيبريشن») when the page stops at a word left out,
+  // or a word is read differently: once per place, never repeated while the note stands, and not at all
+  // with «اهتزاز عند التنبيه» turned off.
+  useEffect(() => {
+    if (!active) return;
+    const places: WordAt[] = [];
+    if (live.hold) places.push(live.hold.at);
+    for (const x of live.notes.values()) if (x.kind === 'different' && !TWO_WAYS.has(keyOf(x.at))) places.push(x.at);
+    let fresh = false;
+    for (const at of places) {
+      const k = keyOf(at);
+      if (buzzed.current.has(k)) continue;
+      buzzed.current.add(k);
+      fresh = true;
+    }
+    if (fresh && buzzOn.current) buzz('tap');
+  }, [live.hold, live.notes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pause = () => {
     running.current?.pause();
@@ -897,6 +923,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               <Toggle label={s.pron} hint={s.pronHint} value={ts.pron} onChange={(v) => set({ pron: v })} testID="tasmee-pron" />
             </View>
             <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Toggle label={s.buzzOpt} hint={s.buzzHint} value={ts.buzz} onChange={(v) => set({ buzz: v })} testID="tasmee-buzz" />
+            </View>
+            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
               <Toggle label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-opt-rec-keep" />
               <Text style={[styles.small, { color: c.muted }]}>{s.recLater}</Text>
             </View>
@@ -1168,7 +1197,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               const complete = x.next === null;
               const go = x.next ?? SURAS[x.sura - 1].start;
               const name = suraName(x.sura, lang);
-              const pct = Math.floor((100 * x.done) / x.of);
+              // Under one percent: «أقل من ١٪», never 0 (19 Dec, as on the home card).
+              const pct = percentDone(x.done, x.of);
               return (
                 <Pressable
                   key={x.sura}
@@ -1200,7 +1230,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                       </Text>
                     </View>
                     <Text style={[styles.hint, { color: c.muted }]}>
-                      {[`${s.ofAyat(x.done, x.of)} (${f.num(pct)}${lang === 'ar' ? '٪' : '%'})`, ...(x.last ? [s.lastOn(f.gregorian(new Date(x.last)))] : [])].join(lang === 'ar' ? '، ' : ', ')}
+                      {[`${s.ofAyat(x.done, x.of)} (${pct === null ? s.underOne : `${f.num(pct)}${lang === 'ar' ? '٪' : '%'}`})`, ...(x.last ? [s.lastOn(f.gregorian(new Date(x.last)))] : [])].join(lang === 'ar' ? '، ' : ', ')}
                     </Text>
                     <Text style={[styles.small, { color: c.green }]}>{`${complete ? s.fromStart : s.goOn(refOf(go).aya)} ›`}</Text>
                   </View>
@@ -1254,7 +1284,30 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               the note. Its place is kept for the whole tasmee, empty when there is no note, so the page never
               changes height while the reader recites (Islamic review, 19 Dec). */}
           <View testID="tasmee-note-slot" pointerEvents="box-none" style={styles.noteSlot}>
-          {cardNote ? (
+          {live.hold ? (
+            // Stopped at a word left out (19 Dec): it stays until the reader goes back to it or carries on. With
+            // the text hidden the word is not written here either: only the ayah it is in.
+            <View testID="tasmee-held-card" accessibilityLiveRegion="polite" style={[styles.noteCard, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
+              <View style={styles.noteCardBody}>
+                <Icon name="contents" size={16} color="#9DB7D6" />
+                {ts.hide ? (
+                  <Text testID="tasmee-held-text" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>
+                    {s.heldWhere(refOf(live.hold.at.g).aya)}
+                  </Text>
+                ) : (
+                  <>
+                    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{s.kinds.notHeard}</Text>
+                    <Text testID="tasmee-held-text" accessibilityLanguage="ar" maxFontSizeMultiplier={1} style={[styles.cardWord, { color: '#FFFFFF' }]}>
+                      {wordText(live.hold.at)}
+                    </Text>
+                  </>
+                )}
+              </View>
+              <Pressable testID="tasmee-held-go" accessibilityRole="button" accessibilityLabel={s.heldGo} onPress={() => setLive((st) => releaseHold(st))} style={styles.noteCardClose}>
+                <Icon name="close" size={16} color="#C9D2CC" />
+              </Pressable>
+            </View>
+          ) : cardNote ? (
             <View testID="tasmee-note-card" style={[styles.noteCard, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
               <Pressable
                 testID="tasmee-note-card-open"
@@ -1292,7 +1345,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               </View>
               <View style={styles.floatText}>
                 <Text testID="tasmee-status" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
-                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.tracking === 'locked' ? s.listening : s.finding}
+                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.hold ? s.held : live.tracking === 'locked' ? s.listening : s.finding}
                 </Text>
                 {/* «الصوت منخفض» takes the ayah line's place, so the bar keeps its height. */}
                 <Text testID="tasmee-bar-title" numberOfLines={1} style={[styles.hint, { color: quiet && status === 'listening' ? c.ink : c.muted }]}>

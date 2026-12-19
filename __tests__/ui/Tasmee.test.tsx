@@ -27,12 +27,17 @@ jest.mock('../../src/services/tasmee', () => ({
   }),
 }));
 
+// The phone's buzz (a native vibrator): counted here.
+const mockBuzz = jest.fn();
+jest.mock('../../src/services/haptics', () => ({ buzz: (...a: unknown[]) => mockBuzz(...a) }));
+
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
 const lastSaved = (services: { saveSettings: jest.Mock }) => services.saveSettings.mock.calls[services.saveSettings.mock.calls.length - 1][0] as Settings;
 const ready: Settings = { ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, tasmee: { ...DEFAULT_TASMEE, ready: true, record: 'no' } } };
 const emit = (events: TasmeeEvent[]) => act(async () => mockFake.onEvents?.(events));
 
 beforeEach(() => {
+  mockBuzz.mockClear();
   mockFake.onEvents = null;
   mockFake.have = false;
   mockFake.stopped = 0;
@@ -108,6 +113,77 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     expect(screen.getByText('بدت للجهاز حركةٌ أو حرفُ مدٍّ في هذه الكلمة على غير ما يُقرأ به.')).toBeTruthy();
     expect(screen.queryByTestId('tasmee-two-ways')).toBeNull();
     expect(screen.queryByText(/كتفخيم الراء/)).toBeNull();
+  });
+
+  // Mohamed, 19 Dec: «لما اعدي كلمات في الآية وأنساها بيكمل عادي، المفروض يقف ويعمل فيبريشن».
+  describe('a word left out', () => {
+    const P = (ayah: number, word: number, fromAyah = ayah, fromWord = word): TasmeeEvent => ({
+      type: 'position',
+      state: 'locked',
+      observed: [{ word: { surah: 1, ayah, word }, span: { start: { surah: 1, ayah: fromAyah, word: fromWord }, end: { surah: 1, ayah, word } } }],
+    });
+    const skip: TasmeeEvent = { type: 'checker', id: 'o', state: 'suspected', errorClass: 'omitted_word', location: { surah: 1, ayah: 2, word: 3 } };
+    // A word's tint layer; a veiled word's is the veil, the same as on the last ayah not reached yet.
+    const tintOf = (g: number, w: number) => StyleSheet.flatten(screen.getByTestId(`tint-${g}-${w}`, { includeHiddenElements: true }).props.style).backgroundColor;
+    const veiled = (g: number, w: number) => tintOf(g, w) === tintOf(6, 0);
+    const start = async (settings: Settings) => {
+      mockFake.have = true;
+      await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+      await fireEvent.press(screen.getByTestId('tasmee-begin'));
+      await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    };
+
+    it('stops there, buzzes once, keeps what follows veiled, and goes on when the reader goes back', async () => {
+      await start(ready);
+      await emit([P(2, 2, 1, 1)]);
+      await emit([P(2, 4, 2, 4), skip]);
+      expect(screen.getByTestId('tasmee-status').props.children).toBe('كلمة لم تُسمَع');
+      // «مراجعة الحفظ»: the word left out is not written on the card, only the ayah it is in.
+      expect(screen.getByTestId('tasmee-held-text').props.children).toBe('ارجع إلى الآية ٢');
+      expect(veiled(1, 2)).toBe(true);
+      expect(veiled(1, 3)).toBe(true);
+      expect(veiled(1, 1)).toBe(false);
+      expect(mockBuzz).toHaveBeenCalledTimes(1);
+      // The reader reads on: nothing after the word left out is lit, and no second buzz.
+      await emit([P(3, 2, 3, 1)]);
+      expect(veiled(2, 0)).toBe(true);
+      expect(mockBuzz).toHaveBeenCalledTimes(1);
+      // Back to the word: following goes on from it.
+      await emit([P(2, 3, 2, 3)]);
+      expect(screen.queryByTestId('tasmee-held-card')).toBeNull();
+      expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
+      expect(mockBuzz).toHaveBeenCalledTimes(1);
+    });
+
+    it('carries on from where the reader is with «تابِع من موضعك»', async () => {
+      await start(ready);
+      await emit([P(2, 2, 1, 1)]);
+      await emit([P(3, 1, 2, 4), skip]);
+      await fireEvent.press(screen.getByTestId('tasmee-held-go'));
+      expect(screen.queryByTestId('tasmee-held-card')).toBeNull();
+      expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
+    });
+
+    it('writes the word on the card with the text shown, and does not buzz with the option off', async () => {
+      const quiet: Settings = { ...ready, quran: { ...ready.quran, tasmee: { ...ready.quran.tasmee, hide: false, buzz: false } } };
+      await start(quiet);
+      await emit([P(2, 2, 1, 1)]);
+      await emit([P(2, 4, 2, 4), skip]);
+      expect(screen.getByTestId('tasmee-held-card')).toBeTruthy();
+      expect(String(screen.getByTestId('tasmee-held-text').props.children).length).toBeGreaterThan(0);
+      expect(mockBuzz).not.toHaveBeenCalled();
+    });
+
+    it('buzzes once for a different word, not again while it stands', async () => {
+      await start(ready);
+      const diff: TasmeeEvent = { type: 'checker', id: 'd', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 2 } };
+      await emit([P(2, 3, 1, 1), diff]);
+      await emit([P(2, 4, 1, 1)]);
+      expect(mockBuzz).toHaveBeenCalledTimes(1);
+    });
   });
 
   // Mohamed, 19 Dec: «لما نقلت للصفحه الي بعد كده الصفحه كانت ظاهره». A page tasmee carries on to the next

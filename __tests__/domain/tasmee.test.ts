@@ -13,7 +13,9 @@ import {
   followedAyahs,
   progressOf,
   recitedSuras,
-  suraLeft,
+  suraDone,
+  percentDone,
+  releaseHold,
   ayahWords,
   cleanTasmee,
   countsOf,
@@ -159,7 +161,9 @@ describe('«التسميع»: what the page shows', () => {
 
   it('shows an omission the reader read past as not heard, and an addition as a mark before the word', () => {
     let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 6), chk('o', 'suspected', 'omitted_word', 67, 1, 4, true), chk('x', 'confirmed', 'added_word', 67, 1, 5)], wordsOf, false);
-    expect(lookOf(s, { g: MULK1, w: 4 }, range, true)).toBe('notHeard');
+    // Stopped there (19 Dec): veiled while hidden, tinted as not heard with the text shown.
+    expect(lookOf(s, { g: MULK1, w: 4 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1, w: 4 }, range, false)).toBe('notHeard');
     expect(addedBefore(s, { g: MULK1, w: 5 })).toBe(true);
     // A word passed and not heard, with no note, still shows (the reader passed it).
     s = applyEvents(s, [chk('o', 'uncertain', 'omitted_word', 67, 1, 4)], wordsOf, false);
@@ -190,6 +194,9 @@ describe('«التسميع»: what the page shows', () => {
     let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 1), chk('k', 'suspected', 'skipped_passage', 67, 2, 2)], wordsOf, false, range);
     expect(s.notes.size).toBe(0);
     s = applyEvents(s, [pos(67, 2, 8), chk('k', 'suspected', 'skipped_passage', 67, 2, 2, true)], wordsOf, false, range);
+    // Stopped at the passage left out (19 Dec): veiled until the reader goes back or carries on.
+    expect(lookOf(s, { g: MULK1 + 1, w: 2 }, range, true)).toBe('hidden');
+    s = releaseHold(s);
     expect(lookOf(s, { g: MULK1 + 1, w: 2 }, range, true)).toBe('notHeard');
     s = applyEvents(s, [chk('k', 'confirmed', 'skipped_passage', 67, 2, 2)], wordsOf, false, range);
     expect(countsOf(s.notes.values()).notHeard).toBe(1);
@@ -233,6 +240,67 @@ describe('«التسميع»: what the page shows', () => {
   });
 });
 
+// Mohamed, 19 Dec: «لما اعدي كلمات في الآية وأنساها بيكمل عادي، المفروض يقف ويعمل فيبريشن».
+describe('«التسميع»: a word left out stops the page', () => {
+  it('stops at the first word left out: nothing after it is lit, counted or unveiled', () => {
+    // al-Mulk 2: the reader skips its 4th word (page word 3) and reads on to the 9th.
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 3, 1)], wordsOf, false, range);
+    s = applyEvents(s, [pos(67, 2, 6, 5), chk('o', 'suspected', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
+    expect(s.hold).toEqual({ id: 'o', at: { g: MULK1 + 1, w: 3 } });
+    s = applyEvents(s, [pos(67, 2, 8, 5)], wordsOf, false, range);
+    expect(s.current).toEqual({ g: MULK1 + 1, w: 2 });
+    expect(s.furthest).toEqual({ g: MULK1 + 1, w: 2 });
+    for (let w = 3; w <= 8; w++) {
+      expect(s.read.has(`${MULK1 + 1}:${w}`)).toBe(false);
+      expect(lookOf(s, { g: MULK1 + 1, w }, range, true)).toBe('hidden');
+    }
+    // With the text shown, the word left out is tinted; what follows stays plain, not lit.
+    expect(lookOf(s, { g: MULK1 + 1, w: 3 }, range, false)).toBe('notHeard');
+    expect(lookOf(s, { g: MULK1 + 1, w: 5 }, range, false)).toBe('plain');
+  });
+
+  it('goes on when the reader goes back to the word, dropping what was followed past it', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 3, 1)], wordsOf, false, range);
+    s = applyEvents(s, [pos(67, 2, 6, 5), chk('o', 'suspected', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
+    s = applyEvents(s, [pos(67, 2, 3, 3)], wordsOf, false, range);
+    expect(s.hold).toBeNull();
+    expect(s.current).toEqual({ g: MULK1 + 1, w: 3 });
+    expect(s.read.has(`${MULK1 + 1}:5`)).toBe(false);
+    s = applyEvents(s, [chk('o', 'resolved', 'omitted_word', 67, 2, 3), pos(67, 2, 6, 3)], wordsOf, false, range);
+    expect(s.read.has(`${MULK1 + 1}:5`)).toBe(true);
+    expect(s.notes.size).toBe(0);
+  });
+
+  it('goes on, counting what was followed, when the engine drops the suspicion or the reader carries on', () => {
+    const held = applyEvents(applyEvents(EMPTY_LIVE, [pos(67, 2, 3, 1)], wordsOf, false, range), [pos(67, 2, 8, 5), chk('o', 'suspected', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
+    const dropped = applyEvents(held, [chk('o', 'uncertain', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
+    expect(dropped.hold).toBeNull();
+    expect(dropped.furthest).toEqual({ g: MULK1 + 1, w: 8 });
+    expect(dropped.read.has(`${MULK1 + 1}:6`)).toBe(true);
+    const carried = releaseHold(held);
+    expect(carried.hold).toBeNull();
+    expect(carried.current).toEqual({ g: MULK1 + 1, w: 8 });
+    // One stop per place: the same place is not held again.
+    const again = applyEvents(carried, [chk('p', 'suspected', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
+    expect(again.hold).toBeNull();
+  });
+
+  it('lets go when the engine finds a different word there rather than a word left out', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 2, 1), chk('k', 'suspected', 'skipped_passage', 67, 1, 3)], wordsOf, false, range);
+    expect(s.hold?.at).toEqual({ g: MULK1, w: 3 });
+    s = applyEvents(s, [pos(67, 1, 5, 4), chk('w', 'confirmed', 'wrong_word', 67, 1, 3)], wordsOf, false, range);
+    expect(s.hold).toBeNull();
+    expect(countsOf(s.notes.values()).different).toBe(1);
+  });
+
+  it('never stops on a clean recitation, where the engine only suspects wrong words and resolves them', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 4, 1), chk('w', 'suspected', 'wrong_word', 67, 1, 3)], wordsOf, false, range);
+    s = applyEvents(s, [chk('w', 'resolved', 'wrong_word', 67, 1, 3), pos(67, 1, 9, 1)], wordsOf, false, range);
+    expect(s.hold).toBeNull();
+    expect(s.furthest).toEqual({ g: MULK1, w: 9 });
+  });
+});
+
 describe('«التسميع»: what is kept on the phone', () => {
   it('cleans what it reads back', () => {
     expect(cleanTasmee(undefined)).toEqual(DEFAULT_TASMEE);
@@ -247,6 +315,7 @@ describe('«التسميع»: what is kept on the phone', () => {
       done: [],
       lastSura: 0,
       homeCard: true,
+      buzz: true,
     });
     // Design أ (18 Dec): the recording choice, the days kept, the progress and the sura in progress.
     expect(
@@ -307,12 +376,16 @@ describe('«التسميع»: the progress (Mohamed, 18 Dec)', () => {
     expect(progressOf([[0, 6235]])).toMatchObject({ suras: 114, percent: 100 });
   });
 
-  it('says what is left of a sura, and where to go on', () => {
-    expect(suraLeft([[7, 149]], 2)).toBe(50); // 143 of 286 done: half left
-    expect(suraLeft([[7, 7]], 2)).toBe(100); // one ayah of 286 done: 285 left, 99.65 rounded up
-    expect(suraLeft([[7, 291]], 2)).toBe(1); // one ayah left never reads 0
-    expect(suraLeft([[7, 292]], 2)).toBeNull(); // complete
-    expect(suraLeft([], 2)).toBeNull(); // not started
+  // Mohamed, 19 Dec: «عاوز يظهر قرا كام في الميه منها»: what was recited, not what is left.
+  it('says how much of a sura was recited, and where to go on', () => {
+    expect(suraDone([[7, 149]], 2)).toEqual({ n: 143, of: 286, pct: 50 });
+    expect(suraDone([[7, 7]], 2)).toEqual({ n: 1, of: 286, pct: null }); // 0.35%: «أقل من ١٪», never 0
+    expect(suraDone([[7, 9]], 2)).toEqual({ n: 3, of: 286, pct: 1 });
+    expect(suraDone([[7, 291]], 2)?.pct).toBe(99); // one ayah left never reads 100
+    expect(suraDone([[7, 292]], 2)).toBeNull(); // complete
+    expect(suraDone([], 2)).toBeNull(); // not started
+    expect(percentDone(0, 7)).toBe(0);
+    expect(percentDone(7, 7)).toBe(100);
     expect(firstUndone([[7, 10]], 2)).toBe(11);
     expect(firstUndone([[0, 6]], 1)).toBeNull();
   });
@@ -345,7 +418,7 @@ describe('«التسميع»: the progress (Mohamed, 18 Dec)', () => {
     const day = 864e5;
     const base = { ...DEFAULT_TASMEE, done: [[7, 20]] as [number, number][], lastSura: 2 };
     const memo = { at: 10 * day, from: 7, to: 20, memo: 0, pron: 0, hide: true };
-    expect(homeCardOf({ ...base, history: [memo] }, 11 * day)).toEqual({ sura: 2, left: 96, next: 21 });
+    expect(homeCardOf({ ...base, history: [memo] }, 11 * day)).toEqual({ sura: 2, done: { n: 14, of: 286, pct: 4 }, next: 21 });
     expect(homeCardOf({ ...base, history: [memo], homeCard: false }, 11 * day)).toBeNull();
     expect(homeCardOf({ ...base, history: [memo] }, 10 * day + HOME_CARD_DAYS * day + 1)).toBeNull();
     expect(homeCardOf({ ...base, history: [{ ...memo, hide: false }] }, 11 * day)).toBeNull();

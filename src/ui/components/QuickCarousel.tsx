@@ -19,6 +19,12 @@ export interface QuickCard {
   readonly key: string;
   readonly title: string;
   readonly sub: string;
+  /**
+   * A thin bar under the line (0 to 1), as on the tasmee card (Mohamed, 19 Dec: how much of the sura was
+   * recited). A card with one also lets its title take two lines rather than shrink: on Android a one-line
+   * title made to fit could drop its last word («تسميع سورة» with no name, build 189).
+   */
+  readonly progress?: number;
   readonly color: string;
   readonly art: ReactNode;
   readonly onOpen: () => void;
@@ -177,12 +183,24 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
         </Svg>
       </View>
       <View style={styles.text}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} style={styles.title}>
-          {card.title}
-        </Text>
-        <Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={styles.sub}>
+        {card.progress === undefined ? (
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} style={styles.title}>
+            {card.title}
+          </Text>
+        ) : (
+          <Text testID={`${testID}-title`} numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.title, styles.titleTwo]}>
+            {card.title}
+          </Text>
+        )}
+        <Text testID={`${testID}-sub`} numberOfLines={card.progress === undefined ? 3 : 1} maxFontSizeMultiplier={1.2} style={styles.sub}>
           {card.sub}
         </Text>
+        {card.progress !== undefined ? (
+          <View style={styles.track} accessible={false} importantForAccessibility="no-hide-descendants">
+            {/* Under one percent the fill still shows a sliver, never an empty bar. */}
+            <View style={[styles.fill, { width: `${Math.min(100, Math.max(2, card.progress * 100))}%` }]} />
+          </View>
+        ) : null}
         <View style={styles.btn}>
           <Text maxFontSizeMultiplier={1.2} style={[styles.btnText, { color: card.color }]}>
             {open}
@@ -202,6 +220,9 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, gap: 2, alignItems: 'flex-start' },
   title: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 28, color: '#FFFFFF' },
   sub: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 19, color: '#FFFFFF', opacity: 0.92 },
+  titleTwo: { fontSize: 17, lineHeight: 24 },
+  track: { alignSelf: 'stretch', height: 4, borderRadius: 2, marginTop: 4, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: '#FFFFFF' },
   btn: { marginTop: 6, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
   btnText: { fontFamily: FONTS.bold, fontSize: 13 },
   artSmall: { width: 68, height: 68, borderRadius: 16 },

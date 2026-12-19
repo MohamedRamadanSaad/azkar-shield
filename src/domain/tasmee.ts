@@ -88,9 +88,31 @@ export interface LiveState {
   readonly notes: ReadonlyMap<string, Note>;
   /** The engine's tracker: still finding the place, following, unsure or lost. */
   readonly tracking: 'acquiring' | 'locked' | 'ambiguous' | 'lost';
+  /**
+   * Words left out (Mohamed, 19 Dec: «لما اعدي كلمات في الآية وأنساها بيكمل عادي، المفروض يقف ويعمل
+   * فيبريشن»): the first word the engine suspects was skipped. While it stands the page stops following
+   * there: nothing after it is lit, counted or unveiled, until the reader goes back to it, the engine
+   * drops the suspicion, or the reader chooses to carry on (`releaseHold`).
+   */
+  readonly hold: { readonly id: string; readonly at: WordAt } | null;
+  /** What the engine followed after the word left out, kept aside while the hold stands. */
+  readonly pending: ReadonlySet<string>;
+  readonly pendingFurthest: WordAt | null;
+  /** Places already held once in this tasmee (never held again: one stop per place). */
+  readonly heldAt: ReadonlySet<string>;
 }
 
-export const EMPTY_LIVE: LiveState = { read: new Set(), current: null, furthest: null, notes: new Map(), tracking: 'acquiring' };
+export const EMPTY_LIVE: LiveState = {
+  read: new Set(),
+  current: null,
+  furthest: null,
+  notes: new Map(),
+  tracking: 'acquiring',
+  hold: null,
+  pending: new Set(),
+  pendingFurthest: null,
+  heldAt: new Set(),
+};
 
 export const keyOf = (a: WordAt) => `${a.g}:${a.w}`;
 export const before = (a: WordAt, b: WordAt) => a.g < b.g || (a.g === b.g && a.w < b.w);
@@ -158,7 +180,9 @@ const MEMO: Readonly<Record<string, NoteKind>> = { wrong_word: 'different', omit
 export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsOf: (g: number) => number, pron: boolean, scope: Scope = { kind: 'free' }): LiveState {
   let read = s.read as Set<string>;
   let notes = s.notes as Map<string, Note>;
-  let { current, furthest, tracking } = s;
+  let pending = s.pending as Set<string>;
+  let heldAt = s.heldAt as Set<string>;
+  let { current, furthest, tracking, hold, pendingFurthest } = s;
   let copiedRead = false;
   let copiedNotes = false;
   const writeRead = () => {
@@ -171,6 +195,18 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
     copiedNotes = true;
     return notes;
   };
+  const inScope = (at: WordAt) => scope.kind === 'free' || (at.g >= scope.from && at.g <= scope.to);
+  /** The hold ends; what was followed meanwhile counts (`keep`) or is dropped (the reader went back and reads it again). */
+  const release = (keep: boolean) => {
+    if (keep) {
+      const r = writeRead();
+      for (const k of pending) r.add(k);
+      if (pendingFurthest && (!furthest || before(furthest, pendingFurthest))) furthest = current = pendingFurthest;
+    }
+    hold = null;
+    pending = new Set();
+    pendingFurthest = null;
+  };
   for (const e of events) {
     if (e.type === 'position') {
       tracking = e.state;
@@ -179,6 +215,20 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       if (e.state !== 'locked' || !top) continue;
       const start = mushafWord(top.span.start.surah, top.span.start.ayah, top.span.start.word);
       const at = mushafWord(top.word.surah, top.word.ayah, top.word.word);
+      if (hold) {
+        // Back at the word left out, or back near it from further on: the reader goes over it again.
+        const back = !before(hold.at, at) || (pendingFurthest !== null && before(at, pendingFurthest) && wordsBetween(hold.at, at, wordsOf).length <= 4);
+        if (back) release(false);
+      }
+      if (hold) {
+        const h = hold.at;
+        const p = new Set(pending);
+        const r = writeRead();
+        for (const w of wordsBetween(start, at, wordsOf)) (before(w, h) ? r : p).add(keyOf(w));
+        pending = p;
+        if (!pendingFurthest || before(pendingFurthest, at)) pendingFurthest = at;
+        continue;
+      }
       const r = writeRead();
       for (const w of wordsBetween(start, at, wordsOf)) r.add(keyOf(w));
       current = at;
@@ -187,18 +237,54 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       const memo = MEMO[e.errorClass];
       const pk = PRON_CLASSES[e.errorClass];
       if (!memo && !(pron && pk)) continue;
+      const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
       if (e.state === 'resolved' || e.state === 'uncertain') {
         if (notes.has(e.id)) writeNotes().delete(e.id);
+        // The engine no longer thinks a word was left out: following goes on from where the reader is.
+        if (hold && hold.id === e.id) release(true);
         continue;
       }
+      // A word left out: stop at once, on the engine's first suspicion (tasmee-lab, 19 Dec: on clean
+      // recitations the engine never suspected an omission; on every skip it did within two seconds).
+      if (memo === 'notHeard' && !hold && inScope(at) && !heldAt.has(keyOf(at))) {
+        hold = { id: e.id, at };
+        heldAt = new Set(heldAt).add(keyOf(at));
+        // Words the engine had already counted from the one left out on go aside, as do current and furthest.
+        const p = new Set<string>();
+        const r = writeRead();
+        for (const k of [...r]) {
+          const [g, w] = k.split(':').map(Number);
+          if (!before({ g, w }, at)) {
+            r.delete(k);
+            p.add(k);
+          }
+        }
+        pending = p;
+        if (furthest && !before(furthest, at)) {
+          pendingFurthest = furthest;
+          const prev = at.w > 0 ? { g: at.g, w: at.w - 1 } : at.g > 0 && wordsOf(at.g - 1) > 0 ? { g: at.g - 1, w: wordsOf(at.g - 1) - 1 } : null;
+          furthest = prev;
+          current = prev;
+        }
+      }
+      // The engine took the place for a different word after all (a word said wrongly, not left out).
+      if (hold && memo === 'different' && e.state === 'confirmed' && !before(at, hold.at) && wordsBetween(hold.at, at, wordsOf).length <= 3) release(true);
       const shown = e.state === 'confirmed' || (e.state === 'suspected' && e.due === true && memo === 'notHeard');
       if (!shown) continue;
-      const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
       if (memo === 'added' && scope.kind === 'range' && (at.g < scope.from || at.g > scope.to)) continue;
       writeNotes().set(e.id, memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk });
     }
   }
-  return { read, notes, current, furthest, tracking };
+  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt };
+}
+
+/** The reader chose to carry on from where he is: the hold ends and what was followed meanwhile counts. */
+export function releaseHold(s: LiveState): LiveState {
+  if (!s.hold) return s;
+  const read = new Set(s.read);
+  for (const k of s.pending) read.add(k);
+  const on = s.pendingFurthest && (!s.furthest || before(s.furthest, s.pendingFurthest));
+  return { ...s, read, hold: null, pending: new Set(), pendingFurthest: null, ...(on ? { furthest: s.pendingFurthest, current: s.pendingFurthest } : {}) };
 }
 
 /** How one word shows on the page. */
@@ -216,6 +302,13 @@ export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): W
   // «مراجعة الحفظ»: what comes after the passage stays veiled too (Mohamed, 19 Dec: the next page showed
   // when he turned to it); a page tasmee carries on there, and nothing ahead shows meanwhile.
   if (!inScope) return hide && scope.kind === 'range' && at.g > scope.to ? 'hidden' : 'plain';
+  // Stopped at a word left out: with the text hidden it stays veiled with all after it (the skip reveals
+  // nothing); with the text shown the word left out is tinted as not heard.
+  if (s.hold && !before(at, s.hold.at)) {
+    if (hide) return 'hidden';
+    if (at.g === s.hold.at.g && at.w === s.hold.at.w) return 'notHeard';
+    return 'plain';
+  }
   const n = notesAt(s, at).find((x) => x.kind !== 'added');
   if (n) return n.kind === 'pron' ? 'pron' : n.kind === 'different' ? 'different' : 'notHeard';
   if (s.current && s.current.g === at.g && s.current.w === at.w) return 'current';
@@ -305,9 +398,11 @@ export interface TasmeeSettings {
   readonly lastSura: number;
   /** The home card of the sura in progress: shown (true) or hidden by a long press on it (false). */
   readonly homeCard: boolean;
+  /** «اهتزاز عند التنبيه»: one short buzz when a word is left out or said differently (19 Dec, on by default). */
+  readonly buzz: boolean;
 }
 
-export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {}, record: 'ask', keepDays: 30, done: [], lastSura: 0, homeCard: true };
+export const DEFAULT_TASMEE: TasmeeSettings = { hide: true, pron: false, ready: false, history: [], weak: {}, record: 'ask', keepDays: 30, done: [], lastSura: 0, homeCard: true, buzz: true };
 export const HISTORY_MAX = 30;
 const WEAK_MAX = 60;
 
@@ -371,13 +466,24 @@ export function progressOf(done: Ranges): Progress {
 }
 
 /** What is left of a sura, in whole percent (rounded up, so 1 ayah left never reads 0); null when none was recited or it is complete. */
-export function suraLeft(done: Ranges, sura: number): number | null {
+/**
+ * How much of a sura was recited from memory (Mohamed, 19 Dec: «عاوز يظهر قرا كام في الميه منها»): the
+ * ayahs, of how many, and the percent, rounded down so it never reads 100 before the sura is complete.
+ * Under one percent the percent is null («أقل من ١٪», never 0). Null: not started, or complete.
+ */
+export function suraDone(done: Ranges, sura: number): { n: number; of: number; pct: number | null } | null {
   const s = SURAS[sura - 1];
   if (!s) return null;
   const n = doneIn(done, s.start, s.start + s.ayas - 1);
   if (n === 0 || n === s.ayas) return null;
-  return Math.max(1, Math.ceil((100 * (s.ayas - n)) / s.ayas));
+  return { n, of: s.ayas, pct: percentDone(n, s.ayas) };
 }
+
+/** A share as a whole percent rounded down; null when above 0 and under 1 («أقل من ١٪»). */
+export const percentDone = (n: number, of: number): number | null => {
+  const p = Math.floor((100 * n) / of);
+  return p === 0 && n > 0 ? null : p;
+};
 
 /** The first ayah of a sura not recited yet (null when it is complete). */
 /** A sura in «السور المسمَّعة»: ayahs recited from memory, its ayahs, the last tasmee in it, where to go on. */
@@ -493,6 +599,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     done: mergeRanges(pairs),
     lastSura,
     homeCard: r.homeCard !== false,
+    buzz: r.buzz !== false,
   };
 }
 
@@ -545,20 +652,20 @@ export const ayatToday = (t: TasmeeSettings, now: number) => {
 export const HOME_CARD_DAYS = 14;
 
 /**
- * The home card «تسميع سورة X / بقي N٪»: the sura of the latest tasmee from memory while it is not
+ * The home card «تسميع سورة X / سُمِّع منها N٪»: the sura of the latest tasmee from memory while it is not
  * complete, unless the reader hid the card (a long press) or 14 days passed without a tasmee of it
  * from memory (the Islamic review, 18 Dec: a reminder, not insistence). Null: no card.
  */
-export function homeCardOf(t: TasmeeSettings, now: number): { sura: number; left: number; next: number } | null {
+export function homeCardOf(t: TasmeeSettings, now: number): { sura: number; done: { n: number; of: number; pct: number | null }; next: number } | null {
   if (!t.homeCard || !t.lastSura) return null;
   const s = SURAS[t.lastSura - 1];
   if (!s) return null;
   const end = s.start + s.ayas - 1;
   const last = t.history.find((h) => h.hide === true && h.to >= s.start && h.from <= end);
   if (!last || now - last.at > HOME_CARD_DAYS * 24 * 3600 * 1000) return null;
-  const left = suraLeft(t.done, t.lastSura);
-  const next = left === null ? null : firstUndone(t.done, t.lastSura);
-  return left === null || next === null ? null : { sura: t.lastSura, left, next };
+  const done = suraDone(t.done, t.lastSura);
+  const next = done === null ? null : firstUndone(t.done, t.lastSura);
+  return done === null || next === null ? null : { sura: t.lastSura, done, next };
 }
 
 /** Places noted at least twice, most first. */

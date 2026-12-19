@@ -11,6 +11,9 @@ import { DEFAULT_TASMEE, type TasmeeEvent, type TasmeeSettings } from '../../src
 import type { Settings } from '../../src/domain/types';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { STRINGS } from '../../src/i18n/strings';
+import type { Lang } from '../../src/domain/types';
+import { suraName } from '../../src/ui/quranUi';
 import { at, renderWithApp } from '../helpers';
 
 const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null } = { onEvents: null };
@@ -309,15 +312,39 @@ describe('the history, the progress and the player', () => {
 describe('the home card of the sura in progress', () => {
   const home = (onOpenQuran: jest.Mock) => <HomeScreen onOpenAzkar={jest.fn()} onOpenWird={jest.fn()} onOpenQuran={onOpenQuran} onOpenSection={jest.fn()} />;
 
-  it('says how much of the sura is left and continues from the first ayah not recited', async () => {
+  // Mohamed, 19 Dec (build 189): «تسميع السوره واسمها مش مكتوب… وعاوز يظهر قرا كام في الميه منها».
+  it('names the sura, says how much of it was recited, and continues from the first ayah not recited', async () => {
     const onOpenQuran = jest.fn();
     const memo = { at: at(9).getTime(), from: 0, to: 2, memo: 0, pron: 0, hide: true };
     await renderWithApp(home(onOpenQuran), { now: at(13), settings: withTasmee({ done: [[0, 2]], lastSura: 1, history: [memo] }) });
     fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
     expect(await screen.findByText('تسميع سورة الفاتحة')).toBeTruthy();
-    expect(screen.getByText('بقي ٥٨٪ من السورة')).toBeTruthy();
+    expect(screen.getByText('سُمِّع منها ٤٢٪')).toBeTruthy();
+    // The title may take two lines rather than shrink (a shrunk one-line title dropped the name on Android).
+    expect(screen.getByTestId('home-card-tasmee-title').props.numberOfLines).toBe(2);
     await fireEvent.press(screen.getByTestId('home-card-tasmee'));
     expect(onOpenQuran).toHaveBeenLastCalledWith({ page: 1, tasmee: 3 });
+  });
+
+  it('says under one percent, never 0, and names the sura in every language', async () => {
+    const memo = { at: at(9).getTime(), from: 7, to: 7, memo: 0, pron: 0, hide: true };
+    await renderWithApp(home(jest.fn()), { now: at(13), settings: withTasmee({ done: [[7, 7]], lastSura: 2, history: [memo] }) });
+    fireEvent(await screen.findByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 128 } } });
+    expect((await screen.findByTestId('home-card-tasmee-title')).props.children).toBe('تسميع سورة البقرة');
+    expect(screen.getByTestId('home-card-tasmee-sub').props.children).toBe('سُمِّع منها أقل من ١٪');
+    // The same card's words in the other languages: the sura's name is always there.
+    const expected: Record<string, [string, string, string]> = {
+      en: ['Tasmee: Al-Baqara', 'Less than 1% recited', '42% recited'],
+      fr: ['Tasmi‘\u00a0: Al-Baqara', 'Moins de 1\u00a0% récité', '42\u00a0% récité'],
+      de: ['Tasmi‘: Al-Baqara', 'Weniger als 1 % rezitiert', '42 % rezitiert'],
+      pt: ['Tasmi‘: Al-Baqara', 'Menos de 1% recitado', '42% recitado'],
+    };
+    for (const [lang, [title, under, pct]] of Object.entries(expected)) {
+      const t = STRINGS[lang as Lang].tasmee;
+      expect(t.homeTitle(suraName(2, lang as Lang))).toBe(title);
+      expect(t.homeDone(null)).toBe(under);
+      expect(t.homeDone(42)).toBe(pct);
+    }
   });
 
   it('is not shown once the sura is complete', async () => {

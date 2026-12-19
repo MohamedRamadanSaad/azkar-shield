@@ -193,7 +193,8 @@ export const TASMEE_AR = {
   back: 'رجوع',
   progressHint: 'تُحسب الآية إذا تابع الجهاز كل كلماتها في «مراجعة الحفظ»، ولا تُحسب القراءة مع المتابعة.',
   homeTitle: (sura: string) => `تسميع سورة ${sura}`,
-  homeLeft: (pct: number) => `بقي ${ar.num(pct)}٪ من السورة`,
+  /** The home card: how much of the sura was recited (null: under one percent). */
+  homeDone: (pct: number | null) => (pct === null ? 'سُمِّع منها أقل من ١٪' : `سُمِّع منها ${ar.num(pct)}٪`),
   /** The share of the Quran when something is recited but less than one percent. */
   underOne: 'أقل من ١٪',
   /** The home card of the sura in progress (Islamic review, 18 Dec). */
@@ -216,6 +217,15 @@ export const TASMEE_AR = {
   placesCount: (n: number) => `مواضع للمراجعة: ${ar.num(n)}`,
   notJudgment: 'ما يقوله الجهاز ليس حكمًا على تلاوتك.',
   recCard: 'تسجيل هذا التسميع',
+  // A word left out (Mohamed, 19 Dec): the page stops there and the phone buzzes once.
+  /** The bar while stopped at a word left out (short: the bar is one line). */
+  held: 'كلمة لم تُسمَع',
+  /** The card with the text hidden: the ayah to go back to, never the word itself. */
+  heldWhere: (aya: number) => `ارجع إلى الآية ${ar.num(aya)}`,
+  /** ✕ on that card: carry on from where you are. */
+  heldGo: 'تابِع من موضعك',
+  buzzOpt: 'اهتزاز عند التنبيه',
+  buzzHint: 'يهتزّ الهاتف مرة واحدة إذا لم تُسمَع كلمة أو قُرئت كلمة مختلفة.',
 };
 
 export type TasmeeStrings = typeof TASMEE_AR;
@@ -392,7 +402,7 @@ export const TASMEE_EN: TasmeeStrings = {
   back: 'Back',
   progressHint: 'A verse counts when the phone followed all its words in “Memorisation review”; reading along with the text does not count.',
   homeTitle: (sura) => `Tasmee: ${sura}`,
-  homeLeft: (pct) => `${en.num(pct)}% of the sura left`,
+  homeDone: (pct) => (pct === null ? 'Less than 1% recited' : `${en.num(pct)}% recited`),
   underOne: 'less than 1%',
   homeCardShow: 'Sura card on the home screen',
   homeCardHint: 'Shown first on the home screen while the sura is not recited in full. Long-press it to hide it; it goes by itself after two weeks without a tasmee of it.',
@@ -409,6 +419,11 @@ export const TASMEE_EN: TasmeeStrings = {
   placesCount: (n: number) => `Places to review: ${n}`,
   notJudgment: 'What the phone says is not a judgement on your recitation.',
   recCard: 'Recording of this tasmeeʿ',
+  held: 'Word not heard',
+  heldWhere: (aya: number) => `Go back to ayah ${aya}`,
+  heldGo: 'Carry on from here',
+  buzzOpt: 'Vibrate on a note',
+  buzzHint: 'The phone vibrates once when a word is not heard or a different word is read.',
 };
 
 const fr = fmt('fr');
@@ -584,7 +599,7 @@ export const TASMEE_FR: TasmeeStrings = {
   back: 'Retour',
   progressHint: 'Un verset compte quand le téléphone a suivi tous ses mots en «\u00a0Révision par cœur\u00a0»\u00a0; la «\u00a0Récitation suivie\u00a0» ne compte pas.',
   homeTitle: (sura) => `Tasmi‘\u00a0: ${sura}`,
-  homeLeft: (pct) => `Il reste ${fr.num(pct)}\u00a0% de la sourate`,
+  homeDone: (pct) => (pct === null ? 'Moins de 1\u00a0% récité' : `${fr.num(pct)}\u00a0% récité`),
   underOne: 'moins de 1\u00a0%',
   homeCardShow: 'Carte de la sourate sur l’accueil',
   homeCardHint: 'Elle apparaît en tête de l’accueil tant que la sourate n’est pas récitée en entier. Un appui long la masque\u00a0; elle disparaît d’elle-même après deux semaines sans tasmi‘ de cette sourate.',
@@ -601,6 +616,11 @@ export const TASMEE_FR: TasmeeStrings = {
   placesCount: (n: number) => `Passages à revoir\u00a0: ${n}`,
   notJudgment: 'Ce que dit le téléphone n’est pas un jugement sur votre récitation.',
   recCard: 'Enregistrement de ce tasmi‘',
+  held: 'Mot non entendu',
+  heldWhere: (aya: number) => `Revenez au verset ${aya}`,
+  heldGo: 'Continuer d’ici',
+  buzzOpt: 'Vibrer lors d’une remarque',
+  buzzHint: 'Le téléphone vibre une fois quand un mot n’est pas entendu ou qu’un mot différent est lu.',
 };
 
 const de = fmt('de');
@@ -776,7 +796,7 @@ export const TASMEE_DE: TasmeeStrings = {
   back: 'Zurück',
   progressHint: 'Ein Vers zählt, wenn das Handy dir in „Auswendig wiederholen“ bei all seinen Wörtern gefolgt ist; „Begleitete Rezitation“ zählt nicht.',
   homeTitle: (sura) => `Tasmi‘: ${sura}`,
-  homeLeft: (pct) => `Noch ${de.num(pct)} % der Sure`,
+  homeDone: (pct) => (pct === null ? 'Weniger als 1 % rezitiert' : `${de.num(pct)} % rezitiert`),
   underOne: 'weniger als 1 %',
   homeCardShow: 'Karte der Sure auf der Startseite',
   homeCardHint: 'Sie steht oben auf der Startseite, solange die Sure nicht vollständig rezitiert ist. Lange drücken blendet sie aus; nach zwei Wochen ohne Tasmi‘ dieser Sure verschwindet sie von selbst.',
@@ -793,6 +813,11 @@ export const TASMEE_DE: TasmeeStrings = {
   placesCount: (n: number) => `Stellen zum Wiederholen: ${n}`,
   notJudgment: 'Was das Handy sagt, ist kein Urteil über deine Rezitation.',
   recCard: 'Aufnahme dieses Tasmi‘',
+  held: 'Wort nicht gehört',
+  heldWhere: (aya: number) => `Zurück zu Vers ${aya}`,
+  heldGo: 'Von hier aus weiter',
+  buzzOpt: 'Vibrieren bei einem Hinweis',
+  buzzHint: 'Das Handy vibriert einmal, wenn ein Wort nicht gehört oder ein anderes Wort gelesen wird.',
 };
 
 const pt = fmt('pt');
@@ -968,7 +993,7 @@ export const TASMEE_PT: TasmeeStrings = {
   back: 'Voltar',
   progressHint: 'Um versículo conta quando o telemóvel acompanhou todas as suas palavras em «Revisão da memorização»; a «Recitação acompanhada» não conta.',
   homeTitle: (sura) => `Tasmi‘: ${sura}`,
-  homeLeft: (pct) => `Falta ${pt.num(pct)}% da surata`,
+  homeDone: (pct) => (pct === null ? 'Menos de 1% recitado' : `${pt.num(pct)}% recitado`),
   underOne: 'menos de 1%',
   homeCardShow: 'Cartão da surata no Início',
   homeCardHint: 'Aparece no topo do Início enquanto a surata não estiver recitada por inteiro. Toque longo para o ocultar; desaparece sozinho após duas semanas sem tasmi‘ dessa surata.',
@@ -985,4 +1010,9 @@ export const TASMEE_PT: TasmeeStrings = {
   placesCount: (n: number) => `Passagens a rever: ${n}`,
   notJudgment: 'O que o telemóvel diz não é um juízo sobre a sua recitação.',
   recCard: 'Gravação deste tasmi‘',
+  held: 'Palavra não ouvida',
+  heldWhere: (aya: number) => `Volte ao versículo ${aya}`,
+  heldGo: 'Continuar daqui',
+  buzzOpt: 'Vibrar numa observação',
+  buzzHint: 'O telemóvel vibra uma vez quando uma palavra não é ouvida ou é lida uma palavra diferente.',
 };

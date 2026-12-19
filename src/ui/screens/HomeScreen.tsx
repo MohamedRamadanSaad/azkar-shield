@@ -147,7 +147,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
   // The sliding cards in place of the four quick links, «طالب العلم» first (Mohamed, 16 Dec).
   const art = (key: IconName) => <Icon name={key} size={46} color="#FFFFFF" strokeWidth={1.8} />;
-  // «التسميع» of a sura in progress (Mohamed, 18 Dec): how much of it is left, first among the cards.
+  // «التسميع» of a sura in progress (Mohamed, 18 Dec): how much of it was recited (19 Dec), first among the cards.
   // Only a tasmee from memory counts; a long press hides it, and it goes by itself after 14 days
   // without a tasmee of the sura (Islamic review, 18 Dec: a reminder, not insistence).
   const tasmeeCard = homeCardOf(settings.quran.tasmee, now.getTime());
@@ -156,7 +156,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       tasmeeCard && {
         key: 'tasmee',
         title: t.tasmee.homeTitle(suraName(tasmeeCard.sura, lang)),
-        sub: t.tasmee.homeLeft(tasmeeCard.left),
+        sub: t.tasmee.homeDone(tasmeeCard.done.pct),
+        progress: tasmeeCard.done.n / tasmeeCard.done.of,
         color: '#8A5A12',
         art: art('mic'),
         onOpen: () => onOpenQuran({ page: pageOf(tasmeeCard.next), tasmee: tasmeeCard.next }),
