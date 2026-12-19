@@ -799,7 +799,7 @@ export const fr: Strings = {
         places: (n: string) => `${n}\u00a0endroits`,
         place1: '1\u00a0endroit',
         place2: '2\u00a0endroits',
-        noRule: 'Aucune règle colorée dans ce mot. Les couleurs ne couvrent pas toutes les règles, comme les lettres emphatiques et légères\u00a0: demandez à votre enseignant.',
+        noRule: 'Aucune règle colorée dans ce mot. Les couleurs ne couvrent pas toutes les règles, comme les lettres emphatiques et légères\u00a0: apprenez-les auprès d’un enseignant qualifié.',
         uncoloured: 'Ce verset n’est pas coloré, car ses données ne correspondaient pas au texte du mushaf. L’absence de couleur ne veut pas dire qu’il n’a pas de règles.',
         fatiha: 'Les lettres d’ouverture de la sourate',
         note: 'Remarque',

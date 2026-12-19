@@ -15,7 +15,7 @@ for (const pg of mushaf) for (const l of pg.lines) if (l.k === 'txt') for (const
 const quran = ` ${words.join(' ')} `;
 
 /** Quotes that are not Quran text: mnemonics, letter names, how a word is said, the poems' names. */
-const NOT_QURAN = new Set(['ال', 'ينمو', 'قطب جد', 'ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ', 'لِسۡمُ', 'أَلِسۡمُ', 'نقص عسلكم', 'حي طهر', 'لام', 'ميم', 'سين', 'عين', 'صاد', 'طا', 'ها', 'يا', 'حا', 'را', 'الحروف المقطعة', 'تحفة الأطفال', 'المقدمة الجزرية', 'تجويد الكلمة', 'الحمد لله مصليًا على']);
+const NOT_QURAN = new Set(['ال', 'ينمو', 'قطب جد', 'ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ', 'لِسۡمُ', 'أَلِسۡمُ', 'نقص عسلكم', 'حي طهر', 'لام', 'ميم', 'سين', 'عين', 'صاد', 'طا', 'ها', 'يا', 'حا', 'را', 'الحروف المقطعة', 'تحفة الأطفال', 'المقدمة الجزرية', 'تجويد الكلمة', 'الحمد لله مصليًا على', '\u0644\u0653', '\u0639\u0653', '\u0671\u0644\u0644\u0651\u064e\u0647']);
 const MARKED = /[\u064b-\u0652\u0653\u0670\u06e1\u08f0-\u08f2]/;
 
 const texts = (lang: string) => [
@@ -33,7 +33,10 @@ describe('Quran words in the word sheet’s texts', () => {
         for (const { q } of quotes(s)) {
           if (NOT_QURAN.has(q) || !MARKED.test(q)) continue;
           n++;
-          expect({ q, found: quran.includes(q) }).toEqual({ q, found: true });
+          // Whole words only: a quote starts and ends at a word boundary (islamic-reviewer, 19 Dec).
+          // A pause mark may follow the word in the mushaf (e.g. «ٱلۡقِطۡرِۖ»).
+          const whole = new RegExp(` ${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\u06d6-\u06dc]* `);
+          expect({ q, found: whole.test(quran) }).toEqual({ q, found: true });
         }
       expect(n).toBeGreaterThan(20);
     });

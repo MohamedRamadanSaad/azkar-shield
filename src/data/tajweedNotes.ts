@@ -90,7 +90,7 @@ const AR: Record<NoteKey, string> = {
   misr: 'عند الوقف على ﴿مِصۡرَ﴾ لحفص وجهان في الراء: التفخيم، وهو المقدَّم، والترقيق.',
   qitr: 'عند الوقف على ﴿ٱلۡقِطۡرِ﴾ لحفص وجهان في الراء: التفخيم والترقيق.',
   ism: 'إذا بُدئ بـ﴿ٱلِٱسۡمُ﴾ فلحفص وجهان: «أَلِسۡمُ» بهمزة الوصل، و«لِسۡمُ» بدونها.',
-  nudhur: 'عند الوقف على ﴿نُذُرِ﴾ يرقّق كثير من المعلمين الراء، وفي ذلك خلاف، فيُؤخذ بالتلقي من مقرئ متقن.',
+  nudhur: 'عند الوقف على ﴿وَنُذُرِ﴾ يرقّق كثير من المعلمين الراء، وفي ذلك خلاف، فيُؤخذ بالتلقي من مقرئ متقن.',
 };
 
 const EN: Record<NoteKey, string> = {
@@ -111,7 +111,7 @@ const EN: Record<NoteKey, string> = {
   misr: 'When stopping on «مِصۡرَ», Hafs has two ways for the ra: heavy, which is preferred, and light.',
   qitr: 'When stopping on «ٱلۡقِطۡرِ», Hafs has two ways for the ra: heavy and light.',
   ism: 'When starting with «ٱلِٱسۡمُ», Hafs has two ways: «أَلِسۡمُ» with the hamza of joining, and «لِسۡمُ» without it.',
-  nudhur: 'When stopping on «نُذُرِ», many teachers make the ra light; this is disputed, so take it from a qualified reciter.',
+  nudhur: 'When stopping on «وَنُذُرِ», many teachers make the ra light; this is disputed, so take it from a qualified reciter.',
 };
 
 const FR: Record<NoteKey, string> = {
@@ -132,7 +132,7 @@ const FR: Record<NoteKey, string> = {
   misr: 'À l’arrêt sur «\u00a0مِصۡرَ\u00a0», Hafs a deux façons pour le ra\u00a0: emphatique, ce qui est préféré, et léger.',
   qitr: 'À l’arrêt sur «\u00a0ٱلۡقِطۡرِ\u00a0», Hafs a deux façons pour le ra\u00a0: emphatique et léger.',
   ism: 'Quand on commence par «\u00a0ٱلِٱسۡمُ\u00a0», Hafs a deux façons\u00a0: «\u00a0أَلِسۡمُ\u00a0» avec la hamza de liaison, et «\u00a0لِسۡمُ\u00a0» sans elle.',
-  nudhur: 'À l’arrêt sur «\u00a0نُذُرِ\u00a0», beaucoup de maîtres rendent le ra léger\u00a0; c’est discuté, on l’apprend donc auprès d’un récitateur qualifié.',
+  nudhur: 'À l’arrêt sur «\u00a0وَنُذُرِ\u00a0», beaucoup de maîtres rendent le ra léger\u00a0; c’est discuté, on l’apprend donc auprès d’un récitateur qualifié.',
 };
 
 const DE: Record<NoteKey, string> = {
@@ -153,7 +153,7 @@ const DE: Record<NoteKey, string> = {
   misr: 'Beim Anhalten auf „مِصۡرَ“ hat Hafs für das Rā zwei Weisen: schwer, was bevorzugt ist, und leicht.',
   qitr: 'Beim Anhalten auf „ٱلۡقِطۡرِ“ hat Hafs für das Rā zwei Weisen: schwer und leicht.',
   ism: 'Beginnt man mit „ٱلِٱسۡمُ“, hat Hafs zwei Weisen: „أَلِسۡمُ“ mit der Hamza des Verbindens und „لِسۡمُ“ ohne sie.',
-  nudhur: 'Beim Anhalten auf „نُذُرِ“ sprechen viele Lehrer das Rā leicht; das ist umstritten, darum lernt man es bei einem qualifizierten Rezitator.',
+  nudhur: 'Beim Anhalten auf „وَنُذُرِ“ sprechen viele Lehrer das Rā leicht; das ist umstritten, darum lernt man es bei einem qualifizierten Rezitator.',
 };
 
 const PT: Record<NoteKey, string> = {
@@ -174,7 +174,7 @@ const PT: Record<NoteKey, string> = {
   misr: 'Ao parar em «مِصۡرَ», Hafs tem duas formas para o ra: pesado, o preferido, e leve.',
   qitr: 'Ao parar em «ٱلۡقِطۡرِ», Hafs tem duas formas para o ra: pesado e leve.',
   ism: 'Ao começar por «ٱلِٱسۡمُ», Hafs tem duas formas: «أَلِسۡمُ» com a hamza de ligação, e «لِسۡمُ» sem ela.',
-  nudhur: 'Ao parar em «نُذُرِ», muitos professores tornam o ra leve; é discutido, por isso aprende-se com um recitador qualificado.',
+  nudhur: 'Ao parar em «وَنُذُرِ», muitos professores tornam o ra leve; é discutido, por isso aprende-se com um recitador qualificado.',
 };
 
 export const WORD_NOTE_TEXT: Record<Lang, Record<NoteKey, string>> = { ar: AR, en: EN, fr: FR, de: DE, pt: PT };
@@ -195,7 +195,7 @@ export const FAWATIH: Readonly<Record<number, FatihaKey>> = {
 const F_AR: Record<'general' | FatihaKey, string> = {
   general: 'تُقرأ هذه الحروف بأسمائها. فما كان اسمه ثلاثة أحرف أوسطها حرف مد، وهي حروف «نقص عسلكم»، يُمدّ ست حركات مدًّا لازمًا، إلا العين ففيها أربع أو ست. وما كان اسمه حرفين، وهي حروف «حي طهر»، يُمدّ حركتين. والألف لا مد فيها.',
   alm: 'في ﴿الٓمٓ﴾ تُدغم ميم «لام» في ميم «ميم» بغنة.',
-  almAal: 'في ﴿الٓمٓ﴾ تُدغم ميم «لام» في ميم «ميم» بغنة. وفي ميم «ميم» عند الوصل بـ﴿ٱللَّهُ﴾ ست حركات أو حركتان، والست مقدَّمة.',
+  almAal: 'في ﴿الٓمٓ﴾ تُدغم ميم «لام» في ميم «ميم» بغنة. وفي ميم «ميم» عند الوصل بـ﴿ٱللَّهُ﴾ ست حركات أو حركتان.',
   almS: 'في ﴿الٓمٓصٓ﴾ تُدغم ميم «لام» في ميم «ميم» بغنة، وتظهر ميم «ميم» قبل الصاد، وتُقلقل دال «صاد».',
   alr: 'في ﴿الٓر﴾ تُمدّ «لام» ست حركات، و«را» حركتين.',
   almr: 'في ﴿الٓمٓر﴾ تُدغم ميم «لام» في ميم «ميم» بغنة، وتظهر ميم «ميم» قبل الراء، و«را» حركتان.',
@@ -213,7 +213,7 @@ const F_AR: Record<'general' | FatihaKey, string> = {
 const F_EN: Record<'general' | FatihaKey, string> = {
   general: 'These letters are read by their names. A name of three letters with a madd in the middle (the letters of «نقص عسلكم») is held six counts, a necessary madd, except ʿayn: four or six. A name of two letters (the letters of «حي طهر») is held two counts. Alif has no madd.',
   alm: 'In «الٓمٓ» the mim of «lam» merges into the mim of «mim» with ghunna.',
-  almAal: 'In «الٓمٓ» the mim of «lam» merges into the mim of «mim» with ghunna. Joined to «ٱللَّهُ», the mim of «mim» takes six counts or two; six is preferred.',
+  almAal: 'In «الٓمٓ» the mim of «lam» merges into the mim of «mim» with ghunna. Joined to «ٱللَّهُ», the mim of «mim» takes six counts or two.',
   almS: 'In «الٓمٓصٓ» the mim of «lam» merges into the mim of «mim» with ghunna, the mim of «mim» stays clear before sad, and the dal of «sad» has qalqala.',
   alr: 'In «الٓر», «lam» is held six counts and «ra» two.',
   almr: 'In «الٓمٓر» the mim of «lam» merges into the mim of «mim» with ghunna, the mim of «mim» stays clear before ra, and «ra» is two counts.',
@@ -231,7 +231,7 @@ const F_EN: Record<'general' | FatihaKey, string> = {
 const F_FR: Record<'general' | FatihaKey, string> = {
   general: 'Ces lettres se lisent par leur nom. Un nom de trois lettres avec un madd au milieu (les lettres de «\u00a0نقص عسلكم\u00a0») se prolonge six temps, un madd nécessaire, sauf le ʿayn\u00a0: quatre ou six. Un nom de deux lettres (les lettres de «\u00a0حي طهر\u00a0») se prolonge deux temps. L’alif n’a pas de madd.',
   alm: 'Dans «\u00a0الٓمٓ\u00a0», le mim de «\u00a0lam\u00a0» s’assimile au mim de «\u00a0mim\u00a0» avec ghunna.',
-  almAal: 'Dans «\u00a0الٓمٓ\u00a0», le mim de «\u00a0lam\u00a0» s’assimile au mim de «\u00a0mim\u00a0» avec ghunna. Lié à «\u00a0ٱللَّهُ\u00a0», le mim de «\u00a0mim\u00a0» prend six temps ou deux\u00a0; six de préférence.',
+  almAal: 'Dans «\u00a0الٓمٓ\u00a0», le mim de «\u00a0lam\u00a0» s’assimile au mim de «\u00a0mim\u00a0» avec ghunna. Lié à «\u00a0ٱللَّهُ\u00a0», le mim de «\u00a0mim\u00a0» prend six temps ou deux.',
   almS: 'Dans «\u00a0الٓمٓصٓ\u00a0», le mim de «\u00a0lam\u00a0» s’assimile au mim de «\u00a0mim\u00a0» avec ghunna, le mim de «\u00a0mim\u00a0» reste clair devant le sad, et le dal de «\u00a0sad\u00a0» a la qalqala.',
   alr: 'Dans «\u00a0الٓر\u00a0», «\u00a0lam\u00a0» se prolonge six temps et «\u00a0ra\u00a0» deux.',
   almr: 'Dans «\u00a0الٓمٓر\u00a0», le mim de «\u00a0lam\u00a0» s’assimile au mim de «\u00a0mim\u00a0» avec ghunna, le mim de «\u00a0mim\u00a0» reste clair devant le ra, et «\u00a0ra\u00a0» a deux temps.',
@@ -249,7 +249,7 @@ const F_FR: Record<'general' | FatihaKey, string> = {
 const F_DE: Record<'general' | FatihaKey, string> = {
   general: 'Diese Buchstaben werden mit ihren Namen gelesen. Ein Name aus drei Buchstaben mit einem Madd in der Mitte (die Buchstaben von „نقص عسلكم“) wird sechs Zählzeiten gedehnt, ein notwendiger Madd, außer ʿAin: vier oder sechs. Ein Name aus zwei Buchstaben (die Buchstaben von „حي طهر“) wird zwei Zählzeiten gedehnt. Alif hat keinen Madd.',
   alm: 'In „الٓمٓ“ geht das Mīm von „Lām“ mit Ghunna in das Mīm von „Mīm“ über.',
-  almAal: 'In „الٓمٓ“ geht das Mīm von „Lām“ mit Ghunna in das Mīm von „Mīm“ über. Mit „ٱللَّهُ“ verbunden hat das Mīm von „Mīm“ sechs Zählzeiten oder zwei; sechs sind bevorzugt.',
+  almAal: 'In „الٓمٓ“ geht das Mīm von „Lām“ mit Ghunna in das Mīm von „Mīm“ über. Mit „ٱللَّهُ“ verbunden hat das Mīm von „Mīm“ sechs Zählzeiten oder zwei.',
   almS: 'In „الٓمٓصٓ“ geht das Mīm von „Lām“ mit Ghunna in das Mīm von „Mīm“ über, das Mīm von „Mīm“ bleibt vor Ṣād deutlich, und das Dāl von „Ṣād“ hat Qalqala.',
   alr: 'In „الٓر“ wird „Lām“ sechs Zählzeiten gedehnt und „Rā“ zwei.',
   almr: 'In „الٓمٓر“ geht das Mīm von „Lām“ mit Ghunna in das Mīm von „Mīm“ über, das Mīm von „Mīm“ bleibt vor Rā deutlich, und „Rā“ hat zwei Zählzeiten.',
@@ -267,7 +267,7 @@ const F_DE: Record<'general' | FatihaKey, string> = {
 const F_PT: Record<'general' | FatihaKey, string> = {
   general: 'Estas letras leem-se pelo seu nome. Um nome de três letras com um madd no meio (as letras de «نقص عسلكم») prolonga-se seis tempos, um madd necessário, exceto o ʿayn: quatro ou seis. Um nome de duas letras (as letras de «حي طهر») prolonga-se dois tempos. O alif não tem madd.',
   alm: 'Em «الٓمٓ», o mim de «lam» assimila-se ao mim de «mim» com ghunna.',
-  almAal: 'Em «الٓمٓ», o mim de «lam» assimila-se ao mim de «mim» com ghunna. Ligado a «ٱللَّهُ», o mim de «mim» tem seis tempos ou dois; seis de preferência.',
+  almAal: 'Em «الٓمٓ», o mim de «lam» assimila-se ao mim de «mim» com ghunna. Ligado a «ٱللَّهُ», o mim de «mim» tem seis tempos ou dois.',
   almS: 'Em «الٓمٓصٓ», o mim de «lam» assimila-se ao mim de «mim» com ghunna, o mim de «mim» fica claro antes do sad, e o dal de «sad» tem qalqala.',
   alr: 'Em «الٓر», «lam» prolonga-se seis tempos e «ra» dois.',
   almr: 'Em «الٓمٓر», o mim de «lam» assimila-se ao mim de «mim» com ghunna, o mim de «mim» fica claro antes do ra, e «ra» tem dois tempos.',

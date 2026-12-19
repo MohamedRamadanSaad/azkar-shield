@@ -808,7 +808,7 @@ export const pt: Strings = {
         places: (n: string) => `${n} lugares`,
         place1: '1 lugar',
         place2: '2 lugares',
-        noRule: 'Nenhuma regra colorida nesta palavra. As cores não cobrem todas as regras, como as letras pesadas e leves: pergunte ao seu professor.',
+        noRule: 'Nenhuma regra colorida nesta palavra. As cores não cobrem todas as regras, como as letras pesadas e leves: aprenda-as com um professor qualificado.',
         uncoloured: 'Este versículo não está colorido, porque os seus dados não coincidiram com o texto do mushaf. A falta de cor não quer dizer que não tenha regras.',
         fatiha: 'As letras de abertura da surata',
         note: 'Nota',

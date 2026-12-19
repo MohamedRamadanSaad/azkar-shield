@@ -794,7 +794,7 @@ export const de: Strings = {
         places: (n: string) => `${n} Stellen`,
         place1: '1 Stelle',
         place2: '2 Stellen',
-        noRule: 'Keine gefärbte Regel in diesem Wort. Die Farben zeigen nicht alle Regeln, etwa schwere und leichte Buchstaben: Frag deinen Lehrer.',
+        noRule: 'Keine gefärbte Regel in diesem Wort. Die Farben zeigen nicht alle Regeln, etwa schwere und leichte Buchstaben: Lerne sie bei einem qualifizierten Lehrer.',
         uncoloured: 'Dieser Vers ist nicht gefärbt, weil seine Daten nicht mit dem Text des Mushaf übereinstimmten. Fehlende Farbe heißt nicht, dass er keine Regeln hat.',
         fatiha: 'Die Anfangsbuchstaben der Sure',
         note: 'Hinweis',
