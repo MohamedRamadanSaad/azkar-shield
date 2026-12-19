@@ -12,7 +12,7 @@ export type TafsirId = (typeof TAFSIRS)[number]['id'];
 export const SARF_SOURCE = {"name":"Quranic Arabic Corpus","by":"University of Leeds","version":"0.4","url":"http://corpus.quran.com","checksum":"a1d12923815341face765083805d2148ed2d9f5cc3f7d6665219d887675d8c46"} as const;
 
 /** The tajweed layer's data: cpfair/quran-tajweed, automatic, placed on the Complex text (scripts/quran/tajweed.py). */
-export const TAJWEED_SOURCE = {"name":"cpfair/quran-tajweed","url":"https://github.com/cpfair/quran-tajweed","licence":"CC BY 4.0","commit":"496f71c","ayahs":6210,"checksum":"151d616ad37a4cc21a80f20d5e1104c5b408375107ddd4d71247dea4c05ebf67","placed":"7f13d66c394b9afa311b01aecb9ad27930d75c2fc800e88b00a3d51d16d112bc"} as const;
+export const TAJWEED_SOURCE = {"name":"cpfair/quran-tajweed","url":"https://github.com/cpfair/quran-tajweed","licence":"CC BY 4.0","commit":"496f71c","ayahs":6210,"checksum":"151d616ad37a4cc21a80f20d5e1104c5b408375107ddd4d71247dea4c05ebf67","placed":"654b8bb4490335187d990b8d905880d44e62d16d666ce899228734cf4ecf8877"} as const;
 /** The ayahs tajweed.py could not match to the Complex's text, so none of their letters is coloured (a matched ayah may simply have no rule). */
 export const TAJWEED_UNMATCHED: readonly number[] = [68,187,223,225,341,440,468,709,737,901,938,1100,1165,1278,1279,1634,1636,1743,1754,2035,2474,2570,2848,3424,6098,6125];
 

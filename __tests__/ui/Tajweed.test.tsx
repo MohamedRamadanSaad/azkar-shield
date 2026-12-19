@@ -69,7 +69,8 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
           madd++;
           expect('\u064e\u064f\u0650').not.toContain(t[s]);
         }
-        if (r === rule('silent') && t[s] !== 'ص') expect('\u0652\u0670\u06e0').toContain(t[s + 1]);
+        // The bare ya of بِأَييِّكُمُ (68:6) is the one silent letter with nothing on it: a letter of the rasm.
+        if (r === rule('silent') && t[s] !== 'ص' && !(Number(g) === gOf(68, 6) && t[s] === 'ي')) expect('\u0652\u0670\u06e0').toContain(t[s + 1]);
       }
     }
     expect(madd).toBeGreaterThan(4000);
@@ -145,7 +146,13 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
       for (const x of spansIn(g, 'silent')) if (t[x.e - 1] === '\u06e0') zero++;
     }
     expect(allah).toBeGreaterThan(2500);
-    expect(zero).toBe(66);
+    // 66 in the Complex's text, less the four at an ayah's end, where the reader stops and says it (hafs-reviewer).
+    expect(zero).toBe(62);
+    for (const [su, a] of [[33, 10], [33, 66], [33, 67], [76, 15]]) expect(spansIn(gOf(su, a), 'silent').some((x) => ayahText(gOf(su, a))[x.e - 1] === '\u06e0')).toBe(false);
+    // The name of Allah opening an ayah: its first lam coloured too (2:255, 112:2).
+    for (const [su, a] of [[2, 255], [112, 2]]) expect(spansIn(gOf(su, a), 'lam_shamsiyyah').some((x) => x.s === 1)).toBe(true);
+    // The bare ya of بِأَييِّكُمُ, not said.
+    expect(spansIn(gOf(68, 6), 'silent').map((x) => ayahText(gOf(68, 6)).slice(x.s, x.e))).toContain('ي');
     for (const [su, a] of [[19, 1], [38, 1], [50, 1], [68, 1]]) expect(data.unmatched).not.toContain(gOf(su, a));
     const rulesAt = (su: number, a: number, letter: string) => (data.ayahs[String(gOf(su, a))] ?? []).filter(([s, e]) => ayahText(gOf(su, a)).slice(s, e) === letter).map((x) => TAJWEED_RULES[x[2]]).sort();
     expect(rulesAt(2, 1, 'لٓ')).toEqual(['idghaam_shafawi', 'madd_6']);

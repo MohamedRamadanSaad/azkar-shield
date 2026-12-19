@@ -253,7 +253,10 @@ def mend(kt, sura, aya, spans):
     for lo, hi in article_lams(kt):
         if not any(a < hi and b > lo for a, b, _r in out):
             out.append([lo, hi, RULES.index('lam_shamsiyyah')])
-    for lo, hi in oval_zeros(kt):
+    # The source colours the oval-zero alif at an ayah's end as not said too: not there (see oval_zeros).
+    end = len(kt.rstrip(AYAH_TAIL))
+    out = [s for s in out if not (RULES[s[2]] == 'silent' and OVAL_ZERO in kt[s[0]:s[1] + 1] and s[1] >= end - 1)]
+    for lo, hi in [*oval_zeros(kt), *extra_ya(kt, sura, aya)]:
         if not any(a < hi and b > lo for a, b, _r in out):
             out.append([lo, hi, RULES.index('silent')])
     return fawatih(kt, sura, aya, out)
@@ -329,12 +332,13 @@ def fawatih(kt, sura, aya, spans):
 
 
 # The first lam of «ٱللَّه» and of «ءَآللَّهُ», «ءَآلذَّكَرَيۡنِ» (the article's lam, written bare before a doubled
-# letter): not said, coloured as the data colours it in «ٱللَّهُمَّ» (owner's decision, 19 Dec).
+# letter): not said, coloured as the data colours it in «ٱللَّهُمَّ» (owner's decision, 19 Dec). Also when the
+# name opens the ayah (2:255, 112:2…: i == 1; hafs-reviewer, 19 Dec).
 def article_lams(kt):
     found = []
     for i, ch in enumerate(kt):
         after_alif = kt[i - 1] == 'ٱ' or kt[i - 2:i] == 'ا\u0653' or kt[i - 1] == 'آ'
-        if ch == 'ل' and i > 1 and after_alif and i + 1 < len(kt) and not unicodedata.category(kt[i + 1]).startswith('M') and SHADDA in kt[i + 2:i + 4]:
+        if ch == 'ل' and i >= 1 and after_alif and i + 1 < len(kt) and not unicodedata.category(kt[i + 1]).startswith('M') and SHADDA in kt[i + 2:i + 4]:
             found.append((i, i + 1))
     return found
 
@@ -344,8 +348,21 @@ def article_lams(kt):
 OVAL_ZERO = '\u06e0'
 
 
+# Not at an ayah's end (33:10, 33:66, 33:67, 76:15): the reader stops there and says the alif (hafs-reviewer,
+# 19 Dec); the word sheet's note explains both cases.
+AYAH_TAIL = PAUSE + ' \u00a0\u06dd٠١٢٣٤٥٦٧٨٩'
+
+
 def oval_zeros(kt):
-    return [(i - 1, i + 1) for i, ch in enumerate(kt) if ch == OVAL_ZERO and i > 0]
+    return [(i - 1, i + 1) for i, ch in enumerate(kt) if ch == OVAL_ZERO and i > 0 and kt[i + 1:].strip(AYAH_TAIL)]
+
+
+# The bare ya of «بِأَييِّكُمُ» (68:6): a letter of the rasm that is not read (hafs-reviewer, 19 Dec).
+def extra_ya(kt, sura, aya):
+    if (sura, aya) != (68, 6):
+        return []
+    at = kt.find('\u064a\u064a\u0651')
+    return [(at, at + 1)] if at >= 0 else fail('68:6: the bare ya of بِأَييِّكُمُ not found')
 
 
 def place(sura, aya, anns):
@@ -456,7 +473,8 @@ report += [
     '## ما أُضيف بقرار المالك بعد الإجابات المحايدة (19 ديسمبر)',
     '',
     f'- اللام الأولى في «ٱللَّه» و«ءَآللَّهُ» و«ءَآلذَّكَرَيۡنِ» مكتوبة لا تُنطق، فتُلوَّن كلام «ال» المدغمة في «ٱللَّهُمَّ»: {LAM_COUNT} موضعًا.',
-    f'- الحرف الذي عليه صفر مستطيل لا يُنطق وصلًا ويُنطق وقفًا، ويُلوَّن حيث وضعه المجمع: {ZERO_COUNT} موضعًا.',
+    f'- الحرف الذي عليه صفر مستطيل لا يُنطق وصلًا ويُنطق وقفًا، ويُلوَّن حيث وضعه المجمع: {ZERO_COUNT} موضعًا. ولا يُلوَّن في آخر الآية (33:10، 33:66، 33:67، 76:15)، لأن القارئ يقف عندها فينطقه (مراجع حفص).',
+    '- الياء الأولى في «بِأَييِّكُمُ» (68:6) من الرسم ولا تُنطق، فتُلوَّن حرفًا لا يُنطق (مراجع حفص).',
     '- فواتح مريم وص وق والقلم كُتبت أحكامها يدويًا لأن بيانات المصدر انزاحت فيها، فلُوّنت.',
     '- أحكام داخل الحروف المقطعة: إدغام ميم «لام» في «الٓمٓ»، وإدغام نون «سين» في «طسٓمٓ»، والإخفاء في «طسٓ» و«عٓسٓقٓ» و«كٓهيعٓصٓ»، والقلقلة في دال «صاد». ويبقى لون الحرف لون المد.',
     '',
