@@ -72,7 +72,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
 
       {/* The word(s), large, in the mushaf's font and colours (right to left whatever the language). */}
       <View style={[styles.wordBox, { backgroundColor: c.page, borderColor: c.line }]}>
-        <Text testID="word-tajweed-word" accessibilityLanguage="ar" allowFontScaling={false} style={[styles.word, { color: c.ink }]}>
+        <Text testID="word-tajweed-arabic-word" accessibilityLanguage="ar" allowFontScaling={false} style={[styles.word, { color: c.ink }]}>
           {open.words.map((w, i) => {
             const [text] = splitAyahNumber(w.text);
             return (
@@ -109,8 +109,8 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
         {notes.fatiha ? (
           <View testID="word-tajweed-fatiha" style={[styles.row, { borderColor: c.line }]}>
             <Text style={[styles.ruleName, { color: c.ink }]}>{s.fatiha}</Text>
-            <Text style={[styles.explain, { color: c.ink }]}>{FATIHA_TEXT[lang].general}</Text>
-            {FATIHA_TEXT[lang][notes.fatiha] ? <Text style={[styles.explain, { color: c.ink }]}>{FATIHA_TEXT[lang][notes.fatiha]}</Text> : null}
+            <Text testID="word-tajweed-original-fatiha" style={[styles.explain, { color: c.ink }]}>{FATIHA_TEXT[lang].general}</Text>
+            {FATIHA_TEXT[lang][notes.fatiha] ? <Text testID="word-tajweed-original-fatiha-letters" style={[styles.explain, { color: c.ink }]}>{FATIHA_TEXT[lang][notes.fatiha]}</Text> : null}
           </View>
         ) : null}
 
@@ -124,14 +124,15 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
                 <View style={[styles.dot, color ? { backgroundColor: color } : { borderWidth: 1.5, borderColor: c.muted }]} />
                 <Text style={[styles.ruleName, { color: c.ink }]}>{nameOf(k)}</Text>
               </View>
-              <Text style={[styles.explain, { color: c.ink }]}>{TAJWEED_EXPLAIN[lang][k]}</Text>
+              {/* The explanations quote the Quran's words in Arabic in every language. */}
+              <Text testID={`word-tajweed-original-explain-${k}`} style={[styles.explain, { color: c.ink }]}>{TAJWEED_EXPLAIN[lang][k]}</Text>
               {shown.map((r) => {
                 const v = matnVerse(r);
                 return (
                   <View key={`${r.book}${r.n}`} testID={`word-tajweed-ref-${r.book}-${r.n}`} style={[styles.ref, { backgroundColor: c.panel, borderColor: c.line }]}>
                     <Text style={[styles.refFrom, { color: c.green }]}>{r.book === 'tuhfa' ? s.fromTuhfa : s.fromJazariyya}</Text>
                     {v ? (
-                      <View accessibilityLanguage="ar" accessible style={styles.verse}>
+                      <View testID={`word-tajweed-original-${r.book}-${r.n}`} accessibilityLanguage="ar" accessible style={styles.verse}>
                         <Text style={[styles.half, { color: c.ink }]}>{v[0]}</Text>
                         <Text style={[styles.half, { color: c.ink }]}>{v[1]}</Text>
                       </View>
@@ -152,7 +153,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
         {notes.notes.map((n) => (
           <View key={n} testID={`word-tajweed-note-${n}`} style={[styles.row, { borderColor: c.line }]}>
             <Text style={[styles.ruleName, { color: c.ink }]}>{s.note}</Text>
-            <Text style={[styles.explain, { color: c.ink }]}>{WORD_NOTE_TEXT[lang][n]}</Text>
+            <Text testID={`word-tajweed-original-note-${n}`} style={[styles.explain, { color: c.ink }]}>{WORD_NOTE_TEXT[lang][n]}</Text>
           </View>
         ))}
 
@@ -173,7 +174,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
           </View>
         ) : null}
 
-        <Text style={[styles.sources, { color: c.muted }]}>{s.sources}</Text>
+        <Text testID="word-tajweed-original-sources" style={[styles.sources, { color: c.muted }]}>{s.sources}</Text>
       </ScrollView>
 
       <Text testID="word-tajweed-footer" style={[styles.footer, { color: c.ink, borderColor: c.line }]}>
@@ -202,12 +203,13 @@ const styles = StyleSheet.create({
   wordBox: { borderWidth: StyleSheet.hairlineWidth, borderRadius: RADIUS.control, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center' },
   word: { fontFamily: FONTS.mushaf, fontSize: 40, lineHeight: 76, writingDirection: 'rtl', textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: MIN_TOUCH - 8, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
+  chip: { minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
   chipText: { fontFamily: FONTS.medium, fontSize: 13 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   scrollIn: { gap: 10, paddingBottom: 6 },
-  warn: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, padding: 10, borderRadius: RADIUS.control, overflow: 'hidden' },
-  row: { gap: 6, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  warn: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, padding: 12, borderRadius: RADIUS.control, overflow: 'hidden' },
+  // A little room on both sides: Arabic marks and quotes at a line's end reach past the text's box (320 px, 19 Dec).
+  row: { gap: 6, paddingBottom: 10, paddingHorizontal: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   ruleName: { fontFamily: FONTS.semibold, fontSize: 15 },
@@ -217,11 +219,11 @@ const styles = StyleSheet.create({
   verse: { gap: 2, alignItems: 'center', direction: 'rtl' },
   half: { fontFamily: FONTS.medium, fontSize: 15, lineHeight: 26, writingDirection: 'rtl', textAlign: 'center' },
   refLine: { fontFamily: FONTS.regular, fontSize: 12 },
-  more: { minHeight: MIN_TOUCH - 8, justifyContent: 'center' },
+  more: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   moreText: { fontFamily: FONTS.medium, fontSize: 13 },
   ayahBox: { gap: 8, paddingTop: 2 },
   countChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
   countText: { fontFamily: FONTS.regular, fontSize: 12 },
-  sources: { fontFamily: FONTS.regular, fontSize: 11.5, lineHeight: 19 },
-  footer: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  sources: { fontFamily: FONTS.regular, fontSize: 11.5, lineHeight: 19, paddingHorizontal: 4 },
+  footer: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20, paddingTop: 8, paddingHorizontal: 4, borderTopWidth: StyleSheet.hairlineWidth },
 });

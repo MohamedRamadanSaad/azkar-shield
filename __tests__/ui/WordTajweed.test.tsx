@@ -69,8 +69,11 @@ describe('«تجويد الكلمة» on the page (design أ)', () => {
     const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true }) });
     await layout();
     const word = await screen.findByTestId('ayah-1');
-    expect(screen.getByTestId('word-tajweed-hint')).toBeTruthy();
-    // A plain touch still opens the ayah menu, not the sheet.
+    // The hint is in the ayah menu (a plain touch still opens the menu, not the sheet), never over the page.
+    await fireEvent.press(word);
+    expect(await screen.findByTestId('word-tajweed-hint')).toBeTruthy();
+    expect(screen.queryByTestId('word-tajweed-footer')).toBeNull();
+    await fireEvent.press(screen.getByTestId('ayah-menu-backdrop'));
     await fireEvent(word, 'longPress');
     await screen.findByTestId('word-tajweed');
     expect(screen.getByText('تجويد الكلمة')).toBeTruthy();
@@ -84,7 +87,6 @@ describe('«تجويد الكلمة» on the page (design أ)', () => {
     expect(screen.getByText(/ترقيم د\. أيمن رشدي سويد/)).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('word-tajweed-ayah')).toBeTruthy());
     await waitFor(() => expect((services.saveSettings.mock.calls.at(-1)![0] as Settings).quran.tajweedHint).toBe(true));
-    expect(screen.queryByTestId('word-tajweed-hint')).toBeNull();
     await fireEvent.press(screen.getByTestId('word-tajweed-next'));
     expect(screen.getByTestId('word-tajweed-single')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('word-tajweed-close'));

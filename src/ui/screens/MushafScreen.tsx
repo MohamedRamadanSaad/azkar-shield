@@ -714,17 +714,6 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         </View>
       ) : null}
 
-      {showTajweed && !q.tajweedHint && !full ? (
-        <View testID="word-tajweed-hint" style={[styles.hafsNote, { backgroundColor: c.panel, borderColor: c.line }]}>
-          <View style={styles.hafsNoteRow}>
-            <Text style={[styles.hafsNoteText, styles.flex1, { color: c.ink }]}>{t.quran.tajweed.word.hint}</Text>
-            <Pressable testID="word-tajweed-hint-close" accessibilityRole="button" accessibilityLabel={t.quran.tajweed.word.hintClose} onPress={() => setQuran({ tajweedHint: true })} style={styles.hafsNoteClose}>
-              <Icon name="close" size={18} color={c.muted} />
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-
       <WordTajweedSheet
         open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count] } : null}
         c={c}
@@ -792,6 +781,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                     <Text style={[styles.keyText, styles.expInRow, { color: c.muted }]}>{TAJWEED_UNMATCHED.includes(ayahRules.g) ? t.quran.tajweed.none : t.quran.tajweed.noRules}</Text>
                   )}
                 </ScrollView>
+              ) : null}
+              {/* «تجويد الكلمة»: how to open it, until the reader has held a word once (not drawn over the page). */}
+              {showTajweed && !q.tajweedHint ? (
+                <Text testID="word-tajweed-hint" style={[styles.keyText, styles.hintLine, { color: c.muted }]}>
+                  {t.quran.tajweed.word.hint}
+                </Text>
               ) : null}
             </ScrollView>
             <View style={styles.grid}>
@@ -931,7 +926,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
           />
           {/* The Islamic review (18 Dec): say plainly under the switch what these colours are. */}
-          <Text testID="mushaf-tajweed-note" style={[styles.toggleNote, { color: c.muted }]}>{t.quran.tajweed.note}</Text>
+          <Text testID="mushaf-tajweed-note" style={[styles.toggleNote, { color: c.muted }]}>{`${t.quran.tajweed.note} ${t.quran.tajweed.word.hint}.`}</Text>
           <ToggleRow
             c={c}
             label={t.quran.white}
@@ -1844,6 +1839,7 @@ const styles = StyleSheet.create({
   hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
   hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   // Lower than the mic (34 high, 3 from the bottom), so it stays inside the page's foot under the last line's marks.
+  hintLine: { paddingTop: 6 },
   keyBar: { position: 'absolute', bottom: 3, height: KEY_BAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: KEY_BAR_H / 2, paddingStart: 12, paddingEnd: 2, gap: 6 },
   keyNum: { fontFamily: FONTS.bold, fontSize: 15 },
   // A little room at the sides: a long French or German line's last glyph overhung the sheet by a pixel at 130%.
