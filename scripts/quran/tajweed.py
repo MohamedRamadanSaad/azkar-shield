@@ -45,6 +45,9 @@ RULES = [
     'ghunnah', 'ikhfa', 'ikhfa_shafawi', 'iqlab', 'idghaam_ghunnah', 'idghaam_shafawi',
     'idghaam_no_ghunnah', 'idghaam_mutajanisayn', 'idghaam_mutaqaribayn',
     'qalqalah', 'hamzat_wasl', 'lam_shamsiyyah', 'silent',
+    # Added here, not in cpfair's data (hafs-reviewer, 19 Dec): the small idgham of two like letters
+    # other than nun and mim («أَقُل لَّكُمۡ»), found from the Complex's own writing (see MITHLAYN).
+    'idghaam_mithlayn',
 ]
 HARAKAT = '\u064e\u064f\u0650'
 TANWEEN = '\u064b\u064c\u064d'
@@ -192,9 +195,6 @@ def letters(t, norm):
 # Spans the data gets wrong in a way a learner would see (Quran review, 18 Dec), left uncoloured; reported
 # upstream. Each is the rule in one word of one ayah, the word named by its letters without marks.
 EXCLUDE = [
-    (5, 29, 'madd_munfasil', 'تبوأ'),      # تَبُوٓأَ: muttasil, not munfasil
-    (28, 76, 'madd_munfasil', 'لتنوأ'),    # لَتَنُوٓأُ: muttasil
-    (30, 10, 'madd_munfasil', 'السوأى'),   # ٱلسُّوٓأَىٰٓ: muttasil
     (2, 245, 'silent', 'ويبصط'),           # وَيَبۡصُۜطُ: the sad is read as sin, not silent
     (7, 69, 'silent', 'بصطة'),             # بَصۜۡطَةً: likewise
 ]
@@ -209,6 +209,75 @@ def word_at(t, i):
 
 def excluded(kt, lo, sura, aya, rule):
     return any(s == sura and a == aya and r == rule and word_at(kt, lo) == w for s, a, r, w in EXCLUDE)
+
+
+# Spans the data names with the wrong rule, given the right one (hafs-reviewer, 19 Dec): the madd
+# before a hamza in the same word is muttasil (the data had munfasil). Each is one rule on given letters
+# of one word of one ayah. In ٱلسُّوٓأَىٰٓ (30:10) only the first madd («وٓ») is muttasil; the second, «ىٰٓ»
+# before «أَن», stays munfasil as the data has it.
+RECLASS = [
+    (5, 29, 'madd_munfasil', 'تبوأ', 'وٓ', 'madd_muttasil'),     # تَبُوٓأَ
+    (28, 76, 'madd_munfasil', 'لتنوأ', 'وٓ', 'madd_muttasil'),   # لَتَنُوٓأُ
+    (30, 10, 'madd_munfasil', 'السوأى', 'وٓ', 'madd_muttasil'),  # ٱلسُّوٓأَىٰٓ
+]
+# The munfasil «حكمي» (hafs-reviewer, 19 Dec): the first madd of يَٰٓـَٔادَمُ and هَٰٓؤُلَآءِ is the «يا» of
+# calling and the «ها» of tanbih before a hamza, as in يَٰٓأَيُّهَا and هَٰٓأَنتُمۡ, which the data already
+# makes munfasil. The data made these two words' first madd muttasil; their second madd («لَآءِ») is muttasil.
+HUKMI = ('يادم', 'هؤلاء')
+MADDA = '\u0670\u0653'
+
+
+def word_span(t, i):
+    a = t.rfind(' ', 0, i) + 1
+    b = t.find(' ', i)
+    return a, (len(t) if b < 0 else b)
+
+
+def mend(kt, sura, aya, spans):
+    """The reviewer's corrections, on the spans of one coloured ayah (positions in kt)."""
+    out = []
+    for lo, hi, r in spans:
+        rule = RULES[r]
+        for s, a, frm, w, lt, to in RECLASS:
+            if s == sura and a == aya and frm == rule and word_at(kt, lo) == w and kt[lo:hi] == lt:
+                rule = to
+        if rule == 'madd_muttasil':
+            w0, _w1 = word_span(kt, lo)
+            bare = word_at(kt, lo).replace(TATWEEL, '')
+            if any(bare.endswith(h) for h in HUKMI) and kt[lo:lo + 2] == MADDA and kt.find('\u0670', w0) == lo:
+                rule = 'madd_munfasil'
+        out.append([lo, hi, RULES.index(rule)])
+    for lo, hi in mithlayn(kt):
+        if not any(a < hi and b > lo for a, b, _r in out):
+            out.append([lo, hi, RULES.index('idghaam_mithlayn')])
+    return sorted(out)
+
+
+# The small idgham of like letters (not nun or mim, which the ghunnah rules cover): a letter the Complex
+# writes bare (no sukun: it is not read) before the same letter with shadda, in the next word or the same
+# one («أَقُل لَّكُمۡ», «يُدۡرِككُّم»), or a waw before a silent alif and a waw with shadda («عَصَواْ وَّكَانُواْ»).
+# Not the lam of «ٱل» before a lam (lam of the article: lam_shamsiyyah), and not ya: the one bare ya before
+# a ya with shadda (بِأَييِّكُمُ, 68:6) is a letter of the rasm that is not read, not an idgham. The bare letter
+# is coloured, as the data colours the first letter of the mutajanisayn.
+MITHLAYN_LETTERS = 'بتثجحخدذرزسشصضطظعغفقكلهو'
+SHADDA = '\u0651'
+
+
+def mithlayn(kt):
+    found = []
+    for i, ch in enumerate(kt):
+        if ch not in MITHLAYN_LETTERS or (i > 0 and kt[i - 1] == 'ٱ'):
+            continue
+        j = i + 1
+        if ch == 'و' and kt[j:j + 2] == 'ا\u0652':
+            j += 2
+        k = j
+        while k < len(kt) and kt[k] in PAUSE + ' ':
+            k += 1
+        if k == i + 1 or (k > j and ' ' in kt[j:k]):
+            if k < len(kt) and kt[k] == ch and SHADDA in kt[k + 1:k + 3]:
+                found.append((i, i + 1))
+    return found
 
 
 def place(sura, aya, anns):
@@ -267,7 +336,7 @@ def place(sura, aya, anns):
                         if b > a:
                             kept.append([a, b, r])
                         start = i + 1
-            return g, kept, None
+            return g, mend(kt, sura, aya, kept), None
     return g, None, 'the Complex text'
 
 
@@ -281,6 +350,11 @@ for r in annotations:
         ayahs[str(g)] = spans
 
 coloured = 6236 - len(uncoloured)
+MITH_COUNT = sum(1 for sp in ayahs.values() for _lo, _hi, r in sp if RULES[r] == 'idghaam_mithlayn')
+HUKMI_COUNT = sum(
+    1 for g, sp in ayahs.items() for lo, _hi, r in sp
+    if RULES[r] == 'madd_munfasil' and any(word_at(complex_text[int(g)], lo).replace(TATWEEL, '').endswith(h) for h in HUKMI)
+)
 (HERE / 'tajweed.json').write_text(
     json.dumps({'rules': RULES, 'source_sha256': PINNED, 'coloured': coloured, 'unmatched': sorted(unmatched), 'ayahs': ayahs}, ensure_ascii=False, separators=(',', ':')) + '\n'
 )
@@ -299,10 +373,15 @@ report += [
     '',
     '## مواضع تُركت بلا تلوين لأن البيانات أخطأت فيها (مراجعة القرآن، 18 ديسمبر، وتُبلَّغ للمشروع)',
     '',
-    '- 5:29 تَبُوٓأَ، و28:76 لَتَنُوٓأُ، و30:10 ٱلسُّوٓأَىٰٓ: مدّها متصل، والبيانات جعلته منفصلًا.',
     '- 2:245 وَيَبۡصُۜطُ، و7:69 بَصۜۡطَةً: الصاد تُقرأ سينًا، والبيانات جعلتها حرفًا لا يُنطق.',
+    '',
+    '## ما صُحّح في البيانات (مراجع حفص، 19 ديسمبر)',
+    '',
+    '- 5:29 تَبُوٓأَ، و28:76 لَتَنُوٓأُ، و30:10 ٱلسُّوٓأَىٰٓ (مدّها الأول): مدّها متصل، والبيانات جعلته منفصلًا. والمد الثاني في 30:10، «ىٰٓ» قبل «أَن»، منفصل كما في البيانات.',
+    f'- المد الأول في يَٰٓـَٔادَمُ وهَٰٓؤُلَآءِ منفصل حكمي كـيَٰٓأَيُّهَا، والبيانات جعلته متصلًا: {HUKMI_COUNT} موضعًا.',
+    f'- إدغام المثلين الصغير في غير النون والميم أُضيف من رسم المجمع: {MITH_COUNT} موضعًا.',
     '',
     'وعلامات الوقف داخل حكم تبقى بلون الحبر. والأحكام التي بين آيتين لا تُلوَّن، لأن البيانات لكل آية وحدها.',
 ]
 (HERE / 'tajweed-report.md').write_text('\n'.join(report) + '\n')
-print(f'tajweed: {coloured} ayahs coloured, {len(uncoloured)} left uncoloured')
+print(f'tajweed: {coloured} ayahs coloured, {len(uncoloured)} left uncoloured, {HUKMI_COUNT} hukmi munfasil, {MITH_COUNT} mithlayn')

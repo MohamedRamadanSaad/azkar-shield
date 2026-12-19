@@ -91,6 +91,50 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
     }
   });
 
+  // hafs-reviewer, 19 Dec. Words are matched by their letters without marks (the marks' order may differ).
+  const bare = (w: string) => w.replace(/[^\u0621-\u063a\u0641-\u064a\u0671]/g, '').replace(/ٱ/g, 'ا');
+  const wordAt = (t: string, i: number) => bare(t.slice(t.lastIndexOf(' ', i) + 1).split(' ')[0]);
+  const spansIn = (g: number, rl: string) => (data.ayahs[String(g)] ?? []).filter((x) => x[2] === rule(rl)).map(([s, e]) => ({ s, e, text: ayahText(g).slice(s, e), word: wordAt(ayahText(g), s) }));
+
+  it('makes the madd before a hamza in the same word muttasil in تَبُوٓأَ, لَتَنُوٓأُ and ٱلسُّوٓأَىٰٓ, and keeps the munfasil on «ىٰٓ» before «أَن»', () => {
+    for (const [su, a, w] of [[5, 29, 'تبوأ'], [28, 76, 'لتنوأ'], [30, 10, 'السوأى']] as const) {
+      expect(spansIn(gOf(su, a), 'madd_muttasil').filter((x) => x.word === w).map((x) => x.text)).toEqual(['وٓ']);
+      expect(spansIn(gOf(su, a), 'madd_munfasil').filter((x) => x.word === w).map((x) => x.text)).toEqual(su === 30 ? ['ىٰٓ'] : []);
+    }
+  });
+
+  it('makes the first madd of يَٰٓـَٔادَمُ and هَٰٓؤُلَآءِ munfasil, as in يَٰٓأَيُّهَا, and keeps «لَآءِ» muttasil', () => {
+    let adam = 0;
+    let haula = 0;
+    for (const g of Object.keys(data.ayahs).map(Number)) {
+      for (const x of spansIn(g, 'madd_munfasil')) {
+        if (x.word.replace(/\u0640/g, '').endsWith('يادم')) adam++;
+        if (x.word.endsWith('هؤلاء')) haula++;
+      }
+      for (const x of spansIn(g, 'madd_muttasil')) {
+        if (x.word.endsWith('هؤلاء')) expect(['آ', 'ا']).toContain(x.text[0]);
+        expect(x.word.replace(/\u0640/g, '').endsWith('يادم')).toBe(false);
+      }
+    }
+    expect([adam, haula]).toEqual([5, 46]);
+  });
+
+  it('colours the small idgham of like letters outside nun and mim on the bare first letter, not the lam of «ٱل» nor the ya of بِأَييِّكُمُ', () => {
+    let n = 0;
+    for (const g of Object.keys(data.ayahs).map(Number)) {
+      const t = ayahText(g);
+      for (const x of spansIn(g, 'idghaam_mithlayn')) {
+        n++;
+        expect(x.e - x.s).toBe(1);
+        expect('نمي').not.toContain(x.text);
+        expect(t[x.s - 1]).not.toBe('ٱ');
+        expect(t.slice(x.s + 1).replace(/^(اْ)?[\s\u06d6-\u06dc]*/, '')[0]).toBe(x.text);
+      }
+    }
+    expect(n).toBe(149);
+    expect(spansIn(gOf(2, 33), 'idghaam_mithlayn').map((x) => [x.text, x.word])).toContainEqual(['ل', 'أقل']);
+  });
+
   it('keeps the pause marks ink-coloured inside a rule', () => {
     for (const [g, spans] of Object.entries(data.ayahs)) {
       const t = ayahText(Number(g));
@@ -190,8 +234,8 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
   });
 
   it('has one colour per rule, lighter on the dark page, and groups the rules sharing one in the key', () => {
-    expect(tajweedColors(false)).toHaveLength(18);
-    expect(tajweedColors(true)).toHaveLength(18);
+    expect(tajweedColors(false)).toHaveLength(19);
+    expect(tajweedColors(true)).toHaveLength(19);
     expect(tajweedColors(true)[rule('madd_6')]).not.toBe(tajweedColors(false)[rule('madd_6')]);
     const key = tajweedKey(false);
     expect(new Set(key.map((e) => e.color)).size).toBe(key.length);

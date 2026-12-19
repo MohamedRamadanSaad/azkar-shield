@@ -811,6 +811,7 @@ export const pt: Strings = {
         idghaam_no_ghunnah: 'Idghām sem ghunna',
         idghaam_mutajanisayn: 'Idghām mutajānisayn',
         idghaam_mutaqaribayn: 'Idghām mutaqāribayn',
+        idghaam_mithlayn: 'Idghām mithlayn (pequeno)',
         qalqalah: 'Qalqala',
         hamzat_wasl: 'Hamzat al-waṣl',
         lam_shamsiyyah: 'Lām solar',

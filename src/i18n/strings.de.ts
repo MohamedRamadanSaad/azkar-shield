@@ -797,6 +797,7 @@ export const de: Strings = {
         idghaam_no_ghunnah: 'Idghām ohne Ghunna',
         idghaam_mutajanisayn: 'Idghām mutadschānisain',
         idghaam_mutaqaribayn: 'Idghām mutaqāribain',
+        idghaam_mithlayn: 'Idghām mithlain (kleiner)',
         qalqalah: 'Qalqala',
         hamzat_wasl: 'Hamzat al-waṣl',
         lam_shamsiyyah: 'Sonnen-Lām',

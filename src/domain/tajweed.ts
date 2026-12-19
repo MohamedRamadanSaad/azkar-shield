@@ -29,6 +29,8 @@ export const TAJWEED_RULES = [
   'hamzat_wasl',
   'lam_shamsiyyah',
   'silent',
+  /** Added by tajweed.py from the Complex's writing, not in cpfair's data (hafs-reviewer, 19 Dec). */
+  'idghaam_mithlayn',
 ] as const;
 export type TajweedRule = (typeof TAJWEED_RULES)[number];
 
@@ -52,6 +54,7 @@ const LIGHT: Record<TajweedRule, string> = {
   hamzat_wasl: '#8A8A8A',
   lam_shamsiyyah: '#8A8A8A',
   silent: '#8A8A8A',
+  idghaam_mithlayn: '#795548',
 };
 const DARK: Record<TajweedRule, string> = {
   madd_6: '#FF6B6B',
@@ -72,6 +75,7 @@ const DARK: Record<TajweedRule, string> = {
   hamzat_wasl: '#8A8A8A',
   lam_shamsiyyah: '#8A8A8A',
   silent: '#8A8A8A',
+  idghaam_mithlayn: '#BCAAA4',
 };
 
 /** The colour of each rule number, for the page's theme. */
