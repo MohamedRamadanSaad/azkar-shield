@@ -236,7 +236,8 @@ describe('the history, the progress and the player', () => {
     await fireEvent.press(await screen.findByTestId('tasmee-suras-open'));
     expect(await screen.findByText('السور المسمَّعة', { exact: true }, { timeout: 2000 })).toBeTruthy();
     const fatiha = screen.getByTestId('tasmee-suras-row-1');
-    expect(within(fatiha).getByText('مكتملة')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-suras-done-1').props.accessibilityLabel).toBe('سُمِّعت آياتها كلها');
+    expect(fatiha.props.accessibilityLabel).toBe('الفاتحة، ٧ من ٧ آية، سُمِّعت آياتها كلها، سمِّعها من أولها');
     expect(within(fatiha).getByText('سمِّعها من أولها ›')).toBeTruthy();
     const baqara = screen.getByTestId('tasmee-suras-row-2');
     expect(baqara.props.accessibilityLabel).toBe('البقرة، ٥ من ٢٨٦ آية، أكمل من الآية ٦');

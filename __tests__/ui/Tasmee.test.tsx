@@ -103,7 +103,7 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       { type: 'checker', id: 'h', state: 'confirmed', errorClass: 'short_vowel', location: { surah: 2, ayah: 4, word: 12 } },
     ]);
     await fireEvent.press(await screen.findByTestId('tasmee-word-10-11'));
-    expect(await screen.findByText('الحركات')).toBeTruthy();
+    expect(await screen.findByText('الحركات وحروف المد')).toBeTruthy();
     expect(screen.getByText('بدت للجهاز حركةٌ أو حرفُ مدٍّ في هذه الكلمة على غير ما يُقرأ به.')).toBeTruthy();
     expect(screen.queryByTestId('tasmee-two-ways')).toBeNull();
     expect(screen.queryByText(/كتفخيم الراء/)).toBeNull();
@@ -125,6 +125,50 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     expect(mockFake.stopped).toBe(1);
     expect(screen.queryByText('انتهى التسميع')).toBeNull();
     expect(await screen.findByTestId('tasmee-bar')).toBeTruthy();
+  });
+
+  // Islamic review, 19 Dec: a tasmee carried on over pages ends with one summary of all its pages.
+  it('sums up every page of a tasmee carried on, with the pages in its title', async () => {
+    mockFake.have = true;
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    await emit([
+      { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 2 } } }] },
+      { type: 'checker', id: 'p1', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
+    ]);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 3, word: 2 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]);
+    await waitFor(() => expect(mockFake.passage).toEqual({ surah: 2, fromAyah: 1, toAyah: 5 }));
+    await emit([
+      { type: 'position', state: 'locked', observed: [{ word: { surah: 2, ayah: 2, word: 3 }, span: { start: { surah: 2, ayah: 1, word: 1 }, end: { surah: 2, ayah: 2, word: 3 } } }] },
+      { type: 'checker', id: 'p2', state: 'confirmed', errorClass: 'omitted_word', location: { surah: 2, ayah: 2, word: 2 } },
+    ]);
+    await fireEvent.press(screen.getByTestId('tasmee-finish'));
+    expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-summary-pages').props.children).toBe('الصفحات ١–٢');
+    expect(screen.getByText('الفاتحة ١ – البقرة ٢')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-count-different').props.children).toBe('١');
+    expect(screen.getByTestId('tasmee-count-notHeard').props.children).toBe('١');
+    expect(screen.getAllByTestId('tasmee-quran-place')).toHaveLength(2);
+    // Each page keeps its own record in the history.
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history.map((h) => [h.from, h.to])).toEqual([[7, 8], [0, 6]]));
+  });
+
+  it('starts a new summary when the reader starts a new tasmee', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] }]);
+    await fireEvent.press(screen.getByTestId('tasmee-finish'));
+    expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
+    expect(screen.queryByTestId('tasmee-summary-pages')).toBeNull();
   });
 
   // Mohamed, 18 Dec: «لون الكلمة اللي بتتقرا قريب أو شبه اللي بعدها». The current word was the

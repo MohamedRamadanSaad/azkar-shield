@@ -120,7 +120,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const [quiet, setQuiet] = useState(false);
   const [note, setNote] = useState<WordAt | null>(null);
   /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
-  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null } | null>(null);
+  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null; pages?: [number, number] | null } | null>(null);
+  // The pages already finished in a page tasmee carried on: where it began and their notes.
+  const chain = useRef<{ from: number | null; plannedFrom: number | null; notes: Note[] } | null>(null);
   /** Listening to a kept recording, the words lighting up from the engine's timeline (design أ). */
   const [play, setPlay] = useState<{ rec: TasmeeRecord; timeline: TimelineStep[]; pos: number; dur: number; playing: boolean; rate: number; msg: string | null; more?: boolean } | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
@@ -225,6 +227,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     if (!(await askMic())) return setStep({ k: 'mic', denied: true });
     setStep({ k: 'closed' });
     pageScoped.current = byPage ?? (!again && (choice === 'page' || choice === 'from'));
+    // A tasmee the reader starts begins a new chain; one carried on to the next page adds to it.
+    if (byPage !== true) chain.current = null;
     setScope(sc);
     setLive(EMPTY_LIVE);
     setSummary(null);
@@ -371,7 +375,23 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       });
       rec ??= { at: now, from: span.from, to: span.to, memo: 0, pron: 0, hide: ts.hide, ...(kept && id ? { id, rec: true, ms: recMs } : {}) };
     }
-    if (!quietly) setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early, rec });
+    // A page tasmee carried on over several pages ends with one summary of them all (Islamic review,
+    // 19 Dec): the pages before keep their own records in the history, the summary adds them up.
+    const before = chain.current;
+    if (quietly) {
+      chain.current = {
+        from: before?.from ?? (span ? span.from : sc.kind === 'range' ? sc.from : null),
+        plannedFrom: before?.plannedFrom ?? (sc.kind === 'range' ? sc.from : null),
+        notes: [...(before?.notes ?? []), ...notes],
+      };
+    } else {
+      chain.current = null;
+      const from = before?.from ?? null;
+      const allNotes = before ? [...before.notes, ...notes] : notes;
+      const scopeNow: Scope = span ? { kind: 'range', from: from ?? span.from, to: span.to } : from !== null && reached ? { kind: 'range', from, to: reached.g } : sc;
+      const planned: Scope = before?.plannedFrom != null && sc.kind === 'range' ? { kind: 'range', from: before.plannedFrom, to: sc.to } : sc;
+      setSummary({ scope: scopeNow, planned, notes: allNotes, reached, early, rec, pages: before && scopeNow.kind === 'range' ? [pageOf(scopeNow.from), pageOf(scopeNow.to)] : null });
+    }
     setNote(null);
     setQuiet(false);
   };
@@ -1080,7 +1100,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   key={x.sura}
                   testID={`tasmee-suras-row-${x.sura}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`${s.surasA11y(name, x.done, x.of)}${lang === 'ar' ? '، ' : ', '}${complete ? s.fromStart : s.goOn(refOf(go).aya)}`}
+                  accessibilityLabel={[s.surasA11y(name, x.done, x.of), ...(complete ? [s.suraDone, s.fromStart] : [s.goOn(refOf(go).aya)])].join(lang === 'ar' ? '، ' : ', ')}
                   onPress={() => {
                     goToPage(pageOf(go));
                     setFrom(go);
@@ -1091,8 +1111,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 >
                   <View style={styles.ring}>
                     <Ring value={x.done / x.of} color={complete ? c.green : (c.gold ?? c.green)} track={c.chip} />
+                    {/* «سُمِّعت آياتها كلها» is the check's (and the row's) spoken label: as a badge beside the
+                        name it did not fit at 320 px and font scale 1.3 in every language (19 Dec). */}
                     {complete ? (
-                      <View style={styles.ringMark}>
+                      <View testID={`tasmee-suras-done-${x.sura}`} accessible accessibilityLabel={s.suraDone} style={styles.ringMark}>
                         <Icon name="check" size={18} color={c.green} />
                       </View>
                     ) : null}
@@ -1102,11 +1124,6 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                       <Text numberOfLines={1} style={[styles.rowLabel, styles.flexShrink, { color: c.ink }]}>
                         {name}
                       </Text>
-                      {complete ? (
-                        <View style={[styles.badge, { backgroundColor: c.green }]}>
-                          <Text style={[styles.small, { color: c.onGreen }]}>{s.suraDone}</Text>
-                        </View>
-                      ) : null}
                     </View>
                     <Text style={[styles.hint, { color: c.muted }]}>
                       {[`${s.ofAyat(x.done, x.of)} (${f.num(pct)}${lang === 'ar' ? '٪' : '%'})`, ...(x.last ? [s.lastOn(f.gregorian(new Date(x.last)))] : [])].join(lang === 'ar' ? '، ' : ', ')}
@@ -1280,7 +1297,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   {x.kind === 'added' ? s.addedText : x.kind === 'different' ? s.differentText : x.kind === 'notHeard' ? s.notHeardText : x.pron ? s.pronText[x.pron] : ''}
                 </Text>
                 {x.kind === 'pron' && x.pron === 'madd' ? <Text style={[styles.small, { color: c.ink }]}>{s.hafsWays}</Text> : null}
-                {twoWaysFits(x, wordText(x.at)) ? (
+                {twoWaysFits(x, x.at) ? (
                   <Text testID="tasmee-two-ways" style={[styles.small, { color: c.ink }]}>
                     {s.twoWays}
                   </Text>
@@ -1316,6 +1333,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         {summary && counts ? (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.sheetBody}>
             <Text style={[styles.title, { color: c.ink }]}>{s.done}</Text>
+            {summary.pages && summary.pages[1] > summary.pages[0] ? (
+              <Text testID="tasmee-summary-pages" style={[styles.rowLabel, styles.center, { color: c.ink }]}>
+                {s.pagesSpan(summary.pages[0], summary.pages[1])}
+              </Text>
+            ) : null}
             <Text style={[styles.hint, styles.center, { color: c.muted }]}>{summary.reached || summary.scope.kind === 'free' ? rangeLabel(summary.scope) : rangeLabel(summary.planned)}</Text>
             {summary.early ? (
               <Text testID="tasmee-followed" style={[styles.body, { color: c.ink }]}>
@@ -1420,7 +1442,6 @@ const styles = StyleSheet.create({
   suraCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 14, padding: 12, minHeight: MIN_TOUCH },
   ring: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   ringMark: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
-  badge: { borderRadius: 999, paddingHorizontal: 8 },
   flexShrink: { flexShrink: 1 },
   suraName: { width: 88 },
   playBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },

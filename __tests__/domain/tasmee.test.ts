@@ -25,6 +25,7 @@ import {
   recordTasmee,
   repeatedPlaces,
   twoWaysFits,
+  TWO_WAYS,
   wordsBetween,
   type TasmeeEvent,
 } from '../../src/domain/tasmee';
@@ -199,13 +200,15 @@ describe('«التسميع»: what the page shows', () => {
     expect(s.notes.size).toBe(0);
   });
 
-  it('gives the two-ways paragraph only to a tafkhim note on a word with a rāʾ', () => {
-    // Mohamed, 19 Dec: a haraka note on «يُوقِنُونَ» showed the paragraph on the rāʾ.
-    expect(twoWaysFits({ kind: 'pron', pron: 'harakat' }, 'يُوقِنُونَ')).toBe(false);
-    expect(twoWaysFits({ kind: 'pron', pron: 'tafkheem' }, 'يُوقِنُونَ')).toBe(false);
-    expect(twoWaysFits({ kind: 'pron', pron: 'tafkheem' }, 'فِرْقٍۢ')).toBe(true);
-    expect(twoWaysFits({ kind: 'pron', pron: 'ghunna' }, 'ٱلرَّحْمَـٰنِ')).toBe(false);
-    expect(twoWaysFits({ kind: 'different' }, 'مِصْرَ')).toBe(false);
+  it('gives the two-ways paragraph only to a pronunciation note on a listed word', () => {
+    // «ضعف» in al-Rum 54, three times (Islamic review, 19 Dec): the 5th, 10th and 17th words.
+    expect(gOf(30, 54)).toBe(3462);
+    expect([...TWO_WAYS].sort()).toEqual(['3462:16', '3462:4', '3462:9']);
+    for (const w of [4, 9, 16]) expect(twoWaysFits({ kind: 'pron' }, { g: gOf(30, 54), w })).toBe(true);
+    // Mohamed, 19 Dec: a haraka note on «يُوقِنُونَ» showed a paragraph about the rāʾ.
+    expect(twoWaysFits({ kind: 'pron' }, { g: gOf(2, 4), w: 11 })).toBe(false);
+    expect(twoWaysFits({ kind: 'pron' }, { g: gOf(30, 54), w: 5 })).toBe(false);
+    expect(twoWaysFits({ kind: 'different' }, { g: gOf(30, 54), w: 4 })).toBe(false);
   });
 
   it('notes an addition only inside the chosen passage', () => {
@@ -367,6 +370,9 @@ describe('«التسميع»: the suras recited in (Mohamed, 19 Dec)', () => {
     // A sura whose tasmees left the history goes last.
     expect(recitedSuras({ done, history: [H(5, 7, 11)] }, 'recent').map((x) => x.sura)).toEqual([2, 1, 67]);
     expect(recitedSuras({ done: [], history })).toEqual([]);
+    // A record from before the modes (no «hide») is not a tasmee from memory, as in the week's count.
+    const old = { at: 900, from: 0, to: 6, memo: 0, pron: 0 };
+    expect(recitedSuras({ done, history: [old, ...history] })[0].last).toBe(200);
   });
 });
 

@@ -26,7 +26,7 @@ export interface WordAt {
 export type NoteKind = 'different' | 'notHeard' | 'added' | 'pron';
 
 /** The pronunciation notes shown (experimental, off unless turned on), by what the reader sees. */
-export type PronKind = 'harakat' | 'tafkheem' | 'madd' | 'shadda' | 'ghunna';
+export type PronKind = 'harakat' | 'madd' | 'shadda' | 'ghunna';
 
 /**
  * The engine's classes behind each kind; every other class (letters, qalqalah) is not shown. Tafkhim is not
@@ -52,11 +52,22 @@ export interface Note {
 }
 
 /**
- * Whether the note on this word gets the paragraph on Hafs's two correct ways. They are in the rāʾ (heavy
- * or light in known places), so the paragraph goes under a tafkhim note on a word with a rāʾ and nowhere
- * else (Mohamed, 19 Dec: it showed under a haraka note on «يُوقِنُونَ», which has no rāʾ).
+ * The words where Hafs has two correct readings and the engine may note the one not written (Islamic review,
+ * 19 Dec): there, a pronunciation note carries the paragraph «لحفص في هذه الكلمة وجهان صحيحان…». Mushaf words
+ * (from 0). So far only «ضعف» in al-Rum 54, three times: fatha or damma on the ḍād, damma as written
+ * (named by the islamic-reviewer; its source is to be written here by the muqri').
+ * THIS LIST IS TO BE COMPLETED BY A LICENSED MUQRI'. Never add a place without a documented source named
+ * beside it.
  */
-export const twoWaysFits = (n: Pick<Note, 'kind' | 'pron'>, word: string) => n.kind === 'pron' && n.pron === 'tafkheem' && word.includes('ر');
+export const TWO_WAYS: ReadonlySet<string> = new Set([
+  // al-Rum 54: ضَعۡفࣲ (5th word), ضَعۡفࣲ (10th), ضَعۡفࣰا (17th).
+  `${3462}:4`,
+  `${3462}:9`,
+  `${3462}:16`,
+]);
+
+/** Whether a note gets the paragraph on Hafs's two correct readings: a pronunciation note on such a word. */
+export const twoWaysFits = (n: Pick<Note, 'kind'>, at: WordAt) => n.kind === 'pron' && TWO_WAYS.has(keyOf(at));
 
 /** What is recited: a range of ayahs (inclusive), or anywhere («من حيث تبدأ»). */
 export type Scope = { readonly kind: 'free' } | { readonly kind: 'range'; readonly from: number; readonly to: number };
@@ -367,7 +378,7 @@ export interface RecitedSura {
   readonly sura: number;
   readonly done: number;
   readonly of: number;
-  /** The last tasmee from memory that touched the sura (null when it left the history). */
+  /** The last tasmee from memory that touched the sura (null when it left the history); records from before the modes do not count, as in the other stats. */
   readonly last: number | null;
   /** The first ayah not recited yet; null once the sura is complete. */
   readonly next: number | null;
@@ -383,7 +394,7 @@ export function recitedSuras(t: Pick<TasmeeSettings, 'done' | 'history'>, sort: 
     const s = SURAS[x.sura - 1];
     const end = s.start + s.ayas - 1;
     let last: number | null = null;
-    for (const h of t.history) if (h.hide !== false && h.from <= end && h.to >= s.start && (last === null || h.at > last)) last = h.at;
+    for (const h of t.history) if (h.hide === true && h.from <= end && h.to >= s.start && (last === null || h.at > last)) last = h.at;
     return { ...x, last, next: firstUndone(t.done, x.sura) };
   });
   if (sort === 'recent') list.sort((a, b) => (b.last ?? -1) - (a.last ?? -1) || a.sura - b.sura);
