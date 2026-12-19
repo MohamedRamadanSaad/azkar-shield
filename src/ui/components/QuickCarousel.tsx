@@ -188,7 +188,7 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
             {card.title}
           </Text>
         ) : (
-          <Text testID={`${testID}-title`} numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.title, styles.titleTwo]}>
+          <Text testID={`${testID}-title`} numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.title, styles.titleTwo, styles.titleFull]}>
             {card.title}
           </Text>
         )}
@@ -221,6 +221,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 28, color: '#FFFFFF' },
   sub: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 19, color: '#FFFFFF', opacity: 0.92 },
   titleTwo: { fontSize: 17, lineHeight: 24 },
+  // The full width of the text column (build 195: «تسميع سورة» still showed no name on Android). A title
+  // shrink-wrapped by `alignItems: 'flex-start'` was measured short on Android and its last word dropped.
+  titleFull: { alignSelf: 'stretch' },
   track: { alignSelf: 'stretch', height: 4, borderRadius: 2, marginTop: 4, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
   fill: { height: 4, borderRadius: 2, backgroundColor: '#FFFFFF' },
   btn: { marginTop: 6, backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 4 },
