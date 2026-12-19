@@ -148,9 +148,9 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
     expect(allah).toBeGreaterThan(2500);
     // 66 in the Complex's text, less the four at an ayah's end, where the reader stops and says it (hafs-reviewer).
     expect(zero).toBe(62);
-    for (const [su, a] of [[33, 10], [33, 66], [33, 67], [76, 15]]) expect(spansIn(gOf(su, a), 'silent').some((x) => ayahText(gOf(su, a))[x.e - 1] === '\u06e0')).toBe(false);
+    for (const g of [gOf(33, 10), gOf(33, 66), gOf(33, 67), 5605 /* 76:15 */]) expect(spansIn(g, 'silent').some((x) => ayahText(g)[x.e - 1] === '\u06e0')).toBe(false);
     // The name of Allah opening an ayah: its first lam coloured too (2:255, 112:2).
-    for (const [su, a] of [[2, 255], [112, 2]]) expect(spansIn(gOf(su, a), 'lam_shamsiyyah').some((x) => x.s === 1)).toBe(true);
+    for (const g of [gOf(2, 255), 6222 /* 112:2 */]) expect(spansIn(g, 'lam_shamsiyyah').some((x) => x.s === 1)).toBe(true);
     // The bare ya of بِأَييِّكُمُ, not said.
     expect(spansIn(gOf(68, 6), 'silent').map((x) => ayahText(gOf(68, 6)).slice(x.s, x.e))).toContain('ي');
     for (const [su, a] of [[19, 1], [38, 1], [50, 1], [68, 1]]) expect(data.unmatched).not.toContain(gOf(su, a));
