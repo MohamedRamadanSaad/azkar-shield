@@ -806,27 +806,34 @@ function Page() {
     case 'tasmee-player':
     case 'tasmee-player-more':
     case 'tasmee-suras':
+    case 'tasmee-tajweed-choose':
+    case 'tasmee-tajweed-live':
+    case 'tasmee-tajweed-note':
+    case 'tasmee-tajweed-summary': {
+      // With the tajweed colours on (19 Dec): the start sheet's line, the coloured page while reciting.
+      const tp = page.replace('-tajweed', '');
       // «التسميع» (design أ, 17 Dec) on page 22: first use, what to recite, the page while reciting
       // (al-Baqara 142–143, the engine's events played by the gallery's stand-in), a note, the summary.
       return (
         <Frame tab="quran" top={false}>
           <MushafScreen page={22} onBack={noop} onIndex={noop} />
           <Press id="mushaf-tasmee" />
-          {page === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
-          {page === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
-          {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
-          {/^tasmee-(history|player|suras)/.test(page) ? <Press id="tasmee-history-open" /> : null}
-          {page === 'tasmee-options' ? <Press id="tasmee-options-open" /> : null}
-          {page === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
-          {page === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
-          {/^tasmee-player/.test(page) ? <Press id="tasmee-play-0" /> : null}
-          {page === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
-          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
-          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
-          {page === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
-          {page === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
+          {tp === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
+          {tp === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
+          {tp === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
+          {/^tasmee-(history|player|suras)/.test(tp) ? <Press id="tasmee-history-open" /> : null}
+          {tp === 'tasmee-options' ? <Press id="tasmee-options-open" /> : null}
+          {tp === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
+          {tp === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
+          {/^tasmee-player/.test(tp) ? <Press id="tasmee-play-0" /> : null}
+          {tp === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
+          {tp === 'tasmee-live' || tp === 'tasmee-note' || tp === 'tasmee-summary' || tp === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
+          {tp === 'tasmee-live' || tp === 'tasmee-note' || tp === 'tasmee-summary' || tp === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
+          {tp === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
+          {tp === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
         </Frame>
       );
+    }
     case 'tasmee-marks':
     case 'tasmee-marks-1':
       // The marks on words with descenders and tanween kasr, to look at at 320 (18 Dec): al-Mulk and al-Fatiha.
