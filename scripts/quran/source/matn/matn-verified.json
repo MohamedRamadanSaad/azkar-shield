@@ -1,0 +1,4247 @@
+{
+ "generated": "2026-12-19",
+ "method": "See matn-verified.md",
+ "sources": [
+  {
+   "id": "T_D",
+   "poem": "tuhfa",
+   "title": "تحفة الأطفال والغلمان في تجويد القرآن — بتعليق الشيخ علي محمد الضباع (المكتبة الشاملة، الكتاب 9632، ترقيم موافق للمطبوع)",
+   "url": "https://shamela.ws/book/9632",
+   "edition": "Printed edition annotated by ʿAlī Muḥammad al-Ḍabbāʿ, as digitised (vocalised) by al-Maktaba al-Shāmila; base text for the Tuhfa."
+  },
+  {
+   "id": "T_MU",
+   "poem": "tuhfa",
+   "title": "تحفة الأطفال والغلمان — ضبطها محمود محمد محمود مرسي (أبو سريع)، شبكة الألوكة 1443هـ (PDF)",
+   "url": "https://www.alukah.net/library/0/151253/",
+   "edition": "Fully vocalised ḍabṭ with footnotes on variants (cites al-Ḍabbāʿ and manuscript readings). PDF text layer unusable; read visually from page images."
+  },
+  {
+   "id": "T_W",
+   "poem": "tuhfa",
+   "title": "تحفة الأطفال في تجويد القرآن — ويكي مصدر",
+   "url": "https://ar.wikisource.org/wiki/تحفة_الأطفال",
+   "edition": "Vocalised, no edition named."
+  },
+  {
+   "id": "T_QP",
+   "poem": "tuhfa",
+   "title": "تُحْفَةُ الأَطْفَالِ وَالْغِلْمَانِ (ملف Word، كتبه ابن سالم) — قرآنبيديا",
+   "url": "https://quranpedia.net/book-attachment/21539/79459",
+   "edition": "Vocalised, numbered; anonymous typist; no edition named."
+  },
+  {
+   "id": "T_AL",
+   "poem": "tuhfa",
+   "title": "متن تحفة الأطفال للشيخ سليمان الجمزوري — شبكة الألوكة",
+   "url": "https://www.alukah.net/sharia/0/57837/",
+   "edition": "Lightly vocalised, numbered; no edition named."
+  },
+  {
+   "id": "T_JK",
+   "poem": "tuhfa",
+   "title": "OpenITI 1208SulaymanJamzuriAffandi.TuhfatAtfal.JK000963-ara1",
+   "url": "https://raw.githubusercontent.com/OpenITI/1225AH/master/data/1208SulaymanJamzuriAffandi/1208SulaymanJamzuriAffandi.TuhfatAtfal/1208SulaymanJamzuriAffandi.TuhfatAtfal.JK000963-ara1",
+   "edition": "Unvocalised (from Jāmiʿ al-Kutub); consonantal witness only."
+  },
+  {
+   "id": "J_Q",
+   "poem": "jazariyya",
+   "title": "المقدمة فيما على قارئ القرآن أن يعلمه (الجزرية) — تحقيق د. عبد المحسن بن محمد القاسم، متون طالب العلم، ط2 الرياض 1441هـ (المكتبة الشاملة، الكتاب 581)",
+   "url": "https://shamela.ws/book/581",
+   "edition": "Critical edition on 10 manuscripts incl. two read to Ibn al-Jazarī with his licence; full apparatus; 107 bayts; vocalised. Base text for the Jazariyya."
+  },
+  {
+   "id": "J_S",
+   "poem": "jazariyya",
+   "title": "نص الجزرية للشيخ أيمن سويد — منتديات مزامير آل داود (مع ملف PDF مطابق: «متن جزرية للجزري تحقيق الشيخ أيمن سويد» على archive.org)",
+   "url": "https://mazameer.com/vb/threads/28055/",
+   "edition": "Text of Dr Ayman Rushdī Suwayd's edition as transcribed online (vocalised, 109 numbered bayts). Same typing as https://archive.org/details/1_20191014_20191014_1022 (title page: تحقيق أيمن رشدي سويد). Transcription has typos; not the printed book itself."
+  },
+  {
+   "id": "J_M",
+   "poem": "jazariyya",
+   "title": "منظومة المقدمة فيما يجب على القارئ أن يعلمه (الجزرية) — دار المغني، ط1 1422هـ (المكتبة الشاملة، الكتاب 12093)",
+   "url": "https://shamela.ws/book/12093",
+   "edition": "Printed edition (Dār al-Mughnī), partially vocalised as digitised; ends at bayt 105 (no khātima)."
+  },
+  {
+   "id": "J_W",
+   "poem": "jazariyya",
+   "title": "المقدمة الجزرية — ويكي مصدر",
+   "url": "https://ar.wikisource.org/wiki/الجزرية",
+   "edition": "Unvocalised; no edition named; lacks bayt 17."
+  }
+ ],
+ "tuhfa": [
+  {
+   "n": 1,
+   "sadr": "يَقُولُ رَاجِي رَحْمَةِ الْغَفُورِ",
+   "ajuz": "دَوْمًا سُلَيْمَانُ هُوَ الجَمْزُورِي",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 2,
+   "sadr": "الْحَمْدُ لِلَّهِ مُصَلِّيًا عَلَى",
+   "ajuz": "مُحَمَّدٍ وَآلِهِ وَمَنْ تَلاَ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «زمن» for «وَمَنْ» — digitisation slip."
+   ]
+  },
+  {
+   "n": 3,
+   "sadr": "وَبَعْدُ هَذَا النَّظْمُ لِلْمُرِيدِ",
+   "ajuz": "فِي النُّونِ والتَّنْوِينِ وَالْمُدُودِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 4,
+   "sadr": "سَمَّيْتُهُ بِتُحْفَةِ الأَطْفَالِ",
+   "ajuz": "عَنْ شَيْخِنَا الْمِيهِيِّ ذِي الْكَمالِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_AL vocalises المَيْهِي (isolated)."
+   ]
+  },
+  {
+   "n": 5,
+   "sadr": "أَرْجُو بِهِ أَنْ يَنْفَعَ الطُّلاَّبَا",
+   "ajuz": "وَالأَجْرَ وَالْقَبُولَ وَالثَّوَابَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 6,
+   "sadr": "لِلنُّونِ إِنْ تَسْكُنْ وَلِلتَّنْوِينِ",
+   "ajuz": "أَرْبَعُ أَحْكَامٍ فَخُذْ تَبْيِينِي",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 7,
+   "sadr": "فَالأَوَّلُ الإظْهَارُ قَبْلَ أَحْرُفِ",
+   "ajuz": "لِلْحَلْقِ سِتٍّ رُتِّبَتْ فَلْتَعْرِفِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "سِتٍّ",
+     "adopted_sources": [
+      "T_QP",
+      "T_MU"
+     ],
+     "reading": "سِتٌّ",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "سِتٍّ",
+     "adopted_sources": [
+      "T_QP",
+      "T_MU"
+     ],
+     "reading": "ستُّ",
+     "sources": [
+      "T_AL"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "Adopted سِتٍّ (genitive, adjective of أَحْرُفِ) with T_MU, T_W, T_QP; T_D has سِتٌّ."
+  },
+  {
+   "n": 8,
+   "sadr": "هَمْزٌ فَهَاءٌ ثُمَّ عَيْنٌ حَاءُ",
+   "ajuz": "مُهْمَلَتَانِ ثُمَّ غَيْنٌ خَاءُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 9,
+   "sadr": "والثَّانِ إِدْغَامٌ بِسِتَّةٍ أَتَتْ",
+   "ajuz": "فِي يَرْمُلُونَ عِنْدَهُمْ قَدْ ثَبَتَتْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "يَرْمُلُونَ",
+     "adopted_sources": [
+      "T_MU"
+     ],
+     "reading": "يَرْمَلُونَ",
+     "sources": [
+      "T_D",
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "Adopted يَرْمُلُونَ (رَمَلَ يَرْمُلُ) with T_MU and T_AL; T_D, T_W, T_QP have يَرْمَلُونَ.",
+   "notes": [
+    "وَالثَّانِ is written وَالثَّانِي in T_W, T_QP, T_AL (same pronunciation; the yāʾ is not sounded — the meter needs a short ni)."
+   ]
+  },
+  {
+   "n": 10,
+   "sadr": "لَكِنَّهَا قِسْمَانِ قِسْمٌ يُدْغَمَا",
+   "ajuz": "فِيهِ بِغُنَّةٍ بِيَنْمُو عُلِمَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "يُدْغَمَا",
+     "adopted_sources": [
+      "T_D",
+      "T_W",
+      "T_QP",
+      "T_AL",
+      "T_MU"
+     ],
+     "reading": "أدغما",
+     "sources": [
+      "T_JK"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "apparatus": [
+    "T_MU footnote: another transmitted reading is «لَكِنَّهَا قِسْمَانِ قِسْمٌ يُدْغَمُ»."
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «ينمو» for «بِيَنْمُو» — digitisation slip."
+   ]
+  },
+  {
+   "n": 11,
+   "sadr": "إِلاَّ إِذَا كَانَا بِكِلْمَةٍ فَلاَ",
+   "ajuz": "تُدْغِمْ كَدُنْيَا ثُمَّ صِنْوَانٍ تَلاَ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "كَانَا",
+     "adopted_sources": [
+      "T_D",
+      "T_W",
+      "T_QP",
+      "T_MU"
+     ],
+     "reading": "كان",
+     "sources": [
+      "T_AL",
+      "T_JK"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 12,
+   "sadr": "وَالثَّانِ إِدْغَامٌ بِغَيْرِ غُنَّهْ",
+   "ajuz": "فِي اللاَّمِ وَالرَّا ثُمَّ كَرِّرَنَّهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "كَرِّرَنَّهْ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "كَرِّرَنْهْ",
+     "sources": [
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "apparatus": [
+    "T_MU footnote (citing al-Ḍabbāʿ): in some copies this hemistich reads «وَرَمْزُهُ رَلَّ فَأَتْقِنَنَّهْ» (as read from the PDF image)."
+   ],
+   "notes": [
+    "وَالثَّانِ is written وَالثَّانِي in T_W, T_QP, T_AL (same pronunciation)."
+   ]
+  },
+  {
+   "n": 13,
+   "sadr": "وَالثَّالثُ الإِقْلاَبُ عِنْدَ الْبَاءِ",
+   "ajuz": "مِيمًا بِغُنَّةٍ مَعَ الإِخْفَاءِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 14,
+   "sadr": "وَالرَّابِعُ الإِخْفَاءُ عِنْدَ الْفَاضِلِ",
+   "ajuz": "مِنَ الحُرُوفِ وَاجِبٌ لِلْفَاضِلِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 15,
+   "sadr": "فِي خَمْسَةٍ مِنْ بَعْدِ عَشْرٍ رَمْزُهَا",
+   "ajuz": "فِي كِلْمِ هَذَا البَيْتِ قَدْ ضَمَّنْتُهَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "قَدْ ضَمَّنْتُهَا",
+     "adopted_sources": [
+      "T_W",
+      "T_MU"
+     ],
+     "reading": "قَد ضَّمَّنْتُهَا",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization",
+     "note": "Shadda on ض with no sukūn on dāl (assimilation notation) in the Shamela text of T_D only."
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "T_D (Shamela digitisation) prints قَد ضَّمَّنْتُهَا with a shadda on ض (as if the dāl were assimilated), which no other witness has; adopted قَدْ ضَمَّنْتُهَا (T_MU, T_W, T_QP)."
+  },
+  {
+   "n": 16,
+   "sadr": "صِفْ ذَا ثَنَا كَمْ جَادَ شَخْصٌ قَدْ سَمَا",
+   "ajuz": "دُمْ طَيِّبًا زِدْ فِي تُقًى ضَعْ ظَالِمَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_AL ظالمًا with tanwīn (rhyme word; same in pause).",
+    "T_W طَيَّبًا (isolated slip)."
+   ]
+  },
+  {
+   "n": 17,
+   "sadr": "وَغُنَّ مِيمًا ثُمَّ نُونًا شُدِّدَا",
+   "ajuz": "وَسَمِّ كُلاً حَرْفَ غُنَّةٍ بَدَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 18,
+   "sadr": "وَالمِيمُ إِنْ تَسْكُنْ تَجِي قَبْلَ الْهِجَا",
+   "ajuz": "لاَ أَلِفٍ لَيِّنَةٍ لِذِي الْحِجَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «ومليم» for «وَالمِيمُ» — digitisation slip."
+   ]
+  },
+  {
+   "n": 19,
+   "sadr": "أَحْكَامُهَا ثَلاَثَةٌ لِمَنْ ضَبَطْ",
+   "ajuz": "إِخْفَاءٌ ادْغَامٌ وَإِظْهَارٌ فَقَطْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 20,
+   "sadr": "فَالأَوَّلُ الإِخْفَاءُ عِنْدَ الْبَاءِ",
+   "ajuz": "وَسَمِّهِ الشَّفْوِيَّ لِلْقُرَّاءِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_QP الشَّفْوِيِّ (isolated; object of سَمِّ needs naṣb)."
+   ]
+  },
+  {
+   "n": 21,
+   "sadr": "وَالثَّانِ إِدْغَامٌ بِمِثْلِهَا أَتَى",
+   "ajuz": "وَسَمِّ إدْغَامًا صَغِيرًا يَا فَتَى",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "وَالثَّانِ is written وَالثَّانِي in T_W, T_QP, T_AL (same pronunciation)."
+   ]
+  },
+  {
+   "n": 22,
+   "sadr": "وَالثَّالِثُ الإِظْهَارُ فِي الْبَقِيَّهْ",
+   "ajuz": "مِنْ أَحْرُفٍ وَسَمِّهَا شَفْوِيَّهْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 23,
+   "sadr": "وَاحْذَرْ لَدَى وَاوٍ وَفَا أَنْ تَخْتَفِي",
+   "ajuz": "لِقُرْبِهَا وَلاتِّحَادِ فَاعْرِفِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "apparatus": [
+    "T_MU footnote: لِقُرْبِهَا refers to the fāʾ and لِاتِّحَادِ to the wāw (لفّ ونشر غير مرتّب). All witnesses read «وَلاتِّحَادِ» (لام الجر + اتحاد); none has «وَالاتِّحَادِ»."
+   ]
+  },
+  {
+   "n": 24,
+   "sadr": "لِلاَمِ أَلْ حَالاَنِ قَبْلَ الأَحْرُفِ",
+   "ajuz": "أُولاَهُمَا إِظْهَارُهَا فَلْتَعْرِفِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 25,
+   "sadr": "قَبْلَ ارْبَعٍ مَعْ عَشْرَةٍ خُذْ عِلْمَهُ",
+   "ajuz": "مِنِ ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "مِنِ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "مِنَ",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 26,
+   "sadr": "ثَانِيهِمَا إِدْغَامُهَا فِي أَرْبَعِ",
+   "ajuz": "وَعَشْرَةٍ أَيْضًا وَرَمْزَهَا فَعِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "أَرْبَعِ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "أَرْبَعٍ",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "أَرْبَعِ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "أربعٍ",
+     "sources": [
+      "T_AL"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "apparatus": [
+    "T_MU footnote: أَرْبَعِ is genitive without tanwīn because rhyme words take no tanwīn al-tamkīn."
+   ]
+  },
+  {
+   "n": 27,
+   "sadr": "طِبْ ثُمَّ صِلْ رُحْمًا تَفُزْ ضِفْ ذَا نِعَمْ",
+   "ajuz": "دَعْ سُوءَ ظَنٍّ زُرْ شَرِيفًا لِلْكَرَمْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_AL ظنِّ (isolated)."
+   ]
+  },
+  {
+   "n": 28,
+   "sadr": "وَاللاَّمَ الاُولَى سَمِّهَا قَمْرِيَّهْ",
+   "ajuz": "وَاللاَّمَ الاُخْرَى سَمِّهَا شَمْسِيَّهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَاللاّمَ",
+     "adopted_sources": [
+      "T_W",
+      "T_MU"
+     ],
+     "reading": "وَاللاّمُ",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "قَمْرِيَّهْ",
+     "adopted_sources": [
+      "T_W",
+      "T_QP",
+      "T_MU"
+     ],
+     "reading": "قَمَرِيَّهْ",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "Meter (rajaz) requires قَمْرِيَّهْ with sukūn on the mīm, and naql in «وَاللَّامَ الُاولَى» (pronounced: وَلْلَامَ لُولَى). T_MU notes both nasb (اشتغال) and rafʿ (ابتداء) are grammatical; adopted nasb as in T_MU, T_W, T_QP and as in the second hemistich.",
+   "notes": [
+    "T_JK (unvocalised) reads «شمية» for «شَمْسِيَّهْ» — digitisation slip."
+   ]
+  },
+  {
+   "n": 29,
+   "sadr": "وأظْهِرَنَّ لاَمَ فِعْلٍ مُطْلَقَا",
+   "ajuz": "فِي نَحْوِ قُلْ نَعَمْ وَقُلْنَا وَالْتَقَى",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «وأظهران» for «وأظْهِرَنَّ» — digitisation slip.",
+    "T_W مُطْلَقًا with tanwīn (rhyme word; same in pause)."
+   ]
+  },
+  {
+   "n": 30,
+   "sadr": "إِنْ فِي الصِّفَاتِ وَالمَخَارِجِ اتَّفَقْ",
+   "ajuz": "حَرْفَانِ فَالْمِثْلاَنِ فِيهِمَا أَحَقْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 31,
+   "sadr": "وَإِنْ يَكُونَا مَخْرَجًا تَقَارَبَا",
+   "ajuz": "وَفِي الصِّفَاتِ اخْتَلَفَا يُلَقَّبَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_AL تقاربًا with tanwīn (isolated slip)."
+   ]
+  },
+  {
+   "n": 32,
+   "sadr": "مُتْقَارِبَيْنِ أَوْ يَكُونَا اتَّفَقَا",
+   "ajuz": "فِي مَخْرَجٍ دُونَ الصِّفَاتِ حُقِّقَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "مُتْقَارِبَيْنِ",
+     "adopted_sources": [
+      "T_W",
+      "T_QP",
+      "T_MU"
+     ],
+     "reading": "مُتَقَارِبَيْنِ",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "مُتْقَارِبَيْنِ",
+     "adopted_sources": [
+      "T_D",
+      "T_W",
+      "T_QP",
+      "T_AL",
+      "T_JK"
+     ],
+     "reading": "مُقَارِبَيْنِ",
+     "sources": [
+      "T_MU"
+     ],
+     "kind": "lexical",
+     "note": "T_MU text; its footnote: so in the manuscript, for the meter."
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "T_D مُتَقَارِبَيْنِ does not scan; adopted مُتْقَارِبَيْنِ (T_W, T_QP, T_AL). T_MU prints مُقَارِبَيْنِ and says the manuscript has it without tāʾ for the meter, and that مُتْقَارِبَيْنِ is also possible.",
+   "notes": [
+    "T_JK (unvocalised) reads «تفقا» for «اتَّفَقَا» — digitisation slip.",
+    "T_JK (unvocalised) reads «متقضاربين» for «مُتْقَارِبَيْنِ» — digitisation slip."
+   ]
+  },
+  {
+   "n": 33,
+   "sadr": "بِالْمُتَجَانِسَيْنِ ثُمَّ إِنْ سَكَنْ",
+   "ajuz": "أَوَّلُ كُلٍّ فَالصَّغِيرَ سَمِّيَنْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 34,
+   "sadr": "أَوْ حُرِّكَ الحَرْفَانِ فِي كُلٍّ فَقُلْ",
+   "ajuz": "كُلٌّ كَبِيرٌ وافْهَمَنْهُ بِالْمُثُلْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "كَبِيرٌ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "كَبِيرُ",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «فعل» for «فَقُلْ» — digitisation slip."
+   ]
+  },
+  {
+   "n": 35,
+   "sadr": "وَالْمَدُّ أَصْلِيٌّ وَفَرْعِيٌّ لَهُ",
+   "ajuz": "وَسَمِّ أَوَّلاً طَبِيعِيًّا وَهُو",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_W أَصْلِىُّ without tanwīn (isolated)."
+   ]
+  },
+  {
+   "n": 36,
+   "sadr": "مَا لاَ تَوَقُّفٌ لَهُ عَلَى سَبَبْ",
+   "ajuz": "وَلا بِدُونِهِ الحُرُوفُ تُجْتَلَبْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 37,
+   "sadr": "بلْ أَيُّ حَرْفٍ غَيْرُ هَمْزٍ أَوْ سُكُونْ",
+   "ajuz": "جَا بَعْدَ مَدٍّ فَالطَّبِيعِيَّ يَكُونْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 38,
+   "sadr": "وَالآخَرُ الْفَرْعِيُّ مَوْقُوفٌ عَلَى",
+   "ajuz": "سَبَبْ كَهَمْزٍ أَوْ سُكُونٍ مُسْجَلا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK: hemistich boundary/word slip («» → «سبب»).",
+    "T_JK: hemistich boundary/word slip («سَبَبْ» → «»)."
+   ]
+  },
+  {
+   "n": 39,
+   "sadr": "حُرُوفُهُ ثَلاَثَةٌ فَعِيهَا",
+   "ajuz": "مِنْ لَفْظِ وَايٍ وَهْيَ فِي نُوحِيهَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "apparatus": [
+    "T_MU footnote: «فِي» instead of «مِنْ» (فِي لَفْظِ وَايٍ) in some transmissions."
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «حروفها» for «حُرُوفُهُ» — digitisation slip.",
+    "T_JK (unvocalised) reads «نوحييها» for «نُوحِيهَا» — digitisation slip."
+   ]
+  },
+  {
+   "n": 40,
+   "sadr": "وَالكَسْرُ قَبْلَ الْيَا وَقَبْلَ الْواوِ ضَمْ",
+   "ajuz": "شَرْطٌ وَفَتْحٌ قَبْلَ أَلْفٍ يُلْتَزَمْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «الياء» for «الْيَا» — digitisation slip."
+   ]
+  },
+  {
+   "n": 41,
+   "sadr": "وَاللِّينُ مِنْهَا الْيَا وَوَاوٌ سَكَنَا",
+   "ajuz": "إِنِ انْفِتَاحٌ قَبْلَ كُلٍّ أُعْلِنَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "سَكَنَا",
+     "adopted_sources": [
+      "T_W",
+      "T_QP",
+      "T_MU"
+     ],
+     "reading": "سُكِّنَا",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "T_MU: both سَكَنَا (active) and سُكِّنَا (passive) are transmitted, the first is better; adopted سَكَنَا (T_MU, T_W, T_QP)."
+  },
+  {
+   "n": 42,
+   "sadr": "لِلْمَدِّ أَحْكَامٌ ثَلاَثَةٌ تَدُومْ",
+   "ajuz": "وَهْيَ الْوُجُوبُ وَالْجَوَازُ وَاللُّزُومْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 43,
+   "sadr": "فَوَاجِبٌ إِنْ جَاءَ هَمْزٌ بَعْدَ مَدْ",
+   "ajuz": "فِي كِلْمَةٍ وَذَا بِمُتَّصْلٍ يُعَدْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "بِمُتَّصْلٍ",
+     "adopted_sources": [
+      "T_W",
+      "T_MU"
+     ],
+     "reading": "بِمُتَّصِلٍ",
+     "sources": [
+      "T_D"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "بِمُتَّصْلٍ",
+     "adopted_sources": [
+      "T_W",
+      "T_MU"
+     ],
+     "reading": "بِمُتَّصْلْ",
+     "sources": [
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "Meter requires بِمُتَّصْلٍ (sukūn on ṣād); adopted with T_MU, T_W, T_AL (T_QP بِمُتَّصْلْ); T_D has بِمُتَّصِلٍ.",
+   "notes": [
+    "T_JK (unvocalised) reads «يعد» for «بَعْدَ» — digitisation slip."
+   ]
+  },
+  {
+   "n": 44,
+   "sadr": "وَجَائِزٌ مَدٌّ وَقَصْرٌ إِنْ فُصِلْ",
+   "ajuz": "كُلٌّ بِكِلْمَةٍ وَهَذَا المُنْفَصِلْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 45,
+   "sadr": "وَمِثْلُ ذَا إِنْ عَرَضَ السُّكُونُ",
+   "ajuz": "وَقْفًا كَتَعْلَمُونَ نَسْتَعِينُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 46,
+   "sadr": "أَوْ قُدِّمَ الْهَمْزُ عَلَى المَدِّ وَذَا",
+   "ajuz": "بَدَلْ كَآمَنُوا وَإِيمَانًا خُذَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 47,
+   "sadr": "وَلاَزِمٌ إِنِ السُّكُونُ أُصِّلاَ",
+   "ajuz": "وَصْلاً وَوَقْفًا بَعْدَ مَدٍّ طُوِّلاَ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 48,
+   "sadr": "أَقْسَامُ لاَزِمٍ لَدَيْهِمْ أَرْبَعَهْ",
+   "ajuz": "وَتِلْكَ كِلْمِيٌّ وَحَرْفِيٌّ مَعَهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "كِلْمِيٌّ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "كِلْمِيُّ",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_QP لَدَيْهُمْ (isolated)."
+   ]
+  },
+  {
+   "n": 49,
+   "sadr": "كِلاَهُمَا مُخَفَّفٌ مُثَقَّلُ",
+   "ajuz": "فَهَذِهِ أَرْبَعَةٌ تُفَصَّلُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 50,
+   "sadr": "فَإِنْ بِكِلْمَةٍ سُكُونٌ اجْتَمَعْ",
+   "ajuz": "مَعْ حَرْفِ مَدٍّ فَهْوَ كِلْمِيٌّ وَقَعْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "كِلْمِيٌّ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "كِلْمِيُّ",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 51,
+   "sadr": "أَوْ فِي ثُلاَثِيِّ الحُرُوفِ وُجِدَا",
+   "ajuz": "وَالمَدُّ وَسْطُهُ فَحَرْفِيٌّ بَدَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 52,
+   "sadr": "كِلاَهُمَا مُثَقَّلٌ إِنْ أُدْغِمَا",
+   "ajuz": "مُخَفَّفٌ كُلٌّ إِذَا لَمْ يُدْغَمَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "مُخَفَّفٌ",
+     "adopted_sources": [],
+     "reading": "مَخَفَّفٌ",
+     "sources": [
+      "T_D",
+      "T_W",
+      "T_QP",
+      "T_MU"
+     ],
+     "kind": "vocalization",
+     "note": "T_MU prints the same fatḥa as T_D/T_W/T_QP."
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "كُلٌّ",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "كُلُّ",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "EDITORIAL EMENDATION: every vocalised witness (T_D, T_MU, T_W, T_QP) prints مَخَفَّفٌ with fatḥa on the mīm, which is not a valid form; the same word in bayt 49 is مُخَفَّفٌ in all witnesses. Adopted مُخَفَّفٌ — confirm with a muqriʾ."
+  },
+  {
+   "n": 53,
+   "sadr": "وَاللاَّزِمُ الْحَرْفِيُّ أَوَّلَ السُّوَرْ",
+   "ajuz": "وُجُودُهُ وَفِي ثَمَانٍ انْحَصَرْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 54,
+   "sadr": "يَجْمَعُهَا حُرُوفُ كَمْ عَسَلْ نَقَصْ",
+   "ajuz": "وَعَيْنُ ذُو وَجْهَيْنِ والطُّولُ أَخَصْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 55,
+   "sadr": "وَمَا سِوَى الحَرْفِ الثُّلاَثِي لاَ أَلِفْ",
+   "ajuz": "فَمَدُّهُ مَدًّا طَبِيعِيًّا أُلِفْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "طَبِيعِيًّا",
+     "adopted_sources": [
+      "T_D",
+      "T_MU"
+     ],
+     "reading": "طَبِيعِيَّا",
+     "sources": [
+      "T_W",
+      "T_QP"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_W فَمُدُّه (isolated slip)."
+   ]
+  },
+  {
+   "n": 56,
+   "sadr": "وَذَاكَ أَيْضًا فِي فَوَاتِحِ السُّوَرْ",
+   "ajuz": "فِي لَفْظِ حَيٍّ طَاهِرٍ قَدِ انْحَصَرْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 57,
+   "sadr": "وَيَجْمَعُ الْفَوَاتِحَ الأَرْبَعْ عَشَرْ",
+   "ajuz": "صِلْهُ سُحَيْرًا مَنْ قَطَعْكَ ذَا اشْتَهَرْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 58,
+   "sadr": "وَتَمَّ ذَا النَّظْمُ بِحَمْدِ اللَّهِ",
+   "ajuz": "عَلَى تَمَامِهِ بِلاَ تَنَاهِي",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "تَنَاهِي",
+     "adopted_sources": [
+      "T_D",
+      "T_W",
+      "T_QP",
+      "T_AL",
+      "T_JK"
+     ],
+     "reading": "تَنَاهِ",
+     "sources": [
+      "T_MU"
+     ],
+     "kind": "orthography",
+     "note": "T_MU writes without the final yāʾ (pronounced the same in the rhyme)."
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ]
+  },
+  {
+   "n": 59,
+   "sadr": "أَبْيَاتُهُ نَدٌّ بَدَا لِذِي النُّهَى",
+   "ajuz": "تَارِيخُهَا بُشْرَى لِمَنْ يُتْقِنُهَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "لِذِي",
+     "adopted_sources": [
+      "T_W",
+      "T_QP",
+      "T_JK",
+      "T_MU"
+     ],
+     "reading": "لِذِ",
+     "sources": [
+      "T_D",
+      "T_AL"
+     ],
+     "kind": "orthography"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "تَارِيخُهَا",
+     "adopted_sources": [
+      "T_D",
+      "T_AL",
+      "T_MU"
+     ],
+     "reading": "تَارِيخُهُ",
+     "sources": [
+      "T_W",
+      "T_QP",
+      "T_JK"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "decision": "Adopted لِذِي (T_MU, T_W, T_QP, T_JK; T_D and T_AL write لِذِ, pronounced the same) and تَارِيخُهَا (T_D, T_MU, T_AL)."
+  },
+  {
+   "n": 60,
+   "sadr": "ثُمَّ الصَّلاَةُ وَالسَّلاَمُ أَبَدَا",
+   "ajuz": "عَلَى خِتَامِ الأَنْبِيَاءِ أَحْمَدَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_W عِلى (isolated slip)."
+   ]
+  },
+  {
+   "n": 61,
+   "sadr": "وَالآلِ وَالصَّحْبِ وَكُلِّ تَابِعِ",
+   "ajuz": "وَكُلِّ قَارِئٍ وكُلِّ سَامِعِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "T_D",
+    "T_W",
+    "T_QP",
+    "T_AL",
+    "T_JK",
+    "T_MU"
+   ],
+   "notes": [
+    "T_JK (unvocalised) reads «قارىء» for «قَارِئٍ» — digitisation slip.",
+    "T_JK: hemistich boundary/word slip («» → «تم بحمد الله»)."
+   ]
+  }
+ ],
+ "jazariyya": [
+  {
+   "n": 1,
+   "sadr": "يَقُولُ رَاجِي عَفْوِ رَبٍّ سَامِعِ",
+   "ajuz": "مُحَمَّدُ ابْنُ الجَزَرِيِّ الشَّافِعِي",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M spells «بْنُ» for «ابْنُ» (orthography only).",
+    "J_S spells «بْنُ» for «ابْنُ» (orthography only).",
+    "J_W spells «بن» for «ابْنُ» (orthography only)."
+   ]
+  },
+  {
+   "n": 2,
+   "sadr": "الحَمْدُ لِلَّهِ وَصَلَّى اللَّهُ",
+   "ajuz": "عَلَى نَبِيِّهِ وَمُصْطَفَاهُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 3,
+   "sadr": "مُحَمَّدٍ وَآلِهِ وَصَحْبِهِ",
+   "ajuz": "وَمُقْرِئِ القُرْآنِ مَعْ مُحِبِّهِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 4,
+   "sadr": "وَبَعْدُ إِنَّ هَذِهِ مُقَدِّمَهْ",
+   "ajuz": "فِيمَا عَلَى قَارِئِهِ أَنْ يَعْلَمَهْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 5,
+   "sadr": "إِذْ وَاجِبٌ عَلَيْهِمُ مُحَتَّمُ",
+   "ajuz": "قَبْلَ الشُّرُوعِ أَوَّلاً أَنْ يَعْلَمُوا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 6,
+   "sadr": "مَخَارِجَ الحُرُوفِ وَالصِّفَاتِ",
+   "ajuz": "لِيَلْفِظُوا بِأَفْصَحِ اللُّغَاتِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 7,
+   "sadr": "مُحَرِّرِي التَّجْوِيدِ وَالمَوَاقِفِ",
+   "ajuz": "وَمَا الَّذِي رُسِمَ فِي المَصَاحِفِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 8,
+   "sadr": "مِنْ كُلِّ مَقْطُوعٍ وَمَوْصُولٍ بِهَا",
+   "ajuz": "وَتَاءِ أُنْثَى لَمْ تَكُنْ تُكْتَبْ بِهَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M ends the ajuz «تُكْتَبْ بتا» — almost certainly a digitisation slip for «بِهَا»."
+   ]
+  },
+  {
+   "n": 9,
+   "sadr": "مَخَارِجُ الحُرُوفِ سَبْعَةَ عَشَرْ",
+   "ajuz": "عَلَى الَّذِي يَخْتَارُهُ مَنِ اخْتَبَرْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 10,
+   "sadr": "فَأَلِفُ الجَوْفِ وَأُخْتَاهَا وَهِي",
+   "ajuz": "حُرُوفُ مَدٍّ لِلْهَوَاءِ تَنْتَهِي",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "فَأَلِفُ الجَوْفِ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "للجَوْفِ أَلِفٌ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "…وَأُخْتَاهَا وَهِي | حُرُوفُ مَدٍّ…",
+     "reading": "…وَأُخْتَاهَا | وَهِي حُرُوفُ مَدٍّ…",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "hemistich-division",
+     "note": "J_M moves «وَهِي» to the start of the ʿajuz; J_Q, J_S, J_W end the ṣadr with «وَهِي» (rhyme وَهِي/تَنْتَهِي).",
+     "adopted_sources": [
+      "J_S",
+      "J_Q",
+      "J_W"
+     ]
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "J_Q reads «فَأَلِفُ الجَوْفِ» (MSS ج د هـ و; author’s final wording); J_S (Suwayd) reads «لِلْجَوْفِ أَلِفٌ» = MS أ (early recension). Ṣadr ends with «وَهِي» in J_Q, J_S, J_W.",
+   "apparatus": [
+    "J_Q apparatus: في أ، وحاشية ج: «للجوف ألف»، وبه ينكسر الوزن، وفي ز، ح: سقطت الفاء من قوله: «للجوف»، وبه ينكسر الوزن، وفي ب، ط، ي: «فألف الجوفُ» بالرَّفع، والمثبت من ج، د، هـ، و."
+   ]
+  },
+  {
+   "n": 11,
+   "sadr": "ثُمَّ لِأَقْصَى الحَلْقِ هَمْزٌ هَاءُ",
+   "ajuz": "ثُمَّ لِوَسْطِهِ فَعَيْنٌ حَاءُ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "ثُمَّ لِوَسْطِهِ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "وَمِنْ وَسَطِهِ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "J_S (Suwayd) «وَمِنْ وَسَطِهِ» = MS أ; J_Q «ثُمَّ لِوَسْطِهِ» (sukūn for the meter, per ʿAbd al-Dāʾim al-Azharī)."
+  },
+  {
+   "n": 12,
+   "sadr": "أَدْنَاهُ غَيْنٌ خَاؤُهَا وَالقَافُ",
+   "ajuz": "أَقْصَى اللِّسَانِ فَوْقُ ثُمَّ الكَافُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 13,
+   "sadr": "أَسْفَلُ وَالوَسْطُ فَجِيمُ الشِّينُ يَا",
+   "ajuz": "وَالضَّادُ مِنْ حَافَتِهِ إِذْ وَلِيَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 14,
+   "sadr": "لَاضْرَاسَ مِنْ أَيْسَرَ أَوْ يُمْنَاهَا",
+   "ajuz": "وَاللَّامُ أَدْنَاهَا لِمُنْتَهَاهَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S spells «الاضْرَاسَ» for «لَاضْرَاسَ» (orthography only)."
+   ]
+  },
+  {
+   "n": 15,
+   "sadr": "وَالنُّونُ مِنْ طَرَفِهِ تَحْتُ اجْعَلُوا",
+   "ajuz": "وَالرَّا يُدَانِيهِ لِظَهْرٍ أَدْخَلُ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "طَرَفِهِ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "طَرْفِهِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 16,
+   "sadr": "وَالطَّاءُ وَالدَّالُ وَتَا مِنْهُ وَمِنْ",
+   "ajuz": "عُلْيَا الثَّنَايَا وَالصَّفِيرُ مُسْتَكِنْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 17,
+   "sadr": "مِنْهُ وَمِنْ فَوْقِ الثَّنَايَا السُّفْلَى",
+   "ajuz": "وَالظَّاءُ وَالذَّالُ وَثَا لِلْعُلْيَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M"
+   ]
+  },
+  {
+   "n": 18,
+   "sadr": "مِنْ طَرَفَيْهِمَا وَمِنْ بَطْنِ الشَّفَهْ",
+   "ajuz": "فَالْفَا مَعَ اطْرَافِ الثَّنَايَا المُشْرِفَهْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 19,
+   "sadr": "لِلشَّفَتَيْنِ الوَاوُ بَاءٌ مِيمُ",
+   "ajuz": "وَغُنَّةٌ مَخْرَجُهَا الخَيْشُومُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 20,
+   "sadr": "صِفَاتُهَا جَهْرٌ وَرِخْوٌ مُسْتَفِلْ",
+   "ajuz": "مُنْفَتِحٌ مُصْمَتَةٌ وَالضِّدَّ قُلْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 21,
+   "sadr": "مَهْمُوسُهَا فَحَثَّهُ شَخْصٌ سَكَتْ",
+   "ajuz": "شَدِيدُهَا لَفْظُ أَجِدْ قَطٍ بَكَتْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 22,
+   "sadr": "وَبَيْنَ رِخْوٍ وَالشَّدِيدِ لِنْ عُمَرْ",
+   "ajuz": "وَسَبْعُ عُلْوٍ خُصَّ ضَغْطٍ قِظْ حَصَرْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 23,
+   "sadr": "وَصَادُ ضَادٌ طَاءُ ظَاءٌ مُطْبَقَهْ",
+   "ajuz": "وَفَرَّ مِنْ لُبِّ الحُرُوفُ المُذْلَقَهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَفَرَّ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَفِرَّ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "الحُرُوفُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "الحُرُوفِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 24,
+   "sadr": "صَفِيرُهَا صَادٌ وَزَايٌ سِينُ",
+   "ajuz": "قَلْقَلَةٌ قُطْبُ جَدٍ وَاللِّينُ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "جَدٍ",
+     "reading": "جَدٍّ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization",
+     "note": "J_Q and J_S write قُطْبُ جَدٍ without shadda (the meter needs a light dāl); J_M has جَدٍّ.",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ]
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ز: «وسينٌ» بزيادة واو، والرَّفع المُنوَّن، وبه ينكسر الوزن. قال طَاش كُبْري زادهْ رحمه الله - في شرح الجزرية (ص ٩٨) -: «(وزاي) و (سين) معطوف عليها بترك حرف العطف لفظاً؛ للوزن».",
+    "J_Q apparatus: في ج: «قلقلةُ» بالرَّفع، وبه ينكسر الوزن، والمثبت من أ، ب، هـ، و، ز، ح، ط، ي."
+   ]
+  },
+  {
+   "n": 25,
+   "sadr": "وَاوٌ وَيَاءٌ سُكِّنَا وَانْفَتَحَا",
+   "ajuz": "قَبْلَهُمَا وَالِانْحِرَافُ صُحِّحَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "صُحِّحَا",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "صُحَّحَا",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "سُكِّنَا",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "سَكَنَا",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 26,
+   "sadr": "فِي اللَّامِ وَالرَّا وَبِتَكْرِيرٍ جُعِلْ",
+   "ajuz": "وَلِلتَّفَشِّي الشِّينُ ضَاداً اسْتَطِلْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "اسْتَطِلْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "اسْتُطِلْ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 27,
+   "sadr": "وَالأَخْذُ بِالتَّجْوِيدِ حَتْمٌ لَازِمُ",
+   "ajuz": "مَنْ لَمْ يُصَحِّحِ القُرَانَ آثِمُ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "يُصَحِّحِ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "يُجَوِّدِ",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "«يُصَحِّحِ» (J_Q, J_S): the apparatus cites a note that the author’s own hand has يُصَحِّحِ; «يُجَوِّدِ» (J_M, J_W) is the widespread older reading."
+  },
+  {
+   "n": 28,
+   "sadr": "لِأَنَّهُ بِهِ الإِلَهُ أَنْزَلَا",
+   "ajuz": "وَهَكَذَا مِنْهُ إِلَيْنَا وَصَلَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 29,
+   "sadr": "وَهُوَ أَيْضاً حِلْيَةُ التِّلَاوَةِ",
+   "ajuz": "وَزِينَةُ الأَدَاءِ وَالقِرَاءَةِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S التِّلاوةِْ (sukūn+kasra on tāʾ) — digitisation slip.",
+    "J_S/J_M garble the marks of حِلْيَةُ (sukūn+fatḥa on lām) — digitisation slip."
+   ]
+  },
+  {
+   "n": 30,
+   "sadr": "وَهُوَ إِعْطَاءُ الحُرُوفِ حَقَّهَا",
+   "ajuz": "مِنْ صِفَةٍ لَهَا وَمُسْتَحَقَّهَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "مِنْ صِفَةٍ لَهَا وَمُسْتَحَقَّهَا",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "مِنْ كُلِّ صِفَةٍ وَمُسْتَحَقَّهَا",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "J_S (Suwayd) «مِنْ كُلِّ صِفَةٍ وَمُسْتَحَقَّهَا» = MSS أ ح; J_Q «مِنْ صِفَةٍ لَهَا وَمُسْتَحَقَّهَا».",
+   "notes": [
+    "J_S الْحُرُوفَ (fatḥa) after إِعْطَاءُ — slip for the genitive."
+   ]
+  },
+  {
+   "n": 31,
+   "sadr": "وَرَدُّ كُلِّ وَاحِدٍ لِأَصْلِهِ",
+   "ajuz": "وَاللَّفْظُ فِي نَظِيرِهِ كَمِثْلِهِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 32,
+   "sadr": "مُكَمَّلاً مِنْ غَيْرِ مَا تَكَلُّفِ",
+   "ajuz": "بِاللُّطْفِ فِي النُّطْقِ بِلَا تَعَسُّفِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "مُكَمَّلًا",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "مُكَمِّلًا",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S marks مُكَمَِّلًا with both fatḥa and kasra (ambiguous; see J_M variant and the apparatus)."
+   ]
+  },
+  {
+   "n": 33,
+   "sadr": "وَلَيْسَ بَيْنَهُ وَبَيْنَ تَرْكِهِ",
+   "ajuz": "إِلَّا رِيَاضَةُ امْرِئٍ بِفَكِّهِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "إِلَّا",
+     "adopted_sources": [
+      "J_S",
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "سوى",
+     "sources": [
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 34,
+   "sadr": "فَرَقِّقَنْ مُسْتَفِلاً مِنْ أَحْرُفِ",
+   "ajuz": "وَحَاذِرَنْ تَفْخِيمَ لَفْظِ الأَلِفِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S «مِنَ أَحْرُفِ» — slip (مِنْ before hamzat qaṭʿ)."
+   ]
+  },
+  {
+   "n": 35,
+   "sadr": "وَهَمْزَ أَلْحَمْدُ أَعُوذُ إِهْدِنَا",
+   "ajuz": "أَللَّهِ ثُمَّ لَامَ لِلَّهِ لَنَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "أَللَّهِ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "أللَّهُ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "لَامَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "لامِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 36,
+   "sadr": "وَلْيَتَلَطَّفْ وَعَلَى اللَّهِ وَلَا الضْ",
+   "ajuz": "وَالمِيمَ مِنْ مَخْمَصَةٍ وَمِنْ مَرَضْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَالمِيمَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَالْمِيمِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 37,
+   "sadr": "وَبَاءَ بَرْقٍ بَاطِلٍ بِهِمْ بِذِي",
+   "ajuz": "وَاحْرِصْ عَلَى الشِّدَّةِ وَالجَهْرِ الَّذِي",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَبَاءَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَبَاءِ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَاحْرِصْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "فاحرص",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 38,
+   "sadr": "فِيهَا وَفِي الجِيمِ كَحُبِّ الصَّبْرِ",
+   "ajuz": "رَبْوَةٍ اجْتُثَّتْ وَحَجِّ الفَجْرِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 39,
+   "sadr": "وَبَيِّنَنْ مُقَلْقَلاً إِنْ سَكَنَا",
+   "ajuz": "وَإِنْ يَكُنْ فِي الوَقْفِ كَانَ أَبْيَنَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 40,
+   "sadr": "وَحَاءَ حَصْحَصَ أَحَطْتُ الحَقُّ",
+   "ajuz": "وَسِينَ مُسْتَقِيمِ يَسْطُو يَسْقُو",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M spells «يَسْطُوا يَسْقُوا» for «يَسْطُو يَسْقُو» (orthography only).",
+    "J_W spells «يسطوا يسقوا» for «يَسْطُو يَسْقُو» (orthography only)."
+   ]
+  },
+  {
+   "n": 41,
+   "sadr": "وَرَقِّقِ الرَّاءَ إِذَا مَا كُسِرَتْ",
+   "ajuz": "كَذَاكَ بَعْدَ الكَسْرِ حَيْثُ سَكَنَتْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 42,
+   "sadr": "إِنْ لَمْ تَكُنْ مِنْ قَبْلِ حَرْفِ اسْتِعْلَا",
+   "ajuz": "أَوْ كَانَتِ الكَسْرَةُ لَيْسَتْ أَصْلَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 43,
+   "sadr": "وَالخُلْفُ فِي فِرْقٍ لِكَسْرٍ يُوجَدُ",
+   "ajuz": "وَأَخْفِ تَكْرِيراً إِذَا تُشَدَّدُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 44,
+   "sadr": "وَفَخِّمِ اللَّامَ مِنِ اسْمِ اللَّهِ",
+   "ajuz": "عَنْ فَتْحٍ اَوْ ضَمٍّ كَعَبْدُ اللَّهِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 45,
+   "sadr": "وَحَرْفَ الِاسْتِعْلَاءِ فَخِّمْ وَاخْصُصَا",
+   "ajuz": "لِاطْبَاقَ أَقْوَى نَحْوُ قَالَ وَالعَصَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "نَحْوُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "نَحْوَ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M spells «الاِطْبَاقَ» for «لِاطْبَاقَ» (orthography only).",
+    "J_M فَخِّمِ with kasra (no following sākin) — slip.",
+    "J_S spells «الاِطْبَاقَ» for «لِاطْبَاقَ» (orthography only).",
+    "J_W spells «الاطباق» for «لِاطْبَاقَ» (orthography only)."
+   ]
+  },
+  {
+   "n": 46,
+   "sadr": "وَبَيِّنِ الإِطْبَاقَ مِنْ أَحَطْتُ مَعْ",
+   "ajuz": "بَسَطْتَ وَالخُلْفُ بِنَخْلُقْكُمْ وَقَعْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "أَحَطْتُ",
+     "reading": "أَحَطتُّ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization",
+     "note": "J_S/J_M mark the assimilation (shadda on tāʾ, no sukūn on ṭāʾ); J_Q gives the plain form. Same word, different notation.",
+     "adopted_sources": [
+      "J_Q"
+     ]
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "بَسَطْتَ",
+     "reading": "بَسَطتَّ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization",
+     "note": "Assimilation notation only.",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ]
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "نَخْلُقْكُمْ",
+     "reading": "نَخْلُقكُّمْ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization",
+     "note": "Assimilation (complete idghām of qāf into kāf) notation only.",
+     "adopted_sources": [
+      "J_Q",
+      "J_M"
+     ]
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 47,
+   "sadr": "وَاحْرِصْ عَلَى السُّكُونِ فِي جَعَلْنَا",
+   "ajuz": "أَنْعَمْتَ وَالمَغْضُوبِ مَعْ ضَلَلْنَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 48,
+   "sadr": "وَخَلِّصِ انْفِتَاحَ مَحْذُوراً عَسَى",
+   "ajuz": "خَوْفَ اشْتِبَاهِهِ بِمَحْظُوراً عَصَى",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 49,
+   "sadr": "وَرَاعِ شِدَّةً بِكَافٍ وَبِتَا",
+   "ajuz": "كَشِرْكِكُمْ وَتَتَوَفَّى فِتْنَتَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "فِتْنَتَا",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "فِتْنَةَ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 50,
+   "sadr": "وَأَوَّلَيْ مِثْلٍ وَجِنْسٍ إِنْ سَكَنْ",
+   "ajuz": "أَدْغِمْ كَقُلْ رَبِّ وَبَلْ لَا وَأَبِنْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَأَوَّلَيْ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَأَوْلَيْ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "Bayt 50 begins «وَأَوَّلَيْ» (dual construct of أَوَّل, J_Q, J_M «وَأَوَّلَى»); J_S has «وَأَوْلَيْ» without shadda.",
+   "apparatus": [
+    "J_Q apparatus: في أ: «ان» بنقل حركة الهمزة.",
+    "J_Q apparatus: في و: «سكِن» بكسر الكاف، والمثبت من أ، ب، ج، ز، ح، ط، ي."
+   ]
+  },
+  {
+   "n": 51,
+   "sadr": "فِي يَوْمِ مَعْ قَالُوا وَهُمْ وَقُلْ نَعَمْ",
+   "ajuz": "سَبِّحْهُ لَا تُزِغْ قُلُوبَ فَالْتَقَمْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ح: «يومٍ» بالجرِّ المُنوَّن، وبه ينكسر الوزن، والمثبت من أ، ب، ج، د، هـ، ز، ط، ي. قال ابن يالوشه رحمه الله - في الفوائد المفهمة (ص ٨١) -: «(فِي يَوْمِ): بترك التنوين»."
+   ]
+  },
+  {
+   "n": 52,
+   "sadr": "وَالضَّادَ بِاسْتِطَالَةٍ وَمَخْرَجِ",
+   "ajuz": "مَيِّزْ مِنَ الظَّاءِ وَكُلُّهَا تَجِي",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 53,
+   "sadr": "فِي الظَّعْنِ ظِلُّ الظُّهْرِ عُظْمُ الحِفْظِ",
+   "ajuz": "أَيْقِظْ وَأَنْظِرْ عَظْمَ ظَهْرِ اللَّفْظِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "ظِلُّ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "ظِلِّ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "ظِلُّ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "ظِلَّ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "عُظْمُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "عُظْمِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَأَنْظِرْ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَأنْظُرْ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "عَظْمَ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "عَظْمِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 54,
+   "sadr": "ظَاهِرْ لَظَى شُوَاظُ كَظْمٍ ظَلَمَا",
+   "ajuz": "أُغْلُظْ ظَلَامَ ظُفْرٍ انْتَظِرْ ظَمَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "ظُفْرٍ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "ظُفُرٍ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 55,
+   "sadr": "أَظْفَرَ ظَنّاً كَيْفَ جَا وَعِظْ سِوَى",
+   "ajuz": "عِضِينَ ظَلَّ النَّحْلِ زُخْرُفٍ سَوَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَعِظْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "وَعَظْ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 56,
+   "sadr": "وَظَلْتَ ظَلْتُمْ وَبِرُومٍ ظَلُّوا",
+   "ajuz": "كَالحِجْرِ ظَلَّتْ شُعَرَا نَظَلُّ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَظَلْتَ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "فظلت",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 57,
+   "sadr": "يَظْلَلْنَ مَحْظُوراً مَعَ المُحْتَظِرِ",
+   "ajuz": "وَكُنْتَ فَظّاً وَجَمِيعَ النَّظَرِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَجَمِيعَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَجَمِيْعِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 58,
+   "sadr": "إِلَّا بِوَيْلٌ هَلْ وَأُولَى نَاضِرَهْ",
+   "ajuz": "وَالغَيْظُ لَا الرَّعْدُ وَهُودٌ قَاصِرَهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "هَلْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "وهل",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَالغَيْظُ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَالْغَيْظِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "الرَّعْدُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "الرَّعْدِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَهُودٌ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "وَهُودٍ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 59,
+   "sadr": "وَالحَظُّ لَا الحَضُّ عَلَى الطَّعَامِ",
+   "ajuz": "وَفِي ظَنِينٍ الخِلَافُ سَامِي",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "ظَنِينٍ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "ضَنِيْنٍ",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 60,
+   "sadr": "وَإِنْ تَلَاقَيَا البَيَانُ لَازِمُ",
+   "ajuz": "أَنْقَضَ ظَهْرَكَ يَعَضُّ الظَّالِمُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 61,
+   "sadr": "وَاضْطُرَّ مَعْ وَعَظْتَ مَعْ أَفَضْتُمُ",
+   "ajuz": "وَصَفِّ هَا جِبَاهُهُمْ عَلَيْهِمُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 62,
+   "sadr": "وأَظْهِرِ الغُنَّةَ مِنْ نُونٍ وَمِنْ",
+   "ajuz": "مِيمٍ إِذَا مَا شُدِّدَا وَأَخْفِيَنْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في د: «وأَخفياً» بالتنوين، وفي ز: «وأُخفين» بضم الهمزة، والمثبت من أ، ب، ج، هـ، و، ح، ط، ي. قال ابن المصنِّف رحمه الله - في الحواشي المفهمة (ص ٣٢) -: «وأما الميم الساكنة؛ فإنه أمر بإخفائها إذا سكنت لدى الباء»، وقال خالد الأزهري رحمه الله - في الحواشي الأزهرية (ص ٧٩)، في قوله: (وَأَخْفِيَنْ المِيمَ) -: «أمر بإخفاء الميم مع الغنة إذا سكنت عند الباء»، وقال طَاش كُبْري زادهْ رحمه الله - في شرح الجزرية (ص ١٩٣) -: «(وَأَخْفِيَنْ): أمرٌ عُطِف على (أَظْهِرِ)، والنون الخفيفة للتأكيد»."
+   ],
+   "notes": [
+    "J_W splits the hemistichs at a different word (formatting)."
+   ]
+  },
+  {
+   "n": 63,
+   "sadr": "المِيمَ إِنْ تَسْكُنْ بِغُنَّةٍ لَدَى",
+   "ajuz": "بَاءٍ عَلَى المُخْتَارِ مِنْ أَهْلِ الأَدَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "whole bayt",
+     "adopted": "المِيمَ إِنْ تَسْكُنْ بِغُنَّةٍ لَدَى | بَاءٍ عَلَى المُخْتَارِ مِنْ أَهْلِ الأَدَا",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "الْمِيْمَ إِنْ تَسْكُنْ بِغُنَّةٍ عِنْدَ الْبَاءِ | عَلَى الْمُخْتَارِ مِنْ أَهْلِ الْأَدَاءِ (J_M; J_W unvocalised)",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في و: «تُسْكَنْ» بضم التاء، والمثبت من أ، ب، ج، د، ز، ح، ط، ي. قال طَاش كُبْري زادهْ رحمه الله - في شرح الجزرية (ص ١٩٣) -: «(تَسْكُنْ): فعل الشرط، وفاعله: راجع إلى (المِيمَ)»."
+   ]
+  },
+  {
+   "n": 64,
+   "sadr": "وَأَظْهِرَنْهَا عِنْدَ بَاقِي الأَحْرُفِ",
+   "ajuz": "وَاحْذَرْ لَدَى وَاوٍ وَفَا أَنْ تَخْتَفِي",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 65,
+   "sadr": "وَحُكْمُ تَنْوِينٍ وَنُونٍ يُلْفَى",
+   "ajuz": "إِظْهَارٌ ادْغَامٌ وَقَلْبٌ إِخْفَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ح، ط، ي: «إِدغام» بهمزة القطع، وبه ينكسر الوزن، وفي ب: «إدغام اظهار» بتقديم وتأخير. قال القاري رحمه الله - في المنح الفكرية (ص ٢٠٣) -: «قوله: (إظهارٌ ادغام) إنما يستقيم الوزن بنقل حركة الهمزة إلى التنوين كما في قاعدة ورش»."
+   ]
+  },
+  {
+   "n": 66,
+   "sadr": "فَعِنْدَ حَرْفِ الحَلْقِ أَظْهِرْ وَادَّغِمْ",
+   "ajuz": "فِي اللَّامِ وَالرَّا لَا بِغُنَّةٍ لَزِمْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ح: «حروف»؛ وهو خطأ، وبه ينكسر الوزن. قال عبد الدَّائم الأزهريُّ رحمه الله - في الطِّرَازاتِ المُعْلَمَة (ص ١٧٩) -: «فقوله: (عِنْدَ حَرْفِ): بالإفراد - كما ضبطناه عن الناظم آخراً -، أراد به الجنس، أي: حروف الحلق».",
+    "J_Q apparatus: في ج: «وادَّغِمِ» بالجرِّ، وبه ينكسر الوزن، وفي ز: «وأَدْغِمْ» بهمزة القطع وسكون الدَّال، وبه ينكسر الوزن، والمثبت من أ، ب، د، و، ح، ط، ي. وضبطها ابن المصنِّف رحمه الله بالبناء للمفعول فقال - في الحواشي المفهمة (ص ٣٤) -: «وقوله: (ادُّغِمْ): مبني للمفعول؛ من باب الافتعال»، وكذلك طَاش كُبْري زادهْ فقال رحمه الله - في شرح الجزرية (ص ٢٠١) -: «(أُظْهِر): مبني للمفعول … ، (ادُّغِم) مبني للمفعول … ، ويجوز أن يكون (أَظْهِرْ) و (ادَّغِمْ) أمراً، ومنصوبهما: محذوف»، وقال القاري رحمه الله - في المنح الفكرية (ص ٢٠٥) -: «وأما ما ضُبط في بعض النسخ بضم همزة (أُظْهِرْ) وضم الدَّال فغير ظاهر - وإن ذهب إليه ابن المصنف -، وتبعه الرومي، وذكره المصري، ووجهه: بأن نائب الفاعل: (في اللَّام والرَّا)، بخلاف الشيخ زكريا فإنه اقتصر على ما اخترناه، ويؤيده عطف قوله: (وَأَدْغِمَنْ بِغُنَّةٍ) عليه».",
+    "J_Q apparatus: في ح، ي: «والرَّاء» بهمزة، وبه ينكسر الوزن، قال القاري رحمه الله - في المنح الفكرية (ص ٢٠٥) -: «(فِي اللَّامِ وَالرَّا): بالقصر؛ للوزن».",
+    "J_Q apparatus: في ب، د: «أتَم» بفتح التاء، وفي و، ط، وحاشية ز: «أَتِمْ» بكسر التاء. قال عبد الدَّائم الأزهريُّ رحمه الله - في الطِّرَازاتِ المُعْلَمَة (ص ١٨١) -: «تنبيه: قوله: (لَزِمْ)؛ هي النسخة الأخيرة التي ضبطناها عن النَّاظم ومن فِيه، وفي النسخ المتقدمة: (أتَمْ) مكان (لزِمْ)»."
+   ]
+  },
+  {
+   "n": 67,
+   "sadr": "وَأَدْغِمَنْ بِغُنَّةٍ فِي يُومِنُ",
+   "ajuz": "إِلَّا بِكِلْمَةٍ كَدُنْيَا عَنْوَنُوا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في د: «وأدغماً» بالتنوين، وفي ز: «وأُدغمن» بضم الهمزة، والمثبت من أ، ب، ج، هـ، و، ح، ط، ي. قال خالد الأزهري رحمه الله - في الحواشي الأزهرية (ص ٨٢) -: «أَمر بإدغام النُّون السَّاكنة والتنوين بغنة في أحرف يجمعها قولك: (يُومِنُ)»، وقال القاري رحمه الله - في المنح الفكرية (ص ٢٠٥) -: «قوله: (وَأَدْغِمَنْ): بالنُّون الخفيفة المؤكِّدة، ومفعوله: مقدر؛ أي: النُّونين».",
+    "J_Q apparatus: في ج، و، ي: «يؤمنوا». قال القاري رحمه الله - في المنح الفكرية (ص ٢٠٥) -: «ويقرأ (يُومِنُ): بإشباع النُّون، ولا يكتب بالواو في آخره كما في بعض النُّسخ، ولا يُهمزُ (يُومِنُ)؛ بل يقرأ بالإبدال لتحصيل الواو في أصل الكلمة».",
+    "J_Q apparatus: قال ابن المصنِّف رحمه الله - في الحواشي المفهمة (ص ٣٤) -: «ولم يتأتَّ للنَّاظم رحمه الله مثال الواو من القرآن، فأتى بلفظ: (عَنْوَنُوا)». تنبيه: أشار عبد الدَّائم الأزهريُّ إلى نسخة أخرى صحيحة؛ فقال رحمه الله - في الطِّرَازاتِ المُعْلَمَة (ص ١٨٥) -: «وفي بعض النسخ: (صَنْوَنُ)، وكلٌّ صحيح»، وكذلك القاري فقال رحمه الله - في المنح الفكرية (ص ٢٠٥) -: «وفي نسخة: (صنونوا)، وهو أَوْلى لورود أصله في التَّنزيل»."
+   ]
+  },
+  {
+   "n": 68,
+   "sadr": "وَالقَلْبُ عِنْدَ البَا بِغُنَّةٍ كَذَا",
+   "ajuz": "لِاخْفَا لَدَى بَاقِي الحُرُوفِ أُخِذَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "لِاخْفَا",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "إخفا",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ح: «الباء» بالهمزة، وبه ينكسر الوزن. قال القاري رحمه الله - في المنح الفكرية (ص ٢١٣) -: «(وَالقَلْبُ عِنْدَ البَا): بقصرها؛ للوزن».",
+    "J_Q apparatus: في ز، ط: «لِإِخفا» بهمزة القطع، وبه ينكسر الوزن، قال القاري رحمه الله - في المنح الفكرية (ص ٢١٥) -: «(الِاخْفَا) بقصر الهمزة ضرورة، وبنقل حركة الهمزة إلى اللَّام والاكتفاء بها عن همزة الوصل لغة وقراءةً - كما سبق تحقيقه في (لَاضْرَاس) -»."
+   ],
+   "notes": [
+    "J_S spells «الاِخْفَا» for «لِاخْفَا» (orthography only)."
+   ]
+  },
+  {
+   "n": 69,
+   "sadr": "وَالمَدُّ لَازِمٌ وَوَاجِبٌ أَتَى",
+   "ajuz": "وَجَائِزٌ وَهْوَ وَقَصْرٌ ثَبَتَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 70,
+   "sadr": "فَلَازِمٌ إِنْ جَاءَ بَعْدَ حَرْفِ مَدْ",
+   "ajuz": "سَاكِنُ حَالَيْنِ وَبِالطُّولِ يُمَدْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 71,
+   "sadr": "وَوَاجِبٌ إِنْ جَاءَ قَبْلَ هَمْزَةِ",
+   "ajuz": "مُتَّصِلاً إِنْ جُمِعَا بِكِلْمَةِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 72,
+   "sadr": "وَجَائِزٌ إِذَا أَتَى مُنْفَصِلَا",
+   "ajuz": "أَوْ عَرَضَ السُّكُونُ وَقْفاً مُسْجَلَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في د: «وقتا» بالتاء. قال القاري رحمه الله - في المنح الفكرية (ص ٢٣٦) -: «أي: والمد جائز أيضاً إذا عرض السكون حال كون السكون ذا وقفٍ أو موقوفاً»."
+   ]
+  },
+  {
+   "n": 73,
+   "sadr": "وَبَعْدَ تَجْوِيدِكَ لِلْحُرُوفِ",
+   "ajuz": "لَا بُدَّ مِنْ مَعْرِفَةِ الوُقُوفِ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 74,
+   "sadr": "وَالِابْتِدَاءِ وَهْيَ تُقْسَمُ إِذَنْ",
+   "ajuz": "ثَلَاثَةً تَامٌ وَكَافٍ وَحَسَنْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "تُقْسَمُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "تنقسم",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 75,
+   "sadr": "وَهْيَ لِمَا تَمَّ فَإِنْ لَمْ يُوجَدِ",
+   "ajuz": "تَعَلُّقٌ أَوْ كَانَ مَعْنىً فَابْتَدِي",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 76,
+   "sadr": "فَالتَّامُ فَالكَافِي وَلَفْظاً فَامْنَعَنْ",
+   "ajuz": "إِلَّا رُؤُوسَ الآيِ جَوِّزْ فَالحَسَنْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 77,
+   "sadr": "وَغَيْرُ مَا تَمَّ قَبِيحٌ وَلَهُ",
+   "ajuz": "الوَقْفُ مُضْطَرّاً وَيَبْدَا قَبْلَهُ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَيَبْدَا",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَيُبْدَا",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "الوَقْفُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "يوقف",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S الْوَقَفَ (fatḥa on qāf) — slip for الوَقْفُ."
+   ]
+  },
+  {
+   "n": 78,
+   "sadr": "وَلَيْسَ فِي القُرْآنِ مِنْ وَقْفٍ وَجَبْ",
+   "ajuz": "وَلَا حَرَامٌ غَيْرُ مَا لَهُ سَبَبْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَجَبْ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "يَجِبْ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "غَيْرُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "غَيْرَ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "J_Q «وَجَبْ» = the author’s final wording per ʿAbd al-Dāʾim al-Azharī; J_S «يَجِبْ» = older copies."
+  },
+  {
+   "n": 79,
+   "sadr": "وَاعْرِفْ لِمَقْطُوعٍ وَمَوْصُولٍ وَتَا",
+   "ajuz": "فِي المُصْحَفِ الإِمَامِ فِيمَا قَدْ أَتَى",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "المُصْحَفِ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "مُصْحَفِ",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 80,
+   "sadr": "فَاقْطَعْ بِعَشْرِ كَلِمَاتٍ أَنْ لَا",
+   "ajuz": "مَعْ مَلْجَأً وَلَا إِلَهَ إِلَّا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "مَلْجَأً",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "مَلْجَأَ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "مَلْجَأً",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "مَلْجَإٍ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 81,
+   "sadr": "وَتَعْبُدُوا يَاسِينَ ثَانِي هُودَ لَا",
+   "ajuz": "يُشْرِكْنَ تُشْرِكْ يَدْخُلَنْ تَعْلُوا عَلَى",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "يَدْخُلَنْ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "يَدْخُلْنَ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 82,
+   "sadr": "أَنْ لَا يَقُولُوا لَا أَقُولَ إِنْ مَا",
+   "ajuz": "بِالرَّعْدِ وَالمَفْتُوحَ صِلْ وَعَنْ مَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "أَقُولَ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "إله",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَالمَفْتُوحَ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "كالمفتوح",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S «إِنَّ مَا بِالرَّعْدِ» — the Qurʾānic word (al-Raʿd 40) is وَإِن مَّا; slip."
+   ]
+  },
+  {
+   "n": 83,
+   "sadr": "نُهُوا اقْطَعُوا مِنْ مَا بِرُومٍ وَالنِّسَا",
+   "ajuz": "خُلْفُ المُنَافِقِينَ أَمْ مَنْ أَسَّسَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S drops the alif of iṭlāq in أَسَّسَا (rhyme with النِّسَا) — slip."
+   ]
+  },
+  {
+   "n": 84,
+   "sadr": "فُصِّلَتِ النِّسَا وَذِبْحٍ حَيْثُ مَا",
+   "ajuz": "وَأَنْ لَمِ المَفْتُوحَ كَسْرَ إِنَّ مَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "كَسْرَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "كَسْرُ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "فُصِّلَتِ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "فُصِّلَتْ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 85,
+   "sadr": "لَانْعَامَ وَالمَفْتُوحَ يَدْعُونَ مَعَا",
+   "ajuz": "وَخُلْفُ الَانْفَالِ وَنَحْلٍ وَقَعَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "لَانْعَامَ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q",
+      "J_W"
+     ],
+     "reading": "الانْعَامِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization",
+     "note": "Same naql spelling difference as J_S; J_M has kasra (jarr), = MSS ب و in J_Q apparatus."
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S spells «الَانْعَامَ» for «لَانْعَامَ» (orthography only).",
+    "J_W spells «الانعام» for «لَانْعَامَ» (orthography only)."
+   ]
+  },
+  {
+   "n": 86,
+   "sadr": "وَكُلِّ مَا سَأَلْتُمُوهُ وَاخْتُلِفْ",
+   "ajuz": "رُدُّوا كَذَا قُلْ بِئْسَمَا وَالوَصْلَ صِفْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَكُلِّ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "وَكُلُّ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَالوَصْلَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَالْوَصْلُ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 87,
+   "sadr": "خَلَفْتُمُونِي وَاشْتَرَوْا فِي مَا اقْطَعَا",
+   "ajuz": "أُوحِي أَفَضْتُمُ اشْتَهَتْ يَبْلُو مَعَا",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M spells «يَبْلُوا» for «يَبْلُو» (orthography only).",
+    "J_S spells «يَبْلُوا» for «يَبْلُو» (orthography only).",
+    "J_W splits the hemistichs at a different word (formatting).",
+    "J_W «نبلوا» — slip for يَبْلُو."
+   ]
+  },
+  {
+   "n": 88,
+   "sadr": "ثَانِي فَعَلْنَ وَقَعَتْ رُومٌ كِلَا",
+   "ajuz": "تَنْزِيلُ ظُلَّةٍ وَغَيْرَهَا صِلَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "رُومٌ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "رُومٍ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "ظُلَّةٍ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "شُعَرَا",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "ظُلَّةٍ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "شعراء",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "J_Q «تَنْزِيلُ ظُلَّةٍ» (MSS ب د هـ ط ي); J_S «تَنْزِيلُ شُعَرَا» and J_M/J_W «شعراء» = MSS أ ج ز ح."
+  },
+  {
+   "n": 89,
+   "sadr": "فَأَيْنَمَا كَالنَّحْلِ صِلْ وَمُخْتَلِفْ",
+   "ajuz": "فِي الشُّعَرَا الأَحْزَابِ وَالنِّسَا وُصِفْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَمُخْتَلِفْ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "وَمُخْتَلَفْ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 90,
+   "sadr": "وَصِلْ فَإِلَّمْ هُودَ أَلَّنْ نَجْعَلَا",
+   "ajuz": "نَجْمَعَ كَيْلَا تَحْزَنُوا تَأْسَوْا عَلَى",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_S drops the alif of iṭlāq in نَجْعَلَا (rhyme with عَلَى) — slip."
+   ]
+  },
+  {
+   "n": 91,
+   "sadr": "حَجٌّ عَلَيْكَ حَرَجٌ وَقَطْعُهُمْ",
+   "ajuz": "عَنْ مَنْ يَشَاءُ مَنْ تَوَلَّى يَوْمَ هُمْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "حَجٌّ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "حَجُّ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 92,
+   "sadr": "وَمَالِ هَذَا وَالَّذِينَ هَؤُلَا",
+   "ajuz": "تَحِينَ فِي الإِمَامِ صِلْ وَوُهِّلَا",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "صِلْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q",
+      "J_W"
+     ],
+     "reading": "وصلا",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "صِلْ وَوُهِّلَا",
+     "adopted_sources": [
+      "J_S",
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "وصلا وقيل لا",
+     "sources": [
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "decision": "J_W «وَقِيلَ لَا» for «وَوُهِّلَا» is an attested older wording (apparatus); J_M/J_W «وصلا» for «صِلْ»."
+  },
+  {
+   "n": 93,
+   "sadr": "وَوَزَنُوهُمُ وَكَالُوهُمْ صِلِ",
+   "ajuz": "كَذَا مِنَ الْ وَهَا وَيَا لَا تَفْصِلِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَوَزَنُوهُمُ وَكَالُوهُمْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "كالوهم أو وزنوهم",
+     "sources": [
+      "J_W"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "كَذَا مِنَ الْ وَهَا وَيَا لَا تَفْصِلِ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "كَذَا مِنَ الْ وَيَا وَهَا لَا تَفْصِلِ (order يا/ها reversed; = MSS أ ز ح)",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M «ووزنزهم كالوهم» — digitisation slip."
+   ]
+  },
+  {
+   "n": 94,
+   "sadr": "وَرَحْمَتُ الزُّخْرُفِ بِالتَّا زَبَرَهْ",
+   "ajuz": "لَاعْرَافِ رُومٍ هُودَ كَافَ البَقَرَهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "هُودَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "هُودِ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "sadr",
+     "adopted": "وَرَحْمَتُ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "ورحمتا",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "هُودَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "هُودٍ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "كَافَ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "كَافِ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M spells «الاعْرَافِ» for «لَاعْرَافِ» (orthography only).",
+    "J_S marks كَافَِ with both fatḥa and kasra (see J_M/J_Q).",
+    "J_S spells «الاعْرَافِ» for «لَاعْرَافِ» (orthography only).",
+    "J_W spells «الاعراف» for «لَاعْرَافِ» (orthography only)."
+   ]
+  },
+  {
+   "n": 95,
+   "sadr": "نِعْمَتُهَا ثَلَاثُ نَحْلٍ إِبْرَهَمْ",
+   "ajuz": "مَعاً أَخِيرَاتٌ عُقُودُ الثَّانِ هَمْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "هَمْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "هُمْ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "notes": [
+    "J_M أَخَيْرَاتٌ — slip for أَخِيرَاتٌ."
+   ]
+  },
+  {
+   "n": 96,
+   "sadr": "لُقْمَانُ ثُمَّ فَاطِرٌ كَالطُّورِ",
+   "ajuz": "عِمْرَانَ لَعْنَتٌ بِهَا وَالنُّورِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "لَعْنَتٌ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "لَعْنَتْ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "لَعْنَتٌ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "لَعْنَتَ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 97,
+   "sadr": "وَامْرَأَتٌ يُوسُفَ عِمْرَانَ القَصَصْ",
+   "ajuz": "تَحْرِيمُ مَعْصِيَتْ بِقَدْ سَمِعْ يُخَصْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "وَامْرَأَتٌ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M"
+     ],
+     "reading": "وَامْرَأَتُ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "تَحْرِيمُ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "تَحْرِيْمَ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 98,
+   "sadr": "شَجَرَتُ الدُّخَانِ سُنَّتْ فَاطِرِ",
+   "ajuz": "كُلّاً وَالَانْفَالِ وَأُخْرَى غَافِرِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "شَجَرَتُ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "شَجَرَتَ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَالَانْفَالِ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَالانْفَالَ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَأُخْرَى",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "وَحَرْفَ",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 99,
+   "sadr": "قُرَّتُ عَيْنٍ جَنَّتٌ فِي وَقَعَتْ",
+   "ajuz": "فِطْرَتْ بَقِيَّتْ وَابْنَتٌ وَكَلِمَتْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "وَابْنَتٌ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "وَابْنَتْ",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 100,
+   "sadr": "أَوْسَطَ الَاعْرَافِ وَكُلُّ مَا اخْتُلِفْ",
+   "ajuz": "جَمْعاً وَفَرْداً فِيهِ بِالتَّاءِ عُرِفْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 101,
+   "sadr": "وَابْدَأْ بِهَمْزِ الوَصْلِ مِنْ فِعْلٍ بِضَمْ",
+   "ajuz": "إِنْ كَانَ ثَالِثٌ مِنَ الفِعْلِ يُضَمْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ح: «بهمزٍ» بالجرِّ المُنوَّن، وبه ينكسر الوزن، والمثبت من أ، ب، ج، د، هـ، و، ز، ط، ي."
+   ]
+  },
+  {
+   "n": 102,
+   "sadr": "وَاكْسِرْهُ حَالَ الكَسْرِ وَالفَتْحِ وَفِي",
+   "ajuz": "لَاسْمَاءِ غَيْرِ اللَّامِ كَسْرُهَا وَفِي",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "كَسْرُهَا",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "كَسْرَهَا",
+     "sources": [
+      "J_S",
+      "J_M"
+     ],
+     "kind": "vocalization"
+    },
+    {
+     "hemistich": "ajuz",
+     "adopted": "غَيْرِ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "غَيْرَ",
+     "sources": [
+      "J_M"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في أ: «وأكسِرْهُ» بهمزة القطع، وبه ينكسر الوزن، وفي ز: «واكسروا» بهمزة الوصل والجمع، وبه ينكسر الوزن، وفي ح: «وأكسره» بهمزة القطع وضم السين وكسرها، وبهمزة القطع ينكسر الوزن.",
+    "J_Q apparatus: في ج: «لَاسما»، وبه ينكسر الوزن، وفي ح: «الأسماءِ»، وبه ينكسر الوزن، وفي ط: «لِأَسماءِ»، وبه ينكسر الوزن. قال القاري رحمه الله - في المنح الفكرية (ص ٣١١) -: «واللَّام في (الَاسْمَاءِ) متحركة بحركة الوصل منقولة إليها من الهمزة بعدها حيث أُدرِجت الهمزة، واكتفي بحركة اللَّام عن همزة الوصل».",
+    "J_Q apparatus: في أ: «غير» بالرَّفع والجَرِّ، وفي و، ز، ح: «غيرَ» بالنَّصب، والمثبت من ب، د، هـ، ط، ي. قال القاري رحمه الله - في المنح الفكرية (ص ٣١٠) -: «و (غَيْر): إمَّا مجرور على أنه نعتُ (لَاسْمَاءِ)، أو منصوب على الاستثناء».",
+    "J_Q apparatus: في ي: «وكسرها» بزيادة واو، وبه ينكسر الوزن."
+   ],
+   "notes": [
+    "J_M spells «الاسْمَاءِ» for «لَاسْمَاءِ» (orthography only).",
+    "J_S spells «الاسْمَاءِ» for «لَاسْمَاءِ» (orthography only).",
+    "J_W spells «الاسماء» for «لَاسْمَاءِ» (orthography only)."
+   ]
+  },
+  {
+   "n": 103,
+   "sadr": "ابْنٍ مَعَ ابْنَةِ امْرِئٍ وَاثْنَيْنِ",
+   "ajuz": "وَامْرَأَةٍ وَاسْمٍ مَعَ اثْنَتَيْنِ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "ابْنَةِ",
+     "adopted_sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "reading": "ابْنَتِ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ],
+   "apparatus": [
+    "J_Q apparatus: في ح: «ابنِ» بالجرِّ، والمثبت من أ، ب، ج، هـ، و، ز، ط، ي.",
+    "J_Q apparatus: في ز: «معْ» بالسكون، والمثبت من أ، ب، ج، د، هـ، و، ح، ط، ي.",
+    "J_Q apparatus: في هـ، ح، ط: «ابنةٍ» بالجرِّ المُنوَّن، وبه ينكسر الوزن، والمثبت من أ، ب، ج، د، و، ز، ي.",
+    "J_Q apparatus: في ح، ط: «وامرَئ» بزيادة واو، وبفتح الرَّاء، وبالواو ينكسر الوزن، والمثبت من أ، ب، ج، د، هـ، و، ز، ي.",
+    "J_Q apparatus: في و، ط: «وامرأت» بالتاء المبسوطة.",
+    "J_Q apparatus: في ي: «إثنتين» بهمزة القطع، وبه ينكسر الوزن."
+   ]
+  },
+  {
+   "n": 104,
+   "sadr": "وَحَاذِرِ الوَقْفَ بِكُلِّ الحَرَكَهْ",
+   "ajuz": "إِلَّا إِذَا رُمْتَ فَبَعْضُ الحَرَكَهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "الحَرَكَهْ",
+     "adopted_sources": [
+      "J_S",
+      "J_Q"
+     ],
+     "reading": "حَرَكَهْ",
+     "sources": [
+      "J_M",
+      "J_W"
+     ],
+     "kind": "lexical"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 105,
+   "sadr": "إِلَّا بِفَتْحٍ أَوْ بِنَصْبٍ وَأَشِمْ",
+   "ajuz": "إِشَارَةً بِالضَّمِّ فِي رَفْعٍ وَضَمْ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_M",
+    "J_W"
+   ]
+  },
+  {
+   "n": 106,
+   "sadr": "وَقَدْ تَقَضَّى نَظْمِيَ المُقَدِّمَهْ",
+   "ajuz": "مِنِّي لِقَارِئِ القُرَانِ تَقْدِمَهْ",
+   "status": "variant",
+   "variants": [
+    {
+     "hemistich": "ajuz",
+     "adopted": "القُرَانِ",
+     "adopted_sources": [
+      "J_Q"
+     ],
+     "reading": "القُرْآنِ",
+     "sources": [
+      "J_S"
+     ],
+     "kind": "vocalization"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_Q",
+    "J_W"
+   ]
+  },
+  {
+   "n": 107,
+   "sadr": "أَبْيَاتُهَا قَافٌ وَزَايٌ فِي الْعَدَدْ",
+   "ajuz": "مَنْ يُحْسِنِ التَّجْوِيدَ يَظْفَرْ بِالرَّشَدْ",
+   "status": "variant",
+   "decision": "Present only in J_S (Suwayd) and J_W; absent from J_Q’s text and from J_Q’s ten manuscripts. Counts the bayts as ق+ز = 107.",
+   "variants": [
+    {
+     "hemistich": "sadr",
+     "adopted": "فِي الْعَدَدْ",
+     "adopted_sources": [
+      "J_S"
+     ],
+     "reading": "بالعدد",
+     "sources": [
+      "J_W"
+     ],
+     "kind": "lexical"
+    },
+    {
+     "hemistich": "whole bayt",
+     "adopted": "(bayt present)",
+     "adopted_sources": [
+      "J_S",
+      "J_W"
+     ],
+     "reading": "(bayt absent)",
+     "sources": [
+      "J_Q",
+      "J_M"
+     ],
+     "kind": "presence"
+    }
+   ],
+   "sources": [
+    "J_S",
+    "J_W"
+   ]
+  },
+  {
+   "n": 108,
+   "sadr": "وَالحَمْدُ لِلَّهِ لَهَا خِتَامُ",
+   "ajuz": "ثُمَّ الصَّلَاةُ بَعْدُ وَالسَّلَامُ",
+   "status": "agreed",
+   "variants": [],
+   "sources": [
+    "J_S",
+    "J_Q"
+   ],
+   "note_numbering": "= bayt 107 (last) in J_Q.",
+   "apparatus": [
+    "J_Q apparatus: في ج زيادة: «على النبيِّ المُصطفى المختارِ … وَآلِهِ وَصَحبِهِ الأَبْرَارِ» وهو من زيادات عبد الدَّائم الأزهريِّ، فقد قال رحمه الله - في الطِّرَازاتِ المُعْلَمَة (ص ٢٤٥) -: «وقد كملتها ببيت في ذلك؛ فتم النظام فقلت … »، ثم ذكر هذا البيت. وفي ط زيادة: «عَلى النَّبيِّ المُصْطَفَى خَيرِ البَشَر … مَا طَلعتْ شمسٌ وَما لَاحَ قمر» وفي ي زيادة: «عَلَى النَّبِيِّ المُصْطَفى وَآلِهِ … وَصَحْبِهِ وَتَابِعِي مِنْوَالِهِ»",
+    "J_Q apparatus: الخاتمة: في أ: «الحمد للَّه، وصلى اللَّه على سيد الخلق محمد وآله وسلم. عرض عليَّ جميع هذه المقدمة من نظمي - الولد النجيب، السعيد اللَّافِظ، سلالة العلماء، أوحد النُّجباء، بقيَّة الأذكياء، عين الفضلاء، أبو الحسن عليٌّ باشا ولد الشيخ الإمام العلامة المرحوم ="
+   ]
+  },
+  {
+   "n": 109,
+   "sadr": "عَلَى النَّبِيِّ المُصْطَفَى وَآلِهِ",
+   "ajuz": "وَصَحْبِهِ وتَابِعِي مِنْوَالِهِ",
+   "status": "variant",
+   "decision": "Present only in J_S (Suwayd). J_Q’s apparatus records it as an addition in MS ي only (other MSS add different closing lines).",
+   "variants": [
+    {
+     "hemistich": "whole bayt",
+     "adopted": "(bayt present)",
+     "adopted_sources": [
+      "J_S"
+     ],
+     "reading": "(bayt absent)",
+     "sources": [
+      "J_Q",
+      "J_M",
+      "J_W"
+     ],
+     "kind": "presence"
+    }
+   ],
+   "sources": [
+    "J_S"
+   ]
+  }
+ ]
+}

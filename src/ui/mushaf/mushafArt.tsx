@@ -246,7 +246,9 @@ function KnotEnd({ c, h, flip }: { c: MushafColors; h: number; flip?: boolean })
 
 /** «سُورَةُ النَّبَإِ» in the plain look: a beige cartouche with a brown rule and a floral knot at each end. */
 export function PlainSuraHeader({ text, c, height, info, font }: { text: string; c: MushafColors; height: number; info?: SuraInfo; font?: string }) {
-  // The whole line but a hair: the Quran font's marks rise high, so the name gets the full height.
+  // The whole line but a hair: the Quran font's marks rise high, so the name gets the full height. The name
+  // is not held to one line by numberOfLines: that hides its overflow, and the marks of «النَّبَإِ» and
+  // «النَّازِعَاتِ» (pages 582 and 583) were cut by a pixel or two. Every name fits the pill's width.
   const h = Math.max(28, height - 2);
   const fs = Math.min(20, h * 0.46);
   const size = Math.min(12, Math.max(10, h * 0.28));
@@ -255,7 +257,7 @@ export function PlainSuraHeader({ text, c, height, info, font }: { text: string;
       <KnotEnd c={c} h={Math.min(24, h - 8)} />
       {info ? <SideInfo text={info.ayas} color={c.green} size={size} testID="sura-info-ayas" /> : null}
       <View style={[styles.plainName, { alignSelf: 'stretch', marginVertical: 2, borderRadius: (h - 7) / 2, borderColor: c.gold, backgroundColor: c.page }]}>
-        <Text allowFontScaling={false} style={[styles.headerText, font ? { fontFamily: font } : null, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]} numberOfLines={1}>
+        <Text allowFontScaling={false} style={[styles.headerText, font ? { fontFamily: font } : null, { color: c.ink, fontSize: fs, lineHeight: h - 7, includeFontPadding: false }]}>
           {text}
         </Text>
       </View>

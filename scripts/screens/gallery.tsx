@@ -8,7 +8,7 @@ import { HomeBell } from '../../src/ui/components/HomeBell';
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
@@ -30,7 +30,10 @@ import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
 import { WirdColorIcon } from '../../src/ui/components/ColorIcons';
 import { MushafScreen, PlayerBar } from '../../src/ui/screens/MushafScreen';
 import { AppShell } from '../../src/ui/AppShell';
-import { MUSHAF_DAY } from '../../src/ui/mushaf/mushafArt';
+import { MUSHAF_DAY, mushafColors } from '../../src/ui/mushaf/mushafArt';
+import { tokensOf } from '../../src/ui/mushaf/MushafPage';
+import { WordTajweedSheet } from '../../src/ui/components/WordTajweedSheet';
+import type { SheetWord } from '../../src/domain/wordTajweed';
 import { SECTION_COLORS } from '../../src/ui/components/ColorTile';
 import { suraName } from '../../src/ui/quranUi';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
@@ -191,7 +194,7 @@ const settings = {
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
     tajweed: page.includes('tajweed'), tajweedKey: !page.endsWith('-folded'),
-    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
+    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   ...(toneFlag ? { backgroundTone: toneFlag as never } : {}),
   language: uiLang,
@@ -267,6 +270,35 @@ function PressN({ id, n }: { id: string; n: number }) {
     return () => clearInterval(t);
   }, [id, n]);
   return null;
+}
+
+/** «تجويد الكلمة»: the sheet a held word opens (a long press is not simulated on the web), on ayah g's word at. */
+function GalleryWordSheet({ g, at, count, page, dark }: { g: number; at: number; count: 1 | 2; page: number; dark: boolean }) {
+  const { quran } = useApp();
+  const [list, setList] = useState<SheetWord[] | null>(null);
+  const [counts, setCounts] = useState<(readonly [number, number])[] | null>(null);
+  useEffect(() => {
+    quran.page(page).then((lines) => {
+      const words: SheetWord[] = [];
+      for (const l of lines) if (l.k === 'txt') for (const t of tokensOf(l.d ?? l.p, l.j)) if (t.g === g && /[\u0621-\u064A\u0671]/.test(t.text)) words.push(t);
+      setList(words);
+    });
+    quran.tajweedCounts(g).then(setCounts);
+  }, [quran, g, page]);
+  if (!list) return null;
+  return (
+    <WordTajweedSheet
+      open={{ g, words: list.slice(at, at + count), next: list[at + count] }}
+      c={mushafColors('plain', dark, false)}
+      dark={dark}
+      counts={counts}
+      canPrev={count === 1 && at > 0}
+      canNext={count === 1 && at + 1 < list.length}
+      onAdd={noop}
+      onSingle={noop}
+      onClose={noop}
+    />
+  );
 }
 
 function Press({ id }: { id: string }) {
@@ -776,31 +808,38 @@ function Page() {
     case 'tasmee-player':
     case 'tasmee-player-more':
     case 'tasmee-suras':
+    case 'tasmee-tajweed-choose':
+    case 'tasmee-tajweed-live':
+    case 'tasmee-tajweed-note':
+    case 'tasmee-tajweed-summary': {
+      // With the tajweed colours on (19 Dec): the start sheet's line, the coloured page while reciting.
+      const tp = page.replace('-tajweed', '');
       // «التسميع» (design أ, 17 Dec) on page 22: first use, what to recite, the page while reciting
       // (al-Baqara 142–143, the engine's events played by the gallery's stand-in), a note, the summary.
       return (
         <Frame tab="quran" top={false}>
           <MushafScreen page={22} onBack={noop} onIndex={noop} />
           <Press id="mushaf-tasmee" />
-          {page === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
-          {page === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
-          {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
-          {/^tasmee-(history|player|suras)/.test(page) ? <Press id="tasmee-history-open" /> : null}
-          {page === 'tasmee-options' ? <Press id="tasmee-options-open" /> : null}
-          {page === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
-          {page === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
-          {/^tasmee-player/.test(page) ? <Press id="tasmee-play-0" /> : null}
-          {page === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
-          {page === 'tasmee-live' || page.startsWith('tasmee-held') || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
-          {page === 'tasmee-live' || page.startsWith('tasmee-held') || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
+          {tp === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
+          {tp === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
+          {tp === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
+          {/^tasmee-(history|player|suras)/.test(tp) ? <Press id="tasmee-history-open" /> : null}
+          {tp === 'tasmee-options' ? <Press id="tasmee-options-open" /> : null}
+          {tp === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
+          {tp === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
+          {/^tasmee-player/.test(tp) ? <Press id="tasmee-play-0" /> : null}
+          {tp === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
+          {tp === 'tasmee-live' || tp.startsWith('tasmee-held') || tp === 'tasmee-note' || tp === 'tasmee-summary' || tp === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
+          {tp === 'tasmee-live' || tp.startsWith('tasmee-held') || tp === 'tasmee-note' || tp === 'tasmee-summary' || tp === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
           {/* The stand-in's recitation leaves a word out (142:7): «tasmee-held» shows the page stopped there (19 Dec);
               the other pages carry on from it, to show the notes as before. */}
-          {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' ? <Press id="tasmee-held-go" /> : null}
-          {page === 'tasmee-held-shown' ? <Press id="tasmee-held-show" /> : null}
-          {page === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
-          {page === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
+          {tp === 'tasmee-live' || tp === 'tasmee-note' || tp === 'tasmee-summary' ? <Press id="tasmee-held-go" /> : null}
+          {tp === 'tasmee-held-shown' ? <Press id="tasmee-held-show" /> : null}
+          {tp === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
+          {tp === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
         </Frame>
       );
+    }
     case 'tasmee-marks':
     case 'tasmee-marks-1':
       // The marks on words with descenders and tanween kasr, to look at at 320 (18 Dec): al-Mulk and al-Fatiha.
@@ -849,12 +888,19 @@ function Page() {
     case 'mushaf-plain-tajweed-folded':
     case 'mushaf-plain-tajweed-ayah':
     case 'mushaf-plain-tajweed-full':
-      // «التجويد الملوّن» (design أ): an-Naba coloured with the key under the page, by night, folded, an ayah's rules, full screen.
+    case 'mushaf-plain-tajweed-word':
+    case 'mushaf-plain-tajweed-word2':
+    case 'mushaf-plain-tajweed-word-night':
+      // «التجويد الملوّن» (design أ): an-Naba coloured with the key under the page, by night, folded, an ayah's rules, full screen;
+      // «تجويد الكلمة» (design أ, 19 Dec): the sheet of «عَمَّ» held down, with the next word added, and by night.
       return (
         <Frame tab="quran" top={false}>
-          <MushafScreen page={page === 'mushaf-tajweed' ? 1 : page === 'mushaf-plain-tajweed-night' ? 583 : 582} onBack={noop} onIndex={noop} />
+          <MushafScreen page={page === 'mushaf-tajweed' ? 1 : page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night' ? 583 : 582} onBack={noop} onIndex={noop} />
           {page === 'mushaf-plain-tajweed-ayah' ? <Press id="ayah-5672" /> : null}
           {page === 'mushaf-plain-tajweed-full' ? <Press id="mushaf-full" /> : null}
+          {page === 'mushaf-plain-tajweed-word' ? <GalleryWordSheet g={5672} at={1} count={1} page={582} dark={false} /> : null}
+          {page === 'mushaf-plain-tajweed-word2' ? <GalleryWordSheet g={5672} at={0} count={2} page={582} dark={false} /> : null}
+          {page === 'mushaf-plain-tajweed-word-night' ? <GalleryWordSheet g={5702} at={0} count={1} page={583} dark /> : null}
         </Frame>
       );
     case 'mushaf-plain-mulk':

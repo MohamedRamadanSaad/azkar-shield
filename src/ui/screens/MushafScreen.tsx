@@ -31,6 +31,8 @@ import { clearSaved, savedBytes } from '../../services/recitationCache';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
+import { WordTajweedSheet } from '../components/WordTajweedSheet';
+import type { SheetWord } from '../../domain/wordTajweed';
 import { QuranSearchSheet } from '../components/QuranSearch';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -281,9 +283,10 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
-  // The layer shows in Hafs only, and never with «التسميع»'s words.
+  // The layer shows in Hafs only. Its key, hint and word sheet stay away while «التسميع» runs, but the colours
+  // stay on the words (Mohamed, build 186: «حروف التجويد تختفي» when a tasmee started).
   const showTajweed = tajweedOn && inHafs && !tasmee.active;
-  const tajweedPalette = useMemo(() => (showTajweed ? tajweedColors(night) : null), [showTajweed, night]);
+  const tajweedPalette = useMemo(() => (tajweedOn && inHafs ? tajweedColors(night) : null), [tajweedOn, inHafs, night]);
   const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found, words: tasmee.words, tajweed: tajweedPalette }), [selected, playing, marks, pickRange?.[0], found, tasmee.words, tajweedPalette]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleTajweed = (v: boolean) => {
     setTajweedOn(v);
@@ -299,6 +302,24 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       live = false;
     };
   }, [selected?.g, showTajweed, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «تجويد الكلمة» (design أ, 19 Dec): a long press on a word, while the colours are on, opens its sheet.
+  const [wordSheet, setWordSheet] = useState<{ g: number; list: readonly SheetWord[]; at: number; from: number; count: 1 | 2 } | null>(null);
+  const [wordCounts, setWordCounts] = useState<{ g: number; counts: (readonly [number, number])[] } | null>(null);
+  const onWordLong = useCallback(
+    (g: number, list: readonly SheetWord[], at: number) => {
+      setWordSheet({ g, list, at, from: at, count: 1 });
+      if (!settings.quran.tajweedHint) updateSettings((x) => ({ ...x, quran: { ...x.quran, tajweedHint: true } }));
+    },
+    [settings.quran.tajweedHint, updateSettings],
+  );
+  useEffect(() => {
+    if (!wordSheet) return;
+    let live = true;
+    quran.tajweedCounts(wordSheet.g).then((counts) => live && setWordCounts({ g: wordSheet.g, counts }));
+    return () => {
+      live = false;
+    };
+  }, [wordSheet?.g, quran]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const scopeRef = useRef(q.listen.scope);
@@ -514,7 +535,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
                 {t.quran.riwayat.names[riwaya]}
               </Text>
-              {chipW > 50 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}
+              {/* No arrow in the narrow chip of a 320 wide phone: «Warsch» did not fit beside it at 130%, even at 60%. */}
+              {chipW > 60 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}
             </Pressable>
           )}
           <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => (inHafs ? openListen(PAGE_STARTS[page - 1]) : setHafsOnly(true))} style={btn}>
@@ -560,6 +582,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           c={c}
           tints={inHafs ? tints : NO_TINTS}
           onAyah={onAyah}
+          onWordLong={showTajweed ? onWordLong : undefined}
           onPage={onPage}
           ayahLabel={ayahLabel}
           pageNumber={pageNumber}
@@ -693,6 +716,18 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         </View>
       ) : null}
 
+      <WordTajweedSheet
+        open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count] } : null}
+        c={c}
+        dark={night}
+        counts={wordSheet && wordCounts?.g === wordSheet.g ? wordCounts.counts : null}
+        canPrev={!!wordSheet && wordSheet.count === 1 && wordSheet.from > 0}
+        canNext={!!wordSheet && wordSheet.count === 1 && wordSheet.from + 1 < wordSheet.list.length}
+        onAdd={(side) => setWordSheet((w) => (w ? { ...w, from: side === 'prev' ? w.from - 1 : w.from, count: 2 } : w))}
+        onSingle={() => setWordSheet((w) => (w ? { ...w, from: w.at, count: 1 } : w))}
+        onClose={() => setWordSheet(null)}
+      />
+
       <RiwayaSheet
         visible={riwayaSheet}
         current={riwaya}
@@ -748,6 +783,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                     <Text style={[styles.keyText, styles.expInRow, { color: c.muted }]}>{TAJWEED_UNMATCHED.includes(ayahRules.g) ? t.quran.tajweed.none : t.quran.tajweed.noRules}</Text>
                   )}
                 </ScrollView>
+              ) : null}
+              {/* «تجويد الكلمة»: how to open it, until the reader has held a word once (not drawn over the page). */}
+              {showTajweed && !q.tajweedHint ? (
+                <Text testID="word-tajweed-hint" style={[styles.keyText, styles.hintLine, { color: c.muted }]}>
+                  {t.quran.tajweed.word.hint}
+                </Text>
               ) : null}
             </ScrollView>
             <View style={styles.grid}>
@@ -887,7 +928,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
           />
           {/* The Islamic review (18 Dec): say plainly under the switch what these colours are. */}
-          <Text testID="mushaf-tajweed-note" style={[styles.toggleNote, { color: c.muted }]}>{t.quran.tajweed.note}</Text>
+          <Text testID="mushaf-tajweed-note" style={[styles.toggleNote, { color: c.muted }]}>{`${t.quran.tajweed.note} ${t.quran.tajweed.word.hint}.`}</Text>
           <ToggleRow
             c={c}
             label={t.quran.white}
@@ -1800,6 +1841,7 @@ const styles = StyleSheet.create({
   hafsNoteBtnText: { fontFamily: FONTS.bold, fontSize: 13.5, textAlign: 'center' },
   hafsNoteClose: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   // Lower than the mic (34 high, 3 from the bottom), so it stays inside the page's foot under the last line's marks.
+  hintLine: { paddingTop: 6, paddingHorizontal: 4 },
   keyBar: { position: 'absolute', bottom: 3, height: KEY_BAR_H, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: KEY_BAR_H / 2, paddingStart: 12, paddingEnd: 2, gap: 6 },
   keyNum: { fontFamily: FONTS.bold, fontSize: 15 },
   // A little room at the sides: a long French or German line's last glyph overhung the sheet by a pixel at 130%.

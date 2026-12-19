@@ -46,10 +46,10 @@ const drawnColors = () => {
 };
 
 describe('«التجويد الملوّن»: the data placed on the Complex text', () => {
-  it('keeps the rules in the app’s order, and leaves 30 ayahs uncoloured, listed', () => {
+  it('keeps the rules in the app’s order, and leaves 26 ayahs uncoloured, listed', () => {
     expect(data.rules).toEqual([...TAJWEED_RULES]);
-    expect(data.coloured).toBe(6206);
-    expect(data.unmatched).toHaveLength(30);
+    expect(data.coloured).toBe(6210);
+    expect(data.unmatched).toHaveLength(26);
   });
 
   // Quran review, 18 Dec: in 34 ayat the colour sat one letter early (the haraka before the madd, «وا» of كَانُواْ).
@@ -69,7 +69,8 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
           madd++;
           expect('\u064e\u064f\u0650').not.toContain(t[s]);
         }
-        if (r === rule('silent') && t[s] !== 'ص') expect('\u0652\u0670').toContain(t[s + 1]);
+        // The bare ya of بِأَييِّكُمُ (68:6) is the one silent letter with nothing on it: a letter of the rasm.
+        if (r === rule('silent') && t[s] !== 'ص' && !(Number(g) === gOf(68, 6) && t[s] === 'ي')) expect('\u0652\u0670\u06e0').toContain(t[s + 1]);
       }
     }
     expect(madd).toBeGreaterThan(4000);
@@ -89,6 +90,75 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
       const tt = ayahText(gOf(su, a));
       expect(spansOf(su, a).filter(([b, , r]) => r === rule('silent') && tt[b] === 'ص')).toEqual([]);
     }
+  });
+
+  // hafs-reviewer, 19 Dec. Words are matched by their letters without marks (the marks' order may differ).
+  const bare = (w: string) => w.replace(/[^\u0621-\u063a\u0641-\u064a\u0671]/g, '').replace(/ٱ/g, 'ا');
+  const wordAt = (t: string, i: number) => bare(t.slice(t.lastIndexOf(' ', i) + 1).split(' ')[0]);
+  const spansIn = (g: number, rl: string) => (data.ayahs[String(g)] ?? []).filter((x) => x[2] === rule(rl)).map(([s, e]) => ({ s, e, text: ayahText(g).slice(s, e), word: wordAt(ayahText(g), s) }));
+
+  it('makes the madd before a hamza in the same word muttasil in تَبُوٓأَ, لَتَنُوٓأُ and ٱلسُّوٓأَىٰٓ, and keeps the munfasil on «ىٰٓ» before «أَن»', () => {
+    for (const [su, a, w] of [[5, 29, 'تبوأ'], [28, 76, 'لتنوأ'], [30, 10, 'السوأى']] as const) {
+      expect(spansIn(gOf(su, a), 'madd_muttasil').filter((x) => x.word === w).map((x) => x.text)).toEqual(['وٓ']);
+      expect(spansIn(gOf(su, a), 'madd_munfasil').filter((x) => x.word === w).map((x) => x.text)).toEqual(su === 30 ? ['ىٰٓ'] : []);
+    }
+  });
+
+  it('makes the first madd of يَٰٓـَٔادَمُ and هَٰٓؤُلَآءِ munfasil, as in يَٰٓأَيُّهَا, and keeps «لَآءِ» muttasil', () => {
+    let adam = 0;
+    let haula = 0;
+    for (const g of Object.keys(data.ayahs).map(Number)) {
+      for (const x of spansIn(g, 'madd_munfasil')) {
+        if (x.word.replace(/\u0640/g, '').endsWith('يادم')) adam++;
+        if (x.word.endsWith('هؤلاء')) haula++;
+      }
+      for (const x of spansIn(g, 'madd_muttasil')) {
+        if (x.word.endsWith('هؤلاء')) expect(['آ', 'ا']).toContain(x.text[0]);
+        expect(x.word.replace(/\u0640/g, '').endsWith('يادم')).toBe(false);
+      }
+    }
+    expect([adam, haula]).toEqual([5, 46]);
+  });
+
+  it('colours the small idgham of like letters outside nun and mim on the bare first letter, not the lam of «ٱل» nor the ya of بِأَييِّكُمُ', () => {
+    let n = 0;
+    for (const g of Object.keys(data.ayahs).map(Number)) {
+      const t = ayahText(g);
+      for (const x of spansIn(g, 'idghaam_mithlayn')) {
+        n++;
+        expect(x.e - x.s).toBe(1);
+        expect('نمي').not.toContain(x.text);
+        expect(t[x.s - 1]).not.toBe('ٱ');
+        expect(t.slice(x.s + 1).replace(/^(اْ)?[\s\u06d6-\u06dc]*/, '')[0]).toBe(x.text);
+      }
+    }
+    expect(n).toBe(147);
+    expect(spansIn(gOf(2, 33), 'idghaam_mithlayn').map((x) => [x.text, x.word])).toContainEqual(['ل', 'أقل']);
+  });
+
+  // Owner's decisions on the neutral answers, 19 Dec.
+  it('colours the first lam of «ٱللَّه» like the article lams, the oval-zero letters as not said, and the rules inside the openings', () => {
+    let allah = 0;
+    let zero = 0;
+    for (const g of Object.keys(data.ayahs).map(Number)) {
+      const t = ayahText(g);
+      for (const x of spansIn(g, 'lam_shamsiyyah')) if (t[x.e] === 'ل') allah++;
+      for (const x of spansIn(g, 'silent')) if (t[x.e - 1] === '\u06e0') zero++;
+    }
+    expect(allah).toBeGreaterThan(2500);
+    // 66 in the Complex's text, less the four at an ayah's end, where the reader stops and says it (hafs-reviewer).
+    expect(zero).toBe(62);
+    for (const g of [gOf(33, 10), gOf(33, 66), gOf(33, 67), 5605 /* 76:15 */]) expect(spansIn(g, 'silent').some((x) => ayahText(g)[x.e - 1] === '\u06e0')).toBe(false);
+    // The name of Allah opening an ayah: its first lam coloured too (2:255, 112:2).
+    for (const g of [gOf(2, 255), 6222 /* 112:2 */]) expect(spansIn(g, 'lam_shamsiyyah').some((x) => x.s === 1)).toBe(true);
+    // The bare ya of بِأَييِّكُمُ, not said.
+    expect(spansIn(gOf(68, 6), 'silent').map((x) => ayahText(gOf(68, 6)).slice(x.s, x.e))).toContain('ي');
+    for (const [su, a] of [[19, 1], [38, 1], [50, 1], [68, 1]]) expect(data.unmatched).not.toContain(gOf(su, a));
+    const rulesAt = (su: number, a: number, letter: string) => (data.ayahs[String(gOf(su, a))] ?? []).filter(([s, e]) => ayahText(gOf(su, a)).slice(s, e) === letter).map((x) => TAJWEED_RULES[x[2]]).sort();
+    expect(rulesAt(2, 1, 'لٓ')).toEqual(['idghaam_shafawi', 'madd_6']);
+    expect(rulesAt(26, 1, 'سٓ')).toEqual(['idghaam_ghunnah', 'madd_6']);
+    expect(rulesAt(42, 2, 'عٓ')).toEqual(['ikhfa', 'madd_6']);
+    expect(rulesAt(19, 1, 'صٓ')).toEqual(['madd_6', 'qalqalah']);
   });
 
   it('keeps the pause marks ink-coloured inside a rule', () => {
@@ -190,8 +260,8 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
   });
 
   it('has one colour per rule, lighter on the dark page, and groups the rules sharing one in the key', () => {
-    expect(tajweedColors(false)).toHaveLength(18);
-    expect(tajweedColors(true)).toHaveLength(18);
+    expect(tajweedColors(false)).toHaveLength(19);
+    expect(tajweedColors(true)).toHaveLength(19);
     expect(tajweedColors(true)[rule('madd_6')]).not.toBe(tajweedColors(false)[rule('madd_6')]);
     const key = tajweedKey(false);
     expect(new Set(key.map((e) => e.color)).size).toBe(key.length);
@@ -272,6 +342,64 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
       coloured += JSON.stringify(on).split(tajweedColors(false)[rule('hamzat_wasl')]).length - 1;
     }
     expect(coloured).toBeGreaterThan(50);
+  });
+
+  it('leaves no letter out of a coloured piece, and no piece without a letter or in the page colour, on every sample page', () => {
+    const { joinedPieces } = require('../../src/domain/tajweed');
+    const base = (ch: string) => !/\p{Mn}/u.test(ch) && ch !== '\u200D';
+    const letters = (s: string) => [...s].filter(base).join('');
+    let words = 0;
+    for (const p of sample.pages)
+      for (const l of p.lines) {
+        if (l.k !== 'txt') continue;
+        for (const tok of tokensOf((l.d ?? l.p)!, l.j)) {
+          if (!tok.runs) continue;
+          words++;
+          const pieces = joinedPieces(tajweedPieces(tok.text, tok.runs)) as [string, number][];
+          // Every letter of the word, in order, is in a piece (Mohamed, build 186: «حروف التجويد تختفي»).
+          expect(letters(pieces.map(([x]) => x).join(''))).toBe(letters(tok.text));
+          for (const [x, r] of pieces) {
+            if (r < 0) continue;
+            // A coloured piece always holds a letter of its own: never marks or joiners alone.
+            expect(letters(x).length).toBeGreaterThan(0);
+            for (const dark of [false, true]) expect(tajweedColors(dark)[r].toLowerCase()).not.toBe(dark ? '#000000' : '#ffffff');
+          }
+        }
+      }
+    expect(words).toBeGreaterThan(100);
+  });
+
+  it('keeps the colours on the page while «التسميع» runs: on followed, read and noted words, plain ink on the current one, nothing on a veiled one', async () => {
+    const { render } = require('@testing-library/react-native');
+    const { MushafPage } = require('../../src/ui/mushaf/MushafPage');
+    const c = { page: '#fff', ink: '#000', hl: '#ff0', play: '#0f0', found: '#0ff', mark: '#f0f', frame: '#000', band: '#000', green: '#0a0', chip: '#eee', line: '#ccc', muted: '#888' };
+    const p = sample.pages[0];
+    const colors = tajweedColors(false);
+    const wasl = colors[rule('hamzat_wasl')];
+    const count = (tree: unknown) => JSON.stringify(tree).split(wasl).length - 1;
+    const words = (look: (g: number, w: number) => string) => ({
+      look,
+      addedBefore: () => false,
+      wordsOf: (g: number) => textOf(g).split(' ').filter((w) => /[\u0621-\u064A\u0671-\u06D3]/.test(w)).length,
+      onWord: () => {},
+      colors: { veil: '#ddd', current: '#F0C75A', read: '#000', mark: '#456', markBg: '#eef' },
+    });
+    const page = (w: ReturnType<typeof words> | undefined) => (
+      <MushafPage page={p.page} lines={p.lines} width={400} height={700} c={c} tints={{ tajweed: colors, words: w }} onAyah={() => {}} ayahLabel={() => ''} look="plain" />
+    );
+    const r = await render(page(undefined));
+    const alone = count(screen.toJSON());
+    expect(alone).toBeGreaterThan(3);
+    await r.rerender(page(words(() => 'plain')));
+    expect(count(screen.toJSON())).toBe(alone);
+    await r.rerender(page(words(() => 'current')));
+    expect(count(screen.toJSON())).toBe(0);
+    for (const look of ['read', 'different', 'pron']) {
+      await r.rerender(page(words(() => look)));
+      expect(count(screen.toJSON())).toBeGreaterThanOrEqual(alone - 1);
+    }
+    await r.rerender(page(words(() => 'hidden')));
+    expect(count(screen.toJSON())).toBe(0);
   });
 
   it('folds the key and names the rules of a tapped ayah, marked experimental', async () => {

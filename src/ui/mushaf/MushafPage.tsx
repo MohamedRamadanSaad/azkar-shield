@@ -174,6 +174,8 @@ export function tokensOf(pieces: readonly (readonly [number, string])[], tajweed
   return out;
 }
 
+export type MushafPageProps = Props;
+
 interface Props {
   readonly page: number;
   readonly lines: readonly MushafLine[];
@@ -189,6 +191,11 @@ interface Props {
   /** Another riwaya: its own font (the Complex's, unchanged) and its sura ayah counts. */
   readonly font?: string;
   readonly suraAyas?: readonly number[];
+  /**
+   * «تجويد الكلمة» (design أ): a long press on a word while the colours are on opens its sheet. Given the
+   * ayah's words on this page (each with its runs) and the one pressed.
+   */
+  readonly onWordLong?: (g: number, words: readonly { readonly text: string; readonly runs?: Token['runs'] }[], at: number) => void;
 }
 
 /**
@@ -227,7 +234,7 @@ function BoldWord({ text }: { text: string }) {
   );
 }
 
-export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green', bold = false, font, suraAyas }: Props) {
+export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green', bold = false, font, suraAyas, onWordLong }: Props) {
   const face = font ? { fontFamily: font } : null;
   const opening = page <= 2;
   const plain = look === 'plain';
@@ -241,8 +248,11 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
   const words = tints.words ?? null;
-  // The coloured layer never shows with «التسميع»'s words (they have their own looks).
-  const colors = !words && tints.tajweed ? tints.tajweed : null;
+  // The coloured layer stays with «التسميع»'s words (Mohamed, build 186: «لما اجي اسمع بتختفي علامات التجويد»):
+  // followed, read and noted words keep their letters' colours; the notes stay a line under the word. The word
+  // being read is drawn in plain ink on its amber while it is current (islamic-reviewer: the colours lost
+  // contrast on the amber). A veiled word shows nothing.
+  const colors = tints.tajweed ?? null;
   const withRuns = !!colors;
   const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p, withRuns ? l.j : undefined) : [])), [lines, withRuns]);
   const wordsOfFn = words?.wordsOf;
@@ -255,6 +265,22 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
     return lines[0]?.k !== 'txt' || PAGE_STARTS[page - 1] === firstG;
   }, [lines, page]);
   const idx = useMemo(() => (wordsOfFn ? wordIndexes(tokenLines, wordsOfFn, firstStarts) : null), [tokenLines, wordsOfFn, firstStarts]);
+  // «تجويد الكلمة»: each ayah's words on the page, in order, and where each token is among them.
+  const longPress = colors && onWordLong && !words ? onWordLong : null;
+  const ayahWords = useMemo(() => {
+    if (!longPress) return null;
+    const byG = new Map<number, Token[]>();
+    const at: (number | null)[][] = tokenLines.map((line) =>
+      line.map((t) => {
+        if (!HAS_LETTER.test(t.text)) return null;
+        const list = byG.get(t.g) ?? [];
+        byG.set(t.g, list);
+        list.push(t);
+        return list.length - 1;
+      }),
+    );
+    return { byG, at };
+  }, [tokenLines, longPress]);
 
   const tint = (g: number) =>
     tints.playing === g
@@ -327,6 +353,8 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const bg = tasmeeBg ?? (words ? undefined : tint(t.g));
                   const gapBg = words ? (hidden && nextHidden ? words.colors.veil : undefined) : next && next.g === t.g ? bg : undefined;
                   const onPress = words ? () => (wi !== null && (marked || added) ? words.onWord(t.g, wi) : undefined) : () => onAyah(t.g);
+                  const wordAt = ayahWords?.at[i]?.[j] ?? null;
+                  const onLongPress = longPress && ayahWords && wordAt !== null ? () => longPress(t.g, ayahWords.byG.get(t.g) ?? [], wordAt) : undefined;
                   // A noted word that carries its ayah's end sign (word + no-break space + ۝n): drawn in two pieces.
                   const signAt = (look === 'different' || look === 'pron') && words ? t.text.indexOf('\u00A0\u06DD') : -1;
                   const tail = signAt > 0 ? { word: t.text.slice(0, signAt), sign: t.text.slice(signAt) } : null;
@@ -376,7 +404,13 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                               style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                             >
                               {NBSP.repeat(room)}
-                              {bold ? <BoldWord text={tail.word} /> : tail.word}
+                              {colors && t.runs ? (
+                                <TajweedWord text={tail.word} runs={t.runs.filter(([s]) => s < tail.word.length)} colors={colors} bold={bold} />
+                              ) : bold ? (
+                                <BoldWord text={tail.word} />
+                              ) : (
+                                tail.word
+                              )}
                             </Text>
                           </View>
                           <Text allowFontScaling={false} onPress={onPress} suppressHighlighting style={[styles.word, styles.splitPiece, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}>
@@ -392,6 +426,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           accessibilityElementsHidden={hidden}
                           importantForAccessibility={hidden ? 'no-hide-descendants' : undefined}
                           onPress={onPress}
+                          onLongPress={onLongPress}
                           suppressHighlighting
                           // A hidden word is drawn at no opacity rather than in a transparent colour: on the phone
                           // (Galaxy S24 Ultra, Android 17) the transparent colour did not always take, and the veiled
@@ -399,7 +434,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }, hidden && styles.hiddenWord]}
                         >
                           {NBSP.repeat(room)}
-                          {colors && t.runs ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
+                          {colors && t.runs && !hidden && look !== 'current' ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
                           {NBSP.repeat(room)}
                         </Text>
                       )}

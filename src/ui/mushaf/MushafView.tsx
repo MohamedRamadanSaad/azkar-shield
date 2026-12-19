@@ -13,7 +13,7 @@ import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
 import type { MushafLook } from '../../domain/quranSettings';
-import { insetsOf, MIN_PITCH, MushafPage, REFERENCE_EM, type Tints } from './MushafPage';
+import { insetsOf, MIN_PITCH, MushafPage, REFERENCE_EM, type MushafPageProps, type Tints } from './MushafPage';
 import { PageSide, PlainPageFoot, type MushafColors } from './mushafArt';
 
 export const TOTAL_MUSHAF_PAGES = 604;
@@ -55,6 +55,8 @@ interface Props {
   readonly c: MushafColors;
   readonly tints: Tints;
   readonly onAyah: (g: number) => void;
+  /** «تجويد الكلمة»: a long press on a word while the colours are on. */
+  readonly onWordLong?: MushafPageProps['onWordLong'];
   readonly onPage: (page: number) => void;
   readonly ayahLabel: (g: number) => string;
   readonly pageNumber: (n: number) => string;
@@ -74,7 +76,7 @@ interface Props {
   readonly suraAyas?: readonly number[];
 }
 
-export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel, source, font, suraAyas }: Props) {
+export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel, source, font, suraAyas }: Props) {
   const footerH = full ? 0 : FOOTER_H;
   const app = useApp();
   const quran = source ?? app.quran;
@@ -111,6 +113,7 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
         c={c}
         tints={tints}
         onAyah={onAyah}
+        onWordLong={onWordLong}
         ayahLabel={ayahLabel}
         pageNumber={pageNumber}
         sideLabel={sideLabel}
@@ -123,7 +126,7 @@ export function MushafView({ page, mode, c, tints, onAyah, onPage, ayahLabel, pa
         suraAyas={suraAyas}
       />
     ),
-    [quran, size, pageH, c, tints, onAyah, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel, font, suraAyas],
+    [quran, size, pageH, c, tints, onAyah, onWordLong, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel, font, suraAyas],
   );
 
   return (
@@ -164,6 +167,7 @@ function PageItem(p: {
   c: MushafColors;
   tints: Tints;
   onAyah: (g: number) => void;
+  onWordLong?: MushafPageProps['onWordLong'];
   ayahLabel: (g: number) => string;
   pageNumber: (n: number) => string;
   sideLabel: (n: number) => string;
@@ -204,12 +208,12 @@ function PageItem(p: {
       {lines && needH > p.h - 8 ? (
         // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
         <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
-          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
+          <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} onWordLong={p.onWordLong} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
         </ScrollView>
       ) : (
         <View style={[styles.pageWrap, { height: p.h }]}>
           {lines ? (
-            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
+            <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} onWordLong={p.onWordLong} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
           ) : (
             <ActivityIndicator color={p.c.green} />
           )}

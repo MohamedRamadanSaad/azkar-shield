@@ -135,10 +135,12 @@ export interface QuranSettings {
   /** «التجويد الملوّن» (تجريبي, Hafs only): the coloured layer on the page, and its colour key open. Off by default. */
   readonly tajweed: boolean;
   readonly tajweedKey: boolean;
+  /** «تجويد الكلمة»: the hint «اضغط مطوّلًا على كلمة» was seen (shown once, the first time the colours are on). */
+  readonly tajweedHint: boolean;
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true, tajweedHint: false };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -171,6 +173,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     tasmee: cleanTasmee(q.tasmee),
     tajweed: q.tajweed === true,
     tajweedKey: q.tajweedKey !== false,
+    tajweedHint: q.tajweedHint === true,
   };
 }
 
