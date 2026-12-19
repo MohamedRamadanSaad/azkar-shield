@@ -38,6 +38,8 @@ import {
   recordTasmee,
   repeatedPlaces,
   twoWaysFits,
+  TWO_WAYS,
+  keyOf,
   type LiveState,
   type Note,
   type Scope,
@@ -74,6 +76,7 @@ import type { WordMarks } from './MushafPage';
 import { suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { useReducedMotion } from '../useBreath';
 import { useTestBuild } from '../useTestBuild';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -85,6 +88,7 @@ type Step =
   | { k: 'mic'; denied: boolean }
   | { k: 'download'; done: number; total: number; busy: boolean; error: 'network' | 'space' | 'size' | null }
   | { k: 'choose' }
+  | { k: 'options' }
   | { k: 'recAsk'; scope?: Scope; byPage?: boolean }
   | { k: 'history' }
   | { k: 'suras'; sort: SuraSort }
@@ -120,9 +124,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const [quiet, setQuiet] = useState(false);
   const [note, setNote] = useState<WordAt | null>(null);
   /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
-  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null; pages?: [number, number] | null } | null>(null);
+  const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null; pages?: [number, number] | null; ms: number; hide: boolean } | null>(null);
   // The pages already finished in a page tasmee carried on: where it began and their notes.
-  const chain = useRef<{ from: number | null; plannedFrom: number | null; notes: Note[] } | null>(null);
+  const chain = useRef<{ from: number | null; plannedFrom: number | null; notes: Note[]; ms: number } | null>(null);
   /** Listening to a kept recording, the words lighting up from the engine's timeline (design أ). */
   const [play, setPlay] = useState<{ rec: TasmeeRecord; timeline: TimelineStep[]; pos: number; dur: number; playing: boolean; rate: number; msg: string | null; more?: boolean } | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
@@ -141,6 +145,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const quietSince = useRef<number | null>(null);
   const pronRef = useRef(ts.pron);
   const active = status !== 'off';
+  const still = useReducedMotion();
+  /** The microphone's level for the bar's small wave (rounded, so it does not redraw on every frame). */
+  const [level, setLevel] = useState(0);
+  /** The latest note, shown as a small card above the bar until the reader corrects it or it is hidden. */
+  const [card, setCard] = useState<string | null>(null);
+  const seenNotes = useRef<Set<string>>(new Set());
 
   const set = (patch: Partial<typeof ts>) => updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, ...patch } } }));
 
@@ -228,7 +238,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     setStep({ k: 'closed' });
     pageScoped.current = byPage ?? (!again && (choice === 'page' || choice === 'from'));
     // A tasmee the reader starts begins a new chain; one carried on to the next page adds to it.
-    if (byPage !== true) chain.current = null;
+    if (byPage !== true) {
+      chain.current = null;
+      seenNotes.current = new Set();
+    }
+    setCard(null);
     setScope(sc);
     setLive(EMPTY_LIVE);
     setSummary(null);
@@ -263,6 +277,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           });
         },
         (db) => {
+          // The wave: from -60 dB (silence) to -10 dB, in five steps.
+          const lv = Math.max(0, Math.min(5, Math.round((db + 60) / 10)));
+          setLevel((x) => (x === lv ? x : lv));
           // Low sound for five seconds: say so, without stopping.
           const now = Date.now();
           if (db < -50) {
@@ -306,6 +323,25 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       void loadWords(gs);
     }
   }, [cur?.g]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new note shows as a card above the bar; it goes when the reader corrects it (the engine drops
+  // the note), when it is hidden, or after a few seconds: the word stays marked on the page.
+  useEffect(() => {
+    if (!active) return;
+    let last: Note | undefined;
+    for (const x of live.notes.values()) last = x;
+    if (last && !seenNotes.current.has(last.id)) {
+      seenNotes.current.add(last.id);
+      // No card on a word Hafs reads in two correct ways (Islamic review, 19 Dec): the word stays marked,
+      // and the note, opened or in the summary, says so.
+      if (!TWO_WAYS.has(keyOf(last.at))) setCard(last.id);
+    } else if (card && !live.notes.has(card)) setCard(null);
+  }, [live.notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!card) return;
+    const id = setTimeout(() => setCard(null), 8000);
+    return () => clearTimeout(id);
+  }, [card]);
 
   const pause = () => {
     running.current?.pause();
@@ -383,6 +419,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         from: before?.from ?? (span ? span.from : sc.kind === 'range' ? sc.from : null),
         plannedFrom: before?.plannedFrom ?? (sc.kind === 'range' ? sc.from : null),
         notes: [...(before?.notes ?? []), ...notes],
+        ms: (before?.ms ?? 0) + took,
       };
     } else {
       chain.current = null;
@@ -390,10 +427,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       const allNotes = before ? [...before.notes, ...notes] : notes;
       const scopeNow: Scope = span ? { kind: 'range', from: from ?? span.from, to: span.to } : from !== null && reached ? { kind: 'range', from, to: reached.g } : sc;
       const planned: Scope = before?.plannedFrom != null && sc.kind === 'range' ? { kind: 'range', from: before.plannedFrom, to: sc.to } : sc;
-      setSummary({ scope: scopeNow, planned, notes: allNotes, reached, early, rec, pages: before && scopeNow.kind === 'range' ? [pageOf(scopeNow.from), pageOf(scopeNow.to)] : null });
+      setSummary({ scope: scopeNow, planned, notes: allNotes, reached, early, rec, pages: before && scopeNow.kind === 'range' ? [pageOf(scopeNow.from), pageOf(scopeNow.to)] : null, ms: (before?.ms ?? 0) + took, hide: ts.hide });
     }
     setNote(null);
     setQuiet(false);
+    setCard(null);
+    setLevel(0);
   };
   const continuing = useRef(false);
   const continueTo = async (p: number) => {
@@ -564,7 +603,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             look: (g, w) => lookOf(live, { g, w }, scope, ts.hide),
             addedBefore: (g, w) => addedBefore(live, { g, w }),
             wordsOf,
-            onWord: (g, w) => setNote({ g, w }),
+            onWord: (g, w) => {
+              setCard(null);
+              setNote({ g, w });
+            },
             colors,
           }
         : summary && scope
@@ -573,7 +615,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               look: (g, w) => lookOf(live, { g, w }, scope, false),
               addedBefore: (g, w) => addedBefore(live, { g, w }),
               wordsOf,
-              onWord: (g, w) => setNote({ g, w }),
+              onWord: (g, w) => {
+              setCard(null);
+              setNote({ g, w });
+            },
               colors,
             }
           : null,
@@ -690,12 +735,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   );
 
   const portionAvailable = !!portion || !!settings.wird.plan;
-  const choices: { k: Choice; label: string; hint?: string }[] = [
-    { k: 'free', label: s.free, hint: s.freeHint },
-    ...(from !== null ? [{ k: 'from' as const, label: s.fromAyah, hint: shortRef(from) }] : []),
-    { k: 'page', label: s.page, hint: rangeLabel(scopeOf('page')) },
-    { k: 'sura', label: s.sura, hint: suraName(refOf(from ?? PAGE_STARTS[page - 1]).sura, lang) },
-    ...(portionAvailable ? [{ k: 'wird' as const, label: s.wird, hint: rangeLabel(scopeOf('wird')) }] : []),
+  const choices: { k: Choice; chip: string; hint?: string }[] = [
+    { k: 'page', chip: s.page, hint: rangeLabel(scopeOf('page')) },
+    ...(portionAvailable ? [{ k: 'wird' as const, chip: s.wird, hint: rangeLabel(scopeOf('wird')) }] : []),
+    { k: 'sura', chip: s.sura, hint: suraName(refOf(from ?? PAGE_STARTS[page - 1]).sura, lang) },
+    ...(from !== null ? [{ k: 'from' as const, chip: s.chipFrom, hint: shortRef(from) }] : []),
+    { k: 'free', chip: s.free, hint: s.freeHint },
   ];
 
   const sheet = (() => {
@@ -775,11 +820,13 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           </>
         );
       }
-      case 'choose':
+      case 'choose': {
+        const picked = choices.find((x) => x.k === choice) ?? choices[0];
         return (
           <>
             <Text style={[styles.title, { color: c.ink }]}>{s.what}</Text>
-            <View accessibilityRole="radiogroup" style={styles.choices}>
+            {/* Design أ (Mohamed, 19 Dec): what to recite as chips, then the two ways as two large cards. */}
+            <View accessibilityRole="radiogroup" style={[styles.chips, styles.centerRow]}>
               {choices.map((x) => {
                 const on = x.k === choice;
                 return (
@@ -788,21 +835,25 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     testID={`tasmee-choice-${x.k}`}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
+                    accessibilityHint={x.hint}
                     onPress={() => setChoice(x.k)}
-                    style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
+                    style={[styles.keepChip, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
                   >
-                    <Text style={[styles.rowLabel, { color: c.ink }]}>{x.label}</Text>
-                    {x.hint ? <Text style={[styles.hint, { color: on ? c.ink : c.muted }]}>{x.hint}</Text> : null}
+                    <Text style={[styles.chipLabel, { color: c.ink }]}>{x.chip}</Text>
                   </Pressable>
                 );
               })}
             </View>
-            <Text style={[styles.rowLabel, { color: c.ink }]}>{s.mode}</Text>
-            <View accessibilityRole="radiogroup" style={styles.choices}>
+            {picked.hint ? (
+              <Text testID="tasmee-choice-hint" style={[styles.hint, styles.center, { color: c.muted }]}>
+                {picked.k === 'from' ? `${s.fromAyah}: ${picked.hint}` : picked.hint}
+              </Text>
+            ) : null}
+            <View accessibilityRole="radiogroup" style={styles.modeRow}>
               {(
                 [
-                  { hide: true, label: s.modeReview, hint: s.modeReviewHint, id: 'review' },
-                  { hide: false, label: s.modeFollow, hint: s.modeFollowHint, id: 'follow' },
+                  { hide: true, label: s.modeReview, hint: s.modeReviewHint, id: 'review', icon: 'scroll' },
+                  { hide: false, label: s.modeFollow, hint: s.modeFollowHint, id: 'follow', icon: 'quran' },
                 ] as const
               ).map((m) => {
                 const on = ts.hide === m.hide;
@@ -812,21 +863,44 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     testID={`tasmee-mode-${m.id}`}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${m.label}، ${m.hint}`.replace('،', lang === 'ar' ? '،' : ',')}
                     onPress={() => set({ hide: m.hide })}
-                    style={[styles.choice, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
+                    style={[styles.modeCard, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : c.card }]}
                   >
-                    <Text style={[styles.rowLabel, { color: c.ink }]}>{m.label}</Text>
+                    <View style={[styles.modeIcon, { backgroundColor: on ? c.green : c.chip }]}>
+                      <Icon name={m.icon} size={20} color={on ? c.onGreen : c.green} />
+                    </View>
+                    <Text style={[styles.rowLabel, styles.center, { color: c.ink }]}>{m.label}</Text>
                     {/* On the chosen card's tint the muted grey falls under 4.5:1: ink there. */}
-                    <Text style={[styles.hint, { color: on ? c.ink : c.muted }]}>{m.hint}</Text>
+                    <Text style={[styles.hint, styles.center, { color: on ? c.ink : c.muted }]}>{m.hint}</Text>
                   </Pressable>
                 );
               })}
             </View>
-            <Toggle label={s.pron} hint={s.pronHint} value={ts.pron} onChange={(v) => set({ pron: v })} testID="tasmee-pron" />
-            <Btn testID="tasmee-begin" label={s.begin} onPress={() => void begin()} />
-            <Text style={[styles.small, styles.center, { color: c.muted }]}>{s.offline}</Text>
-            <Btn testID="tasmee-history-open" label={s.history} primary={false} onPress={() => setStep({ k: 'history' })} />
+            <View style={styles.barRow}>
+              <Btn testID="tasmee-begin" label={s.begin} onPress={() => void begin()} />
+            </View>
             <Notice />
+            <View style={[styles.chips, styles.centerRow]}>
+              <Chip testID="tasmee-options-open" icon="sliders" label={s.options} onPress={() => setStep({ k: 'options' })} />
+              <Chip testID="tasmee-history-open" icon="history" label={s.history} onPress={() => setStep({ k: 'history' })} />
+            </View>
+            <Text style={[styles.small, styles.center, { color: c.muted }]}>{s.offline}</Text>
+          </>
+        );
+      }
+      case 'options':
+        return (
+          <>
+            <Text style={[styles.title, { color: c.ink }]}>{s.optionsTitle}</Text>
+            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Toggle label={s.pron} hint={s.pronHint} value={ts.pron} onChange={(v) => set({ pron: v })} testID="tasmee-pron" />
+            </View>
+            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Toggle label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-opt-rec-keep" />
+              <Text style={[styles.small, { color: c.muted }]}>{s.recLater}</Text>
+            </View>
+            <Btn testID="tasmee-options-back" label={s.back} primary={false} onPress={() => setStep({ k: 'choose' })} />
           </>
         );
       case 'recAsk':
@@ -930,7 +1004,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   setStep({ k: 'closed' });
                   goToPage(pageOf(r.at.g));
                 }}
-                style={[styles.place, { borderColor: c.line }]}
+                style={({ pressed }) => [styles.placeCard, { borderColor: c.line, backgroundColor: pressed ? c.hl : c.card }]}
               >
                 <Text accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
                   {wordText(r.at)}
@@ -1153,8 +1227,18 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const addedHere = note ? [...live.notes.values()].filter((x) => x.kind === 'added' && x.at.g === note.g && x.at.w === note.w) : [];
   const shownNotes = [...noteFor.filter((x) => x.kind !== 'added'), ...addedHere];
   const counts = summary ? countsOf(summary.notes) : null;
+  // The ayahs the summary covers (only as far as the phone followed).
+  const heard = summary && summary.scope.kind === 'range' && (summary.reached || summary.pages) ? summary.scope.to - summary.scope.from + 1 : 0;
   // The ayahs recited today, from the history on the phone (no streaks, no comparison).
   const todayAyat = ayatToday(ts, Date.now());
+
+  const cardNote = card ? live.notes.get(card) ?? null : null;
+  // «الآية x من y» on the bar: where the reader is in the passage chosen.
+  const ayahOf: [number, number, number] | null = (() => {
+    if (!scope || scope.kind !== 'range') return null;
+    const g = Math.max(scope.from, Math.min(scope.to, live.current?.g ?? live.furthest?.g ?? scope.from));
+    return [g - scope.from + 1, scope.to - scope.from + 1, g];
+  })();
 
   const ui: ReactNode = (
     <>
@@ -1165,24 +1249,90 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       </BottomSheet>
 
       {active ? (
-        <View testID="tasmee-bar" style={[styles.bar, { backgroundColor: c.panel, borderColor: c.line }]}>
-          <View style={styles.barRow}>
-            <View style={[styles.dot, { backgroundColor: status === 'listening' ? c.green : c.line }]} />
-            <View style={styles.flex}>
-              <Text testID="tasmee-bar-title" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
-                {s.barTitle(rangeLabel(scope))}
-              </Text>
-              <Text testID="tasmee-status" style={[styles.hint, { color: c.muted }]}>
-                {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.tracking === 'locked' ? s.listening : s.finding}
-              </Text>
+        <View pointerEvents="box-none" style={styles.floatWrap}>
+          {/* The note as a small dark card above the bar (design أ): the kind and the word; touching it opens
+              the note. Its place is kept for the whole tasmee, empty when there is no note, so the page never
+              changes height while the reader recites (Islamic review, 19 Dec). */}
+          <View testID="tasmee-note-slot" pointerEvents="box-none" style={styles.noteSlot}>
+          {cardNote ? (
+            <View testID="tasmee-note-card" style={[styles.noteCard, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
+              <Pressable
+                testID="tasmee-note-card-open"
+                accessibilityRole="button"
+                accessibilityHint={s.noteCardHint}
+                onPress={() => {
+                  setNote(cardNote.at);
+                  setCard(null);
+                }}
+                style={styles.noteCardBody}
+              >
+                <Icon name="contents" size={16} color="#9DB7D6" />
+                <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : s.kinds[cardNote.kind]}</Text>
+                {cardNote.kind !== 'added' || wordText(cardNote.at) ? (
+                  <Text accessibilityLanguage="ar" maxFontSizeMultiplier={1} style={[styles.cardWord, { color: '#FFFFFF' }]}>
+                    {wordText(cardNote.at)}
+                  </Text>
+                ) : null}
+              </Pressable>
+              <Pressable testID="tasmee-note-card-hide" accessibilityRole="button" accessibilityLabel={s.dismiss} onPress={() => setCard(null)} style={styles.noteCardClose}>
+                <Icon name="close" size={16} color="#C9D2CC" />
+              </Pressable>
             </View>
+          ) : null}
           </View>
-          {quiet && status === 'listening' ? <Text style={[styles.hint, { color: c.ink }]}>{s.quiet}</Text> : null}
-          <View style={styles.barRow}>
-            {status === 'paused' ? <Btn testID="tasmee-resume" label={s.resume} primary={false} onPress={resume} /> : <Btn testID="tasmee-pause" label={s.pause} primary={false} disabled={status !== 'listening'} onPress={pause} />}
-            <Btn testID="tasmee-finish" label={s.finish} disabled={status === 'loading'} onPress={() => void finish()} />
+          <View testID="tasmee-bar" style={[styles.float, { backgroundColor: c.panel, borderColor: c.line }]}>
+            <View style={styles.floatRow}>
+              {/* The small wave of the voice; a still dot where motion is reduced. */}
+              <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.wave}>
+                {still || status !== 'listening' ? (
+                  <View style={[styles.dot, { backgroundColor: status === 'listening' ? c.green : c.line }]} />
+                ) : (
+                  [0.6, 1, 0.8, 1, 0.6].map((k, i) => <View key={i} style={[styles.waveBar, { backgroundColor: c.green, height: 4 + Math.round(k * level * 3.2) }]} />)
+                )}
+              </View>
+              <View style={styles.floatText}>
+                <Text testID="tasmee-status" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
+                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.tracking === 'locked' ? s.listening : s.finding}
+                </Text>
+                {/* «الصوت منخفض» takes the ayah line's place, so the bar keeps its height. */}
+                <Text testID="tasmee-bar-title" numberOfLines={1} style={[styles.hint, { color: quiet && status === 'listening' ? c.ink : c.muted }]}>
+                  {quiet && status === 'listening' ? s.quietShort : ayahOf ? s.listeningAyah(refOf(ayahOf[2]).aya, ayahOf[0], ayahOf[1]) : rangeLabel(scope)}
+                </Text>
+              </View>
+              <View style={styles.floatBtns}>
+                {status === 'paused' ? (
+                  <Pressable testID="tasmee-resume" accessibilityRole="button" accessibilityLabel={s.resume} onPress={resume} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
+                    <Icon name="play" size={18} color={c.ink} />
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    testID="tasmee-pause"
+                    accessibilityRole="button"
+                    accessibilityLabel={s.pause}
+                    accessibilityState={{ disabled: status !== 'listening' }}
+                    disabled={status !== 'listening'}
+                    onPress={pause}
+                    style={[styles.iconBtn, { backgroundColor: c.chip, opacity: status !== 'listening' ? 0.5 : 1 }]}
+                  >
+                    <Icon name="pause" size={18} color={c.ink} />
+                  </Pressable>
+                )}
+                <Pressable
+                  testID="tasmee-finish"
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: status === 'loading' }}
+                  disabled={status === 'loading'}
+                  onPress={() => void finish()}
+                  style={[styles.finishBtn, { backgroundColor: c.green, opacity: status === 'loading' ? 0.5 : 1 }]}
+                >
+                  <Text style={[styles.btnText, { color: c.onGreen }]}>{s.finish}</Text>
+                </Pressable>
+              </View>
+            </View>
+            <Text testID="tasmee-bar-notice" style={[styles.barNotice, { color: c.ink }]}>
+              {s.noticeShort}
+            </Text>
           </View>
-          <Notice />
         </View>
       ) : null}
 
@@ -1333,64 +1483,109 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         {summary && counts ? (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.sheetBody}>
             <Text style={[styles.title, { color: c.ink }]}>{s.done}</Text>
-            {summary.pages && summary.pages[1] > summary.pages[0] ? (
-              <Text testID="tasmee-summary-pages" style={[styles.rowLabel, styles.center, { color: c.ink }]}>
-                {s.pagesSpan(summary.pages[0], summary.pages[1])}
-              </Text>
-            ) : null}
-            <Text style={[styles.hint, styles.center, { color: c.muted }]}>{summary.reached || summary.scope.kind === 'free' ? rangeLabel(summary.scope) : rangeLabel(summary.planned)}</Text>
-            {summary.early ? (
-              <Text testID="tasmee-followed" style={[styles.body, { color: c.ink }]}>
-                {summary.reached ? s.followedTo(shortRef(summary.reached.g)) : s.followedNone}
-              </Text>
-            ) : null}
-            {todayAyat > 0 ? <Text style={[styles.hint, { color: c.muted }]}>{s.today(todayAyat)}</Text> : null}
-            <Text style={[styles.rowLabel, { color: c.ink }]}>{s.notesTitle}</Text>
-            {(['different', 'notHeard', 'added', 'pron'] as const).map((k) => (
-              <View key={k} style={styles.repRow}>
-                <Text style={[styles.hint, { color: c.ink }]}>
-                  {s.counts[k]}
-                  {k === 'pron' ? ` (${s.experimental})` : ''}
+            {/* Design أ (Mohamed, 19 Dec): the summary as cards — what was recited, the places to review,
+                the recording. */}
+            <View testID="tasmee-summary-head" style={[styles.card, styles.headCard, { borderColor: c.line, backgroundColor: c.card }]}>
+              {heard > 0 ? <Text testID="tasmee-summary-count" style={[styles.title, { color: c.ink }]}>{s.ayatCount(heard)}</Text> : null}
+              {summary.pages && summary.pages[1] > summary.pages[0] ? (
+                <Text testID="tasmee-summary-pages" style={[styles.rowLabel, styles.center, { color: c.ink }]}>
+                  {s.pagesSpan(summary.pages[0], summary.pages[1])}
                 </Text>
-                <Text testID={`tasmee-count-${k}`} style={[styles.rowLabel, { color: c.ink }]}>
-                  {f.num(counts[k])}
+              ) : null}
+              <Text style={[styles.rowLabel, styles.center, { color: c.ink }]}>{summary.reached || summary.scope.kind === 'free' ? rangeLabel(summary.scope) : rangeLabel(summary.planned)}</Text>
+              <Text style={[styles.hint, styles.center, { color: c.muted }]}>
+                {summary.hide ? s.modeReview : s.modeFollow}
+              </Text>
+              {summary.early ? (
+                <Text testID="tasmee-followed" style={[styles.hint, styles.center, { color: c.ink }]}>
+                  {summary.reached ? s.followedTo(shortRef(summary.reached.g)) : s.followedNone}
                 </Text>
+              ) : null}
+              {todayAyat > 0 ? <Text style={[styles.hint, styles.center, { color: c.muted }]}>{s.today(todayAyat)}</Text> : null}
+            </View>
+
+            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
+              <Text style={[styles.rowLabel, { color: c.ink }]}>{s.notesTitle}</Text>
+              <View style={styles.chips}>
+                {(['different', 'notHeard', 'added', 'pron'] as const).map((k) => (
+                  <View key={k} style={[styles.countChip, { backgroundColor: c.chip }]}>
+                    <Text style={[styles.small, { color: c.ink }]}>
+                      {s.counts[k]}
+                      {k === 'pron' ? ` (${s.experimental})` : ''}
+                    </Text>
+                    <Text testID={`tasmee-count-${k}`} style={[styles.rowLabel, { color: c.ink }]}>
+                      {f.num(counts[k])}
+                    </Text>
+                  </View>
+                ))}
               </View>
-            ))}
-            {summary.notes.length === 0 ? <Text style={[styles.body, { color: c.ink }]}>{s.none}</Text> : <Text style={[styles.rowLabel, { color: c.ink }]}>{s.places}</Text>}
-            {summary.notes.slice(0, 30).map((x) => (
+              {summary.notes.length === 0 ? <Text style={[styles.body, { color: c.ink }]}>{s.none}</Text> : <Text style={[styles.rowLabel, { color: c.ink }]}>{s.placesCount(summary.notes.length)}</Text>}
+              {summary.notes.slice(0, 30).map((x, i) => (
+                <Pressable
+                  key={x.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${shortRef(x.at.g)}، ${x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}، ${s.review}`.replace(/،/g, lang === 'ar' ? '،' : ',')}
+                  onPress={() => {
+                    goToPage(pageOf(x.at.g));
+                    setNote(x.at);
+                  }}
+                  style={({ pressed }) => [styles.placeCard, { borderColor: c.line, backgroundColor: pressed ? c.hl : 'transparent' }]}
+                >
+                  <View style={[styles.num, { backgroundColor: c.chip }]}>
+                    <Text style={[styles.small, { color: c.ink }]}>{f.num(i + 1)}</Text>
+                  </View>
+                  <Text testID="tasmee-quran-place" accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
+                    {wordText(x.at)}
+                  </Text>
+                  <View style={styles.flex}>
+                    <Text style={[styles.hint, { color: c.ink }]}>{shortRef(x.at.g)}</Text>
+                    <Text style={[styles.hint, { color: c.muted }]}>{x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}</Text>
+                    {twoWaysFits(x, x.at) ? (
+                      <Text testID="tasmee-summary-two-ways" style={[styles.small, { color: c.ink }]}>
+                        {s.twoWays}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={[styles.hint, { color: c.green }]}>{`${s.review} ›`}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            {summary.rec?.id && summary.rec.rec && hasRecording(summary.rec.id) ? (
               <Pressable
-                key={x.id}
+                testID="tasmee-listen"
                 accessibilityRole="button"
-                onPress={() => {
-                  goToPage(pageOf(x.at.g));
-                  setNote(x.at);
-                }}
-                style={[styles.place, { borderColor: c.line }]}
+                accessibilityLabel={s.listen}
+                onPress={() => openPlayer(summary.rec!)}
+                style={({ pressed }) => [styles.card, styles.recCard, { borderColor: c.line, backgroundColor: pressed ? c.hl : c.card }]}
               >
-                <Text testID="tasmee-quran-place" accessibilityLanguage="ar" style={[styles.word, { color: c.ink }]}>
-                  {wordText(x.at)}
-                </Text>
+                <View style={[styles.playBtn, { backgroundColor: c.green }]}>
+                  <Icon name="play" size={18} color={c.onGreen} />
+                </View>
                 <View style={styles.flex}>
-                  <Text style={[styles.hint, { color: c.ink }]}>{shortRef(x.at.g)}</Text>
-                  <Text style={[styles.hint, { color: c.muted }]}>{x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}</Text>
+                  <Text style={[styles.rowLabel, { color: c.ink }]}>{s.listen}</Text>
+                  <Text style={[styles.hint, { color: c.muted }]}>{s.recCard}</Text>
                 </View>
               </Pressable>
-            ))}
-            {summary.rec?.id && summary.rec.rec && hasRecording(summary.rec.id) ? <Btn testID="tasmee-listen" label={s.listen} onPress={() => openPlayer(summary.rec!)} /> : null}
-            {summary.planned.kind === 'range' ? (
-              <Btn
-                testID="tasmee-again"
-                label={s.again}
-                primary={false}
-                onPress={() => {
-                  // The same passage again, as it was chosen (a sura or a wird stays a sura or a wird).
-                  const again = summary.planned;
-                  setSummary(null);
-                  void begin(again);
-                }}
-              />
             ) : null}
+            {summary.planned.kind === 'range' ? (
+              <View style={styles.barRow}>
+                <Btn
+                  testID="tasmee-again"
+                  label={s.again}
+                  primary={false}
+                  onPress={() => {
+                    // The same passage again, as it was chosen (a sura or a wird stays a sura or a wird).
+                    const again = summary.planned;
+                    setSummary(null);
+                    void begin(again);
+                  }}
+                />
+              </View>
+            ) : null}
+            <Text testID="tasmee-not-judgment" style={[styles.small, styles.center, { color: c.muted }]}>
+              {s.notJudgment}
+            </Text>
             <Notice />
           </ScrollView>
         ) : null}
@@ -1456,5 +1651,41 @@ const styles = StyleSheet.create({
   ayahNav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   playerWrap: { borderTopWidth: 1, flexGrow: 0 },
   noBorder: { borderTopWidth: 0 },
+  chipLabel: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 20 },
+  modeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  modeCard: { flexGrow: 1, flexBasis: 140, borderWidth: 1.5, borderRadius: 16, padding: 12, gap: 6, alignItems: 'center', minHeight: MIN_TOUCH },
+  modeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  floatWrap: { paddingHorizontal: 10, paddingBottom: 8, paddingTop: 4 },
+  // The full notice's size and ink (Islamic review, 19 Dec), without its flex.
+  barNotice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
+  noteSlot: { height: MIN_TOUCH + 6, alignItems: 'center', justifyContent: 'flex-start' },
+  floatRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
+  floatText: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 150 },
+  // The buttons take only their own width (the text gets the rest), and go to the end when they wrap.
+  floatBtns: { flexDirection: 'row', alignItems: 'center', gap: 8, marginStart: 'auto' },
+  float: {
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  wave: { width: 34, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  waveBar: { width: 4, borderRadius: 2 },
+  finishBtn: { minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
+  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', height: MIN_TOUCH, overflow: 'hidden' },
+  noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, height: MIN_TOUCH, flexShrink: 1 },
+  noteCardClose: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  cardWord: { fontFamily: FONTS.mushaf, fontSize: 20, lineHeight: 34 },
+  headCard: { alignItems: 'center', gap: 4 },
+  countChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  placeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, minHeight: MIN_TOUCH },
+  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  recCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
 });

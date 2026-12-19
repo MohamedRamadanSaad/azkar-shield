@@ -4,6 +4,7 @@ import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_TASMEE, type TasmeeEvent } from '../../src/domain/tasmee';
 import type { Settings } from '../../src/domain/types';
+import { pageOf } from '../../src/domain/wird';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp, wordTint } from '../helpers';
 
@@ -228,5 +229,96 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await fireEvent.press(await screen.findByTestId('menu-tasmee'));
     expect(await screen.findByTestId('tasmee-choice-from')).toBeTruthy();
     expect(screen.getByTestId('tasmee-choice-from').props.accessibilityState.selected).toBe(true);
+  });
+
+  // Design أ of the whole tasmee (Mohamed, 19 Dec): a quiet companion over the mushaf.
+  describe('design أ: start sheet, floating bar, note card, summary cards', () => {
+    it('keeps the options off the first view of the start sheet', async () => {
+      mockFake.have = true;
+      await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      expect(await screen.findByTestId('tasmee-mode-review')).toBeTruthy();
+      expect(screen.getByTestId('tasmee-mode-follow')).toBeTruthy();
+      expect(screen.queryByTestId('tasmee-pron')).toBeNull();
+      expect(screen.getByTestId('tasmee-choice-hint').props.children).toBe('الفاتحة ١–٧');
+      await fireEvent.press(screen.getByTestId('tasmee-options-open'));
+      expect(await screen.findByTestId('tasmee-pron')).toBeTruthy();
+      expect(screen.getByText('خيارات التسميع')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('tasmee-options-back'));
+      expect(await screen.findByTestId('tasmee-begin')).toBeTruthy();
+    });
+
+    it('shows where the reader is, and a note as a card that goes when the engine drops it', async () => {
+      mockFake.have = true;
+      await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+      await fireEvent.press(screen.getByTestId('tasmee-begin'));
+      await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+      // The note card's place is kept for the whole tasmee, so the page does not change height (Islamic review, 19 Dec).
+      const slotHeight = () => StyleSheet.flatten(screen.getByTestId('tasmee-note-slot').props.style).height;
+      const before = slotHeight();
+      expect(before).toBeGreaterThan(0);
+      expect(screen.queryByTestId('tasmee-note-card')).toBeNull();
+      await emit([
+        { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] },
+        { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
+      ]);
+      expect(slotHeight()).toBe(before);
+      expect(screen.getByTestId('tasmee-bar-title').props.children).toBe('الآية ٢ (٢ من ٧)');
+      expect(await screen.findByTestId('tasmee-note-card')).toBeTruthy();
+      // Corrected: the engine drops the note, and its card goes with it.
+      await emit([{ type: 'checker', id: 'a', state: 'resolved', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } }]);
+      await waitFor(() => expect(screen.queryByTestId('tasmee-note-card')).toBeNull());
+    });
+
+    it('opens the note from its card, and sums up in cards', async () => {
+      mockFake.have = true;
+      await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+      await fireEvent.press(screen.getByTestId('tasmee-begin'));
+      await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+      await emit([
+        { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] },
+        { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
+      ]);
+      await fireEvent.press(await screen.findByTestId('tasmee-note-card-open'));
+      expect(await screen.findByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
+      expect(screen.queryByTestId('tasmee-note-card')).toBeNull();
+      await fireEvent(screen.getByTestId('tasmee-note-backdrop'), 'press');
+      await fireEvent.press(screen.getByTestId('tasmee-finish'));
+      expect(await screen.findByTestId('tasmee-summary-head')).toBeTruthy();
+      expect(screen.getByText('آيتان')).toBeTruthy();
+      expect(screen.getByText('مواضع للمراجعة: ١')).toBeTruthy();
+      expect(screen.getByTestId('tasmee-not-judgment').props.children).toBe('ما يقوله الجهاز ليس حكمًا على تلاوتك.');
+      expect(screen.getByText('أعد هذا المقطع')).toBeTruthy();
+    });
+
+    it('shows no card for a note on a word Hafs reads in two ways, and says so in the note and the summary', async () => {
+      mockFake.have = true;
+      const page = pageOf(4771);
+      await renderWithApp(<MushafScreen page={page} onBack={jest.fn()} />, { settings: ready });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+      await fireEvent.press(screen.getByTestId('tasmee-begin'));
+      await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+      // al-Tur 37, «ٱلۡمُصَۣيۡطِرُونَ» heard with sīn: the engine calls it another word.
+      await emit([
+        { type: 'position', state: 'locked', observed: [{ word: { surah: 52, ayah: 37, word: 7 }, span: { start: { surah: 52, ayah: 37, word: 1 }, end: { surah: 52, ayah: 37, word: 7 } } }] },
+        { type: 'checker', id: 's', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 52, ayah: 37, word: 7 } },
+      ]);
+      await waitFor(() => expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…'));
+      expect(screen.queryByTestId('tasmee-note-card')).toBeNull();
+      await fireEvent.press(screen.getByTestId('tasmee-finish'));
+      expect(await screen.findByTestId('tasmee-summary-two-ways')).toBeTruthy();
+      // Opened from the summary, the note says it too.
+      await fireEvent.press(screen.getByTestId('tasmee-quran-place'));
+      expect(await screen.findByTestId('tasmee-two-ways')).toBeTruthy();
+    });
   });
 });

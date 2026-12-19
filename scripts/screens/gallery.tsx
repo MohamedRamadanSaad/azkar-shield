@@ -796,6 +796,7 @@ function Page() {
     case 'tasmee-intro':
     case 'tasmee-download':
     case 'tasmee-choose':
+    case 'tasmee-options':
     case 'tasmee-live':
     case 'tasmee-note':
     case 'tasmee-summary':
@@ -815,6 +816,7 @@ function Page() {
           {page === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
           {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
           {/^tasmee-(history|player|suras)/.test(page) ? <Press id="tasmee-history-open" /> : null}
+          {page === 'tasmee-options' ? <Press id="tasmee-options-open" /> : null}
           {page === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
           {page === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
           {/^tasmee-player/.test(page) ? <Press id="tasmee-play-0" /> : null}
