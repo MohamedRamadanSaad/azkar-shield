@@ -12,6 +12,7 @@ import {
   firstUndone,
   followedAyahs,
   progressOf,
+  recitedSuras,
   suraLeft,
   ayahWords,
   cleanTasmee,
@@ -339,6 +340,33 @@ describe('«التسميع»: the progress (Mohamed, 18 Dec)', () => {
     expect(homeCardOf({ ...base, history: [memo] }, 10 * day + HOME_CARD_DAYS * day + 1)).toBeNull();
     expect(homeCardOf({ ...base, history: [{ ...memo, hide: false }] }, 11 * day)).toBeNull();
     expect(homeCardOf({ ...base, history: [memo], done: [[7, 292]] }, 11 * day)).toBeNull();
+  });
+});
+
+describe('«التسميع»: the suras recited in (Mohamed, 19 Dec)', () => {
+  const H = (at: number, from: number, to: number, hide = true) => ({ at, from, to, memo: 0, pron: 0, hide });
+  // Al-Fatiha whole (0-6), al-Baqara 1-5 (7-11), al-Mulk 1-3.
+  const done: [number, number][] = [
+    [0, 6],
+    [7, 11],
+    [MULK1, MULK1 + 2],
+  ];
+  const history = [H(300, MULK1, MULK1 + 2), H(200, 0, 6), H(250, 0, 3, false), H(100, 7, 11)];
+
+  it('lists each sura with its ayahs recited, the last tasmee from memory and where to go on', () => {
+    const list = recitedSuras({ done, history });
+    expect(list.map((x) => [x.sura, x.done, x.of, x.last, x.next])).toEqual([
+      [1, 7, 7, 200, null],
+      [2, 5, 286, 100, 12],
+      [67, 3, 30, 300, MULK1 + 3],
+    ]);
+  });
+
+  it('sorts the latest first, and lists nothing before a tasmee from memory', () => {
+    expect(recitedSuras({ done, history }, 'recent').map((x) => x.sura)).toEqual([67, 1, 2]);
+    // A sura whose tasmees left the history goes last.
+    expect(recitedSuras({ done, history: [H(5, 7, 11)] }, 'recent').map((x) => x.sura)).toEqual([2, 1, 67]);
+    expect(recitedSuras({ done: [], history })).toEqual([]);
   });
 });
 

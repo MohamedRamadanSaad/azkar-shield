@@ -362,6 +362,34 @@ export function suraLeft(done: Ranges, sura: number): number | null {
 }
 
 /** The first ayah of a sura not recited yet (null when it is complete). */
+/** A sura in «السور المسمَّعة»: ayahs recited from memory, its ayahs, the last tasmee in it, where to go on. */
+export interface RecitedSura {
+  readonly sura: number;
+  readonly done: number;
+  readonly of: number;
+  /** The last tasmee from memory that touched the sura (null when it left the history). */
+  readonly last: number | null;
+  /** The first ayah not recited yet; null once the sura is complete. */
+  readonly next: number | null;
+}
+export type SuraSort = 'mushaf' | 'recent';
+
+/**
+ * The suras recited in (Mohamed, 19 Dec: a list of the suras with progress), from the progress of
+ * «مراجعة الحفظ» only: reading with the text shown never counts. By the mushaf's order, or the latest first.
+ */
+export function recitedSuras(t: Pick<TasmeeSettings, 'done' | 'history'>, sort: SuraSort = 'mushaf'): RecitedSura[] {
+  const list = progressOf(t.done).bySura.map((x) => {
+    const s = SURAS[x.sura - 1];
+    const end = s.start + s.ayas - 1;
+    let last: number | null = null;
+    for (const h of t.history) if (h.hide !== false && h.from <= end && h.to >= s.start && (last === null || h.at > last)) last = h.at;
+    return { ...x, last, next: firstUndone(t.done, x.sura) };
+  });
+  if (sort === 'recent') list.sort((a, b) => (b.last ?? -1) - (a.last ?? -1) || a.sura - b.sura);
+  return list;
+}
+
 export function firstUndone(done: Ranges, sura: number): number | null {
   const s = SURAS[sura - 1];
   if (!s) return null;

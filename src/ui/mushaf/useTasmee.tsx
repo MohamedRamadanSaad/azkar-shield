@@ -34,12 +34,14 @@ import {
   lookOf,
   notesAt,
   placesOf,
+  recitedSuras,
   recordTasmee,
   repeatedPlaces,
   twoWaysFits,
   type LiveState,
   type Note,
   type Scope,
+  type SuraSort,
   type TasmeeEvent,
   type WordAt,
 } from '../../domain/tasmee';
@@ -73,6 +75,7 @@ import { suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { useTestBuild } from '../useTestBuild';
+import Svg, { Circle } from 'react-native-svg';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
 type Step =
@@ -84,6 +87,7 @@ type Step =
   | { k: 'choose' }
   | { k: 'recAsk'; scope?: Scope; byPage?: boolean }
   | { k: 'history' }
+  | { k: 'suras'; sort: SuraSort }
   | { k: 'failed' };
 
 interface Options {
@@ -631,6 +635,30 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       {body ? <Text style={[styles.body, { color: c.ink }]}>{body}</Text> : null}
     </View>
   );
+  // A sura's share recited, as a ring (its track the chip colour, so it reads in both themes).
+  const Ring = ({ value, color, track }: { value: number; color: string; track: string }) => {
+    const size = 44;
+    const r = (size - 6) / 2;
+    const len = 2 * Math.PI * r;
+    return (
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={5} fill="none" />
+        {value > 0 ? (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={5}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${Math.max(0.02, Math.min(1, value)) * len} ${len}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        ) : null}
+      </Svg>
+    );
+  };
   const Toggle = ({ label, hint, value, onChange, testID }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void; testID: string }) => (
     <View style={styles.toggle}>
       <View style={styles.flex}>
@@ -869,6 +897,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </View>
               ))}
               <Text style={[styles.small, { color: c.muted }]}>{s.progressHint}</Text>
+              <Chip testID="tasmee-suras-open" icon="quran" label={s.surasOpen} onPress={() => setStep({ k: 'suras', sort: 'mushaf' })} after />
             </View>
 
             {rep.length ? <Text style={[styles.rowLabel, { color: c.ink }]}>{s.repeated}</Text> : null}
@@ -1005,6 +1034,89 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 setStep({ k: 'closed' });
               }}
             />
+          </>
+        );
+      }
+      case 'suras': {
+        // «السور المسمَّعة» (Mohamed, 19 Dec): one row per sura recited in, from «مراجعة الحفظ».
+        const list = recitedSuras(ts, step.sort);
+        return (
+          <>
+            <Text style={[styles.title, { color: c.ink }]}>{s.surasTitle}</Text>
+            <Text style={[styles.small, styles.center, { color: c.muted }]}>{s.surasHint}</Text>
+            {list.length ? (
+              <View style={[styles.chips, styles.centerRow]} accessibilityRole="radiogroup">
+                {(['mushaf', 'recent'] as const).map((k) => {
+                  const on = step.sort === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      testID={`tasmee-suras-sort-${k}`}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setStep({ k: 'suras', sort: k })}
+                      style={[styles.keepChip, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : 'transparent' }]}
+                    >
+                      <Text style={[styles.small, { color: c.ink }]}>{k === 'mushaf' ? s.sortMushaf : s.sortRecent}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : (
+              <View testID="tasmee-suras-empty" style={styles.head}>
+                <View style={[styles.headIcon, { backgroundColor: c.chip }]}>
+                  <Icon name="quran" size={24} color={c.green} />
+                </View>
+                <Text style={[styles.body, styles.center, { color: c.muted }]}>{s.surasEmpty}</Text>
+              </View>
+            )}
+            {list.map((x) => {
+              const complete = x.next === null;
+              const go = x.next ?? SURAS[x.sura - 1].start;
+              const name = suraName(x.sura, lang);
+              const pct = Math.floor((100 * x.done) / x.of);
+              return (
+                <Pressable
+                  key={x.sura}
+                  testID={`tasmee-suras-row-${x.sura}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${s.surasA11y(name, x.done, x.of)}${lang === 'ar' ? '، ' : ', '}${complete ? s.fromStart : s.goOn(refOf(go).aya)}`}
+                  onPress={() => {
+                    goToPage(pageOf(go));
+                    setFrom(go);
+                    setChoice('from');
+                    setStep({ k: 'choose' });
+                  }}
+                  style={({ pressed }) => [styles.suraCard, { borderColor: c.line, backgroundColor: pressed ? c.hl : c.card }]}
+                >
+                  <View style={styles.ring}>
+                    <Ring value={x.done / x.of} color={complete ? c.green : (c.gold ?? c.green)} track={c.chip} />
+                    {complete ? (
+                      <View style={styles.ringMark}>
+                        <Icon name="check" size={18} color={c.green} />
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.flex}>
+                    <View style={styles.barRow}>
+                      <Text numberOfLines={1} style={[styles.rowLabel, styles.flexShrink, { color: c.ink }]}>
+                        {name}
+                      </Text>
+                      {complete ? (
+                        <View style={[styles.badge, { backgroundColor: c.hl }]}>
+                          <Text style={[styles.small, { color: c.green }]}>{s.suraDone}</Text>
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text style={[styles.hint, { color: c.muted }]}>
+                      {[`${s.ofAyat(x.done, x.of)} (${f.num(pct)}${lang === 'ar' ? '٪' : '%'})`, ...(x.last ? [s.lastOn(f.gregorian(new Date(x.last)))] : [])].join(lang === 'ar' ? '، ' : ', ')}
+                    </Text>
+                    <Text style={[styles.small, { color: c.green }]}>{`${complete ? s.fromStart : s.goOn(refOf(go).aya)} ›`}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Btn testID="tasmee-suras-back" label={s.back} primary={false} onPress={() => setStep({ k: 'history' })} />
           </>
         );
       }
@@ -1305,6 +1417,11 @@ const styles = StyleSheet.create({
   statSmall: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 30 },
   card: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 8 },
   suraRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  suraCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 14, padding: 12, minHeight: MIN_TOUCH },
+  ring: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ringMark: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
+  badge: { borderRadius: 999, paddingHorizontal: 8 },
+  flexShrink: { flexShrink: 1 },
   suraName: { width: 88 },
   playBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

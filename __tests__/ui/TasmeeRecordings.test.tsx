@@ -227,6 +227,40 @@ describe('the history, the progress and the player', () => {
     expect(screen.getByTestId('tasmee-rec-used')).toBeTruthy();
   });
 
+  // Mohamed, 19 Dec: a list of the suras recited in, each row with its progress, opening the tasmee there.
+  it('lists the suras recited in, sorts them, and opens the tasmee where each goes on', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-history-open'));
+    await fireEvent.press(await screen.findByTestId('tasmee-suras-open'));
+    expect(await screen.findByText('السور المسمَّعة', { exact: true }, { timeout: 2000 })).toBeTruthy();
+    const fatiha = screen.getByTestId('tasmee-suras-row-1');
+    expect(within(fatiha).getByText('مكتملة')).toBeTruthy();
+    expect(within(fatiha).getByText('سمِّعها من أولها ›')).toBeTruthy();
+    const baqara = screen.getByTestId('tasmee-suras-row-2');
+    expect(baqara.props.accessibilityLabel).toBe('البقرة، ٥ من ٢٨٦ آية، أكمل من الآية ٦');
+    expect(within(baqara).getByText(/٥ من ٢٨٦ \(١٪\)، آخر تسميع/)).toBeTruthy();
+    // The latest first: al-Fatiha (an hour ago) before al-Baqara (two days ago).
+    await fireEvent.press(screen.getByTestId('tasmee-suras-sort-recent'));
+    expect(screen.getByTestId('tasmee-suras-sort-recent').props.accessibilityState).toEqual({ selected: true });
+    // A row opens the choice at the first ayah not recited, «من هذه الآية».
+    await fireEvent.press(screen.getByTestId('tasmee-suras-row-2'));
+    expect(await screen.findByText('ماذا تسمّع؟')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-choice-from').props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it('says what to do when no sura is recited yet', async () => {
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withTasmee({ record: 'no' }) });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-history-open'));
+    await fireEvent.press(await screen.findByTestId('tasmee-suras-open'));
+    expect(await screen.findByTestId('tasmee-suras-empty')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tasmee-suras-back'));
+    expect(await screen.findByTestId('tasmee-progress-card')).toBeTruthy();
+  });
+
   it('offers «استمع» only for a recording whose file is there', async () => {
     // h1 is marked kept, but its file is gone: the card says it has none, and nothing plays.
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings });
