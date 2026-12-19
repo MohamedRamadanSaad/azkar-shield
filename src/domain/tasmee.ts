@@ -100,6 +100,11 @@ export interface LiveState {
   readonly pendingFurthest: WordAt | null;
   /** Places already held once in this tasmee (never held again: one stop per place). */
   readonly heldAt: ReadonlySet<string>;
+  /**
+   * Words shown at the reader's request («أظهر الكلمة», 19 Dec): they stay visible, and their ayahs do
+   * not count as recited from memory (the record says how many were shown).
+   */
+  readonly prompted: ReadonlySet<string>;
 }
 
 export const EMPTY_LIVE: LiveState = {
@@ -112,6 +117,7 @@ export const EMPTY_LIVE: LiveState = {
   pending: new Set(),
   pendingFurthest: null,
   heldAt: new Set(),
+  prompted: new Set(),
 };
 
 export const keyOf = (a: WordAt) => `${a.g}:${a.w}`;
@@ -275,8 +281,17 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       writeNotes().set(e.id, memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk });
     }
   }
-  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt };
+  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted };
 }
+
+/** «أظهر الكلمة»: the word left out is shown; the hold stays until the reader reads it or carries on. */
+export function promptHeld(s: LiveState): LiveState {
+  if (!s.hold) return s;
+  return { ...s, prompted: new Set(s.prompted).add(keyOf(s.hold.at)) };
+}
+
+/** The ayahs with a word shown at the reader's request: not counted as recited from memory. */
+export const promptedAyahs = (s: Pick<LiveState, 'prompted'>): Set<number> => new Set([...s.prompted].map((k) => Number(k.split(':')[0])));
 
 /** The reader chose to carry on from where he is: the hold ends and what was followed meanwhile counts. */
 export function releaseHold(s: LiveState): LiveState {
@@ -302,6 +317,8 @@ export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): W
   // «مراجعة الحفظ»: what comes after the passage stays veiled too (Mohamed, 19 Dec: the next page showed
   // when he turned to it); a page tasmee carries on there, and nothing ahead shows meanwhile.
   if (!inScope) return hide && scope.kind === 'range' && at.g > scope.to ? 'hidden' : 'plain';
+  // A word shown at the reader's request («أظهر الكلمة») stays visible, tinted as not heard.
+  if (s.prompted.has(keyOf(at))) return 'notHeard';
   // Stopped at a word left out: with the text hidden it stays veiled with all after it (the skip reveals
   // nothing); with the text shown the word left out is tinted as not heard.
   if (s.hold && !before(at, s.hold.at)) {
@@ -365,6 +382,8 @@ export interface TasmeeRecord {
    * tasmee). Records from before the modes have none, and count for neither.
    */
   readonly hide?: boolean;
+  /** Words shown at the reader's request («أظهر الكلمة»): their ayahs were not counted from memory. */
+  readonly prompted?: number;
 }
 
 /** Keeping recordings: not asked yet, yes, no. */
@@ -559,6 +578,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     const ms = int(o.ms, 0, 24 * 3600 * 1000) ?? undefined;
     const counts = cleanCounts(o.counts);
     const hide = typeof o.hide === 'boolean' ? o.hide : undefined;
+    const prompted = int(o.prompted, 1, 100000) ?? undefined;
     history.push({
       at,
       from,
@@ -570,6 +590,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
       ...(counts ? { counts } : {}),
       ...(o.rec === true && id ? { rec: true } : {}),
       ...(hide !== undefined ? { hide } : {}),
+      ...(prompted !== undefined ? { prompted } : {}),
     });
   }
   const weak: Record<string, number> = {};
@@ -610,7 +631,7 @@ export function recordTasmee(
   from: number,
   to: number,
   notes: Iterable<Note>,
-  extra: { id?: string; ms?: number; rec?: boolean; hide?: boolean } = {},
+  extra: { id?: string; ms?: number; rec?: boolean; hide?: boolean; prompted?: number } = {},
 ): TasmeeSettings {
   const list = [...notes];
   const memo = list.filter((n) => n.kind !== 'pron').length;
@@ -631,6 +652,7 @@ export function recordTasmee(
     ...(extra.ms !== undefined ? { ms: Math.round(extra.ms) } : {}),
     ...(extra.rec && extra.id ? { rec: true } : {}),
     ...(extra.hide !== undefined ? { hide: extra.hide } : {}),
+    ...(extra.prompted ? { prompted: extra.prompted } : {}),
   };
   return { ...t, history: [rec, ...t.history].slice(0, HISTORY_MAX), weak: kept };
 }

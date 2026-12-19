@@ -224,6 +224,15 @@ export const TASMEE_AR = {
   heldWhere: (aya: number) => `ارجع إلى الآية ${ar.num(aya)}`,
   /** ✕ on that card: carry on from where you are. */
   heldGo: 'تابِع من موضعك',
+  /** The card's small button (its spoken label is heldGo). */
+  heldGoShort: 'تابِع',
+  /** When the passage spans two suras (or a tasmee from anywhere): the sura is named. */
+  heldWhereIn: (aya: number, sura: string) => `ارجع إلى الآية ${ar.num(aya)} من سورة ${sura}`,
+  /** «مراجعة الحفظ»: shows the word left out; its ayah is then not counted as recited from memory. */
+  prompt: 'أظهر الكلمة',
+  /** The card's small button (its spoken label is prompt). */
+  promptShort: 'أظهرها',
+  promptHint: 'تظهر الكلمة، ولا تُحسب آيتها مما سمّعته من حفظك.',
   buzzOpt: 'اهتزاز عند التنبيه',
   buzzHint: 'يهتزّ الهاتف مرة واحدة إذا لم تُسمَع كلمة أو قُرئت كلمة مختلفة.',
 };
@@ -422,6 +431,11 @@ export const TASMEE_EN: TasmeeStrings = {
   held: 'Word not heard',
   heldWhere: (aya: number) => `Go back to ayah ${aya}`,
   heldGo: 'Carry on from here',
+  heldGoShort: 'Carry on',
+  heldWhereIn: (aya: number, sura: string) => `Go back to ayah ${aya} of ${sura}`,
+  prompt: 'Show the word',
+  promptShort: 'Show',
+  promptHint: 'The word is shown, and its ayah is not counted as recited from memory.',
   buzzOpt: 'Vibrate on a note',
   buzzHint: 'The phone vibrates once when a word is not heard or a different word is read.',
 };
@@ -619,6 +633,11 @@ export const TASMEE_FR: TasmeeStrings = {
   held: 'Mot non entendu',
   heldWhere: (aya: number) => `Revenez au verset ${aya}`,
   heldGo: 'Continuer d’ici',
+  heldGoShort: 'Continuer',
+  heldWhereIn: (aya: number, sura: string) => `Revenez au verset ${aya} de ${sura}`,
+  prompt: 'Afficher le mot',
+  promptShort: 'Afficher',
+  promptHint: 'Le mot s’affiche, et son verset n’est pas compté comme récité par cœur.',
   buzzOpt: 'Vibrer lors d’une remarque',
   buzzHint: 'Le téléphone vibre une fois quand un mot n’est pas entendu ou qu’un mot différent est lu.',
 };
@@ -816,6 +835,11 @@ export const TASMEE_DE: TasmeeStrings = {
   held: 'Wort nicht gehört',
   heldWhere: (aya: number) => `Zurück zu Vers ${aya}`,
   heldGo: 'Von hier aus weiter',
+  heldGoShort: 'Weiter',
+  heldWhereIn: (aya: number, sura: string) => `Zurück zu Vers ${aya} von ${sura}`,
+  prompt: 'Wort zeigen',
+  promptShort: 'Zeigen',
+  promptHint: 'Das Wort wird gezeigt, und sein Vers zählt nicht als auswendig rezitiert.',
   buzzOpt: 'Vibrieren bei einem Hinweis',
   buzzHint: 'Das Handy vibriert einmal, wenn ein Wort nicht gehört oder ein anderes Wort gelesen wird.',
 };
@@ -1013,6 +1037,11 @@ export const TASMEE_PT: TasmeeStrings = {
   held: 'Não ouvida',
   heldWhere: (aya: number) => `Volte ao versículo ${aya}`,
   heldGo: 'Continuar daqui',
+  heldGoShort: 'Continuar',
+  heldWhereIn: (aya: number, sura: string) => `Volte ao versículo ${aya} de ${sura}`,
+  prompt: 'Mostrar a palavra',
+  promptShort: 'Mostrar',
+  promptHint: 'A palavra é mostrada, e o seu versículo não conta como recitado de memória.',
   buzzOpt: 'Vibrar numa observação',
   buzzHint: 'O telemóvel vibra uma vez quando uma palavra não é ouvida ou é lida uma palavra diferente.',
 };

@@ -16,6 +16,8 @@ import {
   suraDone,
   percentDone,
   releaseHold,
+  promptHeld,
+  promptedAyahs,
   ayahWords,
   cleanTasmee,
   countsOf,
@@ -291,6 +293,18 @@ describe('«التسميع»: a word left out stops the page', () => {
     s = applyEvents(s, [pos(67, 1, 5, 4), chk('w', 'confirmed', 'wrong_word', 67, 1, 3)], wordsOf, false, range);
     expect(s.hold).toBeNull();
     expect(countsOf(s.notes.values()).different).toBe(1);
+  });
+
+  it('shows the word left out on request, and keeps it shown after the stop', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 3, 1)], wordsOf, false, range);
+    s = applyEvents(s, [pos(67, 2, 6, 5), chk('o', 'suspected', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
+    s = promptHeld(s);
+    expect(lookOf(s, { g: MULK1 + 1, w: 3 }, range, true)).toBe('notHeard');
+    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, true)).toBe('hidden');
+    expect([...promptedAyahs(s)]).toEqual([MULK1 + 1]);
+    s = releaseHold(s);
+    expect(lookOf(s, { g: MULK1 + 1, w: 3 }, range, true)).toBe('notHeard');
+    expect(cleanTasmee({ history: [{ at: 1, from: 5, to: 9, memo: 0, pron: 0, prompted: 2 }] }).history[0].prompted).toBe(2);
   });
 
   it('never stops on a clean recitation, where the engine only suspects wrong words and resolves them', () => {

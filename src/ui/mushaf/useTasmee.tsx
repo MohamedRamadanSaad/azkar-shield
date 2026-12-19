@@ -37,6 +37,8 @@ import {
   placesOf,
   recitedSuras,
   recordTasmee,
+  promptHeld,
+  promptedAyahs,
   releaseHold,
   repeatedPlaces,
   twoWaysFits,
@@ -109,6 +111,12 @@ interface Options {
 
 /** Megabytes as people count them on a phone (1,000,000 bytes). */
 const MB = (n: number) => Math.round(n / 1e6);
+/**
+ * The note cards above the bar: their words follow the phone's font size up to 1.3 (19 Dec), and their
+ * place is as tall as two lines at 1.3 for the whole tasmee, so the page never changes height.
+ */
+const CARD_SCALE = 1.3;
+const CARD_H = 56;
 const pageEnd = (p: number) => (p < PAGE_STARTS.length ? PAGE_STARTS[p] : TOTAL_AYAHS) - 1;
 
 export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs }: Options) {
@@ -423,14 +431,16 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     let rec: TasmeeRecord | null = null;
     if (span) {
       // The progress: ayahs whose every word the phone followed (Mohamed, 18 Dec).
-      const followed = followedAyahs(st.read, span.from, span.to, wordsOf);
+      // An ayah with a word shown at the reader's request («أظهر الكلمة») is not counted from memory (19 Dec).
+      const shown = promptedAyahs(st);
+      const followed = followedAyahs(st.read, span.from, span.to, wordsOf).filter((g) => !shown.has(g));
       const now = Date.now();
       updateSettings((x) => {
         // The mode it was recited in: only «مراجعة الحفظ» counts as recited from memory (progress, the
         // home card, the day's and week's ayahs). Islamic review, 18 Dec: reading with the text shown
         // is not tasmee, and counting it would tell the reader he memorised what he read.
         const fromMemory = x.quran.tasmee.hide;
-        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: id ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory });
+        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: id ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory, prompted: st.prompted.size });
         rec = t0.history[0] ?? null;
         const counted = fromMemory ? { done: addDone(t0.done, followed), lastSura: refOf(span.to).sura } : {};
         return { ...x, quran: { ...x.quran, tasmee: { ...t0, ...counted } } };
@@ -678,6 +688,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     return f.num(`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`);
   };
   const wordText = (at: WordAt) => wordsRef.current.get(at.g)?.[at.w] ?? '';
+  // «ارجع إلى الآية N», with the sura named when the passage spans two suras or the tasmee is from anywhere.
+  const heldWhere = (g: number) => {
+    const r = refOf(g);
+    const two = !scope || scope.kind === 'free' || refOf(scope.from).sura !== refOf(scope.to).sura;
+    return two ? s.heldWhereIn(r.aya, suraName(r.sura, lang)) : s.heldWhere(r.aya);
+  };
   const ignore = (at: WordAt) =>
     setLive((st) => {
       const n = new Map(st.notes);
@@ -1286,25 +1302,34 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           <View testID="tasmee-note-slot" pointerEvents="box-none" style={styles.noteSlot}>
           {live.hold ? (
             // Stopped at a word left out (19 Dec): it stays until the reader goes back to it or carries on. With
-            // the text hidden the word is not written here either: only the ayah it is in.
-            <View testID="tasmee-held-card" accessibilityLiveRegion="polite" style={[styles.noteCard, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
-              <View style={styles.noteCardBody}>
-                <Icon name="contents" size={16} color="#9DB7D6" />
-                {ts.hide ? (
-                  <Text testID="tasmee-held-text" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>
-                    {s.heldWhere(refOf(live.hold.at.g).aya)}
+            // the text hidden the word is not written here either: only the ayah it is in (and the sura, when the
+            // passage spans two or the tasmee is from anywhere), unless the reader asks to see it.
+            <View testID="tasmee-held-card" accessibilityLiveRegion="polite" style={[styles.noteCard, styles.cardWide, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
+              <View style={[styles.noteCardBody, styles.flex]}>
+                {ts.hide && !live.prompted.has(keyOf(live.hold.at)) ? (
+                  <Text testID="tasmee-held-text" numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>
+                    {heldWhere(live.hold.at.g)}
                   </Text>
                 ) : (
                   <>
-                    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{s.kinds.notHeard}</Text>
-                    <Text testID="tasmee-held-text" accessibilityLanguage="ar" maxFontSizeMultiplier={1} style={[styles.cardWord, { color: '#FFFFFF' }]}>
+                    <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{s.kinds.notHeard}</Text>
+                    <Text testID="tasmee-held-text" numberOfLines={1} accessibilityLanguage="ar" maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardWord, { color: '#FFFFFF' }]}>
                       {wordText(live.hold.at)}
                     </Text>
                   </>
                 )}
               </View>
-              <Pressable testID="tasmee-held-go" accessibilityRole="button" accessibilityLabel={s.heldGo} onPress={() => setLive((st) => releaseHold(st))} style={styles.noteCardClose}>
-                <Icon name="close" size={16} color="#C9D2CC" />
+              {ts.hide && !live.prompted.has(keyOf(live.hold.at)) ? (
+                <Pressable testID="tasmee-held-show" accessibilityRole="button" accessibilityLabel={s.prompt} accessibilityHint={s.promptHint} onPress={() => setLive((st) => promptHeld(st))} style={styles.cardBtn}>
+                  <View style={styles.cardPill}>
+                    <Text numberOfLines={1} maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardPillText, { color: '#FFFFFF' }]}>{s.promptShort}</Text>
+                  </View>
+                </Pressable>
+              ) : null}
+              <Pressable testID="tasmee-held-go" accessibilityRole="button" accessibilityLabel={s.heldGo} onPress={() => setLive((st) => releaseHold(st))} style={styles.cardBtn}>
+                <View style={styles.cardPill}>
+                  <Text numberOfLines={1} maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardPillText, { color: '#FFFFFF' }]}>{s.heldGoShort}</Text>
+                </View>
               </Pressable>
             </View>
           ) : cardNote ? (
@@ -1320,9 +1345,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 style={styles.noteCardBody}
               >
                 <Icon name="contents" size={16} color="#9DB7D6" />
-                <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : s.kinds[cardNote.kind]}</Text>
+                <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : s.kinds[cardNote.kind]}</Text>
                 {cardNote.kind !== 'added' || wordText(cardNote.at) ? (
-                  <Text accessibilityLanguage="ar" maxFontSizeMultiplier={1} style={[styles.cardWord, { color: '#FFFFFF' }]}>
+                  <Text numberOfLines={1} accessibilityLanguage="ar" maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardWord, { color: '#FFFFFF' }]}>
                     {wordText(cardNote.at)}
                   </Text>
                 ) : null}
@@ -1711,7 +1736,7 @@ const styles = StyleSheet.create({
   floatWrap: { paddingHorizontal: 10, paddingBottom: 8, paddingTop: 4 },
   // The full notice's size and ink (Islamic review, 19 Dec), without its flex.
   barNotice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
-  noteSlot: { height: MIN_TOUCH + 6, alignItems: 'center', justifyContent: 'flex-start' },
+  noteSlot: { height: CARD_H + 6, alignItems: 'center', justifyContent: 'flex-start' },
   floatRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
   floatText: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 150 },
   // The buttons take only their own width (the text gets the rest), and go to the end when they wrap.
@@ -1731,10 +1756,14 @@ const styles = StyleSheet.create({
   wave: { width: 34, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   waveBar: { width: 4, borderRadius: 2 },
   finishBtn: { minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', height: MIN_TOUCH, overflow: 'hidden' },
-  noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, height: MIN_TOUCH, flexShrink: 1 },
+  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', height: CARD_H, overflow: 'hidden' },
+  noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, height: CARD_H, flexShrink: 1 },
+  cardWide: { alignSelf: 'stretch' },
+  cardBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  cardPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.14)' },
+  cardPillText: { fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 19 },
   noteCardClose: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  cardWord: { fontFamily: FONTS.mushaf, fontSize: 20, lineHeight: 34 },
+  cardWord: { fontFamily: FONTS.mushaf, fontSize: 20, lineHeight: 34, flexShrink: 0 },
   headCard: { alignItems: 'center', gap: 4 },
   countChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
   placeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, minHeight: MIN_TOUCH },

@@ -767,6 +767,7 @@ function Page() {
     case 'tasmee-options':
     case 'tasmee-live':
     case 'tasmee-held':
+    case 'tasmee-held-shown':
     case 'tasmee-note':
     case 'tasmee-summary':
     case 'tasmee-history':
@@ -790,11 +791,12 @@ function Page() {
           {page === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
           {/^tasmee-player/.test(page) ? <Press id="tasmee-play-0" /> : null}
           {page === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
-          {page === 'tasmee-live' || page === 'tasmee-held' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
-          {page === 'tasmee-live' || page === 'tasmee-held' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
+          {page === 'tasmee-live' || page.startsWith('tasmee-held') || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
+          {page === 'tasmee-live' || page.startsWith('tasmee-held') || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-begin" /> : null}
           {/* The stand-in's recitation leaves a word out (142:7): «tasmee-held» shows the page stopped there (19 Dec);
               the other pages carry on from it, to show the notes as before. */}
           {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' ? <Press id="tasmee-held-go" /> : null}
+          {page === 'tasmee-held-shown' ? <Press id="tasmee-held-show" /> : null}
           {page === 'tasmee-note' ? <Press id="tasmee-word-148-3" /> : null}
           {page === 'tasmee-summary' ? <Press id="tasmee-finish" /> : null}
         </Frame>

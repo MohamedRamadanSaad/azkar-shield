@@ -167,6 +167,53 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
     });
 
+    it('names the sura when the passage spans two', async () => {
+      mockFake.have = true;
+      // Page 106: the end of al-Nisa and the start of al-Ma'ida.
+      await renderWithApp(<MushafScreen page={106} onBack={jest.fn()} />, { settings: ready });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+      await fireEvent.press(screen.getByTestId('tasmee-begin'));
+      await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+      const at = (word: number) => ({ surah: 5, ayah: 1, word });
+      await emit([{ type: 'position', state: 'locked', observed: [{ word: at(1), span: { start: { surah: 4, ayah: 176, word: 1 }, end: at(1) } }] }]);
+      await emit([
+        { type: 'position', state: 'locked', observed: [{ word: at(4), span: { start: at(4), end: at(4) } }] },
+        { type: 'checker', id: 'o', state: 'suspected', errorClass: 'omitted_word', location: at(2) },
+      ]);
+      expect(screen.getByTestId('tasmee-held-text').props.children).toBe('ارجع إلى الآية ١ من سورة المائدة');
+    });
+
+    // «أظهر الكلمة» (19 Dec): the word left out shows, and its ayah is not counted as recited from memory.
+    it('shows the word on request, and does not count its ayah from memory', async () => {
+      mockFake.have = true;
+      const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+      await layout();
+      await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+      await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+      await fireEvent.press(screen.getByTestId('tasmee-begin'));
+      await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+      await emit([P(2, 2, 1, 1)]);
+      await emit([P(2, 4, 2, 4), skip]);
+      expect(veiled(1, 2)).toBe(true);
+      await fireEvent.press(screen.getByTestId('tasmee-held-show'));
+      expect(veiled(1, 2)).toBe(false);
+      expect(screen.queryByTestId('tasmee-held-show')).toBeNull();
+      // The word is now on the card; the stop stays until the reader reads it.
+      expect(String(screen.getByTestId('tasmee-held-text').props.children).length).toBeGreaterThan(0);
+      expect(screen.getByTestId('tasmee-held-card')).toBeTruthy();
+      await emit([P(2, 3, 2, 3), { type: 'checker', id: 'o', state: 'resolved', errorClass: 'omitted_word', location: { surah: 1, ayah: 2, word: 3 } }, P(3, 3, 2, 3)]);
+      expect(screen.queryByTestId('tasmee-held-card')).toBeNull();
+      await fireEvent.press(screen.getByTestId('tasmee-finish'));
+      await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ prompted: 1, hide: true }));
+      // Ayahs 1 and 3 count; ayah 2, with the word shown, does not.
+      expect(lastSaved(services).quran.tasmee.done).toEqual([
+        [0, 0],
+        [2, 2],
+      ]);
+    });
+
     it('writes the word on the card with the text shown, and does not buzz with the option off', async () => {
       const quiet: Settings = { ...ready, quran: { ...ready.quran, tasmee: { ...ready.quran.tasmee, hide: false, buzz: false } } };
       await start(quiet);
