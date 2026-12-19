@@ -166,6 +166,12 @@ class TasmeeMicModule : Module() {
       return try {
         val file = File(path)
         file.parentFile?.mkdirs()
+        // The timeline beside it, made here: expo-file-system will write into it but cannot create a
+        // file in the no-backup folder (it allows creating only in the app's files and cache).
+        if (path.endsWith(".wav")) {
+          val side = File(path.removeSuffix(".wav") + ".json")
+          if (!side.exists()) side.writeText("[]")
+        }
         val f = RandomAccessFile(file, "rw")
         f.setLength(0)
         wavRate = 16000

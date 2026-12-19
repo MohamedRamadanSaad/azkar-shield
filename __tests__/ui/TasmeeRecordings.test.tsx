@@ -4,7 +4,7 @@
  * home card of the sura in progress.
  */
 import { fireEvent, screen, waitFor, act, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
 import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_TASMEE, type TasmeeEvent, type TasmeeSettings } from '../../src/domain/tasmee';
@@ -82,15 +82,16 @@ describe('«تسجيل التسميع»', () => {
     await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
     expect(lastSaved(services).quran.tasmee.record).toBe('yes');
     expect(mockRec.started).toEqual(['r1']);
+    // Up to al-Fatiha 7's sixth word (its last word would carry the tasmee on to page 2).
     await act(async () =>
-      mockFake.onEvents?.([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]),
+      mockFake.onEvents?.([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 6 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 7, word: 6 } } }] }]),
     );
     await fireEvent.press(screen.getByTestId('tasmee-finish'));
     expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
     expect(mockRec.finished).toEqual(['r1']);
     await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ id: 'r1', ms: 42000, rec: true, hide: true }));
-    // The whole sura followed: its seven ayahs are in the progress, and it is the sura of the home card.
-    expect(lastSaved(services).quran.tasmee.done).toEqual([[0, 6]]);
+    // Six ayahs followed whole are in the progress, and al-Fatiha is the sura of the home card.
+    expect(lastSaved(services).quran.tasmee.done).toEqual([[0, 5]]);
     expect(lastSaved(services).quran.tasmee.lastSura).toBe(1);
     await fireEvent.press(screen.getByTestId('tasmee-listen'));
     expect(await screen.findByTestId('tasmee-player')).toBeTruthy();
@@ -112,6 +113,47 @@ describe('«تسجيل التسميع»', () => {
     await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 6, hide: false }));
     expect(lastSaved(services).quran.tasmee.done).toEqual([]);
     expect(lastSaved(services).quran.tasmee.lastSura).toBe(0);
+  });
+
+  // Mohamed, 19 Dec: «مسجلش التسميع». Each link from the answer to the file the history plays.
+  it('after «احفظ» a page tasmee still carries on to the next page, with a recording of its own', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withTasmee({}) });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await fireEvent.press(await screen.findByTestId('tasmee-rec-yes'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    const first = mockFake.onEvents;
+    await act(async () =>
+      mockFake.onEvents?.([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]),
+    );
+    // Page 1 is kept with its recording, and page 2 starts with a new one.
+    await waitFor(() => expect(mockFake.onEvents).not.toBe(first));
+    expect(mockRec.finished).toEqual(['r1']);
+    expect(mockRec.started).toEqual(['r1', 'r1']);
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ id: 'r1', rec: true, from: 0, to: 6 }));
+  });
+
+  it('pauses when the app goes to the background, and keeps the recording when finished after', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withTasmee({ record: 'yes' }) });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    await act(async () =>
+      mockFake.onEvents?.([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 2 } } }] }]),
+    );
+    // Every «change» listener hears the app go to the background (React Native's AppState is a mock here).
+    const calls = (AppState.addEventListener as unknown as jest.Mock).mock.calls as [string, (s: string) => void][];
+    await act(async () => calls.filter(([t]) => t === 'change').forEach(([, fn]) => fn('background')));
+    expect(await screen.findByTestId('tasmee-resume')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('tasmee-finish'));
+    expect(await screen.findByText('انتهى التسميع')).toBeTruthy();
+    expect(mockRec.finished).toEqual(['r1']);
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ id: 'r1', rec: true }));
+    expect(screen.getByTestId('tasmee-listen')).toBeTruthy();
   });
 
   it('asks with two choices of equal weight', async () => {
@@ -183,6 +225,16 @@ describe('the history, the progress and the player', () => {
     expect(screen.queryByTestId('tasmee-play-1')).toBeNull();
     expect(screen.queryByTestId('tasmee-play-2')).toBeNull();
     expect(screen.getByTestId('tasmee-rec-used')).toBeTruthy();
+  });
+
+  it('offers «استمع» only for a recording whose file is there', async () => {
+    // h1 is marked kept, but its file is gone: the card says it has none, and nothing plays.
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-history-open'));
+    expect(await screen.findByTestId('tasmee-record-0')).toBeTruthy();
+    expect(screen.queryByTestId('tasmee-play-0')).toBeNull();
   });
 
   it('plays a recording from the history with its controls, and deletes it', async () => {

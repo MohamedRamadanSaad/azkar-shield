@@ -15,7 +15,7 @@
  */
 import { createAudioPlayer, requestRecordingPermissionsAsync, getRecordingPermissionsAsync, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { AppState as RNAppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { TASMEE_FIRST_BYTES, TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER } from '../../data/tasmeeModels';
 import {
@@ -60,6 +60,7 @@ import {
   startRecording,
   timeOfAyah,
   usedSpace,
+  lastRecording,
   wordAtTime,
   type TimelineStep,
 } from '../../services/tasmeeRecordings';
@@ -71,6 +72,7 @@ import type { WordMarks } from './MushafPage';
 import { suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { useTestBuild } from '../useTestBuild';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
 type Step =
@@ -80,7 +82,7 @@ type Step =
   | { k: 'mic'; denied: boolean }
   | { k: 'download'; done: number; total: number; busy: boolean; error: 'network' | 'space' | 'size' | null }
   | { k: 'choose' }
-  | { k: 'recAsk'; scope?: Scope }
+  | { k: 'recAsk'; scope?: Scope; byPage?: boolean }
   | { k: 'history' }
   | { k: 'failed' };
 
@@ -110,6 +112,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const [scope, setScope] = useState<Scope | null>(null);
   const [live, setLive] = useState<LiveState>(EMPTY_LIVE);
   const [status, setStatus] = useState<'off' | 'loading' | 'listening' | 'paused'>('off');
+  const testBuild = useTestBuild();
   const [quiet, setQuiet] = useState(false);
   const [note, setNote] = useState<WordAt | null>(null);
   /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
@@ -210,7 +213,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const pageScoped = useRef(false);
   const begin = async (again?: Scope, keepChoice?: boolean, byPage?: boolean) => {
     // Keeping the recording is asked once, before the first tasmee (design أ).
-    if (keepChoice === undefined && ts.record === 'ask') return setStep({ k: 'recAsk', scope: again ?? scopeOf(choice) });
+    if (keepChoice === undefined && ts.record === 'ask') return setStep({ k: 'recAsk', scope: again ?? scopeOf(choice), byPage: byPage ?? (!again && (choice === 'page' || choice === 'from')) });
     const keep = keepChoice ?? ts.record === 'yes';
     const sc = again ?? scopeOf(choice);
     // The pronunciation checker is a small second download, only once its notes are wanted.
@@ -307,6 +310,16 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       setStatus('listening');
     }
   };
+  // The app sent to the background pauses the tasmee: the microphone stops and the recording's file stays
+  // open, kept with the tasmee when the reader comes back and finishes it.
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  useEffect(() => {
+    const sub = RNAppState.addEventListener('change', (st) => {
+      if (st !== 'active' && statusRef.current === 'listening') pause();
+    });
+    return () => sub?.remove();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const finish = async (quietly = false) => {
     const r = running.current;
     running.current = null;
@@ -779,7 +792,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 primary={false}
                 onPress={() => {
                   set({ record: 'no' });
-                  void begin(step.scope, false);
+                  void begin(step.scope, false, step.byPage);
                 }}
               />
               {/* Both choices of equal weight (Islamic review, 18 Dec): the reader's privacy is not nudged. */}
@@ -789,7 +802,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 primary={false}
                 onPress={() => {
                   set({ record: 'yes' });
-                  void begin(step.scope, true);
+                  void begin(step.scope, true, step.byPage);
                 }}
               />
             </View>
@@ -945,6 +958,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 })}
               </View>
               {space.count ? <Text testID="tasmee-rec-used" style={[styles.hint, { color: c.muted }]}>{s.used(space.count, f.num(String(Math.round(space.bytes / 1e5) / 10)).replace('.', lang === 'ar' ? '٫' : '.'))}</Text> : null}
+              {testBuild ? (
+                <Text testID="tasmee-rec-diag" style={[styles.small, { color: c.muted }]}>
+                  {s.recDiag(space.count, Math.round(space.bytes / 1024), lastRecording().started, lastRecording().ms === null ? null : Math.round((lastRecording().ms ?? 0) / 1000), lastRecording().error)}
+                </Text>
+              ) : null}
               {space.count ? (
                 <Btn
                   testID="tasmee-rec-delete-all"

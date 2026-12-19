@@ -1,6 +1,9 @@
 // «تسجيلات التسميع» (design أ, Mohamed 18 Dec): kept in the app's folder, deleted after the days
 // chosen, exported to Download › درع المسلم (or shared on older phones), the words lit by time.
 const mockFiles = new Map<string, string>();
+// expo-file-system on Android lets the app create only in its files and cache folders (here file:///doc);
+// elsewhere (the no-backup folder) a folder or a file that is not there yet reads as no permission.
+const mayCreate = (uri: string) => uri.startsWith('file:///doc/');
 jest.mock('expo-file-system', () => {
   class Node {
     uri: string;
@@ -19,6 +22,7 @@ jest.mock('expo-file-system', () => {
       return (mockFiles.get(this.uri) ?? '').length;
     }
     write(s: string) {
+      if (!mockFiles.has(this.uri) && !mayCreate(this.uri)) throw new Error("Missing 'WRITE' permission");
       mockFiles.set(this.uri, s);
     }
     textSync() {
@@ -32,7 +36,9 @@ jest.mock('expo-file-system', () => {
     get exists() {
       return [...mockFiles.keys()].some((k) => k.startsWith(`${this.uri}/`));
     }
-    create() {}
+    create() {
+      if (!mayCreate(`${this.uri}/`)) throw new Error("Missing 'WRITE' permission");
+    }
     delete() {
       for (const k of [...mockFiles.keys()]) if (k.startsWith(`${this.uri}/`)) mockFiles.delete(k);
     }
@@ -47,8 +53,10 @@ jest.mock('../../modules/tasmee-mic', () => ({
   noBackupDir: () => mockMic.nb,
   beginRecordingFile: (uri: string) => {
     mockMic.begun.push(uri);
-    // The native side writes the WAV: here a stand-in of a few bytes past the header.
+    // The native side makes the folder, the WAV (here a stand-in of a few bytes past the header) and
+    // an empty timeline beside it.
     mockFiles.set(uri, 'x'.repeat(100));
+    mockFiles.set(uri.replace(/\.wav$/, '.json'), '[]');
     return true;
   },
   endRecordingFile: () => mockMic.ms,
@@ -64,6 +72,7 @@ import {
   exportRecording,
   finishRecording,
   hasRecording,
+  lastRecording,
   newRecordingId,
   purgeRecordings,
   readTimeline,
@@ -97,6 +106,18 @@ describe('«تسجيلات التسميع»', () => {
       [900, 5, 1],
     ]);
     expect(usedSpace()).toEqual({ count: 1, bytes: 100 });
+  });
+
+  // Mohamed, 19 Dec (1.2.8, 183): «مسجلش التسميع الي سمعته مش لاقي اي مقطع صوت». The folder was made through
+  // expo-file-system, which refuses to create in the no-backup folder, so no recording ever started.
+  it('starts a recording in the no-backup folder, which expo-file-system will not create in', () => {
+    expect(mockFiles.size).toBe(0);
+    expect(startRecording('t183')).toBe(true);
+    expect(lastRecording()).toEqual({ started: true, ms: null, error: null });
+    mockMic.ms = 4000;
+    finishRecording('t183', [[0, 1, 0]]);
+    expect(readTimeline('t183')).toEqual([[0, 1, 0]]);
+    expect(lastRecording().ms).toBe(4000);
   });
 
   it('keeps them out of Android’s cloud backup: the no-backup folder, the documents only where it is absent', () => {

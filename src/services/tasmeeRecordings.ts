@@ -33,13 +33,35 @@ const timeFile = (id: string) => new File(dir(), `${safe(id)}.json`);
 /** A new recording's id, from the time it starts. */
 export const newRecordingId = (now: number) => `t${now.toString(36)}`;
 
-/** Starts keeping the microphone's sound for this tasmee. False when the phone cannot. */
+/** The last recording's way, for the test builds' line in the history (Mohamed, 19 Dec: no recording found). */
+export interface RecordingDiag {
+  started: boolean | null;
+  ms: number | null;
+  error: string | null;
+}
+let lastRec: RecordingDiag = { started: null, ms: null, error: null };
+export const lastRecording = (): RecordingDiag => lastRec;
+
+/**
+ * Starts keeping the microphone's sound for this tasmee. False when the phone cannot.
+ *
+ * The no-backup folder is outside the two folders expo-file-system lets the app create in (its files and
+ * its cache): a folder or a file not there yet reads as «no permission» there, so 1.2.8 (183) made no
+ * recording at all (Mohamed, 19 Dec: «مسجلش التسميع»). The native side makes the folder, the WAV and an
+ * empty timeline beside it; from then on they exist, and reading, writing and deleting them is allowed.
+ */
 export function startRecording(id: string): boolean {
+  lastRec = { started: false, ms: null, error: null };
   try {
-    const d = dir();
-    if (!d.exists) d.create({ intermediates: true, idempotent: true });
-    return beginRecordingFile(audioFile(id).uri);
-  } catch {
+    if (!noBackupDir()) {
+      const d = dir();
+      if (!d.exists) d.create({ intermediates: true, idempotent: true });
+    }
+    const ok = beginRecordingFile(audioFile(id).uri);
+    lastRec = { ...lastRec, started: ok, error: ok ? null : 'begin' };
+    return ok;
+  } catch (e) {
+    lastRec = { ...lastRec, error: e instanceof Error ? e.message.slice(0, 80) : 'start' };
     return false;
   }
 }
@@ -47,6 +69,7 @@ export function startRecording(id: string): boolean {
 /** Ends the recording and keeps its timeline; its length in milliseconds (0: nothing was kept). */
 export function finishRecording(id: string, timeline: readonly TimelineStep[]): number {
   const ms = endRecordingFile();
+  lastRec = { ...lastRec, ms };
   if (ms <= 0) {
     removeRecording(id);
     return 0;

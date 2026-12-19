@@ -140,6 +140,9 @@ export const TASMEE_AR = {
   keepFor: 'مدة الاحتفاظ',
   keepDays: { 7: '٧ أيام', 30: '٣٠ يومًا', 0: 'حتى أحذفه' } as Record<7 | 30 | 0, string>,
   used: (n: number, mb: string) => `التسجيلات: ${ar.num(n)}، ومساحتها ${mb} ميغابايت`,
+  /** Test builds only (Mohamed, 19 Dec: no recording found): the folder and the last recording's way. */
+  recDiag: (n: number, kb: number, started: boolean | null, sec: number | null, err: string | null) =>
+    `للتجربة: في مجلد التسجيلات ${ar.num(n)} ملف (${ar.num(kb)} ك.ب). آخر تسجيل: ${started === null ? 'لم يبدأ تسجيل بعد' : started ? `بدأ، ومدته ${ar.num(sec ?? 0)} ث` : `لم يبدأ (${err ?? '؟'})`}`,
   deleteAllRec: 'احذف كل التسجيلات',
   recording: 'يُسجَّل',
   listen: 'استمع إلى تسميعك',
@@ -310,6 +313,8 @@ export const TASMEE_EN: TasmeeStrings = {
   keepFor: 'Keep for',
   keepDays: { 7: '7 days', 30: '30 days', 0: 'Until I delete it' },
   used: (n, mb) => `Recordings: ${en.num(n)}, using ${mb} MB`,
+  recDiag: (n, kb, started, sec, err) =>
+    `Test: ${en.num(n)} files in the recordings folder (${en.num(kb)} KB). Last recording: ${started === null ? 'none yet' : started ? `started, ${en.num(sec ?? 0)} s` : `did not start (${err ?? '?'})`}`,
   deleteAllRec: 'Delete all recordings',
   recording: 'Recording',
   listen: 'Listen to your tasmee',
@@ -476,6 +481,8 @@ export const TASMEE_FR: TasmeeStrings = {
   keepFor: 'Durée de conservation',
   keepDays: { 7: '7 jours', 30: '30 jours', 0: 'Jusqu’à suppression' },
   used: (n, mb) => `Enregistrements\u00a0: ${fr.num(n)}, ${mb} Mo`,
+  recDiag: (n, kb, started, sec, err) =>
+    `Test\u00a0: ${fr.num(n)} fichiers dans le dossier des enregistrements (${fr.num(kb)} Ko). Dernier enregistrement\u00a0: ${started === null ? 'aucun encore' : started ? `commencé, ${fr.num(sec ?? 0)} s` : `non commencé (${err ?? '?'})`}`,
   deleteAllRec: 'Supprimer tous les enregistrements',
   recording: 'Enregistrement en cours',
   listen: 'Écouter votre tasmi‘',
@@ -642,6 +649,8 @@ export const TASMEE_DE: TasmeeStrings = {
   keepFor: 'Aufbewahren für',
   keepDays: { 7: '7 Tage', 30: '30 Tage', 0: 'Bis ich sie lösche' },
   used: (n, mb) => `Aufnahmen: ${de.num(n)}, ${mb} MB`,
+  recDiag: (n, kb, started, sec, err) =>
+    `Test: ${de.num(n)} Dateien im Aufnahmeordner (${de.num(kb)} KB). Letzte Aufnahme: ${started === null ? 'noch keine' : started ? `begonnen, ${de.num(sec ?? 0)} s` : `nicht begonnen (${err ?? '?'})`}`,
   deleteAllRec: 'Alle Aufnahmen löschen',
   recording: 'Aufnahme läuft',
   listen: 'Dein Tasmi‘ anhören',
@@ -808,6 +817,8 @@ export const TASMEE_PT: TasmeeStrings = {
   keepFor: 'Guardar durante',
   keepDays: { 7: '7 dias', 30: '30 dias', 0: 'Até eu apagar' },
   used: (n, mb) => `Gravações: ${pt.num(n)}, ${mb} MB`,
+  recDiag: (n, kb, started, sec, err) =>
+    `Teste: ${pt.num(n)} ficheiros na pasta das gravações (${pt.num(kb)} KB). Última gravação: ${started === null ? 'nenhuma ainda' : started ? `iniciada, ${pt.num(sec ?? 0)} s` : `não iniciada (${err ?? '?'})`}`,
   deleteAllRec: 'Apagar todas as gravações',
   recording: 'A gravar',
   listen: 'Ouvir o seu tasmi‘',
