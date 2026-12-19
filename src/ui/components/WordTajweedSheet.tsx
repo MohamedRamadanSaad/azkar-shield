@@ -19,6 +19,8 @@ import { matnVerse, sheetNotes, wordRules, type SheetWord } from '../../domain/w
 import { splitAyahNumber } from '../mushaf/MushafPage';
 import type { MushafColors } from '../mushaf/mushafArt';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
+import { refOf } from '../../domain/wird';
+import { suraName } from '../quranUi';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
@@ -90,6 +92,10 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
               </Text>
             );
           })}
+        </Text>
+        {/* Where the word is (islamic-reviewer, 19 Dec): the sura and the ayah, under the word. */}
+        <Text testID="word-tajweed-where" style={[styles.where, { color: c.muted }]} maxFontSizeMultiplier={1.3}>
+          {t.wird.sheet.title(suraName(refOf(open.g).sura, lang), refOf(open.g).aya)}
         </Text>
       </View>
       <View style={styles.chips}>
@@ -195,6 +201,7 @@ function Chip({ c, label, onPress, testID }: { c: MushafColors; label: string; o
 }
 
 const styles = StyleSheet.create({
+  where: { fontFamily: FONTS.medium, fontSize: 12.5, textAlign: 'center', marginTop: 2 },
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: FONTS.bold, fontSize: 17 },

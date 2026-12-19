@@ -249,8 +249,9 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
   const words = tints.words ?? null;
   // The coloured layer stays with «التسميع»'s words (Mohamed, build 186: «لما اجي اسمع بتختفي علامات التجويد»):
-  // followed, current and revealed words keep their letters' colours; the reading place and the notes stay a
-  // shade or a line behind or under the word, never a colour on its letters. A veiled word shows nothing.
+  // followed, read and noted words keep their letters' colours; the notes stay a line under the word. The word
+  // being read is drawn in plain ink on its amber while it is current (islamic-reviewer: the colours lost
+  // contrast on the amber). A veiled word shows nothing.
   const colors = tints.tajweed ?? null;
   const withRuns = !!colors;
   const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p, withRuns ? l.j : undefined) : [])), [lines, withRuns]);
@@ -433,7 +434,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }, hidden && styles.hiddenWord]}
                         >
                           {NBSP.repeat(room)}
-                          {colors && t.runs && !hidden ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
+                          {colors && t.runs && !hidden && look !== 'current' ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
                           {NBSP.repeat(room)}
                         </Text>
                       )}

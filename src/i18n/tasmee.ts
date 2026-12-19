@@ -13,6 +13,8 @@ export const TASMEE_AR = {
   start: 'التسميع',
   fromHere: 'التسميع من هذه الآية',
   /** The notice on every tasmee screen. */
+  /** With the tajweed colours on: what the colours and the note line mean (islamic-reviewer, 19 Dec). */
+  tajweedLine: 'ألوان الحروف أحكام تجويد، والملاحظة خط تحت الكلمة.',
   notice: 'ملاحظات آلية من الجهاز، قد تخطئ وقد تفوتها أخطاء، ولا تغني عن القراءة على معلّم متقن.',
   // First use
   introTitle: 'سمّع حفظك على هاتفك',
@@ -226,6 +228,7 @@ export const TASMEE_EN: TasmeeStrings = {
   title: 'Tasmeeʿ',
   start: 'Tasmeeʿ',
   fromHere: 'Tasmeeʿ from this ayah',
+  tajweedLine: 'The letters’ colours are tajweed rules; a note is a line under the word.',
   notice: 'Automatic notes from your phone. They can be wrong or miss mistakes, and they do not replace reciting to a qualified teacher.',
   introTitle: 'Tasmeeʿ: reciting from memory',
   introBody: 'Recite from memory and the app follows you word by word. It may point out a different word, a word not heard, or something added.',
@@ -418,6 +421,7 @@ export const TASMEE_FR: TasmeeStrings = {
   title: 'Tasmi‘',
   start: 'Tasmi‘',
   fromHere: 'Tasmi‘ à partir de ce verset',
+  tajweedLine: 'Les couleurs des lettres sont des règles de tajwid\u00a0; une remarque est un trait sous le mot.',
   notice: 'Remarques automatiques du téléphone. Elles peuvent se tromper ou laisser passer des erreurs, et ne remplacent pas la récitation devant un enseignant qualifié.',
   introTitle: 'Tasmi‘\u00a0: réciter par cœur',
   introBody: 'Récitez de mémoire et l’application vous suit mot par mot. Elle peut vous signaler un mot différent, un mot non entendu ou un ajout.',
@@ -610,6 +614,7 @@ export const TASMEE_DE: TasmeeStrings = {
   title: 'Tasmi‘',
   start: 'Tasmi‘',
   fromHere: 'Tasmi‘ ab diesem Vers',
+  tajweedLine: 'Die Farben der Buchstaben sind Tadschwid-Regeln; ein Hinweis ist eine Linie unter dem Wort.',
   notice: 'Automatische Hinweise deines Handys. Sie können falsch sein oder Fehler übersehen und ersetzen nicht das Vortragen bei einem qualifizierten Lehrer.',
   introTitle: 'Tasmi‘: auswendig rezitieren',
   introBody: 'Rezitiere auswendig, und die App folgt dir Wort für Wort. Sie kann dich auf ein anderes Wort, ein nicht gehörtes Wort oder einen Zusatz hinweisen.',
@@ -802,6 +807,7 @@ export const TASMEE_PT: TasmeeStrings = {
   title: 'Tasmi‘',
   start: 'Tasmi‘',
   fromHere: 'Tasmi‘ a partir deste versículo',
+  tajweedLine: 'As cores das letras são regras de tajwid; uma observação é uma linha sob a palavra.',
   notice: 'Observações automáticas do telemóvel. Podem estar erradas ou deixar passar erros, e não substituem a recitação perante um professor qualificado.',
   introTitle: 'Tasmi‘: recitar de cor',
   introBody: 'Recite de cor e a aplicação acompanha a sua recitação palavra a palavra. Pode assinalar uma palavra diferente, uma palavra não ouvida ou um acréscimo.',

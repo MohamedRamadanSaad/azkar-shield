@@ -369,7 +369,7 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     expect(words).toBeGreaterThan(100);
   });
 
-  it('keeps the colours on the page while «التسميع» runs: on followed, current and noted words, nothing on a veiled one', async () => {
+  it('keeps the colours on the page while «التسميع» runs: on followed, read and noted words, plain ink on the current one, nothing on a veiled one', async () => {
     const { render } = require('@testing-library/react-native');
     const { MushafPage } = require('../../src/ui/mushaf/MushafPage');
     const c = { page: '#fff', ink: '#000', hl: '#ff0', play: '#0f0', found: '#0ff', mark: '#f0f', frame: '#000', band: '#000', green: '#0a0', chip: '#eee', line: '#ccc', muted: '#888' };
@@ -392,7 +392,9 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     expect(alone).toBeGreaterThan(3);
     await r.rerender(page(words(() => 'plain')));
     expect(count(screen.toJSON())).toBe(alone);
-    for (const look of ['current', 'read', 'different', 'pron']) {
+    await r.rerender(page(words(() => 'current')));
+    expect(count(screen.toJSON())).toBe(0);
+    for (const look of ['read', 'different', 'pron']) {
       await r.rerender(page(words(() => look)));
       expect(count(screen.toJSON())).toBeGreaterThanOrEqual(alone - 1);
     }
