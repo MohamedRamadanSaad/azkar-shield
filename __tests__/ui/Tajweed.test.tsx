@@ -337,6 +337,62 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     expect(coloured).toBeGreaterThan(50);
   });
 
+  it('leaves no letter out of a coloured piece, and no piece without a letter or in the page colour, on every sample page', () => {
+    const { joinedPieces } = require('../../src/domain/tajweed');
+    const base = (ch: string) => !/\p{Mn}/u.test(ch) && ch !== '\u200D';
+    const letters = (s: string) => [...s].filter(base).join('');
+    let words = 0;
+    for (const p of sample.pages)
+      for (const l of p.lines) {
+        if (l.k !== 'txt') continue;
+        for (const tok of tokensOf((l.d ?? l.p)!, l.j)) {
+          if (!tok.runs) continue;
+          words++;
+          const pieces = joinedPieces(tajweedPieces(tok.text, tok.runs)) as [string, number][];
+          // Every letter of the word, in order, is in a piece (Mohamed, build 186: «حروف التجويد تختفي»).
+          expect(letters(pieces.map(([x]) => x).join(''))).toBe(letters(tok.text));
+          for (const [x, r] of pieces) {
+            if (r < 0) continue;
+            // A coloured piece always holds a letter of its own: never marks or joiners alone.
+            expect(letters(x).length).toBeGreaterThan(0);
+            for (const dark of [false, true]) expect(tajweedColors(dark)[r].toLowerCase()).not.toBe(dark ? '#000000' : '#ffffff');
+          }
+        }
+      }
+    expect(words).toBeGreaterThan(100);
+  });
+
+  it('keeps the colours on the page while «التسميع» runs: on followed, current and noted words, nothing on a veiled one', async () => {
+    const { render } = require('@testing-library/react-native');
+    const { MushafPage } = require('../../src/ui/mushaf/MushafPage');
+    const c = { page: '#fff', ink: '#000', hl: '#ff0', play: '#0f0', found: '#0ff', mark: '#f0f', frame: '#000', band: '#000', green: '#0a0', chip: '#eee', line: '#ccc', muted: '#888' };
+    const p = sample.pages[0];
+    const colors = tajweedColors(false);
+    const wasl = colors[rule('hamzat_wasl')];
+    const count = (tree: unknown) => JSON.stringify(tree).split(wasl).length - 1;
+    const words = (look: (g: number, w: number) => string) => ({
+      look,
+      addedBefore: () => false,
+      wordsOf: (g: number) => textOf(g).split(' ').filter((w) => /[\u0621-\u064A\u0671-\u06D3]/.test(w)).length,
+      onWord: () => {},
+      colors: { veil: '#ddd', current: '#F0C75A', read: '#000', mark: '#456', markBg: '#eef' },
+    });
+    const page = (w: ReturnType<typeof words> | undefined) => (
+      <MushafPage page={p.page} lines={p.lines} width={400} height={700} c={c} tints={{ tajweed: colors, words: w }} onAyah={() => {}} ayahLabel={() => ''} look="plain" />
+    );
+    const r = await render(page(undefined));
+    const alone = count(screen.toJSON());
+    expect(alone).toBeGreaterThan(3);
+    await r.rerender(page(words(() => 'plain')));
+    expect(count(screen.toJSON())).toBe(alone);
+    for (const look of ['current', 'read', 'different', 'pron']) {
+      await r.rerender(page(words(() => look)));
+      expect(count(screen.toJSON())).toBeGreaterThanOrEqual(alone - 1);
+    }
+    await r.rerender(page(words(() => 'hidden')));
+    expect(count(screen.toJSON())).toBe(0);
+  });
+
   it('folds the key and names the rules of a tapped ayah, marked experimental', async () => {
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true }) });
     await layout();

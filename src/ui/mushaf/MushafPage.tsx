@@ -248,8 +248,10 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
   const words = tints.words ?? null;
-  // The coloured layer never shows with «التسميع»'s words (they have their own looks).
-  const colors = !words && tints.tajweed ? tints.tajweed : null;
+  // The coloured layer stays with «التسميع»'s words (Mohamed, build 186: «لما اجي اسمع بتختفي علامات التجويد»):
+  // followed, current and revealed words keep their letters' colours; the reading place and the notes stay a
+  // shade or a line behind or under the word, never a colour on its letters. A veiled word shows nothing.
+  const colors = tints.tajweed ?? null;
   const withRuns = !!colors;
   const tokenLines = useMemo(() => lines.map((l) => (l.k === 'txt' ? tokensOf(l.d ?? l.p, withRuns ? l.j : undefined) : [])), [lines, withRuns]);
   const wordsOfFn = words?.wordsOf;
@@ -263,7 +265,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   }, [lines, page]);
   const idx = useMemo(() => (wordsOfFn ? wordIndexes(tokenLines, wordsOfFn, firstStarts) : null), [tokenLines, wordsOfFn, firstStarts]);
   // «تجويد الكلمة»: each ayah's words on the page, in order, and where each token is among them.
-  const longPress = colors && onWordLong ? onWordLong : null;
+  const longPress = colors && onWordLong && !words ? onWordLong : null;
   const ayahWords = useMemo(() => {
     if (!longPress) return null;
     const byG = new Map<number, Token[]>();
@@ -401,7 +403,13 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                               style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                             >
                               {NBSP.repeat(room)}
-                              {bold ? <BoldWord text={tail.word} /> : tail.word}
+                              {colors && t.runs ? (
+                                <TajweedWord text={tail.word} runs={t.runs.filter(([s]) => s < tail.word.length)} colors={colors} bold={bold} />
+                              ) : bold ? (
+                                <BoldWord text={tail.word} />
+                              ) : (
+                                tail.word
+                              )}
                             </Text>
                           </View>
                           <Text allowFontScaling={false} onPress={onPress} suppressHighlighting style={[styles.word, styles.splitPiece, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}>
@@ -425,7 +433,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }, hidden && styles.hiddenWord]}
                         >
                           {NBSP.repeat(room)}
-                          {colors && t.runs ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
+                          {colors && t.runs && !hidden ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
                           {NBSP.repeat(room)}
                         </Text>
                       )}

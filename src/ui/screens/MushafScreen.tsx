@@ -283,9 +283,10 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const marks = useMemo(() => new Set(settings.quranMarks), [settings.quranMarks]);
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
-  // The layer shows in Hafs only, and never with «التسميع»'s words.
+  // The layer shows in Hafs only. Its key, hint and word sheet stay away while «التسميع» runs, but the colours
+  // stay on the words (Mohamed, build 186: «حروف التجويد تختفي» when a tasmee started).
   const showTajweed = tajweedOn && inHafs && !tasmee.active;
-  const tajweedPalette = useMemo(() => (showTajweed ? tajweedColors(night) : null), [showTajweed, night]);
+  const tajweedPalette = useMemo(() => (tajweedOn && inHafs ? tajweedColors(night) : null), [tajweedOn, inHafs, night]);
   const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found, words: tasmee.words, tajweed: tajweedPalette }), [selected, playing, marks, pickRange?.[0], found, tasmee.words, tajweedPalette]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleTajweed = (v: boolean) => {
     setTajweedOn(v);
@@ -534,7 +535,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.riwayaChipText, { color: inHafs ? c.ink : c.onGreen }]}>
                 {t.quran.riwayat.names[riwaya]}
               </Text>
-              {chipW > 50 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}
+              {/* No arrow in the narrow chip of a 320 wide phone: «Warsch» did not fit beside it at 130%, even at 60%. */}
+              {chipW > 60 ? <Icon name="down" size={12} color={inHafs ? c.muted : c.onGreen} /> : null}
             </Pressable>
           )}
           <Pressable testID="mushaf-listen" accessibilityRole="button" accessibilityLabel={t.quran.listen.title} onPress={() => (inHafs ? openListen(PAGE_STARTS[page - 1]) : setHafsOnly(true))} style={btn}>
