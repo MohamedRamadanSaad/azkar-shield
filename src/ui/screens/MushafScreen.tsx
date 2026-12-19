@@ -31,6 +31,8 @@ import { clearSaved, savedBytes } from '../../services/recitationCache';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
+import { WordTajweedSheet } from '../components/WordTajweedSheet';
+import type { SheetWord } from '../../domain/wordTajweed';
 import { QuranSearchSheet } from '../components/QuranSearch';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -299,6 +301,24 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       live = false;
     };
   }, [selected?.g, showTajweed, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «تجويد الكلمة» (design أ, 19 Dec): a long press on a word, while the colours are on, opens its sheet.
+  const [wordSheet, setWordSheet] = useState<{ g: number; list: readonly SheetWord[]; at: number; from: number; count: 1 | 2 } | null>(null);
+  const [wordCounts, setWordCounts] = useState<{ g: number; counts: (readonly [number, number])[] } | null>(null);
+  const onWordLong = useCallback(
+    (g: number, list: readonly SheetWord[], at: number) => {
+      setWordSheet({ g, list, at, from: at, count: 1 });
+      if (!settings.quran.tajweedHint) updateSettings((x) => ({ ...x, quran: { ...x.quran, tajweedHint: true } }));
+    },
+    [settings.quran.tajweedHint, updateSettings],
+  );
+  useEffect(() => {
+    if (!wordSheet) return;
+    let live = true;
+    quran.tajweedCounts(wordSheet.g).then((counts) => live && setWordCounts({ g: wordSheet.g, counts }));
+    return () => {
+      live = false;
+    };
+  }, [wordSheet?.g, quran]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const scopeRef = useRef(q.listen.scope);
@@ -560,6 +580,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           c={c}
           tints={inHafs ? tints : NO_TINTS}
           onAyah={onAyah}
+          onWordLong={showTajweed ? onWordLong : undefined}
           onPage={onPage}
           ayahLabel={ayahLabel}
           pageNumber={pageNumber}
@@ -692,6 +713,29 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           </View>
         </View>
       ) : null}
+
+      {showTajweed && !q.tajweedHint && !full ? (
+        <View testID="word-tajweed-hint" style={[styles.hafsNote, { backgroundColor: c.panel, borderColor: c.line }]}>
+          <View style={styles.hafsNoteRow}>
+            <Text style={[styles.hafsNoteText, styles.flex1, { color: c.ink }]}>{t.quran.tajweed.word.hint}</Text>
+            <Pressable testID="word-tajweed-hint-close" accessibilityRole="button" accessibilityLabel={t.quran.tajweed.word.hintClose} onPress={() => setQuran({ tajweedHint: true })} style={styles.hafsNoteClose}>
+              <Icon name="close" size={18} color={c.muted} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      <WordTajweedSheet
+        open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count] } : null}
+        c={c}
+        dark={night}
+        counts={wordSheet && wordCounts?.g === wordSheet.g ? wordCounts.counts : null}
+        canPrev={!!wordSheet && wordSheet.count === 1 && wordSheet.from > 0}
+        canNext={!!wordSheet && wordSheet.count === 1 && wordSheet.from + 1 < wordSheet.list.length}
+        onAdd={(side) => setWordSheet((w) => (w ? { ...w, from: side === 'prev' ? w.from - 1 : w.from, count: 2 } : w))}
+        onSingle={() => setWordSheet((w) => (w ? { ...w, from: w.at, count: 1 } : w))}
+        onClose={() => setWordSheet(null)}
+      />
 
       <RiwayaSheet
         visible={riwayaSheet}
