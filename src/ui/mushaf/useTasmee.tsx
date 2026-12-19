@@ -38,6 +38,8 @@ import {
   recordTasmee,
   repeatedPlaces,
   twoWaysFits,
+  TWO_WAYS,
+  keyOf,
   type LiveState,
   type Note,
   type Scope,
@@ -330,7 +332,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     for (const x of live.notes.values()) last = x;
     if (last && !seenNotes.current.has(last.id)) {
       seenNotes.current.add(last.id);
-      setCard(last.id);
+      // No card on a word Hafs reads in two correct ways (Islamic review, 19 Dec): the word stays marked,
+      // and the note, opened or in the summary, says so.
+      if (!TWO_WAYS.has(keyOf(last.at))) setCard(last.id);
     } else if (card && !live.notes.has(card)) setCard(null);
   }, [live.notes]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -1230,11 +1234,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
   const cardNote = card ? live.notes.get(card) ?? null : null;
   // «الآية x من y» on the bar: where the reader is in the passage chosen.
-  const ayahOf: [number, number] | null = (() => {
+  const ayahOf: [number, number, number] | null = (() => {
     if (!scope || scope.kind !== 'range') return null;
-    const g = live.current?.g ?? live.furthest?.g ?? scope.from;
-    const y = scope.to - scope.from + 1;
-    return [Math.max(1, Math.min(y, g - scope.from + 1)), y];
+    const g = Math.max(scope.from, Math.min(scope.to, live.current?.g ?? live.furthest?.g ?? scope.from));
+    return [g - scope.from + 1, scope.to - scope.from + 1, g];
   })();
 
   const ui: ReactNode = (
@@ -1247,10 +1250,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
       {active ? (
         <View pointerEvents="box-none" style={styles.floatWrap}>
+          {/* The note as a small dark card above the bar (design أ): the kind and the word; touching it opens
+              the note. Its place is kept for the whole tasmee, empty when there is no note, so the page never
+              changes height while the reader recites (Islamic review, 19 Dec). */}
+          <View testID="tasmee-note-slot" pointerEvents="box-none" style={styles.noteSlot}>
           {cardNote ? (
-            // The note as a small dark card floating above the bar (design أ): the kind and the word;
-            // touching it opens the note. It sits above the bar and covers none of the page's words.
-            <View pointerEvents="box-none" style={styles.noteFloat}>
             <View testID="tasmee-note-card" style={[styles.noteCard, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
               <Pressable
                 testID="tasmee-note-card-open"
@@ -1263,9 +1267,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 style={styles.noteCardBody}
               >
                 <Icon name="contents" size={16} color="#9DB7D6" />
-                <Text style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : s.kinds[cardNote.kind]}</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : s.kinds[cardNote.kind]}</Text>
                 {cardNote.kind !== 'added' || wordText(cardNote.at) ? (
-                  <Text accessibilityLanguage="ar" style={[styles.cardWord, { color: '#FFFFFF' }]}>
+                  <Text accessibilityLanguage="ar" maxFontSizeMultiplier={1} style={[styles.cardWord, { color: '#FFFFFF' }]}>
                     {wordText(cardNote.at)}
                   </Text>
                 ) : null}
@@ -1274,8 +1278,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 <Icon name="close" size={16} color="#C9D2CC" />
               </Pressable>
             </View>
-            </View>
           ) : null}
+          </View>
           <View testID="tasmee-bar" style={[styles.float, { backgroundColor: c.panel, borderColor: c.line }]}>
             <View style={styles.floatRow}>
               {/* The small wave of the voice; a still dot where motion is reduced. */}
@@ -1287,11 +1291,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 )}
               </View>
               <View style={styles.floatText}>
-                <Text testID="tasmee-status" style={[styles.barTitle, { color: c.ink }]}>
+                <Text testID="tasmee-status" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
                   {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.tracking === 'locked' ? s.listening : s.finding}
                 </Text>
-                <Text testID="tasmee-bar-title" style={[styles.hint, { color: c.muted }]}>
-                  {ayahOf ? s.listeningAyah(ayahOf[0], ayahOf[1]) : rangeLabel(scope)}
+                {/* «الصوت منخفض» takes the ayah line's place, so the bar keeps its height. */}
+                <Text testID="tasmee-bar-title" numberOfLines={1} style={[styles.hint, { color: quiet && status === 'listening' ? c.ink : c.muted }]}>
+                  {quiet && status === 'listening' ? s.quietShort : ayahOf ? s.listeningAyah(refOf(ayahOf[2]).aya, ayahOf[0], ayahOf[1]) : rangeLabel(scope)}
                 </Text>
               </View>
               <View style={styles.floatBtns}>
@@ -1324,8 +1329,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </Pressable>
               </View>
             </View>
-            {quiet && status === 'listening' ? <Text style={[styles.hint, { color: c.ink }]}>{s.quiet}</Text> : null}
-            <Text testID="tasmee-bar-notice" style={[styles.small, { color: c.muted }]}>
+            <Text testID="tasmee-bar-notice" style={[styles.barNotice, { color: c.ink }]}>
               {s.noticeShort}
             </Text>
           </View>
@@ -1482,7 +1486,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             {/* Design أ (Mohamed, 19 Dec): the summary as cards — what was recited, the places to review,
                 the recording. */}
             <View testID="tasmee-summary-head" style={[styles.card, styles.headCard, { borderColor: c.line, backgroundColor: c.card }]}>
-              {heard > 0 ? <Text style={[styles.statNum, styles.center, { color: c.green }]}>{s.ayatCount(heard)}</Text> : null}
+              {heard > 0 ? <Text testID="tasmee-summary-count" style={[styles.title, { color: c.ink }]}>{s.ayatCount(heard)}</Text> : null}
               {summary.pages && summary.pages[1] > summary.pages[0] ? (
                 <Text testID="tasmee-summary-pages" style={[styles.rowLabel, styles.center, { color: c.ink }]}>
                   {s.pagesSpan(summary.pages[0], summary.pages[1])}
@@ -1490,7 +1494,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               ) : null}
               <Text style={[styles.rowLabel, styles.center, { color: c.ink }]}>{summary.reached || summary.scope.kind === 'free' ? rangeLabel(summary.scope) : rangeLabel(summary.planned)}</Text>
               <Text style={[styles.hint, styles.center, { color: c.muted }]}>
-                {[duration(summary.ms), summary.hide ? s.modeReview : s.modeFollow].join(lang === 'ar' ? '، ' : ', ')}
+                {summary.hide ? s.modeReview : s.modeFollow}
               </Text>
               {summary.early ? (
                 <Text testID="tasmee-followed" style={[styles.hint, styles.center, { color: c.ink }]}>
@@ -1536,6 +1540,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   <View style={styles.flex}>
                     <Text style={[styles.hint, { color: c.ink }]}>{shortRef(x.at.g)}</Text>
                     <Text style={[styles.hint, { color: c.muted }]}>{x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}</Text>
+                    {twoWaysFits(x, x.at) ? (
+                      <Text testID="tasmee-summary-two-ways" style={[styles.small, { color: c.ink }]}>
+                        {s.twoWays}
+                      </Text>
+                    ) : null}
                   </View>
                   <Text style={[styles.hint, { color: c.green }]}>{`${s.review} ›`}</Text>
                 </Pressable>
@@ -1555,7 +1564,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </View>
                 <View style={styles.flex}>
                   <Text style={[styles.rowLabel, { color: c.ink }]}>{s.listen}</Text>
-                  <Text style={[styles.hint, { color: c.muted }]}>{[s.recCard, ...(summary.rec.ms ? [duration(summary.rec.ms)] : [])].join(lang === 'ar' ? '، ' : ', ')}</Text>
+                  <Text style={[styles.hint, { color: c.muted }]}>{s.recCard}</Text>
                 </View>
               </Pressable>
             ) : null}
@@ -1647,10 +1656,13 @@ const styles = StyleSheet.create({
   modeCard: { flexGrow: 1, flexBasis: 140, borderWidth: 1.5, borderRadius: 16, padding: 12, gap: 6, alignItems: 'center', minHeight: MIN_TOUCH },
   modeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   floatWrap: { paddingHorizontal: 10, paddingBottom: 8, paddingTop: 4 },
-  noteFloat: { alignItems: 'center' },
+  // The full notice's size and ink (Islamic review, 19 Dec), without its flex.
+  barNotice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
+  noteSlot: { height: MIN_TOUCH + 6, alignItems: 'center', justifyContent: 'flex-start' },
   floatRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
-  floatText: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120 },
-  floatBtns: { flexDirection: 'row', alignItems: 'center', gap: 8, flexGrow: 1, justifyContent: 'flex-end' },
+  floatText: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 150 },
+  // The buttons take only their own width (the text gets the rest), and go to the end when they wrap.
+  floatBtns: { flexDirection: 'row', alignItems: 'center', gap: 8, marginStart: 'auto' },
   float: {
     borderWidth: 1,
     borderRadius: 18,
@@ -1666,8 +1678,8 @@ const styles = StyleSheet.create({
   wave: { width: 34, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   waveBar: { width: 4, borderRadius: 2 },
   finishBtn: { minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', marginBottom: 6 },
-  noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, flexShrink: 1 },
+  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', height: MIN_TOUCH, overflow: 'hidden' },
+  noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, height: MIN_TOUCH, flexShrink: 1 },
   noteCardClose: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   cardWord: { fontFamily: FONTS.mushaf, fontSize: 20, lineHeight: 34 },
   headCard: { alignItems: 'center', gap: 4 },

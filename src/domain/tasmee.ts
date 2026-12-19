@@ -72,8 +72,9 @@ export const TWO_WAYS: ReadonlySet<string> = new Set([
   `${4771}:6`,
 ]);
 
-/** Whether a note gets the paragraph on Hafs's two correct readings: a pronunciation note on such a word. */
-export const twoWaysFits = (n: Pick<Note, 'kind'>, at: WordAt) => n.kind === 'pron' && TWO_WAYS.has(keyOf(at));
+/** Whether a note gets the paragraph on Hafs's two correct readings: a pronunciation note, or a «كلمة مختلفة» (the
+ * engine may hear «السين» in «ٱلۡمُصَيۡطِرُونَ» as another word), on such a word (Islamic review, 19 Dec). */
+export const twoWaysFits = (n: Pick<Note, 'kind'>, at: WordAt) => (n.kind === 'pron' || n.kind === 'different') && TWO_WAYS.has(keyOf(at));
 
 /** What is recited: a range of ayahs (inclusive), or anywhere («من حيث تبدأ»). */
 export type Scope = { readonly kind: 'free' } | { readonly kind: 'range'; readonly from: number; readonly to: number };
