@@ -87,6 +87,28 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 1, memo: 1, pron: 0 }));
   });
 
+  // Mohamed, 19 Dec: «يوقنون مفيهاش ر اصلا ليه الملاحظه ده». A haraka note says what it is about, and the
+  // paragraph on the rāʾ's two ways stays under tafkhim notes on words with a rāʾ.
+  it('explains a haraka note on «يُوقِنُونَ» without the paragraph on the rāʾ', async () => {
+    mockFake.have = true;
+    const pronOn: Settings = { ...ready, quran: { ...ready.quran, tasmee: { ...ready.quran.tasmee, pron: true } } };
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: pronOn });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    await emit([
+      { type: 'position', state: 'locked', observed: [{ word: { surah: 2, ayah: 4, word: 12 }, span: { start: { surah: 2, ayah: 1, word: 1 }, end: { surah: 2, ayah: 4, word: 12 } } }] },
+      { type: 'checker', id: 'h', state: 'confirmed', errorClass: 'short_vowel', location: { surah: 2, ayah: 4, word: 12 } },
+    ]);
+    await fireEvent.press(await screen.findByTestId('tasmee-word-10-11'));
+    expect(await screen.findByText('الحركات')).toBeTruthy();
+    expect(screen.getByText('بدت للجهاز حركةٌ أو حرفُ مدٍّ في هذه الكلمة على غير ما يُقرأ به.')).toBeTruthy();
+    expect(screen.queryByTestId('tasmee-two-ways')).toBeNull();
+    expect(screen.queryByText(/كتفخيم الراء/)).toBeNull();
+  });
+
   // Mohamed, 19 Dec: «لما نقلت للصفحه الي بعد كده الصفحه كانت ظاهره». A page tasmee carries on to the next
   // page, in the same mode, without the summary in between.
   it('carries a page tasmee on to the next page when its last word is reached', async () => {

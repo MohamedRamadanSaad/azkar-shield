@@ -23,6 +23,7 @@ import {
   mushafWord,
   recordTasmee,
   repeatedPlaces,
+  twoWaysFits,
   wordsBetween,
   type TasmeeEvent,
 } from '../../src/domain/tasmee';
@@ -67,10 +68,15 @@ describe('«التسميع»: the engine files', () => {
   it('asks only for the pronunciation kinds shown, and accepts every Hafs madd length', () => {
     expect(policyOf(false)).toEqual({ countSelfCorrections: false });
     const p = policyOf(true) as { pronunciation: { classes: string[]; maddHarakat: Record<number, { min: number }> } };
-    expect(p.pronunciation.classes.sort()).toEqual(['ghunna', 'long_vowel', 'madd_natural', 'missing_shadda', 'short_vowel', 'tafkheem', 'vowel_length']);
+    // Tafkhim is not asked for: on the lab's real recitations it was wrong far more than right (19 Dec).
+    expect(p.pronunciation.classes.sort()).toEqual(['ghunna', 'long_vowel', 'madd_natural', 'missing_shadda', 'short_vowel', 'vowel_length']);
     expect(p.pronunciation.classes).not.toContain('qalqalah');
     expect(p.pronunciation.maddHarakat[2].min).toBe(4); // munfasil: 4 or 5
     expect(p.pronunciation.maddHarakat[5].min).toBe(2); // before a stop: 2, 4 or 6
+    // What the note sheet says is not judged is not judged: the munfasil, the madd before a stop, the lin.
+    const q = p.pronunciation as unknown as { maddShortByClass: Record<number, null>; articulatoryBelow: number };
+    expect(q.maddShortByClass).toEqual({ 2: null, 5: null, 6: null });
+    expect(q.articulatoryBelow).toBe(0.08);
   });
 });
 
@@ -164,6 +170,41 @@ describe('«التسميع»: what the page shows', () => {
     expect(applyEvents(EMPTY_LIVE, ev, wordsOf, false).notes.size).toBe(0);
     const on = applyEvents(EMPTY_LIVE, ev, wordsOf, true);
     expect([...on.notes.values()].map((n) => [n.kind, n.pron])).toEqual([['pron', 'madd']]);
+  });
+
+  // Event sequences the engine sent on real recitations (tasmee-lab, 19 Dec).
+  it('shows none of what the engine only suspected on a clean recitation', () => {
+    // Al-Fatiha by al-Husary: a wrong word suspected, then resolved; never shown, not even for a moment.
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 4), chk('w', 'suspected', 'wrong_word', 67, 1, 3)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+    s = applyEvents(s, [pos(67, 1, 8), chk('w', 'resolved', 'wrong_word', 67, 1, 3)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+    // An omission the engine could not judge ends uncertain: nothing stays.
+    s = applyEvents(s, [chk('o', 'suspected', 'omitted_word', 67, 1, 9), chk('o', 'uncertain', 'omitted_word', 67, 1, 9)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+  });
+
+  it('notes a passage left out on its first word, once due and again when confirmed', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 1), chk('k', 'suspected', 'skipped_passage', 67, 2, 2)], wordsOf, false, range);
+    expect(s.notes.size).toBe(0);
+    s = applyEvents(s, [pos(67, 2, 8), chk('k', 'suspected', 'skipped_passage', 67, 2, 2, true)], wordsOf, false, range);
+    expect(lookOf(s, { g: MULK1 + 1, w: 2 }, range, true)).toBe('notHeard');
+    s = applyEvents(s, [chk('k', 'confirmed', 'skipped_passage', 67, 2, 2)], wordsOf, false, range);
+    expect(countsOf(s.notes.values()).notHeard).toBe(1);
+  });
+
+  it('shows no tafkhim note, which the engine is no longer asked for', () => {
+    const s = applyEvents(EMPTY_LIVE, [pos(67, 1, 2), chk('t', 'confirmed', 'tafkheem', 67, 1, 0)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+  });
+
+  it('gives the two-ways paragraph only to a tafkhim note on a word with a rāʾ', () => {
+    // Mohamed, 19 Dec: a haraka note on «يُوقِنُونَ» showed the paragraph on the rāʾ.
+    expect(twoWaysFits({ kind: 'pron', pron: 'harakat' }, 'يُوقِنُونَ')).toBe(false);
+    expect(twoWaysFits({ kind: 'pron', pron: 'tafkheem' }, 'يُوقِنُونَ')).toBe(false);
+    expect(twoWaysFits({ kind: 'pron', pron: 'tafkheem' }, 'فِرْقٍۢ')).toBe(true);
+    expect(twoWaysFits({ kind: 'pron', pron: 'ghunna' }, 'ٱلرَّحْمَـٰنِ')).toBe(false);
+    expect(twoWaysFits({ kind: 'different' }, 'مِصْرَ')).toBe(false);
   });
 
   it('notes an addition only inside the chosen passage', () => {

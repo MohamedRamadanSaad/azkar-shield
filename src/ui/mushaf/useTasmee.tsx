@@ -36,6 +36,7 @@ import {
   placesOf,
   recordTasmee,
   repeatedPlaces,
+  twoWaysFits,
   type LiveState,
   type Note,
   type Scope,
@@ -1149,7 +1150,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   {x.kind === 'added' ? s.addedText : x.kind === 'different' ? s.differentText : x.kind === 'notHeard' ? s.notHeardText : x.pron ? s.pronText[x.pron] : ''}
                 </Text>
                 {x.kind === 'pron' && x.pron === 'madd' ? <Text style={[styles.small, { color: c.ink }]}>{s.hafsWays}</Text> : null}
-                {x.kind === 'pron' ? <Text style={[styles.small, { color: c.ink }]}>{s.twoWays}</Text> : null}
+                {twoWaysFits(x, wordText(x.at)) ? (
+                  <Text testID="tasmee-two-ways" style={[styles.small, { color: c.ink }]}>
+                    {s.twoWays}
+                  </Text>
+                ) : null}
               </View>
             ))}
             <Btn

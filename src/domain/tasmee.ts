@@ -28,12 +28,16 @@ export type NoteKind = 'different' | 'notHeard' | 'added' | 'pron';
 /** The pronunciation notes shown (experimental, off unless turned on), by what the reader sees. */
 export type PronKind = 'harakat' | 'tafkheem' | 'madd' | 'shadda' | 'ghunna';
 
-/** The engine's classes behind each kind; every other class (letters, qalqalah) is not shown. */
+/**
+ * The engine's classes behind each kind; every other class (letters, qalqalah) is not shown. Tafkhim is not
+ * asked for (the lab's run on real recitations, 19 Dec, tasmee-lab/README.md): on al-Husary's and al-Afasy's
+ * own pages it called a heavy letter light 6 times in 486 words, and al-Husary's «ٱللَّهُ» in al-Ma'ida 109 on
+ * every one of 159 runs, with nothing to show it ever caught a real slip.
+ */
 export const PRON_CLASSES: Readonly<Record<string, PronKind>> = {
   short_vowel: 'harakat',
   long_vowel: 'harakat',
   vowel_length: 'harakat',
-  tafkheem: 'tafkheem',
   madd_natural: 'madd',
   missing_shadda: 'shadda',
   ghunna: 'ghunna',
@@ -46,6 +50,13 @@ export interface Note {
   /** For a pronunciation note. */
   readonly pron?: PronKind;
 }
+
+/**
+ * Whether the note on this word gets the paragraph on Hafs's two correct ways. They are in the rāʾ (heavy
+ * or light in known places), so the paragraph goes under a tafkhim note on a word with a rāʾ and nowhere
+ * else (Mohamed, 19 Dec: it showed under a haraka note on «يُوقِنُونَ», which has no rāʾ).
+ */
+export const twoWaysFits = (n: Pick<Note, 'kind' | 'pron'>, word: string) => n.kind === 'pron' && n.pron === 'tafkheem' && word.includes('ر');
 
 /** What is recited: a range of ayahs (inclusive), or anywhere («من حيث تبدأ»). */
 export type Scope = { readonly kind: 'free' } | { readonly kind: 'range'; readonly from: number; readonly to: number };

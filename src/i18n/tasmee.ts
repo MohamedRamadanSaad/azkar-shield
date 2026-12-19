@@ -65,14 +65,14 @@ export const TASMEE_AR = {
   differentText: 'بدت للجهاز هذه الكلمة على غير ما في المصحف.',
   notHeardText: 'لم يسمع الجهاز هذه الكلمة.',
   pronText: {
-    harakat: 'بدت للجهاز حركة في هذه الكلمة على غير ما يُقرأ به.',
+    harakat: 'بدت للجهاز حركةٌ أو حرفُ مدٍّ في هذه الكلمة على غير ما يُقرأ به.',
     tafkheem: 'بدا للجهاز التفخيم أو الترقيق في هذه الكلمة على غير ما يُقرأ به.',
     madd: 'بدا للجهاز المدّ أقصر مما يُقرأ به هنا.',
     shadda: 'بدا للجهاز أن التشديد في هذه الكلمة لم يظهر كما يُقرأ به.',
     ghunna: 'بدت للجهاز الغنة في هذه الكلمة على غير ما يُقرأ به.',
   },
   hafsWays: 'لا ينبّه الجهاز على المدّ المنفصل ولا العارض للسكون ولا مدّ اللين، لأن لها في رواية حفص أكثر من وجه. وينبّه على المتصل واللازم إذا بدا له أنهما قصرا عمّا يُقرأ به.',
-  /** Under every pronunciation note (Islamic review, 18 Dec). */
+  /** Under a tafkhim note on a word with a rāʾ only (twoWaysFits; Mohamed, 19 Dec). */
   twoWays: 'في بعض الكلمات لحفص وجهان صحيحان، كتفخيم الراء وترقيقها في مواضع معروفة. وقد يعدّ الجهاز أحدهما ملاحظة وهو قراءة صحيحة، فإن قرأت بوجه تلقيته عن معلّمك فلا تلتفت إلى الملاحظة.',
   experimental: 'تجريبي',
   ignore: 'تجاهل',
@@ -241,7 +241,7 @@ export const TASMEE_EN: TasmeeStrings = {
   differentText: 'This word sounded to the phone different from the mushaf.',
   notHeardText: 'The phone did not hear this word.',
   pronText: {
-    harakat: 'A haraka in this word sounded to the phone unlike how it is recited.',
+    harakat: 'A haraka or a long vowel in this word sounded to the phone unlike how it is recited.',
     tafkheem: 'The tafkhim or tarqiq in this word sounded to the phone unlike how it is recited.',
     madd: 'The madd sounded to the phone shorter than it is recited here.',
     shadda: 'The doubling (shadda) in this word did not sound to the phone as it is recited.',
@@ -407,7 +407,7 @@ export const TASMEE_FR: TasmeeStrings = {
   differentText: 'Ce mot a semblé au téléphone différent de celui du mushaf.',
   notHeardText: 'Le téléphone n’a pas entendu ce mot.',
   pronText: {
-    harakat: 'Une haraka de ce mot a semblé au téléphone différente de la manière dont on la récite.',
+    harakat: 'Une haraka ou une voyelle longue de ce mot a semblé au téléphone différente de la manière dont on la récite.',
     tafkheem: 'Le tafkhim ou le tarqiq de ce mot a semblé au téléphone différent de la manière dont on le récite.',
     madd: 'Le madd a semblé au téléphone plus court qu’on ne le récite ici.',
     shadda: 'Il a semblé au téléphone que le redoublement (chadda) de ce mot ne ressortait pas comme on le récite.',
@@ -573,7 +573,7 @@ export const TASMEE_DE: TasmeeStrings = {
   differentText: 'Dieses Wort klang für das Handy anders als im Mushaf.',
   notHeardText: 'Das Handy hat dieses Wort nicht gehört.',
   pronText: {
-    harakat: 'Eine Haraka in diesem Wort klang für das Handy anders, als sie rezitiert wird.',
+    harakat: 'In diesem Wort klang für das Handy eine Haraka oder ein langer Vokal anders als in der Rezitation.',
     tafkheem: 'Tafkhim oder Tarqiq in diesem Wort klang für das Handy anders, als es rezitiert wird.',
     madd: 'Das Madd klang für das Handy kürzer, als es hier rezitiert wird.',
     shadda: 'Dem Handy schien es, dass die Verdopplung (Schadda) in diesem Wort nicht so zu hören war, wie sie rezitiert wird.',
@@ -739,7 +739,7 @@ export const TASMEE_PT: TasmeeStrings = {
   differentText: 'Esta palavra pareceu ao telemóvel diferente da do mushaf.',
   notHeardText: 'O telemóvel não ouviu esta palavra.',
   pronText: {
-    harakat: 'Uma haraka nesta palavra pareceu ao telemóvel diferente de como se recita.',
+    harakat: 'Uma haraka ou uma vogal longa nesta palavra pareceu ao telemóvel diferente de como se recita.',
     tafkheem: 'O tafkhim ou o tarqiq nesta palavra pareceu ao telemóvel diferente de como se recita.',
     madd: 'O madd pareceu ao telemóvel mais curto do que se recita aqui.',
     shadda: 'Pareceu ao telemóvel que a duplicação (shadda) nesta palavra não se fez ouvir como se recita.',

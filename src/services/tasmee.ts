@@ -138,10 +138,25 @@ let loading: Promise<Engine> | null = null;
  */
 const MADD_HAFS = { 2: { min: 4, max: 5 }, 3: { min: 4, max: 5 }, 5: { min: 2, max: 6 }, 6: { min: 2, max: 6 }, 7: { min: 4, max: 6 } };
 
+/**
+ * The madds not judged, as the note sheet says (hafsWays): the munfasil (2), the madd before a stop (5) and the
+ * lin madd (6) have more than one way in Hafs. The lab heard the engine call «ٱلْغُيُوبِ» short on a stop for 4
+ * learners whose 2 counts were right.
+ */
+const MADD_NOT_JUDGED = { 2: null, 5: null, 6: null };
+/**
+ * A ghunna or other tajweed site is called missed only when the sound it expects is nearly absent (0.08, the
+ * engine's default 0.2). On 159 labelled learners (qdat_bench) this took the notes on readers who held the
+ * ghunna right from 13 to 2, and kept 19 of the 32 plain-nun slips it caught (tasmee-lab/README.md).
+ */
+const SITE_MISSED_BELOW = 0.08;
+
 /** The session rules: self-corrections are not counted; pronunciation only of the kinds shown. */
 export const policyOf = (pron: boolean) => ({
   countSelfCorrections: false,
-  ...(pron ? { pronunciation: { classes: Object.keys(PRON_CLASSES), maddHarakat: MADD_HAFS } } : {}),
+  ...(pron
+    ? { pronunciation: { classes: Object.keys(PRON_CLASSES), maddHarakat: MADD_HAFS, maddShortByClass: MADD_NOT_JUDGED, articulatoryBelow: SITE_MISSED_BELOW } }
+    : {}),
 });
 
 /** The native ONNX Runtime is missing from this build: the reader sees «تعذّر», the app goes on. */
