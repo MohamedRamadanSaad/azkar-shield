@@ -1103,8 +1103,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                         {name}
                       </Text>
                       {complete ? (
-                        <View style={[styles.badge, { backgroundColor: c.hl }]}>
-                          <Text style={[styles.small, { color: c.green }]}>{s.suraDone}</Text>
+                        <View style={[styles.badge, { backgroundColor: c.green }]}>
+                          <Text style={[styles.small, { color: c.onGreen }]}>{s.suraDone}</Text>
                         </View>
                       ) : null}
                     </View>

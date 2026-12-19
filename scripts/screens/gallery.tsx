@@ -171,7 +171,7 @@ const settings = {
       pron: page.startsWith('tasmee'),
       // From memory, from memory, read with the text shown (apart: Islamic review, 18 Dec), and one from
       // before the modes. The home card's sura was recited from memory yesterday.
-      history: /^tasmee-(history|player)/.test(page)
+      history: /^tasmee-(history|player|suras)/.test(page)
         ? [
             { at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 }, hide: true },
             { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0, hide: true },
@@ -181,11 +181,12 @@ const settings = {
         : page === 'home-tasmee'
           ? [{ at: NOW.getTime() - 26 * 3600e3, from: 7, to: 60, memo: 0, pron: 0, hide: true }]
           : [],
-      weak: (/^tasmee-(history|player)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+      weak: (/^tasmee-(history|player|suras)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
       // «التسجيل» (design أ, 18 Dec): asked on its own page, kept elsewhere so the pages go on to the tasmee.
       record: page === 'tasmee-rec-ask' ? ('ask' as const) : ('yes' as const),
       // The progress: al-Fatiha whole and some of al-Baqara; the home card continues al-Baqara.
-      done: /^tasmee-(history|player)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152]] as [number, number][]) : [],
+      // «السور المسمَّعة» adds al-Mulk whole and a little of Ya-Sin, for the ring complete and nearly empty.
+      done: /^tasmee-(history|player|suras)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
       lastSura: page === 'home-tasmee' ? 2 : 0,
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
@@ -771,6 +772,7 @@ function Page() {
     case 'tasmee-rec-ask':
     case 'tasmee-player':
     case 'tasmee-player-more':
+    case 'tasmee-suras':
       // «التسميع» (design أ, 17 Dec) on page 22: first use, what to recite, the page while reciting
       // (al-Baqara 142–143, the engine's events played by the gallery's stand-in), a note, the summary.
       return (
@@ -780,8 +782,9 @@ function Page() {
           {page === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
           {page === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
           {page === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
-          {/^tasmee-(history|player)/.test(page) ? <Press id="tasmee-history-open" /> : null}
+          {/^tasmee-(history|player|suras)/.test(page) ? <Press id="tasmee-history-open" /> : null}
           {page === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
+          {page === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
           {/^tasmee-player/.test(page) ? <Press id="tasmee-play-0" /> : null}
           {page === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
           {page === 'tasmee-live' || page === 'tasmee-note' || page === 'tasmee-summary' || page === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}
