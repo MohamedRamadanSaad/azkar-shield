@@ -60,6 +60,15 @@ export interface QuranText {
   sarf(g: number): Promise<SarfRow[]>;
   /** The tajweed rules marked in one ayah (indexes into TAJWEED_RULES), in order; none when the ayah is not coloured. */
   tajweed(g: number): Promise<number[]>;
+  /** «أحكام الآية»: each rule marked in one ayah with the number of places it is marked, in rule order. */
+  tajweedCounts(g: number): Promise<(readonly [number, number])[]>;
+}
+
+/** Rules listed once per place (repeated) to [rule, places], in rule order. */
+export function countRules(rules: readonly number[]): (readonly [number, number])[] {
+  const n = new Map<number, number>();
+  for (const r of rules) n.set(r, (n.get(r) ?? 0) + 1);
+  return [...n].sort((a, b) => a[0] - b[0]);
 }
 
 /** A source over pages already in memory (tests, the gallery). What it lacks comes back empty. */
@@ -77,8 +86,9 @@ export function memoryQuran(sample: {
       return (source === 'mokhtasar' ? r?.mokhtasar : source === 'seraj' ? r?.seraj : r?.tafsir) ?? '';
     },
     sarf: async (g) => (by.get(g)?.sarf ?? []).map((r) => ({ tokens: [...r.tokens], segs: r.segs.map((s) => [s[0] ?? '', s[1] ?? '', s[2] ?? ''] as const) })),
-    tajweed: async (g) => [...(by.get(g)?.tajweed ?? [])],
+    tajweed: async (g) => [...new Set(by.get(g)?.tajweed ?? [])],
+    tajweedCounts: async (g) => countRules(by.get(g)?.tajweed ?? []),
   };
 }
 
-export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [], tajweed: async () => [] };
+export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [], tajweed: async () => [], tajweedCounts: async () => [] };

@@ -435,8 +435,23 @@ for (const { page, lines } of MUSHAF)
     putLine.run(RIWAYA, page, i + 1, l.k, l.s ?? null, l.t ?? null, l.p ? JSON.stringify(l.p) : null, l.w, k ? JSON.stringify(k.p) : null, k ? k.w : null, runs ? JSON.stringify(runs) : null);
   });
 if (tajweedDrawn !== spanLetters) fail(`tajweed: ${spanLetters} letters to colour, ${tajweedDrawn} coloured`);
+/**
+ * An ayah's rules, one entry per place a rule is marked (sorted, so repeated): «أحكام الآية» counts them.
+ * Two spans of one rule with only a pause mark or a space between them are one place (tajweed.py cuts a
+ * span around its pause marks, which stay ink-coloured).
+ */
+function tajweedUnits(g, spans) {
+  const text = ayahs[g].text;
+  const out = [];
+  let prev = null;
+  for (const [lo, hi, rule] of [...spans].sort((a, b) => a[0] - b[0])) {
+    if (!(prev && prev[2] === rule && /^[\s\u06d6-\u06dc]*$/.test(text.slice(prev[1], lo)))) out.push(rule);
+    prev = [lo, hi, rule];
+  }
+  return out.sort((a, b) => a - b);
+}
 const putTajweed = db.prepare('INSERT INTO tajweed VALUES (?, ?)');
-for (const [g, spans] of Object.entries(TAJWEED.ayahs)) putTajweed.run(Number(g), [...new Set(spans.map((x) => x[2]))].sort((a, b) => a - b).join(','));
+for (const [g, spans] of Object.entries(TAJWEED.ayahs)) putTajweed.run(Number(g), tajweedUnits(Number(g), spans).join(','));
 for (const d of TAFSIRS) tafsirs[d.id].forEach((text, g) => putTafsir.run(d.id, g, text));
 const putSarf = db.prepare('INSERT INTO sarf VALUES (?, ?, ?, ?)');
 sarf.forEach((rows, g) => rows.forEach((r, i) => putSarf.run(g, i, r.tokens.join(','), JSON.stringify(r.segs))));
@@ -536,7 +551,7 @@ export const TAFSIR_GROUP_STARTS: readonly number[] = ${JSON.stringify(groupStar
 const samplePages = new Set([1, 2, 3, 22, 23, 42, 78, 79, 562, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
-    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g], tajweed: [...new Set((TAJWEED.ayahs[String(g)] ?? []).map((x) => x[2]))].sort((x, y) => x - y) }))
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g], tajweed: tajweedUnits(g, TAJWEED.ayahs[String(g)] ?? []) }))
     .filter((a) => samplePages.has(a.page)),
   pages: MUSHAF.filter((p) => samplePages.has(p.page)).map((p) => ({
     page: p.page,

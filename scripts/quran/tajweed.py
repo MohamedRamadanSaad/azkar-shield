@@ -250,7 +250,13 @@ def mend(kt, sura, aya, spans):
     for lo, hi in mithlayn(kt):
         if not any(a < hi and b > lo for a, b, _r in out):
             out.append([lo, hi, RULES.index('idghaam_mithlayn')])
-    return sorted(out)
+    for lo, hi in article_lams(kt):
+        if not any(a < hi and b > lo for a, b, _r in out):
+            out.append([lo, hi, RULES.index('lam_shamsiyyah')])
+    for lo, hi in oval_zeros(kt):
+        if not any(a < hi and b > lo for a, b, _r in out):
+            out.append([lo, hi, RULES.index('silent')])
+    return fawatih(kt, sura, aya, out)
 
 
 # The small idgham of like letters (not nun or mim, which the ghunnah rules cover): a letter the Complex
@@ -266,7 +272,7 @@ SHADDA = '\u0651'
 def mithlayn(kt):
     found = []
     for i, ch in enumerate(kt):
-        if ch not in MITHLAYN_LETTERS or (i > 0 and kt[i - 1] == 'ٱ'):
+        if ch not in MITHLAYN_LETTERS or (i > 0 and kt[i - 1] in 'ٱآ') or kt[max(0, i - 2):i] == 'ا\u0653':
             continue
         j = i + 1
         if ch == 'و' and kt[j:j + 2] == 'ا\u0652':
@@ -280,9 +286,73 @@ def mithlayn(kt):
     return found
 
 
+# The openings that cpfair's data places a few letters off (its own text there differs), written by hand
+# here letter for letter on the Complex's text: (substring, which occurrence, rule).
+HAND_AYAHS = {
+    (19, 1): [('كٓ', 0, 'madd_6'), ('عٓ', 0, 'madd_6'), ('صٓ', 0, 'madd_6')],
+    (38, 1): [('صٓ', 0, 'madd_6'), ('ٱ', 0, 'hamzat_wasl'), ('ٱ', 1, 'hamzat_wasl'), ('ل', 1, 'lam_shamsiyyah')],
+    (50, 1): [('قٓ', 0, 'madd_6'), ('ٱ', 0, 'hamzat_wasl'), ('ٱ', 1, 'hamzat_wasl'), ('ي', 0, 'madd_246'), ('دِ', 0, 'qalqalah')],
+    (68, 1): [('نٓ', 0, 'madd_6'), ('ٱ', 0, 'hamzat_wasl'), ('و', 2, 'madd_246')],
+}
+# Inside the openings' letters, read by their names (owner's decision on the neutral answers, 19 Dec): the
+# mim of «لام» merges into the mim of «ميم» (الٓمٓ), the nun of «سين» into the mim (طسٓمٓ), the nun of «سين»
+# and of «عين» is hidden before the next letter (طسٓ، عٓسٓقٓ، كٓهيعٓصٓ), and the dal of «صاد» has qalqala.
+# On the letter that carries the madd: its colour stays the madd's (build.mjs), the rule is listed.
+FAWATIH_EXTRA = {
+    (2, 1): [('لٓ', 'idghaam_shafawi')], (3, 1): [('لٓ', 'idghaam_shafawi')], (29, 1): [('لٓ', 'idghaam_shafawi')],
+    (30, 1): [('لٓ', 'idghaam_shafawi')], (31, 1): [('لٓ', 'idghaam_shafawi')], (32, 1): [('لٓ', 'idghaam_shafawi')],
+    (7, 1): [('لٓ', 'idghaam_shafawi'), ('صٓ', 'qalqalah')], (13, 1): [('لٓ', 'idghaam_shafawi')],
+    (26, 1): [('سٓ', 'idghaam_ghunnah')], (28, 1): [('سٓ', 'idghaam_ghunnah')], (27, 1): [('سٓ', 'ikhfa')],
+    (42, 2): [('عٓ', 'ikhfa'), ('سٓ', 'ikhfa')], (19, 1): [('عٓ', 'ikhfa'), ('صٓ', 'qalqalah')], (38, 1): [('صٓ', 'qalqalah')],
+}
+
+
+def nth(kt, sub, k):
+    at = -1
+    for _ in range(k + 1):
+        at = kt.find(sub, at + 1)
+        if at < 0:
+            fail(f'hand span: «{sub}» #{k} not found')
+    return at
+
+
+def hand(kt, sura, aya):
+    return sorted([at, at + len(sub), RULES.index(rule)] for sub, k, rule in HAND_AYAHS[(sura, aya)] for at in [nth(kt, sub, k)])
+
+
+def fawatih(kt, sura, aya, spans):
+    out = list(spans)
+    for sub, rule in FAWATIH_EXTRA.get((sura, aya), []):
+        at = nth(kt, sub, 0)
+        out.append([at, at + len(sub), RULES.index(rule)])
+    return sorted(out)
+
+
+# The first lam of «ٱللَّه» and of «ءَآللَّهُ», «ءَآلذَّكَرَيۡنِ» (the article's lam, written bare before a doubled
+# letter): not said, coloured as the data colours it in «ٱللَّهُمَّ» (owner's decision, 19 Dec).
+def article_lams(kt):
+    found = []
+    for i, ch in enumerate(kt):
+        after_alif = kt[i - 1] == 'ٱ' or kt[i - 2:i] == 'ا\u0653' or kt[i - 1] == 'آ'
+        if ch == 'ل' and i > 1 and after_alif and i + 1 < len(kt) and not unicodedata.category(kt[i + 1]).startswith('M') and SHADDA in kt[i + 2:i + 4]:
+            found.append((i, i + 1))
+    return found
+
+
+# A letter under the oval zero (U+06E0) is not said when joining and is said when stopping: coloured as not
+# said, as the Complex marks it (owner's decision, 19 Dec), with the letter and its mark.
+OVAL_ZERO = '\u06e0'
+
+
+def oval_zeros(kt):
+    return [(i - 1, i + 1) for i, ch in enumerate(kt) if ch == OVAL_ZERO and i > 0]
+
+
 def place(sura, aya, anns):
     g = starts[sura - 1] + aya - 1
     kt = complex_text[g]
+    if (sura, aya) in HAND_AYAHS:
+        return g, mend(kt, sura, aya, hand(kt, sura, aya)), None
     x = tanzil_2017(sura, aya)
     lead = len(BASMALA) + 1 if aya == 1 and sura not in (1, 9) else 0
     choices = tatweel_choices(x, anns)
@@ -351,6 +421,8 @@ for r in annotations:
 
 coloured = 6236 - len(uncoloured)
 MITH_COUNT = sum(1 for sp in ayahs.values() for _lo, _hi, r in sp if RULES[r] == 'idghaam_mithlayn')
+LAM_COUNT = sum(len([1 for lo, hi in article_lams(complex_text[int(g)]) if complex_text[int(g)][hi] == 'ل' and [lo, hi, RULES.index('lam_shamsiyyah')] in sp]) for g, sp in ayahs.items())
+ZERO_COUNT = sum(len([1 for lo, hi in oval_zeros(complex_text[int(g)]) if [lo, hi, RULES.index('silent')] in sp]) for g, sp in ayahs.items())
 HUKMI_COUNT = sum(
     1 for g, sp in ayahs.items() for lo, _hi, r in sp
     if RULES[r] == 'madd_munfasil' and any(word_at(complex_text[int(g)], lo).replace(TATWEEL, '').endswith(h) for h in HUKMI)
@@ -380,6 +452,13 @@ report += [
     '- 5:29 تَبُوٓأَ، و28:76 لَتَنُوٓأُ، و30:10 ٱلسُّوٓأَىٰٓ (مدّها الأول): مدّها متصل، والبيانات جعلته منفصلًا. والمد الثاني في 30:10، «ىٰٓ» قبل «أَن»، منفصل كما في البيانات.',
     f'- المد الأول في يَٰٓـَٔادَمُ وهَٰٓؤُلَآءِ منفصل حكمي كـيَٰٓأَيُّهَا، والبيانات جعلته متصلًا: {HUKMI_COUNT} موضعًا.',
     f'- إدغام المثلين الصغير في غير النون والميم أُضيف من رسم المجمع: {MITH_COUNT} موضعًا.',
+    '',
+    '## ما أُضيف بقرار المالك بعد الإجابات المحايدة (19 ديسمبر)',
+    '',
+    f'- اللام الأولى في «ٱللَّه» و«ءَآللَّهُ» و«ءَآلذَّكَرَيۡنِ» مكتوبة لا تُنطق، فتُلوَّن كلام «ال» المدغمة في «ٱللَّهُمَّ»: {LAM_COUNT} موضعًا.',
+    f'- الحرف الذي عليه صفر مستطيل لا يُنطق وصلًا ويُنطق وقفًا، ويُلوَّن حيث وضعه المجمع: {ZERO_COUNT} موضعًا.',
+    '- فواتح مريم وص وق والقلم كُتبت أحكامها يدويًا لأن بيانات المصدر انزاحت فيها، فلُوّنت.',
+    '- أحكام داخل الحروف المقطعة: إدغام ميم «لام» في «الٓمٓ»، وإدغام نون «سين» في «طسٓمٓ»، والإخفاء في «طسٓ» و«عٓسٓقٓ» و«كٓهيعٓصٓ»، والقلقلة في دال «صاد». ويبقى لون الحرف لون المد.',
     '',
     'وعلامات الوقف داخل حكم تبقى بلون الحبر. والأحكام التي بين آيتين لا تُلوَّن، لأن البيانات لكل آية وحدها.',
 ]

@@ -46,10 +46,10 @@ const drawnColors = () => {
 };
 
 describe('«التجويد الملوّن»: the data placed on the Complex text', () => {
-  it('keeps the rules in the app’s order, and leaves 30 ayahs uncoloured, listed', () => {
+  it('keeps the rules in the app’s order, and leaves 26 ayahs uncoloured, listed', () => {
     expect(data.rules).toEqual([...TAJWEED_RULES]);
-    expect(data.coloured).toBe(6206);
-    expect(data.unmatched).toHaveLength(30);
+    expect(data.coloured).toBe(6210);
+    expect(data.unmatched).toHaveLength(26);
   });
 
   // Quran review, 18 Dec: in 34 ayat the colour sat one letter early (the haraka before the madd, «وا» of كَانُواْ).
@@ -69,7 +69,7 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
           madd++;
           expect('\u064e\u064f\u0650').not.toContain(t[s]);
         }
-        if (r === rule('silent') && t[s] !== 'ص') expect('\u0652\u0670').toContain(t[s + 1]);
+        if (r === rule('silent') && t[s] !== 'ص') expect('\u0652\u0670\u06e0').toContain(t[s + 1]);
       }
     }
     expect(madd).toBeGreaterThan(4000);
@@ -131,8 +131,27 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
         expect(t.slice(x.s + 1).replace(/^(اْ)?[\s\u06d6-\u06dc]*/, '')[0]).toBe(x.text);
       }
     }
-    expect(n).toBe(149);
+    expect(n).toBe(147);
     expect(spansIn(gOf(2, 33), 'idghaam_mithlayn').map((x) => [x.text, x.word])).toContainEqual(['ل', 'أقل']);
+  });
+
+  // Owner's decisions on the neutral answers, 19 Dec.
+  it('colours the first lam of «ٱللَّه» like the article lams, the oval-zero letters as not said, and the rules inside the openings', () => {
+    let allah = 0;
+    let zero = 0;
+    for (const g of Object.keys(data.ayahs).map(Number)) {
+      const t = ayahText(g);
+      for (const x of spansIn(g, 'lam_shamsiyyah')) if (t[x.e] === 'ل') allah++;
+      for (const x of spansIn(g, 'silent')) if (t[x.e - 1] === '\u06e0') zero++;
+    }
+    expect(allah).toBeGreaterThan(2500);
+    expect(zero).toBe(66);
+    for (const [su, a] of [[19, 1], [38, 1], [50, 1], [68, 1]]) expect(data.unmatched).not.toContain(gOf(su, a));
+    const rulesAt = (su: number, a: number, letter: string) => (data.ayahs[String(gOf(su, a))] ?? []).filter(([s, e]) => ayahText(gOf(su, a)).slice(s, e) === letter).map((x) => TAJWEED_RULES[x[2]]).sort();
+    expect(rulesAt(2, 1, 'لٓ')).toEqual(['idghaam_shafawi', 'madd_6']);
+    expect(rulesAt(26, 1, 'سٓ')).toEqual(['idghaam_ghunnah', 'madd_6']);
+    expect(rulesAt(42, 2, 'عٓ')).toEqual(['ikhfa', 'madd_6']);
+    expect(rulesAt(19, 1, 'صٓ')).toEqual(['madd_6', 'qalqalah']);
   });
 
   it('keeps the pause marks ink-coloured inside a rule', () => {

@@ -8,7 +8,7 @@ import { Directory, File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import { QURAN_SOURCE, SARF_SOURCE, TAFSIR_SOURCE, TAJWEED_SOURCE, type TafsirId } from '../data/quranMeta';
 import type { SarfRow, SarfSeg } from '../domain/sarf';
-import type { AyahText, MushafLine, QuranText, TajweedRuns } from './quranText';
+import { countRules, type AyahText, type MushafLine, type QuranText, type TajweedRuns } from './quranText';
 
 // The checksums: a new text, tafsir or corpus gives a new file name, so the old copy is not reused.
 const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}-${SARF_SOURCE.checksum.slice(0, 8)}-${TAJWEED_SOURCE.placed.slice(0, 8)}.db`;
@@ -94,6 +94,11 @@ export const sqliteQuran: QuranText = {
   async tajweed(g) {
     const d = await db();
     const row = await d.getFirstAsync<{ rules: string }>(`SELECT rules FROM tajweed WHERE g = ?`, g);
-    return row ? row.rules.split(',').map(Number) : [];
+    return row ? [...new Set(row.rules.split(',').map(Number))] : [];
+  },
+  async tajweedCounts(g) {
+    const d = await db();
+    const row = await d.getFirstAsync<{ rules: string }>(`SELECT rules FROM tajweed WHERE g = ?`, g);
+    return countRules(row ? row.rules.split(',').map(Number) : []);
   },
 };
