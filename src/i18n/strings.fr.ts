@@ -808,7 +808,7 @@ export const fr: Strings = {
         refTuhfa: (n: string) => `Tuḥfat al-Aṭfâl, d’al-Jamzûrî, vers ${n}`,
         refJazariyya: (n: string) => `Al-Muqaddima al-Jazariyya, d’Ibn al-Jazarî, vers ${n}`,
         footer: 'Un bref rappel, selon Hafs d’après ʿÂsim par la voie d’ach-Chatibiyya. Le tajwid s’apprend oralement auprès d’un récitateur qualifié\u00a0: faites-lui entendre votre récitation.',
-        sources: 'Sources\u00a0: Tuḥfat al-Aṭfâl wa-l-Ghilmân de Sulaymân al-Jamzûrî, annotée par le cheikh ʿAlî Muḥammad al-Ḍabbâʿ (61\u00a0vers), et al-Muqaddima d’Ibn al-Jazarî, éditée par le Dr ʿAbd al-Muḥsin ibn Muḥammad al-Qâsim, vers numérotés comme dans l’édition du Dr Ayman Rushdî Suwayd. Les explications sont de l’application, et non des poètes ni de leurs commentateurs, et aucun récitateur qualifié ne les a encore vérifiées.',
+        sources: 'Sources\u00a0: Tuḥfat al-Aṭfâl wa-l-Ghilmân de Sulaymân al-Jamzûrî, annotée par le cheikh ʿAlî Muḥammad al-Ḍabbâʿ (61\u00a0vers), et al-Muqaddima d’Ibn al-Jazarî, éditée par le Dr ʿAbd al-Muḥsin ibn Muḥammad al-Qâsim, vers numérotés comme dans l’édition du Dr Ayman Rushdî Suwayd. Les explications sont de l’application, et non des poètes ni de leurs commentateurs\u00a0; aucun récitateur qualifié ne les a encore vérifiées.',
         a11y: 'Appuyez longuement pour voir les règles de tajwid du mot',
         extra: { izhar_halqi: 'Iẓhâr ḥalqî', izhar_shafawi: 'Iẓhâr shafawî', lam_qamariyya: 'Lâm lunaire' },
       },

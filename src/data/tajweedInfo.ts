@@ -145,7 +145,7 @@ const FR: Record<InfoKey, string> = {
     'Une lettre écrite dans l’orthographe du mushaf mais non prononcée, comme l’alif après le waw du pluriel dans «\u00a0قَالُواْ\u00a0», et le waw dans «\u00a0أُوْلَٰٓئِكَ\u00a0» et «\u00a0ٱلصَّلَوٰةِ\u00a0». Une lettre surmontée d’un zéro rectangulaire, comme l’alif de «\u00a0أَنَا۠\u00a0», ne se prononce pas en liaison mais se prononce à l’arrêt.',
   izhar_halqi: 'Le noun avec soukoun ou le tanwin devant l’une des six lettres gutturales (hamza, ha, ʿayn, ḥa, ghayn, kha) se prononce clairement, sans ghunna ajoutée. Cette couche ne le colore pas.',
   izhar_shafawi: 'Le mim avec soukoun devant toute lettre sauf le mim et le ba se prononce clairement, sans ghunna\u00a0; on veille à ne pas le dissimuler devant le waw et le fa. Cette couche ne le colore pas.',
-  lam_qamariyya: 'Le lam de «\u00a0ال\u00a0» devant l’une de quatorze lettres, réunies, comme dans la Tuḥfa, dans «\u00a0ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ\u00a0», se prononce clairement avec un soukoun. Cette couche ne le colore pas.',
+  lam_qamariyya: 'Le lam de «\u00a0ال\u00a0» devant l’une de quatorze lettres, réunies dans la formule de la Tuḥfa «\u00a0ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ\u00a0», se prononce clairement avec un soukoun. Cette couche ne le colore pas.',
 };
 
 const DE: Record<InfoKey, string> = {
@@ -177,7 +177,7 @@ const DE: Record<InfoKey, string> = {
     'Ein Buchstabe, der in der Schreibweise des Mushaf steht, aber nicht gesprochen wird, wie das Alif nach dem Plural-Wāw in „قَالُواْ“ und das Wāw in „أُوْلَٰٓئِكَ“ und „ٱلصَّلَوٰةِ“. Ein Buchstabe unter einer rechteckigen Null, wie das Alif von „أَنَا۠“, wird beim Verbinden nicht, beim Anhalten aber gesprochen.',
   izhar_halqi: 'Ein Nūn mit Sukūn oder ein Tanwīn vor einem der sechs Kehllaute (Hamza, Hā, ʿAin, Ḥā, Ghain, Chā) wird deutlich gesprochen, ohne zusätzliche Ghunna. Diese Ebene färbt es nicht.',
   izhar_shafawi: 'Ein Mīm mit Sukūn vor jedem Buchstaben außer Mīm und Bā wird deutlich gesprochen, ohne Ghunna; vor Wāw und Fā darf es nicht verborgen werden. Diese Ebene färbt es nicht.',
-  lam_qamariyya: 'Das Lām von „ال“ vor einem von vierzehn Buchstaben, zusammengefasst, wie in der Tuḥfa, in „ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ“, wird deutlich mit Sukūn gesprochen. Diese Ebene färbt es nicht.',
+  lam_qamariyya: 'Das Lām von „ال“ vor einem von vierzehn Buchstaben, zusammengefasst in der Merkformel der Tuḥfa „ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ“, wird deutlich mit Sukūn gesprochen. Diese Ebene färbt es nicht.',
 };
 
 const PT: Record<InfoKey, string> = {
@@ -209,7 +209,7 @@ const PT: Record<InfoKey, string> = {
     'Uma letra escrita na ortografia do mushaf mas não pronunciada, como o alif depois do waw do plural em «قَالُواْ», e o waw em «أُوْلَٰٓئِكَ» e «ٱلصَّلَوٰةِ». Uma letra com um zero retangular, como o alif de «أَنَا۠», não se pronuncia ao ligar mas pronuncia-se ao parar.',
   izhar_halqi: 'O nun com sukun ou o tanwin antes de uma das seis letras guturais (hamza, ha, ʿayn, ḥa, ghayn, kha) pronuncia-se claramente, sem ghunna acrescentada. Esta camada não o colore.',
   izhar_shafawi: 'O mim com sukun antes de qualquer letra exceto o mim e o ba pronuncia-se claramente, sem ghunna; tem-se cuidado para não o ocultar antes do waw e do fa. Esta camada não o colore.',
-  lam_qamariyya: 'O lam de «ال» antes de uma de catorze letras, reunidas, como na Tuḥfa, em «ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ», pronuncia-se claramente com sukun. Esta camada não o colore.',
+  lam_qamariyya: 'O lam de «ال» antes de uma de catorze letras, reunidas na fórmula da Tuḥfa «ابْغِ حَجَّكَ وَخَفْ عَقِيمَهُ», pronuncia-se claramente com sukun. Esta camada não o colore.',
 };
 
 export const TAJWEED_EXPLAIN: Record<Lang, Record<InfoKey, string>> = { ar: AR, en: EN, fr: FR, de: DE, pt: PT };
