@@ -54,16 +54,22 @@ export interface Note {
 /**
  * The words where Hafs has two correct readings and the engine may note the one not written (Islamic review,
  * 19 Dec): there, a pronunciation note carries the paragraph «لحفص في هذه الكلمة وجهان صحيحان…». Mushaf words
- * (from 0). So far only «ضعف» in al-Rum 54, three times: fatha or damma on the ḍād, damma as written
- * (named by the islamic-reviewer; its source is to be written here by the muqri').
+ * (from 0). Only words where Hafs from al-Shatibiyya has two readings that differ in a haraka or a letter, as
+ * the engine would hear them: tafkhim notes are off, and stop-only cases are not judged.
+ * Interim source, until the muqri': the neutral reviewer's answers, section 11 (أ), with its sources
+ * (/home/claude/tajweed-research/neutral-answers.md, م١ ص٩٨ and م٦ for «المصيطرون»; م٦ and م١٥ for «ضعف»).
+ * Not added, one reading only on this route (same file, 11 ج): «يبصط»، «بصطة»، «بمصيطر»، «يلهث ذلك»،
+ * «اركب معنا».
  * THIS LIST IS TO BE COMPLETED BY A LICENSED MUQRI'. Never add a place without a documented source named
  * beside it.
  */
 export const TWO_WAYS: ReadonlySet<string> = new Set([
-  // al-Rum 54: ضَعۡفࣲ (5th word), ضَعۡفࣲ (10th), ضَعۡفࣰا (17th).
+  // al-Rum 54: ضَعۡفࣲ (5th word), ضَعۡفࣲ (10th), ضَعۡفࣰا (17th): fatha or damma on the ḍād.
   `${3462}:4`,
   `${3462}:9`,
   `${3462}:16`,
+  // al-Tur 37: ٱلۡمُصَۣيۡطِرُونَ (7th word): ṣād or sīn, ṣād as written («أشهر»: the sīn under the ṣād, م١ ص٩٨).
+  `${4771}:6`,
 ]);
 
 /** Whether a note gets the paragraph on Hafs's two correct readings: a pronunciation note on such a word. */

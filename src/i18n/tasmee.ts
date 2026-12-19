@@ -87,7 +87,7 @@ export const TASMEE_AR = {
   followedNone: 'لم يتابعك الجهاز في هذا المقطع، فلم يُسمَّع منه شيء.',
   today: (n: number) => `عدد الآيات التي سمّعتها اليوم: ${ar.num(n)}`,
   places: 'مواضع في المقطع للمراجعة',
-  again: 'أعد المقطع',
+  again: 'أعد هذا المقطع',
   close: 'إغلاق',
   ayahRef: (sura: string, aya: number) => `${sura}، الآية ${ar.num(aya)}`,
   range: (sura: string, from: number, to: number) => (from === to ? `${sura} ${ar.num(from)}` : `${sura} ${ar.num(from)}–${ar.num(to)}`),
@@ -200,6 +200,19 @@ export const TASMEE_AR = {
   homeCardShow: 'بطاقة السورة في الرئيسية',
   homeCardHint: 'تظهر في أول الرئيسية ما دامت السورة لم تُسمَّع كاملة. اضغط عليها مطوّلًا لإخفائها، وتختفي وحدها بعد أسبوعين بلا تسميع لها.',
   homeCardA11y: 'اضغط مطوّلًا لإخفاء البطاقة',
+  // Design أ of the whole tasmee (Mohamed, 19 Dec): a quiet companion over the mushaf.
+  /** The notice on the bar while reciting: the same meaning, shorter (the page keeps its room). */
+  noticeShort: 'ملاحظات آلية قد تخطئ، ولا تغني عن القراءة على معلّم متقن.',
+  chipFrom: 'من هذه الآية',
+  options: 'خيارات',
+  optionsTitle: 'خيارات التسميع',
+  listeningAyah: (x: number, y: number) => `الآية ${ar.num(x)} من ${ar.num(y)}`,
+  noteCardHint: 'افتح الملاحظة',
+  dismiss: 'إخفاء الملاحظة',
+  ayatCount: (n: number) => (n === 1 ? 'آية واحدة' : n === 2 ? 'آيتان' : n <= 10 ? `${ar.num(n)} آيات` : `${ar.num(n)} آية`),
+  placesCount: (n: number) => `مواضع للمراجعة: ${ar.num(n)}`,
+  notJudgment: 'ما يقوله الجهاز ليس حكمًا على تلاوتك.',
+  recCard: 'تسجيل هذا التسميع',
 };
 
 export type TasmeeStrings = typeof TASMEE_AR;
@@ -381,6 +394,17 @@ export const TASMEE_EN: TasmeeStrings = {
   homeCardShow: 'Sura card on the home screen',
   homeCardHint: 'Shown first on the home screen while the sura is not recited in full. Long-press it to hide it; it goes by itself after two weeks without a tasmee of it.',
   homeCardA11y: 'Long-press to hide this card',
+  noticeShort: 'Automatic notes can be wrong; they do not replace reciting to a qualified teacher.',
+  chipFrom: 'From this ayah',
+  options: 'Options',
+  optionsTitle: 'Tasmeeʿ options',
+  listeningAyah: (x: number, y: number) => `Ayah ${x} of ${y}`,
+  noteCardHint: 'Opens the note',
+  dismiss: 'Hide the note',
+  ayatCount: (n: number) => (n === 1 ? '1 ayah' : `${n} ayahs`),
+  placesCount: (n: number) => `Places to review: ${n}`,
+  notJudgment: 'What the phone says is not a judgement on your recitation.',
+  recCard: 'Recording of this tasmeeʿ',
 };
 
 const fr = fmt('fr');
@@ -561,6 +585,17 @@ export const TASMEE_FR: TasmeeStrings = {
   homeCardShow: 'Carte de la sourate sur l’accueil',
   homeCardHint: 'Elle apparaît en tête de l’accueil tant que la sourate n’est pas récitée en entier. Un appui long la masque\u00a0; elle disparaît d’elle-même après deux semaines sans tasmi‘ de cette sourate.',
   homeCardA11y: 'Appui long pour masquer cette carte',
+  noticeShort: 'Remarques automatiques, parfois erronées\u00a0; elles ne remplacent pas un enseignant qualifié.',
+  chipFrom: 'Depuis ce verset',
+  options: 'Options',
+  optionsTitle: 'Options du tasmi‘',
+  listeningAyah: (x: number, y: number) => `Verset ${x} sur ${y}`,
+  noteCardHint: 'Ouvre la remarque',
+  dismiss: 'Masquer la remarque',
+  ayatCount: (n: number) => (n === 1 ? '1 verset' : `${n} versets`),
+  placesCount: (n: number) => `Passages à revoir\u00a0: ${n}`,
+  notJudgment: 'Ce que dit le téléphone n’est pas un jugement sur votre récitation.',
+  recCard: 'Enregistrement de ce tasmi‘',
 };
 
 const de = fmt('de');
@@ -741,6 +776,17 @@ export const TASMEE_DE: TasmeeStrings = {
   homeCardShow: 'Karte der Sure auf der Startseite',
   homeCardHint: 'Sie steht oben auf der Startseite, solange die Sure nicht vollständig rezitiert ist. Lange drücken blendet sie aus; nach zwei Wochen ohne Tasmi‘ dieser Sure verschwindet sie von selbst.',
   homeCardA11y: 'Lange drücken, um diese Karte auszublenden',
+  noticeShort: 'Automatische Hinweise können falsch sein und ersetzen keinen qualifizierten Lehrer.',
+  chipFrom: 'Ab diesem Vers',
+  options: 'Optionen',
+  optionsTitle: 'Tasmi‘-Optionen',
+  listeningAyah: (x: number, y: number) => `Vers ${x} von ${y}`,
+  noteCardHint: 'Öffnet den Hinweis',
+  dismiss: 'Hinweis ausblenden',
+  ayatCount: (n: number) => (n === 1 ? '1 Vers' : `${n} Verse`),
+  placesCount: (n: number) => `Stellen zum Wiederholen: ${n}`,
+  notJudgment: 'Was das Handy sagt, ist kein Urteil über deine Rezitation.',
+  recCard: 'Aufnahme dieses Tasmi‘',
 };
 
 const pt = fmt('pt');
@@ -921,4 +967,15 @@ export const TASMEE_PT: TasmeeStrings = {
   homeCardShow: 'Cartão da surata no Início',
   homeCardHint: 'Aparece no topo do Início enquanto a surata não estiver recitada por inteiro. Toque longo para o ocultar; desaparece sozinho após duas semanas sem tasmi‘ dessa surata.',
   homeCardA11y: 'Toque longo para ocultar este cartão',
+  noticeShort: 'Observações automáticas podem errar e não substituem um professor qualificado.',
+  chipFrom: 'Deste versículo',
+  options: 'Opções',
+  optionsTitle: 'Opções do tasmi‘',
+  listeningAyah: (x: number, y: number) => `Versículo ${x} de ${y}`,
+  noteCardHint: 'Abre a observação',
+  dismiss: 'Ocultar a observação',
+  ayatCount: (n: number) => (n === 1 ? '1 versículo' : `${n} versículos`),
+  placesCount: (n: number) => `Passagens a rever: ${n}`,
+  notJudgment: 'O que o telemóvel diz não é um juízo sobre a sua recitação.',
+  recCard: 'Gravação deste tasmi‘',
 };

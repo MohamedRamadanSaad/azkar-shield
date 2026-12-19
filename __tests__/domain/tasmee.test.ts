@@ -203,7 +203,11 @@ describe('«التسميع»: what the page shows', () => {
   it('gives the two-ways paragraph only to a pronunciation note on a listed word', () => {
     // «ضعف» in al-Rum 54, three times (Islamic review, 19 Dec): the 5th, 10th and 17th words.
     expect(gOf(30, 54)).toBe(3462);
-    expect([...TWO_WAYS].sort()).toEqual(['3462:16', '3462:4', '3462:9']);
+    expect([...TWO_WAYS].sort()).toEqual(['3462:16', '3462:4', '3462:9', '4771:6']);
+    // al-Tur 37, «ٱلۡمُصَۣيۡطِرُونَ»: ṣād or sīn. Not al-Ghashiya 22 «بِمُصَيۡطِرٍ» (ṣād only on this route).
+    expect(twoWaysFits({ kind: 'pron' }, { g: gOf(52, 37), w: 6 })).toBe(true);
+    expect(twoWaysFits({ kind: 'pron' }, { g: gOf(52, 37), w: 5 })).toBe(false);
+    expect(twoWaysFits({ kind: 'pron' }, { g: gOf(88, 22), w: 2 })).toBe(false);
     for (const w of [4, 9, 16]) expect(twoWaysFits({ kind: 'pron' }, { g: gOf(30, 54), w })).toBe(true);
     // Mohamed, 19 Dec: a haraka note on «يُوقِنُونَ» showed a paragraph about the rāʾ.
     expect(twoWaysFits({ kind: 'pron' }, { g: gOf(2, 4), w: 11 })).toBe(false);
