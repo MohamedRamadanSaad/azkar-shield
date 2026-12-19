@@ -126,8 +126,11 @@ describe('«التسميع»: what the page shows', () => {
     expect(lookOf(s, { g: MULK1, w: 3 }, range, true)).toBe('current');
     expect(lookOf(s, { g: MULK1, w: 4 }, range, true)).toBe('hidden');
     expect(lookOf(s, { g: MULK1, w: 4 }, range, false)).toBe('plain');
-    // Outside the passage, the page stays as it is.
-    expect(lookOf(s, { g: MULK1 + 5, w: 0 }, range, true)).toBe('plain');
+    // After the passage, «مراجعة الحفظ» keeps the text veiled (Mohamed, 19 Dec: the next page showed);
+    // with the text shown, and before the passage, the page stays as it is.
+    expect(lookOf(s, { g: MULK1 + 5, w: 0 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1 + 5, w: 0 }, range, false)).toBe('plain');
+    expect(lookOf(s, { g: MULK1 - 1, w: 0 }, range, true)).toBe('plain');
   });
 
   it('does not move before the place is found', () => {

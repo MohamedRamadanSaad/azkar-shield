@@ -203,7 +203,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     }
   };
 
-  const begin = async (again?: Scope, keepChoice?: boolean) => {
+  // A tasmee of a page («هذه الصفحة»، «من هذه الآية») carries on to the next page (Mohamed, 19 Dec: «لما
+  // نقلت للصفحه الي بعد كده الصفحه كانت ظاهره»): the engine listens to one passage, so turning the page,
+  // or reaching the page's last word, ends this tasmee quietly and starts the next page's in the same mode.
+  const pageScoped = useRef(false);
+  const begin = async (again?: Scope, keepChoice?: boolean, byPage?: boolean) => {
     // Keeping the recording is asked once, before the first tasmee (design أ).
     if (keepChoice === undefined && ts.record === 'ask') return setStep({ k: 'recAsk', scope: again ?? scopeOf(choice) });
     const keep = keepChoice ?? ts.record === 'yes';
@@ -212,6 +216,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     if (ts.pron && !haveFile(TASMEE_VERIFIER)) return download([TASMEE_VERIFIER], { k: 'choose' });
     if (!(await askMic())) return setStep({ k: 'mic', denied: true });
     setStep({ k: 'closed' });
+    pageScoped.current = byPage ?? (!again && (choice === 'page' || choice === 'from'));
     setScope(sc);
     setLive(EMPTY_LIVE);
     setSummary(null);
@@ -301,7 +306,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       setStatus('listening');
     }
   };
-  const finish = async () => {
+  const finish = async (quietly = false) => {
     const r = running.current;
     running.current = null;
     setStatus('off');
@@ -348,10 +353,33 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       });
       rec ??= { at: now, from: span.from, to: span.to, memo: 0, pron: 0, hide: ts.hide, ...(kept && id ? { id, rec: true, ms: recMs } : {}) };
     }
-    setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early, rec });
+    if (!quietly) setSummary({ scope: span ? { kind: 'range', from: span.from, to: span.to } : sc, planned: sc, notes, reached, early, rec });
     setNote(null);
     setQuiet(false);
   };
+  const continuing = useRef(false);
+  const continueTo = async (p: number) => {
+    if (continuing.current || p > PAGE_STARTS.length) return;
+    continuing.current = true;
+    try {
+      await finish(true);
+      await begin({ kind: 'range', from: PAGE_STARTS[p - 1], to: pageEnd(p) }, ts.record === 'yes', true);
+    } finally {
+      continuing.current = false;
+    }
+  };
+  // Turning to the next page while a page tasmee runs (by hand, or by the page following the reciter).
+  const scopeEndPage = scope?.kind === 'range' ? pageOf(scope.to) : null;
+  useEffect(() => {
+    if (!active || status === 'loading' || !pageScoped.current || scopeEndPage === null) return;
+    if (page === scopeEndPage + 1) void continueTo(page);
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The page's last word reached: on to the next page.
+  const lastReached = scope?.kind === 'range' && !!live.furthest && live.furthest.g === scope.to && live.furthest.w >= wordsOf(scope.to) - 1;
+  useEffect(() => {
+    if (!lastReached || !active || !pageScoped.current || scopeEndPage === null || scopeEndPage >= PAGE_STARTS.length) return;
+    goToPage(scopeEndPage + 1);
+  }, [lastReached]); // eslint-disable-line react-hooks/exhaustive-deps
   // Leaving the mushaf stops the microphone and frees the engine.
   useEffect(
     () => () => {

@@ -184,7 +184,9 @@ export function notesAt(s: LiveState, at: WordAt): Note[] {
 /** The look of a word, inside the scope and while hiding what is not read yet. */
 export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): WordLook {
   const inScope = scope.kind === 'free' || (at.g >= scope.from && at.g <= scope.to);
-  if (!inScope) return 'plain';
+  // «مراجعة الحفظ»: what comes after the passage stays veiled too (Mohamed, 19 Dec: the next page showed
+  // when he turned to it); a page tasmee carries on there, and nothing ahead shows meanwhile.
+  if (!inScope) return hide && scope.kind === 'range' && at.g > scope.to ? 'hidden' : 'plain';
   const n = notesAt(s, at).find((x) => x.kind !== 'added');
   if (n) return n.kind === 'pron' ? 'pron' : n.kind === 'different' ? 'different' : 'notHeard';
   if (s.current && s.current.g === at.g && s.current.w === at.w) return 'current';

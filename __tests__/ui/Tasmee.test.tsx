@@ -87,6 +87,24 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 1, memo: 1, pron: 0 }));
   });
 
+  // Mohamed, 19 Dec: «لما نقلت للصفحه الي بعد كده الصفحه كانت ظاهره». A page tasmee carries on to the next
+  // page, in the same mode, without the summary in between.
+  it('carries a page tasmee on to the next page when its last word is reached', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    expect(mockFake.passage).toEqual({ surah: 1, fromAyah: 1, toAyah: 7 });
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]);
+    await waitFor(() => expect(mockFake.passage).toEqual({ surah: 2, fromAyah: 1, toAyah: 5 }));
+    expect(mockFake.stopped).toBe(1);
+    expect(screen.queryByText('انتهى التسميع')).toBeNull();
+    expect(await screen.findByTestId('tasmee-bar')).toBeTruthy();
+  });
+
   // Mohamed, 18 Dec: «لون الكلمة اللي بتتقرا قريب أو شبه اللي بعدها». The current word was the
   // ayah highlight, a pale green next to the veil's pale green; now amber.
   it('shows the word being read in a colour of its own, apart from the hidden words after it', async () => {
