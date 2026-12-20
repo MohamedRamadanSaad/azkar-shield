@@ -6,7 +6,6 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { G, Rect } from 'react-native-svg';
 import {
   dayFill,
   dayKey,
@@ -22,48 +21,36 @@ import {
   toWeeks,
   weekdayRates,
   yearHeatmap,
-  type DayFill,
-  type HeatCell,
   type StatsData,
 } from '../../domain/stats';
 import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
 import { essentialIndices } from '../../domain/essentials';
 import { countsBetween, type MisbahaState } from '../../domain/misbaha';
-import type { Lang } from '../../domain/types';
 import { loadMisbaha } from '../../services/storage';
 import { GREG_MONTHS, WEEKDAYS, WEEKDAYS_SHORT } from '../../i18n/format';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { sectionColor, tintOf } from '../components/ColorTile';
 import { MissedSinceSheet } from '../components/MissedSinceSheet';
 import { QadaSheet, type QadaItem } from '../components/QadaSheet';
 import { Sapphire } from '../components/Sapphire';
-import { FONTS, GOLD, MIN_TOUCH, mix, softCard, type Tokens } from '../theme';
+import { FONTS, GOLD, MIN_TOUCH, softCard } from '../theme';
 import { useUi } from '../useUi';
+import { DayCell, Legend, Tile, WeekdayBars, YearHeatmap, sharedStyles } from '../stats/StatsParts';
+import { MISSED_PAGE, SAT_FIRST, downColor, statValue } from '../stats/statsLook';
+
+export { MISSED_PAGE, ZERO, dayLook, statValue, type DayLook } from '../stats/statsLook';
 
 const EMPTY: StatsData = { sessions: [], extras: {} };
-const SAT_FIRST = [6, 0, 1, 2, 3, 4, 5];
-
-/**
- * Zero is shown as a dash: the Arabic zero «٠» is a small dot and reads like
- * a bullet at tile size. Screen readers still hear the value (see `zeroA11y`).
- */
-export const ZERO = '—';
-export function statValue(n: number, format: (n: number) => string): string {
-  return n === 0 ? ZERO : format(n);
-}
 
 interface Props {
   /** Reads the misbaha counts (injectable for tests). */
   misbaha?: () => Promise<Pick<MisbahaState, 'daily'>>;
 }
-
-/** Missed azkar shown per page. */
-export const MISSED_PAGE = 4;
 
 export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const { stats, statsVersion, now, settings, updateSettings, makeUp } = useApp();
@@ -219,10 +206,10 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         </Pressable>
       </View>
       <View style={[softCard(c, 20), styles.wide]} testID="tile-finish" accessible accessibilityLabel={t.stats.valueA11y(t.stats.morningFinish, finishLabel)}>
-        <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor('sun', c.accent), c.mode === 'dark') }]}>
+        <View style={[sharedStyles.tileIcon, { backgroundColor: tintOf(sectionColor('sun', c.accent), c.mode === 'dark') }]}>
           <Icon name="sun" size={18} color={sectionColor('sun', c.accent)} strokeWidth={2.1} />
         </View>
-        <Text style={[styles.tileLabel, styles.grow, { color: c.muted }]}>{t.stats.morningFinish}</Text>
+        <Text style={[sharedStyles.tileLabel, styles.grow, { color: c.muted }]}>{t.stats.morningFinish}</Text>
         <Text style={[finish === null ? styles.wideValueSoft : styles.wideValue, { color: finish === null ? c.muted : c.ink }]}>{finishLabel}</Text>
       </View>
       {(['m', 'e'] as const).map((kind) => {
@@ -230,11 +217,11 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         const value = d === null ? t.stats.noFinish : f.duration(d);
         return (
           <View key={kind} style={[softCard(c, 20), styles.wide]} testID={`tile-duration-${kind}`} accessible accessibilityLabel={t.stats.valueA11y(t.stats.duration[kind], value)}>
-            <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor(kind === 'm' ? 'sun' : 'moon', c.accent), c.mode === 'dark') }]}>
+            <View style={[sharedStyles.tileIcon, { backgroundColor: tintOf(sectionColor(kind === 'm' ? 'sun' : 'moon', c.accent), c.mode === 'dark') }]}>
               <Icon name={kind === 'm' ? 'sun' : 'moon'} size={18} color={sectionColor(kind === 'm' ? 'sun' : 'moon', c.accent)} strokeWidth={2.1} />
             </View>
             <View style={styles.wideLabel}>
-              <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.duration[kind]}</Text>
+              <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.duration[kind]}</Text>
               <Text style={[styles.durationHint, { color: c.muted }]}>{t.stats.durationHint}</Text>
             </View>
             <Text testID={`tile-duration-${kind}-value`} style={[d === null ? styles.wideValueSoft : styles.wideValue, styles.shrink, { color: d === null ? c.muted : c.ink }]}>
@@ -249,21 +236,21 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         accessible
         accessibilityLabel={t.stats.valueA11y(t.stats.essentialDays, spoken(summary.essentialDays, f.num))}
       >
-        <View style={[styles.tileIcon, { backgroundColor: c.accentSoft }]}>
+        <View style={[sharedStyles.tileIcon, { backgroundColor: c.accentSoft }]}>
           <Sapphire size={18} radiant={false} idPrefix="stats-gem" />
         </View>
-        <Text style={[styles.tileLabel, styles.grow, { color: c.muted }]}>{t.stats.essentialDays}</Text>
+        <Text style={[sharedStyles.tileLabel, styles.grow, { color: c.muted }]}>{t.stats.essentialDays}</Text>
         <Text testID="tile-essentials-value" style={[styles.wideValue, { color: summary.essentialDays === 0 ? c.muted : c.ink }]}>
           {statValue(summary.essentialDays, f.num)}
         </Text>
       </View>
 
       <View style={[softCard(c, 20), styles.wide]} testID="stat-compare">
-        <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor('stats', c.accent), c.mode === 'dark') }]}>
+        <View style={[sharedStyles.tileIcon, { backgroundColor: tintOf(sectionColor('stats', c.accent), c.mode === 'dark') }]}>
           <Icon name="stats" size={18} color={sectionColor('stats', c.accent)} strokeWidth={2.1} />
         </View>
         <View style={styles.grow}>
-          <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.compare}</Text>
+          <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.compare}</Text>
           <Text testID="stat-compare-text" style={[styles.cardText, { color: c.ink }]}>
             {!compare
               ? t.stats.compareNone
@@ -282,13 +269,13 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         ) : null}
       </View>
 
-      <View style={[softCard(c, 20), styles.block]} testID="stat-weekday">
+      <View style={[softCard(c, 20), sharedStyles.block]} testID="stat-weekday">
         <View style={styles.row}>
-          <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor('calendar', c.accent), c.mode === 'dark') }]}>
+          <View style={[sharedStyles.tileIcon, { backgroundColor: tintOf(sectionColor('calendar', c.accent), c.mode === 'dark') }]}>
             <Icon name="calendar" size={18} color={sectionColor('calendar', c.accent)} strokeWidth={2.1} />
           </View>
           <View style={styles.grow}>
-            <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.bestDay}</Text>
+            <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.bestDay}</Text>
             <Text testID="stat-weekday-text" style={[styles.cardText, { color: c.ink }]}>
               {weekday ? t.stats.bestDayValue(WEEKDAYS[lang][weekday.best.weekday], f.percent(weekday.best.rate)) : t.stats.bestDayNone}
             </Text>
@@ -297,8 +284,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         {weekday ? <WeekdayBars rates={weekday.rates} best={weekday.best.weekday} tokens={c} lang={lang} pct={f.percent} /> : null}
       </View>
 
-      <View style={[softCard(c, 20), styles.block]} testID="stat-missed">
-        <Text style={[styles.blockTitle, { color: c.ink }]}>{sinceDate ? t.stats.missedTitleSince(f.gregorian(sinceDate)) : t.stats.mostMissed}</Text>
+      <View style={[softCard(c, 20), sharedStyles.block]} testID="stat-missed">
+        <Text style={[sharedStyles.blockTitle, { color: c.ink }]}>{sinceDate ? t.stats.missedTitleSince(f.gregorian(sinceDate)) : t.stats.mostMissed}</Text>
         {/* Muslim 747 on making up a missed portion: a missed dhikr can be made up below. */}
         <View testID="stat-debt" style={[styles.debt, { backgroundColor: c.accentSoft }]}>
           <Text style={[styles.debtText, lang !== 'ar' && styles.debtLatin, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{t.stats.debtVerse}</Text>
@@ -312,7 +299,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
           </Text>
           <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
         </Pressable>
-        {missed.length === 0 ? <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNone}</Text> : <Text testID="stat-missed-note" style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedNote}</Text>}
+        {missed.length === 0 ? <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.missedNone}</Text> : <Text testID="stat-missed-note" style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.missedNote}</Text>}
         {shown.map((m, k) => {
           const i = page * MISSED_PAGE + k;
           return (
@@ -331,7 +318,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
             {/* The count sits under the name, so long names keep the row's width. */}
             <View style={styles.grow}>
               <Text style={[styles.cardText, { color: c.ink }]} numberOfLines={2}>{zikrTitle(m.index, 'm', lang)}</Text>
-              <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedOf(m.missed, m.of)}</Text>
+              <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.missedOf(m.missed, m.of)}</Text>
             </View>
             <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
           </Pressable>
@@ -377,8 +364,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
       <BottomSheet visible={openMissed !== null} onClose={() => setOpenMissed(null)} background={c.card} rtl={rtl} maxHeight="75%" testID="missed-sheet">
         {openMissed ? (
           <>
-            <Text style={[styles.blockTitle, { color: c.ink }]} numberOfLines={2}>{zikrTitle(openMissed.index, 'm', lang)}</Text>
-            <Text style={[styles.tileLabel, { color: c.muted }]}>{`${t.stats.missedDays} · ${f.outOf(openMissed.missed, openMissed.of)}`}</Text>
+            <Text style={[sharedStyles.blockTitle, { color: c.ink }]} numberOfLines={2}>{zikrTitle(openMissed.index, 'm', lang)}</Text>
+            <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{`${t.stats.missedDays} · ${f.outOf(openMissed.missed, openMissed.of)}`}</Text>
             <ScrollView style={styles.missedList} testID="missed-days">
               {openMissed.when.map((w, i) => {
                 const [y, mo, d] = w.day.split('-').map(Number);
@@ -397,7 +384,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
                     <Icon name={w.kind === 'm' ? 'sun' : 'moon'} size={16} color={sectionColor(w.kind === 'm' ? 'sun' : 'moon', c.accent)} strokeWidth={2.1} />
                     <View style={styles.grow}>
                       <Text style={[styles.cardText, { color: c.ink }]}>{f.gregorian(new Date(y, mo - 1, d))}</Text>
-                      <Text style={[styles.tileLabel, { color: c.muted }]}>{t.stats.missedKind[w.kind]}</Text>
+                      <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{t.stats.missedKind[w.kind]}</Text>
                     </View>
                     <Text style={[styles.qadaLeft, { color: c.accent }]}>{f.times(w.left)}</Text>
                     <Chevron direction={rtl ? 'left' : 'right'} size={14} color={c.muted} />
@@ -426,220 +413,10 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   );
 }
 
-/** Red for a drop, a little lighter in dark mode so it keeps its contrast. */
-function downColor(c: Tokens) {
-  return c.mode === 'dark' ? '#E58A82' : '#B3443C';
-}
-
-function WeekdayBars({ rates, best, tokens: c, lang, pct }: { rates: { weekday: number; rate: number }[]; best: number; tokens: Tokens; lang: Lang; pct: (n: number) => string }) {
-  // Other days in a softened accent (accentSoft vanished against the track).
-  const rest = mix(c.accent, c.card, 0.35);
-  return (
-    <View style={styles.bars} testID="stat-weekday-bars">
-      {SAT_FIRST.map((wd) => {
-        const r = rates[wd];
-        const isBest = wd === best;
-        return (
-          <View key={wd} style={styles.barCol} accessible accessibilityLabel={`${WEEKDAYS[lang][wd]} ${pct(r.rate)}`}>
-            <View style={[styles.barTrack, { backgroundColor: c.cardAlt }]}>
-              <View testID={`stat-weekday-bar-${wd}`} style={[styles.barFill, { height: `${Math.max(r.rate, 4)}%`, backgroundColor: isBest ? c.accent : rest }]} />
-            </View>
-            <Text style={[styles.barLabel, { color: isBest ? c.ink : c.muted }, isBest && styles.bold]}>{WEEKDAYS_SHORT[lang][wd]}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-/** Empty squares in the year heatmap (too small for the calendar's outline). */
-function heatEmpty(c: Tokens) {
-  return c.line;
-}
-
-const HEAT_GAP = 1;
-
-/** The last year as one small SVG: a column per week, newest at the reading end. */
-function YearHeatmap({ cols, tokens: c, rtl, title, less, more, a11y }: { cols: HeatCell[][]; tokens: Tokens; rtl: boolean; title: string; less: string; more: string; a11y: (full: number, partial: number) => string }) {
-  const [w, setW] = useState(0);
-  const cell = w ? (w - HEAT_GAP * (cols.length - 1)) / cols.length : 0;
-  const h = cell * 7 + HEAT_GAP * 6;
-  const all = cols.flat();
-  const full = all.filter((d) => d.fill === 'full').length;
-  const partial = all.filter((d) => d.fill === 'morning' || d.fill === 'evening').length;
-  return (
-    <View style={[softCard(c, 20), styles.block]} testID="stat-year">
-      <Text style={[styles.blockTitle, { color: c.ink }]}>{title}</Text>
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityLabel={a11y(full, partial)} testID="stat-year-map">
-        {w > 0 ? (
-          <Svg width={w} height={h}>
-            {cols.map((col, ci) =>
-              col.map((d, ri) => {
-                if (d.fill === null) return null;
-                const x = (rtl ? cols.length - 1 - ci : ci) * (cell + HEAT_GAP);
-                const y = ri * (cell + HEAT_GAP);
-                const half = cell / 2;
-                const m = d.fill === 'morning' || d.fill === 'full';
-                const e = d.fill === 'evening' || d.fill === 'full';
-                return (
-                  <G key={d.day}>
-                    <Rect x={x} y={y} width={cell} height={cell} fill={heatEmpty(c)} />
-                    {e ? <Rect x={x} y={y} width={cell} height={half} fill={c.sessionFill.e} /> : null}
-                    {m ? <Rect x={x} y={y + half} width={cell} height={half} fill={c.sessionFill.m} /> : null}
-                  </G>
-                );
-              }),
-            )}
-          </Svg>
-        ) : null}
-      </View>
-      <View style={styles.heatLegend}>
-        <Text style={[styles.legendText, { color: c.muted }]}>{less}</Text>
-        {(['none', 'morning', 'evening', 'full'] as const).map((k) => (
-          <View key={k} style={styles.heatSwatch}>
-            <FillLayers fill={k} tokens={c} empty={heatEmpty(c)} />
-          </View>
-        ))}
-        <Text style={[styles.legendText, { color: c.muted }]}>{more}</Text>
-      </View>
-    </View>
-  );
-}
-
-/**
- * The two halves of a day: the morning fills the bottom half in gold, the
- * evening the top half in night black (moon silver in dark mode). With
- * `outline`, the unfilled part is an empty outlined "cup" instead of a tint.
- */
-function FillLayers({ fill, tokens: c, testID, outline, empty, radius = 8 }: { fill: DayFill; tokens: Tokens; testID?: string; outline?: string | null; empty?: string; radius?: number }) {
-  const m = fill === 'morning' || fill === 'full';
-  const e = fill === 'evening' || fill === 'full';
-  return (
-    <>
-      {empty ? <View style={[StyleSheet.absoluteFill, { backgroundColor: empty }]} /> : null}
-      {outline ? <View testID={testID ? `${testID}-outline` : undefined} style={[StyleSheet.absoluteFill, styles.outline, { borderColor: outline, borderRadius: radius }]} /> : null}
-      {e ? <View testID={testID ? `${testID}-evening` : undefined} style={[styles.half, styles.top, { backgroundColor: c.sessionFill.e }]} /> : null}
-      {m ? <View testID={testID ? `${testID}-morning` : undefined} style={[styles.half, styles.bottom, { backgroundColor: c.sessionFill.m }]} /> : null}
-    </>
-  );
-}
-
-export interface DayLook {
-  /** Number colour over the top (evening) half, and the colour behind it. */
-  top: string;
-  topBg: string;
-  /** Number colour over the bottom (morning) half, and the colour behind it. */
-  bottom: string;
-  bottomBg: string;
-  /** Outline of the empty "cup"; null when the day is full, in the future or today with nothing yet. */
-  outline: string | null;
-}
-
-/**
- * How a calendar day looks. The number sits across the split between the two
- * halves, so each half gets its own ink: white (`onE`) where the night half is
- * filled, gold ink (`onM`) on the morning half, the normal ink on the empty
- * card. Future days are just a faded number; past days with nothing done are
- * an empty outline, which reads as "not filled" rather than as a pale fill.
- */
-export function dayLook(fill: DayFill, at: { today: boolean; future: boolean }, c: Tokens): DayLook {
-  if (at.future) {
-    // Faded but still readable (at least 4.5:1 against the card).
-    const faded = mix(c.muted, c.card, 0.12);
-    return { top: faded, topBg: c.card, bottom: faded, bottomBg: c.card, outline: null };
-  }
-  const m = fill === 'morning' || fill === 'full';
-  const e = fill === 'evening' || fill === 'full';
-  return {
-    top: e ? c.sessionFill.onE : c.ink,
-    topBg: e ? c.sessionFill.e : c.card,
-    bottom: m ? c.sessionFill.onM : c.ink,
-    bottomBg: m ? c.sessionFill.m : c.card,
-    // Today is not "missed" yet, so it keeps only its accent ring.
-    // Blend picked for >= 3:1 against the card (WCAG non-text) while staying quiet.
-    outline: fill === 'full' || (at.today && fill === 'none') ? null : mix(c.line, c.muted, c.mode === 'dark' ? 0.5 : 0.6),
-  };
-}
-
-/**
- * A day cell. When the two halves need different inks the number is drawn
- * twice and each copy is clipped to its half, like the label on a progress
- * bar, so every part of every digit has its own contrasting colour.
- */
-function DayCell({ label, fill, today, future, tokens: c, a11y, testID }: { label: string; fill: DayFill; today: boolean; future: boolean; tokens: Tokens; a11y: string; testID: string }) {
-  const look = dayLook(fill, { today, future }, c);
-  const text = [styles.dayText, today && styles.bold];
-  return (
-    <View testID={testID} accessible accessibilityLabel={a11y} style={[styles.dayFrame, { borderColor: today ? c.accent : 'transparent' }]}>
-      <View style={styles.day}>
-        {future ? null : <FillLayers fill={fill} tokens={c} testID={`${testID}-fill`} outline={look.outline} />}
-        {look.top === look.bottom ? (
-          <Text testID={`${testID}-num`} style={[text, { color: look.top }]}>{label}</Text>
-        ) : (
-          <>
-            <View style={[styles.clip, styles.top]}>
-              <View style={[styles.clipBody, styles.top]}>
-                <Text testID={`${testID}-num-top`} style={[text, { color: look.top }]}>{label}</Text>
-              </View>
-            </View>
-            <View style={[styles.clip, styles.bottom]}>
-              <View style={[styles.clipBody, styles.bottom]}>
-                <Text testID={`${testID}-num-bottom`} style={[text, { color: look.bottom }]}>{label}</Text>
-              </View>
-            </View>
-          </>
-        )}
-      </View>
-    </View>
-  );
-}
-
-function Legend({ tokens: c, fill, label }: { tokens: Tokens; fill: DayFill; label: string }) {
-  return (
-    <View style={styles.legendItem}>
-      <View style={styles.legendBox}>
-        <FillLayers fill={fill} tokens={c} outline={dayLook(fill, { today: false, future: false }, c).outline} radius={4} />
-      </View>
-      <Text style={[styles.legendText, { color: c.muted }]}>{label}</Text>
-    </View>
-  );
-}
-
-function Tile({
-  tokens: c,
-  icon,
-  label,
-  n,
-  format,
-  spoken,
-  valueA11y,
-  testID,
-}: {
-  tokens: Tokens;
-  icon: IconName;
-  label: string;
-  n: number;
-  format: (n: number) => string;
-  spoken: (n: number, format: (n: number) => string) => string;
-  valueA11y: (label: string, value: string) => string;
-  testID: string;
-}) {
-  return (
-    <View testID={testID} style={[softCard(c, 20), styles.tile]} accessible accessibilityLabel={valueA11y(label, spoken(n, format))}>
-      <View style={[styles.tileIcon, { backgroundColor: tintOf(sectionColor(icon, c.accent), c.mode === 'dark') }]}>
-        <Icon name={icon} size={18} color={sectionColor(icon, c.accent)} strokeWidth={2.1} />
-      </View>
-      <Text testID={`${testID}-value`} style={[styles.tileValue, { color: n === 0 ? c.muted : c.ink }]}>{statValue(n, format)}</Text>
-      <Text style={[styles.tileLabel, { color: c.muted }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { padding: 20, paddingTop: 8, paddingBottom: 32, gap: 14 },
   grow: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bold: { fontFamily: FONTS.bold },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
   streakText: { flex: 1, alignItems: 'flex-start' },
   streakValue: { fontFamily: FONTS.bold, fontSize: 30, color: '#FFFFFF' },
@@ -655,20 +432,7 @@ const styles = StyleSheet.create({
   weekday: { flex: 1, textAlign: 'center', fontFamily: FONTS.medium, fontSize: 11 },
   weekRow: { flexDirection: 'row' },
   cell: { flex: 1, aspectRatio: 1, padding: 2 },
-  // The today ring sits outside the fill with a small gap, so it shows on any fill.
-  dayFrame: { flex: 1, borderRadius: 12, borderWidth: 2, padding: 2 },
-  day: { flex: 1, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  outline: { borderWidth: 1.5 },
-  half: { position: 'absolute', start: 0, end: 0, height: '50%' },
-  top: { top: 0 },
-  bottom: { bottom: 0 },
-  clip: { position: 'absolute', start: 0, end: 0, height: '50%', overflow: 'hidden' },
-  clipBody: { position: 'absolute', start: 0, end: 0, height: '200%', alignItems: 'center', justifyContent: 'center' },
-  dayText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 18, includeFontPadding: false, textAlign: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, justifyContent: 'center', paddingTop: 10, marginTop: 2, borderTopWidth: StyleSheet.hairlineWidth },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendBox: { width: 16, height: 16, borderRadius: 4, overflow: 'hidden' },
-  legendText: { fontFamily: FONTS.regular, fontSize: 12 },
   tiles: { gap: 10 },
   tilesRow: { flexDirection: 'row', gap: 10 },
   missedList: { flexGrow: 0 },
@@ -686,12 +450,6 @@ const styles = StyleSheet.create({
   qadaLeft: { fontFamily: FONTS.bold, fontSize: 13 },
   missedDay: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
   pressed: { opacity: 0.7 },
-  // alignItems start: Arabic-Indic digits have no strong direction, so a
-  // full-width number would sit on the left in RTL; this keeps it under the icon.
-  tile: { width: '31%', flexGrow: 1, padding: 12, gap: 4, alignItems: 'flex-start' },
-  tileIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  tileValue: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 30 },
-  tileLabel: { fontFamily: FONTS.regular, fontSize: 12 },
   wide: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 },
   // The label keeps a readable width; a long value wraps instead of squeezing it.
   wideLabel: { flexGrow: 1, flexBasis: 0, minWidth: 120 },
@@ -704,16 +462,7 @@ const styles = StyleSheet.create({
   durationHint: { fontFamily: FONTS.regular, fontSize: 11, marginTop: 2 },
   wideValueSoft: { fontFamily: FONTS.medium, fontSize: 14 },
   cardText: { fontFamily: FONTS.semibold, fontSize: 14 },
-  block: { padding: 14, gap: 10 },
-  blockTitle: { fontFamily: FONTS.bold, fontSize: 15 },
   missRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
   missRank: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   missRankText: { fontFamily: FONTS.bold, fontSize: 13, includeFontPadding: false },
-  bars: { flexDirection: 'row', gap: 8, height: 112, paddingTop: 4 },
-  barCol: { flex: 1, alignItems: 'center', gap: 6 },
-  barTrack: { flex: 1, width: '64%', borderRadius: 8, overflow: 'hidden', justifyContent: 'flex-end' },
-  barFill: { width: '100%', borderRadius: 8 },
-  barLabel: { fontFamily: FONTS.medium, fontSize: 11 },
-  heatLegend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
-  heatSwatch: { width: 10, height: 10, borderRadius: 2, overflow: 'hidden' },
 });
