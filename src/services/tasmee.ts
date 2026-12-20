@@ -117,13 +117,13 @@ export function deleteEngine() {
 
 // ---------- The engine ----------
 
-interface Session {
+export interface Session {
   pushAudio(samples: Float32Array, rate: number): Promise<unknown>;
   subscribe(fn: (e: TasmeeEvent) => void): () => void;
   end(): Promise<unknown>;
   dispose(): void;
 }
-interface Engine {
+export interface Engine {
   startFreeRecitation(policy?: unknown): Session;
   startMemorization(passage: { surah: number; fromAyah: number; toAyah: number }, policy?: unknown): Session;
   dispose(): Promise<void>;

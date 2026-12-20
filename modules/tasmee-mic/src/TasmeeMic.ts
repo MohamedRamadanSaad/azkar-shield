@@ -18,6 +18,7 @@ interface Native {
   encodeM4a?(src: string, dst: string): Promise<boolean>;
   shareCopy?(path: string, name: string): Promise<string | null>;
   zipToShare?(paths: string[], names: string[], name: string): Promise<string | null>;
+  decodeToPcm?(src: string, dst: string): Promise<number>;
   addListener(event: 'onPcm', fn: (e: { data: string; rate: number; db: number }) => void): { remove(): void };
   addListener(event: 'onMicError', fn: (e: { message: string }) => void): { remove(): void };
 }
@@ -156,3 +157,15 @@ export const writeTextFile = (uri: string, text: string): boolean => {
     return false;
   }
 };
+
+/**
+ * A kept recording as raw 16-bit little-endian mono PCM in `dst` (both expo-file-system uris), to listen to
+ * it again with the engine. Its sample rate, or 0 when the phone cannot.
+ */
+export async function decodeRecording(src: string, dst: string): Promise<number> {
+  try {
+    return (await native?.decodeToPcm?.(plain(src), plain(dst))) ?? 0;
+  } catch {
+    return 0;
+  }
+}

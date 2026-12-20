@@ -51,6 +51,7 @@ import {
   type SuraSort,
   type TasmeeEvent,
   type WordAt,
+  withReanalysedNotes,
 } from '../../domain/tasmee';
 import { pageOf, refOf, todayOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
 import { advanceFrom, passageOf, startSegment, type Segment } from '../../domain/tasmeeSegments';
@@ -74,6 +75,7 @@ import {
   lastRecording,
   type TimelineStep,
 } from '../../services/tasmeeRecordings';
+import { canReanalyse, reanalyse } from '../../services/tasmeeReanalyse';
 import { buzz } from '../../services/haptics';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -213,6 +215,42 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const buzzOn = useRef(ts.buzz);
   buzzOn.current = ts.buzz;
 
+  /**
+   * «حدِّد مواضع الملاحظات» (Mohamed, 20 Dec): a tasmee saved before its places were, listened to again from
+   * its recording on the phone. The tasmee (its id) and how far; a line when it failed.
+   */
+  const [reRun, setReRun] = useState<{ id: string; p: number } | null>(null);
+  const [reFailed, setReFailed] = useState<string | null>(null);
+  const reCancel = useRef(false);
+  const runReanalyse = async (h: TasmeeRecord) => {
+    if (!h.id || reRun || status !== 'off') return;
+    const id = h.id;
+    reCancel.current = false;
+    setReFailed(null);
+    setReRun({ id, p: 0 });
+    // The words from a little before the passage to a little after it, as the engine may hear past it.
+    const first = Math.max(0, h.from - 20);
+    const last = Math.min(TOTAL_AYAHS - 1, h.to + 40, first + 800);
+    const rows = await quran.ayahs(Array.from({ length: last - first + 1 }, (_, i) => first + i)).catch(() => []);
+    const map = new Map<number, string[]>(rows.map((r) => [r.g, ayahWords(r.text)]));
+    const pron = (h.counts?.pron ?? h.pron ?? 0) > 0 || ts.pron;
+    const r = await reanalyse(h, map, pron, (p) => setReRun({ id, p }), () => reCancel.current);
+    void releaseEngine();
+    setReRun(null);
+    if (r.kind === 'done') updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: withReanalysedNotes(x.quran.tasmee, id, r.notes) } }));
+    else if (r.kind === 'failed') setReFailed(id);
+  };
+  // Leaving the details stops the listening.
+  useEffect(() => {
+    if (step.k !== 'details' && step.k !== 'detailWord') reCancel.current = true;
+  }, [step.k]);
+  useEffect(
+    () => () => {
+      reCancel.current = true;
+    },
+    [],
+  );
+
   const set = (patch: Partial<typeof ts>) => updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, ...patch } } }));
 
   // The words of the ayahs in play (the Complex's text), for counting and for the notes.
@@ -235,8 +273,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
   /** The 🎙 button and «التسميع من هذه الآية». */
   const open = (at?: number) => {
-    // While reciting, the button is the bar's: nothing new opens.
-    if (status !== 'off') return;
+    // While reciting, the button is the bar's: nothing new opens; nor while a recording is listened to again.
+    if (status !== 'off' || reRun) return;
     purgeRecordings(ts.history, ts.keepDays, Date.now());
     setFrom(at ?? null);
     setChoice(at !== undefined ? 'from' : 'page');
@@ -1188,6 +1226,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Text testID="tasmee-details-limit" style={[styles.small, { color: c.ink }]}>
               {(h.notes ? h.notes.some((n) => n.k === 'pron') : (h.counts?.pron ?? h.pron ?? 0) > 0) ? `${s.detailsLimit} ${s.detailsLimitPron}` : s.detailsLimit}
             </Text>
+            {h.notes && h.fresh ? (
+              <Text testID="tasmee-details-fresh" style={[styles.small, { color: c.muted }]}>{s.freshNotes}</Text>
+            ) : null}
             {!h.notes ? (
               <>
                 <View style={styles.chips}>
@@ -1198,6 +1239,34 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   ))}
                 </View>
                 <Text testID="tasmee-details-old" style={[styles.body, { color: c.muted }]}>{s.detailsOld}</Text>
+                {reRun && reRun.id === h.id ? (
+                  <>
+                    <Text testID="tasmee-reanalysing" accessibilityLiveRegion="polite" style={[styles.body, { color: c.ink }]}>
+                      {s.reanalysing(f.num(Math.round(reRun.p * 100)))}
+                    </Text>
+                    <Btn
+                      c={c}
+                      testID="tasmee-reanalyse-cancel"
+                      label={s.reanalyseCancel}
+                      primary={false}
+                      onPress={() => {
+                        reCancel.current = true;
+                      }}
+                    />
+                  </>
+                ) : canReanalyse(h) ? (
+                  haveEngine() ? (
+                    <>
+                      <Text style={[styles.small, { color: c.muted }]}>{s.reanalyseHint}</Text>
+                      <Btn c={c} testID="tasmee-reanalyse" label={s.reanalyse} disabled={!!reRun || status !== 'off'} onPress={() => void runReanalyse(h)} />
+                    </>
+                  ) : null
+                ) : (
+                  <Text testID="tasmee-reanalyse-norec" style={[styles.small, { color: c.muted }]}>{s.reanalyseNoRec}</Text>
+                )}
+                {reFailed === h.id ? (
+                  <Text testID="tasmee-reanalyse-failed" style={[styles.small, { color: c.ink }]}>{s.reanalyseFailed}</Text>
+                ) : null}
               </>
             ) : h.notes.length === 0 ? (
               <Text testID="tasmee-details-none" style={[styles.body, { color: c.muted }]}>{s.none}</Text>

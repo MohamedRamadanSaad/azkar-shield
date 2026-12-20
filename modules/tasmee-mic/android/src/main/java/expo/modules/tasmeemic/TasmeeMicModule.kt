@@ -110,6 +110,12 @@ class TasmeeMicModule : Module() {
       }
     }
 
+    // A kept recording (.m4a or .wav) as raw 16-bit little-endian mono PCM in `dst`, for listening to it
+    // again with the engine («حدِّد مواضع الملاحظات», Mohamed 20 Dec). Returns the sample rate, or 0.
+    AsyncFunction("decodeToPcm") { src: String, dst: String ->
+      decodeToPcm(src, dst)
+    }
+
     // Several files in one zip in that same cache folder (the test builds' «تصدير التشخيص»).
     AsyncFunction("zipToShare") { paths: List<String>, names: List<String>, name: String ->
       zipToShare(paths, names, name)
@@ -287,6 +293,123 @@ class TasmeeMicModule : Module() {
     } catch (e: Exception) {
       Log.w(TAG, "zipping files to share failed", e)
       null
+    }
+  }
+
+  /**
+   * A recording as raw 16-bit little-endian mono PCM: a WAV's samples copied after its header, an .m4a
+   * decoded with the phone's AAC decoder (stereo, if ever, mixed down to mono). The sample rate, or 0 when
+   * the phone cannot (the partial output is deleted).
+   */
+  private fun decodeToPcm(src: String, dst: String): Int {
+    val input = File(src)
+    val out = File(dst)
+    if (!input.exists()) return 0
+    out.parentFile?.mkdirs()
+    if (src.endsWith(".wav")) {
+      return try {
+        RandomAccessFile(input, "r").use { raf ->
+          if (raf.length() <= 44) return 0
+          val head = ByteArray(44)
+          raf.readFully(head)
+          val rate = ByteBuffer.wrap(head, 24, 4).order(ByteOrder.LITTLE_ENDIAN).int.takeIf { it in 8000..48000 } ?: 16000
+          out.outputStream().buffered().use { o ->
+            val buf = ByteArray(65536)
+            while (true) {
+              val n = raf.read(buf)
+              if (n <= 0) break
+              o.write(buf, 0, n)
+            }
+          }
+          rate
+        }
+      } catch (e: Exception) {
+        Log.w(TAG, "reading the WAV failed", e)
+        out.delete()
+        0
+      }
+    }
+    val extractor = android.media.MediaExtractor()
+    var codec: MediaCodec? = null
+    return try {
+      extractor.setDataSource(input.absolutePath)
+      var track = -1
+      for (i in 0 until extractor.trackCount) {
+        val mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: continue
+        if (mime.startsWith("audio/")) { track = i; break }
+      }
+      if (track < 0) throw IllegalStateException("no audio track")
+      extractor.selectTrack(track)
+      val format = extractor.getTrackFormat(track)
+      var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+      var channels = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 1
+      val c = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+      codec = c
+      c.configure(format, null, null, 0)
+      c.start()
+      val info = MediaCodec.BufferInfo()
+      var inputDone = false
+      var outputDone = false
+      var idle = 0
+      out.outputStream().buffered().use { o ->
+        while (!outputDone) {
+          if (!inputDone) {
+            val i = c.dequeueInputBuffer(10000)
+            if (i >= 0) {
+              val ib = c.getInputBuffer(i) ?: throw IllegalStateException("input")
+              val n = extractor.readSampleData(ib, 0)
+              if (n < 0) {
+                c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                inputDone = true
+              } else {
+                c.queueInputBuffer(i, 0, n, extractor.sampleTime, 0)
+                extractor.advance()
+              }
+            }
+          }
+          val oi = c.dequeueOutputBuffer(info, 10000)
+          if (oi == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            val f = c.outputFormat
+            rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            channels = if (f.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) f.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else channels
+          } else if (oi >= 0) {
+            val ob = c.getOutputBuffer(oi)
+            if (ob != null && info.size > 0) {
+              ob.position(info.offset)
+              ob.limit(info.offset + info.size)
+              val shorts = ob.order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+              val frames = shorts.remaining() / maxOf(1, channels)
+              val bytes = ByteArray(frames * 2)
+              for (k in 0 until frames) {
+                var sum = 0
+                for (ch in 0 until channels) sum += shorts.get(k * channels + ch).toInt()
+                val v = (sum / maxOf(1, channels)).toShort().toInt()
+                bytes[2 * k] = (v and 0xff).toByte()
+                bytes[2 * k + 1] = ((v shr 8) and 0xff).toByte()
+              }
+              o.write(bytes)
+            }
+            c.releaseOutputBuffer(oi, false)
+            if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) outputDone = true
+            idle = 0
+          } else if (inputDone && ++idle > 500) {
+            // A decoder that never says it has finished: what it gave is kept (5 s with nothing more).
+            outputDone = true
+          }
+        }
+      }
+      c.stop()
+      c.release()
+      codec = null
+      extractor.release()
+      if (out.length() == 0L) throw IllegalStateException("empty")
+      rate
+    } catch (e: Exception) {
+      Log.w(TAG, "decoding the recording failed", e)
+      try { codec?.release() } catch (_: Exception) {}
+      try { extractor.release() } catch (_: Exception) {}
+      out.delete()
+      0
     }
   }
 

@@ -631,6 +631,11 @@ export interface TasmeeRecord {
    * text the engine heard.
    */
   readonly notes?: readonly SavedNote[];
+  /**
+   * The places were found later, by listening again to the recording («حدِّد مواضع الملاحظات», Mohamed
+   * 20 Dec), for a tasmee kept before places were: they may differ a little from the tasmee itself.
+   */
+  readonly fresh?: boolean;
 }
 
 /**
@@ -893,6 +898,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
       ...(hide !== undefined ? { hide } : {}),
       ...(prompted !== undefined ? { prompted } : {}),
       ...(notes ? { notes } : {}),
+      ...(notes && o.fresh === true ? { fresh: true } : {}),
     });
   }
   const weak: Record<string, number> = {};
@@ -959,6 +965,20 @@ export function recordTasmee(
     notes: savedNotesOf(list, extra.rec && extra.id ? extra.timeline : undefined),
   };
   return { ...t, history: [rec, ...t.history].slice(0, HISTORY_MAX), weak: kept };
+}
+
+/**
+ * The places found by listening again to a kept recording, set on the tasmee `id` (a record that
+ * already has its places keeps them). Its counts, and the weak places, stay as the tasmee left them.
+ */
+export function withReanalysedNotes(t: TasmeeSettings, id: string, notes: readonly SavedNote[]): TasmeeSettings {
+  let changed = false;
+  const history = t.history.map((h) => {
+    if (h.id !== id || h.notes) return h;
+    changed = true;
+    return { ...h, notes: notes.slice(0, SAVED_NOTES_MAX), fresh: true };
+  });
+  return changed ? { ...t, history } : t;
 }
 
 /**
