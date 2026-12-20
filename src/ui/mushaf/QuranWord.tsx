@@ -150,12 +150,19 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
   }
   return (
     <View style={boxStyle} pointerEvents="box-none">
-      <Text allowFontScaling={false} {...textProps} style={[style, styles.clear]}>
+      {/* The Text under the drawing is kept for its size, the taps and TalkBack, at no opacity: on Mohamed's
+          phone (Galaxy S24 Ultra) a transparent ink did not always take, and the Text showed through the
+          drawing as a second, blurred copy of the word (20 Dec, page 293). */}
+      <Text allowFontScaling={false} {...textProps} style={[style, styles.clear, styles.unseen]}>
         {lead}
         {draw.bold ? <BoldWord text={draw.word} /> : draw.word}
         {trail}
       </Text>
-      <Native pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={StyleSheet.absoluteFill} {...nativeWordProps(draw)} />
+      {/* A plain View that lets every touch through to the Text: the native view alone did not (an Expo view
+          does not follow pointerEvents), so a tap on a word opened nothing (20 Dec). */}
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={StyleSheet.absoluteFill}>
+        <Native pointerEvents="none" style={StyleSheet.absoluteFill} {...nativeWordProps(draw)} />
+      </View>
     </View>
   );
 }
@@ -218,5 +225,6 @@ export function QuranWords({
 const styles = StyleSheet.create({
   regular: { fontWeight: '400' },
   clear: { color: 'transparent' },
+  unseen: { opacity: 0 },
   words: { flexDirection: 'row', direction: 'rtl', flexWrap: 'wrap', justifyContent: 'flex-start' },
 });

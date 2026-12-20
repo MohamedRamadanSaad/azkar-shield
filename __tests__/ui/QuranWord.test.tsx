@@ -70,7 +70,13 @@ describe('the native word view (Android)', () => {
       // The Text under each word stays (taps, TalkBack), in transparent ink: the native view draws the word.
       const texts = screen.getAllByTestId(/^ayah-/);
       expect(texts.length).toBeGreaterThan(0);
-      for (const t of texts) expect(StyleSheet.flatten(t.props.style).color).toBe('transparent');
+      for (const t of texts) {
+        expect(StyleSheet.flatten(t.props.style).color).toBe('transparent');
+        // …and at no opacity: on the phone a transparent ink alone showed through as a blurred copy (20 Dec).
+        expect(StyleSheet.flatten(t.props.style).opacity).toBe(0);
+      }
+      // Every native word sits in a View that lets touches through to the Text (an Expo view ignores pointerEvents).
+      for (const n of screen.getAllByTestId('native-word', { includeHiddenElements: true })) expect(n.parent?.props.pointerEvents ?? n.parent?.parent?.props.pointerEvents).toBe('none');
       await r.unmount();
     }
     expect(words).toBeGreaterThan(1000);
