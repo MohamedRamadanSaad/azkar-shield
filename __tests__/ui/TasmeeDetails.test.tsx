@@ -49,6 +49,16 @@ jest.mock('../../src/services/tasmeeRecordings', () => {
   };
 });
 
+type ReResult = { kind: 'done'; notes: { k: string; g: number; w: number; t?: number }[] } | { kind: 'cancelled' } | { kind: 'failed' };
+const mockReanalyse = jest.fn<Promise<ReResult>, [unknown, unknown, boolean, (p: number) => void, () => boolean]>();
+jest.mock('../../src/services/tasmeeReanalyse', () => ({
+  canReanalyse: (h: { id?: string; rec?: boolean }) => !!h.id && !!h.rec && mockHave.has(h.id),
+  reanalyse: (...a: [unknown, unknown, boolean, (p: number) => void, () => boolean]) => mockReanalyse(...a),
+}));
+
+/** The settings the app saved last. */
+const lastSaved = (services: { saveSettings: jest.Mock }) => services.saveSettings.mock.calls[services.saveSettings.mock.calls.length - 1][0] as Settings;
+
 const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
 const withTasmee = (t: Partial<TasmeeSettings>): Settings => ({ ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, tajweed: true, tasmee: { ...DEFAULT_TASMEE, ready: true, ...t } } });
 const now = Date.now();
@@ -81,6 +91,7 @@ const openDetails = async (i: number) => {
 
 beforeEach(() => {
   mockHave.clear();
+  mockReanalyse.mockReset();
   mockSeek.mockClear();
 });
 
@@ -139,6 +150,71 @@ describe('«تفاصيل التسميع»', () => {
     await openDetails(1);
     expect(await screen.findByTestId('tasmee-details-old')).toBeTruthy();
     expect(screen.getByText('مختلفة ١')).toBeTruthy();
+  });
+
+  // Mohamed, 20 Dec: «فين الكلمات… هعرف منين الكلمة اللي أخطأت فيها».
+  describe('«حدِّد مواضع الملاحظات»', () => {
+    const kept = { ...old, id: 'o1', rec: true };
+
+    it('listens again to the recording and then shows the places, saying where they came from', async () => {
+      mockHave.add('o1');
+      mockReanalyse.mockImplementation(async (_h, _w, _p, onProgress) => {
+        onProgress(0.5);
+        return { kind: 'done', notes: [{ k: 'different', g: 10, w: 11, t: 20_000 }] };
+      });
+      const { services } = await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [kept] }) });
+      await openDetails(0);
+      expect(screen.getByText(/يستمع الجهاز مرةً أخرى إلى تسجيل هذا التسميع/)).toBeTruthy();
+      await fireEvent.press(await screen.findByTestId('tasmee-reanalyse'));
+      expect(await screen.findByTestId('tasmee-detail-ayah-10')).toBeTruthy();
+      expect(screen.getByTestId('tasmee-details-fresh')).toBeTruthy();
+      expect(screen.getByText('هذه المواضع من استماعٍ جديد إلى التسجيل، وقد تختلف قليلًا عمّا كان في التسميع نفسه.')).toBeTruthy();
+      expect(screen.queryByTestId('tasmee-reanalyse')).toBeNull();
+      await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0].fresh).toBe(true));
+      const h = lastSaved(services).quran.tasmee.history[0];
+      expect(h.fresh).toBe(true);
+      expect(h.notes).toEqual([{ k: 'different', g: 10, w: 11, t: 20_000 }]);
+      // The counts stay as the tasmee left them.
+      expect(h.counts).toEqual(old.counts);
+    });
+
+    it('shows how far it got, and stops on «إلغاء» keeping nothing', async () => {
+      mockHave.add('o1');
+      let finish: (() => void) | null = null;
+      mockReanalyse.mockImplementation(
+        (_h, _w, _p, onProgress, cancelled) =>
+          new Promise((resolve) => {
+            onProgress(0.4);
+            finish = () => resolve(cancelled() ? { kind: 'cancelled' } : { kind: 'done', notes: [] });
+          }),
+      );
+      const { services } = await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [kept] }) });
+      await openDetails(0);
+      await fireEvent.press(await screen.findByTestId('tasmee-reanalyse'));
+      expect(await screen.findByText('يستمع إلى التسجيل… ٤٠٪')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('tasmee-reanalyse-cancel'));
+      await waitFor(() => expect(finish).not.toBeNull());
+      finish!();
+      expect(await screen.findByTestId('tasmee-reanalyse')).toBeTruthy();
+      expect(services.saveSettings.mock.calls.every((c) => !(c[0] as Settings).quran.tasmee.history[0]?.notes)).toBe(true);
+    });
+
+    it('says so when the recording could not be listened to', async () => {
+      mockHave.add('o1');
+      mockReanalyse.mockResolvedValue({ kind: 'failed' });
+      await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [kept] }) });
+      await openDetails(0);
+      await fireEvent.press(await screen.findByTestId('tasmee-reanalyse'));
+      expect(await screen.findByText('تعذّر الاستماع إلى التسجيل.')).toBeTruthy();
+    });
+
+    it('without the recording, says the places cannot be found', async () => {
+      await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [kept, old] }) });
+      await openDetails(0);
+      expect(await screen.findByTestId('tasmee-reanalyse-norec')).toBeTruthy();
+      expect(screen.getByText('لا تسجيل لهذا التسميع، فلا يمكن تحديد مواضع ملاحظاته.')).toBeTruthy();
+      expect(screen.queryByTestId('tasmee-reanalyse')).toBeNull();
+    });
   });
 
   it('a tasmee with nothing noted says so', async () => {
