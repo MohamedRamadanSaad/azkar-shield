@@ -7,6 +7,7 @@ import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_FR } from './tasmee';
+import { QSTATS_FR } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -30,7 +31,7 @@ function frSeconds(s: number): string {
 
 export const fr: Strings = {
   appName: 'Le Bouclier du musulman',
-  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
+  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hisnTab: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
   prayers: { fajr: 'Fajr', sunrise: 'Chourouq', dhuhr: 'Dhouhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Icha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1032,6 +1033,7 @@ export const fr: Strings = {
     later: 'Pas maintenant',
   },
   tasmee: TASMEE_FR,
+  qstats: QSTATS_FR,
   sources: {
     title: 'Sources',
     sub: 'D’où vient chaque texte de l’application, et avec quelle autorisation',

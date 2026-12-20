@@ -4,6 +4,7 @@ import type { SessionKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { fmt } from './format';
 import { TASMEE_EN } from './tasmee';
+import { QSTATS_EN } from './quranStats';
 import type { Strings } from './strings';
 
 function WIRD_PAGES_EN(n: number): string {
@@ -20,7 +21,7 @@ function WIRD_UNIT_EN(u: 'juz' | 'hizb' | 'quarter' | 'page', n: number): string
 
 export const en: Strings = {
   appName: 'Muslim Shield',
-  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
+  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hisnTab: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1019,6 +1020,7 @@ export const en: Strings = {
     later: 'Not now',
   },
   tasmee: TASMEE_EN,
+  qstats: QSTATS_EN,
   sources: {
     title: 'Sources',
     sub: 'Where every text in the app comes from, and under what permission',

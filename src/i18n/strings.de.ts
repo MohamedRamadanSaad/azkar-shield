@@ -3,6 +3,7 @@ import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_DE } from './tasmee';
+import { QSTATS_DE } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -25,7 +26,7 @@ function deSeconds(s: number): string {
 
 export const de: Strings = {
   appName: 'Schild des Muslims',
-  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hadith: 'Hadithe', quran: 'Qur’an', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
+  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hisnTab: 'Festung', hadith: 'Hadithe', quran: 'Qur’an', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
   prayers: { fajr: 'Fadschr', sunrise: 'Sonnenaufgang', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1026,6 +1027,7 @@ export const de: Strings = {
     later: 'Nicht jetzt',
   },
   tasmee: TASMEE_DE,
+  qstats: QSTATS_DE,
   sources: {
     title: 'Quellen',
     sub: 'Woher jeder Text in der App stammt und mit welcher Erlaubnis',

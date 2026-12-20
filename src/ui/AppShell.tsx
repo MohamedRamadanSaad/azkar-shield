@@ -119,7 +119,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-    { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
+    { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
     // The Quran in the bar, the hadith in «المزيد» (Mohamed, 3 Dec).
     { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
     { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen || !settings.wird.seen },

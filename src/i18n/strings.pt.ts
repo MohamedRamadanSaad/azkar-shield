@@ -12,6 +12,7 @@ import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_PT } from './tasmee';
+import { QSTATS_PT } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -35,7 +36,7 @@ function ptSeconds(s: number): string {
 
 export const pt: Strings = {
   appName: 'Escudo do Muçulmano',
-  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', hadith: 'Hadiths', quran: 'Alcorão', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
+  tabs: { home: 'Início', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Fortaleza', hisnTab: 'Fortaleza', hadith: 'Hadiths', quran: 'Alcorão', stats: 'Progresso', qibla: 'Qibla', calendar: 'Calendário', more: 'Mais', settings: 'Definições' },
   prayers: { fajr: 'Fajr', sunrise: 'Nascer do sol', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -1040,6 +1041,7 @@ export const pt: Strings = {
     later: 'Agora não',
   },
   tasmee: TASMEE_PT,
+  qstats: QSTATS_PT,
   sources: {
     title: 'Fontes',
     sub: 'De onde vem cada texto da app, e com que autorização',

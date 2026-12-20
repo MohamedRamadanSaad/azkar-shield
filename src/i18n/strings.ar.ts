@@ -7,6 +7,7 @@ import type { TafsirId } from '../data/quranMeta';
 import { toArabicDigits, toWesternDigits } from '../domain/arabic';
 import { fmt } from './format';
 import { TASMEE_AR } from './tasmee';
+import { QSTATS_AR } from './quranStats';
 
 /** 18.5 → «١٨٫٥°». */
 const arDeg = (n: number) => `${toArabicDigits(String(n).replace('.', '٫'))}°`;
@@ -42,7 +43,7 @@ const JUZ_ORDINAL_AR_GEN = (n: number) => (JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').nu
 
 export const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hisnTab: 'الحصن', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',
@@ -1071,6 +1072,7 @@ export const ar = {
     later: 'ليس الآن',
   },
   tasmee: TASMEE_AR,
+  qstats: QSTATS_AR,
   sources: {
     title: 'المصادر',
     sub: 'من أين جاء كل نص في التطبيق، وبأي إذن',
