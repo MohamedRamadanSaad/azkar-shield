@@ -18,7 +18,7 @@ import { useApp } from '../../state/AppState';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { locationLabel, useUi } from '../useUi';
 import { ColorTile, SECTION_COLORS, tintOf } from './ColorTile';
-import { MushafCoverIcon } from './ColorIcons';
+import { QuranStarIcon } from './ColorIcons';
 import { Icon } from './Icon';
 
 type Step = 'welcome' | 'location' | 'azkar' | 'quran' | 'adhan' | 'widget';
@@ -82,7 +82,7 @@ export function Onboarding({ onRequestLocation, onAskNotifications, keepDeps = K
       case 'quran':
         return (
           <View style={[styles.tile, box, { backgroundColor: tintOf(SECTION_COLORS.quran, dark) }]}>
-            <MushafCoverIcon size={Math.round(a * 0.72)} title={rtl ? undefined : ''} />
+            <QuranStarIcon size={Math.round(a * 0.62)} color={SECTION_COLORS.quran} />
           </View>
         );
       case 'adhan':

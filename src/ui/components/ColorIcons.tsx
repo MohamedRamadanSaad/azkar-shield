@@ -1,45 +1,27 @@
 /**
  * Coloured icons for the Quran entries, so the More grid is not only line
- * icons: «القرآن الكريم» is a green bound mushaf with a gold frame and rosette,
- * «ورد الختمة» the same mushaf open with a gold ribbon. Original drawings.
+ * icons: «القرآن الكريم» is the two words in a star (tab bar, mushaf header), the More entry a green
+ * bound mushaf with a gold frame and rosette, «ورد الختمة» the same mushaf open with a gold ribbon. Original drawings.
  */
-import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
-import { FONTS } from '../theme';
+import { QURAN_ICON_STAR, QURAN_ICON_WORDS } from './quranIconPaths';
 
 /**
- * «القرآن الكريم» as Mohamed asked (5 Dec): a closed mushaf with the title written on
- * its cover in the Quran typeface. Arabic inside an SVG falls apart on Android, so the
- * words are a normal Text laid over the drawn cover. `color` tints the cover (the
- * section's green in the tab bar); the title and frame stay gold.
+ * «القرآن الكريم» as Mohamed picked it (20 Dec, design «أ»): the two words in Naskh inside an
+ * eight-pointed star, like the hizb mark of the mushaf. The words are drawn outlines (Amiri Bold,
+ * shaped once by scripts/icons/quran-icon.py), not Text, so their joining is the font's own on every
+ * phone. One colour: `color` is the section's green in the tab bar, gold on the green pill.
+ * Small sizes get a slightly heavier line so the words still read at 22–26 points.
  */
-export function MushafCoverIcon({ size = 28, color = '#1E6B45', title = 'القرآن\nالكريم' }: { size?: number; color?: string; title?: string }) {
-  // The words fit the framed panel (x 18–46, y 10–54 of 64): a size that leaves «القرآن» inside
-  // it, and the text shrinks further if a font draws wider (Mohamed, 15 Dec: the name ran off the cover).
-  const fontSize = Math.max(4, size * 0.145);
+export function QuranStarIcon({ size = 28, color = '#1E6B45' }: { size?: number; color?: string }) {
+  const small = size <= 30;
   return (
-    <View style={{ width: size, height: size }} accessible={false}>
-      <Svg width={size} height={size} viewBox="0 0 64 64">
-        <Path d="M16 9 h33 a4 4 0 0 1 4 4 v40 a4 4 0 0 1 -4 4 h-33 z" fill="#F3ECD6" />
-        <Path d="M50 11 v42M52 12 v40" stroke="#D9CDA8" strokeWidth={1} />
-        <Rect x={9} y={6} width={41} height={52} rx={4} fill={color} />
-        <Rect x={9} y={6} width={6} height={52} rx={3} fill="rgba(0,0,0,0.28)" />
-        <Rect x={18} y={10} width={28} height={44} rx={2.5} fill="none" stroke="#E2C66E" strokeWidth={1.8} />
-        <Path d="M32 10.5 l3 3 -3 3 -3 -3 zM32 47.5 l3 3 -3 3 -3 -3 z" fill="#E2C66E" />
-      </Svg>
-      <View style={coverStyles.words} pointerEvents="none">
-        <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={[coverStyles.title, { fontSize, lineHeight: fontSize * 1.3 }]}>{title}</Text>
-      </View>
-    </View>
+    <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false}>
+      <Path d={QURAN_ICON_STAR} fill="none" stroke={color} strokeWidth={6} strokeLinejoin="round" />
+      <Path d={QURAN_ICON_WORDS} fill={color} stroke={color} strokeWidth={small ? 1.5 : 0.8} strokeLinejoin="round" />
+    </Svg>
   );
 }
-
-const coverStyles = StyleSheet.create({
-  // Exactly over the cover's framed panel, by left and right: the drawing does not mirror in
-  // Arabic, so start/end padding put the words over the spine and off the cover there.
-  words: { position: 'absolute', left: '29%', width: '42%', top: '17%', height: '66%', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  title: { fontFamily: FONTS.quranBold, color: '#F4DF9A', textAlign: 'center', includeFontPadding: false, writingDirection: 'rtl' },
-});
 
 export function QuranColorIcon({ size = 28 }: { size?: number }) {
   return (

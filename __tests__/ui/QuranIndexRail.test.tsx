@@ -10,7 +10,8 @@ import { SURAS } from '../../src/data/quranMeta';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { findSuras, juzOfAyah, toNumber } from '../../src/domain/suraFind';
 import { JUZ_STARTS } from '../../src/data/quranMeta';
-import { MushafCoverIcon } from '../../src/ui/components/ColorIcons';
+import { QuranStarIcon } from '../../src/ui/components/ColorIcons';
+import { QURAN_ICON_STAR, QURAN_ICON_WORDS } from '../../src/ui/components/quranIconPaths';
 import { TeachTile } from '../../src/ui/components/HomeTiles';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { QuranScreen } from '../../src/ui/screens/QuranScreen';
@@ -259,11 +260,11 @@ describe('drawings on the same side on the phone and in the preview', () => {
     expect(StyleSheet.flatten(art.parent!.props.style).flexDirection).toBeUndefined();
   });
 
-  it('keeps the Quran icon’s name on the cover panel, placed by left and width, not by start padding', async () => {
-    await renderWithApp(<MushafCoverIcon size={26} />);
+  it('draws the «القرآن الكريم» star as outlines in one colour, with no Text to fall apart', async () => {
+    await renderWithApp(<QuranStarIcon size={26} color="#123456" />);
     const json = JSON.stringify(screen.toJSON());
-    expect(json).toMatch(/"position":"absolute","left":"29%","width":"42%"[^}]*"overflow":"hidden"/);
-    expect(json).not.toMatch(/paddingStart/);
-    expect(json).toMatch(/القرآن\\nالكريم/);
+    expect(json).not.toMatch(/"type":"Text"/);
+    expect(json).toContain(QURAN_ICON_STAR);
+    expect(json).toContain(QURAN_ICON_WORDS.slice(0, 40));
   });
 });
