@@ -245,7 +245,14 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
-        <AdhanScreen prayer={adhanFor} onClose={closeAdhan} />
+        <AdhanScreen
+          prayer={adhanFor}
+          onClose={closeAdhan}
+          onOpenHadith={(id) => {
+            closeAdhan();
+            setRoute({ name: 'hadithRead', id, list: [id], back: route });
+          }}
+        />
       </View>
     </SparkleProvider>
   );

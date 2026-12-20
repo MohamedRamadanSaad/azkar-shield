@@ -18,6 +18,7 @@ import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { muezzinOf } from '../domain/adhanSound';
 import { adhanScreenItems, alarmItems, customAdhan, nudgesAt, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
+import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
 import { prayerVibration, type AdhanScreenItem } from '../../modules/prayer-vibration';
@@ -39,6 +40,8 @@ export const CHANNELS = {
   // A new id: a channel's importance can never change once made (talib_quiet was DEFAULT, so the
   // lesson only sat as an icon in the status bar; Mohamed, 16 Dec, from the test tools).
   talib: 'talib_v2',
+  /** The regular sunnah after the adhan: quiet like «طالب العلم», it may come during the prayer. */
+  rawatib: 'rawatib',
 } as const;
 
 /** Suffix of the sound channels that do not vibrate. */
@@ -140,6 +143,13 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     enableVibrate: false,
   });
   await api.deleteNotificationChannelAsync?.('talib_quiet');
+  await api.setNotificationChannelAsync(CHANNELS.rawatib, {
+    name: 'السنن الرواتب بعد الأذان',
+    importance: Notifications.AndroidImportance.HIGH,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    sound: null,
+    enableVibrate: false,
+  });
   await api.setNotificationChannelAsync(CHANNELS.vibrateOnly, {
     name: 'الشروق: اهتزاز فقط',
     importance: Notifications.AndroidImportance.HIGH,
@@ -159,7 +169,7 @@ export async function ensurePermission(api: NotificationsApi = Notifications): P
 /** Whether this notification should vibrate, per the three vibration settings. */
 export function vibrates(p: PlannedNotification, settings: Settings): boolean {
   if (p.kind === 'sunrise-vibrate') return true;
-  if (p.kind === 'talib' || p.kind === 'talib-quiz') return false;
+  if (p.kind === 'talib' || p.kind === 'talib-quiz' || p.kind === 'rawatib') return false;
   // Sunrise with the takbir vibrates like the prayers.
   if (isPrayerAlert(p) || p.kind === 'sunrise-notify') return settings.vibration.adhan;
   // «الاهتزاز حتى الفتح» is a vibration the user asked for: its first one comes whatever the general setting.
@@ -178,6 +188,7 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
   if (p.kind === 'sunrise-notify') return soundBase(settings.muezzin, undefined, 'short') + STILL;
   if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
   if (p.kind === 'talib' || p.kind === 'talib-quiz') return CHANNELS.talib;
+  if (p.kind === 'rawatib') return CHANNELS.rawatib;
   return CHANNELS.azkarStill;
 }
 
@@ -196,7 +207,7 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 }
 
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
-  if (p.kind === 'sunrise-vibrate' || p.kind === 'talib' || p.kind === 'talib-quiz') return false;
+  if (p.kind === 'sunrise-vibrate' || p.kind === 'talib' || p.kind === 'talib-quiz' || p.kind === 'rawatib') return false;
   if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
   const base = soundBase(muezzinOf(settings, p.prayer), p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
@@ -215,7 +226,7 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       ...(isPrayerAlert(p) ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
       // Tapping the adhan opens its screen without silencing it: «إيقاف الأذان» there stops it.
       ...(p.kind === 'adhan' ? { autoDismiss: false } : {}),
-      data: { kind: p.kind, prayer: p.prayer ?? null },
+      data: { kind: p.kind, prayer: p.prayer ?? null, ...(p.sunnah ? { sunnah: p.sunnah } : {}) },
       // «سؤال بعد الصلاة»: its three answers as the notification's buttons.
       ...(p.options ? { categoryIdentifier: quizCategory(p) } : {}),
     },
@@ -296,7 +307,8 @@ export async function reschedule(
   const plan = planNotifications(now, settings);
   await api.cancelAllScheduledNotificationsAsync();
   // Pre-prayer alarms are played by the app itself (below), not by a notification.
-  const notified = plan.filter((p) => p.kind !== 'pre');
+  // iOS keeps at most 64 pending notifications: the regular sunnah (above the cap) is left out there.
+  const notified = plan.filter((p) => p.kind !== 'pre' && !(os === 'ios' && p.kind === 'rawatib'));
   for (const p of notified) {
     if (p.options && api.setNotificationCategoryAsync) {
       try {
@@ -333,7 +345,7 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talibquiz:${number}` | `adhan:${PrayerId}`;
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talibquiz:${number}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
 
 export function openTargetOf(data: unknown, action?: string): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
@@ -341,6 +353,11 @@ export function openTargetOf(data: unknown, action?: string): OpenTarget | null 
   if (kind === 'talib-quiz') {
     const m = /^talibopt([0-2])$/.exec(action ?? '');
     return `talibquiz:${m ? Number(m[1]) : -1}`;
+  }
+  // The regular sunnah: its hadith (Mohamed, 13 Dec: «افتح الحديث»).
+  if (kind === 'rawatib') {
+    const key = (data as { sunnah?: unknown } | null)?.sunnah;
+    return typeof key === 'string' && key in SUNNAH_HADITH ? `rawatib:${key as SunnahKey}` : null;
   }
   const adhan = adhanPrayerOf(data);
   return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? 'talib' : azkarKindOf(data);

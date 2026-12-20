@@ -160,6 +160,7 @@ export const de: Strings = {
     essentialHint: 'Basis-Dhikr',
     settingsBtn: 'Adhkar-Einstellungen',
     hisnNote: 'Aus Hisn al-Muslim',
+    proofTitle: 'Ihr Beleg im Koran und in der authentischen Sunna',
     settingsHint: 'Hier tippen, um die Adhkar zu ordnen, ihre Anzahl festzulegen und auszuwählen, welche erscheinen',
     browseAgain: 'Adhkar erneut durchblättern',
     browseBack: 'Zurück zum Abschluss',
@@ -240,6 +241,10 @@ export const de: Strings = {
     term: 'Rawatib: die regelmäßigen freiwilligen Gebete (Sunna), die der Prophet ﷺ beständig zu den Pflichtgebeten verrichtete.',
     close: 'Schließen',
     open: 'Hadith öffnen',
+    notifTitle: { fajr: 'Sunna des Fajr', dhuhr: 'Sunna des Dhuhr', jumuah: 'Sunna des Freitags', asr: 'Vor dem ‘Asr', maghrib: 'Sunna des Maghrib', isha: 'Sunna des ‘Ischa' },
+    notifBody: { fajr: 'Zwei Rak‘as davor', dhuhr: 'Vier davor, zwei danach', jumuah: 'Vier danach, oder zwei', asr: 'Vier davor sind empfohlen', maghrib: 'Zwei Rak‘as danach', isha: 'Zwei Rak‘as danach' },
+    settingsShow: 'An die regelmäßigen Sunna-Gebete nach dem Adhan erinnern',
+    settingsHint: 'Eine stille Benachrichtigung einige Minuten nach dem Adhan und seinem Bittgebet, mit der Sunna dieses Gebets, ohne Ton und ohne Vibration',
   },
   splash: {
     tagline: 'Deine Adhkar, dein täglicher Schutz, mit Allahs Erlaubnis',

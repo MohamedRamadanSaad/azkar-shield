@@ -42,6 +42,11 @@ export interface Zikr {
   /** The reward as narrated; absent for the opening line (z00), which carries none. */
   readonly virtue?: Virtue;
   /**
+   * The strongest evidence for this dhikr from the Quran and the authentic Sunnah, shown first under
+   * «الفضل» in every language, when its own virtue rests on a disputed report (Mohamed, 20 Dec: z16).
+   */
+  readonly proof?: Virtue;
+  /**
    * The note printed under the dhikr in حصن المسلم (reward and takhrij), verbatim, for the
    * azkar the book lists in its morning and evening chapters (Mohamed, 5 Dec). Shown in
    * place of `virtue` in Arabic; the other languages show it under their translated virtue.
@@ -159,9 +164,14 @@ export interface Settings {
   readonly azkarAlertInWidget: boolean;
   /**
    * Android: from each azkar reminder, a light vibration every second until
-   * that session's azkar are opened (or its time ends). Off unless chosen.
+   * that session's azkar are opened (or its time ends). On by default from settings v7 (Mohamed, 20 Dec).
    */
   readonly azkarNudge: boolean;
+  /**
+   * «السنن الرواتب بعد الأذان» (Mohamed, 13 Dec, restored 20 Dec): a quiet notification a few
+   * minutes after each adhan, once the adhan and its dua are over, with that prayer's regular sunnah.
+   */
+  readonly rawatib: boolean;
   /** «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen comes up by itself at each adhan. */
   readonly adhanScreen: boolean;
   /** A Friday reminder to read Surat al-Kahf (Mohamed, 12 Dec): on, and the minute of the day. */

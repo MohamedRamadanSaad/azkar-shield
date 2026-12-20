@@ -165,6 +165,7 @@ export const fr: Strings = {
     essentialHint: 'Dhikr essentiel',
     settingsBtn: 'Réglages des adhkar',
     hisnNote: 'Extrait de Hisn al-Muslim',
+    proofTitle: 'Sa preuve dans le Coran et la Sunna authentique',
     settingsHint: 'Touchez ici pour ordonner les adhkar, fixer leur nombre et choisir ceux qui s’affichent',
     browseAgain: 'Parcourir à nouveau les adhkar',
     browseBack: 'Retour à l’écran de fin',
@@ -245,6 +246,10 @@ export const fr: Strings = {
     term: 'Rawatib : les prières surérogatoires régulières (sunnas) que le Prophète ﷺ observait avec les prières obligatoires.',
     close: 'Fermer',
     open: 'Ouvrir le hadith',
+    notifTitle: { fajr: 'Sunna du Fajr', dhuhr: 'Sunna du Dhouhr', jumuah: 'Sunna du Joumou‘a', asr: 'Avant le ‘Asr', maghrib: 'Sunna du Maghrib', isha: 'Sunna du ‘Icha' },
+    notifBody: { fajr: 'Deux rak‘as avant', dhuhr: 'Quatre avant, deux après', jumuah: 'Quatre après, ou deux', asr: 'Quatre avant, recommandées', maghrib: 'Deux rak‘as après', isha: 'Deux rak‘as après' },
+    settingsShow: 'Rappel des sunnas régulières après l’adhan',
+    settingsHint: 'Une notification discrète quelques minutes après l’adhan et son invocation, avec la sunna de cette prière, sans son ni vibration',
   },
   splash: {
     tagline: 'Vos adhkar, votre rempart quotidien, avec la permission d’Allah',

@@ -161,6 +161,23 @@ describe('من غضبه وعقابه and من كل شيطان وهامة (Islami
     expect(byId('z16').virtue!.source).toContain('صحّح إسنادَ الموقوف شعيب وعبد القادر الأرناؤوط، وحكم عليه الألباني بالوضع');
   });
 
+  it('«حسبي الله» opens its virtue with the evidence from the Quran and al-Bukhari, in every language (Mohamed, 20 Dec)', async () => {
+    const z16 = byId('z16');
+    expect(z16.text.m).toBe('حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ.');
+    expect(z16.proof!.text).toContain('قالها إبراهيمُ عليه السَّلامُ حينَ أُلقيَ في النَّارِ');
+    expect(z16.proof!.source).toContain('صحيح البخاري (٤٥٦٣)');
+    expect(z16.proof!.source).toContain('التوبة ١٢٩');
+    const hidden = AZKAR.map((z) => z.id).filter((id) => id !== 'z16' && id !== 'z00');
+    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, onboarded: true, hidden } });
+    await screen.findByTestId('azkar-screen');
+    if (screen.queryByTestId('opening-begin')) await fireEvent.press(screen.getByTestId('opening-begin'));
+    await fireEvent.press(screen.getByTestId('tab-virtue'));
+    expect(screen.getByTestId('virtue-proof-text').props.children).toBe(z16.proof!.text);
+    expect(screen.getByText('دليلها من القرآن والسنة الصحيحة')).toBeTruthy();
+    // The note of حصن المسلم stays under it, as printed.
+    expect(screen.getByTestId('virtue-hisn').props.children).toBe(z16.hisn);
+  });
+
   it('a count the user set stays', () => {
     expect(userAzkar({ counts: { z25: 7 }, essentials: null, hidden: [] }).find((z) => z.id === 'z25')!.repeat).toBe(7);
     expect(mergeSettings({ ...DEFAULT_SETTINGS, counts: { z26: 7 }, essentials: ['z25', 'z26'] })).toMatchObject({ counts: { z26: 7 }, essentials: ['z25', 'z26'] });

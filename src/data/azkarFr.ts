@@ -102,6 +102,8 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Allah me suffit ; nul n’est digne d’adoration en dehors de Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense.',
     virtue: 'Celui qui le dit sept fois matin et soir, Allah lui suffira pour ce qui le préoccupe.',
     source: 'Abou Daoud (5081), parole d’Abou ad-Darda’ (qu’Allah l’agrée) (mawqouf), et Ibn as-Sounni d’après le Prophète ﷺ (marfou‘). Chou‘ayb et ‘Abd al-Qadir al-Arna’out ont jugé authentique la chaîne de la parole d’Abou ad-Darda’ ; al-Albani l’a jugé inventé (mawdou‘).',
+    proof: "Allah a ordonné à Son Prophète ﷺ de la dire dans Son Livre : « S’ils se détournent, dis : Allah me suffit ; il n’y a de divinité que Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense » (sens). Ibn ‘Abbas (qu’Allah les agrée) a dit : « Allah nous suffit, et quel excellent Garant ! » fut dit par Ibrahim (sur lui la paix) lorsqu’il fut jeté dans le feu, et par Muhammad ﷺ lorsqu’on lui dit que les gens s’étaient rassemblés contre eux ; cela accrut leur foi, « ils revinrent avec un bienfait et une grâce d’Allah, sans qu’aucun mal ne les touche » (sens). Et Allah promet à celui qui place sa confiance en Lui : « Quiconque place sa confiance en Allah, Il lui suffit » (sens).",
+    proofSource: "Les versets : at-Tawba 129, Al ‘Imran 173–174 et at-Talaq 3. La parole d’Ibn ‘Abbas : Sahih al-Boukhari (4563).",
   },
   z17: {
     title: { m: 'Le pardon et la santé' },

@@ -130,7 +130,7 @@ describe('settings', () => {
     expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
     expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
     expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(6);
+    expect(mergeSettings({}).settingsVersion).toBe(7);
     // Silent sunrise chosen from version 5 on is kept.
     expect(mergeSettings({ settingsVersion: 5, sunrise: { alert: 'silent', showInWidget: false } }).sunrise.alert).toBe('silent');
   });

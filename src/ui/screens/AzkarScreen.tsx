@@ -479,6 +479,14 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
             <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textPad}>
               {tab === 'virtue' && zikr.virtue ? (
                 <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
+                  {/* The evidence from the Quran and the authentic Sunnah comes first, in every language (Mohamed, 20 Dec). */}
+                  {zikr.proof ? (
+                    <View testID="virtue-proof" style={[styles.proof, { borderBottomColor: pal.track }]}>
+                      <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.proofTitle}</Text>
+                      <Text testID="virtue-proof-text" style={[styles.virtueText, { color: pal.ink }]}>{en?.proof ?? zikr.proof.text}</Text>
+                      <Text style={[styles.virtueSource, { color: pal.muted }]}>{en?.proofSource ?? zikr.proof.source}</Text>
+                    </View>
+                  ) : null}
                   {/* Arabic shows the note of حصن المسلم as printed (Mohamed, 5 Dec); the other
                       languages keep their translated virtue and add the book's note under it. */}
                   {zikr.hisn && !en ? null : (
@@ -629,6 +637,7 @@ const styles = StyleSheet.create({
   altLabel: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
   virtue: { borderRadius: 16, padding: 14, gap: 4 },
   virtueTitle: { fontFamily: FONTS.bold, fontSize: 13 },
+  proof: { gap: 4, paddingBottom: 10, marginBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
   hisnGap: { marginTop: 8 },

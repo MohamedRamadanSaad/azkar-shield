@@ -103,6 +103,8 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Allah basta-me. Não existe deus senão Ele. N’Ele confio, e Ele é o Senhor do magnífico Trono.',
     virtue: 'Quem o disser sete vezes de manhã e à tarde, Allah bastar-lhe-á naquilo que o preocupa.',
     source: 'Abu Dawud (5081), palavras de Abu ad-Darda’ (que Allah esteja satisfeito com ele) (mawquf), e Ibn as-Sunni atribuído ao Profeta ﷺ (marfu‘). Shu‘ayb e ‘Abd al-Qadir al-Arna’ut consideraram autêntica a cadeia das palavras de Abu ad-Darda’; al-Albani julgou-o inventado (mawdu‘).',
+    proof: "Allah ordenou ao Seu Profeta ﷺ que a dissesse no Seu Livro: «Se se afastarem, diz: Allah basta-me; não há divindade além d’Ele. N’Ele confio, e Ele é o Senhor do Trono magnífico» (sentido). Ibn ‘Abbas (que Allah esteja satisfeito com ambos) disse: «Allah basta-nos, e que excelente Guardião!» foi dito por Ibrahim (que a paz esteja com ele) quando foi lançado ao fogo, e por Muhammad ﷺ quando lhe disseram que as pessoas se tinham reunido contra eles; isso aumentou-lhes a fé, «e regressaram com graça e favor de Allah, sem que mal algum os tocasse» (sentido). E Allah promete a quem n’Ele confia: «Quem confia em Allah, Ele basta-lhe» (sentido).",
+    proofSource: "Os versículos: at-Tawba 129, Al ‘Imran 173–174 e at-Talaq 3. As palavras de Ibn ‘Abbas: Sahih al-Bukhari (4563).",
   },
   z17: {
     title: { m: 'O perdão e o bem-estar' },

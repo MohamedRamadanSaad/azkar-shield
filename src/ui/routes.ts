@@ -7,6 +7,7 @@ import type { Portion } from '../domain/wird';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import type { Strings } from '../i18n/strings';
 import { SURAS } from '../data/quranMeta';
+import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 
 /**
  * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
@@ -201,6 +202,11 @@ export function openForTarget(target: string): TargetOpen {
   if (target === 'wird') return { route: { name: 'wird' } };
   if (target === 'kahf') return { route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } };
   if (target === 'talib') return { route: { name: 'talib', back: { name: 'home' } } };
+  // The regular sunnah: its hadith in the encyclopedia; the Friday line has none, so the adhan screen's prayer list (home).
+  if (target.startsWith('rawatib:')) {
+    const id = SUNNAH_HADITH[target.slice(8) as SunnahKey];
+    return { route: id ? { name: 'hadithRead', id: Number(id), list: [Number(id)], back: { name: 'home' } } : { name: 'home' } };
+  }
   return { route: { name: 'azkar', kind: target as SessionKind, essential: false } };
 }
 

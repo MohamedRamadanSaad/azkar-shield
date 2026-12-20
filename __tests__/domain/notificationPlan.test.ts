@@ -1,4 +1,4 @@
-import { BANNER_LINE_MAX, MAX_SCHEDULED, nudgesAt, nudgesFor, planNotifications, sessionEnd } from '../../src/domain/notificationPlan';
+import { BANNER_LINE_MAX, MAX_SCHEDULED, RAWATIB_AFTER_MIN, RAWATIB_AHEAD, nudgesAt, nudgesFor, planNotifications, sessionEnd } from '../../src/domain/notificationPlan';
 import { addDays, computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS, mergeSettings, withAlert } from '../../src/domain/settings';
 import { PLACES } from '../../src/data/places';
@@ -9,7 +9,7 @@ const NOW = new Date(2026, 10, 19, 13, 0); // after Dhuhr, before Asr
 describe('planNotifications', () => {
   it('only plans future moments, sorted, within the iOS cap', () => {
     const plan = planNotifications(NOW, DEFAULT_SETTINGS, 10);
-    expect(plan.length).toBeLessThanOrEqual(MAX_SCHEDULED);
+    expect(plan.filter((p) => p.kind !== 'rawatib').length).toBeLessThanOrEqual(MAX_SCHEDULED);
     expect(plan[0].at.getTime()).toBeGreaterThan(NOW.getTime());
     for (let i = 1; i < plan.length; i++) {
       expect(plan[i].at.getTime()).toBeGreaterThanOrEqual(plan[i - 1].at.getTime());
@@ -72,7 +72,39 @@ describe('planNotifications', () => {
   });
 
   it('caps a long horizon at the maximum', () => {
-    expect(planNotifications(NOW, DEFAULT_SETTINGS, 30)).toHaveLength(MAX_SCHEDULED);
+    const plan = planNotifications(NOW, DEFAULT_SETTINGS, 30);
+    expect(plan.filter((p) => p.kind !== 'rawatib')).toHaveLength(MAX_SCHEDULED);
+    expect(plan.filter((p) => p.kind === 'rawatib')).toHaveLength(RAWATIB_AHEAD);
+  });
+});
+
+describe('the regular sunnah after the adhan (Mohamed, 13 Dec; restored 20 Dec)', () => {
+  it('follows each adhan by a few minutes with that prayer\'s sunnah, quiet, and opens its hadith', () => {
+    const plan = planNotifications(NOW, DEFAULT_SETTINGS, 1);
+    const rawatib = plan.filter((p) => p.kind === 'rawatib');
+    // Thursday 19 Nov after Dhuhr: Asr, Maghrib, Isha.
+    expect(rawatib.map((p) => p.prayer)).toEqual(['asr', 'maghrib', 'isha']);
+    for (const r of rawatib) {
+      const adhan = plan.find((p) => p.kind === 'adhan' && p.prayer === r.prayer)!;
+      expect(r.at.getTime() - adhan.at.getTime()).toBe(RAWATIB_AFTER_MIN * 60_000);
+    }
+    expect(rawatib[1]).toEqual(expect.objectContaining({ title: 'سنة المغرب', body: 'ركعتان بعد الصلاة', sunnah: 'maghrib' }));
+    expect(rawatib[0]).toEqual(expect.objectContaining({ title: 'قبل العصر', body: 'يُستحب أربع ركعات قبلها' }));
+  });
+
+  it('carries the Friday line at Dhuhr on a Friday', () => {
+    const friday = new Date(2026, 10, 20, 0, 30);
+    const dhuhr = planNotifications(friday, DEFAULT_SETTINGS, 1).find((p) => p.kind === 'rawatib' && p.prayer === 'dhuhr')!;
+    expect(dhuhr).toEqual(expect.objectContaining({ title: 'سنة الجمعة', body: 'أربع بعدها أو ركعتان', sunnah: 'jumuah' }));
+  });
+
+  it('is on by default, follows its switch, and stays silent for a silent prayer', () => {
+    expect(DEFAULT_SETTINGS.rawatib).toBe(true);
+    expect(mergeSettings({}).rawatib).toBe(true);
+    expect(mergeSettings({ rawatib: false } as never).rawatib).toBe(false);
+    expect(planNotifications(NOW, { ...DEFAULT_SETTINGS, rawatib: false }, 1).some((p) => p.kind === 'rawatib')).toBe(false);
+    const quietAsr = withAlert(DEFAULT_SETTINGS, 'asr', 'silent');
+    expect(planNotifications(NOW, quietAsr, 1).filter((p) => p.kind === 'rawatib').map((p) => p.prayer)).toEqual(['maghrib', 'isha']);
   });
 });
 
@@ -123,11 +155,18 @@ describe('vibrating azkar reminders', () => {
   const at = new Date(2026, 10, 19, 0, 30);
   const times = computeDayTimes(at, DEFAULT_SETTINGS.location);
 
-  it('is off by default, and a stored choice survives', () => {
-    expect(DEFAULT_SETTINGS.azkarNudge).toBe(false);
-    expect(nudgesFor(planNotifications(at, before, 1), before)).toEqual([]);
-    expect(mergeSettings({ azkarNudge: true } as never).azkarNudge).toBe(true);
-    expect(mergeSettings({ azkarNudge: 'yes' } as never).azkarNudge).toBe(false);
+  it('is on by default (Mohamed, 20 Dec): turned on once for settings saved before v7, then a stored choice survives', () => {
+    expect(DEFAULT_SETTINGS.azkarNudge).toBe(true);
+    expect(mergeSettings(undefined).azkarNudge).toBe(true);
+    // Saved before v7 with the old default (off): on once.
+    expect(mergeSettings({ settingsVersion: 6, azkarNudge: false } as never).azkarNudge).toBe(true);
+    expect(mergeSettings({ settingsVersion: 6 } as never).azkarNudge).toBe(true);
+    // From v7 a choice is kept, off included.
+    expect(mergeSettings({ settingsVersion: 7, azkarNudge: false } as never).azkarNudge).toBe(false);
+    expect(mergeSettings({ settingsVersion: 7, azkarNudge: true } as never).azkarNudge).toBe(true);
+    expect(mergeSettings({ settingsVersion: 7, azkarNudge: 'yes' } as never).azkarNudge).toBe(true);
+    const off = { ...before, azkarNudge: false };
+    expect(nudgesFor(planNotifications(at, off, 1), off)).toEqual([]);
   });
 
   it('starts with each reminder (the one set before sunrise included) and lasts until that azkar time ends', () => {
@@ -180,5 +219,18 @@ describe('nudgeSession', () => {
   });
   it('a test vibration goes to the nearer session', () => {
     expect(nudgeSession(sessionEnd('e', now, DEFAULT_SETTINGS).getTime() - 2 * 60000, now, DEFAULT_SETTINGS)).toBe('e');
+  });
+});
+
+describe('tapping the regular sunnah notification', () => {
+  it('opens the hadith of that sunnah; the Friday line, which has none, opens the home page', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { openTargetOf } = require('../../src/services/notifications');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { openForTarget } = require('../../src/ui/routes');
+    expect(openTargetOf({ kind: 'rawatib', prayer: 'fajr', sunnah: 'fajr' })).toBe('rawatib:fajr');
+    expect(openTargetOf({ kind: 'rawatib', prayer: 'fajr', sunnah: 'nope' })).toBeNull();
+    expect(openForTarget('rawatib:fajr')).toEqual({ route: { name: 'hadithRead', id: 66400, list: [66400], back: { name: 'home' } } });
+    expect(openForTarget('rawatib:jumuah')).toEqual({ route: { name: 'home' } });
   });
 });

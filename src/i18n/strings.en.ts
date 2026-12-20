@@ -154,6 +154,7 @@ export const en: Strings = {
     essentialHint: 'Essential dhikr',
     settingsBtn: 'Azkar settings',
     hisnNote: 'From Hisn al-Muslim',
+    proofTitle: 'Its evidence in the Quran and the authentic Sunnah',
     settingsHint: 'Tap here to order the azkar, set their counts and choose which appear',
     browseAgain: 'Browse the azkar again',
     browseBack: 'Back to the end screen',
@@ -234,6 +235,10 @@ export const en: Strings = {
     term: 'Rawatib: the regular voluntary (sunnah) prayers the Prophet ﷺ kept with the obligatory prayers.',
     close: 'Close',
     open: 'Open the hadith',
+    notifTitle: { fajr: 'Sunnah of Fajr', dhuhr: 'Sunnah of Dhuhr', jumuah: 'Sunnah of Jumu’ah', asr: 'Before Asr', maghrib: 'Sunnah of Maghrib', isha: 'Sunnah of Isha' },
+    notifBody: { fajr: 'Two rak’ahs before it', dhuhr: 'Four before, two after', jumuah: 'Four after it, or two', asr: 'Four before it are liked', maghrib: 'Two rak’ahs after it', isha: 'Two rak’ahs after it' },
+    settingsShow: 'Remind me of the regular sunnah after the adhan',
+    settingsHint: 'A quiet notification a few minutes after the adhan and its dua, with that prayer’s sunnah, without sound or vibration',
   },
   splash: {
     tagline: 'Your adhkar, your daily shield, by Allah’s leave',
