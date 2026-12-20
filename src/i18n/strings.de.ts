@@ -833,7 +833,7 @@ export const de: Strings = {
     full: 'Vollbild',
     exitFull: 'Vollbild beenden',
     menu: {
-      tafsir: 'Tafsir und Sinn',
+      tafsir: 'Tafsir und Bedeutungen',
       mark: 'Markieren',
       unmark: 'Lesezeichen entfernen',
       note: 'Notiz',
