@@ -13,10 +13,10 @@ import { QURAN_ICON_STAR, QURAN_ICON_WORDS } from './quranIconPaths';
  * phone. One colour: `color` is the section's green in the tab bar, gold on the green pill.
  * Small sizes get a slightly heavier line so the words still read at 22–26 points.
  */
-export function QuranStarIcon({ size = 28, color = '#1E6B45' }: { size?: number; color?: string }) {
+export function QuranStarIcon({ size = 28, color = '#1E6B45', testID }: { size?: number; color?: string; testID?: string }) {
   const small = size <= 30;
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false}>
+    <Svg testID={testID} width={size} height={size} viewBox="0 0 100 100" accessible={false}>
       <Path d={QURAN_ICON_STAR} fill="none" stroke={color} strokeWidth={6} strokeLinejoin="round" />
       <Path d={QURAN_ICON_WORDS} fill={color} stroke={color} strokeWidth={small ? 1.5 : 0.8} strokeLinejoin="round" />
     </Svg>

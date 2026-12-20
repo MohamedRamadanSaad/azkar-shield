@@ -1,6 +1,6 @@
 /** The home cards' motion (Mohamed, 20 Dec, option ب): slow native loops that rest under reduced motion and in the background. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, AppState, Text, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, StyleSheet, Text, View, type AppStateStatus } from 'react-native';
 import { BEAT_MS, MOTION_OF, STAR_TURN_MS } from '../../src/ui/components/CardMotion';
 import { QuickCarousel, type QuickCard } from '../../src/ui/components/QuickCarousel';
 import { renderWithApp } from '../helpers';
@@ -86,6 +86,17 @@ describe('Home card motion', () => {
     expect(screen.getByTestId('home-card-quran-backdrop')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('home-card-quran'));
     expect(open).toHaveBeenCalled();
+  });
+
+  // Build 242 (Mohamed, 21 Dec): the Talib picture, drawn with absoluteFill, was 0×0 inside the moving box.
+  it('gives a picture drawn to fill its box the whole art square to fill', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const filled: QuickCard = { ...card('talib'), art: <View testID="filled-art" style={StyleSheet.absoluteFill} /> };
+    await renderWithApp(<QuickCarousel cards={[filled, card('hisn')]} />);
+    await fireEvent(screen.getByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 152 } } });
+    const box = screen.getAllByTestId('filled-art')[0].parent;
+    const style = StyleSheet.flatten(box?.props.style);
+    expect(style).toEqual(expect.objectContaining({ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }));
   });
 
   it('gives every home card a motion that fits it', () => {

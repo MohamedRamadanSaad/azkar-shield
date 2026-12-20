@@ -22,6 +22,7 @@ import { UpdateBanner } from '../components/UpdateBanner';
 import { WeatherChip } from '../components/WeatherChip';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
 import { TalibMark } from '../components/TalibScene';
+import { QuranStarIcon } from '../components/ColorIcons';
 import { useWeather, type WeatherDeps } from '../useWeather';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { FullScreenWarning } from '../components/FullScreenWarning';
@@ -154,6 +155,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
   // The sliding cards in place of the four quick links, «طالب العلم» first (Mohamed, 16 Dec).
   const art = (key: IconName) => <Icon name={key} size={46} color="#FFFFFF" strokeWidth={1.8} />;
+  // Mohamed's Quran mark «القرآن الكريم» in the eight-point star (board «أيقونة القرآن», pick أ), in white on the card.
+  const quranArt = <QuranStarIcon size={64} color="#FFFFFF" testID="home-card-quran-star" />;
   // «التسميع» of a sura in progress (Mohamed, 18 Dec): how much of it was recited (19 Dec), first among the cards.
   // Only a tasmee from memory counts; a long press hides it, and it goes by itself after 14 days
   // without a tasmee of the sura (Islamic review, 18 Dec: a reminder, not insistence).
@@ -173,11 +176,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         hideHint: t.tasmee.homeCardA11y,
       },
     onOpenTalib && { key: 'talib', title: settings.talib.title || t.talib.title, sub: t.home.cards.talib, color: '#9A6B1F', art: <TalibMark dark={false} mirror={!rtl} id="hc" />, onOpen: onOpenTalib },
-    onOpenQuran && { key: 'quran', title: t.quran.title, sub: t.home.cards.quran, color: SECTION_COLORS.quran, art: art('quran'), onOpen: () => onOpenQuran({ page: settings.quran.page }) },
+    onOpenQuran && { key: 'quran', title: t.quran.title, sub: t.home.cards.quran, color: SECTION_COLORS.quran, art: quranArt, onOpen: () => onOpenQuran({ page: settings.quran.page }) },
     onOpenSection && { key: 'riyadh', title: t.riyadh.title, sub: t.home.cards.riyadh, color: '#4D7C0F', art: art('riyadh'), onOpen: () => onOpenSection('riyadh') },
     onOpenSection && { key: 'hadith', title: t.tabs.hadith, sub: t.home.cards.hadith, color: SECTION_COLORS.hadith, art: art('hadith'), onOpen: () => onOpenSection('hadith') },
     onOpenSection && { key: 'hisn', title: t.tabs.hisn, sub: t.home.cards.hisn, color: '#0284C7', art: art('hisn'), onOpen: () => onOpenSection('hisn') },
-    onOpenWird && { key: 'wird', title: t.wird.title, sub: t.home.cards.wird, color: '#15803D', art: art('quran'), onOpen: onOpenWird },
+    onOpenWird && { key: 'wird', title: t.wird.title, sub: t.home.cards.wird, color: '#15803D', art: quranArt, onOpen: onOpenWird },
     onOpenSection && { key: 'calendar', title: t.tabs.calendar, sub: t.home.cards.calendar, color: '#DC2626', art: art('calendar'), onOpen: () => onOpenSection('calendar') },
     onOpenSection && { key: 'stats', title: t.tabs.stats, sub: t.home.cards.stats, color: '#4F46E5', art: art('stats'), onOpen: () => onOpenSection('stats') },
     onOpenSection && { key: 'qibla', title: t.tabs.qibla, sub: t.home.cards.qibla, color: '#0F766E', art: art('qibla'), onOpen: () => onOpenSection('qibla') },
