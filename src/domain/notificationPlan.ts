@@ -16,6 +16,7 @@ import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { azkarWindow, reminderAt } from './azkarTime';
 import { dateKey } from './sessions';
+import { sunnahKey, type SunnahKey } from './sunnah';
 import { soundBase } from '../data/muezzins';
 import type { PrayerId, SessionKind, Settings } from './types';
 import { describe, todayOf, wirdDay } from './wird';
@@ -31,8 +32,15 @@ export const MAX_SCHEDULED = 60;
 export const TALIB_AFTER_MIN = 40;
 /** The question comes a little after that reminder, never with it. */
 export const TALIB_QUIZ_AFTER_MIN = 70;
+/**
+ * Minutes after the adhan for the regular sunnah notification: past the adhan (about four minutes)
+ * and its dua, as asked (Mohamed, 13 Dec: answering the muezzin comes first).
+ */
+export const RAWATIB_AFTER_MIN = 6;
+/** How many of the coming adhans carry it in the plan (one day). */
+export const RAWATIB_AHEAD = 5;
 
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz';
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz' | 'rawatib';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -47,6 +55,8 @@ export interface PlannedNotification {
   readonly endsAt?: Date;
   /** «سؤال بعد الصلاة»: the three answers, one button each (the right one is in the settings). */
   readonly options?: readonly string[];
+  /** The regular sunnah notification: which line it carries (Dhuhr on a Friday is the Friday line). */
+  readonly sunnah?: SunnahKey;
 }
 
 const MIN = 60_000;
@@ -99,6 +109,10 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
         title: t.notif.prayerTitle(t.prayers[id]),
         body: t.notif.prayerBody(place, f.clock(times[id])),
       });
+      if (settings.rawatib) {
+        const key = sunnahKey(id, times[id]);
+        plan.push({ id: `${dk}:${id}:rawatib`, at: new Date(times[id].getTime() + RAWATIB_AFTER_MIN * MIN), kind: 'rawatib', prayer: id, sunnah: key, title: t.sunnah.notifTitle[key], body: t.sunnah.notifBody[key] });
+      }
     }
 
     if (settings.sunrise.alert !== 'silent') {
@@ -176,10 +190,12 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     }
   }
 
-  return plan
-    .filter((p) => p.at.getTime() > now.getTime())
-    .sort((a, b) => a.at.getTime() - b.at.getTime())
-    .slice(0, MAX_SCHEDULED);
+  const ahead = plan.filter((p) => p.at.getTime() > now.getTime()).sort((a, b) => a.at.getTime() - b.at.getTime());
+  // The regular sunnah only for the next RAWATIB_AHEAD adhans, on top of the cap, so the prayers'
+  // own alerts keep all their days ahead (Android holds far more; iOS leaves these out, see reschedule).
+  const rawatib = ahead.filter((p) => p.kind === 'rawatib').slice(0, RAWATIB_AHEAD);
+  const rest = ahead.filter((p) => p.kind !== 'rawatib').slice(0, MAX_SCHEDULED);
+  return [...rest, ...rawatib].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /** One sound the app plays itself (modules/prayer-vibration AlarmSound): see AlarmItem there. */

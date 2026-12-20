@@ -20,7 +20,7 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 6;
+export const SETTINGS_VERSION = 7;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
@@ -77,7 +77,9 @@ export const DEFAULT_SETTINGS: Settings = {
     e: { on: true, anchor: 'before', minutes: 20 },
   },
   azkarAlertInWidget: true,
-  azkarNudge: false,
+  // Mohamed, 20 Dec: the vibration until the azkar are opened is on by default.
+  azkarNudge: true,
+  rawatib: true,
   adhanScreen: false,
   kahf: DEFAULT_KAHF,
   sunrise: { alert: 'notify', showInWidget: false },
@@ -176,7 +178,8 @@ export function mergeSettings(raw: unknown): Settings {
     offsets,
     reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
     azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
-    azkarNudge: s.azkarNudge === true,
+    azkarNudge: mergeNudge(s),
+    rawatib: s.rawatib !== false,
     adhanScreen: s.adhanScreen === true,
     kahf: cleanKahf(s.kahf),
     sunrise: {
@@ -292,6 +295,17 @@ const OLD_EVENING_DEFAULT: AzkarReminder = { on: true, anchor: 'after', minutes:
  * never changed it: they move to the new default, 20 minutes before Maghrib (Mohamed, 20 Dec). A
  * reminder someone switched off or set to another time is kept as it is.
  */
+/**
+ * «تنبيه باهتزاز حتى فتح الأذكار» is on by default from version 7 (Mohamed, 20 Dec). Settings
+ * saved before it held the old default (off) unless switched on, so they turn on once; from
+ * version 7 a saved choice is kept, and a switched-off one stays off.
+ */
+function mergeNudge(s: Partial<Settings>): boolean {
+  const beforeV7 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 7;
+  if (beforeV7) return true;
+  return typeof s.azkarNudge === 'boolean' ? s.azkarNudge : DEFAULT_SETTINGS.azkarNudge;
+}
+
 function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {
   const r = readReminder(raw, kind);
   const s = (raw ?? {}) as Partial<Settings>;

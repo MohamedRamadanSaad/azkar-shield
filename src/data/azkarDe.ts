@@ -101,6 +101,8 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Allah genügt mir; es gibt keinen Gott außer Ihm. Auf Ihn vertraue ich, und Er ist der Herr des gewaltigen Thrones.',
     virtue: 'Wer es siebenmal morgens und abends spricht, dem genügt Allah in dem, was ihn bekümmert.',
     source: 'Abu Dawud (5081), von Abu ad-Darda’ (möge Allah mit ihm zufrieden sein) als seine eigene Aussage (mauquf), und Ibn as-Sunni vom Propheten ﷺ (marfu‘). Schu‘aib und ‘Abd al-Qadir al-Arna’ut stuften die Kette der Aussage Abu ad-Darda’s als authentisch ein; al-Albani urteilte, sie sei erfunden (maudu‘).',
+    proof: "Allah befahl Seinem Propheten ﷺ in Seinem Buch, es zu sagen: „Wenn sie sich abwenden, so sag: Allah genügt mir; es gibt keinen Gott außer Ihm. Auf Ihn verlasse ich mich, und Er ist der Herr des gewaltigen Thrones“ (sinngemäß). Ibn ‘Abbas (möge Allah mit ihnen beiden zufrieden sein) sagte: „Allah genügt uns, und welch vortrefflicher Sachwalter ist Er!“ sagte Ibrahim (Friede sei mit ihm), als er ins Feuer geworfen wurde, und Muhammad ﷺ, als man ihm sagte, die Leute hätten sich gegen sie versammelt; es mehrte ihren Glauben, „und sie kehrten mit Gunst und Huld von Allah zurück, ohne dass sie Böses berührte“ (sinngemäß). Und Allah verheißt dem, der sich auf Ihn verlässt: „Wer sich auf Allah verlässt, dem genügt Er“ (sinngemäß).",
+    proofSource: "Die Verse: at-Tauba 129, Al ‘Imran 173–174 und at-Talaq 3. Die Worte Ibn ‘Abbas’: Sahih al-Buchari (4563).",
   },
   z17: {
     title: { m: 'Verzeihung und Wohlergehen' },

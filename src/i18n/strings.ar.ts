@@ -180,6 +180,7 @@ export const ar = {
     essentialHint: 'ذكر أساسي',
     settingsBtn: 'إعدادات الأذكار',
     hisnNote: 'من حصن المسلم',
+    proofTitle: 'دليلها من القرآن والسنة الصحيحة',
     settingsHint: 'اضغط هنا لترتيب الأذكار وعددها وما يظهر منها',
     browseAgain: 'تصفح الأذكار من جديد',
     browseBack: 'العودة إلى الختام',
@@ -260,6 +261,10 @@ export const ar = {
     term: '',
     close: 'إغلاق',
     open: 'افتح الحديث',
+    notifTitle: { fajr: 'سنة الفجر', dhuhr: 'سنة الظهر', jumuah: 'سنة الجمعة', asr: 'قبل العصر', maghrib: 'سنة المغرب', isha: 'سنة العشاء' } as Record<'fajr' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha', string>,
+    notifBody: { fajr: 'ركعتان قبل الصلاة', dhuhr: 'أربع قبلها وركعتان بعدها', jumuah: 'أربع بعدها أو ركعتان', asr: 'يُستحب أربع ركعات قبلها', maghrib: 'ركعتان بعد الصلاة', isha: 'ركعتان بعد الصلاة' } as Record<'fajr' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha', string>,
+    settingsShow: 'التذكير بالسنن الرواتب بعد الأذان',
+    settingsHint: 'إشعار هادئ بعد الأذان ودعائه بدقائق، بسنّة تلك الصلاة، بلا صوت ولا اهتزاز',
   },
   splash: {
     tagline: 'أذكارك حصنك اليومي بإذن الله',
