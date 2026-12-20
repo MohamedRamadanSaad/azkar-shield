@@ -39,7 +39,7 @@ const natives = () => screen.getAllByTestId('native-word', { includeHiddenElemen
 const pairs = (runs: number[]) => runs.reduce<[number, number][]>((a, x, i) => (i % 2 ? (a[a.length - 1].push(x), a) : [...a, [x] as unknown as [number, number]]), []);
 
 const pageEl = (p: (typeof sample.pages)[number], tajweed: readonly string[] | null, onAyah = jest.fn(), extra: object = {}) => (
-  <MushafPage page={p.page} lines={p.lines as never} width={400} height={700} c={c} tints={{ tajweed }} onAyah={onAyah} ayahLabel={(g) => `a${g}`} look="plain" {...extra} />
+  <MushafPage page={p.page} lines={p.lines as never} width={400} height={700} c={c as never} tints={{ tajweed }} onAyah={onAyah} ayahLabel={(g) => `a${g}`} look="plain" {...extra} />
 );
 
 describe('the native word view (Android)', () => {

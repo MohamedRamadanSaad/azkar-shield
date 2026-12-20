@@ -17,7 +17,7 @@ export interface QuranWordNativeProps extends ViewProps {
   readonly regularFrom: number;
   /** The ink, as processColor gives it. */
   readonly color: number;
-  /** The tajweed runs over `text`, flattened: start, end, start, end… (UTF-16 indexes). */
+  /** The tajweed runs over `text`, flattened: start, end, start, end… (UTF-16 indexes). Each glyph takes its letter's run. */
   readonly runs: readonly number[];
   /** The colour of each run, as processColor gives it. */
   readonly runColors: readonly number[];

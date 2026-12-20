@@ -4,8 +4,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * «رسم أصلي مطابق للمصحف»: a word of the Quran drawn the way Android draws a whole word, with its
- * tajweed colours as colour only. See [QuranWordView].
+ * «رسم أصلي مطابق للمصحف»: a word of the Quran drawn as Android shapes the whole word, each glyph in
+ * the tajweed colour of the letter it draws. See [QuranWordView].
  */
 class QuranTextModule : Module() {
   override fun definition() = ModuleDefinition {

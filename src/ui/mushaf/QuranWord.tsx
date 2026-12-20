@@ -3,9 +3,11 @@
  *
  * On Android («رسم أصلي مطابق للمصحف», Mohamed, 20 Dec) the word is drawn by a native view
  * (modules/quran-text) laid over React Native's own Text of the same word: the Text stays for the
- * layout, the taps and TalkBack, in a transparent ink; the native view draws the whole word as one run,
- * with the original tajweed runs as colour only, so every letter keeps exactly the shape and joins of
- * the uncoloured word (a nested Text shaped each coloured piece alone and broke لا, ٱللَّه and others).
+ * layout, the taps and TalkBack, in a transparent ink; the native view shapes the whole word as one run
+ * (so its glyphs are exactly the uncoloured word's) and draws each glyph in the colour of the letter it
+ * draws, from the original tajweed runs. A nested Text shaped each coloured piece alone and broke لا,
+ * ٱللَّه and others (scripts/quran/native-proof.py). Before Android 12 the coloured words are drawn in
+ * plain ink there.
  *
  * Elsewhere (the web screens, the tests) the Text draws the word itself, cut into nested coloured
  * pieces, as before.
