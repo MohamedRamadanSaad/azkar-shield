@@ -149,7 +149,9 @@ function Shine({ beat }: { beat: Animated.Value }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { alignItems: 'center', justifyContent: 'center' },
+  // The picture's box fills the art square: pictures drawn with absoluteFill (the Talib scene) took
+  // their size from it and were 0×0 when this box shrank to its content (Mohamed, 21 Dec).
+  fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   pattern: { position: 'absolute', top: 0, left: 0, right: -DRIFT, bottom: -DRIFT },
   star: { position: 'absolute', top: '50%', end: -24 },
   shine: { position: 'absolute', top: -10, bottom: -10, width: 22, backgroundColor: 'rgba(255,255,255,0.28)' },

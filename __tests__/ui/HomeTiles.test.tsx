@@ -92,4 +92,15 @@ describe('home tiles', () => {
     await fireEvent.press(await screen.findByTestId('home-teach'));
     expect(await screen.findByTestId('listen-sheet')).toBeTruthy();
   });
+
+  // Build 242 (Mohamed, 21 Dec): the Talib card's picture was empty and the Quran card kept the old book.
+  it('gives every home card its picture: the Talib scene and the Quran star', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await renderWithApp(home({ onOpenTalib: jest.fn() }), { now: at(13) });
+    const strip = await screen.findByTestId('home-cards-strip');
+    await act(async () => { fireEvent(strip, 'layout', { nativeEvent: { layout: { width: 400, height: 152 } } }); });
+    // Talib first, the Quran second: both are among the strip's rendered slots.
+    expect(screen.getAllByTestId('talib-mark').length).toBeGreaterThan(0);
+    expect(JSON.stringify(screen.toJSON())).toContain('"testID":"home-card-quran-star"');
+  });
 });
