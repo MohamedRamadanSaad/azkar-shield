@@ -92,7 +92,8 @@ export function DetailsAyahs({
         return (
           <View key={g} testID={`tasmee-detail-ayah-${g}`} style={[sheet.card, { borderColor: c.line, backgroundColor: c.page }]}>
             <Text style={[sheet.hint, { color: c.muted }]}>{ayahRef(g)}</Text>
-            <View style={styles.row}>
+            {/* The mushaf's words (Arabic in every language: the audit's «arabic» container). */}
+            <View testID={`tasmee-detail-arabic-${g}`} style={styles.row}>
               {list.map((word, w) => {
                 const here = notesOn(rec.notes, g, w);
                 const look = LOOK_ORDER.find((k) => here.some((n) => n.k === k)) ?? null;
@@ -193,7 +194,7 @@ export function DetailsWord({
         <Text style={[sheet.small, { color: c.green }]}>{texts.correct}</Text>
         {word ? (
           <QuranWords
-            testID="tasmee-detail-correct"
+            testID="tasmee-detail-arabic-correct"
             words={[{ text: plain, runs: word.runs }]}
             colors={colours}
             fontFamily={FONTS.mushaf}

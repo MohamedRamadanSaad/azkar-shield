@@ -105,7 +105,7 @@ describe('«تفاصيل التسميع»', () => {
     await fireEvent.press(await screen.findByTestId('tasmee-detail-word-10-11'));
     expect(await screen.findByTestId('tasmee-detail-note-different')).toBeTruthy();
     expect(screen.getByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
-    expect(screen.getByTestId('tasmee-detail-correct')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-detail-arabic-correct')).toBeTruthy();
     expect(screen.getByText('الصحيح')).toBeTruthy();
     expect(screen.getByTestId('tasmee-detail-rules')).toBeTruthy();
     expect(screen.getByText('أحكام هذه الكلمة')).toBeTruthy();
