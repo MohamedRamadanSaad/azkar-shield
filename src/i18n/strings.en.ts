@@ -69,7 +69,7 @@ export const en: Strings = {
     last: 'Just one dhikr left',
     done: 'Your shield is complete. May Allah protect you',
   },
-  common: { comma: ', ', back: 'Back', close: 'Close', edit: 'Edit', today: 'Today', now: 'Now', on: 'On', off: 'Off' },
+  common: { comma: ', ', back: 'Back', close: 'Close', edit: 'Edit', today: 'Today', now: 'Now', on: 'On', off: 'Off', loading: 'Loading' },
   topBar: { dark: 'Dark mode', light: 'Light mode', settings: 'Settings', alerts: "Today's reminders", alertsA11y: (n) => `Today's reminders: ${n}` },
   home: {
     cardOpen: 'Open',

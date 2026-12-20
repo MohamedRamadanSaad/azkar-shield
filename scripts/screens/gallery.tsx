@@ -5,6 +5,7 @@
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
+import { Loading } from '../../src/ui/components/Loading';
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
@@ -1066,6 +1067,17 @@ function Page() {
           {page === 'home-tasmee' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />}
         </Frame>
       );
+    case 'home-loading':
+      // The home page's heavy sections while they come in (20 Dec): the shield placeholder in their place.
+      return (
+        <Frame tab="home">
+          <View style={{ padding: 20, gap: 16 }}>
+            <Loading height={176} testID="home-loading-cards" />
+            <Loading height={260} testID="home-loading-now" />
+            <Loading height={230} testID="home-loading-quran" />
+          </View>
+        </Frame>
+      );
     default:
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
   }
@@ -1107,4 +1119,6 @@ function Root() {
     </SafeAreaFrameContext.Provider>
   );
 }
+// The gallery shoots complete pages (src/ui/deferred.tsx), except «home-loading», which shows the placeholders.
+(globalThis as { __NO_DEFER__?: boolean }).__NO_DEFER__ = true;
 registerRootComponent(Root);

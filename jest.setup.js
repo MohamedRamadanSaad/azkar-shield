@@ -1,6 +1,9 @@
 // All date tests are written for Riyadh (UTC+3, no DST).
 process.env.TZ = 'Asia/Riyadh';
 
+// Pages draw complete at once in tests (src/ui/deferred.tsx); the deferral's own test turns it back on.
+globalThis.__NO_DEFER__ = true;
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

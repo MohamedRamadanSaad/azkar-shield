@@ -8,7 +8,8 @@
  * (today's portion, with «قرأت ورد اليوم» outside this view).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { LoadingSoon } from '../deferred';
 import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
@@ -215,7 +216,8 @@ function PageItem(p: {
           {lines ? (
             <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} onWordLong={p.onWordLong} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
           ) : (
-            <ActivityIndicator color={p.c.green} />
+            // A page still being read: the app's placeholder after a short moment (20 Dec), not a spinner.
+            <LoadingSoon height={Math.max(120, p.h - 8)} radius={12} testID={`mushaf-page-loading-${p.n}`} />
           )}
         </View>
       )}

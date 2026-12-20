@@ -84,7 +84,7 @@ export const pt: Strings = {
     last: 'Só falta um dhikr',
     done: 'O seu escudo está completo. Que Allah lhe conceda a Sua proteção',
   },
-  common: { comma: ', ', back: 'Voltar', close: 'Fechar', edit: 'Editar', today: 'Hoje', now: 'Agora', on: 'Ligado', off: 'Desligado' },
+  common: { comma: ', ', back: 'Voltar', close: 'Fechar', edit: 'Editar', today: 'Hoje', now: 'Agora', on: 'Ligado', off: 'Desligado', loading: 'A carregar' },
   topBar: { dark: 'Modo escuro', light: 'Modo claro', settings: 'Definições', alerts: 'Lembretes de hoje', alertsA11y: (n) => `Lembretes de hoje: ${n}` },
   home: {
     cardOpen: 'Abrir',

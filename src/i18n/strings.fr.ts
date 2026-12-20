@@ -79,7 +79,7 @@ export const fr: Strings = {
     last: 'Plus qu’un seul dhikr',
     done: 'Votre bouclier est complet. Qu’Allah vous protège',
   },
-  common: { comma: ', ', back: 'Retour', close: 'Fermer', edit: 'Modifier', today: 'Aujourd’hui', now: 'Maintenant', on: 'Activé', off: 'Désactivé' },
+  common: { comma: ', ', back: 'Retour', close: 'Fermer', edit: 'Modifier', today: 'Aujourd’hui', now: 'Maintenant', on: 'Activé', off: 'Désactivé', loading: 'Chargement' },
   topBar: { dark: 'Mode sombre', light: 'Mode clair', settings: 'Réglages', alerts: 'Rappels du jour', alertsA11y: (n) => `Rappels du jour\u00a0: ${n}` },
   home: {
     cardOpen: 'Ouvrir',

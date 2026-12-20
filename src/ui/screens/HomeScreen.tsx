@@ -29,7 +29,9 @@ import { FlashGlow } from '../components/FlashGlow';
 import { Icon, type IconName } from '../components/Icon';
 import { SECTION_COLORS } from '../components/ColorTile';
 import { SkyArc } from '../components/SkyArc';
-import { useCountdown } from '../components/LiveCountdown';
+import { useCountdown, useNowMs } from '../components/LiveCountdown';
+import { Deferred, useStaged } from '../deferred';
+import type { Fmt } from '../../i18n/format';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { AlarmBell } from '../components/AlarmBell';
 import { BookCard } from '../components/BookScenes';
@@ -99,7 +101,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   const evening = summaryFor('e');
   const azkar = userAzkar(settings);
   const quick = subsetProgress(summaryFor(snapshot.session.kind), essentialIndices(azkar, settings.order));
-  const countdown = useCountdown(snapshot.next.atMs, clock, f);
+  // The live seconds live in their own small texts (NextCount): ticking here re-drew the whole home
+  // page every second, carousel and medal board included (20 Dec, the lag on the home tab).
+  const minuteMs = useNowMs(clock, 60000);
+  const phraseA11y = f.countdown(minuteMs, snapshot.next.atMs);
+  // The page draws its light part with the tap; its heavy parts come in after the opening motion, one a frame.
+  const stage = useStaged(6);
   const alert = snapshot.azkarAlert;
   // While the azkar time runs out, the closing time (Maghrib or sunrise), its
   // countdown and the shield breathe in amber, like the widget.
@@ -226,22 +233,26 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           18 Dec, design ب: components/HomeBell). */}
       {/* Every section, one card at a time, «طالب العلم» first (Mohamed, 16 Dec: board أ), right
           right under the date. */}
-      {cards.length ? <QuickCarousel cards={cards} /> : null}
+      {cards.length ? (
+        <Deferred ready={stage >= 1} height={176} testID="home-loading-cards">
+          <QuickCarousel cards={cards} />
+        </Deferred>
+      ) : null}
 
-      <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${countdown.phrase}`}>
+      <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${phraseA11y}`}>
         {/* Two compact columns (Mohamed, 17 Dec): the label, the prayer, the time left and the
             weather on one side; the sky, the prayer's time and the clock on the other. */}
         <View style={s.nextCols}>
           <View style={[s.nextCol, s.shrink]}>
             <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
             <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
-            <Text testID="next-countdown" style={[s.nextLabel, { color: c.onAccent }]}>{countdown.phrase}</Text>
+            <NextCount testID="next-countdown" show="phrase" target={snapshot.next.atMs} clock={clock} f={f} style={[s.nextLabel, { color: c.onAccent }]} />
             {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} /></View> : null}
           </View>
           <View style={[s.nextCol, s.nextEnd]}>
             <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
             <Text maxFontSizeMultiplier={1.15} style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
-            <Animated.Text testID="next-clock" maxFontSizeMultiplier={1.15} style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]}>{countdown.clock}</Animated.Text>
+            <NextCount testID="next-clock" show="clock" target={snapshot.next.atMs} clock={clock} f={f} style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]} />
           </View>
         </View>
       </Pressable>
@@ -299,6 +310,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         )}
       </View>
 
+      <Deferred ready={stage >= 2} height={260} testID="home-loading-now">
       <SectionLabel text={t.home.sections.now} color={c.muted} testID="home-sec-now" />
       <View style={s.tileRow}>
         <SkyTile testID="open-morning" kind="m" dark={c.mode === 'dark'} still={still} title={t.azkarTitle.m} sub={t.home.cardSub(morning.doneCount, morning.total)} progress={morning.total ? morning.doneCount / morning.total : 0} onPress={() => onOpenAzkar('m')} a11y={`${t.azkarTitle.m}${t.common.comma}${t.home.cardSub(morning.doneCount, morning.total)}`} />
@@ -317,10 +329,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           <Text style={s.quickSub}>{t.home.quickSub(quick.done, quick.total)}</Text>
         </View>
       </Pressable>
+      </Deferred>
 
 
       {onOpenQuran ? (
-        <>
+        <Deferred ready={stage >= 3} height={230} testID="home-loading-quran">
           <SectionLabel text={t.home.sections.quran} color={c.muted} testID="home-sec-quran" />
           <Pressable
             testID="home-continue"
@@ -364,11 +377,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
               />
             ) : null}
           </View>
-        </>
+        </Deferred>
       ) : null}
 
       {onOpenSection ? (
-        <>
+        <Deferred ready={stage >= 4} height={300} testID="home-loading-books">
           <SectionLabel text={t.home.sections.books} color={c.muted} testID="home-sec-books" />
           {/* Drawn scenes (Mohamed, 15 Dec, design أ): Riyad across the screen, Hisn and the Forty
               side by side under it so the books take little room. */}
@@ -377,10 +390,16 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <BookCard testID="home-tile-hisn" kind="hisn" rtl={rtl} still={still} title={t.tabs.hisn} sub={t.home.hisnSub} onPress={() => onOpenSection('hisn')} />
             <BookCard testID="home-tile-nawawi" kind="nawawi" rtl={rtl} still={still} lit={memo.done} title={t.nawawi.title} sub={t.nawawi.progress(f.num(memo.done), f.num(memo.total))} onPress={() => onOpenSection('nawawi')} />
           </View>
-        </>
+        </Deferred>
       ) : null}
 
-      {onOpenTalib ? <ProgramsSection onPress={onOpenTalib} /> : null}
+      {onOpenTalib ? (
+        <Deferred ready={stage >= 5} height={200} testID="home-loading-talib">
+          <ProgramsSection onPress={onOpenTalib} />
+        </Deferred>
+      ) : null}
+
+      <Deferred ready={stage >= 6} height={330} testID="home-loading-shield">
 
       <Pressable
         testID="shield-card"
@@ -415,6 +434,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           medalLabel={(i) => t.home.openZikr(zikrTitle(i, snapshot.session.kind, lang))}
         />
       </Pressable>
+      </Deferred>
 
       <PrayerSheet
         prayer={prayerFor}
@@ -443,6 +463,16 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       {/* «انزل، تحت شيء»: while more lies below and the page has not been scrolled yet. */}
       {!hintOff && viewH > 0 && contentH > viewH + 24 ? <ScrollHint color={c.accent} still={still} rtl={rtl} /> : null}
     </View>
+  );
+}
+
+/** The next prayer's live words or clock: only this text ticks each second, not the whole page. */
+function NextCount({ target, clock, f, show, style, testID }: { target: number; clock: () => Date; f: Fmt; show: 'phrase' | 'clock'; style: object; testID: string }) {
+  const c = useCountdown(target, clock, f);
+  return (
+    <Animated.Text testID={testID} maxFontSizeMultiplier={show === 'clock' ? 1.15 : undefined} style={style}>
+      {show === 'clock' ? c.clock : c.phrase}
+    </Animated.Text>
   );
 }
 
