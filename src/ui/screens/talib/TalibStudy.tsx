@@ -5,7 +5,8 @@ import { gapsOf, learn, reviewed, stageReviewed, wordsOf } from '../../../domain
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
 import { ayahOf } from '../../../domain/talibSources';
-import { suraAyaOf, useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
+import { useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
+import { refOf } from '../../../domain/wird';
 import { ARABIC_TEXT, ayahMark, tafsirCredit } from '../../quranUi';
 import { useUi } from '../../useUi';
 import { HADITH_TEXT, HadithWords, VerseBlock, rtlArrow, styles } from './shared';
@@ -191,7 +192,7 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
 
 export function VerseChoice({ o, picked, tint, disabled, onPress, testID }: { o: VerseOption; picked: boolean; tint: string; disabled: boolean; onPress: () => void; testID: string }) {
   const { tokens: c } = useUi();
-  const { aya } = suraAyaOf(o.g);
+  const { aya } = refOf(o.g);
   return (
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: picked, disabled }} disabled={disabled} onPress={onPress} style={[styles.opt, { backgroundColor: picked ? c.accentSoft : c.card, borderColor: tint }]}>
       <Text testID="talib-option-arabic" style={[styles.verse, ARABIC_TEXT, { color: c.ink, fontSize: 20, lineHeight: 40 }]}>

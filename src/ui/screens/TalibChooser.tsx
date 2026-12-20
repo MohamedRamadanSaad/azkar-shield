@@ -20,7 +20,7 @@ import { SECTION_COLORS } from '../components/ColorTile';
 import { Icon, type IconName } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { hadithData } from '../hadithData';
-import { TALIB_RIYADH_BOOKS, juzOf, riyadhSayingsOnce } from '../talibData';
+import { TALIB_RIYADH_BOOKS, juzLessonVerses, riyadhSayingsOnce } from '../talibData';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { physicalLeft } from '../sides';
@@ -76,7 +76,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
       return m.get(id)!;
     };
   }, [data]);
-  const juzCount = useMemo(() => Array.from({ length: 30 }, (_, i) => juzOf(i + 1).length), []);
+  const juzCount = useMemo(() => Array.from({ length: 30 }, (_, i) => juzLessonVerses(i + 1).length), []);
   const nawawiCount = useMemo(() => [1, 2].map((part) => NAWAWI.filter((n, i) => (i < 20 ? 1 : 2) === part && !!data.index.byId.get(n.id) && !!matnOf(data.index.byId.get(n.id)!)).length), [data]);
   // Riyadh's book is several megabytes: counted only once its card is opened or a book is taken.
   const needRiyadh = open === 'riyadh' || src.riyadh.length > 0;
@@ -89,7 +89,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const left = useMemo(
     () =>
       mixedPool(
-        sourcePools({ index: data.index, nawawi: NAWAWI.map((n) => n.id), hadith: (id) => data.index.byId.get(id), riyadh: riyadhSayingsOnce, books: TALIB_RIYADH_BOOKS, juzVerses: juzOf }, chapters, src, done),
+        sourcePools({ index: data.index, nawawi: NAWAWI.map((n) => n.id), hadith: (id) => data.index.byId.get(id), riyadh: riyadhSayingsOnce, books: TALIB_RIYADH_BOOKS, juzVerses: juzLessonVerses }, chapters, src, done),
       ).length,
     [data, chapters, src, done],
   );

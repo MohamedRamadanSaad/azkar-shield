@@ -4,7 +4,6 @@
  */
 import { SURAS } from '../../src/data/quranMeta';
 import { refOf, TOTAL_AYAHS } from '../../src/domain/wird';
-import { suraAyaOf } from '../../src/ui/talibData';
 import { dayLook, statValue, ZERO } from '../../src/ui/screens/StatsScreen';
 import { tokensFor } from '../../src/ui/theme';
 import { parseTarget } from '../../src/ui/screens/MisbahaScreen';
@@ -14,7 +13,14 @@ import { searchable } from '../../src/domain/hisn';
 import { inLangDigits } from '../../src/i18n/format';
 import { toArabicDigits, toWesternDigits } from '../../src/domain/arabic';
 
-describe('talib suraAyaOf and wird refOf agree', () => {
+/** The linear search talib used before it moved to wird's refOf (kept here as the reference). */
+function suraAyaOf(g: number): { sura: number; aya: number } {
+  let i = SURAS.length - 1;
+  while (i > 0 && SURAS[i].start > g) i--;
+  return { sura: i + 1, aya: g - SURAS[i].start + 1 };
+}
+
+describe('wird refOf gives the same sura and ayah as talib\'s old linear search', () => {
   it('for every ayah of the Quran', () => {
     for (let g = 0; g < TOTAL_AYAHS; g++) {
       const a = suraAyaOf(g);

@@ -12,6 +12,7 @@ import { riyadhArabic } from '../data/riyadhLoad';
 import { RIYADH_TOC } from '../data/riyadhToc';
 import { riyadhBooks } from '../domain/riyadh';
 import { dateKey } from '../domain/sessions';
+import { refOf } from '../domain/wird';
 import {
   STAGE_SIZE,
   currentStage,
@@ -97,7 +98,8 @@ const NAWAWI_IDS = NAWAWI.map((n) => n.id);
 /** Riyadh's books as its screen lists them (the same places as TalibSources.riyadh). */
 export const TALIB_RIYADH_BOOKS = riyadhBooks(RIYADH_TOC);
 const verseCache = new Map<number, { text: string; tafsir: string }>();
-export const juzOf = (juz: number) => juzVerses(juz, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0, TAFSIR_GROUP_STARTS);
+/** A juz's lessons' verses (each group of التفسير الميسر whose start lies in the juz). */
+export const juzLessonVerses = (juz: number) => juzVerses(juz, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0, TAFSIR_GROUP_STARTS);
 /** The verses of a lesson: its group of التفسير الميسر. */
 export const lessonVerses = (g: number): number[] => {
   const { from, to } = groupOf(g, TAFSIR_GROUP_STARTS);
@@ -146,7 +148,7 @@ export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, read
       if (!live) return;
       const m = new Map<number, readonly VerseOption[]>();
       const optionOf = (g: number): VerseOption => {
-        const { sura, aya } = suraAyaOf(g);
+        const { sura, aya } = refOf(g);
         const name = lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
         return { g, text: verseCache.get(g)?.text ?? '', ref: t.talib.verseOf(name, f.num(aya)) };
       };
@@ -171,13 +173,6 @@ export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, read
   return out;
 }
 
-/** The sura and verse number of a verse index (0-based over the Quran). */
-export function suraAyaOf(g: number): { sura: number; aya: number } {
-  let i = SURAS.length - 1;
-  while (i > 0 && SURAS[i].start > g) i--;
-  return { sura: i + 1, aya: g - SURAS[i].start + 1 };
-}
-
 export function useTalib(): TalibView {
   const { settings, updateSettings, now, quran } = useApp();
   const { t, f, lang } = useUi();
@@ -192,7 +187,7 @@ export function useTalib(): TalibView {
       if (kind === 'quran') {
         const g = ayahOf(id);
         const gs = lessonVerses(g);
-        const { sura, aya } = suraAyaOf(gs[0]);
+        const { sura, aya } = refOf(gs[0]);
         const name = lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
         const lead = gs.length > 1 ? t.talib.versesOf(name, f.num(aya), f.num(aya + gs.length - 1)) : t.talib.verseOf(name, f.num(aya));
         const loaded = gs.every((x) => verseCache.get(x)?.text);
@@ -216,7 +211,7 @@ export function useTalib(): TalibView {
   const done = useMemo(() => learnedEverywhere(s, others), [s, others]);
   const pool = useMemo(() => {
     const pools = sourcePools(
-      { index: data.index, nawawi: NAWAWI_IDS, hadith: (id) => data.index.byId.get(id), riyadh: riyadhSayingsOnce, books: TALIB_RIYADH_BOOKS, juzVerses: juzOf },
+      { index: data.index, nawawi: NAWAWI_IDS, hadith: (id) => data.index.byId.get(id), riyadh: riyadhSayingsOnce, books: TALIB_RIYADH_BOOKS, juzVerses: juzLessonVerses },
       s.chapters,
       s.sources,
       done,
