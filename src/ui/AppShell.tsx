@@ -4,7 +4,7 @@
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
@@ -32,7 +32,7 @@ import { shareApp } from './screens/AboutScreen';
 import { RIYADH_BOOKS } from './screens/RiyadhScreen';
 import type { ExactAlarmControl } from './screens/SettingsScreen';
 import { RouteView } from './shell/RouteView';
-import { ScreenFade } from './motion';
+import { ScreenFade, pageMoveOf, type PageMove } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
 
@@ -61,9 +61,22 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // The page shown, and the pages behind it for the phone's back button.
   const [nav, setNav] = useState<Nav<Route>>({ route: { name: 'home' }, history: [] });
   const route = nav.route;
+  // How the next page comes in (Mohamed, 20 Dec, option «أ»): a tab or a finished page fades,
+  // a page opened slides in the reading direction, back slides the other way. A hint lasts a moment
+  // only, so a tab tapped on the page already shown cannot colour a later move.
+  const moveHint = useRef<{ kind: 'tab' | 'replace'; at: number } | null>(null);
+  const shown = useRef({ nav, move: 'fade' as PageMove });
+  if (shown.current.nav !== nav) {
+    const hint = moveHint.current && Date.now() - moveHint.current.at < 1000 ? moveHint.current.kind : null;
+    shown.current = { nav, move: pageMoveOf(shown.current.nav, nav, hint) };
+    moveHint.current = null;
+  }
   const setRoute = useCallback((r: Route) => setNav((n) => navigate(n, r)), []);
   /** Leaves a finished page (a lesson, a test, a quiz) without keeping it for the back button. */
-  const finishTo = useCallback((r: Route) => setNav((n) => replaceWith(n, r)), []);
+  const finishTo = useCallback((r: Route) => {
+    moveHint.current = { kind: 'replace', at: Date.now() };
+    setNav((n) => replaceWith(n, r));
+  }, []);
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -114,6 +127,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const activeTab: TabKey = moreOpen ? 'more' : tabOf(route);
   const onTab = (key: TabKey) => {
     if (key === 'more') return setMoreOpen((v) => !v);
+    moveHint.current = { kind: 'tab', at: Date.now() };
     if (key === 'azkar') {
       setMoreOpen(false);
       return openAzkar(snapshot.session.kind);
@@ -199,8 +213,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           />
         ) : null}
         <View style={styles.body}>
-          {/* Each page fades and rises into place (Mohamed, 14 Dec: calm motion everywhere). */}
-          <ScreenFade key={route.name} testID="screen-fade">
+          {/* Each page fades into place, sliding a little when opened or left for (Mohamed, 14 and 20 Dec). */}
+          <ScreenFade key={route.name} testID="screen-fade" move={shown.current.move} rtl={rtl}>
             <RouteView
               route={route}
               go={go}
