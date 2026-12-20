@@ -15,7 +15,7 @@
  */
 import { createAudioPlayer, requestRecordingPermissionsAsync, getRecordingPermissionsAsync, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState as RNAppState, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
+import { AppState as RNAppState, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
 import { TASMEE_FIRST_BYTES, TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER } from '../../data/tasmeeModels';
 import {
@@ -82,16 +82,16 @@ import {
 import { buzz } from '../../services/haptics';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import type { MushafColors } from './mushafArt';
 import type { WordMarks } from './MushafPage';
 import { suraName } from '../quranUi';
-import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { useReducedMotion } from '../useBreath';
 import { useTestBuild } from '../useTestBuild';
-import Svg, { Circle } from 'react-native-svg';
 import { tajweedColoursDrawn } from './QuranWord';
+import { styles } from './tasmee/tasmeeStyles';
+import { Btn, Chip, Head, Notice, Ring, Toggle } from './tasmee/TasmeeParts';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
 type Step =
@@ -124,7 +124,6 @@ const MB = (n: number) => Math.round(n / 1e6);
  * place is as tall as two lines at 1.3 for the whole tasmee, so the page never changes height.
  */
 const CARD_SCALE = 1.3;
-const CARD_H = 56;
 const pageEnd = (p: number) => (p < PAGE_STARTS.length ? PAGE_STARTS[p] : TOTAL_AYAHS) - 1;
 
 export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs }: Options) {
@@ -777,80 +776,6 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       return { ...st, notes: n };
     });
 
-  const Notice = () => (
-    <View style={[styles.notice, { borderColor: c.line }]}>
-      <Icon name="contents" size={15} color={c.muted} />
-      <Text testID="tasmee-notice" style={[styles.noticeText, { color: c.ink }]}>
-        {s.notice}
-      </Text>
-    </View>
-  );
-  const Btn = ({ label, onPress, testID, primary = true, disabled = false }: { label: string; onPress: () => void; testID: string; primary?: boolean; disabled?: boolean }) => (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.btn, { backgroundColor: primary ? c.green : c.chip, opacity: disabled ? 0.5 : 1 }]}
-    >
-      <Text style={[styles.btnText, { color: primary ? c.onGreen : c.ink }]}>{label}</Text>
-    </Pressable>
-  );
-  /** A small action of the player: an icon and a short word, a full touch target. */
-  const Chip = ({ testID, icon, label, onPress, after }: { testID: string; icon: IconName; label: string; onPress: () => void; after?: boolean }) => {
-    const glyph = <Icon name={icon} size={16} color={c.ink} />;
-    return (
-      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.actChip, { backgroundColor: c.chip }]}>
-        {after ? null : glyph}
-        <Text style={[styles.small, { color: c.ink }]}>{label}</Text>
-        {after ? glyph : null}
-      </Pressable>
-    );
-  };
-  const Head = ({ icon, title, body }: { icon: 'mic' | 'down' | 'quran' | 'close'; title: string; body?: string }) => (
-    <View style={styles.head}>
-      <View style={[styles.headIcon, { backgroundColor: c.chip }]}>
-        <Icon name={icon} size={24} color={c.green} />
-      </View>
-      <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
-      {body ? <Text style={[styles.body, { color: c.ink }]}>{body}</Text> : null}
-    </View>
-  );
-  // A sura's share recited, as a ring (its track the chip colour, so it reads in both themes).
-  const Ring = ({ value, color, track }: { value: number; color: string; track: string }) => {
-    const size = 44;
-    const r = (size - 6) / 2;
-    const len = 2 * Math.PI * r;
-    return (
-      <Svg width={size} height={size}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={5} fill="none" />
-        {value > 0 ? (
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            stroke={color}
-            strokeWidth={5}
-            fill="none"
-            strokeLinecap="round"
-            strokeDasharray={`${Math.max(0.02, Math.min(1, value)) * len} ${len}`}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          />
-        ) : null}
-      </Svg>
-    );
-  };
-  const Toggle = ({ label, hint, value, onChange, testID }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void; testID: string }) => (
-    <View style={styles.toggle}>
-      <View style={styles.flex}>
-        <Text style={[styles.rowLabel, { color: c.ink }]}>{label}</Text>
-        <Text style={[styles.hint, { color: c.muted }]}>{hint}</Text>
-      </View>
-      <Switch testID={testID} value={value} onValueChange={onChange} trackColor={{ true: c.green, false: c.line }} thumbColor={c.card} />
-    </View>
-  );
-
   const portionAvailable = !!portion || !!settings.wird.plan;
   const choices: { k: Choice; chip: string; hint?: string }[] = [
     { k: 'page', chip: s.page, hint: rangeLabel(scopeOf('page')) },
@@ -865,8 +790,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       case 'hafs':
         return (
           <>
-            <Head icon="quran" title={s.hafsOnlyTitle} body={s.hafsOnly} />
-            <Btn
+            <Head c={c} icon="quran" title={s.hafsOnlyTitle} body={s.hafsOnly} />
+            <Btn c={c}
               testID="tasmee-open-hafs"
               label={s.openHafs}
               onPress={() => {
@@ -879,23 +804,23 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       case 'intro':
         return (
           <>
-            <Head icon="mic" title={s.introTitle} body={s.introBody} />
+            <Head c={c} icon="mic" title={s.introTitle} body={s.introBody} />
             <Text style={[styles.body, { color: c.ink }]}>{s.hafsBased}</Text>
             <Text style={[styles.small, { color: c.muted }]}>{s.privacy}</Text>
-            <Notice />
-            <Btn testID="tasmee-intro-next" label={s.next} onPress={() => setStep({ k: 'mic', denied: false })} />
+            <Notice c={c} text={s.notice} />
+            <Btn c={c} testID="tasmee-intro-next" label={s.next} onPress={() => setStep({ k: 'mic', denied: false })} />
           </>
         );
       case 'mic':
         return step.denied ? (
           <>
-            <Head icon="mic" title={s.micDeniedTitle} body={s.micDenied} />
-            <Btn testID="tasmee-open-settings" label={s.openSettings} onPress={() => Linking.openSettings().catch(() => undefined)} />
+            <Head c={c} icon="mic" title={s.micDeniedTitle} body={s.micDenied} />
+            <Btn c={c} testID="tasmee-open-settings" label={s.openSettings} onPress={() => Linking.openSettings().catch(() => undefined)} />
           </>
         ) : (
           <>
-            <Head icon="mic" title={s.micTitle} body={s.micBody} />
-            <Btn
+            <Head c={c} icon="mic" title={s.micTitle} body={s.micBody} />
+            <Btn c={c}
               testID="tasmee-mic-allow"
               label={s.micAllow}
               onPress={() => {
@@ -909,11 +834,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         return (
           <>
             {step.error === 'space' ? (
-              <Head icon="down" title={s.spaceTitle} body={s.space(f.num(total + 20))} />
+              <Head c={c} icon="down" title={s.spaceTitle} body={s.space(f.num(total + 20))} />
             ) : step.error ? (
-              <Head icon="down" title={s.failedTitle} body={s.failed} />
+              <Head c={c} icon="down" title={s.failedTitle} body={s.failed} />
             ) : (
-              <Head icon="down" title={s.downloadTitle} body={s.downloadSize(f.num(total))} />
+              <Head c={c} icon="down" title={s.downloadTitle} body={s.downloadSize(f.num(total))} />
             )}
             {step.busy || step.done > 0 ? (
               <View style={styles.progressWrap}>
@@ -928,7 +853,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Text style={[styles.small, { color: c.muted }]}>{s.downloadHint}</Text>
             <Text style={[styles.small, { color: c.muted }]}>{s.downloadFrom}</Text>
             {step.total === TASMEE_FIRST_BYTES ? <Text style={[styles.small, { color: c.muted }]}>{s.pronExtra(f.num(String(Math.round(TASMEE_VERIFIER.bytes / 1e5) / 10)).replace('.', lang === 'ar' ? '٫' : '.'))}</Text> : null}
-            <Btn
+            <Btn c={c}
               testID="tasmee-download"
               label={step.error ? s.retry : s.download}
               disabled={step.busy}
@@ -995,14 +920,14 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               })}
             </View>
             <View style={styles.barRow}>
-              <Btn testID="tasmee-begin" label={s.begin} onPress={() => void begin()} />
+              <Btn c={c} testID="tasmee-begin" label={s.begin} onPress={() => void begin()} />
             </View>
-            <Notice />
+            <Notice c={c} text={s.notice} />
             {settings.quran.tajweed && tajweedColoursDrawn ? <Text testID="tasmee-tajweed-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.tajweedLine}</Text> : null}
             <Text testID="tasmee-stops-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.stopsLine}</Text>
             <View style={[styles.chips, styles.centerRow]}>
-              <Chip testID="tasmee-options-open" icon="sliders" label={s.options} onPress={() => setStep({ k: 'options' })} />
-              <Chip testID="tasmee-history-open" icon="history" label={s.history} onPress={() => setStep({ k: 'history' })} />
+              <Chip c={c} testID="tasmee-options-open" icon="sliders" label={s.options} onPress={() => setStep({ k: 'options' })} />
+              <Chip c={c} testID="tasmee-history-open" icon="history" label={s.history} onPress={() => setStep({ k: 'history' })} />
             </View>
             <Text style={[styles.small, styles.center, { color: c.muted }]}>{s.offline}</Text>
           </>
@@ -1013,24 +938,24 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           <>
             <Text style={[styles.title, { color: c.ink }]}>{s.optionsTitle}</Text>
             <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
-              <Toggle label={s.pron} hint={s.pronHint} value={ts.pron} onChange={(v) => set({ pron: v })} testID="tasmee-pron" />
+              <Toggle c={c} label={s.pron} hint={s.pronHint} value={ts.pron} onChange={(v) => set({ pron: v })} testID="tasmee-pron" />
             </View>
             <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
-              <Toggle label={s.buzzOpt} hint={s.buzzHint} value={ts.buzz} onChange={(v) => set({ buzz: v })} testID="tasmee-buzz" />
+              <Toggle c={c} label={s.buzzOpt} hint={s.buzzHint} value={ts.buzz} onChange={(v) => set({ buzz: v })} testID="tasmee-buzz" />
             </View>
             <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
-              <Toggle label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-opt-rec-keep" />
+              <Toggle c={c} label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-opt-rec-keep" />
               <Text style={[styles.small, { color: c.muted }]}>{s.recLater}</Text>
             </View>
-            <Btn testID="tasmee-options-back" label={s.back} primary={false} onPress={() => setStep({ k: 'choose' })} />
+            <Btn c={c} testID="tasmee-options-back" label={s.back} primary={false} onPress={() => setStep({ k: 'choose' })} />
           </>
         );
       case 'recAsk':
         return (
           <>
-            <Head icon="mic" title={s.recAskTitle} body={s.recAskBody} />
+            <Head c={c} icon="mic" title={s.recAskTitle} body={s.recAskBody} />
             <View style={styles.barRow}>
-              <Btn
+              <Btn c={c}
                 testID="tasmee-rec-no"
                 label={s.recDont}
                 primary={false}
@@ -1040,7 +965,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 }}
               />
               {/* Both choices of equal weight (Islamic review, 18 Dec): the reader's privacy is not nudged. */}
-              <Btn
+              <Btn c={c}
                 testID="tasmee-rec-yes"
                 label={s.recSave}
                 primary={false}
@@ -1113,7 +1038,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </View>
               ))}
               <Text style={[styles.small, { color: c.muted }]}>{s.progressHint}</Text>
-              <Chip testID="tasmee-suras-open" icon="quran" label={s.surasOpen} onPress={() => setStep({ k: 'suras', sort: 'mushaf' })} after />
+              <Chip c={c} testID="tasmee-suras-open" icon="quran" label={s.surasOpen} onPress={() => setStep({ k: 'suras', sort: 'mushaf' })} after />
             </View>
 
             {rep.length ? <Text style={[styles.rowLabel, { color: c.ink }]}>{s.repeated}</Text> : null}
@@ -1180,7 +1105,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   {can || (testBuild && h.id && hasDiag(h.id)) ? (
                     <View style={styles.chips}>
                       {can ? (
-                        <Chip
+                        <Chip c={c}
                           testID={`tasmee-record-share-${i}`}
                           icon="share"
                           label={s.share}
@@ -1191,7 +1116,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                         />
                       ) : null}
                       {testBuild && h.id && hasDiag(h.id) ? (
-                        <Chip
+                        <Chip c={c}
                           testID={`tasmee-record-diag-${i}`}
                           icon="share"
                           label={s.exportDiag}
@@ -1211,7 +1136,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
             <View testID="tasmee-rec-settings" style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
               <Text style={[styles.rowLabel, { color: c.ink }]}>{s.recSettings}</Text>
-              <Toggle label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-rec-keep" />
+              <Toggle c={c} label={s.recKeep} hint={s.recKeepHint} value={ts.record === 'yes'} onChange={(v) => set({ record: v ? 'yes' : 'no' })} testID="tasmee-rec-keep" />
               <Text style={[styles.hint, { color: c.ink }]}>{s.keepFor}</Text>
               <View accessibilityRole="radiogroup" style={styles.chips}>
                 {KEEP_DAYS.map((d) => {
@@ -1238,7 +1163,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </Text>
               ) : null}
               {space.count ? (
-                <Btn
+                <Btn c={c}
                   testID="tasmee-rec-delete-all"
                   label={s.deleteAllRec}
                   primary={false}
@@ -1255,11 +1180,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
             {/* The way back for the home card hidden by a long press (Islamic review, 18 Dec). */}
             <View style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
-              <Toggle label={s.homeCardShow} hint={s.homeCardHint} value={ts.homeCard} onChange={(v) => set({ homeCard: v })} testID="tasmee-home-card" />
+              <Toggle c={c} label={s.homeCardShow} hint={s.homeCardHint} value={ts.homeCard} onChange={(v) => set({ homeCard: v })} testID="tasmee-home-card" />
             </View>
             <Text style={[styles.small, { color: c.muted }]}>{s.historyPrivacy}</Text>
             {ts.history.length ? (
-              <Btn
+              <Btn c={c}
                 testID="tasmee-clear"
                 label={s.clearHistory}
                 primary={false}
@@ -1269,7 +1194,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 }}
               />
             ) : null}
-            <Btn
+            <Btn c={c}
               testID="tasmee-remove-files"
               label={s.removeFiles}
               primary={false}
@@ -1359,15 +1284,15 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 </Pressable>
               );
             })}
-            <Btn testID="tasmee-suras-back" label={s.back} primary={false} onPress={() => setStep({ k: 'history' })} />
+            <Btn c={c} testID="tasmee-suras-back" label={s.back} primary={false} onPress={() => setStep({ k: 'history' })} />
           </>
         );
       }
       case 'failed':
         return (
           <>
-            <Head icon="close" title={s.engineFailedTitle} body={s.engineFailed} />
-            <Btn testID="tasmee-failed-close" label={s.close} onPress={() => setStep({ k: 'closed' })} />
+            <Head c={c} icon="close" title={s.engineFailedTitle} body={s.engineFailed} />
+            <Btn c={c} testID="tasmee-failed-close" label={s.close} onPress={() => setStep({ k: 'closed' })} />
           </>
         );
       default:
@@ -1604,8 +1529,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           </View>
           {play.more ? (
             <View style={[styles.chips, styles.centerRow]}>
-              <Chip testID="tasmee-export" icon="file" label={s.saveToPhone} onPress={() => void exportNow()} />
-              <Chip
+              <Chip c={c} testID="tasmee-export" icon="file" label={s.saveToPhone} onPress={() => void exportNow()} />
+              <Chip c={c}
                 testID="tasmee-share"
                 icon="share"
                 label={s.share}
@@ -1614,7 +1539,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   if (r.id) void shareRecording(r.id, fileTitle(r)).then((x) => x === 'failed' && setPlay((p) => (p ? { ...p, msg: s.shareFailed } : p)));
                 }}
               />
-              <Chip testID="tasmee-delete" icon="close" label={s.deleteRec} onPress={deleteNow} />
+              <Chip c={c} testID="tasmee-delete" icon="close" label={s.deleteRec} onPress={deleteNow} />
             </View>
           ) : null}
           {play.msg ? (
@@ -1654,7 +1579,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 ) : null}
               </View>
             ))}
-            <Btn
+            <Btn c={c}
               testID="tasmee-ignore"
               label={s.ignore}
               primary={false}
@@ -1663,7 +1588,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 setNote(null);
               }}
             />
-            <Notice />
+            <Notice c={c} text={s.notice} />
           </ScrollView>
         ) : null}
       </BottomSheet>
@@ -1770,7 +1695,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             ) : null}
             {summary.planned.kind === 'range' ? (
               <View style={styles.barRow}>
-                <Btn
+                <Btn c={c}
                   testID="tasmee-again"
                   label={s.again}
                   primary={false}
@@ -1786,7 +1711,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             <Text testID="tasmee-not-judgment" style={[styles.small, styles.center, { color: c.muted }]}>
               {s.notJudgment}
             </Text>
-            <Notice />
+            <Notice c={c} text={s.notice} />
           </ScrollView>
         ) : null}
       </BottomSheet>
@@ -1795,101 +1720,3 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
   return { open, ui, words: marks, active: active || !!play };
 }
-
-const styles = StyleSheet.create({
-  scroll: { flexGrow: 0 },
-  sheetBody: { gap: 12, paddingBottom: 4, paddingHorizontal: 4 },
-  flex: { flex: 1 },
-  center: { textAlign: 'center' },
-  head: { alignItems: 'center', gap: 8 },
-  headIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26, textAlign: 'center', paddingHorizontal: 4 },
-  body: { fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 23, paddingHorizontal: 4 },
-  small: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
-  hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
-  rowLabel: { fontFamily: FONTS.semibold, fontSize: 14.5, lineHeight: 22 },
-  word: { fontFamily: FONTS.mushaf, fontSize: 22, lineHeight: 40 },
-  notice: { flexDirection: 'row', gap: 6, alignItems: 'flex-start', borderTopWidth: 1, paddingTop: 8, paddingEnd: 3 },
-  noticeText: { flex: 1, fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
-  btn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8 },
-  btnText: { fontFamily: FONTS.bold, fontSize: 14, textAlign: 'center' },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH },
-  choices: { gap: 8 },
-  choice: { borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, minHeight: MIN_TOUCH, justifyContent: 'center' },
-  progressWrap: { gap: 6 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
-  record: { borderBottomWidth: 1, paddingBottom: 8, gap: 2 },
-  repRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  place: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, paddingVertical: 6, minHeight: MIN_TOUCH },
-  noteBlock: { gap: 6 },
-  bar: { borderTopWidth: 1, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6, gap: 6 },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barTitle: { fontFamily: FONTS.bold, fontSize: 14.5 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  statRow: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 6, alignItems: 'center', gap: 2 },
-  statNum: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 30 },
-  // «أقل من ١٪»: words, not a number, in the number's place.
-  statSmall: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 30 },
-  card: { borderWidth: 1, borderRadius: 14, padding: 10, gap: 8 },
-  suraRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  suraCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 14, padding: 12, minHeight: MIN_TOUCH },
-  ring: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  ringMark: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' },
-  flexShrink: { flexShrink: 1 },
-  suraName: { width: 88 },
-  playBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  centerRow: { justifyContent: 'center', alignItems: 'center' },
-  actChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, borderRadius: 999, paddingHorizontal: 12 },
-  chipBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  chip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  keepChip: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: MIN_TOUCH, justifyContent: 'center' },
-  seek: { height: MIN_TOUCH, justifyContent: 'center' },
-  times: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  ayahNav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  playerWrap: { borderTopWidth: 1, flexGrow: 0 },
-  noBorder: { borderTopWidth: 0 },
-  chipLabel: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 20 },
-  modeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  modeCard: { flexGrow: 1, flexBasis: 140, borderWidth: 1.5, borderRadius: 16, padding: 12, gap: 6, alignItems: 'center', minHeight: MIN_TOUCH },
-  modeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  floatWrap: { paddingHorizontal: 10, paddingBottom: 8, paddingTop: 4 },
-  // The full notice's size and ink (Islamic review, 19 Dec), without its flex.
-  barNotice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 21 },
-  noteSlot: { height: CARD_H + 6, alignItems: 'center', justifyContent: 'flex-start' },
-  floatRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
-  floatText: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 150 },
-  // The buttons take only their own width (the text gets the rest), and go to the end when they wrap.
-  floatBtns: { flexDirection: 'row', alignItems: 'center', gap: 8, marginStart: 'auto' },
-  float: {
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
-  },
-  wave: { width: 34, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  waveBar: { width: 4, borderRadius: 2 },
-  finishBtn: { minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', height: CARD_H, overflow: 'hidden' },
-  noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, height: CARD_H, flexShrink: 1 },
-  cardWide: { alignSelf: 'stretch' },
-  cardBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
-  cardPill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.14)' },
-  cardPillText: { fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 19 },
-  noteCardClose: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  cardWord: { fontFamily: FONTS.mushaf, fontSize: 20, lineHeight: 34, flexShrink: 0 },
-  headCard: { alignItems: 'center', gap: 4 },
-  countChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
-  placeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, minHeight: MIN_TOUCH },
-  num: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  recCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBtn: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-});
