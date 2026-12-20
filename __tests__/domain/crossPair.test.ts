@@ -4,7 +4,7 @@
  * own database (assets/quran/quran.db), the words cut as the page gives them to the long press.
  */
 import { ayahWordsOn } from '../../src/ui/mushaf/MushafPage';
-import { crossPair, pairAt, type CrossPair, type SheetWord } from '../../src/domain/wordTajweed';
+import { afterLazim, crossPair, pairAt, type CrossPair, type SheetWord } from '../../src/domain/wordTajweed';
 import type { MushafLine } from '../../src/services/quranText';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -36,6 +36,8 @@ const pairOf = (sura: number, aya: number, first: string, second: string): { ws:
 };
 const letters = (ws: readonly SheetWord[], i: number, [w, s, e]: readonly [0 | 1, number, number]) => ws[i + w].text.slice(s, e);
 
+const BEARERS: Record<string, number> = { nun: 3258, tanween: 5379, mim: 1318, letter: 154, none: 2445 };
+
 describe('a rule between two words', () => {
   it('«مِن دُونِي» (الإسراء ٢): ikhfa on the nun, caused by the dal; either word opens both', () => {
     const { ws, i, p } = pairOf(17, 2, 'من', 'دوني');
@@ -58,6 +60,53 @@ describe('a rule between two words', () => {
     const { ws, i, p } = pairOf(3, 119, 'عليم', 'بذات');
     expect(p).toMatchObject({ rule: 'iqlab', bearer: 'tanween', onLetter: 'م', causeLetter: 'ب' });
     expect(letters(ws, i, p!.on)[0]).toBe('م');
+  });
+
+  it('a tanween on a nun is a tanween, not a nun sakina (Islamic review, 20 Dec): «ثَمَنࣰا قَلِيلࣰا», «عَوَانُۢ بَيۡنَ»', () => {
+    const a = pairOf(2, 41, 'ثمنا', 'قليلا');
+    expect(a.p).toMatchObject({ rule: 'ikhfa', bearer: 'tanween', onLetter: 'ن' });
+    const b = pairOf(2, 68, 'عوان', 'بين');
+    expect(b.p).toMatchObject({ rule: 'iqlab', bearer: 'tanween', onLetter: 'ن' });
+    // …and «مِنۢ بَعۡدِ» stays a nun.
+    expect(pairOf(2, 27, 'من', 'بعد').p).toMatchObject({ bearer: 'nun' });
+  });
+
+  it('the line under the letter stops before a small pause sign («عَيۡنࣰاۖ», البقرة ٦٠)', () => {
+    const { ws, i, p } = pairOf(2, 60, 'عينا', 'قد');
+    expect(p?.bearer).toBe('tanween');
+    expect(letters(ws, i, p!.on)).not.toMatch(/[\u06D6-\u06DC]/);
+  });
+
+  it('a tanween on a nun is a tanween (Hafs review): «مُؤۡمِنࣱ فَتَحۡرِيرُ», «أَعۡيُنࣱ لَّا», «حَسَنࣰاۖ فَإِنَّ»', () => {
+    expect(pairOf(4, 92, 'مؤمن', 'فتحرير').p).toMatchObject({ rule: 'ikhfa', bearer: 'tanween', onLetter: 'ن' });
+    expect(pairOf(7, 179, 'أعين', 'لا').p).toMatchObject({ rule: 'idghaam_no_ghunnah', bearer: 'tanween', onLetter: 'ن' });
+    expect(pairOf(35, 8, 'حسنا', 'فإن').p).toMatchObject({ rule: 'ikhfa', bearer: 'tanween', onLetter: 'ن', pause: true });
+  });
+
+  it('the tanween’s letter, not its seat (Hafs review): «أَبَدَۢا بِمَا» on the dal, «شَيۡـࣰٔا وَلَا» on the hamza', () => {
+    const a = pairOf(2, 95, 'أبدا', 'بما');
+    expect(a.p).toMatchObject({ rule: 'iqlab', bearer: 'tanween', onLetter: 'د' });
+    expect(letters(a.ws, a.i, a.p!.on)).toBe('دَۢ');
+    const b = pairOf(4, 58, 'سميعا', 'بصيرا');
+    expect(b.p).toMatchObject({ rule: 'iqlab', bearer: 'tanween', onLetter: 'ع' });
+    const c = pairOf(2, 48, 'شيا', 'ولا');
+    expect(c.p).toMatchObject({ bearer: 'tanween', onLetter: 'ء' });
+    expect(letters(c.ws, c.i, c.p!.on)[0]).toBe('\u0640');
+    expect(letters(c.ws, c.i, c.p!.on)).toContain('\u0654');
+  });
+
+  it('the cause by its letter when its colour is a madd’s (Hafs review): «مِن ذَٰلِكَ», «إِلَٰهࣱ وَٰحِدࣱ», «مِّن نَّٰصِرِينَ»', () => {
+    expect(pairOf(4, 12, 'من', 'ذلك').p).toMatchObject({ rule: 'ikhfa', bearer: 'nun', causeLetter: 'ذ' });
+    expect(pairOf(2, 163, 'إله', 'وحد').p).toMatchObject({ rule: 'idghaam_ghunnah', bearer: 'tanween', causeLetter: 'و' });
+    expect(pairOf(3, 22, 'من', 'نصرين').p).toMatchObject({ rule: 'idghaam_ghunnah', bearer: 'nun', causeLetter: 'ن' });
+  });
+
+  it('after ۘ the second word alone says where its colour comes from (Hafs review): «مَثَلࣰاۘ يُضِلُّ»', () => {
+    const { ws, i } = pairOf(2, 26, 'مثلا', 'يضل');
+    expect(bare(afterLazim(ws, i + 1) ?? '')).toBe('مثلا');
+    expect(afterLazim(ws, i)).toBeNull();
+    const d = pairOf(2, 27, 'من', 'بعد');
+    expect(afterLazim(d.ws, d.i + 1)).toBeNull();
   });
 
   it('«هُم بِضَآرِّينَ» (البقرة ١٠٢): ikhfa shafawi', () => {
@@ -93,6 +142,7 @@ describe('a rule between two words', () => {
   it('over the whole mushaf: as many pairs as the layer colours across the space', () => {
     const count: Record<string, number> = {};
     let pause = 0;
+    const bearers: Record<string, number> = {};
     const done = new Set<string>();
     for (const [, lines] of pages) {
       const gs = new Set<number>();
@@ -107,21 +157,24 @@ describe('a rule between two words', () => {
           done.add(key);
           count[p.rule] = (count[p.rule] ?? 0) + 1;
           if (p.pause) pause++;
+          bearers[p.bearer ?? 'none'] = (bearers[p.bearer ?? 'none'] ?? 0) + 1;
         }
       }
     }
     expect(count).toEqual({
-      ikhfa: 3185,
-      idghaam_ghunnah: 3849,
+      ikhfa: 3223,
+      idghaam_ghunnah: 3907,
       idghaam_no_ghunnah: 1027,
-      idghaam_shafawi: 827,
-      ikhfa_shafawi: 488,
-      iqlab: 478,
+      idghaam_shafawi: 828,
+      ikhfa_shafawi: 490,
+      iqlab: 480,
       madd_munfasil: 2445,
       idghaam_mithlayn: 122,
       idghaam_mutajanisayn: 20,
       idghaam_mutaqaribayn: 12,
     });
-    expect(pause).toBe(907);
+    expect(pause).toBe(908);
+    // What each pair's «السبب» names (Islamic review, 20 Dec: tanween first).
+    expect(bearers).toEqual(BEARERS);
   });
 });

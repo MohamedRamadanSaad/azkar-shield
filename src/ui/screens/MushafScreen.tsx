@@ -28,7 +28,7 @@ import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
 import { WordTajweedSheet } from '../components/WordTajweedSheet';
-import { crossPair, type CrossPair, type SheetWord } from '../../domain/wordTajweed';
+import { afterLazim, crossPair, type CrossPair, type SheetWord } from '../../domain/wordTajweed';
 import { QuranSearchSheet } from '../components/QuranSearch';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -641,7 +641,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       ) : null}
 
       <WordTajweedSheet
-        open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count], pair: wordSheet.pair } : null}
+        open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count], pair: wordSheet.pair, lazim: wordSheet.count === 1 ? afterLazim(wordSheet.list, wordSheet.at) : null } : null}
         c={c}
         dark={night}
         counts={wordSheet && wordCounts?.g === wordSheet.g ? wordCounts.counts : null}

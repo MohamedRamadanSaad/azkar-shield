@@ -803,10 +803,13 @@ export const de: Strings = {
           single: 'Nur dieses Wort',
           between: 'Zwischen zwei Wörtern, beim Verbinden',
           why: 'Der Grund',
-          legendOn: 'Der Buchstabe, für den die Regel gilt',
+          legendOn: 'Stelle der Regel',
           legendCause: 'Ihr Auslöser',
+          legendOnWord: 'Das Wort mit der Regel',
+          legendCauseWord: 'Das Wort ihres Auslösers',
           others: 'Weitere Regeln in beiden Wörtern',
-          pause: (w: string) => `Zwischen den Wörtern steht ein Pausenzeichen: Die Regel gilt beim Verbinden; hältst du bei „${w}“ an, gilt sie nicht.`,
+          pause: (w: string) => `Zwischen den Wörtern steht ein Pausenzeichen; diese Regel gilt, wenn man sie verbindet, und hältst du bei „${w}“ an, entfällt sie.`,
+          lazim: (w: string) => `Die Farbe des ersten Buchstabens dieses Wortes kommt vom Verbinden mit „${w}“ davor, obwohl das Zeichen dazwischen einen notwendigen Halt anzeigt.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm mit Sukūn' : x.bearer === 'nun' ? 'Dem Nūn mit Sukūn' : `Dem ${x.on} mit Sukūn`;
             const it = x.bearer === 'tanween' ? 'das Tanwīn' : x.bearer === 'mim' ? 'das Mīm' : 'das Nūn';

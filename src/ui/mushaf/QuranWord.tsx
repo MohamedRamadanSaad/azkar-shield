@@ -209,23 +209,29 @@ export function QuranWords({
   /** Text after the words (the Text path only): an ayah number. */
   readonly after?: string;
 }) {
+  if (!QuranWordNative && words.some((w) => w.marks?.length))
+    // The Text path with a pair (older phones, the web): each word in its own column with a line under the whole
+    // word — solid under the word the rule is on, dotted under the word of its cause (Islamic review, 20 Dec: a
+    // text underline could fall under the wrong word). Letters are marked only by the native drawing.
+    return (
+      <View testID={testID} accessible accessibilityLanguage="ar" accessibilityLabel={accessibilityLabel ?? words.map((w) => w.text).join(' ')} style={[styles.words, styles.wordsGap, rowStyle]}>
+        {words.map((w, i) => (
+          <View key={i} style={styles.wordCol}>
+            <Text allowFontScaling={false} style={[{ fontFamily, fontSize, color: ink }, textStyle]}>
+              {colors && w.runs?.length ? <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} /> : w.text}
+            </Text>
+            {w.marks?.length ? <WordLine testID={testID ? `${testID}-marked-${i}` : undefined} color={w.marks[0][2]} dotted={w.marks.every((m) => m[3] === 1)} /> : null}
+          </View>
+        ))}
+      </View>
+    );
   if (!QuranWordNative)
     return (
       <Text testID={testID} accessibilityLanguage="ar" accessibilityLabel={accessibilityLabel} allowFontScaling={false} style={[{ fontFamily, fontSize, color: ink }, textStyle]}>
         {words.map((w, i) => (
           <Fragment key={i}>
             {i > 0 ? ' ' : ''}
-            {w.marks?.length ? (
-              // The Text path (no native view): the marked word underlined whole, in the rule's colour where the
-              // platform draws one. Its own font, as a nested Text on the web does not keep the parent's size.
-              <Text testID={testID ? `${testID}-marked-${i}` : undefined} style={{ fontFamily, fontSize, textDecorationLine: 'underline', textDecorationColor: w.marks[0][2] }}>
-                {colors && w.runs?.length ? <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} /> : w.text}
-              </Text>
-            ) : colors && w.runs?.length ? (
-              <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} />
-            ) : (
-              w.text
-            )}
+            {colors && w.runs?.length ? <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} /> : w.text}
           </Fragment>
         ))}
         {after}
@@ -246,8 +252,28 @@ export function QuranWords({
   );
 }
 
+/** Whether a pair's lines mark letters (the native drawing) or whole words (the Text path). */
+export const pairMarksLetters = !!QuranWordNative;
+
+/** A line under a whole word on the Text path: solid, or a row of dots. */
+function WordLine({ color, dotted, testID }: { color: string; dotted: boolean; testID?: string }) {
+  if (!dotted) return <View testID={testID} style={[styles.wordLine, { backgroundColor: color }]} />;
+  return (
+    <View testID={testID} style={styles.wordDots}>
+      {Array.from({ length: 7 }, (_, k) => (
+        <View key={k} style={[styles.wordDot, { backgroundColor: color }]} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   regular: { fontWeight: '400' },
+  wordsGap: { columnGap: 10, rowGap: 6, justifyContent: 'center' },
+  wordCol: { alignItems: 'stretch' },
+  wordLine: { height: 3, borderRadius: 2, marginTop: 2, marginHorizontal: 4 },
+  wordDots: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2, marginHorizontal: 4 },
+  wordDot: { width: 3, height: 3, borderRadius: 2 },
   clear: { color: 'transparent' },
   unseen: { opacity: 0 },
   words: { flexDirection: 'row', direction: 'rtl', flexWrap: 'wrap', justifyContent: 'flex-start' },

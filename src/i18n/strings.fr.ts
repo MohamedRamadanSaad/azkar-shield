@@ -809,10 +809,13 @@ export const fr: Strings = {
           between: 'Entre deux mots, en liaison',
           /** The sheet adds «: » after this label; the trailing U+00A0 makes it « La cause : ». */
           why: 'La cause\u00a0',
-          legendOn: 'La lettre concernée',
+          legendOn: 'Siège de la règle',
           legendCause: 'Sa cause',
+          legendOnWord: 'Le mot porteur de la règle',
+          legendCauseWord: 'Le mot de sa cause',
           others: 'Autres règles dans les deux mots',
-          pause: (w: string) => `Un signe de pause sépare les deux mots\u00a0: cette règle vaut en liaison\u00a0; si vous vous arrêtez sur «\u00a0${w}\u00a0», elle ne s’applique pas.`,
+          pause: (w: string) => `Un signe de pause sépare les deux mots\u00a0; cette règle vaut quand on les lie, et si vous vous arrêtez sur «\u00a0${w}\u00a0», elle tombe.`,
+          lazim: (w: string) => `La couleur de la première lettre de ce mot vient de sa liaison avec «\u00a0${w}\u00a0» qui le précède, bien que le signe entre eux marque un arrêt obligatoire.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'Le tanwin' : x.bearer === 'mim' ? 'Le mim avec soukoun' : x.bearer === 'nun' ? 'Le noun avec soukoun' : `Le ${x.on} avec soukoun`;
             const it = x.bearer === 'tanween' ? 'le tanwin' : x.bearer === 'mim' ? 'le mim' : 'le noun';

@@ -353,7 +353,9 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       layout = l
       lines = emptyList()
       pieces =
-        if (l != null && hasRuns() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { colouredPieces(l) }.getOrNull() else null
+        // A word with marks is shaped too even without colours (hafs review, 20 Dec: «تَّبَيَّنَ» in «قَدۡ تَّبَيَّنَ»
+        // has no colour of its own, and its dots were dropped): its glyphs are the plain ones, in ink.
+        if (l != null && (hasRuns() || marks.size >= 2) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { colouredPieces(l) }.getOrNull() else null
       if (pieces == null) lines = emptyList()
       dirty = false
     }

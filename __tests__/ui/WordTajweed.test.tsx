@@ -1,3 +1,4 @@
+import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -105,8 +106,13 @@ describe('«تجويد الكلمة» on the page (design أ)', () => {
     // Both words, the two lines under the nun and the qaf (the Text path underlines the marked words).
     expect(screen.getByTestId('word-tajweed-arabic-word-marked-0')).toBeTruthy();
     expect(screen.getByTestId('word-tajweed-arabic-word-marked-1')).toBeTruthy();
-    expect(screen.getByTestId('word-tajweed-pair-between').props.children).toBe('بين كلمتين، وصلًا');
-    expect(screen.getByText(/النون الساكنة في «مِن»، وبعدها القاف في «قَبۡلِكَ»؛ فيُخفى النون وصلًا بغنة مقدارها حركتان\./)).toBeTruthy();
+    // On the Text path the lines mark whole words (Islamic review, 20 Dec): solid under «مِن», dots under «قَبۡلِكَ».
+    expect(screen.getByTestId('word-tajweed-arabic-word-marked-0').props.children).toBeUndefined();
+    expect(React.Children.count(screen.getByTestId('word-tajweed-arabic-word-marked-1').props.children)).toBeGreaterThan(1);
+    expect(screen.getByText('الكلمة التي فيها الحكم')).toBeTruthy();
+    expect(screen.getByText('كلمة السبب')).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-pair-between').props.children).toBe('بين كلمتين، عند الوصل');
+    expect(screen.getByText(/النون الساكنة في «مِن»، وبعدها القاف في «قَبۡلِكَ»؛ فتُخفى النونُ عند الوصل بغنة مقدارها حركتان\./)).toBeTruthy();
     expect(screen.getByTestId('word-tajweed-rule-ikhfa')).toBeTruthy();
     expect(screen.getByTestId('word-tajweed-ref-tuhfa-14')).toBeTruthy();
     expect(screen.queryByTestId('word-tajweed-pair-pause')).toBeNull();

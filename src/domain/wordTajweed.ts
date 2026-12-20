@@ -145,7 +145,32 @@ const WAQF = /[\u06D6-\u06DC]/;
 /** The pause marks at a word's end (after its last letter; ۜ inside «بَصۜۡطَةࣰ» is the small sin of the writing). */
 const pauseAtEnd = (w: string) => w.slice(lastLetter(w) + 1);
 const TANWEEN = /[\u064B-\u064D\u08F0-\u08F2]/;
+/** The iqlab's tanween: a haraka followed by the small meem («عَلِيمُۢ»). */
+const TANWEEN_IQLAB = /[\u064E-\u0650][\u06E2\u06ED]/;
+/** A nun with no haraka or tanween after it. */
+const NUN_SAKINA = /ن(?![\u064B-\u0651\u08F0-\u08F2])/;
 const HAMZA = new Set('ءأإآؤئ');
+const TATWEEL = '\u0640';
+/** The letters that cause each rule across the space (the nun's, the tanween's and the mim's). */
+const CAUSES: Partial<Record<PairRule, string>> = {
+  ikhfa: 'تثجدذزسشصضطظفقك',
+  iqlab: 'ب',
+  idghaam_ghunnah: 'ينمو',
+  idghaam_no_ghunnah: 'لر',
+  ikhfa_shafawi: 'ب',
+  idghaam_shafawi: 'م',
+};
+/** The index of the word's last tanween mark (for the iqlab's, its small meem), or -1. */
+function tanweenAt(w: string): number {
+  for (let k = w.length - 1; k >= 0; k--) {
+    if (TANWEEN.test(w[k])) return k;
+    if ((w[k] === '\u06E2' || w[k] === '\u06ED') && k > 0 && /[\u064E-\u0650]/.test(w[k - 1])) return k;
+  }
+  return -1;
+}
+/** The letter at `on`: a kashida carrying a hamza is the hamza. */
+const letterAt = (w: string, on: number, end: number) =>
+  w[on] === TATWEEL && w.slice(on, end).includes('\u0654') ? 'ء' : w[on];
 
 const isBase = (ch: string) => !isMark(ch) && ch !== '\u0640' && ch !== '\u00A0' && ch !== ' ';
 /** The word's own text: its ayah number set apart. */
@@ -175,6 +200,22 @@ export function crossPair(words: readonly SheetWord[], at: number): CrossPair | 
   return pairAt(words, at - 1) ?? pairAt(words, at);
 }
 
+/**
+ * The word before words[at] when a necessary stop (ۘ) stands between them and words[at]'s first letter is
+ * coloured by the reading on («مَثَلࣰاۘ يُضِلُّ»): the sheet says where that colour comes from (Hafs review).
+ */
+export function afterLazim(words: readonly SheetWord[], at: number): string | null {
+  const a = words[at - 1];
+  const b = words[at];
+  if (!a || !b || a.text.includes('\u06DD')) return null;
+  const w = ownText(a.text);
+  if (!pauseAtEnd(w).includes('\u06D8')) return null;
+  const head = firstLetterSpan(b.text);
+  if (!head) return null;
+  const coloured = (b.runs ?? []).some(([s, e, r]) => ACROSS.includes(TAJWEED_RULES[r] as PairRule) && s <= head[0] && e > head[0]);
+  return coloured ? w.replace(/[\u06D6-\u06DC]/g, '') : null;
+}
+
 /** The rule between words[i] and words[i + 1], if any. */
 export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null {
   const a = words[i];
@@ -188,8 +229,9 @@ export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null
   if (last < 0) return null;
   // A tanween with a seat after it («ـًا», «ـًى»): the rule is on the tanween, before its seat.
   let cutoff = last;
-  if ((w[last] === 'ا' || w[last] === 'ى') && TANWEEN.test(w.slice(0, last).replace(/[^\p{M}]+$/u, '').slice(-3))) {
-    for (let k = last - 1; k >= 0; k--) if (isBase(w[k])) { cutoff = k; break; }
+  const tail = w.slice(0, last).replace(/[^\p{M}]+$/u, '').slice(-3);
+  if ((w[last] === 'ا' || w[last] === 'ى') && (TANWEEN.test(tail) || TANWEEN_IQLAB.test(tail))) {
+    for (let k = last - 1; k >= 0; k--) if (isBase(w[k]) || w[k] === TATWEEL) { cutoff = k; break; }
   }
   const head = firstLetterSpan(b.text);
   if (!head) return null;
@@ -199,23 +241,41 @@ export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null
     if (!rule || e <= cutoff || s > w.length) continue;
     const runIn = w.slice(s, Math.min(e, w.length));
     if (ACROSS.includes(rule)) {
-      // The run crosses the space: the next word's first letter carries the same rule.
-      if (!(b.runs ?? []).some(([s2, e2, r2]) => r2 === r && s2 <= head[0] && e2 > head[0])) continue;
+      // The run crosses the space: the next word's first letter carries the same rule, or it is one of the
+      // rule's letters and its colour is another's (a madd on «ذَٰ» in «مِن ذَٰلِكَ», Hafs review).
+      const same = (b.runs ?? []).some(([s2, e2, r2]) => r2 === r && s2 <= head[0] && e2 > head[0]);
+      if (!same && !CAUSES[rule]?.includes(causeLetter)) continue;
       const shafawi = rule === 'ikhfa_shafawi' || rule === 'idghaam_shafawi';
-      const nun = runIn.includes('ن');
-      const bearer = shafawi ? 'mim' : nun ? 'nun' : TANWEEN.test(runIn) ? 'tanween' : nun ? 'nun' : 'tanween';
+      // The tanween first (Islamic review, 20 Dec): a tanween on a nun («ثَمَنًا», «عَوَانٌ») is a tanween, not a
+      // nun sakina; the iqlab's small meem after a haraka («عَلِيمُۢ») is a tanween too. A nun is sakina only
+      // when no haraka or tanween follows it.
+      const tanween = TANWEEN.test(runIn) || TANWEEN_IQLAB.test(runIn);
+      const nun = NUN_SAKINA.test(runIn);
+      const bearer = shafawi ? 'mim' : tanween ? 'tanween' : nun ? 'nun' : 'tanween';
       // The letter the rule is on: the nun or mim itself, or the letter carrying the tanween.
       let on = s;
       if (bearer === 'tanween') {
-        for (let k = Math.min(e, w.length) - 1; k >= 0; k--) if (isBase(w[k]) && k <= cutoff) { on = k; break; }
+        // Under the letter carrying the tanween: before its seat («أَبَدَۢا»: the dal) and on the hamza's
+        // kashida («شَيۡـࣰٔا»: the hamza, not the ya).
+        const t = tanweenAt(w);
+        const from = t >= 0 ? t : Math.min(e, w.length, cutoff + 1);
+        for (let k = from - 1; k >= 0; k--) if (isBase(w[k]) || w[k] === TATWEEL) { on = k; break; }
       } else {
-        const ch = shafawi ? 'م' : 'ن';
-        const k = w.indexOf(ch, s);
-        on = k >= 0 && k < e ? k : s;
+        let k = -1;
+        for (let x = s; x < Math.min(e, w.length); x++) {
+          if (w[x] !== (shafawi ? 'م' : 'ن')) continue;
+          if (shafawi || NUN_SAKINA.test(w.slice(x, x + 3))) { k = x; break; }
+        }
+        on = k >= 0 ? k : s;
       }
+      // By its letter alone only when the nun, the mim or the tanween ends the word («كُنتَ فِي» is the nun's
+      // ikhfa before its own ta, not a pair).
+      if (!same && on !== last && on !== cutoff) continue;
+      if (!same && bearer === 'tanween' && tanweenAt(w) < 0) continue;
       let onEnd = on + 1;
-      while (onEnd < w.length && isMark(w[onEnd])) onEnd++;
-      return { rule, ruleIndex: r, first: i, on: [0, on, onEnd], cause: [1, head[0], head[1]], bearer, onLetter: w[on], causeLetter, pause };
+      // Under the letter and its own marks, never under a small pause sign after it («عَيۡنًاۖ»).
+      while (onEnd < w.length && isMark(w[onEnd]) && !WAQF.test(w[onEnd])) onEnd++;
+      return { rule, ruleIndex: r, first: i, on: [0, on, onEnd], cause: [1, head[0], head[1]], bearer, onLetter: letterAt(w, on, onEnd), causeLetter, pause };
     }
     if (ON_LAST.includes(rule)) {
       if (rule === 'madd_munfasil' && !HAMZA.has(causeLetter)) continue;
@@ -225,7 +285,8 @@ export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null
       while (on < Math.min(e, w.length) && !isBase(w[on])) on++;
       if (on >= w.length) continue;
       let onEnd = on + 1;
-      while (onEnd < w.length && isMark(w[onEnd])) onEnd++;
+      // Under the letter and its own marks, never under a small pause sign after it («عَيۡنًاۖ»).
+      while (onEnd < w.length && isMark(w[onEnd]) && !WAQF.test(w[onEnd])) onEnd++;
       return { rule, ruleIndex: r, first: i, on: [0, on, onEnd], cause: [1, head[0], head[1]], bearer: rule === 'madd_munfasil' ? null : 'letter', onLetter: w[on], causeLetter, pause };
     }
   }

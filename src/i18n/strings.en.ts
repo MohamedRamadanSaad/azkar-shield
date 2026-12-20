@@ -796,10 +796,13 @@ export const en: Strings = {
           single: 'This word alone',
           between: 'Between two words, when read on',
           why: 'Why',
-          legendOn: 'The letter the rule is on',
+          legendOn: 'Where the rule is',
           legendCause: 'Its cause',
+          legendOnWord: 'The word with the rule',
+          legendCauseWord: 'The word of its cause',
           others: 'Other rules in the two words',
-          pause: (w: string) => `A pause sign stands between the two words: the rule is for reading on; if you stop on «${w}», it does not apply.`,
+          pause: (w: string) => `A pause sign stands between the two words; this rule is for reading them together, and if you stop on «${w}», it falls away.`,
+          lazim: (w: string) => `The colour on this word's first letter comes from reading it on from «${w}» before it, though the sign between them is a necessary stop.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'The tanween' : x.bearer === 'mim' ? 'The mīm sākinah' : x.bearer === 'nun' ? 'The nūn sākinah' : `The sākin ${x.on}`;
             const it = x.bearer === 'tanween' ? 'the tanween' : x.bearer === 'mim' ? 'the mīm' : 'the nūn';

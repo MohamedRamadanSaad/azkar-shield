@@ -17,7 +17,7 @@ import { FATIHA_TEXT, WORD_NOTE_TEXT } from '../../data/tajweedNotes';
 import { tajweedColors, TAJWEED_RULES, type TajweedRule } from '../../domain/tajweed';
 import { matnVerse, sheetNotes, wordRules, type CrossPair, type SheetWord } from '../../domain/wordTajweed';
 import { letterName } from '../../i18n/arabicLetters';
-import { QuranWords, splitAyahNumber, type WordMark } from '../mushaf/QuranWord';
+import { pairMarksLetters, QuranWords, splitAyahNumber, type WordMark } from '../mushaf/QuranWord';
 import type { MushafColors } from '../mushaf/mushafArt';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { refOf } from '../../domain/wird';
@@ -28,7 +28,7 @@ import { Icon } from './Icon';
 
 interface Props {
   /** With `pair`, the two words of a rule between them (design أ, 20 Dec): the sheet opens on both. */
-  readonly open: { readonly g: number; readonly words: readonly SheetWord[]; readonly next?: SheetWord; readonly pair?: CrossPair | null } | null;
+  readonly open: { readonly g: number; readonly words: readonly SheetWord[]; readonly next?: SheetWord; readonly pair?: CrossPair | null; readonly lazim?: string | null } | null;
   readonly c: MushafColors;
   readonly dark: boolean;
   /** «أحكام الآية كلها»: each rule of the ayah with its places. */
@@ -126,16 +126,16 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
 
         {pair && pairColor ? (
           <View testID="word-tajweed-pair" style={styles.pairBox}>
-            {/* What the two lines mean: solid under the letter the rule is on, dotted under its cause. */}
+            {/* What the two lines mean: solid under where the rule is, dotted under its cause (letters on the native drawing, whole words on the Text path). */}
             <View style={styles.legend}>
               <View style={[styles.legendLine, { backgroundColor: pairColor }]} />
-              <Text style={[styles.legendText, { color: c.muted }]}>{s.pair.legendOn}</Text>
+              <Text style={[styles.legendText, { color: c.muted }]}>{pairMarksLetters ? s.pair.legendOn : s.pair.legendOnWord}</Text>
               <View style={styles.legendDots}>
                 {[0, 1, 2].map((d) => (
                   <View key={d} style={[styles.legendDot, { backgroundColor: pairColor }]} />
                 ))}
               </View>
-              <Text style={[styles.legendText, { color: c.muted }]}>{s.pair.legendCause}</Text>
+              <Text style={[styles.legendText, { color: c.muted }]}>{pairMarksLetters ? s.pair.legendCause : s.pair.legendCauseWord}</Text>
             </View>
             <Text testID="word-tajweed-pair-between" style={[styles.between, { color: c.ink, backgroundColor: c.chip }]}>{s.pair.between}</Text>
             <Text testID="word-tajweed-pair-why" style={[styles.explain, styles.whyBox, { color: c.ink }]}>
@@ -154,6 +154,10 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
             <RuleRows keys={[pair.rule]} c={c} dark={dark} />
             {keys.length ? <Text style={[styles.ruleName, { color: c.green }]}>{s.pair.others}</Text> : null}
           </View>
+        ) : null}
+
+        {!pair && open.lazim ? (
+          <Text testID="word-tajweed-lazim" style={[styles.explain, styles.whyBox, { color: c.muted }]}>{quoted(s.pair.lazim(open.lazim))}</Text>
         ) : null}
 
         <RuleRows keys={keys} c={c} dark={dark} />
