@@ -16,7 +16,7 @@ export const TASMEE_AR = {
   /** With the tajweed colours on: what the colours and the note line mean (islamic-reviewer, 19 Dec). */
   tajweedLine: 'ألوان الحروف أحكام تجويد، وملاحظات التسميع خط تحت الكلمة.',
   /** In the start sheet (Mohamed, 20 Dec): where the tasmee stops, in both modes. */
-  stopsLine: 'يقف التسميع عند كلمة لم تُسمَع أو كلمة مختلفة، ويكمل حين تعيدها أو تضغط «تابِع».',
+  stopsLine: 'إذا لم يسمع الجهاز كلمة أو بدت له مختلفة وقف التسميع عندها، ويكمل حين تعيدها صحيحة أو تضغط «تابِع».',
   notice: 'ملاحظات آلية من الجهاز، قد تخطئ وقد تفوتها أخطاء، ولا تغني عن القراءة على معلّم متقن.',
   // First use
   introTitle: 'سمّع حفظك على هاتفك',
@@ -107,7 +107,7 @@ export const TASMEE_AR = {
   removeFiles: 'حذف ملفات التسميع',
   // Hard cases
   hafsOnlyTitle: 'التسميع لرواية حفص وحدها',
-  hafsOnly: 'التسميع متاح الآن لرواية حفص عن عاصم وحدها، لأن المحرك لم يُدرَّب على غيرها. إن كنت تحفظ برواية أخرى فستظهر فروقها ملاحظات، وهي قراءة صحيحة لا خطأ.',
+  hafsOnly: 'التسميع متاح الآن لرواية حفص عن عاصم وحدها، لأن المحرك لم يُدرَّب على غيرها. إن كنت تحفظ برواية أخرى فستظهر فروقها ملاحظات وقد يقف التسميع عندها، وهي قراءة صحيحة لا خطأ، فاضغط «تابِع» وأكمل.',
   openHafs: 'فتح مصحف حفص',
   micDeniedTitle: 'الميكروفون غير مسموح',
   micDenied: 'افتح الإعدادات واسمح لدرع المسلم بالميكروفون.',
@@ -162,6 +162,8 @@ export const TASMEE_AR = {
   shareFailed: 'تعذّرت المشاركة.',
   /** Test builds only: one zip with the sound, the engine's events and the app's decisions. */
   exportDiag: 'تصدير التشخيص',
+  /** Test builds only: what the diagnostic zip holds (Islamic review, 20 Dec). */
+  exportDiagNote: 'فيه تسجيل صوتك في هذا التسميع إن حفظته، وما التقطه الجهاز من كلامك بأوقاته، ونوع هاتفك وإصدار التطبيق. لا يُرسَل إلا إذا شاركته أنت.',
   /** Test builds only: the last recording's size before and after it was compressed. */
   recSize: (wav: number, m4a: number) => `ضُغط آخر تسجيل من ${ar.num(wav)} ك.ب إلى ${ar.num(m4a)} ك.ب.`,
   deleteRec: 'حذف التسجيل',
@@ -255,7 +257,7 @@ export const TASMEE_EN: TasmeeStrings = {
   start: 'Tasmeeʿ',
   fromHere: 'Tasmeeʿ from this ayah',
   tajweedLine: 'The letters’ colours are tajweed rules; tasmee notes are a line under the word.',
-  stopsLine: 'The tasmee stops at a word not heard or a different word, and goes on when you read it again or tap “Carry on”.',
+  stopsLine: 'If the phone does not hear a word, or it sounds different, Tasmeeʿ stops there, and goes on when you repeat it correctly or tap “Carry on”.',
   notice: 'Automatic notes from your phone. They can be wrong or miss mistakes, and they do not replace reciting to a qualified teacher.',
   introTitle: 'Tasmeeʿ: reciting from memory',
   introBody: 'Recite from memory and the app follows you word by word. It may point out a different word, a word not heard, or something added.',
@@ -337,7 +339,7 @@ export const TASMEE_EN: TasmeeStrings = {
   removeFiles: 'Delete the tasmeeʿ files',
   hafsOnlyTitle: 'Tasmeeʿ is for Hafs only',
   hafsOnly:
-    'Tasmeeʿ is available now for the reading of Hafs ʿan ʿĀṣim only, because the engine was not trained on others. If you memorised another riwaya, its differences will show as notes: they are a correct reading, not mistakes.',
+    'Tasmeeʿ is available now for the reading of Hafs ʿan ʿĀṣim only, because the engine was not trained on others. If you memorised another riwaya, its differences will show as notes and Tasmeeʿ may stop at them: they are a correct reading, not mistakes, so tap “Carry on” and go on.',
   openHafs: 'Open the Hafs mushaf',
   micDeniedTitle: 'Microphone not allowed',
   micDenied: 'Open the settings and allow Muslim Shield to use the microphone.',
@@ -389,6 +391,7 @@ export const TASMEE_EN: TasmeeStrings = {
   share: 'Share',
   shareFailed: 'Could not share.',
   exportDiag: 'Export diagnostics',
+  exportDiagNote: 'Contains your voice from this tasmeeʿ (if you kept it), what the phone picked up with its timing, your phone model and the app version. It is sent only if you share it.',
   recSize: (wav, m4a) => `Last recording compressed from ${en.num(wav)} KB to ${en.num(m4a)} KB.`,
   deleteRec: 'Delete recording',
   moreActions: 'More options',
@@ -462,7 +465,7 @@ export const TASMEE_FR: TasmeeStrings = {
   start: 'Tasmi‘',
   fromHere: 'Tasmi‘ à partir de ce verset',
   tajweedLine: 'Les couleurs des lettres indiquent les règles de tajwid\u00a0; les remarques du tasmi‘ apparaissent comme un trait sous le mot.',
-  stopsLine: 'Le tasmi‘ s’arrête sur un mot non entendu ou un mot différent, et reprend quand vous le répétez ou touchez «\u00a0Continuer\u00a0».',
+  stopsLine: 'Si l’appareil n’entend pas un mot ou s’il lui semble différent, le tasmi‘ s’y arrête, et reprend quand vous le répétez correctement ou touchez «\u00a0Continuer\u00a0».',
   notice: 'Remarques automatiques du téléphone. Elles peuvent se tromper ou laisser passer des erreurs, et ne remplacent pas la récitation devant un enseignant qualifié.',
   introTitle: 'Tasmi‘\u00a0: réciter par cœur',
   introBody: 'Récitez de mémoire et l’application vous suit mot par mot. Elle peut vous signaler un mot différent, un mot non entendu ou un ajout.',
@@ -544,7 +547,7 @@ export const TASMEE_FR: TasmeeStrings = {
   removeFiles: 'Supprimer les fichiers du tasmi‘',
   hafsOnlyTitle: 'Le tasmi‘ ne concerne que Hafs',
   hafsOnly:
-    'Le tasmi‘ n’est disponible pour l’instant que pour la riwaya de Hafs d’après ‘Asim, car le moteur n’a pas été entraîné sur les autres. Si vous avez mémorisé une autre riwaya, ses différences apparaîtront comme des remarques\u00a0: il s’agit d’une lecture correcte, et non d’erreurs.',
+    'Le tasmi‘ n’est disponible pour l’instant que pour la riwaya de Hafs d’après ‘Asim, car le moteur n’a pas été entraîné sur les autres. Si vous avez mémorisé une autre riwaya, ses différences apparaîtront comme des remarques et le tasmi‘ pourra s’y arrêter\u00a0: il s’agit d’une lecture correcte, et non d’erreurs\u00a0; touchez alors «\u00a0Continuer\u00a0» et poursuivez.',
   openHafs: 'Ouvrir le mushaf de Hafs',
   micDeniedTitle: 'Micro non autorisé',
   micDenied: 'Ouvrez les réglages et autorisez Le Bouclier du musulman à utiliser le micro.',
@@ -596,6 +599,7 @@ export const TASMEE_FR: TasmeeStrings = {
   share: 'Partager',
   shareFailed: 'Partage impossible.',
   exportDiag: 'Exporter le diagnostic',
+  exportDiagNote: 'Contient l’enregistrement de votre voix pendant ce tasmi‘ (si vous l’avez gardé), ce que l’appareil a capté de votre récitation avec ses moments, le modèle de votre téléphone et la version de l’application. Rien n’est envoyé sauf si vous le partagez.',
   recSize: (wav, m4a) => `Dernier enregistrement compressé de ${fr.num(wav)}\u00a0Ko à ${fr.num(m4a)}\u00a0Ko.`,
   deleteRec: 'Supprimer l’enregistrement',
   moreActions: 'Plus d’options',
@@ -669,7 +673,7 @@ export const TASMEE_DE: TasmeeStrings = {
   start: 'Tasmi‘',
   fromHere: 'Tasmi‘ ab diesem Vers',
   tajweedLine: 'Die Farben der Buchstaben zeigen Tadschwid-Regeln; Hinweise des Tasmi‘ erscheinen als Linie unter dem Wort.',
-  stopsLine: 'Das Tasmi‘ hält bei einem nicht gehörten oder einem anderen Wort an und geht weiter, wenn du es wiederholst oder auf „Weiter“ tippst.',
+  stopsLine: 'Hört das Gerät ein Wort nicht oder klingt es für das Gerät anders, hält das Tasmi‘ dort an und geht weiter, wenn du es richtig wiederholst oder auf „Weiter“ tippst.',
   notice: 'Automatische Hinweise deines Handys. Sie können falsch sein oder Fehler übersehen und ersetzen nicht das Vortragen bei einem qualifizierten Lehrer.',
   introTitle: 'Tasmi‘: auswendig rezitieren',
   introBody: 'Rezitiere auswendig, und die App folgt dir Wort für Wort. Sie kann dich auf ein anderes Wort, ein nicht gehörtes Wort oder einen Zusatz hinweisen.',
@@ -751,7 +755,7 @@ export const TASMEE_DE: TasmeeStrings = {
   removeFiles: 'Tasmi‘-Dateien löschen',
   hafsOnlyTitle: 'Tasmi‘ nur für Hafs',
   hafsOnly:
-    'Tasmi‘ ist derzeit nur für die Riwaya Hafs nach ‘Asim verfügbar, weil die Engine nicht auf andere trainiert wurde. Wenn du eine andere Riwaya auswendig gelernt hast, erscheinen ihre Unterschiede als Hinweise: Das ist eine richtige Lesart, kein Fehler.',
+    'Tasmi‘ ist derzeit nur für die Riwaya Hafs nach ‘Asim verfügbar, weil die Engine nicht auf andere trainiert wurde. Wenn du eine andere Riwaya auswendig gelernt hast, erscheinen ihre Unterschiede als Hinweise, und das Tasmi‘ kann dort anhalten: Das ist eine richtige Lesart, kein Fehler. Tippe dann auf „Weiter“ und lies weiter.',
   openHafs: 'Hafs-Mushaf öffnen',
   micDeniedTitle: 'Mikrofon nicht erlaubt',
   micDenied: 'Öffne die Einstellungen und erlaube „Schild des Muslims“ den Zugriff auf das Mikrofon.',
@@ -803,6 +807,7 @@ export const TASMEE_DE: TasmeeStrings = {
   share: 'Teilen',
   shareFailed: 'Teilen nicht möglich.',
   exportDiag: 'Diagnose exportieren',
+  exportDiagNote: 'Enthält die Aufnahme deiner Stimme bei diesem Tasmi‘ (falls du sie behalten hast), was das Gerät von deiner Rezitation mit den Zeitpunkten erfasst hat, dein Handymodell und die App-Version. Es wird nur gesendet, wenn du es selbst teilst.',
   recSize: (wav, m4a) => `Letzte Aufnahme von ${de.num(wav)}\u00a0KB auf ${de.num(m4a)}\u00a0KB komprimiert.`,
   deleteRec: 'Aufnahme löschen',
   moreActions: 'Weitere Optionen',
@@ -876,7 +881,7 @@ export const TASMEE_PT: TasmeeStrings = {
   start: 'Tasmi‘',
   fromHere: 'Tasmi‘ a partir deste versículo',
   tajweedLine: 'As cores das letras indicam regras de tajwid; as observações do tasmi‘ aparecem como uma linha sob a palavra.',
-  stopsLine: 'O tasmi‘ para numa palavra não ouvida ou numa palavra diferente, e continua quando a repetir ou tocar em «Continuar».',
+  stopsLine: 'Se o aparelho não ouvir uma palavra ou ela lhe parecer diferente, o tasmi‘ para aí, e continua quando a repetir corretamente ou tocar em «Continuar».',
   notice: 'Observações automáticas do telemóvel. Podem estar erradas ou deixar passar erros, e não substituem a recitação perante um professor qualificado.',
   introTitle: 'Tasmi‘: recitar de cor',
   introBody: 'Recite de cor e a aplicação acompanha a sua recitação palavra a palavra. Pode assinalar uma palavra diferente, uma palavra não ouvida ou um acréscimo.',
@@ -958,7 +963,7 @@ export const TASMEE_PT: TasmeeStrings = {
   removeFiles: 'Apagar os ficheiros do tasmi‘',
   hafsOnlyTitle: 'O tasmi‘ é só para Hafs',
   hafsOnly:
-    'Por agora, o tasmi‘ só está disponível para a riwaya de Hafs segundo ‘Asim, porque o motor não foi treinado com outras. Se memorizou outra riwaya, as suas diferenças aparecerão como observações: trata-se de uma leitura correta, não de erros.',
+    'Por agora, o tasmi‘ só está disponível para a riwaya de Hafs segundo ‘Asim, porque o motor não foi treinado com outras. Se memorizou outra riwaya, as suas diferenças aparecerão como observações e o tasmi‘ poderá parar nelas: trata-se de uma leitura correta, não de erros; toque então em «Continuar» e prossiga.',
   openHafs: 'Abrir o mushaf de Hafs',
   micDeniedTitle: 'Microfone não permitido',
   micDenied: 'Abra as definições e permita que o Escudo do Muçulmano use o microfone.',
@@ -1010,6 +1015,7 @@ export const TASMEE_PT: TasmeeStrings = {
   share: 'Partilhar',
   shareFailed: 'Não foi possível partilhar.',
   exportDiag: 'Exportar diagnóstico',
+  exportDiagNote: 'Contém a gravação da sua voz neste tasmi‘ (se a guardou), o que o aparelho captou da sua recitação com os respetivos tempos, o modelo do seu telemóvel e a versão da aplicação. Só é enviado se o partilhar.',
   recSize: (wav, m4a) => `Última gravação comprimida de ${pt.num(wav)}\u00a0KB para ${pt.num(m4a)}\u00a0KB.`,
   deleteRec: 'Apagar gravação',
   moreActions: 'Mais opções',

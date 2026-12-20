@@ -380,8 +380,13 @@ export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): W
   // «مراجعة الحفظ»: what comes after the passage stays veiled too (Mohamed, 19 Dec: the next page showed
   // when he turned to it); a page tasmee carries on there, and nothing ahead shows meanwhile.
   if (!inScope) return hide && scope.kind === 'range' && at.g > scope.to ? 'hidden' : 'plain';
-  // A word shown at the reader's request («أظهر الكلمة») stays visible, tinted as not heard.
-  if (s.prompted.has(keyOf(at))) return 'notHeard';
+  // A word shown at the reader's request («أظهر الكلمة») stays visible, tinted as not heard; when the page
+  // stopped there on a different word, tinted as different, like the card and the bar (Islamic review, 20 Dec).
+  if (s.prompted.has(keyOf(at))) {
+    const here = s.hold && s.hold.at.g === at.g && s.hold.at.w === at.w;
+    if (here ? s.hold!.kind === 'different' : notesAt(s, at).some((x) => x.kind === 'different')) return 'different';
+    return 'notHeard';
+  }
   // Stopped at a word left out: with the text hidden it stays veiled with all after it (the skip reveals
   // nothing); with the text shown the word left out is tinted as not heard.
   if (s.hold && !before(at, s.hold.at)) {

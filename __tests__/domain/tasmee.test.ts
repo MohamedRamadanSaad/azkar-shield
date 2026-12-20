@@ -331,6 +331,17 @@ describe('«التسميع»: a word left out stops the page', () => {
     expect(cleanTasmee({ history: [{ at: 1, from: 5, to: 9, memo: 0, pron: 0, prompted: 2 }] }).history[0].prompted).toBe(2);
   });
 
+  // Islamic review, 20 Dec: a word shown at a stop on a different word looks different, as the card and the bar say.
+  it('shows a word stopped on as different with the different look, before and after the stop', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 4, 1)], wordsOf, false, range);
+    s = applyEvents(s, [pos(67, 2, 6, 5), chk('w', 'confirmed', 'wrong_word', 67, 2, 4)], wordsOf, false, range);
+    expect(s.hold?.kind).toBe('different');
+    s = promptHeld(s);
+    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, true)).toBe('different');
+    s = releaseHold(s);
+    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, true)).toBe('different');
+  });
+
   // Mohamed, 20 Dec: «لو غلط في كلمة مش بيقف وبيكمل عادي، وأحيانًا بيقف».
   it('stops at a different word too, in both modes, until the reader reads it again or carries on', () => {
     let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 4, 1)], wordsOf, false, range);

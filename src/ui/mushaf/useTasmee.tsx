@@ -1200,6 +1200,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                       ) : null}
                     </View>
                   ) : null}
+                  {testBuild && h.id && hasDiag(h.id) ? <Text style={[styles.small, { color: c.muted }]}>{s.exportDiagNote}</Text> : null}
                   {rowMsg?.i === i ? <Text style={[styles.small, { color: c.muted }]}>{rowMsg.text}</Text> : null}
                 </View>
               );
