@@ -805,11 +805,11 @@ export const de: Strings = {
           why: 'Der Grund',
           legendOn: 'Stelle der Regel',
           legendCause: 'Ihr Auslöser',
-          legendOnWord: 'Das Wort mit der Regel',
-          legendCauseWord: 'Das Wort ihres Auslösers',
+          legendOnWord: 'Wort mit der Regel',
+          legendCauseWord: 'Wort mit dem Auslöser',
           others: 'Weitere Regeln in beiden Wörtern',
-          pause: (w: string) => `Zwischen den Wörtern steht ein Pausenzeichen; diese Regel gilt, wenn man sie verbindet, und hältst du bei „${w}“ an, entfällt sie.`,
-          lazim: (w: string) => `Die Farbe des ersten Buchstabens dieses Wortes kommt vom Verbinden mit „${w}“ davor, obwohl das Zeichen dazwischen einen notwendigen Halt anzeigt.`,
+          pause: (w: string) => `Zwischen den beiden Wörtern steht ein Pausenzeichen: Diese Regel gilt, wenn du beide verbindest; hältst du bei „${w}“ an, entfällt sie.`,
+          lazim: (w: string) => `Die Farbe des ersten Buchstabens dieses Wortes kommt von der Regel beim Verbinden mit „${w}“ davor, obwohl das Zeichen dazwischen einen zwingenden Halt anzeigt.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm mit Sukūn' : x.bearer === 'nun' ? 'Dem Nūn mit Sukūn' : `Dem ${x.on} mit Sukūn`;
             const it = x.bearer === 'tanween' ? 'das Tanwīn' : x.bearer === 'mim' ? 'das Mīm' : 'das Nūn';

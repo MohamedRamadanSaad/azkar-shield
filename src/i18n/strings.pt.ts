@@ -819,11 +819,11 @@ export const pt: Strings = {
           why: 'A causa',
           legendOn: 'Lugar da regra',
           legendCause: 'A sua causa',
-          legendOnWord: 'A palavra com a regra',
-          legendCauseWord: 'A palavra da sua causa',
+          legendOnWord: 'Palavra da regra',
+          legendCauseWord: 'Palavra da causa',
           others: 'Outras regras nas duas palavras',
-          pause: (w: string) => `Há um sinal de pausa entre as duas palavras; esta regra vale ao ligá-las, e se parar em «${w}», deixa de se aplicar.`,
-          lazim: (w: string) => `A cor da primeira letra desta palavra vem de a ligar a «${w}» antes dela, embora o sinal entre ambas indique uma paragem obrigatória.`,
+          pause: (w: string) => `Há um sinal de pausa entre as duas palavras: esta regra aplica-se ao ligá-las; se parar em «${w}», deixa de se aplicar.`,
+          lazim: (w: string) => `A cor da primeira letra desta palavra vem da regra de ligação a «${w}», a palavra que a antecede, embora o sinal entre ambas indique uma paragem obrigatória.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'O tanwin' : x.bearer === 'mim' ? 'O mim com sukun' : x.bearer === 'nun' ? 'O nun com sukun' : `O ${x.on} com sukun`;
             const it = x.bearer === 'tanween' ? 'o tanwin' : x.bearer === 'mim' ? 'o mim' : 'o nun';
