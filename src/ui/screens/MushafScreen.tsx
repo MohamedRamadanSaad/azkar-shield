@@ -873,7 +873,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <PaperPicker
             c={c}
             value={paper}
-            labels={{ white: t.quran.paperWhite, yellow: t.quran.paperYellow, green: t.quran.paperGreen, blue: t.quran.paperBlue }}
+            labels={{ white: t.quran.paperWhite, cream: t.quran.paperCream, yellow: t.quran.paperYellow, green: t.quran.paperGreen, blue: t.quran.paperBlue }}
             onChange={(v) => {
               setPaper(v);
               setQuran({ paper: v });

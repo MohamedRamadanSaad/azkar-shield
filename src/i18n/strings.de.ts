@@ -773,6 +773,7 @@ export const de: Strings = {
     paper: 'Seitenfarbe',
     paperWhite: 'Weiß',
     paperYellow: 'Gelb',
+    paperCream: 'Hellgelb',
     paperGreen: 'Grün',
     paperBlue: 'Blau',
     bold: 'Fettschrift',

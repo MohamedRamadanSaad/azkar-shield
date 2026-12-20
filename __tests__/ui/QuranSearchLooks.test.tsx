@@ -10,7 +10,7 @@ import { SURAS } from '../../src/data/quranMeta';
 import { MUSHAF_LOOKS, cleanQuran } from '../../src/domain/quranSettings';
 import { isWordQuery, searchAyat } from '../../src/domain/quranSearch';
 import { memoryQuran } from '../../src/services/quranText';
-import { mushafColors, PAPERS } from '../../src/ui/mushaf/mushafArt';
+import { mushafColors } from '../../src/ui/mushaf/mushafArt';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { QuranScreen, suraRowHeight } from '../../src/ui/screens/QuranScreen';
 import { renderWithApp } from '../helpers';
@@ -82,8 +82,8 @@ describe('أشكال المصحف الخمسة', () => {
     expect(new Set(day).size).toBe(5);
     expect(mushafColors('blue', false).green).toBe('#1F4F7A');
     expect(mushafColors('red', false).green).toBe('#8E2B1E');
-    // The paper is chosen apart (Mohamed, 20 Dec): yellow by default in every look.
-    expect(mushafColors('egypt', false).page).toBe(PAPERS.yellow.page);
+    // Yellow, the default, keeps each look's own paper (Mohamed, 20 Dec).
+    expect(mushafColors('egypt', false).page).toBe('#F8EFD6');
     expect(mushafColors('blue', true).bg).not.toBe(mushafColors('blue', false).bg);
   });
 

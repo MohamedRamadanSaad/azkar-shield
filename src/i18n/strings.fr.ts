@@ -778,6 +778,7 @@ export const fr: Strings = {
     paper: 'Couleur de la page',
     paperWhite: 'Blanc',
     paperYellow: 'Jaune',
+    paperCream: 'Jaune clair',
     paperGreen: 'Vert',
     paperBlue: 'Bleu',
     bold: 'Texte en gras',

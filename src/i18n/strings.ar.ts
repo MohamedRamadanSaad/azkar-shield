@@ -807,6 +807,7 @@ export const ar = {
     paper: 'لون الصفحة',
     paperWhite: 'أبيض',
     paperYellow: 'أصفر',
+    paperCream: 'أصفر فاتح',
     paperGreen: 'أخضر',
     paperBlue: 'أزرق',
     bold: 'خط عريض',

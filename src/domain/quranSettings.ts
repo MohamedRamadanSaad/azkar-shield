@@ -24,8 +24,9 @@ export type MushafView = 'pages' | 'scroll';
 export type MushafLook = 'green' | 'blue' | 'red' | 'egypt' | 'plain';
 export const MUSHAF_LOOKS: readonly MushafLook[] = ['green', 'blue', 'red', 'egypt', 'plain'];
 /** The colour of the page by day (Mohamed, 20 Dec: four light papers in place of the white switch; yellow by default). */
-export type MushafPaper = 'white' | 'yellow' | 'green' | 'blue';
-export const MUSHAF_PAPERS: readonly MushafPaper[] = ['white', 'yellow', 'green', 'blue'];
+/** Mohamed, 20 Dec: «yellow» is the mushaf's own paper as it always was; «cream» a lighter yellow beside it. */
+export type MushafPaper = 'white' | 'cream' | 'yellow' | 'green' | 'blue';
+export const MUSHAF_PAPERS: readonly MushafPaper[] = ['white', 'cream', 'yellow', 'green', 'blue'];
 
 export interface Reciter {
   readonly id: string;

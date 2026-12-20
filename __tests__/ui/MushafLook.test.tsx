@@ -185,7 +185,10 @@ describe('the page colour (Mohamed, 20 Dec: white, yellow, green, blue; yellow b
   });
 
   it('colours the page and the controls around it by day in every look, and leaves the night as it was', () => {
-    for (const k of MUSHAF_PAPERS) {
+    // Yellow is each look's paper as it always was (Mohamed, 20 Dec).
+    expect(mushafColors('green', false, 'yellow')).toBe(MUSHAF_DAY);
+    expect(mushafColors('plain', false, 'yellow')).toBe(MUSHAF_PLAIN_DAY);
+    for (const k of MUSHAF_PAPERS.filter((p) => p !== 'yellow')) {
       expect(mushafColors('plain', false, k).page).toBe(PAPERS[k].page);
       expect(mushafColors('plain', false, k).bg).toBe(PAPERS[k].page);
       expect(mushafColors('plain', false, k).panel).toBe(PAPERS[k].panel);
@@ -207,7 +210,7 @@ describe('the page colour (Mohamed, 20 Dec: white, yellow, green, blue; yellow b
     await screen.findAllByTestId(`ayah-${B142}`);
     await fireEvent.press(screen.getByTestId('mushaf-options'));
     expect((await screen.findByTestId('paper-yellow')).props.accessibilityState).toEqual({ selected: true });
-    for (const k of ['white', 'green', 'blue'] as const) {
+    for (const k of ['white', 'cream', 'green', 'blue'] as const) {
       await fireEvent.press(screen.getByTestId(`paper-${k}`));
       await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ paper: k }) })));
       expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe(PAPERS[k].page);

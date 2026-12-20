@@ -93,12 +93,15 @@ export const MUSHAF_EGYPT_NIGHT: MushafColors = {
 /**
  * The four light papers (Mohamed, 20 Dec, set «أ»): the page and the cream around it (cards, chips,
  * lines, highlights) take the paper's tint; a framed look keeps its band, and the night its dark page.
- * White is the near-white with the faintest grey of 16 Dec; yellow is close to the Madinah mushaf's paper.
+ * White is the near-white with the faintest grey of 16 Dec. Yellow is each look's own paper exactly as it
+ * was before the picker (Mohamed, 20 Dec: «اللون الأصفر الموجود ميروحش»); cream is a lighter yellow.
  */
 type Paper = Pick<MushafColors, 'page' | 'card' | 'panel' | 'chip' | 'line' | 'muted' | 'hl' | 'mark'> & Partial<Pick<MushafColors, 'play' | 'found'>>;
 export const PAPERS: Record<MushafPaper, Paper> = {
   white: { page: '#FAFAFA', card: '#FFFFFF', panel: '#EFEFEF', chip: '#ECECEC', line: '#E2E2E2', muted: '#6B6B6B', hl: '#E6E6E6', mark: '#F1F1F1' },
-  yellow: { page: '#FAF3DC', card: '#FFFBEE', panel: '#F3EAD2', chip: '#EFE4C8', line: '#E6DAB8', muted: '#6B5E45', hl: '#EEE1BD', mark: '#F5ECD3', play: '#F3DC94' },
+  cream: { page: '#FDFAF2', card: '#FFFEFA', panel: '#F7F1E3', chip: '#F4EDDC', line: '#ECE3CE', muted: '#6E6250', hl: '#F0E6CC', mark: '#F8F3E6' },
+  /** Only for its swatch and the plain look: yellow leaves every look's own colours untouched. */
+  yellow: { page: MUSHAF_PLAIN_DAY.page, card: MUSHAF_PLAIN_DAY.card, panel: MUSHAF_PLAIN_DAY.panel, chip: MUSHAF_PLAIN_DAY.chip, line: MUSHAF_PLAIN_DAY.line, muted: MUSHAF_PLAIN_DAY.muted, hl: MUSHAF_PLAIN_DAY.hl, mark: MUSHAF_PLAIN_DAY.mark },
   green: { page: '#EEF5EA', card: '#F8FCF6', panel: '#E3EEDD', chip: '#DDEAD6', line: '#D2E2CA', muted: '#566A58', hl: '#D8E8D0', mark: '#E7F1E2', found: '#B9DBA8' },
   blue: { page: '#EDF3F9', card: '#F8FBFE', panel: '#E1EAF3', chip: '#DAE5F0', line: '#CFDCEA', muted: '#55667A', hl: '#D5E3F0', mark: '#E6EEF6' },
 };
@@ -106,7 +109,7 @@ export const PAPERS: Record<MushafPaper, Paper> = {
 /** The colours of a look, by day or night, on the chosen paper by day. */
 export function mushafColors(look: MushafLook, night: boolean, paper: MushafPaper = 'yellow'): MushafColors {
   const c = lookColors(look, night);
-  if (night) return c;
+  if (night || paper === 'yellow') return c;
   const p = PAPERS[paper];
   return { ...c, ...p, bg: look === 'plain' ? p.page : c.bg };
 }

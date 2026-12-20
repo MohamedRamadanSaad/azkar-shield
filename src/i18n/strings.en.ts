@@ -766,6 +766,7 @@ export const en: Strings = {
     paper: 'Page colour',
     paperWhite: 'White',
     paperYellow: 'Yellow',
+    paperCream: 'Light yellow',
     paperGreen: 'Green',
     paperBlue: 'Blue',
     bold: 'Bold text',
