@@ -488,8 +488,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                     </View>
                   ) : null}
                   {/* Arabic shows the note of حصن المسلم as printed (Mohamed, 5 Dec); the other
-                      languages keep their translated virtue and add the book's note under it. */}
-                  {zikr.hisn && !en ? null : (
+                      languages keep their translated virtue and add the book's note under it. A dhikr with
+                      a disputed report (z16) keeps its grading in Arabic too, so the reader sees it. */}
+                  {zikr.hisn && !en && !zikr.proof ? null : (
                     <>
                       <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
                       <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>

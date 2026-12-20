@@ -164,7 +164,7 @@ describe('من غضبه وعقابه and من كل شيطان وهامة (Islami
   it('«حسبي الله» opens its virtue with the evidence from the Quran and al-Bukhari, in every language (Mohamed, 20 Dec)', async () => {
     const z16 = byId('z16');
     expect(z16.text.m).toBe('حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ.');
-    expect(z16.proof!.text).toContain('قالها إبراهيمُ عليه السَّلامُ حينَ أُلقيَ في النَّارِ');
+    expect(z16.proof!.text).toContain('قالها إبراهيمُ عليه السَّلامُ حينَ أُلقيَ في النَّارِ، وقالها محمَّدٌ ﷺ حينَ قالوا: ﴿إِنَّ النَّاسَ قَدْ جَمَعُوا لَكُمْ');
     expect(z16.proof!.source).toContain('صحيح البخاري (٤٥٦٣)');
     expect(z16.proof!.source).toContain('التوبة ١٢٩');
     const hidden = AZKAR.map((z) => z.id).filter((id) => id !== 'z16' && id !== 'z00');
@@ -174,7 +174,8 @@ describe('من غضبه وعقابه and من كل شيطان وهامة (Islami
     await fireEvent.press(screen.getByTestId('tab-virtue'));
     expect(screen.getByTestId('virtue-proof-text').props.children).toBe(z16.proof!.text);
     expect(screen.getByText('دليلها من القرآن والسنة الصحيحة')).toBeTruthy();
-    // The note of حصن المسلم stays under it, as printed.
+    // Its seven-times report keeps its grading in Arabic too (al-Albani's ruling shown), then the note of حصن المسلم as printed.
+    expect(screen.getByTestId('virtue-source').props.children).toContain('وحكم عليه الألباني بالوضع');
     expect(screen.getByTestId('virtue-hisn').props.children).toBe(z16.hisn);
   });
 
