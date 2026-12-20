@@ -14,6 +14,7 @@ import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.MediaRecorder
 import android.util.Base64
+import android.util.Log
 import androidx.core.content.ContextCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -23,6 +24,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+
+/** Logcat tag for failures that the module otherwise turns into a quiet false or null. */
+private const val TAG = "TasmeeMic"
 
 /**
  * «التسميع»: the microphone as raw 16 kHz mono PCM for the on-device recitation engine (Tilawa).
@@ -100,7 +104,8 @@ class TasmeeMicModule : Module() {
         f.parentFile?.mkdirs()
         f.writeText(text)
         true
-      } catch (_: Exception) {
+      } catch (e: Exception) {
+        Log.w(TAG, "writing a text file failed", e)
         false
       }
     }
@@ -164,7 +169,8 @@ class TasmeeMicModule : Module() {
             try {
               f.write(bytes.array(), 0, n * 2)
               wavBytes += n * 2
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+              Log.w(TAG, "writing the recording failed (disk full?)", e)
               // A full disk: the recording ends here; the recitation goes on.
               closeWav()
             }
@@ -215,7 +221,8 @@ class TasmeeMicModule : Module() {
         wav = f
         wavBytes = 0
         true
-      } catch (_: Exception) {
+      } catch (e: Exception) {
+        Log.w(TAG, "starting the recording file failed", e)
         false
       }
     }
@@ -226,7 +233,9 @@ class TasmeeMicModule : Module() {
     wav = null
     try {
       header(f, wavBytes, wavRate)
-    } catch (_: Exception) {}
+    } catch (e: Exception) {
+      Log.w(TAG, "writing the WAV header failed", e)
+    }
     try { f.close() } catch (_: Exception) {}
   }
 
@@ -256,7 +265,8 @@ class TasmeeMicModule : Module() {
       val out = File(shareDir() ?: return null, name)
       src.inputStream().use { i -> out.outputStream().use { o -> i.copyTo(o) } }
       out.absolutePath
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      Log.w(TAG, "copying the recording for sharing failed", e)
       null
     }
   }
@@ -274,7 +284,8 @@ class TasmeeMicModule : Module() {
         }
       }
       out.absolutePath
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      Log.w(TAG, "zipping files to share failed", e)
       null
     }
   }
@@ -356,7 +367,8 @@ class TasmeeMicModule : Module() {
       val out = File(dst)
       if (out.exists()) out.delete()
       part.renameTo(out)
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      Log.w(TAG, "compressing the recording failed", e)
       try { codec?.release() } catch (_: Exception) {}
       try { if (muxing) muxer?.stop() } catch (_: Exception) {}
       try { muxer?.release() } catch (_: Exception) {}
