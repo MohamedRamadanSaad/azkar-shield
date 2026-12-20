@@ -1,6 +1,7 @@
 /**
  * Interface text in Arabic. Rule: no « · » separators in Arabic (the dot reads like the digit «٠»).
  */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { AlertMode, CalcMethod, ReminderAnchor, SessionKind, SunriseAlert, TimeId, ZikrKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { toArabicDigits, toWesternDigits } from '../domain/arabic';
@@ -832,6 +833,35 @@ export const ar = {
         addPrev: 'أضف الكلمة السابقة',
         addNext: 'أضف الكلمة التالية',
         removeSecond: 'اكتفِ بكلمة واحدة',
+        /** «الحكم بين كلمتين» (Mohamed, 20 Dec, design أ): the sheet opens on both words. */
+        pair: {
+          both: 'الكلمتان معًا',
+          single: 'الكلمة وحدها',
+          between: 'بين كلمتين، وصلًا',
+          why: 'السبب',
+          legendOn: 'الحرف الذي عليه الحكم',
+          legendCause: 'سببه',
+          others: 'أحكام أخرى في الكلمتين',
+          pause: (w: string) => `وبين الكلمتين علامة وقف: هذا الحكم عند وصلهما، فإن وقفتَ على «${w}» لم يكن.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'التنوين' : x.bearer === 'mim' ? 'الميم الساكنة' : x.bearer === 'nun' ? 'النون الساكنة' : `${x.on} الساكنة`;
+            const it = x.bearer === 'tanween' ? 'التنوين' : x.bearer === 'mim' ? 'الميم' : 'النون';
+            const after = x.bearer === 'tanween' ? 'وبعده' : 'وبعدها';
+            const head = `${who} في «${x.w1}»، ${after} ${x.cause} في «${x.w2}»`;
+            switch (r) {
+              case 'ikhfa': return `${head}؛ فيُخفى ${it} وصلًا بغنة مقدارها حركتان.`;
+              case 'iqlab': return `${head}؛ فيُقلب ${it} وصلًا ميمًا مخفاة بغنة.`;
+              case 'idghaam_ghunnah': return `${head}؛ فيُدغم ${it} فيها وصلًا إدغامًا بغنة.`;
+              case 'idghaam_no_ghunnah': return `${head}؛ فيُدغم ${it} فيها وصلًا إدغامًا كاملًا بلا غنة.`;
+              case 'ikhfa_shafawi': return `${head}؛ فتُخفى الميم وصلًا بغنة.`;
+              case 'idghaam_shafawi': return `${head}؛ فتُدغم الميم في الميم وصلًا بغنة.`;
+              case 'madd_munfasil': return `حرف المد في آخر «${x.w1}»، والهمزة في أول «${x.w2}»؛ فيُمدّ وصلًا أربع حركات أو خمسًا.`;
+              case 'idghaam_mithlayn': return `${x.on} الساكنة في آخر «${x.w1}»، وبعدها مثلها في أول «${x.w2}»؛ فتُدغم الأولى في الثانية وصلًا.`;
+              case 'idghaam_mutajanisayn': return `${x.on} الساكنة في «${x.w1}»، وبعدها ${x.cause} في «${x.w2}»، وهما من مخرج واحد؛ فتُدغم الأولى في الثانية وصلًا.`;
+              case 'idghaam_mutaqaribayn': return `${x.on} الساكنة في «${x.w1}»، وبعدها ${x.cause} في «${x.w2}»، وهما متقاربان مخرجًا؛ فتُدغم الأولى في الثانية وصلًا.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `عرض الأبيات كلها (${n})`,
         inAyah: 'أحكام الآية كلها',
         places: (n: string) => `${n} مواضع`,

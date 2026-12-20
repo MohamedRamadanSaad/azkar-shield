@@ -3,6 +3,7 @@
  * non-breaking space (U+00A0) before « : ; ! ? % » and inside « ».
  * Prayer names: Fajr, Dhouhr, Asr, Maghrib, Icha; sunrise is « Chourouq ».
  */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_FR } from './tasmee';
@@ -802,6 +803,33 @@ export const fr: Strings = {
         addPrev: 'Ajouter le mot précédent',
         addNext: 'Ajouter le mot suivant',
         removeSecond: 'Garder un seul mot',
+        pair: {
+          both: 'Les deux mots',
+          single: 'Ce mot seul',
+          between: 'Entre deux mots, en enchaînant',
+          why: 'La cause',
+          legendOn: 'La lettre concernée par la règle',
+          legendCause: 'Sa cause',
+          others: 'Autres règles dans les deux mots',
+          pause: (w: string) => `Un signe de pause sépare les deux mots : la règle vaut en enchaînant ; si vous vous arrêtez sur «${w}», elle ne s’applique pas.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'Le tanwīn' : x.bearer === 'mim' ? 'Le mīm sākin' : x.bearer === 'nun' ? 'Le nūn sākin' : `Le ${x.on} sākin`;
+            const it = x.bearer === 'tanween' ? 'le tanwīn' : x.bearer === 'mim' ? 'le mīm' : 'le nūn';
+            const head = `${who} de «${x.w1}» est suivi du ${x.cause} de «${x.w2}»`;
+            switch (r) {
+              case 'ikhfa': return `${head} : ${it} est dissimulé en enchaînant, avec une ghounna de deux temps.`;
+              case 'iqlab': return `${head} : ${it} se change en mīm dissimulé avec ghounna en enchaînant.`;
+              case 'idghaam_ghunnah': return `${head} : ${it} s’y assimile avec ghounna en enchaînant.`;
+              case 'idghaam_no_ghunnah': return `${head} : ${it} s’y assimile entièrement, sans ghounna, en enchaînant.`;
+              case 'ikhfa_shafawi': return `${head} : le mīm est dissimulé avec ghounna en enchaînant.`;
+              case 'idghaam_shafawi': return `${head} : le mīm s’assimile au mīm avec ghounna en enchaînant.`;
+              case 'madd_munfasil': return `La lettre de prolongation à la fin de «${x.w1}» rencontre la hamza au début de «${x.w2}» : on la prolonge de quatre ou cinq temps en enchaînant.`;
+              case 'idghaam_mithlayn': return `Le ${x.on} sākin à la fin de «${x.w1}» rencontre la même lettre au début de «${x.w2}» : la première s’assimile à la seconde en enchaînant.`;
+              case 'idghaam_mutajanisayn': return `Le ${x.on} sākin de «${x.w1}» est suivi du ${x.cause} de «${x.w2}», de même point d’articulation : la première s’assimile à la seconde en enchaînant.`;
+              case 'idghaam_mutaqaribayn': return `Le ${x.on} sākin de «${x.w1}» est suivi du ${x.cause} de «${x.w2}», de points d’articulation proches : la première s’assimile à la seconde en enchaînant.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `Voir tous les vers (${n})`,
         inAyah: 'Toutes les règles du verset',
         places: (n: string) => `${n}\u00a0endroits`,

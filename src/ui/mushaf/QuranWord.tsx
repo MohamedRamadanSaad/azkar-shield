@@ -56,7 +56,12 @@ export interface WordDraw {
   readonly fontFamily: string;
   readonly fontSize: number;
   readonly ink: string;
+  /** Lines under letters (the word sheet's pair): [from, to) over `word`, a colour, 0 solid or 1 dotted. */
+  readonly marks?: readonly WordMark[];
 }
+
+/** A line under some of a word's letters: [from, to) over the word, its colour, 0 solid or 1 dotted. */
+export type WordMark = readonly [number, number, string, 0 | 1];
 
 /**
  * The native view's props for a word: the Text's own string, and the runs shifted past the leading
@@ -85,6 +90,13 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
     color: processColor(d.ink) as number,
     runs,
     runColors,
+    ...(d.marks?.length
+      ? {
+          marks: d.marks.flatMap(([s, e]) => [d.lead + s, d.lead + e]),
+          markColors: d.marks.map(([, , c]) => processColor(c) as number),
+          markStyles: d.marks.map(([, , , st]) => st),
+        }
+      : {}),
   };
 }
 
@@ -183,7 +195,7 @@ export function QuranWords({
   accessibilityLabel,
   after,
 }: {
-  readonly words: readonly { readonly text: string; readonly runs?: Runs | null }[];
+  readonly words: readonly { readonly text: string; readonly runs?: Runs | null; readonly marks?: readonly WordMark[] }[];
   readonly colors: readonly string[] | null;
   readonly fontFamily: string;
   readonly fontSize: number;
@@ -203,7 +215,17 @@ export function QuranWords({
         {words.map((w, i) => (
           <Fragment key={i}>
             {i > 0 ? ' ' : ''}
-            {colors && w.runs?.length ? <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} /> : w.text}
+            {w.marks?.length ? (
+              // The Text path (no native view): the marked word underlined whole, in the rule's colour where the
+              // platform draws one. Its own font, as a nested Text on the web does not keep the parent's size.
+              <Text testID={testID ? `${testID}-marked-${i}` : undefined} style={{ fontFamily, fontSize, textDecorationLine: 'underline', textDecorationColor: w.marks[0][2] }}>
+                {colors && w.runs?.length ? <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} /> : w.text}
+              </Text>
+            ) : colors && w.runs?.length ? (
+              <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} />
+            ) : (
+              w.text
+            )}
           </Fragment>
         ))}
         {after}
@@ -214,8 +236,10 @@ export function QuranWords({
       {words.map((w, i) => (
         <QuranWordText
           key={i}
-          draw={{ word: w.text, lead: 1, trail: 1, runs: w.runs, colors, bold: false, fontFamily, fontSize, ink }}
-          style={{ fontFamily, fontSize, color: ink, includeFontPadding: false, writingDirection: 'rtl' }}
+          testID={testID && w.marks?.length ? `${testID}-marked-${i}` : undefined}
+          draw={{ word: w.text, lead: 1, trail: 1, runs: w.runs, colors, bold: false, fontFamily, fontSize, ink, marks: w.marks }}
+          // A marked word gets room under it for its lines (they sit at the view's foot, under the letters).
+          style={{ fontFamily, fontSize, color: ink, includeFontPadding: false, writingDirection: 'rtl', ...(w.marks?.length ? { lineHeight: Math.round(fontSize * 2.1) } : {}) }}
         />
       ))}
     </View>

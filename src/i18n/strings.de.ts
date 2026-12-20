@@ -1,4 +1,5 @@
 /** German interface text (informal "du"). Mirrors the English object in strings.ts. */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_DE } from './tasmee';
@@ -797,6 +798,33 @@ export const de: Strings = {
         addPrev: 'Wort davor hinzufügen',
         addNext: 'Wort danach hinzufügen',
         removeSecond: 'Nur ein Wort',
+        pair: {
+          both: 'Beide Wörter',
+          single: 'Nur dieses Wort',
+          between: 'Zwischen zwei Wörtern, beim Weiterlesen',
+          why: 'Der Grund',
+          legendOn: 'Der Buchstabe, für den die Regel gilt',
+          legendCause: 'Ihr Auslöser',
+          others: 'Weitere Regeln in beiden Wörtern',
+          pause: (w: string) => `Zwischen den Wörtern steht ein Pausenzeichen: Die Regel gilt beim Weiterlesen; hältst du bei «${w}» an, gilt sie nicht.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm sākin' : x.bearer === 'nun' ? 'Dem Nūn sākin' : `Dem ${x.on} sākin`;
+            const it = x.bearer === 'tanween' ? 'das Tanwīn' : x.bearer === 'mim' ? 'das Mīm' : 'das Nūn';
+            const head = `${who} in «${x.w1}» folgt das ${x.cause} von «${x.w2}»`;
+            switch (r) {
+              case 'ikhfa': return `${head}; beim Weiterlesen wird ${it} verborgen, mit einer Ghunna von zwei Zählzeiten.`;
+              case 'iqlab': return `${head}; beim Weiterlesen wird ${it} zu einem verborgenen Mīm mit Ghunna.`;
+              case 'idghaam_ghunnah': return `${head}; beim Weiterlesen wird ${it} mit Ghunna darin assimiliert.`;
+              case 'idghaam_no_ghunnah': return `${head}; beim Weiterlesen wird ${it} vollständig, ohne Ghunna, darin assimiliert.`;
+              case 'ikhfa_shafawi': return `${head}; beim Weiterlesen wird das Mīm mit Ghunna verborgen.`;
+              case 'idghaam_shafawi': return `${head}; beim Weiterlesen wird das Mīm mit Ghunna in das Mīm assimiliert.`;
+              case 'madd_munfasil': return `Der Dehnungsbuchstabe am Ende von «${x.w1}» trifft auf die Hamza am Anfang von «${x.w2}»; beim Weiterlesen wird er vier oder fünf Zählzeiten gedehnt.`;
+              case 'idghaam_mithlayn': return `Das ${x.on} sākin am Ende von «${x.w1}» trifft auf denselben Buchstaben am Anfang von «${x.w2}»; beim Weiterlesen wird der erste in den zweiten assimiliert.`;
+              case 'idghaam_mutajanisayn': return `Dem ${x.on} sākin in «${x.w1}» folgt das ${x.cause} von «${x.w2}», mit demselben Artikulationsort; beim Weiterlesen wird der erste in den zweiten assimiliert.`;
+              case 'idghaam_mutaqaribayn': return `Dem ${x.on} sākin in «${x.w1}» folgt das ${x.cause} von «${x.w2}», mit nahen Artikulationsorten; beim Weiterlesen wird der erste in den zweiten assimiliert.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `Alle Gedichtverse zeigen (${n})`,
         inAyah: 'Alle Regeln des Verses',
         places: (n: string) => `${n} Stellen`,

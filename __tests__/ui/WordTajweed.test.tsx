@@ -93,6 +93,45 @@ describe('«تجويد الكلمة» on the page (design أ)', () => {
     await waitFor(() => expect(screen.queryByTestId('word-tajweed-footer')).toBeNull());
   });
 
+  it('opens on both words when the rule is between them («مِن قَبۡلِكَ», البقرة ٤: the ikhfa is the nun’s), from either word, with «الكلمة وحدها»', async () => {
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true }) });
+    await layout();
+    await screen.findAllByTestId(/^ayah-/);
+    // A word on the page, its drawn text maybe lengthened with tatweels (kashida).
+    const onPage = (w: string) => new RegExp(`^[\\s\\u00a0]*${[...w].join('[\\u0640\\u200d]*')}[\\s\\u00a0]*$`);
+    const word = screen.getAllByText(onPage('قَبۡلِكَ'))[0];
+    await fireEvent(word, 'longPress');
+    await screen.findByTestId('word-tajweed-pair');
+    // Both words, the two lines under the nun and the qaf (the Text path underlines the marked words).
+    expect(screen.getByTestId('word-tajweed-arabic-word-marked-0')).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-arabic-word-marked-1')).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-pair-between').props.children).toBe('بين كلمتين، وصلًا');
+    expect(screen.getByText(/النون الساكنة في «مِن»، وبعدها القاف في «قَبۡلِكَ»؛ فيُخفى النون وصلًا بغنة مقدارها حركتان\./)).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-rule-ikhfa')).toBeTruthy();
+    expect(screen.getByTestId('word-tajweed-ref-tuhfa-14')).toBeTruthy();
+    expect(screen.queryByTestId('word-tajweed-pair-pause')).toBeNull();
+    // «الكلمة وحدها»: the word pressed, alone, with «الكلمتان معًا» to go back.
+    await fireEvent.press(screen.getByTestId('word-tajweed-pair-single'));
+    expect(screen.queryByTestId('word-tajweed-pair')).toBeNull();
+    expect(screen.getByTestId('word-tajweed-prev')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-tajweed-pair-both'));
+    expect(await screen.findByTestId('word-tajweed-pair')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('word-tajweed-close'));
+    await waitFor(() => expect(screen.queryByTestId('word-tajweed-footer')).toBeNull());
+    // The other word, «مِن», opens the same pair.
+    const min = screen.getAllByText(onPage('مِن'));
+    let opened = false;
+    for (const m of min) {
+      await fireEvent(m, 'longPress');
+      if (screen.queryByText(/وبعدها القاف في «قَبۡلِكَ»/)) {
+        opened = true;
+        break;
+      }
+      if (screen.queryByTestId('word-tajweed-close')) await fireEvent.press(screen.getByTestId('word-tajweed-close'));
+    }
+    expect(opened).toBe(true);
+  });
+
   it('opens nothing on a long press while the colours are off', async () => {
     await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />);
     await layout();

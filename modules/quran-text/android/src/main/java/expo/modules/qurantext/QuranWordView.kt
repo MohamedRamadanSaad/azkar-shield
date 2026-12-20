@@ -67,13 +67,21 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
   var ink = Color.BLACK
   var runs: List<Int> = emptyList()
   var runColors: List<Int> = emptyList()
+  /** Lines under letters: start, end pairs over [text] (the word sheet's pair), their colours and styles (0 solid, 1 dotted). */
+  var marks: List<Int> = emptyList()
+  var markColors: List<Int> = emptyList()
+  var markStyles: List<Int> = emptyList()
 
   private var layout: StaticLayout? = null
   /** A coloured word's glyphs, in groups of one font, colour and clip; null to draw the layout. */
   private var pieces: List<Piece>? = null
+  /** The marks' horizontal extents in the layout (left, right), their colours and styles. */
+  private var lines: List<Line> = emptyList()
   private var dirty = true
 
   private class Piece(val ids: IntArray, val positions: FloatArray, val font: Font, val paint: Paint, val clip: RectF?)
+
+  private class Line(val left: Float, val right: Float, val color: Int, val dotted: Boolean)
 
   init {
     setWillNotDraw(false)
@@ -246,6 +254,7 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       val reading = owners(IntArray(count) { ids[count - 1 - it] }, chars, from, to) ?: return null
       val owner = IntArray(count) { reading[count - 1 - it] }
       val drawn = drawnLetters(owner, ids, chars, from, to) ?: return null
+      collectLines(glyphs, ids, owner, drawn, chars, base)
       val fakeBold = typeface.weight >= 600
       val paintFor = { c: Int, font: Font ->
         Paint(base).also {
@@ -301,6 +310,33 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     return out
   }
 
+  /** The extent of the glyphs drawing each marked range's letters (the pair's lines under its letters). */
+  @TargetApi(Build.VERSION_CODES.S)
+  private fun collectLines(glyphs: android.graphics.text.PositionedGlyphs, ids: IntArray, owner: IntArray, drawn: Drawn, chars: CharArray, paint: TextPaint) {
+    if (marks.size < 2) return
+    val out = ArrayList<Line>(lines)
+    val box = RectF()
+    var m = 0
+    while (m + 1 < marks.size) {
+      val from = marks[m]
+      val to = marks[m + 1]
+      var left = Float.MAX_VALUE
+      var right = -Float.MAX_VALUE
+      for (k in ids.indices) {
+        val ls = drawn.letters[k]
+        val inside = ls.any { it in from until to } || (ls.isEmpty() && owner[k] in from until to && !isMark(chars[owner[k]]))
+        if (!inside) continue
+        glyphs.getFont(k).getGlyphBounds(ids[k], paint, box)
+        val gx = glyphs.getGlyphX(k)
+        left = minOf(left, gx + box.left)
+        right = maxOf(right, gx + box.right)
+      }
+      if (right > left) out.add(Line(left, right, markColors.getOrNull(m / 2) ?: ink, markStyles.getOrNull(m / 2) == 1))
+      m += 2
+    }
+    lines = out
+  }
+
   private fun hasRuns(): Boolean {
     var k = 0
     while (k + 1 < runs.size) {
@@ -315,8 +351,10 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
     if (dirty) {
       val l = build()
       layout = l
+      lines = emptyList()
       pieces =
         if (l != null && hasRuns() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { colouredPieces(l) }.getOrNull() else null
+      if (pieces == null) lines = emptyList()
       dirty = false
     }
     val l = layout ?: return
@@ -333,6 +371,24 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
         }
         canvas.drawGlyphs(p.ids, 0, p.positions, 0, p.ids.size, p.font, p.paint)
         if (p.clip != null) canvas.restore()
+      }
+      // The pair's lines, at the foot of the view: under the letters, never on them.
+      if (lines.isNotEmpty()) {
+        val d = resources.displayMetrics.density
+        val thick = 2.6f * d
+        val y = height - thick - 1.5f * d
+        val lp = Paint(Paint.ANTI_ALIAS_FLAG)
+        for (ln in lines) {
+          lp.color = ln.color
+          if (!ln.dotted) canvas.drawRoundRect(RectF(ln.left, y, ln.right, y + thick), thick / 2, thick / 2, lp)
+          else {
+            var x = ln.right
+            while (x > ln.left) {
+              canvas.drawCircle(x - thick / 2, y + thick / 2, thick / 2, lp)
+              x -= thick * 2.2f
+            }
+          }
+        }
       }
     }
     canvas.restore()

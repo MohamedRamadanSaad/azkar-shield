@@ -94,3 +94,151 @@ export function matnVerse(ref: MatnRef): readonly [string, string] | null {
   const v = (ref.book === 'tuhfa' ? TUHFA : JAZARIYYA)[ref.n - 1];
   return v ? [v[0], v[1]] : null;
 }
+
+/**
+ * A rule between two words («الحكم بين كلمتين», Mohamed 20 Dec, design أ): a nun sakina or tanween, a mim
+ * sakina, a madd letter or a sakin letter at the end of one word, whose rule comes from the first letter of
+ * the next («مِن دُونِي»: the ikhfa is the nun's, caused by the dal). The sheet then shows both words.
+ */
+export type PairRule =
+  | 'ikhfa'
+  | 'iqlab'
+  | 'idghaam_ghunnah'
+  | 'idghaam_no_ghunnah'
+  | 'ikhfa_shafawi'
+  | 'idghaam_shafawi'
+  | 'madd_munfasil'
+  | 'idghaam_mithlayn'
+  | 'idghaam_mutajanisayn'
+  | 'idghaam_mutaqaribayn';
+
+/** The rules whose coloured run crosses the space between the two words (the nun and the mim). */
+const ACROSS: readonly PairRule[] = ['ikhfa', 'iqlab', 'idghaam_ghunnah', 'idghaam_no_ghunnah', 'ikhfa_shafawi', 'idghaam_shafawi'];
+/** The rules coloured on the first word's last letter alone, caused by the next word's first letter. */
+const ON_LAST: readonly PairRule[] = ['madd_munfasil', 'idghaam_mithlayn', 'idghaam_mutajanisayn', 'idghaam_mutaqaribayn'];
+
+export interface CrossPair {
+  readonly rule: PairRule;
+  /** The rule's index in TAJWEED_RULES (its colour). */
+  readonly ruleIndex: number;
+  /** The first of the two words, in the list given. */
+  readonly first: number;
+  /** The letter the rule is on (the nun, the mim, the madd letter, the sakin letter): [word 0|1, from, to) over the word's text. */
+  readonly on: readonly [0 | 1, number, number];
+  /** The letter that causes it (the next word's first letter): [word 0|1, from, to). */
+  readonly cause: readonly [0 | 1, number, number];
+  /** On a nun: 'nun'; on a tanween: 'tanween'; otherwise null. */
+  readonly bearer: 'nun' | 'tanween' | 'mim' | 'letter' | null;
+  /** The base letter the rule is on (for a tanween, the letter carrying it) and the cause letter. */
+  readonly onLetter: string;
+  readonly causeLetter: string;
+  /** A pause sign stands between the two (one the reader may stop at): the rule is the reading on's. */
+  readonly pause: boolean;
+}
+
+/**
+ * The pause signs (ۖ ۗ ۘ ۙ ۚ ۛ ۜ). Across an optional one (ۖ ۗ ۙ ۚ ۛ) the rule stands when the reader goes
+ * on, and the layer colours it, so the pair is shown with «وصلًا» and what stopping there does. Across
+ * ۘ (a stop that must be made) or ۜ (Hafs's sakta, which keeps the two apart) there is no pair.
+ */
+const WAQF = /[\u06D6-\u06DC]/;
+/** The pause marks at a word's end (after its last letter; ۜ inside «بَصۜۡطَةࣰ» is the small sin of the writing). */
+const pauseAtEnd = (w: string) => w.slice(lastLetter(w) + 1);
+const TANWEEN = /[\u064B-\u064D\u08F0-\u08F2]/;
+const HAMZA = new Set('ءأإآؤئ');
+
+const isBase = (ch: string) => !isMark(ch) && ch !== '\u0640' && ch !== '\u00A0' && ch !== ' ';
+/** The word's own text: its ayah number set apart. */
+const ownText = (w: string) => w.split('\u00A0\u06DD')[0];
+/** [index of the word's first base letter, its end with its marks). */
+function firstLetterSpan(w: string): readonly [number, number] | null {
+  let i = 0;
+  while (i < w.length && !isBase(w[i])) i++;
+  if (i >= w.length) return null;
+  let e = i + 1;
+  while (e < w.length && isMark(w[e])) e++;
+  return [i, e];
+}
+/** The index of the word's last base letter. */
+function lastLetter(w: string): number {
+  for (let i = w.length - 1; i >= 0; i--) if (isBase(w[i])) return i;
+  return -1;
+}
+
+/**
+ * The pair a word belongs to, if its rule is between it and the word before or after it in `words` (one
+ * ayah's words, in order). The word's own first letter coloured by the word before comes first («دُونِي»
+ * pressed: «مِن دُونِي»); otherwise its last letter's rule with the word after («مِن» pressed). Never across
+ * an ayah's end, ۘ or ۜ.
+ */
+export function crossPair(words: readonly SheetWord[], at: number): CrossPair | null {
+  return pairAt(words, at - 1) ?? pairAt(words, at);
+}
+
+/** The rule between words[i] and words[i + 1], if any. */
+export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null {
+  const a = words[i];
+  const b = words[i + 1];
+  if (!a || !b || a.text.includes('\u06DD') || !a.runs?.length) return null;
+  const marks = pauseAtEnd(ownText(a.text));
+  if (/[\u06D8\u06DC]/.test(marks)) return null;
+  const pause = WAQF.test(marks);
+  const w = ownText(a.text);
+  const last = lastLetter(w);
+  if (last < 0) return null;
+  // A tanween with a seat after it («ـًا», «ـًى»): the rule is on the tanween, before its seat.
+  let cutoff = last;
+  if ((w[last] === 'ا' || w[last] === 'ى') && TANWEEN.test(w.slice(0, last).replace(/[^\p{M}]+$/u, '').slice(-3))) {
+    for (let k = last - 1; k >= 0; k--) if (isBase(w[k])) { cutoff = k; break; }
+  }
+  const head = firstLetterSpan(b.text);
+  if (!head) return null;
+  const causeLetter = b.text[head[0]];
+  for (const [s, e, r] of a.runs) {
+    const rule = TAJWEED_RULES[r] as PairRule | undefined;
+    if (!rule || e <= cutoff || s > w.length) continue;
+    const runIn = w.slice(s, Math.min(e, w.length));
+    if (ACROSS.includes(rule)) {
+      // The run crosses the space: the next word's first letter carries the same rule.
+      if (!(b.runs ?? []).some(([s2, e2, r2]) => r2 === r && s2 <= head[0] && e2 > head[0])) continue;
+      const shafawi = rule === 'ikhfa_shafawi' || rule === 'idghaam_shafawi';
+      const nun = runIn.includes('ن');
+      const bearer = shafawi ? 'mim' : nun ? 'nun' : TANWEEN.test(runIn) ? 'tanween' : nun ? 'nun' : 'tanween';
+      // The letter the rule is on: the nun or mim itself, or the letter carrying the tanween.
+      let on = s;
+      if (bearer === 'tanween') {
+        for (let k = Math.min(e, w.length) - 1; k >= 0; k--) if (isBase(w[k]) && k <= cutoff) { on = k; break; }
+      } else {
+        const ch = shafawi ? 'م' : 'ن';
+        const k = w.indexOf(ch, s);
+        on = k >= 0 && k < e ? k : s;
+      }
+      let onEnd = on + 1;
+      while (onEnd < w.length && isMark(w[onEnd])) onEnd++;
+      return { rule, ruleIndex: r, first: i, on: [0, on, onEnd], cause: [1, head[0], head[1]], bearer, onLetter: w[on], causeLetter, pause };
+    }
+    if (ON_LAST.includes(rule)) {
+      if (rule === 'madd_munfasil' && !HAMZA.has(causeLetter)) continue;
+      // The idgham of a sakin letter: the next word's first letter is doubled (its shadda).
+      if (rule !== 'madd_munfasil' && !b.text.slice(head[0], head[1]).includes('\u0651')) continue;
+      let on = s;
+      while (on < Math.min(e, w.length) && !isBase(w[on])) on++;
+      if (on >= w.length) continue;
+      let onEnd = on + 1;
+      while (onEnd < w.length && isMark(w[onEnd])) onEnd++;
+      return { rule, ruleIndex: r, first: i, on: [0, on, onEnd], cause: [1, head[0], head[1]], bearer: rule === 'madd_munfasil' ? null : 'letter', onLetter: w[on], causeLetter, pause };
+    }
+  }
+  return null;
+}
+
+/** What the «السبب» line of a pair names: the two words, what the rule is on, and the letter names. */
+export interface PairText {
+  readonly w1: string;
+  readonly w2: string;
+  readonly bearer: CrossPair['bearer'];
+  /** The name of the letter the rule is on (for a tanween, unused). */
+  readonly on: string;
+  /** The name of the letter that causes it. */
+  readonly cause: string;
+}
