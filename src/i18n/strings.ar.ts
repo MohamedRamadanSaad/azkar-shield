@@ -42,7 +42,7 @@ const JUZ_ORDINAL_AR_GEN = (n: number) => (JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').nu
 
 export const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hisnTab: 'الحصن', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',

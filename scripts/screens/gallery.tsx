@@ -25,7 +25,7 @@ import { IntroSplash } from '../../src/ui/components/IntroSplash';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
-import { addSeconds as addQuranSeconds, EMPTY_LOG as EMPTY_QURAN_LOG, type QuranLog } from '../../src/domain/quranStats';
+import { addListen as addQuranListen, addSeconds as addQuranSeconds, EMPTY_LOG as EMPTY_QURAN_LOG, type QuranLog } from '../../src/domain/quranStats';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
@@ -106,6 +106,8 @@ const galleryQuranLog: QuranLog = (() => {
     const d = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - (perDay.length - 1 - i), 12);
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     for (let p = 0; p < n; p++) log = addQuranSeconds(log, day, String(1 + ((i * 7 + p) % 80)), 150);
+    // Today, two of the pages with a recitation playing (listening).
+    if (i === perDay.length - 1) for (let p = 0; p < 2; p++) log = addQuranListen(log, day, String(1 + ((i * 7 + p) % 80)), 150);
   });
   return log;
 })();
@@ -441,7 +443,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-          { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
+          { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}

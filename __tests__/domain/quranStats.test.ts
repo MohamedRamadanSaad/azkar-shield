@@ -5,10 +5,12 @@ import {
   PAGE_MAX_SECONDS,
   PAGE_MIN_SECONDS,
   accuracyOf,
+  addListen,
   addSeconds,
   addTasmee,
   cleanLog,
   levelOf,
+  listenOfDay,
   minutesOfDay,
   pageKey,
   pagesOfDay,
@@ -82,6 +84,17 @@ describe('the stored log', () => {
     expect(log.d['2026-12-20'].t).toEqual([{ a: 1, f: 0, o: 6, m: 1 }]);
     expect(Object.keys(log.d)).toEqual(['2026-12-20']);
     expect(cleanLog('junk')).toEqual(EMPTY_LOG);
+  });
+
+  test('listening is kept apart, and read back', () => {
+    let log = addListen(addSeconds(EMPTY_LOG, '2026-12-20', '9', 200), '2026-12-20', '9', 200);
+    log = addListen(addSeconds(log, '2026-12-20', '10', 20), '2026-12-20', '10', 20);
+    expect(listenOfDay(log.d['2026-12-20'])).toEqual({ minutes: 4, pages: 1 });
+    expect(pagesOfDay(log.d['2026-12-20']).has('9')).toBe(true);
+    const back = cleanLog(JSON.parse(JSON.stringify(log)));
+    expect(back.d['2026-12-20'].l).toEqual({ '9': 200, '10': 20 });
+    expect(cleanLog({ d: { '2026-12-20': { s: { '1': 40 }, l: { x: 4 } } } }).d['2026-12-20'].l).toBeUndefined();
+    expect(listenOfDay(undefined)).toEqual({ minutes: 0, pages: 0 });
   });
 
   test('a tasmee is kept once, in its day', () => {

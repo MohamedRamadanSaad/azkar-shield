@@ -12,6 +12,8 @@ import { QuranStarIcon } from './ColorIcons';
 export interface TabItem<K extends string> {
   key: K;
   label: string;
+  /** A shorter label shown under the icon when the full one would not fit («الحصن»); `label` stays its spoken name. */
+  short?: string;
   icon: IconName;
   /** The section's colour (design ب): the icon in it, and the selected pill filled with it. */
   color?: string;
@@ -100,7 +102,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
               </View>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} maxFontSizeMultiplier={1.1} style={[styles.label, { color: selected ? tokens.ink : tokens.muted }, selected && styles.labelOn]}>
-              {item.label}
+              {item.short ?? item.label}
             </Text>
           </Pressable>
         );

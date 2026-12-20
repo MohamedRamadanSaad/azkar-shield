@@ -145,6 +145,11 @@ export function QuranStatsTab({ load }: { load?: () => Promise<QuranLog> } = {})
             </View>
           ))}
         </View>
+        {today.listen.minutes > 0 ? (
+          <Text testID="qstats-listen" maxFontSizeMultiplier={1.3} style={[styles.listen, { color: c.muted }]}>
+            {s.listenToday(today.listen.minutes, today.listen.pages)}
+          </Text>
+        ) : null}
       </View>
       <Text testID="qstats-best" style={[styles.best, { color: c.muted }]}>{s.best(streak.best)}</Text>
 
@@ -286,6 +291,7 @@ const styles = StyleSheet.create({
   bold: { fontFamily: FONTS.bold },
   today: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, flexWrap: 'wrap' },
   ringIn: { alignItems: 'center', justifyContent: 'center' },
+  listen: { width: '100%', fontFamily: FONTS.medium, fontSize: 12.5, textAlign: 'center' },
   ringNum: { fontFamily: FONTS.bold, fontSize: 26 },
   ringUnit: { fontFamily: FONTS.semibold, fontSize: 13 },
   ringSub: { fontFamily: FONTS.regular, fontSize: 11.5, textAlign: 'center', maxWidth: 112, marginTop: 4 },

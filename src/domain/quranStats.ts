@@ -34,6 +34,8 @@ export interface DayTasmee {
 export interface QuranDay {
   /** Seconds on each page: "12" (Hafs) or "warsh:12". */
   readonly s: Readonly<Record<string, number>>;
+  /** Of those seconds, the ones a recitation played on the page («استماع»), kept apart (the board, design أ). */
+  readonly l?: Readonly<Record<string, number>>;
   readonly t?: readonly DayTasmee[];
 }
 
@@ -60,6 +62,15 @@ export function addSeconds(log: QuranLog, day: string, key: string, secs: number
   return prune({ v: 1, d: { ...log.d, [day]: { ...d, s } } }, day);
 }
 
+/** Seconds a recitation played on a page: kept as listening, and counted on the page too (it is read). */
+export function addListen(log: QuranLog, day: string, key: string, secs: number): QuranLog {
+  const add = Math.floor(secs);
+  if (add <= 0 || !isDay(day) || !isPageKey(key)) return log;
+  const d = log.d[day] ?? { s: {} };
+  const l = { ...(d.l ?? {}), [key]: Math.min(PAGE_MAX_SECONDS, (d.l?.[key] ?? 0) + add) };
+  return prune({ v: 1, d: { ...log.d, [day]: { ...d, l } } }, day);
+}
+
 /** Keeps a finished tasmee in its day (once: the same `at` twice is one tasmee). */
 export function addTasmee(log: QuranLog, rec: Pick<TasmeeRecord, 'at' | 'from' | 'to' | 'memo'>): QuranLog {
   const day = dayKey(new Date(rec.at));
@@ -84,13 +95,18 @@ export function cleanLog(raw: unknown): QuranLog {
   const d: Record<string, QuranDay> = {};
   for (const [day, v] of Object.entries(r.d as Record<string, unknown>)) {
     if (!isDay(day) || !v || typeof v !== 'object') continue;
-    const o = v as { s?: unknown; t?: unknown };
-    const s: Record<string, number> = {};
-    if (o.s && typeof o.s === 'object')
-      for (const [k, secs] of Object.entries(o.s as Record<string, unknown>)) {
-        const n = num(secs, 0, PAGE_MAX_SECONDS);
-        if (isPageKey(k) && n) s[k] = n;
-      }
+    const o = v as { s?: unknown; l?: unknown; t?: unknown };
+    const secsOf = (raw: unknown) => {
+      const out: Record<string, number> = {};
+      if (raw && typeof raw === 'object')
+        for (const [k, secs] of Object.entries(raw as Record<string, unknown>)) {
+          const n = num(secs, 0, PAGE_MAX_SECONDS);
+          if (isPageKey(k) && n) out[k] = n;
+        }
+      return out;
+    };
+    const s = secsOf(o.s);
+    const l = secsOf(o.l);
     const t: DayTasmee[] = [];
     if (Array.isArray(o.t))
       for (const x of o.t as Record<string, unknown>[]) {
@@ -100,7 +116,7 @@ export function cleanLog(raw: unknown): QuranLog {
         const m = num(x?.m, 0, 10_000);
         if (a !== null && f !== null && to !== null && m !== null && to >= f) t.push({ a, f, o: to, m });
       }
-    d[day] = t.length ? { s, t } : { s };
+    d[day] = { s, ...(Object.keys(l).length ? { l } : {}), ...(t.length ? { t } : {}) };
   }
   return { v: 1, d };
 }
@@ -142,8 +158,26 @@ export function minutesOfDay(d: QuranDay | undefined): number {
   return Math.round(secs / 60);
 }
 
+/** Listening on a day: its minutes, and the pages heard long enough to count. */
+export function listenOfDay(d: QuranDay | undefined): { readonly minutes: number; readonly pages: number } {
+  let secs = 0;
+  let pages = 0;
+  for (const v of Object.values(d?.l ?? {})) {
+    secs += v;
+    if (v >= PAGE_MIN_SECONDS) pages++;
+  }
+  return { minutes: Math.round(secs / 60), pages };
+}
+
 export interface QuranView {
-  readonly today: { readonly pages: number; readonly minutes: number; readonly tasmee: number; readonly target: number | null };
+  readonly today: {
+    readonly pages: number;
+    readonly minutes: number;
+    readonly tasmee: number;
+    readonly target: number | null;
+    /** Listening today, apart from the reading (it is within the pages and minutes above). */
+    readonly listen: { readonly minutes: number; readonly pages: number };
+  };
   readonly streak: { readonly current: number; readonly best: number };
   /** Pages per day of this week, Saturday first; null for days still to come. */
   readonly week: readonly (number | null)[];
@@ -201,7 +235,7 @@ export function quranView(args: {
     const tday = todayOf(plan, today);
     target = Math.max(1, Math.ceil(describe(plan.startAyah, tday.portion).pages));
   }
-  const todayInfo = { pages: pagesOn(today), minutes: minutesOfDay(log.d[today]), tasmee: tdays.get(today)?.length ?? 0, target };
+  const todayInfo = { pages: pagesOn(today), minutes: minutesOfDay(log.d[today]), tasmee: tdays.get(today)?.length ?? 0, target, listen: listenOfDay(log.d[today]) };
 
   // Streaks: days in a row with Quran; today still open does not break the current one.
   let current = 0;

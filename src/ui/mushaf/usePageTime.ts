@@ -20,6 +20,8 @@ export function usePageTime(key: string | null, playing: boolean, log: typeof lo
   const front = useRef(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
   const playingRef = useRef(playing);
   playingRef.current = playing;
+  /** Whether a recitation played since the last flush (that stretch is listening as well as reading). */
+  const heard = useRef(playing);
 
   const flush = useCallback(() => {
     const s = since.current;
@@ -29,10 +31,19 @@ export function usePageTime(key: string | null, playing: boolean, log: typeof lo
     if (playingRef.current) last.current = now;
     const ms = countedMs(s, now, last.current);
     const whole = Math.floor(ms / 1000);
-    if (whole > 0) log(dayKey(new Date(s)), k, whole);
+    if (whole > 0) log(dayKey(new Date(s)), k, whole, heard.current);
+    heard.current = playingRef.current;
     // Idle past the limit: nothing more counts until a touch.
     since.current = now - last.current > IDLE_MS ? null : now - (ms - whole * 1000);
   }, [clock, log]);
+
+  // The recitation starts or stops: the time so far is kept as it was (listening or not).
+  useEffect(() => {
+    if (playing === heard.current) return;
+    if (!playing) last.current = clock();
+    flush();
+    heard.current = playing;
+  }, [playing, flush, clock]);
 
   // A new page: the last one's time is kept, and the new one starts.
   useEffect(() => {

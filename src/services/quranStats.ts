@@ -3,7 +3,7 @@
  * Writes go to memory at once and to storage a moment later, so the page timer can add often.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { EMPTY_LOG, addSeconds, addTasmee, cleanLog, type QuranLog } from '../domain/quranStats';
+import { EMPTY_LOG, addListen, addSeconds, addTasmee, cleanLog, type QuranLog } from '../domain/quranStats';
 import type { TasmeeRecord } from '../domain/tasmee';
 
 export const QURAN_STATS_KEY = 'quran.stats.v1';
@@ -32,6 +32,7 @@ function merge(stored: QuranLog, added: QuranLog): QuranLog {
   let out = stored;
   for (const [day, d] of Object.entries(added.d)) {
     for (const [k, s] of Object.entries(d.s)) out = addSeconds(out, day, k, s);
+    for (const [k, s] of Object.entries(d.l ?? {})) out = addListen(out, day, k, s);
     for (const t of d.t ?? []) out = addTasmee(out, { at: t.a, from: t.f, to: t.o, memo: t.m });
   }
   return out;
@@ -47,14 +48,15 @@ function change(next: QuranLog) {
   }, SAVE_DELAY_MS);
 }
 
-/** Adds seconds spent on a page today (or on `day`). */
-export function logPageSeconds(day: string, key: string, secs: number): void {
+/** Adds seconds spent on a page today (or on `day`); `listening` when a recitation played through them. */
+export function logPageSeconds(day: string, key: string, secs: number, listening = false): void {
   if (secs < 1) return;
   if (!cache) {
-    void loadQuranLog().then(() => logPageSeconds(day, key, secs));
+    void loadQuranLog().then(() => logPageSeconds(day, key, secs, listening));
     return;
   }
-  change(addSeconds(cache, day, key, secs));
+  const read = addSeconds(cache, day, key, secs);
+  change(listening ? addListen(read, day, key, secs) : read);
 }
 
 /** Keeps a finished tasmee in its day. */

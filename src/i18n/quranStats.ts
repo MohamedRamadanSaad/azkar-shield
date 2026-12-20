@@ -9,6 +9,8 @@ const ar = fmt('ar');
 /** «صفحة» with its number, as Arabic counts it. */
 const arPages = (n: number) => (n === 0 ? 'لا صفحات' : n === 1 ? 'صفحة واحدة' : n === 2 ? 'صفحتان' : n <= 10 ? `${ar.num(n)} صفحات` : `${ar.num(n)} صفحة`);
 
+const arMinutes = (n: number) => (n === 1 ? 'دقيقة واحدة' : n === 2 ? 'دقيقتان' : n <= 10 ? `${ar.num(n)} دقائق` : `${ar.num(n)} دقيقة`);
+
 export const QSTATS_AR = {
   tabs: { azkar: 'الأذكار', quran: 'القرآن', misbaha: 'التسبيح' } as Record<'azkar' | 'quran' | 'misbaha', string>,
   tabsA11y: 'أقسام الإحصائيات',
@@ -19,6 +21,7 @@ export const QSTATS_AR = {
   minutes: 'دقائق القراءة',
   streak: 'أيام متتالية',
   tasmeeToday: 'تسميعات اليوم',
+  listenToday: (min: number, pages: number) => `منها استماع إلى التلاوة: ${arMinutes(min)}${pages ? `، ${arPages(pages)}` : ''}`,
   best: (n: number) => (n === 0 ? 'ابدأ سلسلتك اليوم' : `أفضل سلسلة: ${ar.days(n)}`),
   rule: 'تُحسب الصفحة مقروءة إذا بقيت على الشاشة ثلاثين ثانية في اليوم، والتسميع يُحسب لكل صفحة سُمِّعت. وكل ذلك على هاتفك وحده.',
   week: 'هذا الأسبوع (صفحات)',
@@ -60,6 +63,7 @@ export const QSTATS_EN: QuranStatsStrings = {
   minutes: 'Minutes of reading',
   streak: 'Days in a row',
   tasmeeToday: 'Tasmeeʿ today',
+  listenToday: (min, pages) => `Of which listening to recitation: ${min} min${pages ? `, ${enPages(pages)}` : ''}`,
   best: (n) => (n === 0 ? 'Start your streak today' : `Best streak: ${en.days(n)}`),
   rule: 'A page counts as read once it has stayed on the screen for thirty seconds in a day, and a Tasmeeʿ counts every page recited. All of it stays on your phone.',
   week: 'This week (pages)',
@@ -99,6 +103,7 @@ export const QSTATS_FR: QuranStatsStrings = {
   minutes: 'Minutes de lecture',
   streak: 'Jours d’affilée',
   tasmeeToday: 'Tasmi‘ du jour',
+  listenToday: (min, pages) => `Dont écoute de la récitation\u00A0: ${min}\u00A0min${pages ? `, ${frPages(pages)}` : ''}`,
   best: (n) => (n === 0 ? 'Commencez votre série aujourd’hui' : `Meilleure série\u00A0: ${fr.days(n)}`),
   rule: 'Une page compte comme lue quand elle est restée trente secondes à l’écran dans la journée, et un tasmi‘ compte chaque page récitée. Tout reste sur votre téléphone.',
   week: 'Cette semaine (pages)',
@@ -138,6 +143,7 @@ export const QSTATS_DE: QuranStatsStrings = {
   minutes: 'Minuten Lesen',
   streak: 'Tage in Folge',
   tasmeeToday: 'Tasmi‘ heute',
+  listenToday: (min, pages) => `Davon Anhören der Rezitation: ${min} Min.${pages ? `, ${dePages(pages)}` : ''}`,
   best: (n) => (n === 0 ? 'Beginne heute deine Serie' : `Beste Serie: ${de.days(n)}`),
   rule: 'Eine Seite zählt als gelesen, wenn sie an einem Tag dreißig Sekunden auf dem Bildschirm war, und ein Tasmi‘ zählt jede rezitierte Seite. Alles bleibt auf deinem Telefon.',
   week: 'Diese Woche (Seiten)',
@@ -177,6 +183,7 @@ export const QSTATS_PT: QuranStatsStrings = {
   minutes: 'Minutos de leitura',
   streak: 'Dias seguidos',
   tasmeeToday: 'Tasmi‘ de hoje',
+  listenToday: (min, pages) => `Dos quais a ouvir a recitação: ${min} min${pages ? `, ${ptPages(pages)}` : ''}`,
   best: (n) => (n === 0 ? 'Comece hoje a sua série' : `Melhor série: ${pt.days(n)}`),
   rule: 'Uma página conta como lida quando fica trinta segundos no ecrã num dia, e um tasmi‘ conta cada página recitada. Tudo fica no seu telemóvel.',
   week: 'Esta semana (páginas)',
