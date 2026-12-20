@@ -36,6 +36,7 @@ import {
   quranId,
   riyadhNumber,
   riyadhSayings,
+  seedOf,
   sourcePools,
   wordsKey,
   type RiyadhSaying,
@@ -215,6 +216,7 @@ export function useTalib(): TalibView {
       s.chapters,
       s.sources,
       done,
+      seedOf(s.id),
     );
     // Hadiths only: a verse is one, whatever book it is quoted in.
     const keyOf = (id: number) => {
@@ -224,7 +226,7 @@ export function useTalib(): TalibView {
     };
     const taken = new Set([...done].map((id) => keyOf(id)).filter((k): k is string => !!k));
     return mixedPool(pools, keyOf, taken);
-  }, [data, s.chapters, s.sources, done, byId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, s.id, s.chapters, s.sources, done, byId]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage = currentStage(s);
   const phase = phaseOf(s, today);
   const left = newLeft(s, today);

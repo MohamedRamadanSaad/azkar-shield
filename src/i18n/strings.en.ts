@@ -373,7 +373,7 @@ export const en: Strings = {
     stage: (n: number) => `Stage ${n}`,
     intro: 'The Messenger of Allah ﷺ said: “Actions are only by intentions” (al-Bukhari and Muslim). So make your intention sincerely for Allah, and choose the chapters to memorise from: each day a hadith comes from them, and you review what you memorised after one, three and seven days. Each stage of ten hadiths ends with a test, and passing it gives its certificate.',
     chapters: 'Chapters to memorise from',
-    chaptersHint: 'Choose one or more; the hadiths come from them in order, shortest first.',
+    chaptersHint: 'Choose one or more; the hadiths are taken evenly from the start of each chapter to its end, and come in its order.',
     poolCount: (n: string) => `${n} hadiths to memorise in the chosen chapters`,
     poolEmpty: 'These chapters have no hadiths suited to memorising yet. Choose another.',
     perDay: 'New lessons each day',

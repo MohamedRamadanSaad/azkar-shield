@@ -1,6 +1,7 @@
 import { riyadhArabic } from '../../src/data/riyadhLoad';
 import { AYAH_WEIGHTS, JUZ_STARTS } from '../../src/data/quranMeta';
-import { MAX_ID, QURAN_BASE, RIYADH_BASE, ayahOf, juzVerses, kindOf, mixedPool, quranId, riyadhId, riyadhSayings, wordsKey } from '../../src/domain/talibSources';
+import { MAX_ID, QURAN_BASE, RIYADH_BASE, ayahOf, juzVerses, kindOf, mixedPool, quranId, riyadhId, riyadhSayings, seedOf, spreadGroups, spreadRounds, wordsKey } from '../../src/domain/talibSources';
+import { rng } from '../../src/domain/talib';
 
 describe('«طالب العلم»: the sources', () => {
   it('numbers every lesson in one space, so no two programmes share a number', () => {
@@ -70,5 +71,68 @@ describe('verse lessons learned under the earlier tafsir copy (17 Dec)', () => {
 
   it('still offers every group when nothing was learned', () => {
     expect(sourcePools(data([5906, 5910, 5915]), [], src, new Set()).quran).toEqual([5906, 5910, 5915].map(quranId));
+  });
+});
+
+describe('«طالب العلم»: lessons spread over the whole sura or chapter (Mohamed, 21 Dec)', () => {
+  const ITEMS = Array.from({ length: 100 }, (_, i) => i);
+
+  it('takes each round of ten from ten equal stretches, beginning and end alike, over many draws', () => {
+    const counts = Array(10).fill(0);
+    for (let seed = 1; seed <= 2000; seed++) for (const x of spreadRounds(ITEMS, 10, rng(seed)).slice(0, 10)) counts[Math.floor(x / 10)]++;
+    // Exactly one from each stretch in every first round: 2000 each, the first and the last too.
+    expect(counts).toEqual(Array(10).fill(2000));
+  });
+
+  it('reaches the same share of each tenth of the sura in the first rounds, whatever the sura\'s length', () => {
+    for (const n of [57, 120, 286]) {
+      const list = Array.from({ length: n }, (_, i) => i);
+      const tenths = Array(10).fill(0);
+      for (let seed = 1; seed <= 500; seed++) for (const x of spreadRounds(list, 10, rng(seed)).slice(0, 10)) tenths[Math.floor((x * 10) / n)]++;
+      const mean = tenths.reduce((a, b) => a + b, 0) / 10;
+      for (const t of tenths) expect(Math.abs(t - mean) / mean).toBeLessThan(0.25);
+    }
+  });
+
+  it('gives each round in the sura\'s order, takes every lesson once, and ends with what is left in order', () => {
+    const out = spreadRounds(ITEMS, 10, rng(7));
+    expect([...out].sort((a, b) => a - b)).toEqual(ITEMS);
+    for (let i = 0; i < out.length; i += 10) {
+      const round = out.slice(i, i + 10);
+      expect([...round].sort((a, b) => a - b)).toEqual(round);
+    }
+    expect(spreadRounds([1, 2, 3], 10, rng(1))).toEqual([1, 2, 3]);
+  });
+
+  it('is the same for the same programme and differs between programmes', () => {
+    const groups = [ITEMS.slice(0, 40), ITEMS.slice(40)];
+    expect(spreadGroups(groups, seedOf('main'))).toEqual(spreadGroups(groups, seedOf('main')));
+    expect(spreadGroups(groups, seedOf('main'))).not.toEqual(spreadGroups(groups, seedOf('x1')));
+    // The groups keep their order: the first sura's lessons all come before the second's.
+    const out = spreadGroups(groups, seedOf('main'));
+    expect(out.slice(0, 40).every((x) => x < 40)).toBe(true);
+  });
+});
+
+describe('«طالب العلم»: the Quran goes sura by sura, each spread and in order', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { sourcePools } = require('../../src/domain/talibSources');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { refOf } = require('../../src/domain/wird');
+  const lessons = (j: number) => juzVerses(j, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0);
+  const data = { index: { inCategory: () => [] }, nawawi: [], hadith: () => undefined, riyadh: () => new Map(), books: [], juzVerses: lessons };
+
+  it('takes a sura\'s lessons from its whole length, in its order, before the next sura', () => {
+    const q = sourcePools(data, [], { quran: [1], nawawi: [], riyadh: [] }, new Set(), seedOf('main')).quran.map((id: number) => ayahOf(id));
+    const baqarah = lessons(1).filter((g) => refOf(g).sura === 2);
+    // al-Fatiha's few lessons first, whole and in order; then al-Baqarah's first round of ten.
+    const fatiha = q.filter((g: number) => refOf(g).sura === 1);
+    expect(q.slice(0, fatiha.length)).toEqual(lessons(1).filter((g) => refOf(g).sura === 1));
+    const first = q.slice(fatiha.length, fatiha.length + 10);
+    expect(first.every((g: number) => refOf(g).sura === 2)).toBe(true);
+    expect([...first].sort((a, b) => a - b)).toEqual(first);
+    expect(baqarah.indexOf(first[0])).toBeLessThan(baqarah.length * 0.1);
+    expect(baqarah.indexOf(first[9])).toBeGreaterThanOrEqual(baqarah.length * 0.9 - 1);
+    expect([...q].sort((a: number, b: number) => a - b)).toEqual(lessons(1));
   });
 });

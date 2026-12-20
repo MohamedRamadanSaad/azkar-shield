@@ -379,7 +379,7 @@ export const de: Strings = {
     stage: (n: number) => `Stufe ${n}`,
     intro: 'Der Gesandte Allahs ﷺ sagte: „Die Taten sind nur gemäß den Absichten“ (al-Bukhari und Muslim). Mach deine Absicht also aufrichtig für Allah und wähle die Kapitel, aus denen du auswendig lernen willst: Jeden Tag bekommst du daraus einen Hadith, und du wiederholst das Gelernte nach einem, drei und sieben Tagen. Am Ende jeder Stufe von zehn Hadithen steht ein Test, und wer ihn besteht, erhält das Zertifikat der Stufe.',
     chapters: 'Kapitel zum Auswendiglernen',
-    chaptersHint: 'Wähle ein oder mehrere Kapitel; die Hadithe kommen daraus der Reihe nach, die kürzesten zuerst.',
+    chaptersHint: 'Wähle ein oder mehrere Kapitel; die Hadithe werden gleichmäßig vom Anfang bis zum Ende jedes Kapitels genommen und kommen in seiner Reihenfolge.',
     poolCount: (n: string) => `${n} Hadithe zum Auswendiglernen in den gewählten Kapiteln`,
     poolEmpty: 'Diese Kapitel enthalten keine Hadithe, die sich zum Auswendiglernen eignen. Wähle ein anderes.',
     perDay: 'Neue Lektionen pro Tag',
