@@ -5,6 +5,7 @@
  */
 import { AZKAR } from '../data/azkar';
 import type { Zikr } from './types';
+import { toWesternDigitsAny } from './arabic';
 
 export const MIN_REPEAT = 1;
 export const MAX_REPEAT = 1000;
@@ -103,7 +104,7 @@ export function withCount(counts: RepeatCounts, id: string, n: number): RepeatCo
 
 /** Reads typed digits (Western or Arabic-Indic); null when empty or out of range. */
 export function parseCount(text: string): number | null {
-  const digits = text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).trim();
+  const digits = toWesternDigitsAny(text).trim();
   if (!/^\d{1,4}$/.test(digits)) return null;
   const n = Number(digits);
   return n >= MIN_REPEAT && n <= MAX_REPEAT ? n : null;

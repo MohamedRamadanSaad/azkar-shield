@@ -12,6 +12,11 @@ export function toWesternDigits(value: string): string {
   return value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
 }
 
+/** Like toWesternDigits, and Persian digits (۰–۹, as some keyboards type them) too. */
+export function toWesternDigitsAny(value: string): string {
+  return toWesternDigits(value).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 /** 12-hour clock in Arabic: "٤:٥١ ص" / "٢:٤٤ م". Uses the device time zone. */
 export function formatClock(date: Date): string {
   const h24 = date.getHours();

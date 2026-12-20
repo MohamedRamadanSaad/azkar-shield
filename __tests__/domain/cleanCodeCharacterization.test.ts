@@ -11,7 +11,7 @@ import { ayahByNumber } from '../../src/domain/ayahPick';
 import { toNumber } from '../../src/domain/suraFind';
 import { searchable } from '../../src/domain/hisn';
 import { inLangDigits } from '../../src/i18n/format';
-import { toArabicDigits, toWesternDigits } from '../../src/domain/arabic';
+import { toArabicDigits, toWesternDigits, toWesternDigitsAny } from '../../src/domain/arabic';
 
 /** The linear search talib used before it moved to wird's refOf (kept here as the reference). */
 function suraAyaOf(g: number): { sura: number; aya: number } {
@@ -71,6 +71,9 @@ describe('typed digits (Western and Arabic-Indic) are read the same everywhere',
   it('the shared helpers', () => {
     expect(toWesternDigits('صفحة ٠١٢٣٤٥٦٧٨٩ و12')).toBe('صفحة 0123456789 و12');
     expect(toArabicDigits(toWesternDigits('٢٥٥'))).toBe('٢٥٥');
+    // Persian digits only where asked for (a typed count).
+    expect(toWesternDigits('۳۳')).toBe('۳۳');
+    expect(toWesternDigitsAny('۳۳ و٣٣ و33')).toBe('33 و33 و33');
   });
   it('typed count in the language digits', () => {
     expect(inLangDigits('٣a4', (n) => `[${n}]`)).toBe('[34]');
