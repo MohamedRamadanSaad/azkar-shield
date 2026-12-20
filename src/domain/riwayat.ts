@@ -9,6 +9,7 @@
  * (the tafsir, the recitations, the search, the wird) stays with Hafs.
  */
 import { RIWAYA_PACKS, type RiwayaPack } from '../data/riwayatPacks';
+import type { Settings } from './types';
 
 export type RiwayaId = 'hafs' | 'shubah' | 'warsh' | 'qalun' | 'duri' | 'susi' | 'bazzi';
 export type ImamId = 'asim' | 'nafi' | 'abuamr' | 'ibnkathir';
@@ -66,4 +67,21 @@ export const riwayaPage = (s: RiwayatSettings, id: RiwayaId, hafsPage: number): 
 /** Leaving a page in the current riwaya remembers it for that riwaya only. */
 export function withRiwayaPage(s: RiwayatSettings, page: number): RiwayatSettings {
   return s.current === 'hafs' ? s : { ...s, pages: { ...s.pages, [s.current]: page } };
+}
+
+/** The open page kept for the riwaya being read: Hafs in quran.page, the others in their own. */
+export function savePage(s: Settings, riwaya: RiwayaId, page: number): Settings {
+  if (riwaya === 'hafs') return s.quran.page === page ? s : { ...s, quran: { ...s.quran, page } };
+  if (s.quran.riwayat.pages[riwaya] === page) return s;
+  return { ...s, quran: { ...s.quran, riwayat: withRiwayaPage({ ...s.quran.riwayat, current: riwaya }, page) } };
+}
+
+/** Sura and ayah of the g-th ayah, by a riwaya's own sura counts. */
+export function refIn(ayas: readonly number[], g: number): { sura: number; aya: number } {
+  let left = g;
+  for (let i = 0; i < ayas.length; i++) {
+    if (left < ayas[i]) return { sura: i + 1, aya: left + 1 };
+    left -= ayas[i];
+  }
+  return { sura: ayas.length, aya: ayas[ayas.length - 1] ?? 1 };
 }

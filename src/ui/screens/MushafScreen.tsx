@@ -15,8 +15,7 @@ import { tajweedColors, tajweedKey } from '../../domain/tajweed';
 import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
 import { chooseReciter, planOf, SHEET_TABS, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
-import { RIWAYAT, riwayaPage, withRiwayaPage, type RiwayaId } from '../../domain/riwayat';
-import type { Settings } from '../../domain/types';
+import { refIn, RIWAYAT, riwayaPage, savePage, type RiwayaId } from '../../domain/riwayat';
 import { isReady, loadRiwayaFont, riwayaSource, riwayaSuras } from '../../services/riwayaPacks';
 import { RiwayaSheet } from '../components/RiwayaSheet';
 import { ayahPlace } from '../../domain/ayahPick';
@@ -87,22 +86,6 @@ const juzSpan = (page: number): [number, number?] => {
 const NO_TINTS = { selected: null, playing: null, marks: new Set<number>(), range: null, found: null };
 
 /** Saves the page left: Hafs's in quran.page, another riwaya's in its own place. */
-function savePage(s: Settings, riwaya: RiwayaId, page: number): Settings {
-  if (riwaya === 'hafs') return s.quran.page === page ? s : { ...s, quran: { ...s.quran, page } };
-  if (s.quran.riwayat.pages[riwaya] === page) return s;
-  return { ...s, quran: { ...s.quran, riwayat: withRiwayaPage({ ...s.quran.riwayat, current: riwaya }, page) } };
-}
-
-/** Sura and ayah of the g-th ayah, by a riwaya's own sura counts. */
-export function refIn(ayas: readonly number[], g: number): { sura: number; aya: number } {
-  let left = g;
-  for (let i = 0; i < ayas.length; i++) {
-    if (left < ayas[i]) return { sura: i + 1, aya: left + 1 };
-    left -= ayas[i];
-  }
-  return { sura: ayas.length, aya: ayas[ayas.length - 1] ?? 1 };
-}
-
 export function MushafScreen({ page: openPage, at, mark, portion, onBack, onIndex, recite, listen: openWithListen, tasmee: openTasmeeAt, onFull }: Props) {
   const { settings, updateSettings, quran, wirdDayNow } = useApp();
   const { t, tokens, rtl, lang, f } = useUi();

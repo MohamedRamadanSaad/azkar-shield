@@ -2,7 +2,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { Settings } from '../../src/domain/types';
 import { tokensOf } from '../../src/ui/mushaf/MushafPage';
-import { MushafScreen, refIn } from '../../src/ui/screens/MushafScreen';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { refIn } from '../../src/domain/riwayat';
 import { renderWithApp } from '../helpers';
 
 // The packs on the phone: Warsh downloads on request; its page 1 is two short lines.
