@@ -252,7 +252,8 @@ function __audit({ lang, mode }) {
     const centred = cs.textAlign === 'center' || Math.abs(ink.left - (r.left + padL) - (r.right - padR - ink.right)) <= 2;
     if (free > 6 && !centred && cs.display !== 'inline') {
       const arabicText = ARABIC.test(text) && !LATIN.test(text.replace(LATIN_OK_TOKENS, ''));
-      if (arabicText && r.right - padR - ink.right > 3) add('align', el, `Arabic ${Math.round(r.right - padR - ink.right)}px away from the right edge (text-align: ${cs.textAlign})`);
+      // A mushaf word holds no-break spaces before it on purpose (room for marks that overhang it): not a misalignment.
+      if (arabicText && !(el.textContent || '').startsWith('\u00A0') && r.right - padR - ink.right > 3) add('align', el, `Arabic ${Math.round(r.right - padR - ink.right)}px away from the right edge (text-align: ${cs.textAlign})`);
       if (!rtl && !ARABIC.test(text) && ink.left - (r.left + padL) > 3 && cs.textAlign !== 'right' && cs.textAlign !== 'end')
         add('align', el, `Latin ${Math.round(ink.left - r.left - padL)}px away from the left edge`, 'warn');
     }

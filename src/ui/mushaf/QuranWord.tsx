@@ -112,8 +112,8 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
 }
 
 /** The word in coloured nested Texts (colour only), for the Text path. */
-function TajweedPieces({ text, runs, colors, bold, numberSize }: { text: string; runs: Runs; colors: readonly string[]; bold: boolean; numberSize?: number }) {
-  const [word, number] = bold || numberSize ? splitAyahNumber(text) : [text, ''];
+function TajweedPieces({ text, runs, colors, bold }: { text: string; runs: Runs; colors: readonly string[]; bold: boolean }) {
+  const [word, number] = bold ? splitAyahNumber(text) : [text, ''];
   return (
     <>
       {joinedPieces(tajweedPieces(word, runs)).map(([t, r], i) =>
@@ -127,28 +127,19 @@ function TajweedPieces({ text, runs, colors, bold, numberSize }: { text: string;
           t
         ),
       )}
-      {number ? <AyahNumber number={number} size={numberSize} /> : null}
+      {number ? <Text allowFontScaling={false} style={styles.regular}>{number}</Text> : null}
     </>
   );
 }
 
-/** An ayah number on the Text path: the regular weight (the bold fills its circle in), at its larger size when given. */
-function AyahNumber({ number, size }: { number: string; size?: number }) {
-  return (
-    <Text allowFontScaling={false} style={[styles.regular, size ? { fontSize: size } : null]}>
-      {number}
-    </Text>
-  );
-}
-
-/** A bold word whose ayah number keeps the regular weight; or any word whose number is drawn larger (numberSize). */
-export function BoldWord({ text, numberSize }: { text: string; numberSize?: number }) {
+/** A bold word whose ayah number keeps the regular weight. */
+export function BoldWord({ text }: { text: string }) {
   const [word, number] = splitAyahNumber(text);
   if (!number) return <>{text}</>;
   return (
     <>
       {word}
-      <AyahNumber number={number} size={numberSize} />
+      <Text allowFontScaling={false} style={styles.regular}>{number}</Text>
     </>
   );
 }
@@ -171,21 +162,17 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
   const Native = QuranWordNative;
   const big = bigNumber(draw.word, draw.fontFamily);
   if (!Native) {
-    // Here the Text draws the larger number itself (in the regular weight: no bold digits on this path).
-    const numberSize = big ? draw.fontSize * NUMBER_SCALE : undefined;
+    // The Text path (the web gallery, the tests) lays the word out as the native path does: the number at the
+    // words' size and one more no-break space after it, so the lines fit and stand the same. Only the native
+    // view draws it larger, with bold digits (a larger nested Text made the word's line taller).
     const body: ReactNode =
-      draw.colors && draw.runs?.length ? (
-        <TajweedPieces text={draw.word} runs={draw.runs} colors={draw.colors} bold={draw.bold} numberSize={numberSize} />
-      ) : draw.bold || big ? (
-        <BoldWord text={draw.word} numberSize={numberSize} />
-      ) : (
-        draw.word
-      );
+      draw.colors && draw.runs?.length ? <TajweedPieces text={draw.word} runs={draw.runs} colors={draw.colors} bold={draw.bold} /> : draw.bold ? <BoldWord text={draw.word} /> : draw.word;
+    const after = big ? NBSP.repeat(trailOf(draw)) : trail;
     return (
       <Text allowFontScaling={false} {...textProps} style={style}>
         {lead}
         {body}
-        {trail}
+        {after}
       </Text>
     );
   }
