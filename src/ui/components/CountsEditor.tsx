@@ -12,9 +12,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import type { Settings } from '../../domain/types';
-import { DEFAULT_HIDDEN, defaultRepeat, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
+import { DEFAULT_HIDDEN, defaultRepeat, isDefaultHidden, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
 
-const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 import { allOrderedIndices, moveInOrder, toggleEssential } from '../../domain/essentials';
 import { Icon } from './Icon';
 import { zikrTitle } from '../../i18n/zikr';
@@ -163,7 +162,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
   const order = allOrderedIndices(settings.order);
   const stars = azkar.filter((z) => z.essential).length;
   const shown = azkar.filter((z) => !z.hidden).length;
-  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null || !sameIds(settings.hidden, DEFAULT_HIDDEN);
+  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null || !isDefaultHidden(settings.hidden);
   const commit = (id: string, n: number) => updateSettings((s) => ({ ...s, counts: withCount(s.counts, id, n) }));
   const move = (id: string, step: -1 | 1) => updateSettings((s) => ({ ...s, order: moveInOrder(s.order, id, step) }));
   const star = (id: string) => updateSettings((s) => ({ ...s, essentials: toggleEssential(userAzkar(s), id) }));

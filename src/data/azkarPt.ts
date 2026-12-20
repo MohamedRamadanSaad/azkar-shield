@@ -200,4 +200,11 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     virtue: 'Equivale a libertar dez escravos; são-lhe registadas cem boas ações e apagadas cem más ações, e é para ele uma proteção contra Satanás nesse dia até ao entardecer.',
     source: 'Al-Bukhari e Muslim',
   },
+  // The opening line (z00): no narrated reward, so no virtue or source is shown.
+  z00: {
+    title: { m: 'A abertura' },
+    meaning: 'Todo o louvor pertence somente a Allah, e que a bênção e a paz estejam sobre aquele depois de quem não há profeta.',
+    virtue: '',
+    source: '',
+  },
 };

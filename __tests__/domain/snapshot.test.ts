@@ -81,7 +81,7 @@ describe('cheerFor', () => {
     expect(cheerFor(sumWith(3))).toBe('بداية مباركة');
     expect(cheerFor(sumWith(16))).toBe('أحسنت، واصل');
     expect(cheerFor(sumWith(26))).toBe('اقتربت، واصل');
-    expect(cheerFor(sumWith(31))).toBe('بقي ذكر واحد فقط');
-    expect(cheerFor(sumWith(32))).toBe('اكتمل درعك، حفظك الله');
+    expect(cheerFor(sumWith(32))).toBe('بقي ذكر واحد فقط');
+    expect(cheerFor(sumWith(33))).toBe('اكتمل درعك، حفظك الله');
   });
 });

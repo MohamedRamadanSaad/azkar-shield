@@ -40,6 +40,17 @@ export interface StatsData {
 }
 
 const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >= 0);
+
+/** AZKAR's length before the opening line (z00) was added at its end on 20 Dec. */
+const LENGTH_BEFORE_OPENING = 32;
+/** The day the opening line (z00) was added. */
+const OPENING_ADDED = '2026-12-20';
+/**
+ * A record's per-dhikr mask is usable when it covers every zikr, or every one that existed when it
+ * was saved (records written before z00 are one shorter; z00 counts as said there, it did not exist).
+ */
+const maskFits = (mask: string | undefined): mask is string => !!mask && mask.length >= LENGTH_BEFORE_OPENING && mask.length <= AZKAR.length;
+const maskAt = (mask: string, i: number): string => (i < mask.length ? mask[i] : '1');
 export const ESSENTIAL_COUNT = ESSENTIALS.length;
 
 /**
@@ -48,7 +59,7 @@ export const ESSENTIAL_COUNT = ESSENTIALS.length;
  */
 function essentialsDone(s: SessionRecord, essentials: readonly number[]): boolean {
   if (isComplete(s)) return true;
-  if (s.doneMask && s.doneMask.length === AZKAR.length) return essentials.every((i) => s.doneMask![i] === '1');
+  if (maskFits(s.doneMask)) return essentials.every((i) => maskAt(s.doneMask!, i) === '1');
   return s.essentialDone >= essentials.length;
 }
 
@@ -290,7 +301,7 @@ export function mostMissed(
   azkar: readonly Zikr[] = AZKAR,
 ): MissedZikr[] {
   const started = sessions.filter(
-    (s) => s.day >= fromDay && s.day <= toDay && s.day < today && s.taps > 0 && s.doneMask && s.doneMask.length === AZKAR.length,
+    (s) => s.day >= fromDay && s.day <= toDay && s.day < today && s.taps > 0 && maskFits(s.doneMask),
   );
   if (!started.length) return [];
   return AZKAR.map((_, index) => {
@@ -300,7 +311,7 @@ export function mostMissed(
       return Math.max(1, azkar[index].repeat - said);
     };
     const when = started
-      .filter((s) => !isComplete(s) && s.doneMask![index] === '0' && !madeUp(s))
+      .filter((s) => !isComplete(s) && maskAt(s.doneMask!, index) === '0' && !madeUp(s))
       .map((s) => ({ day: s.day, kind: s.kind, left: left(s) }))
       .sort((a, b) => (a.day === b.day ? a.kind.localeCompare(b.kind) : b.day.localeCompare(a.day)));
     return { index, missed: when.length, of: started.length, when };
@@ -346,9 +357,11 @@ export function missedSince(
       const when = slots
         .filter(({ day, kind, rec }) => {
           if (makeups.some((x) => x.day === day && x.kind === kind && x.index === index)) return false;
+          // The opening line was added on 20 Dec: it is not owed for the sessions before it.
+          if (z.id === 'z00' && day < OPENING_ADDED) return false;
           if (!rec) return true;
           if (isComplete(rec)) return false;
-          return rec.doneMask && rec.doneMask.length === AZKAR.length ? rec.doneMask[index] === '0' : true;
+          return maskFits(rec.doneMask) ? maskAt(rec.doneMask, index) === '0' : true;
         })
         .map(({ day, kind, rec }) => {
           const said = rec?.counts ? Number(rec.counts.split(',')[index]) || 0 : 0;

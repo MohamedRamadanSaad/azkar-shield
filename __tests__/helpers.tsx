@@ -18,9 +18,11 @@ export const at = (h: number, m = 0, day = 19) => new Date(2026, 10, day, h, m);
 /**
  * Since 5 Dec the stored default hides the azkar that حصن المسلم does not list
  * (DEFAULT_HIDDEN). The screen tests were written against the full list of 32,
- * so the test app starts with every dhikr shown unless a test passes settings.
+ * so the test app starts with those 32 shown unless a test passes settings: the
+ * opening line added on 20 Dec (z00, read first) is switched off here, and its own
+ * tests (OpeningZikr.test) show it.
  */
-export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: [], onboarded: true };
+export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: ['z00'], onboarded: true };
 
 export function fullBucket(): number[] {
   return AZKAR.map((z) => z.repeat);

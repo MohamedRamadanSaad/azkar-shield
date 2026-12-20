@@ -11,7 +11,7 @@ import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
-import { visibleIndices } from '../../domain/essentials';
+import { onBoard, visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
@@ -385,7 +385,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               size={allDone && essentialOnly ? 26 : 32}
               gap={4}
               available={screenW - 28 - 40}
-              indices={doneIndices}
+              indices={onBoard(doneIndices)}
               sparkle
               a11yLabel={(d, n) => t.home.doneOf(d, n)}
             />
@@ -429,6 +429,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   </View>
                 </Pressable>
               </Animated.View>
+              {/* The opening line (z00) has no narrated reward: no «الفضل» tab for it. */}
+              {zikr.virtue ? (
               <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: pal.chip }]}>
                 {(['zikr', 'virtue'] as const).map((k) => (
                   <Pressable
@@ -446,6 +448,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   </Pressable>
                 ))}
               </View>
+              ) : null}
             </View>
             <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>
             <View style={styles.textScroll}>
@@ -468,7 +471,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               }}
             >
             <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textPad}>
-              {tab === 'virtue' ? (
+              {tab === 'virtue' && zikr.virtue ? (
                 <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
                   {/* Arabic shows the note of حصن المسلم as printed (Mohamed, 5 Dec); the other
                       languages keep their translated virtue and add the book's note under it. */}

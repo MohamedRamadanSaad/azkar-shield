@@ -203,4 +203,11 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     virtue: 'It is like freeing ten slaves; a hundred good deeds are written for him, a hundred bad deeds erased, and it protects him from Satan that day until evening.',
     source: 'Bukhari and Muslim',
   },
+  // The opening line (z00): no narrated reward, so no virtue or source is shown.
+  z00: {
+    title: { m: 'The opening' },
+    meaning: 'All praise is for Allah alone, and blessings and peace be upon the one after whom there is no prophet.',
+    virtue: '',
+    source: '',
+  },
 };

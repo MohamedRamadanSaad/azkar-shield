@@ -87,15 +87,15 @@ describe('progress reducer', () => {
     const sum = summarize(s, KEY, AZKAR);
     expect(sum.percent).toBe(100);
     expect(sum.complete).toBe(true);
-    expect(sum.doneCount).toBe(32);
+    expect(sum.doneCount).toBe(33);
   });
 
   it('computes rounded percentages', () => {
     let s = EMPTY_PROGRESS;
     for (let i = 0; i < 8; i++) s = tapN(s, i, AZKAR[i].repeat);
-    expect(summarize(s, KEY, AZKAR).percent).toBe(25);
+    expect(summarize(s, KEY, AZKAR).percent).toBe(24); // 8/33 = 24.2
     s = tapN(s, 8, 1);
-    expect(summarize(s, KEY, AZKAR).percent).toBe(28); // 9/32 = 28.1
+    expect(summarize(s, KEY, AZKAR).percent).toBe(27); // 9/33 = 27.3
   });
 });
 
@@ -130,7 +130,7 @@ describe('sanitizeProgress / hydrate', () => {
     // Stored counts keep up to the largest allowed count (the user may raise a
     // zikr's target); the summary reads anything above the target as done.
     expect(counts.slice(0, 4)).toEqual([5, 0, 0, 2]);
-    expect(counts).toHaveLength(32);
+    expect(counts).toHaveLength(33);
     expect(sanitizeProgress({ buckets: { 'm:2026-11-19': [5000] } }, AZKAR).buckets['m:2026-11-19']![0]).toBe(1000);
     const s = summarize(clean, 'm:2026-11-19', AZKAR);
     expect(s.counts[0]).toBe(AZKAR[0].repeat);

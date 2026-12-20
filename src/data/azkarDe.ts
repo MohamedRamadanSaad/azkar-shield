@@ -198,4 +198,11 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     virtue: 'Es ist, als würde man zehn Sklaven befreien; hundert gute Taten werden ihm aufgeschrieben, hundert schlechte Taten getilgt, und es schützt ihn an diesem Tag bis zum Abend vor dem Satan.',
     source: 'al-Buchari und Muslim',
   },
+  // The opening line (z00): no narrated reward, so no virtue or source is shown.
+  z00: {
+    title: { m: 'Die Eröffnung' },
+    meaning: 'Alles Lob gebührt Allah allein, und Segen und Frieden seien auf dem, nach dem es keinen Propheten mehr gibt.',
+    virtue: '',
+    source: '',
+  },
 };

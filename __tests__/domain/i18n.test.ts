@@ -67,8 +67,11 @@ describe('strings', () => {
       expect(e).toBeDefined();
       expect(e.title.m.length).toBeGreaterThan(3);
       expect(e.meaning.length).toBeGreaterThan(10);
-      expect(e.virtue.length).toBeGreaterThan(10);
-      expect(e.source.length).toBeGreaterThan(3);
+      // The opening line (z00) has no narrated reward to translate.
+      if (z.virtue) {
+        expect(e.virtue.length).toBeGreaterThan(10);
+        expect(e.source.length).toBeGreaterThan(3);
+      } else expect(e.virtue + e.source).toBe('');
       if (z.title.e) expect(e.title.e).toBeDefined();
       expect(REWARD_NAMES.ar[z.icon]).toBeTruthy();
       expect(REWARD_NAMES.en[z.icon]).toMatch(/^[A-Z]/);

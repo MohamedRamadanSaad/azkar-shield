@@ -1,6 +1,6 @@
 import { AZKAR } from '../../src/data/azkar';
 import { azkarFor } from '../../src/domain/azkarCounts';
-import { ALL_INDICES, ESSENTIAL_INDICES, cleanEssentials, cleanOrder, essentialIndices, moveInOrder, orderedIndices, toggleEssential, visibleIndices } from '../../src/domain/essentials';
+import { ALL_INDICES, BOOK_ORDER, ESSENTIAL_INDICES, boardIndices, cleanEssentials, cleanOrder, essentialIndices, moveInOrder, orderedIndices, toggleEssential, visibleIndices } from '../../src/domain/essentials';
 import { mergeSettings } from '../../src/domain/settings';
 import { monthSummary, type SessionRecord } from '../../src/domain/stats';
 
@@ -9,8 +9,14 @@ const idx = (id: string) => ids.indexOf(id);
 
 describe('the user\'s order of the azkar', () => {
   it('keeps known ids once, puts the rest after, and forgets the book\'s own order', () => {
-    expect(cleanOrder(['z09', 'zz', 'z09', 3, 'z01'])).toEqual(['z09', 'z01', ...ids.filter((x) => x !== 'z09' && x !== 'z01')]);
-    expect(cleanOrder(ids)).toEqual([]);
+    // An order saved before the opening line (z00) existed: it goes first, the rest after the user's.
+    expect(cleanOrder(['z09', 'zz', 'z09', 3, 'z01'])).toEqual(['z00', 'z09', 'z01', ...BOOK_ORDER.filter((x) => !['z00', 'z09', 'z01'].includes(x))]);
+    expect(cleanOrder(['z09', 'z00'])).toEqual(['z09', 'z00', ...BOOK_ORDER.filter((x) => x !== 'z00' && x !== 'z09')]);
+    expect(cleanOrder(BOOK_ORDER)).toEqual([]);
+    // AZKAR's stored order is no longer the reading order: the opening is read first.
+    expect(cleanOrder(ids)).toEqual(ids);
+    expect(BOOK_ORDER[0]).toBe('z00');
+    expect(ALL_INDICES[0]).toBe(idx('z00'));
     expect(cleanOrder('z01')).toEqual([]);
     expect(cleanOrder([])).toEqual([]);
   });
@@ -18,16 +24,25 @@ describe('the user\'s order of the azkar', () => {
   it('gives AZKAR indices in that order', () => {
     expect(orderedIndices([])).toBe(ALL_INDICES);
     const order = cleanOrder(['z09']);
-    expect(orderedIndices(order).slice(0, 2)).toEqual([idx('z09'), idx('z01')]);
+    expect(orderedIndices(order).slice(0, 3)).toEqual([idx('z00'), idx('z09'), idx('z01')]);
     expect(orderedIndices(order)).toBe(orderedIndices(order));
   });
 
   it('moves one zikr a place, and not past the ends', () => {
     const once = moveInOrder([], 'z01', 1);
-    expect(once.slice(0, 2)).toEqual(['z02', 'z01']);
+    expect(once.slice(0, 3)).toEqual(['z00', 'z02', 'z01']);
     expect(moveInOrder(once, 'z01', -1)).toEqual([]);
-    expect(moveInOrder([], 'z01', -1)).toEqual([]);
-    expect(moveInOrder([], ids[ids.length - 1], 1)).toEqual([]);
+    expect(moveInOrder([], 'z00', -1)).toEqual([]);
+    expect(moveInOrder([], BOOK_ORDER[BOOK_ORDER.length - 1], 1)).toEqual([]);
+    // The opening can be moved like any other zikr.
+    expect(moveInOrder([], 'z00', 1).slice(0, 2)).toEqual(['z01', 'z00']);
+  });
+
+  it('leaves the opening line off the medallion boards (it has no reward medallion)', () => {
+    expect(boardIndices()).toHaveLength(32);
+    expect(boardIndices()).not.toContain(idx('z00'));
+    expect(boardIndices()).toBe(boardIndices());
+    expect(boardIndices()[0]).toBe(idx('z01'));
   });
 });
 
@@ -58,13 +73,13 @@ describe('the user\'s essentials («مستعجل؟»)', () => {
     const azkar = azkarFor({}, ['z02', 'z05']);
     const order = cleanOrder(['z05']);
     expect(visibleIndices(true, azkar, order)).toEqual([idx('z05'), idx('z02')]);
-    expect(visibleIndices(false, azkar, order)[0]).toBe(idx('z05'));
+    expect(visibleIndices(false, azkar, order).slice(0, 2)).toEqual([idx('z00'), idx('z05')]);
     expect(essentialIndices()).toEqual(ESSENTIAL_INDICES);
   });
 
   it('settings keep both choices, cleaned', () => {
     const s = mergeSettings({ order: ['z09', 'x'], essentials: ['z09', 'x'] });
-    expect(s.order[0]).toBe('z09');
+    expect(s.order.slice(0, 2)).toEqual(['z00', 'z09']);
     expect(s.essentials).toEqual(['z09']);
     expect(mergeSettings({}).order).toEqual([]);
     expect(mergeSettings({}).essentials).toBeNull();

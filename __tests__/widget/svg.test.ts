@@ -85,7 +85,8 @@ describe('shieldSvg', () => {
 });
 
 describe('boardSvg', () => {
-  const cells = AZKAR.map((z, i) => ({ icon: z.icon, essential: z.essential, lit: i < 10 }));
+  // The board's medallions: every zikr but the opening line, which has none.
+  const cells = AZKAR.filter((z) => z.virtue).map((z, i) => ({ icon: z.icon, essential: z.essential, lit: i < 10 }));
 
   it('draws one medallion per zikr in an 8x4 grid', () => {
     const svg = boardSvg(cells, 'm');

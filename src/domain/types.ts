@@ -10,7 +10,7 @@ export type IconKey =
   | 'gate' | 'chain' | 'gift' | 'curtain' | 'relief' | 'anchor' | 'pulse' | 'mountain'
   | 'umbrella' | 'unseen' | 'bolt' | 'crescent' | 'lifebuoy' | 'seedling' | 'key'
   | 'fortress' | 'nightshield' | 'eyeshield' | 'lamp' | 'quill' | 'scale' | 'dome'
-  | 'waves' | 'unity';
+  | 'waves' | 'unity' | 'opening';
 
 export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil';
 
@@ -38,7 +38,8 @@ export interface Zikr {
   readonly repeat: number;
   readonly title: Variant;
   readonly text: Variant;
-  readonly virtue: Virtue;
+  /** The reward as narrated; absent for the opening line (z00), which carries none. */
+  readonly virtue?: Virtue;
   /**
    * The note printed under the dhikr in حصن المسلم (reward and takhrij), verbatim, for the
    * azkar the book lists in its morning and evening chapters (Mohamed, 5 Dec). Shown in

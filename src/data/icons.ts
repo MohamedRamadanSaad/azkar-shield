@@ -80,6 +80,8 @@ const PATHS: Record<Exclude<IconKey, 'dawn'>, string> = {
   // Sins wiped away even if like the foam of the sea.
   waves: 'M2 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M2 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0',
   // Like freeing ten souls: Tawhid.
+  // The opening: a mihrab arch, where the remembrance begins.
+  opening: 'M6 21V11a6 6 0 0 1 12 0v10M3 21h18M9.5 21v-5.5a2.5 2.5 0 0 1 5 0V21M12 2.5v1.5',
   unity: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
 };
 
@@ -116,6 +118,7 @@ export const ICON_NAMES: Record<IconKey, string> = {
   dome: 'الشفاعة',
   waves: 'محو الخطايا',
   unity: 'عتق عشر رقاب',
+  opening: 'حمد الله والصلاة على نبيه ﷺ',
 };
 
 export const ICON_KEYS = Object.keys(ICON_NAMES) as IconKey[];
