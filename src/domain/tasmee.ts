@@ -16,6 +16,7 @@
  * `uncertain`.
  */
 import { SURAS } from '../data/quranMeta';
+import { timeOfWord, type TimelineStep } from './tasmeeTimeline';
 
 /** A word of the Complex's text: the ayah (0-based over the Quran) and its place in the ayah (0-based). */
 export interface WordAt {
@@ -624,6 +625,65 @@ export interface TasmeeRecord {
   readonly hide?: boolean;
   /** Words shown at the reader's request («أظهر الكلمة»): their ayahs were not counted from memory. */
   readonly prompted?: number;
+  /**
+   * The places noted, for «تفاصيل التسميع» (Mohamed, 20 Dec, design ب): kept from 1.2.8 (216) on. Records
+   * from before have none (their counts only); an empty list is a tasmee with nothing noted. Never the
+   * text the engine heard.
+   */
+  readonly notes?: readonly SavedNote[];
+}
+
+/**
+ * A place noted in a saved tasmee: its kind, the word (`g`, `w` as WordAt), the pronunciation kind for a
+ * pronunciation note, and `t`, the milliseconds into the recording to play it from (when one was kept).
+ */
+export interface SavedNote {
+  readonly k: NoteKind;
+  readonly g: number;
+  readonly w: number;
+  readonly p?: PronKind;
+  readonly t?: number;
+}
+
+/** The most places a saved tasmee keeps (in mushaf order); a page's tasmee rarely has more than a few. */
+export const SAVED_NOTES_MAX = 200;
+/** Played from a little before the place, so the reader hears where he was. */
+export const PLAY_LEAD_MS = 1500;
+
+/** The notes of a tasmee as it keeps them: in mushaf order, with the time to play each from. */
+export function savedNotesOf(notes: Iterable<Note>, timeline?: readonly TimelineStep[]): SavedNote[] {
+  return placesOf(notes)
+    .slice(0, SAVED_NOTES_MAX)
+    .map((n) => {
+      const at = timeline ? timeOfWord(timeline, n.at) : null;
+      return {
+        k: n.kind,
+        g: n.at.g,
+        w: n.at.w,
+        ...(n.kind === 'pron' && n.pron ? { p: n.pron } : {}),
+        ...(at !== null ? { t: Math.max(0, at - PLAY_LEAD_MS) } : {}),
+      };
+    });
+}
+
+const NOTE_KINDS: readonly NoteKind[] = ['different', 'notHeard', 'added', 'pron'];
+const PRON_KINDS: readonly PronKind[] = ['harakat', 'madd', 'shadda', 'ghunna'];
+
+/** A saved list as read back: places that do not hold are dropped; anything else than a list is none. */
+function cleanNotes(raw: unknown): SavedNote[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: SavedNote[] = [];
+  for (const x of raw.slice(0, SAVED_NOTES_MAX)) {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const k = NOTE_KINDS.find((n) => n === o.k);
+    const g = int(o.g, 0, 6235);
+    const w = int(o.w, 0, 200);
+    if (!k || g === null || w === null) continue;
+    const p = k === 'pron' ? PRON_KINDS.find((n) => n === o.p) : undefined;
+    const t = int(o.t, 0, 24 * 3600 * 1000);
+    out.push({ k, g, w, ...(p ? { p } : {}), ...(t !== null ? { t } : {}) });
+  }
+  return out;
 }
 
 /** Keeping recordings: not asked yet, yes, no. */
@@ -819,6 +879,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     const counts = cleanCounts(o.counts);
     const hide = typeof o.hide === 'boolean' ? o.hide : undefined;
     const prompted = int(o.prompted, 1, 100000) ?? undefined;
+    const notes = cleanNotes(o.notes);
     history.push({
       at,
       from,
@@ -831,6 +892,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
       ...(o.rec === true && id ? { rec: true } : {}),
       ...(hide !== undefined ? { hide } : {}),
       ...(prompted !== undefined ? { prompted } : {}),
+      ...(notes ? { notes } : {}),
     });
   }
   const weak: Record<string, number> = {};
@@ -871,7 +933,7 @@ export function recordTasmee(
   from: number,
   to: number,
   notes: Iterable<Note>,
-  extra: { id?: string; ms?: number; rec?: boolean; hide?: boolean; prompted?: number } = {},
+  extra: { id?: string; ms?: number; rec?: boolean; hide?: boolean; prompted?: number; timeline?: readonly TimelineStep[] } = {},
 ): TasmeeSettings {
   const list = [...notes];
   const memo = list.filter((n) => n.kind !== 'pron').length;
@@ -893,6 +955,8 @@ export function recordTasmee(
     ...(extra.rec && extra.id ? { rec: true } : {}),
     ...(extra.hide !== undefined ? { hide: extra.hide } : {}),
     ...(extra.prompted ? { prompted: extra.prompted } : {}),
+    // The times only where the recording was kept: without it there is nothing to play.
+    notes: savedNotesOf(list, extra.rec && extra.id ? extra.timeline : undefined),
   };
   return { ...t, history: [rec, ...t.history].slice(0, HISTORY_MAX), weak: kept };
 }

@@ -1,0 +1,149 @@
+/**
+ * «تفاصيل التسميع» (Mohamed, 20 Dec, design ب): a saved tasmee's ayahs with the places noted marked; a tap
+ * on a marked word opens the right word, the recording from that place, and the word's rules with the verses
+ * of «تحفة الأطفال». Records from before keep their counts and say the places are kept from now on.
+ */
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { DEFAULT_QURAN } from '../../src/domain/quranSettings';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { DEFAULT_TASMEE, type TasmeeSettings } from '../../src/domain/tasmee';
+import type { Settings } from '../../src/domain/types';
+import { MushafScreen } from '../../src/ui/screens/MushafScreen';
+import { renderWithApp } from '../helpers';
+
+const mockSeek = jest.fn(async () => undefined);
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: () => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    remove: jest.fn(),
+    seekTo: mockSeek,
+    setPlaybackRate: jest.fn(),
+    addListener: () => ({ remove: jest.fn() }),
+  }),
+  createAudioPlaylist: () => ({ play: jest.fn(), pause: jest.fn(), add: jest.fn(), insert: jest.fn(), skipTo: jest.fn(), addListener: () => ({ remove: jest.fn() }), release: jest.fn() }),
+  setAudioModeAsync: jest.fn(async () => undefined),
+  setIsAudioActiveAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('../../src/services/tasmee', () => ({
+  haveEngine: () => true,
+  haveFile: () => true,
+  deleteEngine: jest.fn(),
+  releaseEngine: jest.fn(async () => undefined),
+  downloadEngine: jest.fn(async () => undefined),
+  TasmeeDownloadError: class extends Error {},
+  startTasmee: jest.fn(),
+}));
+
+const mockHave = new Set<string>();
+jest.mock('../../src/services/tasmeeRecordings', () => {
+  const real = jest.requireActual('../../src/services/tasmeeRecordings');
+  return {
+    ...real,
+    audioFile: (id: string) => ({ uri: `file:///rec/${id}.m4a` }),
+    hasRecording: (id: string) => mockHave.has(id),
+    readTimeline: () => [[0, 9, 0]],
+    purgeRecordings: jest.fn(() => []),
+    usedSpace: () => ({ count: mockHave.size, bytes: 0 }),
+  };
+});
+
+const layout = async () => fireEvent(await screen.findByTestId('mushaf-view'), 'layout', { nativeEvent: { layout: { width: 400, height: 760 } } });
+const withTasmee = (t: Partial<TasmeeSettings>): Settings => ({ ...DEFAULT_SETTINGS, quran: { ...DEFAULT_QURAN, tajweed: true, tasmee: { ...DEFAULT_TASMEE, ready: true, ...t } } });
+const now = Date.now();
+// Al-Baqara 3–5 (g 9–11): «يُوقِنُونَ» (2:4, word 11, from 0) read as another word, and «رَزَقۡنَٰهُمۡ» (2:3, word 6) not heard.
+const withNotes: TasmeeSettings['history'][number] = {
+  at: now - 3600_000,
+  from: 9,
+  to: 11,
+  memo: 2,
+  pron: 0,
+  id: 'h1',
+  ms: 60_000,
+  rec: true,
+  hide: true,
+  counts: { different: 1, notHeard: 1, added: 0, pron: 0 },
+  notes: [
+    { k: 'notHeard', g: 9, w: 6, t: 4000 },
+    { k: 'different', g: 10, w: 11, t: 23_500 },
+  ],
+};
+const old: TasmeeSettings['history'][number] = { at: now - 86400_000, from: 9, to: 11, memo: 1, pron: 0, hide: true, counts: { different: 1, notHeard: 0, added: 0, pron: 0 } };
+const none: TasmeeSettings['history'][number] = { at: now - 2 * 86400_000, from: 7, to: 8, memo: 0, pron: 0, hide: true, counts: { different: 0, notHeard: 0, added: 0, pron: 0 }, notes: [] };
+
+const openDetails = async (i: number) => {
+  await layout();
+  await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+  await fireEvent.press(await screen.findByTestId('tasmee-history-open'));
+  await fireEvent.press(await screen.findByTestId(`tasmee-record-details-${i}`));
+};
+
+beforeEach(() => {
+  mockHave.clear();
+  mockSeek.mockClear();
+});
+
+describe('«تفاصيل التسميع»', () => {
+  it('shows the ayahs with the places marked, and the limits line', async () => {
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes, old, none] }) });
+    await openDetails(0);
+    expect(await screen.findByTestId('tasmee-details-limit')).toBeTruthy();
+    expect(screen.getByText(/وقد يخطئ الجهاز في السماع/)).toBeTruthy();
+    expect(await screen.findByTestId('tasmee-detail-ayah-9')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-detail-ayah-10')).toBeTruthy();
+    // Only the ayahs with places noted.
+    expect(screen.queryByTestId('tasmee-detail-ayah-11')).toBeNull();
+    expect(screen.getByTestId('tasmee-detail-word-10-11').props.accessibilityLabel).toBe('كلمة مختلفة: يُوقِنُونَ');
+    expect(screen.getByTestId('tasmee-detail-word-9-6').props.accessibilityLabel).toMatch(/^لم تُسمَع: /);
+  });
+
+  it('opens a marked word: what was noted, the right word, its rules with the verses of the Tuhfa', async () => {
+    mockHave.add('h1');
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes] }) });
+    await openDetails(0);
+    await fireEvent.press(await screen.findByTestId('tasmee-detail-word-10-11'));
+    expect(await screen.findByTestId('tasmee-detail-note-different')).toBeTruthy();
+    expect(screen.getByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-detail-arabic-correct')).toBeTruthy();
+    expect(screen.getByText('كما في المصحف')).toBeTruthy();
+    expect(screen.getByTestId('tasmee-detail-rules')).toBeTruthy();
+    expect(screen.getByText('أحكام هذه الكلمة')).toBeTruthy();
+    // The word's rules, each with its verse from «تحفة الأطفال» (the word sheet's own rows).
+    expect(screen.getAllByTestId(/^tasmee-detail-rule-/).length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId(/^tasmee-detail-original-(tuhfa|jazariyya)-/).length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('tasmee-detail-back'));
+    expect(await screen.findByTestId('tasmee-detail-ayah-10')).toBeTruthy();
+  });
+
+  it('plays the recording from the place', async () => {
+    mockHave.add('h1');
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes] }) });
+    await openDetails(0);
+    await fireEvent.press(await screen.findByTestId('tasmee-detail-word-10-11'));
+    await fireEvent.press(await screen.findByTestId('tasmee-detail-play'));
+    expect(await screen.findByTestId('tasmee-player')).toBeTruthy();
+    await waitFor(() => expect(mockSeek).toHaveBeenCalledWith(23.5));
+  });
+
+  it('says so when the recording is gone', async () => {
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes] }) });
+    await openDetails(0);
+    await fireEvent.press(await screen.findByTestId('tasmee-detail-word-9-6'));
+    expect(await screen.findByTestId('tasmee-detail-noplay')).toBeTruthy();
+    expect(screen.queryByTestId('tasmee-detail-play')).toBeNull();
+  });
+
+  it('an older tasmee keeps its counts and says the places are kept from now on', async () => {
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes, old, none] }) });
+    await openDetails(1);
+    expect(await screen.findByTestId('tasmee-details-old')).toBeTruthy();
+    expect(screen.getByText('مختلفة ١')).toBeTruthy();
+  });
+
+  it('a tasmee with nothing noted says so', async () => {
+    await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes, old, none] }) });
+    await openDetails(2);
+    expect(await screen.findByTestId('tasmee-details-none')).toBeTruthy();
+  });
+});

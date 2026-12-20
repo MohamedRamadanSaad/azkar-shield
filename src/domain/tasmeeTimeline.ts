@@ -26,3 +26,12 @@ export function timeOfAyah(timeline: readonly TimelineStep[], g: number): number
   const s = timeline.find((x) => x[1] === g);
   return s ? s[0] : null;
 }
+
+/**
+ * The time the engine reached a word, or passed it (a word not heard is never reached): the first step at
+ * or after it in the mushaf's order. Null when the recording ends before it.
+ */
+export function timeOfWord(timeline: readonly TimelineStep[], at: { g: number; w: number }): number | null {
+  const s = timeline.find((x) => x[1] > at.g || (x[1] === at.g && x[2] >= at.w));
+  return s ? s[0] : null;
+}
