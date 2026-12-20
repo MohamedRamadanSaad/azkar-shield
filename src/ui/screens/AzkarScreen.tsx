@@ -558,10 +558,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                 <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
               </Pressable>
               <CountDirectionToggle direction={countUp ? 'up' : 'down'} onToggle={toggleDirection} palette={pal} size={LOCK_SIZE} label={t.azkar.countDirection} hint={countUp ? t.azkar.countUp : t.azkar.countDown} />
+              {/* The opening line (Mohamed, 20 Dec): the same counter button as every dhikr, «ابدأ» inside it. */}
               {opening ? (
-                <Pressable testID="opening-begin" accessibilityRole="button" accessibilityLabel={t.azkar.openingBeginA11y} onPress={() => step('next')} style={[styles.begin, { backgroundColor: pal.accent, minHeight: shortScreen ? 48 : 56 }]}>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.beginText, { color: pal.onAccent }]}>{t.azkar.openingBegin}</Text>
-                </Pressable>
+                <TapCounter testID="opening-begin" word={t.azkar.openingBegin} wordA11y={t.azkar.openingBeginA11y} remaining={1} total={1} palette={pal} onPress={() => step('next')} size={shortScreen ? 72 : COUNTER} labels={counterLabels} />
               ) : (
                 <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={shortScreen ? 72 : COUNTER} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
               )}
@@ -643,8 +642,6 @@ const styles = StyleSheet.create({
   more: { alignSelf: 'stretch', borderRadius: 18, padding: 16, gap: 8 },
   moreTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
-  begin: { flex: 1, maxWidth: 170, borderRadius: RADIUS.control, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  beginText: { fontFamily: FONTS.semibold, fontSize: 14, textAlign: 'center' },
   notice: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22, marginTop: 10, paddingTop: 8, borderTopWidth: 1 },
   primary: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   primaryText: { fontFamily: FONTS.semibold, fontSize: 15, textAlign: 'center' },

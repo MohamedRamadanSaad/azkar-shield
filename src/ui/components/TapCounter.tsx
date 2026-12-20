@@ -25,13 +25,19 @@ interface Props {
   /** The ring's look (misbaha settings); the azkar keep the plain ring. */
   ring?: 'plain' | MisbahaRing;
   testID?: string;
+  /**
+   * A word in place of the number (the opening line, «ابدأ»: Mohamed, 20 Dec — the same button as
+   * every dhikr, the word inside it); with its spoken label.
+   */
+  word?: string;
+  wordA11y?: string;
 }
 
 const R = 50;
 const CIRC = 2 * Math.PI * R;
 
-export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, ring = 'plain', testID = 'tap-counter' }: Props) {
-  const done = !open && remaining === 0;
+export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, ring = 'plain', testID = 'tap-counter', word, wordA11y }: Props) {
+  const done = !word && !open && remaining === 0;
   const up = countUp && !open;
   const offset = open ? CIRC : CIRC * (total === 0 ? 0 : remaining / total);
   const pop = useRef(new Animated.Value(done ? 1 : 0)).current;
@@ -46,7 +52,7 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={done ? labels.doneA11y : labels.tapA11y(remaining)}
+      accessibilityLabel={word ? wordA11y ?? word : done ? labels.doneA11y : labels.tapA11y(remaining)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -83,12 +89,16 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
               <Path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke={palette.onAccent} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
             </Svg>
           </Animated.View>
+        ) : word ? (
+          <Text testID="counter-word" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.word, { color: palette.onAccent, fontSize: Math.round(size * 0.24), lineHeight: Math.round(size * 0.36) }]}>
+            {word}
+          </Text>
         ) : (
           <Text testID="remaining" allowFontScaling={false} style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.42) }]}>
             {labels.num(up ? total - remaining : remaining)}
           </Text>
         )}
-        <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>
+        {word ? null : <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12 }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>}
       </View>
     </Pressable>
   );
@@ -148,4 +158,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: 2 },
   count: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 40 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
+  word: { fontFamily: FONTS.bold, paddingHorizontal: 8 },
 });

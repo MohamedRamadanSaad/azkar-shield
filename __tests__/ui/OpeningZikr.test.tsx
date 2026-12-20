@@ -41,8 +41,10 @@ describe('the opening line (z00)', () => {
     expect(screen.getByTestId('progress-label').props.children).toBe('الافتتاح');
     expect(screen.queryByTestId('tab-virtue')).toBeNull();
     expect(screen.queryByTestId('virtue')).toBeNull();
-    // No counter: a button goes on to the first dhikr.
+    // The same counter button as every dhikr, «ابدأ» inside it in place of a number (Mohamed, 20 Dec).
     expect(screen.queryByTestId('tap-counter')).toBeNull();
+    expect(screen.getByTestId('counter-word').props.children).toBe('ابدأ');
+    expect(screen.queryByTestId('remaining')).toBeNull();
     await fireEvent.press(screen.getByTestId('opening-begin'));
     // أول البقرة is still off by default; آية الكرسي follows, and it has its reward tab.
     expect(titleOf()).toBe('آية الكرسي');
