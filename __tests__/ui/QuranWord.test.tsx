@@ -1,0 +1,196 @@
+/**
+ * «رسم أصلي مطابق للمصحف» (Mohamed, 20 Dec): on Android every word of the page is drawn by the native
+ * word view over its transparent Text. These tests stand in for Android with a plain View that records
+ * the props, and check what the view is given: the word exactly as its Text holds it, no joiner (U+200D),
+ * and the tajweed runs of the data unchanged (only shifted past the mark room), with their colours.
+ * The drawing itself (whole-word shaping, colour by glyph) is proved by scripts/quran/native-proof.py.
+ */
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { processColor, StyleSheet, View } from 'react-native';
+
+import { tajweedColors } from '../../src/domain/tajweed';
+import { ayahWordsOn, markRoom, MushafPage, plainRuns, tokensOf, wholeAyah, type AyahWord } from '../../src/ui/mushaf/MushafPage';
+import { nativeWordProps, QuranWords } from '../../src/ui/mushaf/QuranWord';
+
+jest.mock('../../modules/quran-text', () => {
+  const { View: V } = require('react-native');
+  // A View that keeps the native props, so the tests can read them.
+  return { QuranWordNative: (props: object) => <V testID="native-word" {...props} /> };
+});
+
+type Line = { k: string; p?: [number, string][]; d?: [number, string][]; j?: [number, number, number][][]; w?: number; t?: string; s?: number };
+const sample = require('../../scripts/quran/sample.json') as { ayahs: { g: number; text: string }[]; pages: { page: number; lines: Line[] }[] };
+
+const NBSP = '\u00A0';
+const ZWJ = '\u200D';
+const c = { page: '#fff', ink: '#000', hl: '#ff0', play: '#0f0', found: '#0ff', mark: '#f0f', frame: '#000', band: '#000', green: '#0a0', chip: '#eee', line: '#ccc', muted: '#888' };
+const colors = tajweedColors(false);
+
+interface NativeProps {
+  text: string;
+  runs: number[];
+  runColors: number[];
+  regularFrom: number;
+  bold: boolean;
+  fontSize: number;
+  color: number;
+}
+const natives = () => screen.getAllByTestId('native-word', { includeHiddenElements: true }).map((n) => n.props as NativeProps);
+const pairs = (runs: number[]) => runs.reduce<[number, number][]>((a, x, i) => (i % 2 ? (a[a.length - 1].push(x), a) : [...a, [x] as unknown as [number, number]]), []);
+
+const pageEl = (p: (typeof sample.pages)[number], tajweed: readonly string[] | null, onAyah = jest.fn(), extra: object = {}) => (
+  <MushafPage page={p.page} lines={p.lines as never} width={400} height={700} c={c} tints={{ tajweed }} onAyah={onAyah} ayahLabel={(g) => `a${g}`} look="plain" {...extra} />
+);
+
+describe('the native word view (Android)', () => {
+  it('gets every word of every sample page with its original runs, no joiner, and the Text kept for taps', async () => {
+    let words = 0;
+    let coloured = 0;
+    for (const p of sample.pages) {
+      const r = await render(pageEl(p, colors));
+      const props = natives();
+      // The page's words in order: the basmala's words, then each text line's tokens.
+      const expected: { text: string; room: number; runs?: readonly (readonly [number, number, number])[] }[] = [];
+      for (const l of p.lines) {
+        if (l.k === 'bsm') for (const w of l.t!.split(' ')) expected.push({ text: w, room: markRoom(w) });
+        if (l.k === 'txt') for (const t of tokensOf((l.d ?? l.p)!, l.j)) expected.push({ text: t.text, room: markRoom(t.text), runs: t.runs });
+      }
+      expect(props.length).toBe(expected.length);
+      props.forEach((n, i) => {
+        const e = expected[i];
+        expect(n.text).toBe(NBSP.repeat(e.room) + e.text + NBSP.repeat(e.room));
+        expect(n.text.includes(ZWJ)).toBe(false);
+        // The data's runs, as they are: only moved past the leading no-break spaces.
+        expect(pairs(n.runs)).toEqual((e.runs ?? []).map(([s, t]) => [s + e.room, t + e.room]));
+        expect(n.runColors).toEqual((e.runs ?? []).map(([, , rule]) => processColor(colors[rule])));
+        expect(n.color).toBe(processColor(c.ink));
+        coloured += e.runs?.length ?? 0;
+        words++;
+      });
+      // The Text under each word stays (taps, TalkBack), in transparent ink: the native view draws the word.
+      const texts = screen.getAllByTestId(/^ayah-/);
+      expect(texts.length).toBeGreaterThan(0);
+      for (const t of texts) expect(StyleSheet.flatten(t.props.style).color).toBe('transparent');
+      await r.unmount();
+    }
+    expect(words).toBeGreaterThan(1000);
+    expect(coloured).toBeGreaterThan(500);
+  });
+
+  it('draws the words in plain ink with the layer off, and keeps a bold ayah number in the regular weight', async () => {
+    const p = sample.pages.find((x) => x.page === 3)!;
+    await render(pageEl(p, null, jest.fn(), { bold: true }));
+    const props = natives();
+    expect(props.every((n) => n.runs.length === 0 && n.bold)).toBe(true);
+    const ends = props.filter((n) => n.text.includes('\u06DD'));
+    expect(ends.length).toBeGreaterThan(3);
+    for (const n of ends) expect(n.text.slice(n.regularFrom).startsWith(`${NBSP}\u06DD`)).toBe(true);
+    expect(props.filter((n) => !n.text.includes('\u06DD')).every((n) => n.regularFrom === -1)).toBe(true);
+  });
+
+  it('passes a tap with the ayah words (plain text, original runs) while the colours are on, and the long press', async () => {
+    const p = sample.pages.find((x) => x.page === 3)!;
+    const onAyah = jest.fn();
+    const onWordLong = jest.fn();
+    const first = await render(pageEl(p, colors, onAyah, { onWordLong }));
+    const g = p.lines.find((l) => l.k === 'txt')!.p![0][0];
+    await fireEvent.press(screen.getAllByTestId(`ayah-${g}`)[0]);
+    expect(onAyah).toHaveBeenCalledWith(g, expect.any(Array));
+    const words = onAyah.mock.calls[0][1] as AyahWord[];
+    expect(words.some((w) => w.runs?.length)).toBe(true);
+    await fireEvent(screen.getAllByTestId(`ayah-${g}`)[0], "longPress");
+    expect(onWordLong).toHaveBeenCalled();
+    // Without the colours, the tap gives the ayah alone (the menu shows its plain text).
+    onAyah.mockClear();
+    await first.unmount();
+    await render(pageEl(p, null, onAyah));
+    await fireEvent.press(screen.getAllByTestId(`ayah-${g}`)[0]);
+    expect(onAyah).toHaveBeenCalledWith(g);
+  });
+
+  it('draws a veiled word not at all, and the word being read in plain ink («التسميع»)', async () => {
+    const p = sample.pages.find((x) => x.page === 3)!;
+    const tok = tokensOf(p.lines.find((l) => l.k === 'txt')!.d!, p.lines.find((l) => l.k === 'txt')!.j)[0];
+    const words = {
+      look: (_g: number, w: number) => (w === 0 ? 'current' : w === 1 ? 'hidden' : 'plain'),
+      addedBefore: () => false,
+      wordsOf: () => 99,
+      onWord: () => {},
+      colors: { veil: '#999', current: '#fc0', read: '#000', mark: '#36c', markBg: '#def' },
+    };
+    await render(pageEl(p, colors, jest.fn(), { tints: { tajweed: colors, words } }));
+    const first = natives()[0];
+    expect(first.text).toContain(tok.text);
+    expect(first.runs).toEqual([]);
+    // The veiled word's box is drawn at no opacity, its native word with it.
+    const opacityAbove = (el: { parent: unknown; props: { style?: unknown } } | null): number | undefined => {
+      for (let n = el; n; n = n.parent as typeof el) {
+        const o = StyleSheet.flatten(n.props.style as never)?.opacity;
+        if (o !== undefined) return o;
+      }
+      return undefined;
+    };
+    expect(opacityAbove(screen.getAllByTestId('native-word', { includeHiddenElements: true })[1] as never)).toBe(0);
+    expect(opacityAbove(screen.getAllByTestId('native-word', { includeHiddenElements: true })[2] as never)).toBeUndefined();
+  });
+});
+
+describe('the ayah menu words', () => {
+  it('are the whole ayah in plain text, with every coloured letter keeping its rule, on every sample page', () => {
+    const textOf = new Map(sample.ayahs.map((a) => [a.g, a.text]));
+    let checked = 0;
+    for (const p of sample.pages) {
+      const gs = new Set(p.lines.flatMap((l) => (l.k === 'txt' ? l.p!.map(([g]) => g) : [])));
+      for (const g of gs) {
+        const words = ayahWordsOn(p.lines as never, g);
+        const text = textOf.get(g);
+        if (text === undefined) continue;
+        expect(wholeAyah(words, text)).toBe(true);
+        checked++;
+      }
+      // Letter by letter: the drawn word's coloured letters are the plain word's (only added tatweels drop).
+      for (const l of p.lines) {
+        if (l.k !== 'txt' || !l.j) continue;
+        const shown = tokensOf(l.d ?? l.p!, l.j);
+        tokensOf(l.p!).forEach((plain, i) => {
+          const d = shown[i];
+          if (!d.runs) return;
+          const runs = plainRuns(d.text, plain.text, d.runs)!;
+          expect(runs).not.toBeNull();
+          const strip = (s: string) => s.replace(/\u0640/g, '');
+          expect(runs.map(([s, e, r]) => [strip(plain.text.slice(s, e)), r])).toEqual(d.runs.map(([s, e, r]) => [strip(d.text.slice(s, e)), r]).filter(([t]) => t));
+        });
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
+  it('are refused when the page holds only part of the ayah', () => {
+    expect(wholeAyah([{ text: 'بِسۡمِ' }], 'بِسۡمِ ٱللَّهِ')).toBe(false);
+    expect(wholeAyah([{ text: 'بِسۡمِ' }, { text: `ٱللَّهِ${NBSP}\u06DD١` }], 'بِسۡمِ ٱللَّهِ')).toBe(true);
+  });
+
+  it('go to the native view word by word, with their runs and no joiner', async () => {
+    const words = [
+      { text: 'إِلَّآ', runs: [[2, 5, 1]] as const },
+      { text: 'ٱللَّهُ', runs: [[0, 1, 0]] as const },
+    ];
+    await render(<QuranWords testID="row" words={words} colors={colors} fontFamily="KFGQPCHafs" fontSize={21} ink="#111111" textStyle={{}} />);
+    const props = natives();
+    expect(props.map((n) => n.text)).toEqual([`${NBSP}إِلَّآ${NBSP}`, `${NBSP}ٱللَّهُ${NBSP}`]);
+    expect(props.map((n) => pairs(n.runs))).toEqual([[[3, 6]], [[1, 2]]]);
+    expect(screen.getByTestId('row').props.accessibilityLabel).toBe('إِلَّآ ٱللَّهُ');
+  });
+});
+
+describe('nativeWordProps', () => {
+  it('drops a run over a bold word’s ayah number (drawn in the regular weight, uncoloured as before)', () => {
+    const w = `رَيۡبَۛ${NBSP}\u06DD٢`;
+    const n = nativeWordProps({ word: w, lead: 1, trail: 1, runs: [[0, 2, 3], [7, 9, 4]], colors, bold: true, fontFamily: 'f', fontSize: 20, ink: '#000' });
+    expect(n.text).toBe(`${NBSP}${w}${NBSP}`);
+    expect(n.regularFrom).toBe(1 + w.indexOf(NBSP));
+    expect(n.runs).toEqual([1, 3]);
+    expect(n.runColors).toEqual([processColor(colors[3])]);
+    expect(View).toBeTruthy();
+  });
+});

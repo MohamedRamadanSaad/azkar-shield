@@ -40,6 +40,8 @@ import { Icon, type IconName } from '../components/Icon';
 import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
+import { wholeAyah, type AyahWord } from '../mushaf/MushafPage';
+import { QuranWords } from '../mushaf/QuranWord';
 import { useTasmee } from '../mushaf/useTasmee';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
@@ -166,6 +168,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   }, [riwaya]);
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
+  // The words of the ayah the menu is on, with their tajweed runs, as the page gave them (the colours on).
+  const [menuWords, setMenuWords] = useState<{ g: number; words: readonly AyahWord[] } | null>(null);
   const [found, setFound] = useState<number | null>(mark && at !== undefined ? at : null);
   const [sheet, setSheet] = useState<{ ayah: AyahText; note: boolean } | null>(null);
   const [options, setOptions] = useState(false);
@@ -325,8 +329,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const scopeRef = useRef(q.listen.scope);
   scopeRef.current = settings.quran.listen.scope;
   const onAyah = useCallback(
-    (g: number) => {
+    (g: number, words?: readonly AyahWord[]) => {
       setFound(null);
+      setMenuWords(words ? { g, words } : null);
       // The tafsir, notes and recitation use Hafs's ayahs: another riwaya shows a gentle note.
       // Shown once per visit on an ayah, so reading is not interrupted at every touch.
       if (riwayaRef.current !== 'hafs') {
@@ -763,10 +768,26 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <>
             <Text style={[styles.menuTitle, { color: c.green }]}>{ayahLabel(selected.g)}</Text>
             <ScrollView style={styles.menuAyahBox} nestedScrollEnabled>
-              <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
-                {selected.text}
-                {ayahMark(selected.aya)}
-              </Text>
+              {showTajweed && tajweedPalette && menuWords?.g === selected.g && wholeAyah(menuWords.words, selected.text) ? (
+                // The ayah in its tajweed colours when the layer is on (Mohamed, 20 Dec), from the page's own words
+                // and runs; drawn word by word as the page draws them. Plain when the page did not hold it all.
+                <QuranWords
+                  testID="ayah-menu-arabic"
+                  accessibilityLabel={`${selected.text}${ayahMark(selected.aya)}`}
+                  words={menuWords.words}
+                  colors={tajweedPalette}
+                  fontFamily={FONTS.mushaf}
+                  fontSize={21}
+                  ink={c.ink}
+                  textStyle={[styles.menuAyah, ARABIC_TEXT]}
+                  rowStyle={styles.menuAyahWords}
+                />
+              ) : (
+                <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
+                  {selected.text}
+                  {ayahMark(selected.aya)}
+                </Text>
+              )}
               {showTajweed && ayahRules?.g === selected.g ? (
                 // Under the ayah, inside its box (the menu keeps its height): one line that scrolls sideways.
                 <ScrollView testID="ayah-tajweed" horizontal showsHorizontalScrollIndicator={false} style={[styles.ayahRules, { borderColor: c.line }]} contentContainerStyle={[styles.keyRow, styles.ayahRuleRow]}>
@@ -1640,6 +1661,8 @@ const styles = StyleSheet.create({
   markText: { fontFamily: FONTS.bold, fontSize: 15.5, textAlign: 'center' },
   menuTitle: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center' },
   menuAyahBox: { maxHeight: 150, flexGrow: 0 },
+  // The coloured ayah's words (Android): the Text's 46 line pitch at 21 (the words are 37 high).
+  menuAyahWords: { paddingVertical: 4, paddingHorizontal: 8, rowGap: 9 },
   menuAyah: {
     fontFamily: FONTS.mushaf,
     fontSize: 21,

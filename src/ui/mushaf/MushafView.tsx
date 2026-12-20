@@ -13,7 +13,7 @@ import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
 import type { MushafLook } from '../../domain/quranSettings';
-import { insetsOf, MIN_PITCH, MushafPage, REFERENCE_EM, type MushafPageProps, type Tints } from './MushafPage';
+import { insetsOf, MIN_PITCH, MushafPage, REFERENCE_EM, type AyahWord, type MushafPageProps, type Tints } from './MushafPage';
 import { PageSide, PlainPageFoot, type MushafColors } from './mushafArt';
 
 export const TOTAL_MUSHAF_PAGES = 604;
@@ -54,7 +54,7 @@ interface Props {
   readonly mode: MushafMode;
   readonly c: MushafColors;
   readonly tints: Tints;
-  readonly onAyah: (g: number) => void;
+  readonly onAyah: (g: number, words?: readonly AyahWord[]) => void;
   /** «تجويد الكلمة»: a long press on a word while the colours are on. */
   readonly onWordLong?: MushafPageProps['onWordLong'];
   readonly onPage: (page: number) => void;
@@ -166,7 +166,7 @@ function PageItem(p: {
   h: number;
   c: MushafColors;
   tints: Tints;
-  onAyah: (g: number) => void;
+  onAyah: (g: number, words?: readonly AyahWord[]) => void;
   onWordLong?: MushafPageProps['onWordLong'];
   ayahLabel: (g: number) => string;
   pageNumber: (n: number) => string;
