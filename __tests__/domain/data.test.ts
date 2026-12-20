@@ -27,8 +27,9 @@ describe('azkar data', () => {
     expect(byTitle['سورة الناس']).toBe(3);
     expect(byTitle['حسبي الله']).toBe(7);
     expect(byTitle['كلمات الله التامات']).toBe(3);
-    expect(byTitle['من غضبه وعقابه']).toBe(7);
-    expect(byTitle['من كل شيطان وهامة']).toBe(7);
+    // No number is narrated for these two (Islamic review, 20 Dec): 1 by default, the user may change it.
+    expect(byTitle['من غضبه وعقابه']).toBe(1);
+    expect(byTitle['من كل شيطان وهامة']).toBe(1);
     expect(byTitle['اللهم بك أصبحنا']).toBe(1); // حصن المسلم: مرة واحدة
     expect(byTitle['سيد الاستغفار']).toBe(1);
     expect(byTitle['الإشهاد']).toBe(4);
@@ -146,7 +147,7 @@ describe('reward icons, virtues and essentials', () => {
     expect(iconOf('حسبي الله')).toBe('mountain');
   });
 
-  it('marks exactly the 15 essential azkar with the sapphire', () => {
+  it('marks exactly the 13 essential azkar with the sapphire', () => {
     expect(AZKAR.filter((z) => z.essential).map((z) => z.title.m)).toEqual([
       'أول سورة البقرة',
       'آية الكرسي',
@@ -157,8 +158,6 @@ describe('reward icons, virtues and essentials', () => {
       'حسبي الله',
       'بسم الله',
       'كلمات الله التامات',
-      'من غضبه وعقابه',
-      'من كل شيطان وهامة',
       'عدد خلقه',
       'الصلاة على النبي ﷺ',
       'التسبيح',

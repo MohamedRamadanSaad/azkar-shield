@@ -282,8 +282,7 @@ describe('stats recording', () => {
     await fireEvent.press(await screen.findByTestId('tap-counter'));
     await waitFor(async () => {
       const data = await services.stats.load('2026-11-23', '2026-11-23');
-      // done 2: the zikr said, and the opening line, which the test app keeps switched off (a switched-off zikr counts as done).
-      expect(data.sessions).toEqual([expect.objectContaining({ day: '2026-11-23', kind: 'm', done: 2, taps: 1 })]);
+      expect(data.sessions).toEqual([expect.objectContaining({ day: '2026-11-23', kind: 'm', done: 1, taps: 1 })]);
     }, { timeout: 3000 });
   });
 });

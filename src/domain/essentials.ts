@@ -79,19 +79,19 @@ export function orderedIndices(order: readonly string[] = [], azkar: readonly Zi
 const boardCache = new WeakMap<readonly number[], readonly number[]>();
 
 /**
- * The medallions of a board (home, widget, the end of a session): the azkar in reading order
- * without the opening line, which carries no narrated reward and so no medallion (the widget's
- * board stays 8 by 4).
+ * The medallions of a board (home, widget, the strip, the end of a session): the azkar in reading
+ * order without the opening line, which is not a narrated dhikr: no medallion, no count (the
+ * widget's board stays 8 by 4).
  */
 export function boardIndices(order: readonly string[] = [], azkar: readonly Zikr[] = AZKAR): readonly number[] {
-  return onBoard(orderedIndices(order, azkar));
+  return counted(orderedIndices(order, azkar));
 }
 
-/** The given indices without the ones that have no medallion. */
-export function onBoard(indices: readonly number[]): readonly number[] {
+/** The given indices without the opening line: the azkar that are counted, owed and shown as medals. */
+export function counted(indices: readonly number[]): readonly number[] {
   const hit = boardCache.get(indices);
   if (hit) return hit;
-  const out = indices.filter((i) => AZKAR[i].virtue !== undefined);
+  const out = indices.filter((i) => AZKAR[i].kind !== 'opening');
   boardCache.set(indices, out);
   return out;
 }

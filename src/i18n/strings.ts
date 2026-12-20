@@ -187,7 +187,11 @@ const ar = {
     countDown: 'عدّ تنازلي: يتناقص الرقم حتى الصفر',
     countUp: 'عدّ تصاعدي: يزيد الرقم حتى العدد المطلوب',
     of: (n: string) => `من ${n}`,
-    kinds: { quran: 'قرآن', zikr: 'ذكر', dua: 'دعاء', salawat: 'صلاة على النبي', tasbih: 'تسبيح', tahlil: 'تهليل' } as Record<ZikrKind, string>,
+    kinds: { quran: 'قرآن', zikr: 'ذكر', dua: 'دعاء', salawat: 'صلاة على النبي', tasbih: 'تسبيح', tahlil: 'تهليل', opening: 'افتتاح' } as Record<ZikrKind, string>,
+    /** The opening line (z00): where the progress line says which dhikr this is, and its button in place of the counter. */
+    openingPlace: 'الافتتاح',
+    openingBegin: 'ابدأ',
+    openingBeginA11y: 'ابدأ الأذكار من الذكر الأول',
     essentialHint: 'ذكر أساسي',
     settingsBtn: 'إعدادات الأذكار',
     hisnNote: 'من حصن المسلم',
@@ -1623,7 +1627,10 @@ export const en: Strings = {
     countDown: 'Counting down to zero',
     countUp: 'Counting up to the target',
     of: (n: string) => `of ${n}`,
-    kinds: { quran: 'Quran', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil' },
+    kinds: { quran: 'Quran', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Opening' },
+    openingPlace: 'Opening words',
+    openingBegin: 'Begin',
+    openingBeginA11y: 'Begin the azkar at the first dhikr',
     essentialHint: 'Essential dhikr',
     settingsBtn: 'Azkar settings',
     hisnNote: 'From Hisn al-Muslim',
@@ -2915,7 +2922,7 @@ const REWARD_BASE: Record<'ar' | 'en', Record<IconKey, string>> = {
     unseen: 'الغيب والشهادة', bolt: 'الأمان من فجأة البلاء', crescent: 'رضا الله', lifebuoy: 'الاستغاثة',
     seedling: 'الفطرة', key: 'الفتح والنصر', fortress: 'الحصن من كل شر', nightshield: 'الأمان من الفزع',
     eyeshield: 'الحماية من العين', lamp: 'العلم والرزق', quill: 'حمدٌ يحيّر الكتبة', scale: 'ثقل الميزان',
-    dome: 'الشفاعة', waves: 'محو الخطايا', unity: 'عتق عشر رقاب', opening: 'حمد الله والصلاة على نبيه ﷺ',
+    dome: 'الشفاعة', waves: 'محو الخطايا', unity: 'عتق عشر رقاب', opening: 'افتتاح الباب في حصن المسلم',
   },
   en: {
     house: 'A protected home', guardian: 'A guardian from Allah', treasure: 'A treasure beneath the Throne', third: 'A third of the Quran',
@@ -2925,7 +2932,7 @@ const REWARD_BASE: Record<'ar' | 'en', Record<IconKey, string>> = {
     unseen: 'The unseen and the seen', bolt: 'Safety from sudden harm', crescent: "Allah's pleasure", lifebuoy: 'Seeking help',
     seedling: 'The natural faith', key: 'Openings and victory', fortress: 'A fortress from all evil', nightshield: 'Safety from fright',
     eyeshield: 'Protection from the evil eye', lamp: 'Knowledge and provision', quill: 'Praise beyond the scribes', scale: 'A heavy scale',
-    dome: 'Intercession', waves: 'Sins wiped away', unity: 'Like freeing ten slaves', opening: 'Praise of Allah and blessings on His Prophet ﷺ',
+    dome: 'Intercession', waves: 'Sins wiped away', unity: 'Like freeing ten slaves', opening: 'How Hisn al-Muslim opens this chapter',
   },
 };
 export const REWARD_NAMES: Record<Lang, Record<IconKey, string>> = {

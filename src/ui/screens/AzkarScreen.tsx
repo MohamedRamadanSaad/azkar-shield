@@ -11,7 +11,7 @@ import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
-import { onBoard, visibleIndices } from '../../domain/essentials';
+import { counted, visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
 import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
@@ -60,7 +60,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   // A medal tapped on the home page opens its dhikr; if the session is already done, it opens browsing.
   // (Only then: an open session still ends on the closing screen once it is finished.)
   const [browsing, setBrowsing] = useState(
-    () => initialAt !== undefined && subsetProgress(summaryFor(initialKind), visibleIndices(initialEssential, userAzkar(settings), settings.order)).complete,
+    () => initialAt !== undefined && subsetProgress(summaryFor(initialKind), counted(visibleIndices(initialEssential, userAzkar(settings), settings.order))).complete,
   );
   const [countsOpen, setCountsOpen] = useState(false);
   const summary = summaryFor(kind);
@@ -85,6 +85,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const firstOpen = (k: SessionKind, onlyEssential: boolean) => {
     const list = visibleIndices(onlyEssential, azkar, settings.order);
     const next = nextIncompleteIn(summaryFor(k), list);
+    // The opening line is read first while nothing of the session is done yet; never resumed to after.
+    if (list.length > 0 && azkar[list[0]].kind === 'opening' && next === counted(list)[0]) return list[0];
     return next === -1 ? list[0] : next;
   };
   const [index, setIndex] = useState(() =>
@@ -130,18 +132,23 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const zikr = azkar[index];
   const en = zikrTranslation(zikr.id, lang);
   const position = Math.max(0, visible.indexOf(index));
+  // The opening line (z00) is read, not counted: it has no counter and no place in «الذكر ١ من …».
+  const opening = zikr.kind === 'opening';
+  const shown = counted(visible);
   const remaining = Math.max(0, zikr.repeat - summary.counts[index]);
-  const progress = subsetProgress(summary, visible);
+  const progress = subsetProgress(summary, shown);
   const showDone = progress.complete && !browsing;
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const surah = splitBasmala(text);
+  // What this is, when it is not a narrated morning or evening dhikr (the opening, z25, z26).
+  const notice = en ? (en.notice ?? zikr.notice) : zikr.notice;
   const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}${t.common.comma}${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];
   // When every dhikr of the session is done, the end screen is the final one
   // whatever the filter: no "continue with the rest", nothing is left.
   const allDone = summary.lit.length > 0 && summary.lit.every(Boolean);
-  const doneIndices = allDone ? visibleIndices(false, azkar, settings.order) : visible;
+  const doneIndices = counted(allDone ? visibleIndices(false, azkar, settings.order) : visible);
   const doneName = allDone ? t.azkarTitle[kind] : listName;
   const counterLabels = { tap: t.azkar.tap, done: t.azkar.doneTap, tapA11y: t.azkar.tapA11y, doneA11y: t.azkar.doneTapA11y, num: (n: number) => f.num(n) };
   // Reading side: "back/previous" points to the start edge.
@@ -169,7 +176,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   // next dhikr (taps in a steady rhythm used to land there and do nothing).
   const countOn = (i: number, pos: number) => {
     const left = Math.max(0, azkar[i].repeat - summary.counts[i]);
-    if (left === 0) return;
+    if (left === 0 || azkar[i].kind === 'opening') return;
     tap(kind, i);
     // Each count: a light tick; the last one: one firm pulse instead (never both).
     const last = left === 1;
@@ -196,7 +203,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
       countOn(target, visible.indexOf(target));
       return;
     }
-    if (remaining === 0) {
+    if (remaining === 0 || opening) {
       step('next');
       return;
     }
@@ -338,16 +345,16 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
           <MedallionStrip
             azkar={azkar}
             lit={summary.lit}
-            indices={visible}
+            indices={shown}
             currentIndex={index}
             kind={kind}
             palette={pal}
             size={shortScreen ? 30 : 34}
             rtl={rtl}
             essentialHint={t.azkar.essentialHint}
-            a11yLabel={t.home.doneOf(progress.done, visible.length)}
-            itemLabel={(p) => zikrTitle(visible[p], kind, lang)}
-            onPick={goToPosition}
+            a11yLabel={t.home.doneOf(progress.done, shown.length)}
+            itemLabel={(p) => zikrTitle(shown[p], kind, lang)}
+            onPick={(p) => goToPosition(visible.indexOf(shown[p]))}
           />
         )}
         {settingsInTop ? null : settingsButton}
@@ -385,7 +392,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               size={allDone && essentialOnly ? 26 : 32}
               gap={4}
               available={screenW - 28 - 40}
-              indices={onBoard(doneIndices)}
+              indices={doneIndices}
               sparkle
               a11yLabel={(d, n) => t.home.doneOf(d, n)}
             />
@@ -506,6 +513,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   <Text style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>{zikr.alternative.text}</Text>
                 </View>
               ) : null}
+              {tab === 'zikr' && notice ? (
+                <Text testID="zikr-notice" style={[styles.notice, { color: pal.muted, borderColor: pal.track }]}>{notice}</Text>
+              ) : null}
               {tab === 'zikr' && en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
                   <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
@@ -542,14 +552,20 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
             <View style={[styles.foot, { borderTopColor: pal.track }]}>
             {/* Where you are, in clear type right above the counter. */}
             <Text testID="progress-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.position, { color: pal.ink }]}>
-              {t.azkar.position(position + 1, visible.length, progress.done)}
+              {opening ? t.azkar.openingPlace : t.azkar.position(shown.indexOf(index) + 1, shown.length, progress.done)}
             </Text>
             <View style={styles.controls}>
               <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
                 <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
               </Pressable>
               <CountDirectionToggle direction={countUp ? 'up' : 'down'} onToggle={toggleDirection} palette={pal} size={LOCK_SIZE} label={t.azkar.countDirection} hint={countUp ? t.azkar.countUp : t.azkar.countDown} />
-              <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={shortScreen ? 72 : COUNTER} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
+              {opening ? (
+                <Pressable testID="opening-begin" accessibilityRole="button" accessibilityLabel={t.azkar.openingBeginA11y} onPress={() => step('next')} style={[styles.begin, { backgroundColor: pal.accent, minHeight: shortScreen ? 48 : 56 }]}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.beginText, { color: pal.onAccent }]}>{t.azkar.openingBegin}</Text>
+                </Pressable>
+              ) : (
+                <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={shortScreen ? 72 : COUNTER} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
+              )}
               <LockToggle open={tapAnywhere} onToggle={toggleLock} palette={pal} size={LOCK_SIZE} label={t.azkar.tapAnywhere} hint={tapAnywhere ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff} />
               <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
                 <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
@@ -628,6 +644,9 @@ const styles = StyleSheet.create({
   more: { alignSelf: 'stretch', borderRadius: 18, padding: 16, gap: 8 },
   moreTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
+  begin: { flex: 1, maxWidth: 170, borderRadius: RADIUS.control, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  beginText: { fontFamily: FONTS.semibold, fontSize: 14, textAlign: 'center' },
+  notice: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22, marginTop: 10, paddingTop: 8, borderTopWidth: 1 },
   primary: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   primaryText: { fontFamily: FONTS.semibold, fontSize: 15, textAlign: 'center' },
   secondary: { minHeight: 44, alignSelf: 'stretch', paddingHorizontal: 18, borderRadius: RADIUS.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

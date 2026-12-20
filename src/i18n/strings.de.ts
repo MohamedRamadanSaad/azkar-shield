@@ -152,7 +152,10 @@ export const de: Strings = {
     countDown: 'Rückwärts bis null',
     countUp: 'Vorwärts bis zum Ziel',
     of: (n: string) => `von ${n}`,
-    kinds: { quran: 'Qur’an', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil' },
+    kinds: { quran: 'Qur’an', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Eröffnung' },
+    openingPlace: 'Eröffnungsformel',
+    openingBegin: 'Beginnen',
+    openingBeginA11y: 'Mit dem ersten Dhikr beginnen',
     essentialHint: 'Basis-Dhikr',
     settingsBtn: 'Adhkar-Einstellungen',
     hisnNote: 'Aus Hisn al-Muslim',
@@ -1447,5 +1450,5 @@ export const REWARD_NAMES_DE: Record<IconKey, string> = {
   unseen: 'Das Verborgene und das Offenbare', bolt: 'Sicherheit vor plötzlichem Unheil', crescent: 'Allahs Wohlgefallen', lifebuoy: 'Hilfe erbitten',
   seedling: 'Die natürliche Anlage (Fitra)', key: 'Öffnung und Sieg', fortress: 'Eine Festung vor allem Übel', nightshield: 'Sicherheit vor Schrecken',
   eyeshield: 'Schutz vor dem bösen Blick', lamp: 'Wissen und Versorgung', quill: 'Lob, das die Schreiber übersteigt', scale: 'Eine schwere Waagschale',
-  dome: 'Fürsprache', waves: 'Getilgte Sünden', unity: 'Wie zehn Sklaven befreien', opening: 'Lob Allahs und Segenswünsche für Seinen Propheten ﷺ',
+  dome: 'Fürsprache', waves: 'Getilgte Sünden', unity: 'Wie zehn Sklaven befreien', opening: 'So eröffnet Hisn al-Muslim dieses Kapitel',
 };

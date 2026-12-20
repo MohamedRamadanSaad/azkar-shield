@@ -101,7 +101,7 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah me suffit' },
     meaning: 'Allah me suffit ; nul n’est digne d’adoration en dehors de Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense.',
     virtue: 'Celui qui le dit sept fois matin et soir, Allah lui suffira pour ce qui le préoccupe.',
-    source: 'Abou Daoud, parole d’Abou ad-Darda’ ; bonne chaîne (jayyid)',
+    source: 'Abou Daoud, parole d’Abou ad-Darda’, et Ibn as-Sunni d’après le Prophète ﷺ ; chaîne jugée authentique par Chou‘ayb et ‘Abd al-Qadir al-Arna’out',
   },
   z17: {
     title: { m: 'Le pardon et la santé' },
@@ -156,12 +156,14 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre Sa colère et Son châtiment, contre le mal de Ses serviteurs, et contre les insinuations des diables et leur présence auprès de moi.',
     virtue: 'Le Prophète ﷺ l’enseigna à celui qui s’effraie dans son sommeil, et dit : cela ne lui nuira pas.',
     source: 'Abou Daoud et at-Tirmidhi ; jugé bon (hassan) par al-Albani',
+    notice: 'Rapportée pour celui qui s’effraie dans son sommeil ; elle ne fait pas partie des invocations rapportées du matin et du soir, et elle est ajoutée ici comme une aide.',
   },
   z26: {
     title: { m: 'Contre tout diable et toute bête venimeuse' },
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre tout diable et toute bête venimeuse, et contre tout mauvais œil.',
     virtue: 'Le Prophète ﷺ demandait ainsi la protection pour al-Hassan et al-Houssayn, disant que leur ancêtre Ibrahim demandait ainsi la protection pour Ismaïl et Ishaq.',
-    source: 'Al-Boukhari',
+    source: 'Al-Boukhari (3371), avec la formule « je vous place tous deux sous la protection » (u‘îdhukumâ) ; pour soi-même on dit « je cherche refuge » (a‘ûdhu), et pour un enfant « je te place sous la protection » (u‘îdhuka).',
+    notice: 'Des paroles de protection du Prophète ﷺ pour al-Hassan et al-Houssayn ; elle ne fait pas partie des invocations rapportées du matin et du soir, et elle est ajoutée ici comme une aide.',
   },
   z27: {
     title: { m: 'La science utile' },
@@ -205,5 +207,6 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     meaning: 'La louange est à Allah Seul, et que la prière et la paix soient sur celui après qui il n’y a plus de prophète.',
     virtue: '',
     source: '',
+    notice: 'La phrase par laquelle l’auteur de Hisn al-Muslim ouvre le chapitre du matin et du soir : louer Allah et prier sur Son Prophète ﷺ avant les invocations. Ce n’est pas une invocation rapportée avec un nombre ou une récompense particulière.',
   },
 };

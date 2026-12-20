@@ -8,6 +8,8 @@ export interface ZikrEn {
   readonly meaning: string;
   readonly virtue: string;
   readonly source: string;
+  /** The line under the text, when the Arabic has one (`notice`). */
+  readonly notice?: string;
 }
 
 export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
@@ -105,7 +107,7 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah is sufficient for me' },
     meaning: 'Allah is sufficient for me; there is no god but Him. In Him I trust, and He is Lord of the mighty Throne.',
     virtue: 'Whoever says it seven times morning and evening, Allah will suffice him in what concerns him.',
-    source: 'Abu Dawud, from Abu al-Darda (his own words), good chain',
+    source: 'Abu Dawud, from Abu al-Darda (his own words), and Ibn al-Sunni from the Prophet ﷺ; its chain was graded authentic by Shuayb and Abd al-Qadir al-Arnaut',
   },
   z17: {
     title: { m: 'Pardon and well-being' },
@@ -160,12 +162,14 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     meaning: "I seek refuge in Allah's perfect words from His anger and punishment, from the evil of His servants, and from the whispers of devils and their presence.",
     virtue: 'The Prophet ﷺ taught it to someone frightened in his sleep, and said: it will not harm you.',
     source: 'Abu Dawud and al-Tirmidhi; graded good by al-Albani',
+    notice: 'Narrated for one alarmed in his sleep; it is not among the narrated morning and evening azkar, and is added here as a help.',
   },
   z26: {
     title: { m: 'From every devil and pest' },
     meaning: "I seek refuge in Allah's perfect words from every devil and every poisonous pest, and from every evil eye.",
     virtue: 'The Prophet ﷺ sought protection for al-Hasan and al-Husayn with it, saying Ibrahim protected Ismail and Ishaq with it.',
-    source: 'Bukhari',
+    source: 'Bukhari (3371) in the words “I seek protection for you both” (uʿīdhukumā); for oneself one says “I seek refuge” (aʿūdhu), and for a child “I seek protection for you” (uʿīdhuka).',
+    notice: 'From the Prophet’s ﷺ words of protection for al-Hasan and al-Husayn; it is not among the narrated morning and evening azkar, and is added here as a help.',
   },
   z27: {
     title: { m: 'Beneficial knowledge' },
@@ -205,9 +209,10 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   // The opening line (z00): no narrated reward, so no virtue or source is shown.
   z00: {
-    title: { m: 'The opening' },
+    title: { m: 'Opening words' },
     meaning: 'All praise is for Allah alone, and blessings and peace be upon the one after whom there is no prophet.',
     virtue: '',
     source: '',
+    notice: 'The line with which the author of Hisn al-Muslim opens the morning and evening chapter: praising Allah and sending blessings on His Prophet ﷺ before the remembrance. It is not a narrated dhikr with a set number or a specific reward.',
   },
 };

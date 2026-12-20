@@ -157,7 +157,10 @@ export const fr: Strings = {
     countDown: 'Décompte jusqu’à zéro',
     countUp: 'Comptage jusqu’à l’objectif',
     of: (n: string) => `sur ${n}`,
-    kinds: { quran: 'Coran', zikr: 'Dhikr', dua: 'Dou’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil' },
+    kinds: { quran: 'Coran', zikr: 'Dhikr', dua: 'Dou’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Ouverture' },
+    openingPlace: 'Formule d’ouverture',
+    openingBegin: 'Commencer',
+    openingBeginA11y: 'Commencer les invocations à la première',
     essentialHint: 'Dhikr essentiel',
     settingsBtn: 'Réglages des adhkar',
     hisnNote: 'Extrait de Hisn al-Muslim',
@@ -1447,5 +1450,5 @@ export const REWARD_NAMES_FR: Record<IconKey, string> = {
   unseen: 'L’invisible et le visible', bolt: 'À l’abri des malheurs soudains', crescent: 'L’agrément d’Allah', lifebuoy: 'Implorer le secours',
   seedling: 'La saine nature (fitra)', key: 'Ouverture et victoire', fortress: 'Une forteresse contre tout mal', nightshield: 'À l’abri de l’effroi',
   eyeshield: 'Protection contre le mauvais œil', lamp: 'Science et subsistance', quill: 'Une louange qui dépasse les scribes', scale: 'Une balance alourdie',
-  dome: 'L’intercession', waves: 'Les péchés effacés', unity: 'Comme affranchir dix esclaves', opening: 'Louer Allah et prier sur Son Prophète ﷺ',
+  dome: 'L’intercession', waves: 'Les péchés effacés', unity: 'Comme affranchir dix esclaves', opening: 'Ainsi s’ouvre ce chapitre dans Hisn al-Muslim',
 };

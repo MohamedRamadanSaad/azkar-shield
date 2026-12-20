@@ -27,7 +27,8 @@ describe('إيقاف ذكر', () => {
     const azkar = userAzkar({ counts: {}, essentials: null, hidden: ['z01'] });
     const counts = azkar.map((z) => z.repeat);
     const s = summarize({ buckets: { k: counts } } as never, 'k' as never, azkar);
-    expect(s.total).toBe(AZKAR.length - 1);
+    // Neither the switched-off zikr nor the opening line (z00, never counted) is in the totals.
+    expect(s.total).toBe(AZKAR.length - 2);
     expect(s.complete).toBe(true);
     const none = summarize({ buckets: {} } as never, 'k' as never, azkar);
     expect(none.doneCount).toBe(0);

@@ -17,9 +17,10 @@ describe('records from progress', () => {
   it('derives done, essentials, taps and the completion time', () => {
     const counts = AZKAR.map((z, i) => (i < 6 ? z.repeat : 0));
     const [r] = recordsFromProgress({ buckets: { 'm:2026-11-23': counts } }, 1000);
-    expect(r).toMatchObject({ day: '2026-11-23', kind: 'm', done: 6, total: 33, essentialDone: 6, completedAt: null });
+    expect(r).toMatchObject({ day: '2026-11-23', kind: 'm', done: 6, total: 32, essentialDone: 6, completedAt: null });
     expect(r.taps).toBe(1 + 1 + 1 + 3 + 3 + 3);
-    expect(r.doneMask).toBe('1'.repeat(6) + '0'.repeat(27));
+    // The opening line (stored last) always reads as said: it is never owed.
+    expect(r.doneMask).toBe('1'.repeat(6) + '0'.repeat(26) + '1');
     const [doneRec] = recordsFromProgress({ buckets: { 'e:2026-11-23': full() } }, 5000);
     expect(doneRec.completedAt).toBe(5000);
   });
@@ -278,7 +279,7 @@ describe('extra statistics', () => {
       { ...rec('2026-11-21', 'm', 10), essentialDone: ESSENTIAL_COUNT - 1 },
       { ...rec('2026-11-22', 'e', 32) },
     ];
-    expect(ESSENTIAL_COUNT).toBe(15);
+    expect(ESSENTIAL_COUNT).toBe(13);
     expect(monthSummary(2026, 10, today, { sessions, extras: {} }).essentialDays).toBe(2);
   });
 

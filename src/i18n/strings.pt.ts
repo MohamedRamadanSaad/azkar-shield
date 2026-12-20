@@ -166,7 +166,10 @@ export const pt: Strings = {
     countDown: 'Contagem decrescente até zero',
     countUp: 'Contagem crescente até ao objetivo',
     of: (n: string) => `de ${n}`,
-    kinds: { quran: 'Alcorão', zikr: 'Dhikr', dua: 'Du’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil' },
+    kinds: { quran: 'Alcorão', zikr: 'Dhikr', dua: 'Du’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Abertura' },
+    openingPlace: 'Fórmula de abertura',
+    openingBegin: 'Começar',
+    openingBeginA11y: 'Começar os adhkar pelo primeiro dhikr',
     essentialHint: 'Dhikr essencial',
     settingsBtn: 'Definições dos adhkar',
     hisnNote: 'De Hisn al-Muslim',
@@ -1462,5 +1465,5 @@ export const REWARD_NAMES_PT: Record<IconKey, string> = {
   unseen: 'O invisível e o visível', bolt: 'A salvo de males súbitos', crescent: 'O agrado de Allah', lifebuoy: 'Implorar socorro',
   seedling: 'A natureza original (fitra)', key: 'Abertura e vitória', fortress: 'Uma fortaleza contra todo o mal', nightshield: 'A salvo do pavor',
   eyeshield: 'Proteção contra o mau-olhado', lamp: 'Conhecimento e sustento', quill: 'Um louvor que excede os escribas', scale: 'Uma balança pesada',
-  dome: 'A intercessão', waves: 'Pecados apagados', unity: 'Como libertar dez escravos', opening: 'Louvor a Allah e bênçãos sobre o Seu Profeta ﷺ',
+  dome: 'A intercessão', waves: 'Pecados apagados', unity: 'Como libertar dez escravos', opening: 'Assim abre este capítulo o Hisn al-Muslim',
 };

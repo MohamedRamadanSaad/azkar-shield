@@ -56,6 +56,8 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = value !== defaultRepeat(id);
   const title = zikrTitle(index, 'm', lang);
+  // The opening line is read, not counted: no star and no count, only on/off and its place.
+  const opening = AZKAR[index].kind === 'opening';
   return (
     <View style={[styles.row, { borderBottomColor: c.line }, hidden && styles.hiddenRow]} testID={`count-row-${id}`}>
       <Pressable
@@ -77,6 +79,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
           {hidden ? t.counts.hiddenHint : changed ? `${t.counts.position(f.num(position + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(position + 1))}
         </Text>
       </Pressable>
+      {opening ? <View style={styles.star} /> : (
       <Pressable
         testID={`count-star-${id}`}
         accessibilityRole="switch"
@@ -90,6 +93,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
       >
         <Icon name="star" size={24} color={starred ? STAR : c.muted} fill={starred ? STAR : 'none'} strokeWidth={1.8} />
       </Pressable>
+      )}
       <View style={styles.arrows}>
         <Pressable
           testID={`count-up-${id}`}
@@ -116,6 +120,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
           <Icon name="down" size={20} color={c.ink} />
         </Pressable>
       </View>
+      {opening ? <View style={[styles.input, styles.noInput]} /> : (
       <TextInput
         testID={`count-input-${id}`}
         accessibilityLabel={t.counts.inputA11y(title)}
@@ -133,6 +138,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
         onBlur={() => setText(f.num(value))}
         style={[styles.input, { color: c.ink, backgroundColor: c.bg, borderColor: changed ? c.accent : c.line }]}
       />
+      )}
     </View>
   );
 }
@@ -287,6 +293,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.semibold, fontSize: 15 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
   input: { width: 64, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold, fontSize: 17, paddingVertical: 4 },
+  noInput: { borderWidth: 0 },
   reset: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   resetText: { fontFamily: FONTS.semibold, fontSize: 14 },
   showAll: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH + 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.control, borderWidth: 1 },

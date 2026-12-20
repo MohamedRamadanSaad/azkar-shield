@@ -23,7 +23,8 @@ describe('progress reducer', () => {
     const sum = summarize(EMPTY_PROGRESS, KEY, AZKAR);
     expect(sum.doneCount).toBe(0);
     expect(sum.percent).toBe(0);
-    expect(sum.lit.every((l) => !l)).toBe(true);
+    // Only the opening line reads as done: it is never counted.
+    expect(AZKAR.filter((_z, i) => sum.lit[i]).map((z) => z.id)).toEqual(['z00']);
   });
 
   it('lights a zikr only when its full count is reached', () => {
@@ -87,15 +88,16 @@ describe('progress reducer', () => {
     const sum = summarize(s, KEY, AZKAR);
     expect(sum.percent).toBe(100);
     expect(sum.complete).toBe(true);
-    expect(sum.doneCount).toBe(33);
+    expect(sum.doneCount).toBe(32);
+    expect(sum.total).toBe(32);
   });
 
   it('computes rounded percentages', () => {
     let s = EMPTY_PROGRESS;
     for (let i = 0; i < 8; i++) s = tapN(s, i, AZKAR[i].repeat);
-    expect(summarize(s, KEY, AZKAR).percent).toBe(24); // 8/33 = 24.2
+    expect(summarize(s, KEY, AZKAR).percent).toBe(25);
     s = tapN(s, 8, 1);
-    expect(summarize(s, KEY, AZKAR).percent).toBe(27); // 9/33 = 27.3
+    expect(summarize(s, KEY, AZKAR).percent).toBe(28); // 9/32 = 28.1
   });
 });
 
@@ -158,7 +160,7 @@ describe('essentials subset', () => {
     let s = tapN(EMPTY_PROGRESS, 0, 1);
     s = tapN(s, 8, 1); // سيد الاستغفار — not essential
     const sub = subsetProgress(summarize(s, KEY, AZKAR), ESS);
-    expect(sub).toEqual({ done: 1, total: 15, complete: false, percent: 7 });
+    expect(sub).toEqual({ done: 1, total: 13, complete: false, percent: 8 });
   });
 
   it('is complete when all essentials are done even if others are not', () => {

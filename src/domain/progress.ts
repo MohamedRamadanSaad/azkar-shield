@@ -90,13 +90,14 @@ export interface SessionSummary {
 export function summarize(state: ProgressState, key: SessionKey, azkar: readonly Zikr[]): SessionSummary {
   const stored = state.buckets[key];
   // A count above the target (the target was lowered) reads as done.
-  const counts = azkar.map((z, i) => Math.min(z.repeat, stored?.[i] ?? 0));
+  // The opening line is never counted: nothing to count, read as done, left out of the totals.
+  const counts = azkar.map((z, i) => (z.kind === 'opening' ? 0 : Math.min(z.repeat, stored?.[i] ?? 0)));
   // A switched-off zikr reads as done (nothing to count) and is left out of the totals.
-  const lit = azkar.map((z, i) => counts[i] >= z.repeat);
+  const lit = azkar.map((z, i) => z.kind === 'opening' || counts[i] >= z.repeat);
   let total = 0;
   let doneCount = 0;
   azkar.forEach((z, i) => {
-    if (z.hidden) return;
+    if (z.hidden || z.kind === 'opening') return;
     total++;
     if (lit[i]) doneCount++;
   });

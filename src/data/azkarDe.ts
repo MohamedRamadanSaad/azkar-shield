@@ -100,7 +100,7 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah genügt mir' },
     meaning: 'Allah genügt mir; es gibt keinen Gott außer Ihm. Auf Ihn vertraue ich, und Er ist der Herr des gewaltigen Thrones.',
     virtue: 'Wer es siebenmal morgens und abends spricht, dem genügt Allah in dem, was ihn bekümmert.',
-    source: 'Abu Dawud, von Abu ad-Darda’ (als seine eigene Aussage); gute Überlieferungskette',
+    source: 'Abu Dawud, von Abu ad-Darda’ (als seine eigene Aussage), und Ibn as-Sunni vom Propheten ﷺ; die Kette wurde von Schu‘aib und ‘Abd al-Qadir al-Arna’ut als authentisch eingestuft',
   },
   z17: {
     title: { m: 'Verzeihung und Wohlergehen' },
@@ -155,12 +155,14 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Ich nehme Zuflucht bei den vollkommenen Worten Allahs vor Seinem Zorn und Seiner Strafe, vor dem Übel Seiner Diener und vor den Einflüsterungen der Satane und davor, dass sie zu mir kommen.',
     virtue: 'Der Prophet ﷺ lehrte es denjenigen, der im Schlaf erschrickt, und sagte: Dann wird es ihm nicht schaden.',
     source: 'Abu Dawud und at-Tirmidhi; von al-Albani als gut (hasan) eingestuft',
+    notice: 'Überliefert für den, der im Schlaf erschrickt; es gehört nicht zu den überlieferten Adhkar des Morgens und Abends und ist hier als Hilfe aufgenommen.',
   },
   z26: {
     title: { m: 'Vor jedem Satan und Giftgetier' },
     meaning: 'Ich nehme Zuflucht bei den vollkommenen Worten Allahs vor jedem Satan und jedem giftigen Getier und vor jedem bösen Blick.',
     virtue: 'Der Prophet ﷺ erbat damit Schutz für al-Hasan und al-Husain und sagte, ihr Vorfahre Ibrahim habe damit für Isma’il und Ishaq Schutz erbeten.',
-    source: 'al-Buchari',
+    source: 'al-Buchari (3371) mit dem Wortlaut „ich stelle euch beide unter den Schutz“ (u‘idhukuma); für sich selbst sagt man „ich nehme Zuflucht“ (a‘udhu), für ein Kind „ich stelle dich unter den Schutz“ (u‘idhuka).',
+    notice: 'Aus den Schutzworten des Propheten ﷺ für al-Hasan und al-Husain; es gehört nicht zu den überlieferten Adhkar des Morgens und Abends und ist hier als Hilfe aufgenommen.',
   },
   z27: {
     title: { m: 'Nützliches Wissen' },
@@ -204,5 +206,6 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Alles Lob gebührt Allah allein, und Segen und Frieden seien auf dem, nach dem es keinen Propheten mehr gibt.',
     virtue: '',
     source: '',
+    notice: 'Der Satz, mit dem der Verfasser von Hisn al-Muslim das Kapitel des Morgens und Abends eröffnet: Allah loben und Segen auf Seinen Propheten ﷺ sprechen, bevor man gedenkt. Es ist kein überlieferter Dhikr mit fester Zahl oder besonderem Lohn.',
   },
 };

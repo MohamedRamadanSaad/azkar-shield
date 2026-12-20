@@ -43,8 +43,13 @@ const ESSENTIALS = AZKAR.map((z, i) => (z.essential ? i : -1)).filter((i) => i >
 
 /** AZKAR's length before the opening line (z00) was added at its end on 20 Dec. */
 const LENGTH_BEFORE_OPENING = 32;
-/** The day the opening line (z00) was added. */
-const OPENING_ADDED = '2026-12-20';
+/**
+ * The opening line (z00) is not a narrated dhikr: never owed, never made up, never needed for a
+ * session to be complete (Islamic review, 20 Dec). Its place in a mask always reads '1'.
+ */
+const isOpening = (i: number): boolean => AZKAR[i]?.kind === 'opening';
+/** The azkar a session is made of: all but the opening line. */
+const SESSION_TOTAL = AZKAR.filter((z) => z.kind !== 'opening').length;
 /**
  * A record's per-dhikr mask is usable when it covers every zikr, or every one that existed when it
  * was saved (records written before z00 are one shorter; z00 counts as said there, it did not exist).
@@ -71,12 +76,12 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
   const out: SessionRecord[] = [];
   for (const [key, counts] of Object.entries(progress.buckets)) {
     const [kind, day] = key.split(':') as [SessionKind, string];
-    const done = azkar.filter((z, i) => (counts[i] ?? 0) >= z.repeat).length;
-    const essentialDone = azkar.filter((z, i) => z.essential && (counts[i] ?? 0) >= z.repeat).length;
+    const done = azkar.filter((z, i) => z.kind !== 'opening' && (counts[i] ?? 0) >= z.repeat).length;
+    const essentialDone = azkar.filter((z, i) => z.kind !== 'opening' && z.essential && (counts[i] ?? 0) >= z.repeat).length;
     const taps = counts.reduce((a, b) => a + (b ?? 0), 0);
     const prev = previous.find((r) => r.day === day && r.kind === kind);
-    const complete = done === AZKAR.length;
-    const doneMask = azkar.map((z, i) => ((counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
+    const complete = done === SESSION_TOTAL;
+    const doneMask = azkar.map((z, i) => (z.kind === 'opening' || (counts[i] ?? 0) >= z.repeat ? '1' : '0')).join('');
     // Each dhikr's count never goes down in the record (a reset keeps what was said).
     const before = prev?.counts ? prev.counts.split(',').map(Number) : [];
     const said = azkar.map((_z, i) => Math.max(counts[i] ?? 0, before[i] ?? 0)).join(',');
@@ -87,7 +92,7 @@ export function recordsFromProgress(progress: ProgressState, nowMs: number, prev
       day,
       kind,
       done,
-      total: AZKAR.length,
+      total: SESSION_TOTAL,
       essentialDone,
       taps,
       completedAt: complete ? (prev?.completedAt ?? nowMs) : null,
@@ -305,6 +310,7 @@ export function mostMissed(
   );
   if (!started.length) return [];
   return AZKAR.map((_, index) => {
+    if (isOpening(index)) return { index, missed: 0, of: started.length, when: [] };
     const madeUp = (s: SessionRecord) => makeups.some((m) => m.day === s.day && m.kind === s.kind && m.index === index);
     const left = (s: SessionRecord) => {
       const said = s.counts ? Number(s.counts.split(',')[index]) || 0 : 0;
@@ -357,8 +363,7 @@ export function missedSince(
       const when = slots
         .filter(({ day, kind, rec }) => {
           if (makeups.some((x) => x.day === day && x.kind === kind && x.index === index)) return false;
-          // The opening line was added on 20 Dec: it is not owed for the sessions before it.
-          if (z.id === 'z00' && day < OPENING_ADDED) return false;
+          if (z.kind === 'opening') return false;
           if (!rec) return true;
           if (isComplete(rec)) return false;
           return maskFits(rec.doneMask) ? maskAt(rec.doneMask, index) === '0' : true;

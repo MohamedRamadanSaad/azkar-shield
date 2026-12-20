@@ -12,7 +12,8 @@ export type IconKey =
   | 'fortress' | 'nightshield' | 'eyeshield' | 'lamp' | 'quill' | 'scale' | 'dome'
   | 'waves' | 'unity' | 'opening';
 
-export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil';
+/** 'opening': the line that opens the session (z00), not a narrated dhikr: no counter, never owed. */
+export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil' | 'opening';
 
 export interface Variant {
   /** Morning wording (also used in the evening when `e` is absent). */
@@ -46,6 +47,8 @@ export interface Zikr {
    * place of `virtue` in Arabic; the other languages show it under their translated virtue.
    */
   readonly hisn?: string;
+  /** A short line under the text saying what this is, when it is not a narrated morning or evening dhikr. */
+  readonly notice?: string;
   /** Another wording shown under the text, e.g. the fuller Ibrahimi salah after the short one. */
   readonly alternative?: { readonly label: string; readonly text: string };
   /** Switched off by the user (Mohamed, 4 Dec): kept in the list with repeat 0, never shown or counted. */

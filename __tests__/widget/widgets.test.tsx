@@ -101,7 +101,7 @@ describe('widget layouts', () => {
   it('large widget shows the medallions with gems, ordered right to left', () => {
     const tree: Node = buildWidgetTree(<BoardWidget snapshot={snapshotAt(9, 8)} />);
     const board = svgs(tree).find((x) => x.split('M7 3h5').length > 2)!;
-    expect(board.split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(15);
+    expect(board.split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(13);
   });
 
   it('times panel: bold names and times, Fajr on the right, the next time in a light pill', () => {
