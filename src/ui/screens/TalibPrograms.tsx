@@ -16,7 +16,7 @@ import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
 import { NAWAWI_TINT } from './NawawiScreen';
-import { useStageLine } from './TalibScreen';
+import { useStageLine } from './talib/TalibPopup';
 
 const SOURCE_CHIPS: { key: 'quran' | 'nawawi' | 'riyadh' | 'hadith'; icon: IconName; color: string }[] = [
   { key: 'quran', icon: 'quran', color: SECTION_COLORS.quran },

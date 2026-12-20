@@ -26,7 +26,7 @@ import { useReducedMotion } from '../useBreath';
 import { physicalLeft } from '../sides';
 import { useUi } from '../useUi';
 import { NAWAWI_TINT } from './NawawiScreen';
-import { GenderPick } from './TalibScreen';
+import { GenderPick } from './talib/TalibSetup';
 
 const PRAYERS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const GOLD = '#F5C842';
