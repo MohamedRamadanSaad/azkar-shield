@@ -25,7 +25,7 @@ import type { WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
 import { weatherSvg } from '../art/weather';
 import { arcSvg, skySvg } from '../art/sky';
-import { wxOf } from '../art/weatherOver';
+import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import { boardSvg, shieldSvg } from './svg';
 
 export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird' } as const;
@@ -302,6 +302,20 @@ export function fitSize(text: string, width: number, base: number): number {
  */
 export function textEms(text: string, arabic = 0.42): number {
   return Math.max(1, text.length) * (/[\u0600-\u06FF]/.test(text) ? arabic : 0.6);
+}
+
+/**
+ * The letters written under the dashboard's arch (the next prayer, and its countdown on the
+ * horizon), as boxes in the arch's drawing: the weather drawn on the sun or the moon keeps clear of them.
+ */
+export function dashSkyWords(snapshot: Snapshot, L: { skyW: number; skyH: number; nextSize: number; countSize: number }, showNext: boolean): Rect[] {
+  const countH = showNext ? Math.round(L.countSize * 1.3) : 1;
+  const ink = (size: number, mid: number, wd: number): Rect => ({ x: (L.skyW - wd) / 2 - 2, y: mid - 0.6 * size - 1, w: wd + 4, h: 1.2 * size + 2 });
+  const out: Rect[] = [];
+  if (showNext) out.push(ink(L.countSize, L.skyH - 3 - countH / 2, Math.min(L.skyW, countEms(snapshot) * L.countSize)));
+  // The name sits on the countdown, inside a one-dp flash frame.
+  out.push(ink(L.nextSize, L.skyH - 3 - countH - 1 - line(L.nextSize) / 2, Math.min(L.skyW, textEms(snapshot.next.name, 0.5) * L.nextSize)));
+  return out;
 }
 
 /** Soft red for the prayers of a session whose azkar are still pending (snapshot.missed). */
@@ -601,7 +615,7 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
           </FlexWidget>
         </FlexWidget>,
         <OverlapWidget key="sky" style={{ width: L.skyW, height: L.skyH }}>
-          <SvgWidget svg={arcSvg(snapshot.sky, C.text, L.skyW, L.skyH, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind))} style={{ width: L.skyW, height: L.skyH }} />
+          <SvgWidget svg={arcSvg(snapshot.sky, C.text, L.skyW, L.skyH, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind), dashSkyWords(snapshot, L, show.next), wxToneOf(snapshot.look?.id, snapshot.theme))} style={{ width: L.skyW, height: L.skyH }} />
           {/* The next prayer and its countdown sit under the arch, on the horizon. */}
           <FlexWidget style={{ width: L.skyW, height: L.skyH, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 }}>
             <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={1}>
@@ -680,7 +694,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   // header's width to the large, bold text.
   const sky = (
     <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 4 }}>
-      <SvgWidget svg={skySvg(snapshot.sky, C.text, undefined, undefined, wxOf(snapshot.weather?.kind))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+      <SvgWidget svg={skySvg(snapshot.sky, C.text, undefined, undefined, wxOf(snapshot.weather?.kind), wxToneOf(snapshot.look?.id, snapshot.theme))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
     </FlexWidget>
   );
   return (

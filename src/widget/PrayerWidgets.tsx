@@ -16,7 +16,7 @@
 import type { ReactElement } from 'react';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import type { Snapshot } from '../domain/snapshot';
-import { wxOf } from '../art/weatherOver';
+import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import type { AzkarDayLine } from '../domain/azkarDay';
 import type { SessionKind } from '../domain/types';
 import { fmt } from '../i18n/format';
@@ -243,10 +243,13 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
   );
 }
 
-/** The arc over its ground, the temperature in its middle, «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
-function Sky({ s, width, height }: { s: Snapshot; width: number; height: number }) {
+/**
+ * The words written over the arc, as `Sky` lays them out: the temperature in the middle of the arch,
+ * «شروق» and «غروب» at the horizon's ends; with the boxes their letters take (for the weather drawn
+ * on the sun or the moon, which keeps clear of them).
+ */
+export function skyWords(s: Snapshot, width: number, height: number) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
-  const c = pal(s);
   const g = arcGeometry(width, height);
   const labelSize = clamp(Math.floor((height - g.base) / 1.45), 9, 14);
   const w = s.weather;
@@ -257,9 +260,32 @@ function Sky({ s, width, height }: { s: Snapshot; width: number; height: number 
   const withCond = w ? Math.min(tall, Math.floor(room / (textEms(w.deg, 0.5) + 0.78 * textEms(w.cond, 0.5) + 0.4))) : 0;
   const cond = !!w && withCond >= Math.min(tall, 13);
   const tempSize = clamp(cond || !w ? withCond : Math.min(tall, Math.floor(room / textEms(w.deg, 0.5))), 10, 26);
+  const condSize = Math.max(9, Math.round(tempSize * 0.78));
+  const tempBottom = g.base - Math.round((g.base - g.top) * 0.2);
+  // A letter's ink is about 1.2 em tall, centred in its line (LINE_EM, with the font's padding).
+  const ink = (size: number, mid: number, x: number, wd: number): Rect => ({ x: x - 2, y: mid - 0.6 * size - 1, w: wd + 4, h: 1.2 * size + 2 });
+  const rects: Rect[] = [];
+  if (w) {
+    // Digits and the degree sign run about 0.62 em each in bold.
+    const tw = w.deg.length * 0.62 * tempSize + (cond ? 4 + textEms(w.cond, 0.5) * condSize : 0);
+    rects.push(ink(tempSize, tempBottom - (tempSize * LINE_EM) / 2, (width - tw) / 2, tw));
+  }
+  const mid = (g.base + height) / 2;
+  const sw = textEms(T.sunrise, 0.5) * labelSize;
+  const ew = textEms(T.sunset, 0.5) * labelSize;
+  rects.push(ink(labelSize, mid, 4, sw), ink(labelSize, mid, width - 4 - ew, ew));
+  return { g, labelSize, tempSize, condSize, cond, tempBottom, rects };
+}
+
+/** The arc over its ground, the temperature in its middle, «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
+function Sky({ s, width, height }: { s: Snapshot; width: number; height: number }) {
+  const T = PRAYER_WIDGET_TEXT[s.lang];
+  const c = pal(s);
+  const { g, labelSize, tempSize, condSize, cond, rects } = skyWords(s, width, height);
+  const w = s.weather;
   return (
     <OverlapWidget style={{ width, height }}>
-      <SvgWidget svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind))} style={{ width, height }} />
+      <SvgWidget svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind), rects, wxToneOf(s.look.id, s.theme))} style={{ width, height }} />
       {/* The temperature in the middle of the arch, a little above the ground line. */}
       {w ? (
         <FlexWidget accessibilityLabel={w.a11y} style={{ width, height: g.base, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Math.round((g.base - g.top) * 0.2) }}>
@@ -269,7 +295,7 @@ function Sky({ s, width, height }: { s: Snapshot; width: number; height: number 
               ...(cond
                 ? [
                     <FlexWidget key="g" style={{ width: 4 }} />,
-                    <TextWidget key="c" allowFontScaling={false} text={w.cond} maxLines={1} style={{ fontSize: Math.max(9, Math.round(tempSize * 0.78)), color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />,
+                    <TextWidget key="c" allowFontScaling={false} text={w.cond} maxLines={1} style={{ fontSize: condSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />,
                   ]
                 : []),
             ])}

@@ -11,11 +11,9 @@ import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import { WIDGET_STYLES, type Settings, type WidgetStyle } from '../../src/domain/types';
 import { WX_KINDS } from '../../src/art/weatherOver';
-import { prayerArcSvg } from '../../src/widget/prayerArt';
 import { PRAYER_WIDGET_NAMES } from '../../src/widget/PrayerWidgets';
 import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
-import { widgetLook } from '../../src/domain/widgetLook';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
 
@@ -52,13 +50,42 @@ it('dumps the widget looks', () => {
   add('small-font13', 'default', day, { widgetFont: 1.3 }, { w: 250, medium: 110, large: 180 });
   add('large-font13', 'default', day, { widgetFont: 1.3 }, { w: 345, medium: 215, large: 440 });
   add('off', 'sky', day, { widgetShow: { temp: false, seconds: false, azkar: false, date: false, next: true } });
-  // The weather over the sun (by day) and the moon (at night), on the sky look's colours.
-  const L = widgetLook('sky', 'dark', 1);
-  const ink = { line: L.line, ground: L.ground, horizon: L.accent };
+  // The weather over the sun (by day) and the moon (at night), close up on the widgets themselves:
+  // the next-prayer widget and the dashboard, in their default looks (21 Dec 00:20).
+  const KIND_OF = { clear: 'sun', cloud: 'partly', rain: 'rain', storm: 'storm', fog: 'fog', dust: 'dust', snow: 'snow' } as const;
+  const at = (night: boolean, progress: number, kind: keyof typeof KIND_OF, extra: Partial<Settings> = {}) => {
+    const s = snap('default', day, extra);
+    return {
+      ...s,
+      weather: { ...s.weather!, kind: KIND_OF[kind] },
+      sky: { ...s.sky, sun: night ? null : { progress }, moon: night ? { progress, fraction: 0.7, waxing: true } : null },
+    } as typeof s;
+  };
+  const one = (name: string, s: ReturnType<typeof snap>, w: number, h: number) => ({ name, w, h, tree: buildWidgetTree(renderWidgetFor(name, s, { width: w, height: h })) });
   const wx = WX_KINDS.map((kind) => ({
     kind,
-    day: prayerArcSvg({ sun: { progress: 0.4 } as never, moon: null }, 170, 90, ink, kind),
-    night: prayerArcSvg({ sun: null, moon: { progress: 0.55, fraction: 0.7, waxing: true } as never }, 170, 90, ink, kind),
+    widgets: [
+      one(PRAYER_WIDGET_NAMES.wide, at(false, 0.35, kind), 340, 170),
+      one(PRAYER_WIDGET_NAMES.wide, at(true, 0.6, kind), 340, 170),
+      one(WIDGET_NAMES.times, at(false, 0.4, kind), 340, 170),
+      one(WIDGET_NAMES.times, at(true, 0.6, kind), 340, 170),
+    ],
   }));
-  writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-themes.json', JSON.stringify({ rows, wx, sky: [L.from, L.to] }));
+  // The smallest sizes, the sun or the moon at several places on the arc, with the words' boxes
+  // and the drawing's box outlined (scripts/screens/widget-weather-fit.py).
+  const SMALL = [
+    { name: PRAYER_WIDGET_NAMES.wide, w: 180, h: 110 },
+    { name: WIDGET_NAMES.times, w: 250, h: 110 },
+    { name: PRAYER_WIDGET_NAMES.arc, w: 250, h: 110 },
+    { name: PRAYER_WIDGET_NAMES.list, w: 250, h: 110 },
+    { name: PRAYER_WIDGET_NAMES.times, w: 180, h: 160 },
+    { name: PRAYER_WIDGET_NAMES.wide, w: 320, h: 150 },
+  ];
+  const fit = (['rain', 'storm', 'snow', 'fog'] as const).flatMap((kind) =>
+    [false, true].map((night) => ({
+      label: `${kind} ${night ? 'night' : 'day'}`,
+      widgets: [0.08, 0.25, 0.5, 0.75, 0.92].flatMap((p) => SMALL.map((z) => one(z.name, at(night, p, kind, { widgetFont: 1.3 }), z.w, z.h))),
+    })),
+  );
+  writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-themes.json', JSON.stringify({ rows, wx, fit }));
 });

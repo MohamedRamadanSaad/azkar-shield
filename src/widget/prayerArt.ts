@@ -5,7 +5,7 @@
  * home card: it rises on the left and sets on the right.
  */
 import { moonIcon, SKY_COLORS, SUN_GOLD, sunIcon } from '../art/sky';
-import { weatherOver, type WxKind } from '../art/weatherOver';
+import { weatherOver, type Rect, type WxKind, type WxTone } from '../art/weatherOver';
 import type { SkyState } from '../domain/sky';
 
 export const NAVY = '#1D3A66';
@@ -67,7 +67,24 @@ export interface ArcInk {
 }
 const NAVY_INK: ArcInk = { line: '#FFFFFF', ground: NAVY_GROUND, horizon: HORIZON };
 
-export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number, height: number, ink: ArcInk = NAVY_INK, wx: WxKind = 'clear'): string {
+/** The sun's or moon's radius on the arc of this height. */
+export function discRadius(height: number): number {
+  return Math.max(4.5, Math.min(10, height * 0.075));
+}
+
+/**
+ * `avoid`: the words over the arc (the temperature, «شروق» and «غروب»), which the weather drawn on
+ * the sun or the moon keeps clear of; `tone`: its colours for the widget's look.
+ */
+export function prayerArcSvg(
+  sky: Pick<SkyState, 'sun' | 'moon'>,
+  width: number,
+  height: number,
+  ink: ArcInk = NAVY_INK,
+  wx: WxKind = 'clear',
+  avoid: readonly Rect[] = [],
+  tone: WxTone = 'white',
+): string {
   const g = arcGeometry(width, height);
   const body = sky.sun ?? sky.moon;
   const lit = sky.sun ? SUN_GOLD : SKY_COLORS.moon;
@@ -78,13 +95,14 @@ export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number,
   s += `<path d="${arcPath(g, 0, 1)}" stroke="${ink.line}" stroke-opacity="0.3" stroke-width="1.3" stroke-dasharray="3 4" fill="none"/>`;
   if (body) s += `<path d="${arcPath(g, 0, body.progress)}" stroke="${lit}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="1" y="${g.base - 0.8}" width="${width - 2}" height="1.6" fill="${ink.horizon}" opacity="0.85"/>`;
-  const r = Math.max(4.5, Math.min(10, height * 0.075));
+  const r = discRadius(height);
+  const fit = { box: { w: width, h: height }, avoid, tone };
   if (sky.sun) {
     const p = arcPoint(g, sky.sun.progress);
-    s += sunIcon(p.x, p.y, r) + weatherOver(wx, p.x, p.y, r);
+    s += sunIcon(p.x, p.y, r) + weatherOver(wx, p.x, p.y, r, fit);
   } else if (sky.moon) {
     const p = arcPoint(g, sky.moon.progress);
-    s += moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, p.x, p.y, r + 1);
+    s += moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, p.x, p.y, r + 1, fit);
   }
   return `${s}</svg>`;
 }
