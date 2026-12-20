@@ -48,7 +48,7 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Directory, Paths: { document: new Directory('file:///doc') } };
 });
-const mockMic = { begun: [] as string[], ms: 0, exported: null as string | null, nb: 'file:///nb' as string | null };
+const mockMic = { begun: [] as string[], ms: 0, exported: null as string | null, nb: 'file:///nb' as string | null, encodes: true, zipped: null as null | { uris: string[]; names: string[]; name: string } };
 jest.mock('../../modules/tasmee-mic', () => ({
   noBackupDir: () => mockMic.nb,
   beginRecordingFile: (uri: string) => {
@@ -61,22 +61,49 @@ jest.mock('../../modules/tasmee-mic', () => ({
   },
   endRecordingFile: () => mockMic.ms,
   exportToDownloads: jest.fn(async () => mockMic.exported),
+  // The native encoder: the .m4a about an eighth of the WAV.
+  compressRecording: jest.fn(async (wav: string, m4a: string) => {
+    if (!mockMic.encodes) return false;
+    mockFiles.set(m4a, 'a'.repeat(Math.ceil((mockFiles.get(wav) ?? '').length / 8)));
+    return true;
+  }),
+  copyForShare: jest.fn(async (uri: string, name: string) => {
+    const copy = `file:///cache/tasmee-share/${name}`;
+    mockFiles.set(copy, mockFiles.get(uri) ?? '');
+    return copy;
+  }),
+  zipForShare: jest.fn(async (uris: string[], names: string[], name: string) => {
+    mockMic.zipped = { uris, names, name };
+    return `file:///cache/tasmee-share/${name}`;
+  }),
+  writeTextFile: (uri: string, text: string) => {
+    mockFiles.set(uri, text);
+    return true;
+  },
 }));
 
 import * as Sharing from 'expo-sharing';
 import { exportToDownloads } from '../../modules/tasmee-mic';
 import type { TasmeeRecord } from '../../src/domain/tasmee';
 import {
+  audioFile,
+  compress,
+  diagFile,
   EXPORT_FOLDER,
   expiredIds,
   exportRecording,
   finishRecording,
+  hasDiag,
   hasRecording,
+  lastCompression,
   lastRecording,
   newRecordingId,
   purgeRecordings,
   readTimeline,
   removeAllRecordings,
+  saveDiag,
+  shareDiag,
+  shareRecording,
   startRecording,
   timeOfAyah,
   usedSpace,
@@ -89,7 +116,11 @@ beforeEach(() => {
   mockMic.ms = 0;
   mockMic.exported = null;
   mockMic.nb = 'file:///nb';
+  mockMic.encodes = false;
+  mockMic.zipped = null;
+  jest.mocked(Sharing.shareAsync).mockClear();
 });
+const flush = () => new Promise((r) => setTimeout(r, 0));
 
 const DAY = 24 * 3600 * 1000;
 
@@ -189,8 +220,74 @@ describe('«تسجيلات التسميع»', () => {
     expect(EXPORT_FOLDER).toBe('درع المسلم');
     mockMic.exported = null;
     expect(await exportRecording('t2', 'x')).toBe('shared');
-    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///nb/tasmee-rec/t2.wav', { mimeType: 'audio/wav' });
+    expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///cache/tasmee-share/x.wav', { mimeType: 'audio/wav', dialogTitle: 'x' });
     expect(await exportRecording('missing', 'x')).toBe('failed');
+  });
+
+  // Mohamed, 20 Dec: «حجمه كبير شوية في التخزين». The WAV becomes an .m4a when the tasmee ends.
+  it('keeps the recording as .m4a once it ends, the WAV gone; the WAV stays where the phone cannot', async () => {
+    mockMic.encodes = true;
+    startRecording('c1');
+    mockMic.ms = 60000;
+    finishRecording('c1', [[0, 1, 0]]);
+    await flush();
+    expect(mockFiles.has('file:///nb/tasmee-rec/c1.wav')).toBe(false);
+    expect(audioFile('c1').uri).toBe('file:///nb/tasmee-rec/c1.m4a');
+    expect(hasRecording('c1')).toBe(true);
+    expect(lastCompression()).toMatchObject({ wav: 100, m4a: 13 });
+    expect(usedSpace()).toEqual({ count: 1, bytes: 13 });
+    mockMic.exported = 'content://x';
+    await exportRecording('c1', 'n');
+    expect(exportToDownloads).toHaveBeenLastCalledWith('file:///nb/tasmee-rec/c1.m4a', 'n.m4a', EXPORT_FOLDER);
+    // An older recording, or a phone without the encoder: the WAV is kept and played.
+    mockMic.encodes = false;
+    startRecording('c2');
+    finishRecording('c2', []);
+    await flush();
+    expect(await compress('c2')).toBe(false);
+    expect(audioFile('c2').uri).toBe('file:///nb/tasmee-rec/c2.wav');
+    expect(hasRecording('c2')).toBe(true);
+    expect(usedSpace().count).toBe(2);
+  });
+
+  // Mohamed, 20 Dec: «مش عارف اعمل مشاركة للمقطع». The share sheet cannot reach the no-backup folder: a copy
+  // in the cache is shared, named after the passage.
+  it('shares a copy named after the passage', async () => {
+    mockMic.encodes = true;
+    startRecording('s1');
+    mockMic.ms = 1000;
+    finishRecording('s1', []);
+    await flush();
+    const name = 'تسميع - سورة الفاتحة - الآيات 1–7 - 2026-12-20 09-30';
+    expect(await shareRecording('s1', name)).toBe('shared');
+    expect(Sharing.shareAsync).toHaveBeenLastCalledWith(`file:///cache/tasmee-share/${name}.m4a`, { mimeType: 'audio/mp4', dialogTitle: name });
+    expect(await shareRecording('none', name)).toBe('failed');
+  });
+
+  it('keeps the test builds’ log beside the recording, and exports the three as one zip', async () => {
+    startRecording('d1');
+    mockMic.ms = 1000;
+    finishRecording('d1', [[0, 1, 0]]);
+    expect(saveDiag('d1', '{"entries":[]}')).toBe(true);
+    expect(hasDiag('d1')).toBe(true);
+    expect(diagFile('d1').uri).toBe('file:///nb/tasmee-rec/d1.diag.json');
+    // A log with no recording kept.
+    saveDiag('d2', '{}');
+    expect(await shareDiag('d1', 'تشخيص')).toBe('shared');
+    expect(mockMic.zipped).toEqual({
+      uris: ['file:///nb/tasmee-rec/d1.wav', 'file:///nb/tasmee-rec/d1.json', 'file:///nb/tasmee-rec/d1.diag.json'],
+      names: ['audio.wav', 'timeline.json', 'events.json'],
+      name: 'تشخيص.zip',
+    });
+    expect(Sharing.shareAsync).toHaveBeenLastCalledWith('file:///cache/tasmee-share/تشخيص.zip', { mimeType: 'application/zip', dialogTitle: 'تشخيص' });
+    expect(await shareDiag('none', 'x')).toBe('failed');
+    // The log stays while its tasmee is in the history, with a recording or without; not the recording counts.
+    const h: TasmeeRecord[] = [{ at: 0, from: 0, to: 6, memo: 0, pron: 0, id: 'd2' }];
+    purgeRecordings(h, 0, 0);
+    expect(hasDiag('d2')).toBe(true);
+    expect(hasDiag('d1')).toBe(false);
+    expect(hasRecording('d1')).toBe(false);
+    expect(usedSpace().count).toBe(0);
   });
 
   it('lights the word the engine was on at each moment, and finds where an ayah starts', () => {

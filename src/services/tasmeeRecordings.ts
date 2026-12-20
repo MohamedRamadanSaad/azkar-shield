@@ -6,11 +6,17 @@
  * (MediaStore, Android 10 and later; not Music, so recitation never sits among songs: the Islamic
  * review, 18 Dec); on older phones the share sheet lets him choose where.
  *
- * Format: WAV, 16 kHz mono 16-bit, the very samples the engine hears (about 1.9 MB a minute).
+ * Format: while the tasmee runs, WAV, 16 kHz mono 16-bit, the very samples the engine hears (about
+ * 1.9 MB a minute). When it ends the WAV is turned into AAC in an .m4a (32 kbit/s, about 0.24 MB a
+ * minute: Mohamed, 20 Dec, «حجمه كبير شوية») and the WAV goes; where the phone cannot, the WAV stays.
+ * Recordings from before are WAV and keep playing as they are.
+ *
+ * Sharing copies the file to the app's cache first: the share sheet's file provider cannot reach the
+ * no-backup folder (Mohamed, 20 Dec: «مش عارف اعمل مشاركة للمقطع»).
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { beginRecordingFile, endRecordingFile, exportToDownloads, noBackupDir } from '../../modules/tasmee-mic';
+import { beginRecordingFile, compressRecording, copyForShare, endRecordingFile, exportToDownloads, noBackupDir, writeTextFile, zipForShare } from '../../modules/tasmee-mic';
 import type { KeepDays, TasmeeRecord } from '../domain/tasmee';
 import type { TimelineStep } from '../domain/tasmeeTimeline';
 
@@ -27,8 +33,25 @@ const dir = () => {
   return nb ? new Directory(nb, 'tasmee-rec') : new Directory(Paths.document, 'tasmee-rec');
 };
 const safe = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, '_');
-export const audioFile = (id: string) => new File(dir(), `${safe(id)}.wav`);
+const wavFile = (id: string) => new File(dir(), `${safe(id)}.wav`);
+const m4aFile = (id: string) => new File(dir(), `${safe(id)}.m4a`);
+const exists = (f: File) => {
+  try {
+    return f.exists;
+  } catch {
+    return false;
+  }
+};
+/** The recording's sound: the .m4a once compressed, else the WAV (being made, older, or not compressible). */
+export const audioFile = (id: string) => {
+  const m = m4aFile(id);
+  return exists(m) ? m : wavFile(id);
+};
 const timeFile = (id: string) => new File(dir(), `${safe(id)}.json`);
+/** The test builds' diagnostic log of a tasmee (see tasmeeDiag). */
+export const diagFile = (id: string) => new File(dir(), `${safe(id)}.diag.json`);
+const extOf = (f: File) => (f.name.endsWith('.m4a') ? 'm4a' : 'wav');
+const mimeOf = (f: File) => (extOf(f) === 'm4a' ? 'audio/mp4' : 'audio/wav');
 
 /** A new recording's id, from the time it starts. */
 export const newRecordingId = (now: number) => `t${now.toString(36)}`;
@@ -57,7 +80,7 @@ export function startRecording(id: string): boolean {
       const d = dir();
       if (!d.exists) d.create({ intermediates: true, idempotent: true });
     }
-    const ok = beginRecordingFile(audioFile(id).uri);
+    const ok = beginRecordingFile(wavFile(id).uri);
     lastRec = { ...lastRec, started: ok, error: ok ? null : 'begin' };
     return ok;
   } catch (e) {
@@ -79,13 +102,36 @@ export function finishRecording(id: string, timeline: readonly TimelineStep[]): 
   } catch {
     // The sound stays; the words just won't light up.
   }
+  void compress(id);
   return ms;
+}
+
+/** The sizes before and after the last compression (the test builds' line), in bytes. */
+let lastSizes: { wav: number; m4a: number; ms: number } | null = null;
+export const lastCompression = () => lastSizes;
+
+/** The kept WAV as .m4a; the WAV deleted once the .m4a is there. Nothing changes where the phone cannot. */
+export async function compress(id: string): Promise<boolean> {
+  const wav = wavFile(id);
+  const m4a = m4aFile(id);
+  if (!exists(wav)) return false;
+  const before = wav.size ?? 0;
+  const t0 = Date.now();
+  const ok = await compressRecording(wav.uri, m4a.uri);
+  if (!ok || !exists(m4a) || (m4a.size ?? 0) <= 0) return false;
+  lastSizes = { wav: before, m4a: m4a.size ?? 0, ms: Date.now() - t0 };
+  try {
+    wav.delete();
+  } catch {
+    // Kept beside it; the .m4a is the one played.
+  }
+  return true;
 }
 
 export function hasRecording(id: string): boolean {
   try {
     const f = audioFile(id);
-    return f.exists && f.size > 44;
+    return f.exists && f.size > (extOf(f) === 'wav' ? 44 : 0);
   } catch {
     return false;
   }
@@ -103,7 +149,7 @@ export function readTimeline(id: string): TimelineStep[] {
 }
 
 export function removeRecording(id: string): void {
-  for (const f of [audioFile(id), timeFile(id)]) {
+  for (const f of [wavFile(id), m4aFile(id), timeFile(id)]) {
     try {
       if (f.exists) f.delete();
     } catch {
@@ -127,15 +173,15 @@ export function usedSpace(): { count: number; bytes: number } {
   try {
     const d = dir();
     if (!d.exists) return { count: 0, bytes: 0 };
-    let count = 0;
+    const ids = new Set<string>();
     let bytes = 0;
     for (const x of d.list()) {
-      if (x instanceof File && x.name.endsWith('.wav')) {
-        count += 1;
+      if (x instanceof File && /\.(wav|m4a)$/.test(x.name)) {
+        ids.add(x.name.replace(/\..*$/, ''));
         bytes += x.size ?? 0;
       }
     }
-    return { count, bytes };
+    return { count: ids.size, bytes };
   } catch {
     return { count: 0, bytes: 0 };
   }
@@ -159,15 +205,19 @@ export function purgeRecordings(history: readonly TasmeeRecord[], keepDays: Keep
   const keep = new Set(history.filter((h) => h.id && h.rec).map((h) => safe(h.id!)));
   for (const id of expired) keep.delete(safe(id));
   if (except) keep.add(safe(except));
+  // A diagnostic log stays as long as its tasmee is in the history (with or without a recording).
+  const keepDiag = new Set(history.filter((h) => h.id).map((h) => safe(h.id!)));
+  if (except) keepDiag.add(safe(except));
   const gone = new Set<string>();
   try {
     const d = dir();
     if (d.exists)
       for (const x of d.list()) {
         if (!(x instanceof File)) continue;
-        const m = /^(.+)\.(wav|json)$/.exec(x.name);
+        // An id has no dot (safe()): the name up to the first dot; «.diag.json» is the log.
+        const m = /^([^.]+)(\.diag)?\./.exec(x.name);
         const id = m ? m[1] : null;
-        if (id && keep.has(id)) continue;
+        if (id && (m![2] ? keepDiag.has(id) : keep.has(id))) continue;
         try {
           x.delete();
           if (id) gone.add(id);
@@ -188,18 +238,67 @@ export function purgeRecordings(history: readonly TasmeeRecord[], keepDays: Keep
 export async function exportRecording(id: string, name: string): Promise<'saved' | 'shared' | 'failed'> {
   const f = audioFile(id);
   if (!f.exists) return 'failed';
-  const uri = await exportToDownloads(f.uri, `${name}.wav`, EXPORT_FOLDER);
+  const uri = await exportToDownloads(f.uri, `${name}.${extOf(f)}`, EXPORT_FOLDER);
   if (uri) return 'saved';
-  return shareRecording(id);
+  return shareRecording(id, name);
 }
 
-/** The share sheet with the recording (the reader chooses where it goes). */
-export async function shareRecording(id: string): Promise<'shared' | 'failed'> {
+/**
+ * The share sheet with the recording, named `name` (the reader chooses where it goes). A copy in the
+ * app's cache is shared, the one place the share sheet reaches on every Android version.
+ */
+export async function shareRecording(id: string, name: string): Promise<'shared' | 'failed'> {
   try {
     const f = audioFile(id);
     if (!f.exists) return 'failed';
     if (!(await Sharing.isAvailableAsync())) return 'failed';
-    await Sharing.shareAsync(f.uri, { mimeType: 'audio/wav' });
+    const copy = noBackupDir() ? await copyForShare(f.uri, `${name}.${extOf(f)}`) : f.uri;
+    if (!copy) return 'failed';
+    await Sharing.shareAsync(copy, { mimeType: mimeOf(f), dialogTitle: name });
+    return 'shared';
+  } catch {
+    return 'failed';
+  }
+}
+
+/** Keeps a tasmee's diagnostic log (test builds). False when it could not be written. */
+export function saveDiag(id: string, text: string): boolean {
+  const f = diagFile(id);
+  if (noBackupDir()) return writeTextFile(f.uri, text);
+  try {
+    const d = dir();
+    if (!d.exists) d.create({ intermediates: true, idempotent: true });
+    f.write(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const hasDiag = (id: string) => exists(diagFile(id));
+
+/**
+ * «تصدير التشخيص» (test builds): one zip with the sound, the timeline and the log (the log carries the
+ * passage, the sessions, the app's version and the phone), shared.
+ */
+export async function shareDiag(id: string, name: string): Promise<'shared' | 'failed'> {
+  try {
+    const parts: [File, string][] = [];
+    const a = audioFile(id);
+    if (exists(a)) parts.push([a, `audio.${extOf(a)}`]);
+    const tl = timeFile(id);
+    if (exists(tl)) parts.push([tl, 'timeline.json']);
+    const dg = diagFile(id);
+    if (!exists(dg)) return 'failed';
+    parts.push([dg, 'events.json']);
+    if (!(await Sharing.isAvailableAsync())) return 'failed';
+    const zip = await zipForShare(
+      parts.map((p) => p[0].uri),
+      parts.map((p) => p[1]),
+      `${name}.zip`,
+    );
+    if (!zip) return 'failed';
+    await Sharing.shareAsync(zip, { mimeType: 'application/zip', dialogTitle: name });
     return 'shared';
   } catch {
     return 'failed';
