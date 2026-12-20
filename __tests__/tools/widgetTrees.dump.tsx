@@ -11,6 +11,7 @@ import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import type { Lang, WidgetTheme } from '../../src/domain/types';
 import { BoardWidget, ShieldWidget, TimesWidget, WirdWidget } from '../../src/widget/ShieldWidgets';
+import { PrayerArc, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 import { applyRead, newPlan, todayOf } from '../../src/domain/wird';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
@@ -37,7 +38,7 @@ const PLACES = {
 };
 
 // Plus the soft red of pending azkar (morning at 13:00, evening at 20:00, with the "!"), and the widget's own text size at both ends.
-const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean; noWeather?: boolean }> = {
+const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean; noWeather?: boolean; noPlace?: boolean }> = {
   '': {},
   gps: { location: PLACES.gps },
   long: { location: PLACES.long },
@@ -49,6 +50,10 @@ const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]
   urgent: { alert: true, at: new Date(2026, 10, 28, 16, 50), urgent: true },
   // The temperature switched off in Settings (every other variant shows it; the long place with a wide "-12°").
   noweather: { noWeather: true },
+  // The prayer widgets (20 Dec): before Maghrib with the morning read, at night with both read, and no place chosen yet.
+  pwday: { at: new Date(2026, 10, 28, 16, 17) },
+  pwnight: { at: new Date(2026, 10, 28, 22, 47) },
+  noplace: { noPlace: true },
 };
 
 it('dumps widget trees', () => {
@@ -56,11 +61,13 @@ it('dumps widget trees', () => {
   for (const lang of LANGS)
     for (const theme of THEMES)
       for (const [variant, v] of Object.entries(VARIANTS)) {
-        const s = { ...DEFAULT_SETTINGS, showWeather: !v.noWeather, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1, ...(v.urgent ? { reminders: { ...DEFAULT_SETTINGS.reminders, e: { ...DEFAULT_SETTINGS.reminders.e, anchor: 'before' as const, minutes: 30 } } } : {}) };
+        const s = { ...DEFAULT_SETTINGS, onboarded: !v.noPlace, showWeather: !v.noWeather, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1, ...(v.urgent ? { reminders: { ...DEFAULT_SETTINGS.reminders, e: { ...DEFAULT_SETTINGS.reminders.e, anchor: 'before' as const, minutes: 30 } } } : {}) };
         // 06:54: before sunrise, the morning session open, the longest next-prayer label in most languages.
         const when = v.at ?? new Date(2026, 10, 28, 4, 54);
         const reading = { at: when.getTime() - 60_000, lat: roundCoord(s.location.latitude), lon: roundCoord(s.location.longitude), temp: variant === 'long' ? -12 : 24, max: 28, min: 15, code: variant === 'gps' ? 61 : 2, day: true };
-        const snap = withWeather(buildSnapshot(when, s, { buckets: { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) } }), reading, when.getTime());
+        const full = AZKAR.map((z) => z.repeat);
+        const buckets: Record<`${'m' | 'e'}:${string}`, number[]> = variant === 'pwday' ? { 'm:2026-11-28': full } : variant === 'pwnight' ? { 'm:2026-11-28': full, 'e:2026-11-28': full } : { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) };
+        const snap = withWeather(buildSnapshot(when, s, { buckets }), reading, when.getTime());
         // The wird widget: today's portion (a long one, al-Baqara into Al Imran), and today read.
         const plan = newPlan({ startDate: '2026-11-27', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
         const wired = { ...s, wird: { ...s.wird, plan: { ...plan, read: todayOf(plan, '2026-11-27').portion.to } } };
@@ -79,6 +86,10 @@ it('dumps widget trees', () => {
             board: buildWidgetTree(<BoardWidget snapshot={snap} size={{ width: z.w, height: z.large }} />),
             wird: buildWidgetTree(<WirdWidget snapshot={wirdSnap} size={{ width: z.w, height: z.medium }} />),
             wirdDone: buildWidgetTree(<WirdWidget snapshot={wirdDoneSnap} size={{ width: z.w, height: z.medium }} />),
+            pwide: buildWidgetTree(<PrayerWide snapshot={snap} size={{ width: z.w, height: z.medium }} />),
+            plist: buildWidgetTree(<PrayerList snapshot={snap} size={{ width: z.w, height: Math.min(z.large, 300) }} />),
+            parc: buildWidgetTree(<PrayerArc snapshot={snap} size={{ width: z.w, height: Math.min(z.large, 300) }} />),
+            ptimes: buildWidgetTree(<PrayerTimes snapshot={snap} size={{ width: Math.floor(z.w / 2), height: Math.min(z.large, 300) }} />),
           });
       }
   writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-trees.json', JSON.stringify(out));

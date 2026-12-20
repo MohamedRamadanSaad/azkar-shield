@@ -15,6 +15,8 @@ import { skyState, type SkyState } from './sky';
 import { PRAYER_IDS, addDays, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
 import { activeSession, sessionKey, type ActiveSession } from './sessions';
+import { azkarDay, type AzkarDay } from './azkarDay';
+import { RIYADH } from './settings';
 import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
 import { SURAS } from '../data/quranMeta';
 import { shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
@@ -53,6 +55,10 @@ export interface Snapshot {
   readonly summary: SessionSummary;
   readonly cells: readonly { icon: IconKey; lit: boolean; essential: boolean }[];
   readonly next: { id: PrayerId; name: string; time: string; countdown: string; atMs: number };
+  /** The day's morning and evening azkar for the prayer widgets: read, or when their reminder comes. */
+  readonly azkarDay: AzkarDay;
+  /** False until a place was chosen: the prayer widgets ask for one (still the default Riyadh, before the tour). */
+  readonly locationSet: boolean;
   /** Header: weekday + Gregorian date, Hijri day + month. */
   /** The Gregorian date with its weekday; the Hijri day and month, and its year apart (drawn in the accent colour). */
   readonly dates: { gregorian: string; hijri: string; hijriYear: string };
@@ -86,7 +92,7 @@ export interface Snapshot {
   /** Where the temperature is read (the saved place), or absent when it is switched off in Settings. */
   readonly weatherSpot?: { readonly lat: number; readonly lon: number };
   /** The temperature in the medium widget (Mohamed, 17 Dec), added by withWeather. */
-  readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string };
+  readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string; readonly cond: string };
   /** Sun or moon on their arc, for the sky picture. */
   readonly sky: SkyState;
   /** The wird card of the khatma widget. */
@@ -174,6 +180,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       countdown: f.countdown(now.getTime(), upcoming.at.getTime()),
       atMs: upcoming.at.getTime(),
     },
+    azkarDay: azkarDay(now, settings, progress, azkar),
+    locationSet: settings.onboarded || settings.location.latitude !== RIYADH.latitude || settings.location.longitude !== RIYADH.longitude,
     dates: {
       gregorian: f.gregorian(now),
       hijri: f.hijriShort(now),
@@ -222,5 +230,5 @@ export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: num
   const t = strings(snapshot.lang);
   const kind = weatherKind(w.code, w.day);
   const deg = (n: number) => `${f.num(n)}°`;
-  return { ...snapshot, weather: { deg: deg(w.temp), kind, a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } };
+  return { ...snapshot, weather: { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } };
 }

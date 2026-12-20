@@ -4,6 +4,7 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import { withWeather, type Snapshot } from '../domain/snapshot';
 import { loadWeather } from './weather';
 import { WIDGET_NAMES } from '../widget/ShieldWidgets';
+import { PRAYER_WIDGET_NAMES } from '../widget/PrayerWidgets';
 import { renderWidgetFor } from '../widget/widgetTaskHandler';
 
 export async function updateWidgets(snapshot: Snapshot, os = Platform.OS): Promise<void> {
@@ -11,7 +12,7 @@ export async function updateWidgets(snapshot: Snapshot, os = Platform.OS): Promi
   // The app's snapshot has no temperature: the kept reading (the home card refreshes it) is added here.
   const shown = withWeather(snapshot, await loadWeather(), Date.now());
   await Promise.all(
-    Object.values(WIDGET_NAMES).map((widgetName) =>
+    [...Object.values(WIDGET_NAMES), ...Object.values(PRAYER_WIDGET_NAMES)].map((widgetName) =>
       requestWidgetUpdate({
         widgetName,
         renderWidget: (info) => renderWidgetFor(widgetName, shown, info),

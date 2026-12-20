@@ -675,7 +675,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
   const kf = k * (snapshot.font ?? 1);
   // The portion line may wrap to two lines: shrink it until the whole card fits the height.
   const H = size && size.height > 0 ? size.height : 150;
-  const fixedH = 2 * Math.round(12 * k) + line(Math.round(15 * kf)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
+  const fixedH = 2 * Math.round(12 * k) + Math.max(line(Math.round(15 * kf)), Math.round((16 * k * 134) / 120)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
   const lineSize = Math.max(10, Math.min(Math.round(18 * kf), Math.floor((H - fixedH - 2) / (2 * LINE_EM))));
   const align = snapshot.lang === 'ar' ? ('flex-end' as const) : ('flex-start' as const);
   const fill = Math.round(Math.max(0, Math.min(1, w.progress)) * 1000);
@@ -688,7 +688,16 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
     >
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', justifyContent: 'space-between', alignItems: 'center' }}>
         {ordered(snapshot, [
-          <TextWidget allowFontScaling={false} key="t" text={w.title} maxLines={1} style={{ fontSize: Math.round(15 * kf), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />,
+          // The shield in every widget (Mohamed, 20 Dec): small, beside the title; a tap opens the session's azkar.
+          <FlexWidget key="t" style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {ordered(snapshot, [
+              <FlexWidget key="s" clickAction="OPEN_URI" clickActionData={{ uri: `muslimshield://azkar/${snapshot.session.kind}` }} accessibilityLabel={`${snapshot.title} ${snapshot.percentLabel}`}>
+                <SvgWidget svg={shieldSvg(snapshot.summary.percent, Math.round(16 * k), snapshot.theme, '')} style={{ width: Math.round(16 * k), height: Math.round((16 * k * 134) / 120) }} />
+              </FlexWidget>,
+              <FlexWidget key="g" style={{ width: 6 }} />,
+              <TextWidget allowFontScaling={false} key="tt" text={w.title} maxLines={1} style={{ fontSize: Math.round(15 * kf), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />,
+            ])}
+          </FlexWidget>,
           <TextWidget allowFontScaling={false} key="p" text={w.percentLabel} maxLines={1} style={{ fontSize: Math.round(13 * kf), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />,
         ])}
       </FlexWidget>

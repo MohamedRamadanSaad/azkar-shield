@@ -123,6 +123,7 @@ export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void
     const open = (url: string | null | undefined) => {
       const link = parseDeepLink(url);
       if (link.wird && !toNudge()) setRoute({ name: 'wird' });
+      if (link.azkar && !toNudge()) setRoute({ name: 'azkar', kind: link.azkar, essential: false });
       if (link.adhan) showAdhan(link.adhan);
     };
     Linking.getInitialURL().then(open).catch(() => undefined);
