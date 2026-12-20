@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, PrayerId, SessionKind } from '../domain/types';
 import { playingAdhan } from '../services/adhanPlayback';
 import { AdhanScreen } from './components/AdhanScreen';
-import { describe, type Portion } from '../domain/wird';
+import { describe } from '../domain/wird';
 import { nudgeSession } from '../domain/notificationPlan';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
@@ -22,10 +22,7 @@ import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notificati
 import type { TiltSource } from '../services/tilt';
 import { useApp } from '../state/AppState';
 import { SECTION_COLORS } from './components/ColorTile';
-import { SURAS } from '../data/quranMeta';
-
-/** Surat al-Kahf, opened by the Friday reminder. */
-const KAHF = 18;
+import { hasOwnHeader, isRiyadh, HADITH_ROUTES, openForTarget, parentOf, parseDeepLink, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -65,46 +62,7 @@ import { ScreenFade } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
 
-/**
- * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
- * qibla moved there too when «الأحاديث» joined the bar beside حصن المسلم (30 Nov).
- */
-export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'quran' | 'more';
-export type Route =
-  | { name: 'home' }
-  | { name: 'azkar'; kind: SessionKind; essential?: boolean; at?: number }
-  | { name: 'misbaha' }
-  | { name: 'hisn' }
-  | { name: 'hisnChapter'; id: number }
-  | { name: 'hadith' }
-  | { name: 'riyadh' }
-  | { name: 'riyadhBook'; book: number }
-  | { name: 'riyadhChapter'; page: number; hadith?: number }
-  | { name: 'hadithCat'; id: number; back: Route }
-  | { name: 'nawawi'; back: Route }
-  | { name: 'talib'; back: Route }
-  | { name: 'talibSetup'; back: Route }
-  | { name: 'talibPrograms'; back: Route }
-  | { name: 'talibStudy'; mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; back: Route }
-  | { name: 'talibTest'; back: Route }
-  | { name: 'talibCert'; stage: number; back: Route }
-  | { name: 'talibQuiz'; pick: number; back: Route }
-  | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
-  | { name: 'stats' }
-  | { name: 'qibla' }
-  | { name: 'calendar'; lead?: 'hijri' | 'greg' }
-  | { name: 'wird' }
-  | { name: 'wirdSetup' }
-  | { name: 'quran' }
-  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; listen?: boolean; tasmee?: number; back: Route }
-  | { name: 'quranNotes' }
-  | { name: 'sources'; back: Route }
-  | { name: 'about' }
-  | { name: 'settings'; back?: Route };
-
-/** The pages of «طالب العلم», each with the page to go back to. */
-const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' | 'talibQuiz' | 'talibPrograms' }> =>
-  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert' || r.name === 'talibQuiz' || r.name === 'talibPrograms';
+export type { Route, TabKey } from './routes';
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
@@ -119,6 +77,9 @@ interface Props {
   azkarOpens?: AzkarOpenSource;
   adhanArrivals?: AdhanArrivalSource;
 }
+
+/** The Riyadh book a chapter's page belongs to. */
+const riyadhBookOf = (page: number) => bookIndexOf(RIYADH_BOOKS, page);
 
 export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals }: Props) {
   const { snapshot, settings, updateSettings, now } = useApp();
@@ -219,28 +180,22 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useEffect(() => adhanArrivals?.subscribe((prayer) => screenOn.current && setAdhanFor(prayer)), [adhanArrivals]);
   useEffect(
     () =>
-      azkarOpens?.subscribe((target) =>
+      azkarOpens?.subscribe((target) => {
         // The adhan screen comes first; any other notification gives way to the tapping azkar.
-        target.startsWith('adhan:') ? setAdhanFor(target.slice(6) as PrayerId) : toNudge() ? undefined : target.startsWith('talibquiz:') ? setRoute({ name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } }) : setRoute(
-          target === 'wird'
-            ? { name: 'wird' }
-            : target === 'kahf'
-              ? { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } }
-              : target === 'talib'
-                ? { name: 'talib', back: { name: 'home' } }
-              : { name: 'azkar', kind: target as SessionKind, essential: false },
-        ),
-      ),
+        const open = openForTarget(target);
+        if ('adhan' in open) setAdhanFor(open.adhan);
+        else if (!toNudge()) setRoute(open.route);
+      }),
     [azkarOpens, toNudge],
   );
   // The wird widget opens muslimshield://wird (cold start included).
   useEffect(() => {
     const open = (url: string | null | undefined) => {
+      const link = parseDeepLink(url);
       // The wird widget gives way to the tapping azkar too (the adhan link below does not).
-      if (url && /^muslimshield:\/\/wird/.test(url) && !toNudge()) setRoute({ name: 'wird' });
+      if (link.wird && !toNudge()) setRoute({ name: 'wird' });
       // «إظهار شاشة الأذان»: the alarm at the adhan opens muslimshield://adhan/<prayer>.
-      const adhan = url ? /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url) : null;
-      if (adhan) setAdhanFor(adhan[1] as PrayerId);
+      if (link.adhan) setAdhanFor(link.adhan);
     };
     Linking.getInitialURL().then(open).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => open(e.url));
@@ -267,18 +222,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // link or a widget) it goes to the page's parent: a chapter to its list.
   const backRef = useRef<() => boolean>(() => false);
   const onBackPress = () => {
-    const parent: Route | undefined =
-      route.name === 'settings' || route.name === 'hadithCat' || route.name === 'nawawi' || route.name === 'hadithRead' || route.name === 'mushaf' || route.name === 'sources' || isTalib(route)
-        ? route.back
-        : route.name === 'hisnChapter'
-          ? { name: 'hisn' }
-          : route.name === 'riyadhChapter'
-            ? { name: 'riyadhBook', book: bookIndexOf(RIYADH_BOOKS, route.page) }
-            : route.name === 'riyadhBook'
-              ? { name: 'riyadh' }
-              : route.name === 'wirdSetup' || route.name === 'quranNotes'
-                ? { name: 'wird' }
-                : undefined;
+    const parent = parentOf(route, riyadhBookOf);
     const next = goBack(nav, { name: 'home' } as Route, parent);
     if (!next) return false;
     setMoreOpen(false);
@@ -304,45 +248,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
     { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen || !settings.wird.seen },
   ];
-  const tabOf = (r: Route): TabKey => {
-    switch (r.name) {
-      case 'hisnChapter':
-        return 'hisn';
-      case 'quran':
-        return 'quran';
-      case 'mushaf':
-        // Read from the wird plan, the mushaf belongs to «ورد الختمة» in «المزيد».
-        return r.portion ? 'more' : 'quran';
-      // «طالب العلم» lives on the home page now (Mohamed, 16 Dec: «البرامج»).
-      case 'talib':
-      case 'talibSetup':
-      case 'talibStudy':
-      case 'talibTest':
-      case 'talibCert':
-      case 'talibQuiz':
-      case 'talibPrograms':
-        return 'home';
-      case 'settings':
-      case 'hadith':
-      case 'hadithCat':
-      case 'nawawi':
-      case 'hadithRead':
-      case 'riyadh':
-      case 'riyadhBook':
-      case 'riyadhChapter':
-      case 'calendar':
-      case 'stats':
-      case 'qibla':
-      case 'wird':
-      case 'wirdSetup':
-      case 'quranNotes':
-      case 'sources':
-      case 'about':
-        return 'more';
-      default:
-        return r.name;
-    }
-  };
   const activeTab: TabKey = moreOpen ? 'more' : tabOf(route);
   const onTab = (key: TabKey) => {
     if (key === 'more') return setMoreOpen((v) => !v);
@@ -352,16 +257,15 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     }
     go({ name: key } as Route);
   };
-  const wirdRoutes = ['wird', 'wirdSetup', 'quranNotes'];
   const fromWird = route.name === 'mushaf' && !!route.portion;
   const moreItems = [
-    { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: wirdRoutes.includes(route.name) || fromWird, onPress: () => {
+    { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
       if (!settings.wird.seen) updateSettings((s) => ({ ...s, wird: { ...s.wird, seen: true } }));
       go({ name: 'wird' });
     } },
-    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: ['hadith', 'hadithCat', 'nawawi', 'hadithRead'].includes(route.name), onPress: () => go({ name: 'hadith' }) },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: HADITH_ROUTES.includes(route.name), onPress: () => go({ name: 'hadith' }) },
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
-    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter', onPress: () => {
+    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
       if (!settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
       go({ name: 'riyadh' });
     } },
@@ -384,46 +288,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
-  const title =
-    route.name === 'settings'
-      ? t.settings.title
-      : route.name === 'home'
-        ? t.appName
-        : route.name === 'azkar'
-          ? t.tabs.azkar
-          : route.name === 'hisnChapter'
-            ? t.tabs.hisn
-            : route.name === 'hadithCat' || route.name === 'nawawi'
-              ? t.tabs.hadith
-              : route.name === 'talibSetup'
-                ? t.talib.settings
-              : route.name === 'talibTest'
-                ? t.talib.testTitle(t.talib.stage(settings.talib.certs.length + 1))
-              : route.name === 'talibPrograms'
-                ? t.talib.myPrograms
-              : isTalib(route)
-                ? settings.talib.title || t.talib.title
-              : route.name === 'hadithRead'
-                ? t.hadith.hadith
-                : route.name === 'wird'
-                  ? t.wird.title
-                  : route.name === 'quran' || route.name === 'mushaf'
-                    ? t.quran.title
-                  : route.name === 'wirdSetup'
-                    ? settings.wird.plan
-                      ? t.wird.settings
-                      : t.wird.setup.title
-                    : route.name === 'quranNotes'
-                      ? t.wird.list.title
-                      : route.name === 'sources'
-                        ? t.sources.title
-                        : route.name === 'about'
-                          ? t.about.title
-                          : route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter'
-                            ? t.riyadh.title
-                          : t.tabs[route.name];
-  // The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header.
-  const ownHeader = route.name === 'azkar' || route.name === 'hadith' || route.name === 'hisn' || route.name === 'hisnChapter' || route.name === 'mushaf' || route.name === 'calendar' || route.name === 'quran' || route.name === 'riyadh';
+  const title = titleOf(route, t, settings);
+  const ownHeader = hasOwnHeader(route);
+  // The header's back arrow: the same parent as the phone's back button (pages with their own header have their own).
+  const headerParent = parentOf(route, riyadhBookOf);
 
   return (
     <SparkleProvider>
@@ -443,19 +311,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             tokens={tokens}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
-            onBack={
-              route.name === 'settings' && route.back
-                ? () => setRoute(route.back!)
-                : route.name === 'hadithCat' || route.name === 'nawawi' || route.name === 'hadithRead' || route.name === 'sources' || isTalib(route)
-                  ? () => setRoute(route.back)
-                  : route.name === 'wirdSetup' || route.name === 'quranNotes'
-                    ? () => setRoute({ name: 'wird' })
-                    : route.name === 'riyadhChapter'
-                      ? () => setRoute({ name: 'riyadhBook', book: bookIndexOf(RIYADH_BOOKS, route.page) })
-                      : route.name === 'riyadhBook'
-                        ? () => setRoute({ name: 'riyadh' })
-                    : undefined
-            }
+            onBack={headerParent ? () => setRoute(headerParent) : undefined}
             backA11y={t.common.back}
             extra={
               // The programme's own settings beside the dark-mode button, coloured like the azkar
@@ -524,7 +380,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'home' } } })} />
           ) : null}
           <RiyadhDrawer
-            visible={riyadhMenu && (route.name === 'riyadh' || route.name === 'riyadhBook' || route.name === 'riyadhChapter')}
+            visible={riyadhMenu && isRiyadh(route)}
             onClose={() => setRiyadhMenu(false)}
             page={route.name === 'riyadhChapter' ? route.page : undefined}
             book={route.name === 'riyadhBook' ? route.book : undefined}

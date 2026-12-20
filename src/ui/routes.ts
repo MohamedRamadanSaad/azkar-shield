@@ -1,0 +1,212 @@
+/**
+ * The app's pages and the pure rules about them: which tab a page belongs to, its title, the
+ * page it goes back to, whether it draws its own header, and how a notification target or a
+ * deep link maps to a page. AppShell holds the state; everything here is testable on its own.
+ */
+import type { Portion } from '../domain/wird';
+import type { PrayerId, SessionKind, Settings } from '../domain/types';
+import type { Strings } from '../i18n/strings';
+import { SURAS } from '../data/quranMeta';
+
+/**
+ * The bottom bar. Calendar and stats open from «المزيد» (Mohamed, 29 Nov); the
+ * qibla moved there too when «الأحاديث» joined the bar beside حصن المسلم (30 Nov).
+ */
+export type TabKey = 'home' | 'azkar' | 'misbaha' | 'hisn' | 'quran' | 'more';
+export type Route =
+  | { name: 'home' }
+  | { name: 'azkar'; kind: SessionKind; essential?: boolean; at?: number }
+  | { name: 'misbaha' }
+  | { name: 'hisn' }
+  | { name: 'hisnChapter'; id: number }
+  | { name: 'hadith' }
+  | { name: 'riyadh' }
+  | { name: 'riyadhBook'; book: number }
+  | { name: 'riyadhChapter'; page: number; hadith?: number }
+  | { name: 'hadithCat'; id: number; back: Route }
+  | { name: 'nawawi'; back: Route }
+  | { name: 'talib'; back: Route }
+  | { name: 'talibSetup'; back: Route }
+  | { name: 'talibPrograms'; back: Route }
+  | { name: 'talibStudy'; mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; back: Route }
+  | { name: 'talibTest'; back: Route }
+  | { name: 'talibCert'; stage: number; back: Route }
+  | { name: 'talibQuiz'; pick: number; back: Route }
+  | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
+  | { name: 'stats' }
+  | { name: 'qibla' }
+  | { name: 'calendar'; lead?: 'hijri' | 'greg' }
+  | { name: 'wird' }
+  | { name: 'wirdSetup' }
+  | { name: 'quran' }
+  | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; listen?: boolean; tasmee?: number; back: Route }
+  | { name: 'quranNotes' }
+  | { name: 'sources'; back: Route }
+  | { name: 'about' }
+  | { name: 'settings'; back?: Route };
+
+/** Surat al-Kahf, opened by the Friday reminder. */
+export const KAHF = 18;
+
+/** The pages of «طالب العلم», each with the page to go back to. */
+export const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' | 'talibQuiz' | 'talibPrograms' }> =>
+  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert' || r.name === 'talibQuiz' || r.name === 'talibPrograms';
+
+/** رياض الصالحين: its list, a book and a chapter. */
+export const RIYADH_ROUTES: readonly Route['name'][] = ['riyadh', 'riyadhBook', 'riyadhChapter'];
+export const isRiyadh = (r: Route): boolean => RIYADH_ROUTES.includes(r.name);
+
+/** ورد الختمة: its page, its setup and the reading notes; the mushaf read from the plan counts too. */
+export const WIRD_ROUTES: readonly Route['name'][] = ['wird', 'wirdSetup', 'quranNotes'];
+
+/** The hadith encyclopedia and its pages. */
+export const HADITH_ROUTES: readonly Route['name'][] = ['hadith', 'hadithCat', 'nawawi', 'hadithRead'];
+
+/**
+ * The page a page goes back to when nothing is behind it in the history (opened from a link or a
+ * widget), and the header's back arrow: a chapter to its list, a sub-page to the page it came from.
+ * `bookOf` gives the Riyadh book of a chapter's page.
+ */
+export function parentOf(route: Route, bookOf: (page: number) => number): Route | undefined {
+  switch (route.name) {
+    case 'settings':
+    case 'hadithCat':
+    case 'nawawi':
+    case 'hadithRead':
+    case 'mushaf':
+    case 'sources':
+    case 'talib':
+    case 'talibSetup':
+    case 'talibPrograms':
+    case 'talibStudy':
+    case 'talibTest':
+    case 'talibCert':
+    case 'talibQuiz':
+      return route.back;
+    case 'hisnChapter':
+      return { name: 'hisn' };
+    case 'riyadhChapter':
+      return { name: 'riyadhBook', book: bookOf(route.page) };
+    case 'riyadhBook':
+      return { name: 'riyadh' };
+    case 'wirdSetup':
+    case 'quranNotes':
+      return { name: 'wird' };
+    default:
+      return undefined;
+  }
+}
+
+/** The tab a page lights up. */
+export function tabOf(r: Route): TabKey {
+  switch (r.name) {
+    case 'hisnChapter':
+      return 'hisn';
+    case 'quran':
+      return 'quran';
+    case 'mushaf':
+      // Read from the wird plan, the mushaf belongs to «ورد الختمة» in «المزيد».
+      return r.portion ? 'more' : 'quran';
+    // «طالب العلم» lives on the home page now (Mohamed, 16 Dec: «البرامج»).
+    case 'talib':
+    case 'talibSetup':
+    case 'talibStudy':
+    case 'talibTest':
+    case 'talibCert':
+    case 'talibQuiz':
+    case 'talibPrograms':
+      return 'home';
+    case 'settings':
+    case 'hadith':
+    case 'hadithCat':
+    case 'nawawi':
+    case 'hadithRead':
+    case 'riyadh':
+    case 'riyadhBook':
+    case 'riyadhChapter':
+    case 'calendar':
+    case 'stats':
+    case 'qibla':
+    case 'wird':
+    case 'wirdSetup':
+    case 'quranNotes':
+    case 'sources':
+    case 'about':
+      return 'more';
+    default:
+      return r.name;
+  }
+}
+
+/** The title in the shared header. */
+export function titleOf(route: Route, t: Strings, settings: Settings): string {
+  switch (route.name) {
+    case 'settings':
+      return t.settings.title;
+    case 'home':
+      return t.appName;
+    case 'azkar':
+      return t.tabs.azkar;
+    case 'hisnChapter':
+      return t.tabs.hisn;
+    case 'hadithCat':
+    case 'nawawi':
+      return t.tabs.hadith;
+    case 'talibSetup':
+      return t.talib.settings;
+    case 'talibTest':
+      return t.talib.testTitle(t.talib.stage(settings.talib.certs.length + 1));
+    case 'talibPrograms':
+      return t.talib.myPrograms;
+    case 'talib':
+    case 'talibStudy':
+    case 'talibCert':
+    case 'talibQuiz':
+      return settings.talib.title || t.talib.title;
+    case 'hadithRead':
+      return t.hadith.hadith;
+    case 'wird':
+      return t.wird.title;
+    case 'quran':
+    case 'mushaf':
+      return t.quran.title;
+    case 'wirdSetup':
+      return settings.wird.plan ? t.wird.settings : t.wird.setup.title;
+    case 'quranNotes':
+      return t.wird.list.title;
+    case 'sources':
+      return t.sources.title;
+    case 'about':
+      return t.about.title;
+    case 'riyadh':
+    case 'riyadhBook':
+    case 'riyadhChapter':
+      return t.riyadh.title;
+    default:
+      return t.tabs[route.name];
+  }
+}
+
+/** The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header. */
+export const hasOwnHeader = (r: Route): boolean =>
+  r.name === 'azkar' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh';
+
+/** A tapped notification: the adhan screen for a prayer, or a page. */
+export type TargetOpen = { readonly adhan: PrayerId } | { readonly route: Route };
+
+/** What a tapped notification's target opens (the tapping azkar reminder is decided by the caller). */
+export function openForTarget(target: string): TargetOpen {
+  if (target.startsWith('adhan:')) return { adhan: target.slice(6) as PrayerId };
+  if (target.startsWith('talibquiz:')) return { route: { name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } } };
+  if (target === 'wird') return { route: { name: 'wird' } };
+  if (target === 'kahf') return { route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } };
+  if (target === 'talib') return { route: { name: 'talib', back: { name: 'home' } } };
+  return { route: { name: 'azkar', kind: target as SessionKind, essential: false } };
+}
+
+/** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */
+export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null } {
+  if (!url) return { wird: false, adhan: null };
+  const adhan = /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url);
+  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null };
+}
