@@ -16,14 +16,14 @@ import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'rea
 import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
 import { chooseReciter, planOf, SHEET_TABS, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
 import { refIn, RIWAYAT, riwayaPage, savePage, type RiwayaId } from '../../domain/riwayat';
-import { isReady, loadRiwayaFont, riwayaSource, riwayaSuras } from '../../services/riwayaPacks';
+import { isReady, riwayaSource } from '../../services/riwayaPacks';
 import { RiwayaSheet } from '../components/RiwayaSheet';
 import { ayahPlace } from '../../domain/ayahPick';
 import { toggleMark } from '../../domain/quranNotes';
 import { afterDone, restart, sessionOf, type Recitation } from '../../domain/recitations';
 import { applyRead, juzOf, pageOf, refOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
 import { fmt } from '../../i18n/format';
-import { listenController, type ListenState } from '../../services/quranListen';
+import { listenController } from '../../services/quranListen';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
@@ -40,6 +40,7 @@ import { MushafView } from '../mushaf/MushafView';
 import { wholeAyah, type AyahWord } from '../mushaf/MushafPage';
 import { QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
 import { useTasmee } from '../mushaf/useTasmee';
+import { useAyahRules, useFootRoom, useRecitationFollow, useReportFullScreen, useRiwayaPack, useWordCounts } from '../mushaf/useMushafEffects';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
@@ -105,8 +106,6 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [riwaya, setRiwaya] = useState<RiwayaId>(() =>
     fixedHafs || (at !== undefined && !suraStart) || !isReady(q.riwayat.current) ? 'hafs' : q.riwayat.current,
   );
-  const [riwayaFont, setRiwayaFont] = useState<string | null>(null);
-  const [riwayaAyas, setRiwayaAyas] = useState<number[] | null>(null);
   const [riwayaSheet, setRiwayaSheet] = useState(false);
   const [hafsOnly, setHafsOnly] = useState(false);
   const inHafs = riwaya === 'hafs';
@@ -136,22 +135,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const noteShown = useRef(false);
   const riwayaRef = useRef(riwaya);
   riwayaRef.current = riwaya;
-  useEffect(() => {
-    if (riwaya === 'hafs') return undefined;
-    let live = true;
-    setRiwayaFont(null);
-    setRiwayaAyas(null);
-    Promise.all([loadRiwayaFont(riwaya), riwayaSuras(riwaya)])
-      .then(([family, ayas]) => {
-        if (!live) return;
-        setRiwayaFont(family);
-        setRiwayaAyas(ayas);
-      })
-      .catch(() => live && setRiwaya('hafs'));
-    return () => {
-      live = false;
-    };
-  }, [riwaya]);
+  const { font: riwayaFont, ayas: riwayaAyas } = useRiwayaPack(riwaya, () => setRiwaya('hafs'));
   const [goTo, setGoTo] = useState<{ page: number; at: number } | null>(null);
   const [selected, setSelected] = useState<AyahText | null>(null);
   // The words of the ayah the menu is on, with their tajweed runs, as the page gave them (the colours on).
@@ -164,10 +148,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   // «التجويد الملوّن» (Mohamed, 18 Dec: shown or hidden from the page itself; تجريبي, off by default).
   const [tajweedOn, setTajweedOn] = useState(q.tajweed);
   const [tajweedKeyOpen, setTajweedKeyOpen] = useState(q.tajweedKey);
-  useEffect(() => {
-    onFull?.(full);
-  }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => onFull?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useReportFullScreen(full, onFull);
   const [listenFrom, setListenFrom] = useState<number | null>(null);
   const [listenTo, setListenTo] = useState<number | null>(null);
   /** Picking the recitation's ayahs on the page: first tap the first ayah, then (for a range) the last. */
@@ -180,39 +161,14 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   useEffect(() => {
     if (openWithListen) openListen(PAGE_STARTS[page - 1]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [listen, setListen] = useState<ListenState>(() => listenController().state());
   const [copied, setCopied] = useState(false);
   const c: MushafColors = mushafColors(look, night, white);
   const plan = settings.wird.plan;
 
-  // Recitation: follow the recited ayah, and stop when the screen closes.
-  useEffect(() => listenController().subscribe(setListen), []);
-  // Stops with the screen unless the recitation plays on in the background.
-  useEffect(
-    () => () => {
-      if (!listenController().state().active) return;
-      if (!backgroundRef.current) listenController().stop();
-    },
-    [],
-  );
-  const playing = listen.active ? (listen.step?.g ?? null) : null;
-  const backgroundRef = useRef(q.listen.background);
-  backgroundRef.current = settings.quran.listen.background;
-  const followRef = useRef(q.listen.follow);
-  followRef.current = q.listen.follow;
   const pageRef = useRef(page);
   pageRef.current = page;
-  // Turn the page only when the recitation moves on to another ayah while it plays: never when
-  // the screen opens (the reader chose where to open it) and never while it is paused, so the
-  // reader can go to another sura without being pulled back.
-  const lastRecited = useRef(playing);
-  useEffect(() => {
-    const before = lastRecited.current;
-    lastRecited.current = playing;
-    if (playing === null || playing === before || !listen.playing || !followRef.current) return;
-    const p = pageOf(playing);
-    if (p !== pageRef.current) setGoTo({ page: p, at: Date.now() });
-  }, [playing, listen.playing]);
+  // Recitation: follow the recited ayah, and stop when the screen closes.
+  const { listen, playing } = useRecitationFollow({ background: settings.quran.listen.background, follow: q.listen.follow, pageRef, turnTo: (p) => setGoTo({ page: p, at: Date.now() }) });
 
   // The reading's start goes to «القراءات السابقة» once, when the screen opens.
   useEffect(() => {
@@ -283,18 +239,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     setQuran({ tajweed: v });
   };
   // The ayah menu names the rules marked in its ayah while the layer is on.
-  const [ayahRules, setAyahRules] = useState<{ g: number; rules: number[] } | null>(null);
-  useEffect(() => {
-    if (!selected || !showTajweed) return;
-    let live = true;
-    quran.tajweed(selected.g).then((rules) => live && setAyahRules({ g: selected.g, rules }));
-    return () => {
-      live = false;
-    };
-  }, [selected?.g, showTajweed, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ayahRules = useAyahRules(selected?.g ?? null, showTajweed, quran);
   // «تجويد الكلمة» (design أ, 19 Dec): a long press on a word, while the colours are on, opens its sheet.
   const [wordSheet, setWordSheet] = useState<{ g: number; list: readonly SheetWord[]; at: number; from: number; count: 1 | 2 } | null>(null);
-  const [wordCounts, setWordCounts] = useState<{ g: number; counts: (readonly [number, number])[] } | null>(null);
   const onWordLong = useCallback(
     (g: number, list: readonly SheetWord[], at: number) => {
       setWordSheet({ g, list, at, from: at, count: 1 });
@@ -302,14 +249,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     },
     [settings.quran.tajweedHint, updateSettings],
   );
-  useEffect(() => {
-    if (!wordSheet) return;
-    let live = true;
-    quran.tajweedCounts(wordSheet.g).then((counts) => live && setWordCounts({ g: wordSheet.g, counts }));
-    return () => {
-      live = false;
-    };
-  }, [wordSheet?.g, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wordCounts = useWordCounts(wordSheet?.g ?? null, quran);
   const pickRef = useRef(pick);
   pickRef.current = pick;
   const scopeRef = useRef(q.listen.scope);
@@ -356,17 +296,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     const at = ayahPlace(PAGE_STARTS[n - 1]);
     return t.quran.quarterMark(at.hizb, at.rub);
   }, [t]);
-  // «التجويد الملوّن»'s button under the page, beside the mic (Mohamed, 18 Dec: «تحت الصفحة»), only where it
-  // leaves the page number's foot clear. The foot is measured, not guessed: its widest form in this look and
-  // language (the longest quarter labels), drawn unseen; its texts don't scale with the system font.
-  const [wrapW, setWrapW] = useState(0);
-  const [footW, setFootW] = useState<Record<number, number>>({});
-  const widestFeet = useMemo(() => {
-    const all = Array.from({ length: PAGE_STARTS.length }, (_, i) => i + 1);
-    return all.sort((a, b) => (quarterLabel(b) + sideLabel(b)).length - (quarterLabel(a) + sideLabel(a)).length).slice(0, 3);
-  }, [quarterLabel, sideLabel]);
-  const footMax = widestFeet.every((n) => footW[n] !== undefined) ? Math.max(...widestFeet.map((n) => footW[n])) : null;
-  const tajweedRoom = footMax !== null && wrapW > 0 && (wrapW - footMax) / 2 >= TAJWEED_BTN_END + 6;
+  const { setWrapW, setFootW, widestFeet, tajweedRoom } = useFootRoom(quarterLabel, sideLabel);
 
   const first = refOf(PAGE_STARTS[page - 1]);
   const setQuran = (patch: Partial<typeof q>) => updateSettings((s) => ({ ...s, quran: { ...s.quran, ...patch } }));
