@@ -8,12 +8,11 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
-import { describe } from '../domain/wird';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
-import { installedBuild, openUpdate } from '../services/appUpdate';
+import { installedBuild } from '../services/appUpdate';
 import { useApp } from '../state/AppState';
 import { goBack, navigate, replaceWith, type Nav } from './navHistory';
 import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
@@ -26,35 +25,13 @@ import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
 import { IconButton } from './components/IconButton';
 import { TopBar } from './components/TopBar';
-import { AzkarScreen } from './screens/AzkarScreen';
-import { CalendarScreen } from './screens/CalendarScreen';
-import { HadithCategoryScreen } from './screens/HadithCategoryScreen';
-import { NawawiScreen } from './screens/NawawiScreen';
-import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
-import { TalibPrograms } from './screens/TalibPrograms';
 import { AppBackground, HeaderFade } from './components/AppBackground';
 import { offerUpdate } from '../domain/appUpdate';
-import { dateKey } from '../domain/sessions';
-import { HadithReaderScreen } from './screens/HadithReaderScreen';
-import { HadithScreen } from './screens/HadithScreen';
-import { HisnChapterScreen } from './screens/HisnChapterScreen';
-import { HisnScreen } from './screens/HisnScreen';
-import { HomeScreen } from './screens/HomeScreen';
-import { QiblaScreen } from './screens/QiblaScreen';
-import { QuranNotesScreen } from './screens/QuranNotesScreen';
-import { MushafScreen } from './screens/MushafScreen';
-import { QuranScreen } from './screens/QuranScreen';
 import { WirdColorIcon } from './components/ColorIcons';
-import { SourcesScreen } from './screens/SourcesScreen';
-import { AboutScreen, shareApp } from './screens/AboutScreen';
-import { RiyadhChapterScreen } from './screens/RiyadhChapterScreen';
-import { RIYADH_BOOKS, RiyadhBookScreen, RiyadhScreen } from './screens/RiyadhScreen';
-import { RiyadhDrawer } from './components/RiyadhDrawer';
-import { WirdScreen } from './screens/WirdScreen';
-import { WirdSetupScreen } from './screens/WirdSetupScreen';
-import { SettingsScreen, type ExactAlarmControl } from './screens/SettingsScreen';
-import { MisbahaScreen } from './screens/MisbahaScreen';
-import { StatsScreen } from './screens/StatsScreen';
+import { shareApp } from './screens/AboutScreen';
+import { RIYADH_BOOKS } from './screens/RiyadhScreen';
+import type { ExactAlarmControl } from './screens/SettingsScreen';
+import { RouteView } from './shell/RouteView';
 import { ScreenFade } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
@@ -98,6 +75,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     setRoute(r);
   };
   const insets = useSafeAreaInsets();
+  /** «جديد» seen: the badge in «المزيد» goes. */
+  const markSeen = (key: 'wird' | 'riyadh') => {
+    if (!settings[key].seen) updateSettings((s) => ({ ...s, [key]: { ...s[key], seen: true } }));
+  };
   const storeBuild = useStoreBuild();
   usePurgeRecordingsOnce(settings.quran.tasmee);
   const showUpdate = offerUpdate(installedBuild(), storeBuild, settings.updateDismissed, false);
@@ -142,13 +123,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const fromWird = route.name === 'mushaf' && !!route.portion;
   const moreItems = [
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
-      if (!settings.wird.seen) updateSettings((s) => ({ ...s, wird: { ...s.wird, seen: true } }));
+      markSeen('wird');
       go({ name: 'wird' });
     } },
     { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: HADITH_ROUTES.includes(route.name), onPress: () => go({ name: 'hadith' }) },
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
     { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
-      if (!settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
+      markSeen('riyadh');
       go({ name: 'riyadh' });
     } },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
@@ -220,135 +201,29 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         <View style={styles.body}>
           {/* Each page fades and rises into place (Mohamed, 14 Dec: calm motion everywhere). */}
           <ScreenFade key={route.name} testID="screen-fade">
-          {route.name === 'home' && (
-            <HomeScreen
-              onOpenAzkar={openAzkar}
-              onOpenWird={() => go({ name: 'wird' })}
-              onOpenCalendar={(lead) => go({ name: 'calendar', lead })}
-              onOpenSettings={() => go({ name: 'settings', back: { name: 'home' } })}
-              onOpenSection={(key) => {
-                if (key === 'riyadh' && !settings.riyadh.seen) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, seen: true } }));
-                go(key === 'nawawi' ? { name: 'nawawi', back: { name: 'home' } } : { name: key });
-              }}
-              onOpenQuran={({ page, listen, tasmee }) => go({ name: 'mushaf', page, listen, tasmee, back: { name: 'home' } })}
-              // One programme not started yet: straight in (guide, then sources); otherwise «برامجي».
-              onOpenTalib={openTalib}
-              update={
-                showUpdate
-                  ? {
-                      onUpdate: () => {
-                        openUpdate().catch(() => undefined);
-                      },
-                      onClose: () => updateSettings((x) => ({ ...x, updateDismissed: storeBuild })),
-                    }
-                  : undefined
-              }
+            <RouteView
+              route={route}
+              go={go}
+              setRoute={setRoute}
+              finishTo={finishTo}
+              openAzkar={openAzkar}
+              openTalib={openTalib}
+              showUpdate={showUpdate}
+              storeBuild={storeBuild}
+              adhanShown={!!adhanFor}
+              riyadhMenu={riyadhMenu}
+              setRiyadhMenu={setRiyadhMenu}
+              misbahaOptions={misbahaOptions}
+              setMisbahaOptions={setMisbahaOptions}
+              setFullScreen={setFullScreen}
+              markSeen={markSeen}
+              onRequestLocation={onRequestLocation}
+              onPreviewAdhan={onPreviewAdhan}
+              onStopPreview={onStopPreview}
               exactAlarms={exactAlarms}
+              heading={heading}
+              tilt={tilt}
             />
-          )}
-          {route.name === 'azkar' && (
-            <AzkarScreen
-              key={`${route.kind}-${route.essential ? 'e' : 'a'}-${route.at ?? ''}`}
-              initialKind={route.kind}
-              initialEssential={route.essential}
-              initialAt={route.at}
-            />
-          )}
-          {route.name === 'misbaha' && <MisbahaScreen optionsOpen={misbahaOptions} onOptionsChange={setMisbahaOptions} />}
-          {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
-          {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
-          {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
-          {route.name === 'home' && settings.talib.on && settings.talib.popupDay !== dateKey(now) && !adhanFor ? (
-            <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'home' } } })} />
-          ) : null}
-          <RiyadhDrawer
-            visible={riyadhMenu && isRiyadh(route)}
-            onClose={() => setRiyadhMenu(false)}
-            page={route.name === 'riyadhChapter' ? route.page : undefined}
-            book={route.name === 'riyadhBook' ? route.book : undefined}
-            onOpen={(page) => go({ name: 'riyadhChapter', page })}
-          />
-          {route.name === 'riyadhBook' && <RiyadhBookScreen book={route.book} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
-          {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
-          {route.name === 'hadith' && (
-            <HadithScreen
-              onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}
-              onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })}
-              onOpenNawawi={() => go({ name: 'nawawi', back: route })}
-            />
-          )}
-          {route.name === 'talib' && (
-            <TalibScreen
-              onStudy={(mode, ids) => go({ name: 'talibStudy', mode, ids, back: route })}
-              onTest={() => go({ name: 'talibTest', back: route })}
-              onCert={(stage) => go({ name: 'talibCert', stage, back: route })}
-              onSetup={() => go({ name: 'talibSetup', back: route })}
-            />
-          )}
-          {route.name === 'talibSetup' && <TalibSetup editing onDone={() => finishTo(route.back)} />}
-          {route.name === 'talibPrograms' && (
-            <TalibPrograms onOpen={() => go({ name: 'talib', back: route })} onNew={() => go({ name: 'talib', back: route })} />
-          )}
-          {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => finishTo(route.back)} />}
-          {route.name === 'talibTest' && <TalibTest onCert={(stage) => finishTo({ name: 'talibCert', stage, back: route.back })} onDone={() => finishTo(route.back)} />}
-          {route.name === 'talibCert' && <TalibCert stage={route.stage} />}
-          {route.name === 'talibQuiz' && <TalibQuiz pick={route.pick} onRoad={() => finishTo({ name: 'talib', back: { name: 'home' } })} />}
-          {route.name === 'nawawi' && <NawawiScreen onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })} />}
-          {route.name === 'hadithCat' && (
-            <HadithCategoryScreen
-              key={route.id}
-              id={route.id}
-              onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}
-              onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })}
-            />
-          )}
-          {route.name === 'hadithRead' && (
-            // Previous and next replace the page, so back still returns to the list.
-            <HadithReaderScreen id={route.id} list={route.list} onOpen={(id, list) => setRoute({ name: 'hadithRead', id, list, back: route.back })} />
-          )}
-          {route.name === 'stats' && <StatsScreen />}
-          {route.name === 'qibla' && <QiblaScreen heading={heading} tilt={tilt} onRequestLocation={onRequestLocation} />}
-          {route.name === 'calendar' && <CalendarScreen key={route.lead ?? 'tab'} initialLead={route.lead} openToday={!!route.lead} />}
-          {route.name === 'wird' && (
-            <WirdScreen
-              onRead={(portion, at) => {
-                const plan = settings.wird.plan;
-                if (!plan || !portion) return;
-                go({ name: 'mushaf', portion, at: at ?? describe(plan.startAyah, portion).ayahs[0], back: { name: 'wird' } });
-              }}
-              onSetup={() => go({ name: 'wirdSetup' })}
-              onNotes={() => go({ name: 'quranNotes' })}
-              onSources={() => go({ name: 'sources', back: { name: 'wird' } })}
-            />
-          )}
-          {route.name === 'wirdSetup' && <WirdSetupScreen onStarted={() => setRoute({ name: 'wird' })} />}
-          {route.name === 'quran' && <QuranScreen onOpen={(target) => go({ name: 'mushaf', ...target, back: { name: 'quran' } })} />}
-          {route.name === 'mushaf' && (
-            <MushafScreen
-              key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}-${route.listen ? 'l' : ''}-${route.tasmee ?? ''}`}
-              page={route.page}
-              at={route.at}
-              mark={route.mark}
-              portion={route.portion}
-              recite={route.recite}
-              listen={route.listen}
-              tasmee={route.tasmee}
-              onFull={setFullScreen}
-              onBack={() => setRoute(route.back)}
-              onIndex={route.portion ? undefined : () => setRoute({ name: 'quran' })}
-            />
-          )}
-          {route.name === 'quranNotes' && <QuranNotesScreen onOpen={(at) => go({ name: 'mushaf', at, back: { name: 'quranNotes' } })} />}
-          {route.name === 'sources' && <SourcesScreen />}
-          {route.name === 'about' && (
-            <AboutScreen
-              onOpenHadith={(id) => go({ name: 'hadithRead', id, list: [id], back: { name: 'about' } })}
-              onSources={() => go({ name: 'sources', back: { name: 'about' } })}
-            />
-          )}
-          {route.name === 'settings' && (
-            <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
-          )}
           </ScreenFade>
           {/* The header does not cut the page: what scrolls up fades into it (Mohamed, 16 Dec). */}
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
