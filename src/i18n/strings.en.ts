@@ -1,4 +1,5 @@
 /** Interface text in English. */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { SessionKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { fmt } from './format';
@@ -790,6 +791,36 @@ export const en: Strings = {
         addPrev: 'Add the word before',
         addNext: 'Add the word after',
         removeSecond: 'Keep one word',
+        pair: {
+          both: 'Both words',
+          single: 'This word alone',
+          between: 'Between two words, when read on',
+          why: 'Why',
+          legendOn: 'Where the rule is',
+          legendCause: 'Its cause',
+          legendOnWord: 'The word with the rule',
+          legendCauseWord: 'The word of its cause',
+          others: 'Other rules in the two words',
+          pause: (w: string) => `A pause sign stands between the two words; this rule is for reading them together, and if you stop on «${w}», it falls away.`,
+          lazim: (w: string, b: string) => `The colour on this word's first letter comes from reading it on from «${w}» before it, though the sign between them is a necessary stop; if you stop there as the sign requires, you begin «${b}» without this rule.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'The tanween' : x.bearer === 'mim' ? 'The mīm sākinah' : x.bearer === 'nun' ? 'The nūn sākinah' : `The sākin ${x.on}`;
+            const it = x.bearer === 'tanween' ? 'the tanween' : x.bearer === 'mim' ? 'the mīm' : 'the nūn';
+            const head = `${who} in «${x.w1}» is followed by the ${x.cause} of «${x.w2}»`;
+            switch (r) {
+              case 'ikhfa': return `${head}, so ${it} is hidden when reading on, with a ghunnah of two counts.`;
+              case 'iqlab': return `${head}, so ${it} turns into a hidden mīm with ghunnah when reading on.`;
+              case 'idghaam_ghunnah': return `${head}, so ${it} merges into it with ghunnah when reading on.`;
+              case 'idghaam_no_ghunnah': return `${head}, so ${it} merges fully into it, without ghunnah, when reading on.`;
+              case 'ikhfa_shafawi': return `${head}, so the mīm is hidden when reading on, with a ghunnah of two counts.`;
+              case 'idghaam_shafawi': return `${head}, so the mīm merges into the mīm with ghunnah when reading on.`;
+              case 'madd_munfasil': return `The madd letter at the end of «${x.w1}» meets the hamza at the start of «${x.w2}», so it is lengthened four or five counts when reading on.`;
+              case 'idghaam_mithlayn': return `The sākin ${x.on} at the end of «${x.w1}» meets the same letter at the start of «${x.w2}», so the first merges into the second when reading on.`;
+              case 'idghaam_mutajanisayn': return `The sākin ${x.on} of «${x.w1}» is followed by the ${x.cause} of «${x.w2}», from the same point of articulation, so the first merges into the second when reading on.`;
+              case 'idghaam_mutaqaribayn': return `The sākin ${x.on} of «${x.w1}» is followed by the ${x.cause} of «${x.w2}», from close points of articulation, so the first merges into the second when reading on.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `Show all the lines (${n})`,
         inAyah: 'All the rules of this verse',
         places: (n: string) => `${n} places`,

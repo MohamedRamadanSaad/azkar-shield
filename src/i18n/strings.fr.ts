@@ -3,6 +3,7 @@
  * non-breaking space (U+00A0) before « : ; ! ? % » and inside « ».
  * Prayer names: Fajr, Dhouhr, Asr, Maghrib, Icha; sunrise is « Chourouq ».
  */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_FR } from './tasmee';
@@ -802,6 +803,37 @@ export const fr: Strings = {
         addPrev: 'Ajouter le mot précédent',
         addNext: 'Ajouter le mot suivant',
         removeSecond: 'Garder un seul mot',
+        pair: {
+          both: 'Les deux mots',
+          single: 'Ce mot seul',
+          between: 'Entre deux mots, en liaison',
+          /** The sheet adds «: » after this label; the trailing U+00A0 makes it « La cause : ». */
+          why: 'La cause\u00a0',
+          legendOn: 'Lieu de la règle',
+          legendCause: 'Sa cause',
+          legendOnWord: 'Mot de la règle',
+          legendCauseWord: 'Mot de la cause',
+          others: 'Autres règles dans les deux mots',
+          pause: (w: string) => `Un signe de pause sépare les deux mots\u00a0: cette règle s’applique quand vous les liez\u00a0; si vous vous arrêtez sur «\u00a0${w}\u00a0», elle ne s’applique plus.`,
+          lazim: (w: string, b: string) => `La couleur de la première lettre de ce mot vient de la règle de liaison avec «\u00a0${w}\u00a0», le mot qui le précède, bien que le signe entre eux marque un arrêt obligatoire\u00a0; si vous vous y arrêtez comme le signe l’exige, vous commencez «\u00a0${b}\u00a0» sans cette règle.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'Le tanwin' : x.bearer === 'mim' ? 'Le mim avec soukoun' : x.bearer === 'nun' ? 'Le noun avec soukoun' : `Le ${x.on} avec soukoun`;
+            const it = x.bearer === 'tanween' ? 'le tanwin' : x.bearer === 'mim' ? 'le mim' : 'le noun';
+            const head = `${who} de «\u00a0${x.w1}\u00a0» est suivi du ${x.cause} de «\u00a0${x.w2}\u00a0»`;
+            switch (r) {
+              case 'ikhfa': return `${head}\u00a0: en liaison, ${it} est dissimulé avec une ghunna de deux temps.`;
+              case 'iqlab': return `${head}\u00a0: en liaison, ${it} se change en un mim dissimulé, avec ghunna.`;
+              case 'idghaam_ghunnah': return `${head}\u00a0: en liaison, ${it} s’y assimile avec ghunna.`;
+              case 'idghaam_no_ghunnah': return `${head}\u00a0: en liaison, ${it} s’y assimile entièrement, sans ghunna.`;
+              case 'ikhfa_shafawi': return `${head}\u00a0: en liaison, le mim est dissimulé avec une ghunna de deux temps.`;
+              case 'idghaam_shafawi': return `${head}\u00a0: en liaison, le mim s’assimile au mim suivant avec ghunna.`;
+              case 'madd_munfasil': return `La lettre de madd à la fin de «\u00a0${x.w1}\u00a0» est suivie de la hamza au début de «\u00a0${x.w2}\u00a0»\u00a0: en liaison, on la prolonge de quatre ou cinq temps.`;
+              case 'idghaam_mithlayn': return `Le ${x.on} avec soukoun à la fin de «\u00a0${x.w1}\u00a0» est suivi de la même lettre au début de «\u00a0${x.w2}\u00a0»\u00a0: en liaison, la première lettre s’assimile à la seconde.`;
+              case 'idghaam_mutajanisayn': return `Le ${x.on} avec soukoun de «\u00a0${x.w1}\u00a0» est suivi du ${x.cause} de «\u00a0${x.w2}\u00a0», tous deux du même point d’articulation\u00a0: en liaison, la première lettre s’assimile à la seconde.`;
+              case 'idghaam_mutaqaribayn': return `Le ${x.on} avec soukoun de «\u00a0${x.w1}\u00a0» est suivi du ${x.cause} de «\u00a0${x.w2}\u00a0», de points d’articulation proches\u00a0: en liaison, la première lettre s’assimile à la seconde.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `Voir tous les vers (${n})`,
         inAyah: 'Toutes les règles du verset',
         places: (n: string) => `${n}\u00a0endroits`,

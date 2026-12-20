@@ -20,6 +20,9 @@ class QuranTextModule : Module() {
       Prop("color") { view: QuranWordView, v: Double -> view.ink = v.toLong().toInt() }
       Prop("runs") { view: QuranWordView, v: List<Int> -> view.runs = v }
       Prop("runColors") { view: QuranWordView, v: List<Double> -> view.runColors = v.map { it.toLong().toInt() } }
+      Prop("marks") { view: QuranWordView, v: List<Int> -> view.marks = v }
+      Prop("markColors") { view: QuranWordView, v: List<Double> -> view.markColors = v.map { it.toLong().toInt() } }
+      Prop("markStyles") { view: QuranWordView, v: List<Int> -> view.markStyles = v }
       OnViewDidUpdateProps { view: QuranWordView -> view.rebuild() }
     }
   }

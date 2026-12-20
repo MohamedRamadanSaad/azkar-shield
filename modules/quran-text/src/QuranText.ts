@@ -21,6 +21,15 @@ export interface QuranWordNativeProps extends ViewProps {
   readonly runs: readonly number[];
   /** The colour of each run, as processColor gives it. */
   readonly runColors: readonly number[];
+  /**
+   * Lines under letters (the word sheet's pair, 20 Dec): start, end, start, end… over `text`, each drawn
+   * under the glyphs of the letters in its range, below the word, never touching it.
+   */
+  readonly marks?: readonly number[];
+  /** Each mark's colour (processColor). */
+  readonly markColors?: readonly number[];
+  /** Each mark's style: 0 a solid line, 1 a dotted one. */
+  readonly markStyles?: readonly number[];
 }
 
 const present = Platform.OS === 'android' && !!requireOptionalNativeModule('QuranText');

@@ -1,6 +1,7 @@
 /**
  * Interface text in Arabic. Rule: no « · » separators in Arabic (the dot reads like the digit «٠»).
  */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { AlertMode, CalcMethod, ReminderAnchor, SessionKind, SunriseAlert, TimeId, ZikrKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { toArabicDigits, toWesternDigits } from '../domain/arabic';
@@ -832,6 +833,44 @@ export const ar = {
         addPrev: 'أضف الكلمة السابقة',
         addNext: 'أضف الكلمة التالية',
         removeSecond: 'اكتفِ بكلمة واحدة',
+        /** «الحكم بين كلمتين» (Mohamed, 20 Dec, design أ): the sheet opens on both words. */
+        pair: {
+          both: 'الكلمتان معًا',
+          single: 'الكلمة وحدها',
+          between: 'بين كلمتين، عند الوصل',
+          why: 'السبب',
+          /** The native drawing marks letters; the Text path (older phones, web) marks whole words. */
+          legendOn: 'موضع الحكم',
+          legendCause: 'سببه',
+          legendOnWord: 'الكلمة التي فيها الحكم',
+          legendCauseWord: 'كلمة السبب',
+          others: 'أحكام أخرى في الكلمتين',
+          pause: (w: string) => `بين الكلمتين علامةُ وقف؛ فهذا الحكم عند وصلهما، فإن وقفتَ على «${w}» سقط.`,
+          lazim: (w: string, b: string) => `لونُ أوّلِ هذه الكلمة من حكم وصلها بـ«${w}» قبلها، والعلامةُ بينهما علامةُ وقفٍ لازم؛ فإذا وقفتَ عندها كما تقتضي العلامة ابتدأتَ بـ«${b}» بلا هذا الحكم.`,
+          /** Islamic review, 20 Dec: the verb agrees with its subject, and «عند الوصل» comes after the subject. */
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'التنوين' : x.bearer === 'mim' ? 'الميم الساكنة' : x.bearer === 'nun' ? 'النون الساكنة' : `${x.on} الساكنة`;
+            const masc = x.bearer === 'tanween';
+            const it = masc ? 'التنوينُ' : x.bearer === 'mim' ? 'الميمُ' : 'النونُ';
+            const after = masc ? 'وبعده' : 'وبعدها';
+            const hide = masc ? 'فيُخفى' : 'فتُخفى';
+            const turn = masc ? 'فيُقلب' : 'فتُقلب';
+            const merge = masc ? 'فيُدغم' : 'فتُدغم';
+            const head = `${who} في «${x.w1}»، ${after} ${x.cause} في «${x.w2}»`;
+            switch (r) {
+              case 'ikhfa': return `${head}؛ ${hide} ${it} عند الوصل بغنة مقدارها حركتان.`;
+              case 'iqlab': return `${head}؛ ${turn} ${it} عند الوصل ميمًا مُخفاةً بغنة.`;
+              case 'idghaam_ghunnah': return `${head}؛ ${merge} ${it} فيها عند الوصل إدغامًا بغنة.`;
+              case 'idghaam_no_ghunnah': return `${head}؛ ${merge} ${it} فيها عند الوصل إدغامًا كاملًا بلا غنة.`;
+              case 'ikhfa_shafawi': return `${head}؛ فتُخفى الميمُ عند الوصل بغنة مقدارها حركتان.`;
+              case 'idghaam_shafawi': return `${head}؛ فتُدغم الميمُ في الميم عند الوصل بغنة.`;
+              case 'madd_munfasil': return `حرف المد في آخر «${x.w1}»، والهمزة في أول «${x.w2}»؛ فيُمدّ حرفُ المد عند الوصل أربع حركات أو خمسًا.`;
+              case 'idghaam_mithlayn': return `${x.on} الساكنة في آخر «${x.w1}»، وبعدها مثلها في أول «${x.w2}»؛ فتُدغم الأولى في الثانية عند الوصل.`;
+              case 'idghaam_mutajanisayn': return `${x.on} الساكنة في «${x.w1}»، وبعدها ${x.cause} في «${x.w2}»، وهما من مخرج واحد؛ فتُدغم الأولى في الثانية عند الوصل.`;
+              case 'idghaam_mutaqaribayn': return `${x.on} الساكنة في «${x.w1}»، وبعدها ${x.cause} في «${x.w2}»، وهما متقاربان مخرجًا؛ فتُدغم الأولى في الثانية عند الوصل.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `عرض الأبيات كلها (${n})`,
         inAyah: 'أحكام الآية كلها',
         places: (n: string) => `${n} مواضع`,

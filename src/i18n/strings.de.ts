@@ -1,4 +1,5 @@
 /** German interface text (informal "du"). Mirrors the English object in strings.ts. */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_DE } from './tasmee';
@@ -797,6 +798,36 @@ export const de: Strings = {
         addPrev: 'Wort davor hinzufügen',
         addNext: 'Wort danach hinzufügen',
         removeSecond: 'Nur ein Wort',
+        pair: {
+          both: 'Beide Wörter',
+          single: 'Nur dieses Wort',
+          between: 'Zwischen zwei Wörtern, beim Verbinden',
+          why: 'Der Grund',
+          legendOn: 'Stelle der Regel',
+          legendCause: 'Ihr Auslöser',
+          legendOnWord: 'Wort mit der Regel',
+          legendCauseWord: 'Wort mit dem Auslöser',
+          others: 'Weitere Regeln in beiden Wörtern',
+          pause: (w: string) => `Zwischen den beiden Wörtern steht ein Pausenzeichen: Diese Regel gilt, wenn du beide verbindest; hältst du bei „${w}“ an, entfällt sie.`,
+          lazim: (w: string, b: string) => `Die Farbe des ersten Buchstabens dieses Wortes kommt von der Regel beim Verbinden mit „${w}“ davor, obwohl das Zeichen dazwischen einen zwingenden Halt anzeigt; hältst du dort an, wie es das Zeichen verlangt, beginnst du „${b}“ ohne diese Regel.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm mit Sukūn' : x.bearer === 'nun' ? 'Dem Nūn mit Sukūn' : `Dem ${x.on} mit Sukūn`;
+            const it = x.bearer === 'tanween' ? 'das Tanwīn' : x.bearer === 'mim' ? 'das Mīm' : 'das Nūn';
+            const head = `${who} in „${x.w1}“ folgt das ${x.cause} von „${x.w2}“`;
+            switch (r) {
+              case 'ikhfa': return `${head}; beim Verbinden wird ${it} mit einer Ghunna von zwei Zählzeiten verborgen.`;
+              case 'iqlab': return `${head}; beim Verbinden wird ${it} zu einem verborgenen Mīm mit Ghunna.`;
+              case 'idghaam_ghunnah': return `${head}; beim Verbinden geht ${it} mit Ghunna in den folgenden Buchstaben über.`;
+              case 'idghaam_no_ghunnah': return `${head}; beim Verbinden geht ${it} ganz, ohne Ghunna, in den folgenden Buchstaben über.`;
+              case 'ikhfa_shafawi': return `${head}; beim Verbinden wird das Mīm mit einer Ghunna von zwei Zählzeiten verborgen.`;
+              case 'idghaam_shafawi': return `${head}; beim Verbinden geht das Mīm mit Ghunna in das folgende Mīm über.`;
+              case 'madd_munfasil': return `Auf den Madd-Buchstaben am Ende von „${x.w1}“ folgt die Hamza am Anfang von „${x.w2}“; beim Verbinden wird er vier oder fünf Zählzeiten gedehnt.`;
+              case 'idghaam_mithlayn': return `Dem ${x.on} mit Sukūn am Ende von „${x.w1}“ folgt derselbe Buchstabe am Anfang von „${x.w2}“; beim Verbinden geht der erste in den zweiten über.`;
+              case 'idghaam_mutajanisayn': return `Dem ${x.on} mit Sukūn in „${x.w1}“ folgt das ${x.cause} von „${x.w2}“, beide mit derselben Artikulationsstelle; beim Verbinden geht der erste in den zweiten über.`;
+              case 'idghaam_mutaqaribayn': return `Dem ${x.on} mit Sukūn in „${x.w1}“ folgt das ${x.cause} von „${x.w2}“, beide mit nahen Artikulationsstellen; beim Verbinden geht der erste in den zweiten über.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `Alle Gedichtverse zeigen (${n})`,
         inAyah: 'Alle Regeln des Verses',
         places: (n: string) => `${n} Stellen`,

@@ -28,7 +28,7 @@ import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { AyahSheet } from '../components/AyahSheet';
 import { WordTajweedSheet } from '../components/WordTajweedSheet';
-import type { SheetWord } from '../../domain/wordTajweed';
+import { afterLazim, crossPair, type CrossPair, type SheetWord } from '../../domain/wordTajweed';
 import { QuranSearchSheet } from '../components/QuranSearch';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -241,10 +241,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   // The ayah menu names the rules marked in its ayah while the layer is on.
   const ayahRules = useAyahRules(selected?.g ?? null, showTajweed, quran);
   // «تجويد الكلمة» (design أ, 19 Dec): a long press on a word, while the colours are on, opens its sheet.
-  const [wordSheet, setWordSheet] = useState<{ g: number; list: readonly SheetWord[]; at: number; from: number; count: 1 | 2 } | null>(null);
+  // A rule between two words (design أ, 20 Dec): the sheet opens on both, whichever was pressed.
+  const [wordSheet, setWordSheet] = useState<{ g: number; list: readonly SheetWord[]; at: number; from: number; count: 1 | 2; pair: CrossPair | null } | null>(null);
   const onWordLong = useCallback(
     (g: number, list: readonly SheetWord[], at: number) => {
-      setWordSheet({ g, list, at, from: at, count: 1 });
+      const pair = crossPair(list, at);
+      setWordSheet(pair ? { g, list, at, from: pair.first, count: 2, pair } : { g, list, at, from: at, count: 1, pair: null });
       if (!settings.quran.tajweedHint) updateSettings((x) => ({ ...x, quran: { ...x.quran, tajweedHint: true } }));
     },
     [settings.quran.tajweedHint, updateSettings],
@@ -639,14 +641,21 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
       ) : null}
 
       <WordTajweedSheet
-        open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count] } : null}
+        open={wordSheet ? { g: wordSheet.g, words: wordSheet.list.slice(wordSheet.from, wordSheet.from + wordSheet.count), next: wordSheet.list[wordSheet.from + wordSheet.count], pair: wordSheet.pair, lazim: wordSheet.count === 1 ? afterLazim(wordSheet.list, wordSheet.at) : null } : null}
         c={c}
         dark={night}
         counts={wordSheet && wordCounts?.g === wordSheet.g ? wordCounts.counts : null}
         canPrev={!!wordSheet && wordSheet.count === 1 && wordSheet.from > 0}
         canNext={!!wordSheet && wordSheet.count === 1 && wordSheet.from + 1 < wordSheet.list.length}
-        onAdd={(side) => setWordSheet((w) => (w ? { ...w, from: side === 'prev' ? w.from - 1 : w.from, count: 2 } : w))}
-        onSingle={() => setWordSheet((w) => (w ? { ...w, from: w.at, count: 1 } : w))}
+        onAdd={(side) => setWordSheet((w) => (w ? { ...w, from: side === 'prev' ? w.from - 1 : w.from, count: 2, pair: null } : w))}
+        onSingle={() => setWordSheet((w) => (w ? { ...w, from: w.at, count: 1, pair: null } : w))}
+        canPair={!!wordSheet && wordSheet.count === 1 && !!crossPair(wordSheet.list, wordSheet.at)}
+        onPair={() =>
+          setWordSheet((w) => {
+            const pair = w ? crossPair(w.list, w.at) : null;
+            return w && pair ? { ...w, from: pair.first, count: 2, pair } : w;
+          })
+        }
         onClose={() => setWordSheet(null)}
       />
 

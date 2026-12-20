@@ -15,8 +15,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TAJWEED_EXPLAIN, TAJWEED_REFS, type InfoKey, type MatnRef } from '../../data/tajweedInfo';
 import { FATIHA_TEXT, WORD_NOTE_TEXT } from '../../data/tajweedNotes';
 import { tajweedColors, TAJWEED_RULES, type TajweedRule } from '../../domain/tajweed';
-import { matnVerse, sheetNotes, wordRules, type SheetWord } from '../../domain/wordTajweed';
-import { QuranWords, splitAyahNumber } from '../mushaf/QuranWord';
+import { matnVerse, sheetNotes, wordRules, type CrossPair, type SheetWord } from '../../domain/wordTajweed';
+import { letterName } from '../../i18n/arabicLetters';
+import { pairMarksLetters, QuranWords, splitAyahNumber, type WordMark } from '../mushaf/QuranWord';
 import type { MushafColors } from '../mushaf/mushafArt';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { refOf } from '../../domain/wird';
@@ -26,7 +27,8 @@ import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
 
 interface Props {
-  readonly open: { readonly g: number; readonly words: readonly SheetWord[]; readonly next?: SheetWord } | null;
+  /** With `pair`, the two words of a rule between them (design أ, 20 Dec): the sheet opens on both. */
+  readonly open: { readonly g: number; readonly words: readonly SheetWord[]; readonly next?: SheetWord; readonly pair?: CrossPair | null; readonly lazim?: string | null } | null;
   readonly c: MushafColors;
   readonly dark: boolean;
   /** «أحكام الآية كلها»: each rule of the ayah with its places. */
@@ -35,18 +37,34 @@ interface Props {
   readonly canNext: boolean;
   readonly onAdd: (side: 'prev' | 'next') => void;
   readonly onSingle: () => void;
+  /** The word alone is shown, and it has a rule with its neighbour: «الكلمتان معًا» brings the pair back. */
+  readonly canPair?: boolean;
+  readonly onPair?: () => void;
   readonly onClose: () => void;
 }
 
 /** How many verses a rule shows before «عرض الأبيات كلها». */
 const SHOWN = 2;
 
-export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAdd, onSingle, onClose }: Props) {
+export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAdd, onSingle, canPair, onPair, onClose }: Props) {
   const { t, f, lang, rtl } = useUi();
   const s = t.quran.tajweed.word;
   const colors = tajweedColors(dark);
   if (!open) return <BottomSheet visible={false} onClose={onClose} background={c.card} rtl={rtl} testID="word-tajweed"><View /></BottomSheet>;
-  const keys = wordRules(open.words, open.next);
+  const pair = open.pair ?? null;
+  const all = wordRules(open.words, open.next);
+  // The pair's rule first, with its cause; the words' other rules after it.
+  const keys = pair ? all.filter((k) => k !== pair.rule) : all;
+  // The word as quoted in the explanations: without its ayah number or a pause sign after it («يَلۡهَثۚ»; Hafs re-review).
+  const ownOf = (w: SheetWord) => splitAyahNumber(w.text)[0].replace(/[\u06D6-\u06DC]/g, '').trim();
+  const pairColor = pair ? colors[pair.ruleIndex] : null;
+  const marksOf = (i: number): WordMark[] | undefined => {
+    if (!pair || !pairColor) return undefined;
+    const m: WordMark[] = [];
+    if (pair.on[0] === i) m.push([pair.on[1], pair.on[2], pairColor, 0]);
+    if (pair.cause[0] === i) m.push([pair.cause[1], pair.cause[2], pairColor, 1]);
+    return m;
+  };
   const notes = sheetNotes(open.g, open.words);
   const placesOf = (n: number) => (n === 1 ? s.place1 : n === 2 ? s.place2 : s.places(f.num(n)));
 
@@ -69,7 +87,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
       <View style={[styles.wordBox, { backgroundColor: c.page, borderColor: c.line }]}>
         <QuranWords
           testID="word-tajweed-arabic-word"
-          words={open.words.map((w) => ({ text: splitAyahNumber(w.text)[0], runs: w.runs }))}
+          words={open.words.map((w, i) => ({ text: splitAyahNumber(w.text)[0], runs: w.runs, marks: marksOf(i) }))}
           colors={colors}
           fontFamily={FONTS.mushaf}
           fontSize={40}
@@ -83,8 +101,11 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
         </Text>
       </View>
       <View style={styles.chips}>
-        {open.words.length === 1 ? (
+        {pair ? (
+          <Chip c={c} testID="word-tajweed-pair-single" label={s.pair.single} onPress={onSingle} />
+        ) : open.words.length === 1 ? (
           <>
+            {canPair && onPair ? <Chip c={c} testID="word-tajweed-pair-both" label={s.pair.both} onPress={onPair} /> : null}
             {canPrev ? <Chip c={c} testID="word-tajweed-prev" label={s.addPrev} onPress={() => onAdd('prev')} /> : null}
             {canNext ? <Chip c={c} testID="word-tajweed-next" label={s.addNext} onPress={() => onAdd('next')} /> : null}
           </>
@@ -104,6 +125,42 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
           </View>
         ) : null}
 
+        {pair && pairColor ? (
+          <View testID="word-tajweed-pair" style={styles.pairBox}>
+            {/* What the two lines mean: solid under where the rule is, dotted under its cause (letters on the native drawing, whole words on the Text path). */}
+            <View style={styles.legend}>
+              <View style={[styles.legendLine, { backgroundColor: pairColor }]} />
+              <Text style={[styles.legendText, { color: c.muted }]}>{pairMarksLetters ? s.pair.legendOn : s.pair.legendOnWord}</Text>
+              <View style={styles.legendDots}>
+                {[0, 1, 2].map((d) => (
+                  <View key={d} style={[styles.legendDot, { backgroundColor: pairColor }]} />
+                ))}
+              </View>
+              <Text style={[styles.legendText, { color: c.muted }]}>{pairMarksLetters ? s.pair.legendCause : s.pair.legendCauseWord}</Text>
+            </View>
+            <Text testID="word-tajweed-pair-between" style={[styles.between, { color: c.ink, backgroundColor: c.chip }]}>{s.pair.between}</Text>
+            <Text testID="word-tajweed-pair-why" style={[styles.explain, styles.whyBox, { color: c.ink }]}>
+              <Text style={styles.why}>{s.pair.why}: </Text>
+              {quoted(
+                s.pair.reason(pair.rule, {
+                  w1: ownOf(open.words[0]),
+                  w2: ownOf(open.words[1]),
+                  bearer: pair.bearer,
+                  on: letterName(lang, pair.onLetter),
+                  cause: letterName(lang, pair.causeLetter),
+                }),
+              )}
+            </Text>
+            {pair.pause ? <Text testID="word-tajweed-pair-pause" style={[styles.explain, { color: c.muted }]}>{quoted(s.pair.pause(ownOf(open.words[0])))}</Text> : null}
+            <RuleRows keys={[pair.rule]} c={c} dark={dark} />
+            {keys.length ? <Text style={[styles.ruleName, { color: c.green }]}>{s.pair.others}</Text> : null}
+          </View>
+        ) : null}
+
+        {!pair && open.lazim ? (
+          <Text testID="word-tajweed-lazim" style={[styles.explain, styles.whyBox, { color: c.muted }]}>{quoted(s.pair.lazim(open.lazim, ownOf(open.words[0])))}</Text>
+        ) : null}
+
         <RuleRows keys={keys} c={c} dark={dark} />
 
         {notes.notes.map((n) => (
@@ -113,7 +170,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
           </View>
         ))}
 
-        {!keys.length && !notes.notes.length && !notes.fatiha && !notes.uncoloured ? <Text style={[styles.explain, { color: c.muted }]}>{s.noRule}</Text> : null}
+        {!pair && !keys.length && !notes.notes.length && !notes.fatiha && !notes.uncoloured ? <Text style={[styles.explain, { color: c.muted }]}>{s.noRule}</Text> : null}
 
         {counts && counts.length ? (
           <View testID="word-tajweed-ayah" style={styles.ayahBox}>
@@ -206,7 +263,31 @@ function Chip({ c, label, onPress, testID }: { c: MushafColors; label: string; o
   );
 }
 
+/** A sentence that quotes the Quran's words: the Arabic in it is marked as the original (for the screen audit and
+ * so a non-Arabic interface keeps it as quoted text, not its own words). */
+function quoted(text: string) {
+  return text.split(/([\u0600-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200D]+(?:\s+[\u0600-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200D]+)*)/).map((part, i) =>
+    i % 2 ? (
+      <Text key={i} testID="word-tajweed-pair-arabic">
+        {part}
+      </Text>
+    ) : (
+      part
+    ),
+  );
+}
+
 const styles = StyleSheet.create({
+  pairBox: { gap: 8 },
+  legend: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  legendLine: { width: 22, height: 3, borderRadius: 2 },
+  legendDots: { flexDirection: 'row', gap: 3, marginStart: 8 },
+  legendDot: { width: 3, height: 3, borderRadius: 2 },
+  legendText: { fontFamily: FONTS.regular, fontSize: 12 },
+  between: { alignSelf: 'flex-start', fontFamily: FONTS.medium, fontSize: 12, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
+  why: { fontFamily: FONTS.semibold },
+  // Room for a line's last letter, which can reach past the box (the audit saw «في» 3 px out).
+  whyBox: { paddingHorizontal: 4 },
   where: { fontFamily: FONTS.medium, fontSize: 12.5, textAlign: 'center', marginTop: 2 },
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },

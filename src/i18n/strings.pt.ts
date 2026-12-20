@@ -8,6 +8,7 @@
  * al-masa’ (as in «adhkar da manhã e da tarde») and matches azkarPt.ts; «noite» would
  * suggest the time after Maghrib only.
  */
+import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_PT } from './tasmee';
@@ -811,6 +812,36 @@ export const pt: Strings = {
         addPrev: 'Juntar a palavra anterior',
         addNext: 'Juntar a palavra seguinte',
         removeSecond: 'Ficar com uma palavra',
+        pair: {
+          both: 'As duas palavras',
+          single: 'Só esta palavra',
+          between: 'Entre duas palavras, ao ligar',
+          why: 'A causa',
+          legendOn: 'Lugar da regra',
+          legendCause: 'A sua causa',
+          legendOnWord: 'Palavra da regra',
+          legendCauseWord: 'Palavra da causa',
+          others: 'Outras regras nas duas palavras',
+          pause: (w: string) => `Há um sinal de pausa entre as duas palavras: esta regra aplica-se ao ligá-las; se parar em «${w}», deixa de se aplicar.`,
+          lazim: (w: string, b: string) => `A cor da primeira letra desta palavra vem da regra de ligação a «${w}», a palavra que a antecede, embora o sinal entre ambas indique uma paragem obrigatória; se parar aí, como o sinal exige, começa «${b}» sem esta regra.`,
+          reason: (r: PairRule, x: PairText) => {
+            const who = x.bearer === 'tanween' ? 'O tanwin' : x.bearer === 'mim' ? 'O mim com sukun' : x.bearer === 'nun' ? 'O nun com sukun' : `O ${x.on} com sukun`;
+            const it = x.bearer === 'tanween' ? 'o tanwin' : x.bearer === 'mim' ? 'o mim' : 'o nun';
+            const head = `${who} de «${x.w1}» é seguido do ${x.cause} de «${x.w2}»`;
+            switch (r) {
+              case 'ikhfa': return `${head}: ao ligar, ${it} oculta-se com uma ghunna de dois tempos.`;
+              case 'iqlab': return `${head}: ao ligar, ${it} transforma-se num mim oculto, com ghunna.`;
+              case 'idghaam_ghunnah': return `${head}: ao ligar, ${it} assimila-se a ele com ghunna.`;
+              case 'idghaam_no_ghunnah': return `${head}: ao ligar, ${it} assimila-se a ele por completo, sem ghunna.`;
+              case 'ikhfa_shafawi': return `${head}: ao ligar, o mim oculta-se com uma ghunna de dois tempos.`;
+              case 'idghaam_shafawi': return `${head}: ao ligar, o mim assimila-se ao mim seguinte com ghunna.`;
+              case 'madd_munfasil': return `A letra de madd no fim de «${x.w1}» é seguida da hamza no início de «${x.w2}»: ao ligar, prolonga-se quatro ou cinco tempos.`;
+              case 'idghaam_mithlayn': return `O ${x.on} com sukun no fim de «${x.w1}» é seguido da mesma letra no início de «${x.w2}»: ao ligar, a primeira letra assimila-se à segunda.`;
+              case 'idghaam_mutajanisayn': return `O ${x.on} com sukun de «${x.w1}» é seguido do ${x.cause} de «${x.w2}», ambos do mesmo ponto de articulação: ao ligar, a primeira letra assimila-se à segunda.`;
+              case 'idghaam_mutaqaribayn': return `O ${x.on} com sukun de «${x.w1}» é seguido do ${x.cause} de «${x.w2}», de pontos de articulação próximos: ao ligar, a primeira letra assimila-se à segunda.`;
+            }
+          },
+        },
         moreVerses: (n: string) => `Ver todos os versos (${n})`,
         inAyah: 'Todas as regras do versículo',
         places: (n: string) => `${n} lugares`,

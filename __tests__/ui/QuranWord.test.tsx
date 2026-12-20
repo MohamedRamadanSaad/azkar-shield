@@ -190,6 +190,14 @@ describe('the ayah menu words', () => {
 });
 
 describe('nativeWordProps', () => {
+  it('passes the pair’s lines under letters past the leading spaces, with their colours and styles (20 Dec)', () => {
+    const p = nativeWordProps({ word: 'مِن', lead: 1, trail: 1, runs: [[2, 3, 6]], colors: tajweedColors(false), bold: false, fontFamily: 'f', fontSize: 40, ink: '#000000', marks: [[2, 3, '#8E24AA', 0], [0, 2, '#8E24AA', 1]] });
+    expect(p.marks).toEqual([3, 4, 1, 3]);
+    expect(p.markStyles).toEqual([0, 1]);
+    expect(p.markColors).toEqual([processColor('#8E24AA'), processColor('#8E24AA')]);
+    expect(nativeWordProps({ word: 'مِن', lead: 1, trail: 1, bold: false, fontFamily: 'f', fontSize: 40, ink: '#000000' }).marks).toBeUndefined();
+  });
+
   it('drops a run over a bold word’s ayah number (drawn in the regular weight, uncoloured as before)', () => {
     const w = `رَيۡبَۛ${NBSP}\u06DD٢`;
     const n = nativeWordProps({ word: w, lead: 1, trail: 1, runs: [[0, 2, 3], [7, 9, 4]], colors, bold: true, fontFamily: 'f', fontSize: 20, ink: '#000' });

@@ -56,7 +56,12 @@ export interface WordDraw {
   readonly fontFamily: string;
   readonly fontSize: number;
   readonly ink: string;
+  /** Lines under letters (the word sheet's pair): [from, to) over `word`, a colour, 0 solid or 1 dotted. */
+  readonly marks?: readonly WordMark[];
 }
+
+/** A line under some of a word's letters: [from, to) over the word, its colour, 0 solid or 1 dotted. */
+export type WordMark = readonly [number, number, string, 0 | 1];
 
 /**
  * The native view's props for a word: the Text's own string, and the runs shifted past the leading
@@ -85,6 +90,13 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
     color: processColor(d.ink) as number,
     runs,
     runColors,
+    ...(d.marks?.length
+      ? {
+          marks: d.marks.flatMap(([s, e]) => [d.lead + s, d.lead + e]),
+          markColors: d.marks.map(([, , c]) => processColor(c) as number),
+          markStyles: d.marks.map(([, , , st]) => st),
+        }
+      : {}),
   };
 }
 
@@ -183,7 +195,7 @@ export function QuranWords({
   accessibilityLabel,
   after,
 }: {
-  readonly words: readonly { readonly text: string; readonly runs?: Runs | null }[];
+  readonly words: readonly { readonly text: string; readonly runs?: Runs | null; readonly marks?: readonly WordMark[] }[];
   readonly colors: readonly string[] | null;
   readonly fontFamily: string;
   readonly fontSize: number;
@@ -197,6 +209,22 @@ export function QuranWords({
   /** Text after the words (the Text path only): an ayah number. */
   readonly after?: string;
 }) {
+  if (!QuranWordNative && words.some((w) => w.marks?.length))
+    // The Text path with a pair (older phones, the web): each word in its own column with a line under the whole
+    // word — solid under the word the rule is on, dotted under the word of its cause (Islamic review, 20 Dec: a
+    // text underline could fall under the wrong word). Letters are marked only by the native drawing.
+    return (
+      <View testID={testID} accessible accessibilityLanguage="ar" accessibilityLabel={accessibilityLabel ?? words.map((w) => w.text).join(' ')} style={[styles.words, styles.wordsGap, rowStyle]}>
+        {words.map((w, i) => (
+          <View key={i} style={styles.wordCol}>
+            <Text allowFontScaling={false} style={[{ fontFamily, fontSize, color: ink }, textStyle]}>
+              {colors && w.runs?.length ? <TajweedPieces text={w.text} runs={w.runs} colors={colors} bold={false} /> : w.text}
+            </Text>
+            {w.marks?.length ? <WordLine testID={testID ? `${testID}-marked-${i}` : undefined} color={w.marks[0][2]} dotted={w.marks.every((m) => m[3] === 1)} /> : null}
+          </View>
+        ))}
+      </View>
+    );
   if (!QuranWordNative)
     return (
       <Text testID={testID} accessibilityLanguage="ar" accessibilityLabel={accessibilityLabel} allowFontScaling={false} style={[{ fontFamily, fontSize, color: ink }, textStyle]}>
@@ -214,9 +242,26 @@ export function QuranWords({
       {words.map((w, i) => (
         <QuranWordText
           key={i}
-          draw={{ word: w.text, lead: 1, trail: 1, runs: w.runs, colors, bold: false, fontFamily, fontSize, ink }}
-          style={{ fontFamily, fontSize, color: ink, includeFontPadding: false, writingDirection: 'rtl' }}
+          testID={testID && w.marks?.length ? `${testID}-marked-${i}` : undefined}
+          draw={{ word: w.text, lead: 1, trail: 1, runs: w.runs, colors, bold: false, fontFamily, fontSize, ink, marks: w.marks }}
+          // A marked word gets room under it for its lines (they sit at the view's foot, under the letters).
+          style={{ fontFamily, fontSize, color: ink, includeFontPadding: false, writingDirection: 'rtl', ...(w.marks?.length ? { lineHeight: Math.round(fontSize * 2.1) } : {}) }}
         />
+      ))}
+    </View>
+  );
+}
+
+/** Whether a pair's lines mark letters (the native drawing) or whole words (the Text path). */
+export const pairMarksLetters = !!QuranWordNative;
+
+/** A line under a whole word on the Text path: solid, or a row of dots. */
+function WordLine({ color, dotted, testID }: { color: string; dotted: boolean; testID?: string }) {
+  if (!dotted) return <View testID={testID} style={[styles.wordLine, { backgroundColor: color }]} />;
+  return (
+    <View testID={testID} style={styles.wordDots}>
+      {Array.from({ length: 7 }, (_, k) => (
+        <View key={k} style={[styles.wordDot, { backgroundColor: color }]} />
       ))}
     </View>
   );
@@ -224,6 +269,11 @@ export function QuranWords({
 
 const styles = StyleSheet.create({
   regular: { fontWeight: '400' },
+  wordsGap: { columnGap: 10, rowGap: 6, justifyContent: 'center' },
+  wordCol: { alignItems: 'stretch' },
+  wordLine: { height: 3, borderRadius: 2, marginTop: 2, marginHorizontal: 4 },
+  wordDots: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2, marginHorizontal: 4 },
+  wordDot: { width: 3, height: 3, borderRadius: 2 },
   clear: { color: 'transparent' },
   unseen: { opacity: 0 },
   words: { flexDirection: 'row', direction: 'rtl', flexWrap: 'wrap', justifyContent: 'flex-start' },
