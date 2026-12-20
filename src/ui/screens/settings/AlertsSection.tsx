@@ -1,0 +1,131 @@
+/** Settings, alerts: each prayer's alert with its adhan and pre-alarm, sunrise, the adhan screen and vibration. */
+import { Fragment, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { prayerVibration } from '../../../../modules/prayer-vibration';
+import { MUEZZINS } from '../../../data/muezzins';
+import { PRAYER_IDS } from '../../../domain/prayerTimes';
+import type { PrayerId, SunriseAlert } from '../../../domain/types';
+import { useOnForeground } from '../../useOnForeground';
+import { AlarmBell } from '../../components/AlarmBell';
+import { Icon } from '../../components/Icon';
+import { adhanOf } from '../../../domain/adhanSound';
+import { SectionTitle, SettingsCard, SwitchRow } from '../../components/SettingsKit';
+import { Segmented } from '../../components/Segmented';
+import { styles, useSettingsLook } from './look';
+
+export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) => void; onAlarm: (id: PrayerId) => void }) {
+  const { settings, snapshot, updateSettings, t, f, lang, c, card, row, divider, title, hint, h2, seg, besideTitle, timeOf } = useSettingsLook();
+  /** «أذان، علي أحمد ملا»: the prayer's alert and, for the adhan, its voice. */
+  const alertSummary = (id: PrayerId) => {
+    const mode = t.settings.modes[settings.alerts[id]];
+    if (settings.alerts[id] !== 'adhan') return mode;
+    const a = adhanOf(settings, id);
+    const voice = a.kind === 'file' ? a.file.name || t.settings.adhanFile : (MUEZZINS.find((m) => m.id === a.muezzin)?.name[lang] ?? '');
+    return `${mode}${t.common.comma}${voice}`;
+  };
+  // Android 14+ asks the user before an app shows over the lock screen; checked again on return.
+  const [fullScreen, setFullScreen] = useState(() => prayerVibration.canFullScreen());
+  useOnForeground(() => setFullScreen(prayerVibration.canFullScreen()));
+  const sunriseBeside = besideTitle((['notify', 'vibrate', 'silent'] as const).map((m) => t.settings.sunriseModes[m]));
+  return (
+    <>
+      <Text style={h2}>{t.settings.alerts}</Text>
+      <View style={card}>
+        {PRAYER_IDS.map((id) => (
+          <Fragment key={id}>
+          <View style={[row, divider]}>
+            <View style={styles.grow}>
+              <Text style={title}>{t.prayers[id]}</Text>
+              <Text style={hint}>{settings.preAlarms[id].on ? `${timeOf(id)}${t.common.comma}${t.settings.preAlarm.summary(f.num(settings.preAlarms[id].minutes))}` : timeOf(id)}</Text>
+              <Text testID={`alert-summary-${id}`} numberOfLines={2} style={[hint, { color: c.accent }]}>
+                {alertSummary(id)}
+              </Text>
+            </View>
+            <Pressable
+              testID={`adhan-settings-${id}`}
+              accessibilityRole="button"
+              accessibilityLabel={t.settings.prayerAdhan.gearA11y(t.prayers[id])}
+              accessibilityHint={alertSummary(id)}
+              onPress={() => onAdhan(id)}
+              style={[styles.bell, { borderWidth: 1, borderColor: c.line }]}
+            >
+              <Icon name="settings" size={19} color={c.accent} />
+            </Pressable>
+            <AlarmBell
+              on={settings.preAlarms[id].on}
+              onPress={() => onAlarm(id)}
+              label={t.settings.preAlarm.bellA11y(t.prayers[id])}
+              testID={`pre-alarm-${id}`}
+            />
+          </View>
+          {id === 'fajr' ? (
+            // Sunrise is not a prayer: no adhan, only a takbir, a vibration or nothing.
+            <View style={[row, divider, !sunriseBeside && styles.rowStack]} testID="sunrise-row">
+              <View style={!sunriseBeside && styles.stackHead}>
+                <Text style={title}>{t.settings.sunrise}</Text>
+                <Text style={hint}>{snapshot.sunrise.time}</Text>
+              </View>
+              <Segmented
+                testID="alert-sunrise"
+                label={t.settings.modeA11y(t.settings.sunrise)}
+                value={settings.sunrise.alert}
+                onChange={(alert: SunriseAlert) => updateSettings((s) => ({ ...s, sunrise: { ...s.sunrise, alert } }))}
+                options={(['notify', 'vibrate', 'silent'] as const).map((m) => ({ value: m, label: t.settings.sunriseModes[m] }))}
+                colors={seg}
+                fill={!sunriseBeside}
+              />
+            </View>
+          ) : null}
+          </Fragment>
+        ))}
+      </View>
+      <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
+
+      {/* «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen by itself at each adhan. */}
+      <SectionTitle tokens={c}>{t.settings.adhanScreen}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.adhanScreenShow}
+          hint={t.settings.adhanScreenHint}
+          value={settings.adhanScreen}
+          onChange={(v) => {
+            updateSettings((s) => ({ ...s, adhanScreen: v }));
+            if (v && !prayerVibration.canFullScreen()) prayerVibration.openFullScreenSettings();
+          }}
+          testID="adhan-screen-on"
+          last={!(settings.adhanScreen && !fullScreen)}
+        />
+        {settings.adhanScreen && !fullScreen ? (
+          <View testID="adhan-screen-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
+            <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{t.settings.adhanScreenAllow}</Text>
+            <Pressable testID="adhan-screen-allow-button" accessibilityRole="button" onPress={() => prayerVibration.openFullScreenSettings()} style={[styles.allowBtn, { borderColor: c.accent }]}>
+              <Text style={[styles.allowText, { color: c.accent }]}>{t.settings.adhanScreenAllowButton}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </SettingsCard>
+
+      <SectionTitle tokens={c}>{t.settings.vibration}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateAdhan}
+          hint={t.settings.vibrateAdhanHint}
+          value={settings.vibration.adhan}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, adhan: v } }))}
+          testID="vibrate-adhan"
+        />
+        <SwitchRow
+          tokens={c}
+          title={t.settings.vibrateNotifications}
+          hint={t.settings.vibrateNotificationsHint}
+          value={settings.vibration.notifications}
+          onChange={(v) => updateSettings((s) => ({ ...s, vibration: { ...s.vibration, notifications: v } }))}
+          testID="vibrate-notifications"
+          last
+        />
+      </SettingsCard>
+    </>
+  );
+}
