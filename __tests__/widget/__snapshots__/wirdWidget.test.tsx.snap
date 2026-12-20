@@ -28,17 +28,58 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
           "type": "LinearLayoutWidget",
         },
         {
-          "children": [],
+          "children": [
+            {
+              "children": [],
+              "props": {
+                "allowFontScaling": false,
+                "color": "#F6DC8C",
+                "fontFamily": "IBMPlexSansArabicBold",
+                "fontSize": 13,
+                "fontWeight": "bold",
+                "maxLines": 1,
+                "text": "ورد اليوم",
+              },
+              "type": "TextWidget",
+            },
+            {
+              "children": [],
+              "props": {
+                "gravity": 8388611,
+                "orientation": "VERTICAL",
+                "width": 6,
+              },
+              "type": "LinearLayoutWidget",
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "props": {
+                    "height": 16,
+                    "svgString": "<svg xmlns="http://www.w3.org/2000/svg" width="14" height="16" viewBox="0 0 120 134"><defs><linearGradient id="sl" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="128"><stop offset="0" stop-color="#20B586"/><stop offset="1" stop-color="#0E7C5B"/></linearGradient><linearGradient id="sr" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="128"><stop offset="0" stop-color="#129169"/><stop offset="1" stop-color="#075640"/></linearGradient><linearGradient id="sg" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#FBE9B0"/><stop offset="0.45" stop-color="#E8BE5A"/><stop offset="1" stop-color="#B8842A"/></linearGradient><clipPath id="sc"><path d="M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 C31.5 116.6 12 96.4 12 64.4 L12 22 C28.7 21.3 46.1 14.3 60 6 Z"/></clipPath><clipPath id="sx"><path d="M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 Z"/></clipPath></defs><path d="M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 C31.5 116.6 12 96.4 12 64.4 L12 22 C28.7 21.3 46.1 14.3 60 6 Z" fill="#1FA57C" fill-opacity="0.17"/><path d="M60 6 C73.9 14.3 91.3 21.3 108 22 L108 64.4 C108 96.4 88.5 116.6 60 128 C31.5 116.6 12 96.4 12 64.4 L12 22 C28.7 21.3 46.1 14.3 60 6 Z" fill="none" stroke="#129169" stroke-width="3.5" stroke-linejoin="round"/><path d="M60 13.9 C72.1 21.2 87.2 27.2 101.8 27.9 L101.8 64.7 C101.8 92.6 84.8 110.2 60 120.1 C35.2 110.2 18.2 92.6 18.2 64.7 L18.2 27.9 C32.8 27.2 47.9 21.2 60 13.9 Z" fill="none" stroke="url(#sg)" stroke-width="1.8" stroke-linejoin="round"/><text x="60" y="79" text-anchor="middle" font-family="sans-serif-black" font-size="32" font-weight="900" fill="#04382A" stroke="#04382A" stroke-opacity="0.85" stroke-width="5" stroke-linejoin="round"></text><text x="60" y="79" text-anchor="middle" font-family="sans-serif-black" font-size="32" font-weight="900" fill="#FFFFFF"></text></svg>",
+                    "width": 14,
+                  },
+                  "type": "SvgWidget",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "درع الصباح ٠٪",
+                "clickAction": "OPEN_URI",
+                "clickActionData": {
+                  "uri": "muslimshield://azkar/m",
+                },
+                "gravity": 8388611,
+                "orientation": "VERTICAL",
+              },
+              "type": "LinearLayoutWidget",
+            },
+          ],
           "props": {
-            "allowFontScaling": false,
-            "color": "#F6DC8C",
-            "fontFamily": "IBMPlexSansArabicBold",
-            "fontSize": 13,
-            "fontWeight": "bold",
-            "maxLines": 1,
-            "text": "ورد اليوم",
+            "gravity": 8388627,
+            "orientation": "HORIZONTAL",
           },
-          "type": "TextWidget",
+          "type": "LinearLayoutWidget",
         },
       ],
       "props": {

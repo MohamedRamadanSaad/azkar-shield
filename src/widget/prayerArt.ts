@@ -1,0 +1,81 @@
+/**
+ * The arc of the prayer widgets (Mohamed, 20 Dec): the sky over a band of ground, with a clear
+ * horizon line, the sun or the moon at its place, and room in the middle of the arch for the
+ * temperature (drawn over it as text, so Arabic shapes as it should). Seen facing south like the
+ * home card: it rises on the left and sets on the right.
+ */
+import { moonIcon, SKY_COLORS, SUN_GOLD, sunIcon } from '../art/sky';
+import type { SkyState } from '../domain/sky';
+
+export const NAVY = '#1D3A66';
+export const NAVY_GROUND = '#0F2546';
+export const HORIZON = '#F4E3B0';
+export const PW_GOLD = '#E8C97A';
+
+/** Room under the horizon for the «شروق» and «غروب» labels, as a share of the drawing's height. */
+export const GROUND_SHARE = 0.2;
+
+export interface ArcGeometry {
+  readonly width: number;
+  readonly height: number;
+  /** Y of the horizon. */
+  readonly base: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+}
+
+export function arcGeometry(width: number, height: number): ArcGeometry {
+  const base = Math.round(height * (1 - GROUND_SHARE));
+  const r = Math.max(6, Math.round(height * 0.12));
+  return { width, height, base, left: r + 2, right: width - r - 2, top: r + 2 };
+}
+
+/** A point on the arch at progress p (0 rise, 1 set). */
+export function arcPoint(g: ArcGeometry, p: number): { x: number; y: number } {
+  const q = Math.max(0, Math.min(1, p));
+  const cx = (g.left + g.right) / 2;
+  const rx = (g.right - g.left) / 2;
+  const ry = g.base - g.top;
+  const a = Math.PI * (1 - q);
+  return { x: cx + rx * Math.cos(a), y: g.base - ry * Math.sin(a) };
+}
+
+function arcPath(g: ArcGeometry, from: number, to: number, steps = 40): string {
+  let d = '';
+  for (let i = 0; i <= steps; i += 1) {
+    const { x, y } = arcPoint(g, from + ((to - from) * i) / steps);
+    d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d;
+}
+
+const STARS = [
+  [0.14, 0.18, 1.1],
+  [0.3, 0.08, 0.8],
+  [0.5, 0.22, 1],
+  [0.7, 0.1, 1.2],
+  [0.86, 0.24, 0.8],
+] as const;
+
+export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number, height: number): string {
+  const g = arcGeometry(width, height);
+  const body = sky.sun ?? sky.moon;
+  const lit = sky.sun ? SUN_GOLD : SKY_COLORS.moon;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+  if (!sky.sun) for (const [x, y, r] of STARS) s += `<circle cx="${(x * width).toFixed(1)}" cy="${(y * g.base).toFixed(1)}" r="${r}" fill="#FFFFFF" opacity="0.5"/>`;
+  // The ground: a soft band under the horizon, and the horizon itself, a clear line.
+  s += `<rect x="0" y="${g.base}" width="${width}" height="${height - g.base}" rx="4" fill="${NAVY_GROUND}" opacity="0.6"/>`;
+  s += `<path d="${arcPath(g, 0, 1)}" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.3" stroke-dasharray="3 4" fill="none"/>`;
+  if (body) s += `<path d="${arcPath(g, 0, body.progress)}" stroke="${lit}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+  s += `<rect x="1" y="${g.base - 0.8}" width="${width - 2}" height="1.6" fill="${HORIZON}" opacity="0.85"/>`;
+  const r = Math.max(4.5, Math.min(7, height * 0.075));
+  if (sky.sun) {
+    const p = arcPoint(g, sky.sun.progress);
+    s += sunIcon(p.x, p.y, r);
+  } else if (sky.moon) {
+    const p = arcPoint(g, sky.moon.progress);
+    s += moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing);
+  }
+  return `${s}</svg>`;
+}

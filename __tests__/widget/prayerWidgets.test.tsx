@@ -1,0 +1,151 @@
+/**
+ * The three «الصلاة القادمة» widgets (Mohamed, 20 Dec): the arc with the temperature in its middle
+ * and «شروق»/«غروب» at the horizon's ends, the shield with the day's azkar, the prayers, the
+ * countdown slot, the taps, and the place asked for when none was chosen.
+ */
+import { AZKAR } from '../../src/data/azkar';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { azkarDay, sessionRead } from '../../src/domain/azkarDay';
+import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
+import { roundCoord } from '../../src/domain/weather';
+import { userAzkar } from '../../src/domain/azkarCounts';
+import { parseDeepLink } from '../../src/ui/routes';
+import { PRAYER_WIDGET_NAMES, PRAYER_WIDGET_REFRESH_MS, PrayerArc, PrayerList, PrayerWide, prayerRefreshAt } from '../../src/widget/PrayerWidgets';
+import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
+import { prayerArcSvg } from '../../src/widget/prayerArt';
+import type { Settings } from '../../src/domain/types';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
+
+type Node = { type: string; props: Record<string, unknown>; children?: Node[] };
+const flatten = (n: Node): Node[] => [n, ...(n.children ?? []).flatMap(flatten)];
+const texts = (tree: Node) => flatten(tree).filter((n) => n.type === 'TextWidget').map((n) => n.props.text as string);
+const uris = (tree: Node) => flatten(tree).map((n) => (n.props.clickActionData as { uri?: string } | undefined)?.uri).filter(Boolean);
+const slots = (tree: Node) => flatten(tree).filter((n) => (n.props.clickActionData as { countdownTo?: number } | undefined)?.countdownTo !== undefined);
+
+const SET: Settings = { ...DEFAULT_SETTINGS, onboarded: true, showWeather: true, language: 'ar' };
+const FULL = AZKAR.map((z) => z.repeat);
+const DAY = new Date(2026, 10, 28, 16, 17);
+const NIGHT = new Date(2026, 10, 28, 22, 47);
+
+function snap(at: Date, buckets: Record<string, number[]> = {}, settings: Settings = SET, weather = true) {
+  const s = buildSnapshot(at, settings, { buckets: buckets as never });
+  if (!weather) return s;
+  const reading = { at: at.getTime() - 60_000, lat: roundCoord(settings.location.latitude), lon: roundCoord(settings.location.longitude), temp: 15, max: 20, min: 9, code: 0, day: true };
+  return withWeather(s, reading, at.getTime());
+}
+
+const WIDGETS = [
+  ['أ', PrayerWide, { width: 368, height: 183 }],
+  ['ب', PrayerList, { width: 368, height: 262 }],
+  ['ج', PrayerArc, { width: 368, height: 262 }],
+] as const;
+
+describe('the day’s azkar for the prayer widgets', () => {
+  it('reads a session done in full or by its starred («مستعجل؟») azkar, never by the opening line alone', () => {
+    const azkar = userAzkar(SET);
+    expect(sessionRead({ buckets: { 'm:2026-11-28': FULL } }, 'm:2026-11-28', azkar)).toBe(true);
+    const starred = azkar.map((z) => (z.essential && z.kind !== 'opening' ? z.repeat : 0));
+    expect(sessionRead({ buckets: { 'm:2026-11-28': starred } }, 'm:2026-11-28', azkar)).toBe(true);
+    const opening = azkar.map((z) => (z.kind === 'opening' ? z.repeat : 0));
+    expect(sessionRead({ buckets: { 'm:2026-11-28': opening } }, 'm:2026-11-28', azkar)).toBe(false);
+  });
+
+  it('before Maghrib with the morning read: the morning «قُرئت», the evening at its reminder, half the shield', () => {
+    const d = azkarDay(new Date(2026, 10, 28, 14, 0), SET, { buckets: { 'm:2026-11-28': FULL } }, userAzkar(SET));
+    expect(d.m.state).toBe('read');
+    expect(d.e.state).toBe('later');
+    expect(d.e.atMs).toBeGreaterThan(new Date(2026, 10, 28, 14, 0).getTime());
+    expect(d.percent).toBe(50);
+    expect(d.both).toBe(false);
+  });
+
+  it('at night with both read: the shield full, and the small widget shows the next morning', () => {
+    const d = azkarDay(NIGHT, SET, { buckets: { 'm:2026-11-28': FULL, 'e:2026-11-28': FULL } }, userAzkar(SET));
+    expect(d.both).toBe(true);
+    expect(d.percent).toBe(100);
+    expect(d.show.kind).toBe('m');
+    expect(d.show.state).toBe('later');
+  });
+});
+
+describe.each(WIDGETS)('widget %s', (_n, Widget, size) => {
+  it('by day: the next prayer, «شروق» and «غروب», the temperature in the arc, the shield and the azkar', () => {
+    const tree = buildWidgetTree(<Widget snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
+    const t = texts(tree);
+    expect(t).toContain('المغرب');
+    expect(t).toContain('شروق');
+    expect(t).toContain('غروب');
+    expect(t).toContain('١٥°');
+    expect(t).toContain('مشمس');
+    expect(t).toContain('المساء');
+    expect(flatten(tree).filter((n) => n.type === 'SvgWidget').length).toBeGreaterThanOrEqual(2); // the arc and the shield
+    expect(slots(tree)).toHaveLength(1);
+  });
+
+  it('at night with both read: «قُرئت» on the shown sessions', () => {
+    const tree = buildWidgetTree(<Widget snapshot={snap(NIGHT, { 'm:2026-11-28': FULL, 'e:2026-11-28': FULL })} size={size} />);
+    const t = texts(tree);
+    expect(t).toContain('الفجر');
+    if (_n !== 'أ') expect(t.filter((x) => x === 'قُرئت')).toHaveLength(2);
+    else expect(t).toContain('الصباح');
+  });
+
+  it('without the weather: no temperature in the arc, the rest as it was', () => {
+    const t = texts(buildWidgetTree(<Widget snapshot={snap(DAY, {}, SET, false)} size={size} />));
+    expect(t).not.toContain('١٥°');
+    expect(t).toContain('شروق');
+  });
+
+  it('with no place chosen: «حدِّد موقعك» in place of the prayers', () => {
+    const t = texts(buildWidgetTree(<Widget snapshot={snap(DAY, {}, { ...SET, onboarded: false })} size={size} />));
+    expect(t).toContain('حدِّد موقعك');
+    expect(t).not.toContain('العشاء');
+  });
+
+  it('opens the session’s azkar from the shield and the azkar lines, the app anywhere else', () => {
+    const tree = buildWidgetTree(<Widget snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
+    expect(uris(tree)).toContain('muslimshield://azkar/e');
+    expect(tree.props.clickAction).toBe('OPEN_APP');
+  });
+
+  it('stays inside its width on a narrow launcher and with large widget text', () => {
+    for (const s of [{ width: 250, height: size.height === 183 ? 110 : 180 }, size]) {
+      const tree = buildWidgetTree(<Widget snapshot={{ ...snap(DAY), font: 1.3 }} size={s} />);
+      for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(s.width);
+    }
+  });
+
+  it('reads in English too', () => {
+    const t = texts(buildWidgetTree(<Widget snapshot={snap(DAY, {}, { ...SET, language: 'en' })} size={size} />));
+    expect(t).toContain('Sunrise');
+    expect(t).toContain('Sunset');
+    expect(t).toContain('Maghrib');
+  });
+});
+
+describe('the prayer widgets’ plumbing', () => {
+  it('are drawn by their names', () => {
+    const s = snap(DAY);
+    expect(renderWidgetFor(PRAYER_WIDGET_NAMES.wide, s).type).toBe(PrayerWide);
+    expect(renderWidgetFor(PRAYER_WIDGET_NAMES.list, s).type).toBe(PrayerList);
+    expect(renderWidgetFor(PRAYER_WIDGET_NAMES.arc, s).type).toBe(PrayerArc);
+  });
+
+  it('redraw at the next change, and at least every few minutes', () => {
+    const s = snap(DAY);
+    expect(prayerRefreshAt(s)).toBeLessThanOrEqual(s.builtAtMs! + PRAYER_WIDGET_REFRESH_MS + 1500);
+  });
+
+  it('open a session’s azkar by link', () => {
+    expect(parseDeepLink('muslimshield://azkar/e')).toEqual({ wird: false, adhan: null, azkar: 'e' });
+    expect(parseDeepLink('muslimshield://azkar/m')).toEqual({ wird: false, adhan: null, azkar: 'm' });
+    expect(parseDeepLink('muslimshield://wird')).toEqual({ wird: true, adhan: null });
+  });
+
+  it('draw the horizon and the ground under the arc, the sun at its place', () => {
+    const svg = prayerArcSvg({ sun: { progress: 0.86 } as never, moon: null }, 160, 77);
+    expect(svg).toContain('<rect x="0" y="62"'); // the ground band from the horizon down
+    expect(svg).toContain('stroke-dasharray'); // the whole arch, faint
+  });
+});

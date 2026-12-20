@@ -205,8 +205,10 @@ export function openForTarget(target: string): TargetOpen {
 }
 
 /** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */
-export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null } {
+export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind } {
   if (!url) return { wird: false, adhan: null };
   const adhan = /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url);
-  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null };
+  // The prayer widgets' shield and azkar lines (20 Dec): muslimshield://azkar/m or /e.
+  const azkar = /^muslimshield:\/\/azkar\/(m|e)\b/.exec(url);
+  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}) };
 }

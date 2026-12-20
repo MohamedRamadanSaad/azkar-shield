@@ -1,0 +1,83 @@
+/**
+ * Text of the three «الصلاة القادمة» widgets (Mohamed, 20 Dec). fr/de/pt are drafts for the translator.
+ */
+import type { Lang, SessionKind } from '../domain/types';
+
+export interface PrayerWidgetText {
+  readonly next: string;
+  /** The ends of the ground line under the arc. */
+  readonly sunrise: string;
+  readonly sunset: string;
+  readonly session: Record<SessionKind, string>;
+  readonly read: string;
+  readonly now: string;
+  readonly missed: string;
+  readonly setPlace: string;
+  /** TalkBack for the shield and azkar lines: opens that session's azkar. */
+  readonly openAzkar: (session: string, state: string) => string;
+  /** Names in the launcher's widget list. */
+  readonly names: { readonly wide: string; readonly list: string; readonly arc: string };
+}
+
+export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
+  ar: {
+    next: 'الصلاة القادمة',
+    sunrise: 'شروق',
+    sunset: 'غروب',
+    session: { m: 'الصباح', e: 'المساء' },
+    read: 'قُرئت',
+    now: 'حان وقتها',
+    missed: 'لم تُقرأ',
+    setPlace: 'حدِّد موقعك',
+    openAzkar: (s, st) => `أذكار ${s}، ${st}، فتحها`,
+    names: { wide: 'الصلاة القادمة', list: 'الصلاة القادمة: قائمة', arc: 'الصلاة القادمة: القوس' },
+  },
+  en: {
+    next: 'Next prayer',
+    sunrise: 'Sunrise',
+    sunset: 'Sunset',
+    session: { m: 'Morning', e: 'Evening' },
+    read: 'Read',
+    now: 'Due now',
+    missed: 'Not read',
+    setPlace: 'Set your location',
+    openAzkar: (s, st) => `${s} azkar, ${st}, open`,
+    names: { wide: 'Next prayer', list: 'Next prayer: list', arc: 'Next prayer: arc' },
+  },
+  fr: {
+    next: 'Prochaine prière',
+    sunrise: 'Lever',
+    sunset: 'Coucher',
+    session: { m: 'Matin', e: 'Soir' },
+    read: 'Lus',
+    now: 'C’est l’heure',
+    missed: 'Non lus',
+    setPlace: 'Choisissez votre lieu',
+    openAzkar: (s, st) => `Adhkar du ${s.toLowerCase()}, ${st}, ouvrir`,
+    names: { wide: 'Prochaine prière', list: 'Prochaine prière : liste', arc: 'Prochaine prière : arc' },
+  },
+  de: {
+    next: 'Nächstes Gebet',
+    sunrise: 'Aufgang',
+    sunset: 'Untergang',
+    session: { m: 'Morgen', e: 'Abend' },
+    read: 'Gelesen',
+    now: 'Jetzt fällig',
+    missed: 'Nicht gelesen',
+    setPlace: 'Ort festlegen',
+    openAzkar: (s, st) => `${s}-Adhkar, ${st}, öffnen`,
+    names: { wide: 'Nächstes Gebet', list: 'Nächstes Gebet: Liste', arc: 'Nächstes Gebet: Bogen' },
+  },
+  pt: {
+    next: 'Próxima oração',
+    sunrise: 'Nascer',
+    sunset: 'Pôr do sol',
+    session: { m: 'Manhã', e: 'Tarde' },
+    read: 'Lidos',
+    now: 'Está na hora',
+    missed: 'Não lidos',
+    setPlace: 'Defina a sua localização',
+    openAzkar: (s, st) => `Adhkar da ${s.toLowerCase()}, ${st}, abrir`,
+    names: { wide: 'Próxima oração', list: 'Próxima oração: lista', arc: 'Próxima oração: arco' },
+  },
+};

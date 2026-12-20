@@ -164,6 +164,45 @@
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
               "maxResizeHeight": "2000dp"
+            },
+            {
+              "name": "PrayerWide",
+              "label": "درع المسلم: الصلاة القادمة",
+              "description": "الصلاة القادمة والقوس والحرارة والصلوات الخمس والدرع",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
+            },
+            {
+              "name": "PrayerList",
+              "label": "درع المسلم: الصلاة القادمة، قائمة",
+              "description": "الصلاة القادمة والعد التنازلي، والقوس فوق قائمة المواقيت، والدرع وتذكير الأذكار",
+              "minWidth": "250dp",
+              "minHeight": "180dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
+            },
+            {
+              "name": "PrayerArc",
+              "label": "درع المسلم: الصلاة القادمة، القوس",
+              "description": "القوس بعرض الويدجت والحرارة، والصلاة القادمة، وشبكة المواقيت، والدرع وتذكير الأذكار",
+              "minWidth": "250dp",
+              "minHeight": "180dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
             }
           ]
         }
