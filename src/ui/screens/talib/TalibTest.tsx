@@ -11,6 +11,7 @@ import { tafsirCredit } from '../../quranUi';
 import { useUi } from '../../useUi';
 import { VerseChoice } from './TalibStudy';
 import { HADITH_TEXT, HadithWords, VerseBlock, styles } from './shared';
+import { TALIB_COLORS as K } from './palette';
 
 // ---------------------------------------------------------------- the test
 
@@ -48,8 +49,8 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
     const need = Math.ceil(total * PASS_SHARE);
     return (
       <ScrollView testID="talib-result" contentContainerStyle={[styles.page, { alignItems: 'center' }]}>
-        <View style={[styles.medal, { backgroundColor: ok ? '#F3D27A' : c.chip, borderColor: ok ? '#B8912F' : c.line }]}>
-          <Text testID="talib-score" style={[styles.medalText, { color: ok ? '#3E2E05' : c.ink }]}>{t.talib.score(f.num(result.score), f.num(total))}</Text>
+        <View style={[styles.medal, { backgroundColor: ok ? K.gold.light : c.chip, borderColor: ok ? K.gold.medalBorder : c.line }]}>
+          <Text testID="talib-score" style={[styles.medalText, { color: ok ? K.gold.lightInk : c.ink }]}>{t.talib.score(f.num(result.score), f.num(total))}</Text>
         </View>
         <Text accessibilityRole="header" style={[styles.h1, { color: c.ink }]}>{ok ? t.talib.passTitle : t.talib.failTitle}</Text>
         {ok ? (
@@ -147,7 +148,7 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
       ) : null}
       {q.kind === 'meaning' ? (
         <>
-          <View style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#16281F' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
+          <View style={[styles.card, { backgroundColor: c.mode === 'dark' ? K.calm.dark : K.calm.light, borderColor: c.mode === 'dark' ? K.calm.darkBorder : K.calm.lightBorder }]}>
             <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
             <Text testID="talib-q-text-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{q.tafsir}</Text>
             <Text style={[styles.credit, { color: c.muted }]}>{tafsirCredit('muyassar', t, lang).text}</Text>
@@ -209,7 +210,7 @@ export function TalibQuiz({ pick, onRoad }: { pick: number; onRoad: () => void }
       </View>
       {q.options.map((o, i) => {
         const mine = choice === o;
-        const border = choice === null ? c.line : o === q.answer ? SECTION_COLORS.quran : mine ? '#B3261E' : c.line;
+        const border = choice === null ? c.line : o === q.answer ? SECTION_COLORS.quran : mine ? K.answer.wrong : c.line;
         return (
           <Pressable key={i} testID={`talib-quiz-opt-${i}`} accessibilityRole="radio" accessibilityState={{ checked: mine, disabled: choice !== null }} disabled={choice !== null} onPress={() => setChoice(o)} style={[styles.opt, { backgroundColor: mine ? c.accentSoft : c.card, borderColor: border, borderWidth: choice !== null && (mine || o === q.answer) ? 2 : 1 }]}>
             <Text testID="talib-option-arabic" style={[styles.optText, HADITH_TEXT, { color: c.ink }]}>{o}</Text>
@@ -218,9 +219,9 @@ export function TalibQuiz({ pick, onRoad }: { pick: number; onRoad: () => void }
       })}
       {choice !== null ? (
         <>
-          <View testID="talib-quiz-result" style={[styles.card, styles.row, { backgroundColor: right ? '#E8F5EC' : '#FDECEA', borderColor: right ? '#9BD3AE' : '#F2B8B5' }]}>
-            <Icon name={right ? 'check' : 'close'} size={20} color={right ? SECTION_COLORS.quran : '#B3261E'} strokeWidth={3} />
-            <Text style={[styles.label, styles.grow, { color: right ? '#14532D' : '#7F1D1D' }]}>{right ? t.talib.quizRight : t.talib.quizWrong}</Text>
+          <View testID="talib-quiz-result" style={[styles.card, styles.row, { backgroundColor: right ? K.answer.rightCard : K.answer.wrongCard, borderColor: right ? K.answer.rightBorder : K.answer.wrongBorder }]}>
+            <Icon name={right ? 'check' : 'close'} size={20} color={right ? SECTION_COLORS.quran : K.answer.wrong} strokeWidth={3} />
+            <Text style={[styles.label, styles.grow, { color: right ? K.answer.rightInk : K.answer.wrongInk }]}>{right ? t.talib.quizRight : t.talib.quizWrong}</Text>
           </View>
           {full ? (
             // The hadith in full, so the wrong word chosen is not what stays in memory.

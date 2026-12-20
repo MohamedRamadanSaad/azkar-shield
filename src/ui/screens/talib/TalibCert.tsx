@@ -12,6 +12,7 @@ import { opening, useTalib, type TalibHadith } from '../../talibData';
 import { useUi } from '../../useUi';
 import { GenderPick } from './TalibSetup';
 import { styles } from './shared';
+import { TALIB_COLORS as K } from './palette';
 
 // ---------------------------------------------------------------- the certificate
 
@@ -41,9 +42,9 @@ export function CertPeek({ stage, items, onClose }: { stage: number; items: read
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.peekVeil]}>
           <View testID="talib-cert-lock" style={styles.lockBadge}>
             <Svg width={34} height={34} viewBox="0 0 24 24">
-              <Path d="M6 10V8a6 6 0 0 1 12 0v2" fill="none" stroke="#FFF6D8" strokeWidth={2.2} strokeLinecap="round" />
-              <Path d="M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill="#FFF6D8" />
-              <Path d="M12 14v3" stroke="#7A5200" strokeWidth={2.2} strokeLinecap="round" />
+              <Path d="M6 10V8a6 6 0 0 1 12 0v2" fill="none" stroke={K.gold.certLight} strokeWidth={2.2} strokeLinecap="round" />
+              <Path d="M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" fill={K.gold.certLight} />
+              <Path d="M12 14v3" stroke={K.gold.certInk} strokeWidth={2.2} strokeLinecap="round" />
             </Svg>
           </View>
         </View>

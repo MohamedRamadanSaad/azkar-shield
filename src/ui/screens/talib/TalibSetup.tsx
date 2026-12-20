@@ -6,6 +6,7 @@ import { hadithData } from '../../hadithData';
 import { useUi } from '../../useUi';
 import { TalibChooser } from '../TalibChooser';
 import { HADITH_TEXT, TALIB_TINT, styles } from './shared';
+import { TALIB_COLORS as K } from './palette';
 
 // ---------------------------------------------------------------- setup
 
@@ -33,9 +34,9 @@ export function TalibVirtue() {
   const opened = (cut.match(/"/g) ?? []).length % 2 === 1 ? '"' : (cut.match(/«/g) ?? []).length > (cut.match(/»/g) ?? []).length ? '\u00a0»' : (cut.match(/“/g) ?? []).length > (cut.match(/”/g) ?? []).length ? '”' : (cut.match(/„/g) ?? []).length > (cut.match(/“/g) ?? []).length ? '“' : '';
   const trCut = cut ? `${cut}…${opened}` : '';
   return (
-    <View testID="talib-virtue" style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#1C2A22' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
+    <View testID="talib-virtue" style={[styles.card, { backgroundColor: c.mode === 'dark' ? K.calm.darkVirtue : K.calm.light, borderColor: c.mode === 'dark' ? K.calm.darkBorder : K.calm.lightBorder }]}>
       <View style={styles.row}>
-        <Icon name="star" size={16} color="#B8862A" fill="#E2B84C" />
+        <Icon name="star" size={16} color={K.gold.starStroke} fill={K.gold.starFill} />
         <Text accessibilityRole="header" style={[styles.label, { color: TALIB_TINT }]}>{t.talib.virtueTitle}</Text>
       </View>
       <Text testID="talib-virtue-lead-arabic" style={[styles.small, { color: c.muted }]}>{h.text.slice(0, q).trim()}</Text>

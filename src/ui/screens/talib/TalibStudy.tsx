@@ -10,6 +10,7 @@ import { refOf } from '../../../domain/wird';
 import { ARABIC_TEXT, ayahMark, tafsirCredit } from '../../quranUi';
 import { useUi } from '../../useUi';
 import { HADITH_TEXT, HadithWords, VerseBlock, rtlArrow, styles } from './shared';
+import { TALIB_COLORS as K } from './palette';
 
 export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; onDone: () => void }) {
   const { t, f, tokens: c, rtl } = useUi();
@@ -130,7 +131,7 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
 
       {step === 1 ? (
         <>
-          <Text style={[styles.label, { color: wrong ? '#B3261E' : c.ink }]}>{wrong ? t.talib.fillWrong : t.talib.fillHint}</Text>
+          <Text style={[styles.label, { color: wrong ? K.answer.wrong : c.ink }]}>{wrong ? t.talib.fillWrong : t.talib.fillHint}</Text>
           <View style={styles.chips}>
             {chips.filter((i) => !filled.includes(i)).map((i) => (
               <Pressable
@@ -227,7 +228,7 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
   const steps = [t.talib.verseSteps.read, t.talib.verseSteps.understand, t.talib.verseSteps.check];
   const right = choice !== null && choice === g;
   const tafsirCard = (
-    <View testID="talib-tafsir" style={[styles.card, { backgroundColor: c.mode === 'dark' ? '#16281F' : '#EEF7F1', borderColor: c.mode === 'dark' ? '#2E4A3A' : '#CFE6D8' }]}>
+    <View testID="talib-tafsir" style={[styles.card, { backgroundColor: c.mode === 'dark' ? K.calm.dark : K.calm.light, borderColor: c.mode === 'dark' ? K.calm.darkBorder : K.calm.lightBorder }]}>
       <View style={styles.row}>
         <Icon name="quran" size={16} color={SECTION_COLORS.quran} />
         <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
@@ -291,14 +292,14 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
           {options ? (
             options.map((o, i) => {
               const picked = choice === o.g;
-              const tint = picked ? (o.g === g ? SECTION_COLORS.quran : '#B3261E') : c.line;
+              const tint = picked ? (o.g === g ? SECTION_COLORS.quran : K.answer.wrong) : c.line;
               return <VerseChoice key={o.g} testID={`talib-meaning-${i}`} o={o} picked={picked} tint={tint} disabled={right} onPress={() => setChoice(o.g)} />;
             })
           ) : (
             <Text style={[styles.body, { color: c.muted }]}>{t.talib.loading}</Text>
           )}
           {choice !== null ? (
-            <Text testID="talib-check-result" style={[styles.label, { color: right ? SECTION_COLORS.quran : '#B3261E' }]}>{right ? t.talib.checkRight : t.talib.checkWrong}</Text>
+            <Text testID="talib-check-result" style={[styles.label, { color: right ? SECTION_COLORS.quran : K.answer.wrong }]}>{right ? t.talib.checkRight : t.talib.checkWrong}</Text>
           ) : null}
           {choice !== null && !right ? (
             <Pressable testID="talib-reread-tafsir" accessibilityRole="button" onPress={() => { setStep(1); setChoice(null); }} style={[styles.btn, { backgroundColor: c.chip }]}>

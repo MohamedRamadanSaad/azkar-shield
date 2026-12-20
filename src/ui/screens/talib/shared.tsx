@@ -6,6 +6,7 @@ import { type TalibEntry } from '../../talibData';
 import { ARABIC_TEXT, ayahMark } from '../../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../../theme';
 import { useUi } from '../../useUi';
+import { TALIB_COLORS as K } from './palette';
 
 export const TALIB_TINT = '#0B7A5A';
 export const HADITH_TEXT = { fontFamily: FONTS.quranBold, writingDirection: 'rtl' } as const;
@@ -68,7 +69,7 @@ export const styles = StyleSheet.create({
   peekBody: { gap: 10 },
   peekFrame: { alignSelf: 'center', borderWidth: 1, borderRadius: 6, overflow: 'hidden' },
   peekVeil: { backgroundColor: 'rgba(246, 235, 207, 0.55)', alignItems: 'center', justifyContent: 'center' },
-  lockBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#8A5A00', borderWidth: 3, borderColor: '#E9C766', alignItems: 'center', justifyContent: 'center' },
+  lockBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: K.gold.button, borderWidth: 3, borderColor: K.gold.lockRing, alignItems: 'center', justifyContent: 'center' },
   page: { padding: 16, paddingBottom: 32, gap: 12 },
   guideDots: { justifyContent: 'center', gap: 6 },
   guideDot: { height: 8, borderRadius: 4 },

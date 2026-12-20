@@ -17,6 +17,7 @@ import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
 import { NAWAWI_TINT } from './NawawiScreen';
 import { useStageLine } from './talib/TalibPopup';
+import { TALIB_COLORS as K } from './talib/palette';
 
 const SOURCE_CHIPS: { key: 'quran' | 'nawawi' | 'riyadh' | 'hadith'; icon: IconName; color: string }[] = [
   { key: 'quran', icon: 'quran', color: SECTION_COLORS.quran },
@@ -46,15 +47,15 @@ export function TalibTile({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={`${t.talib.title}${t.common.comma}${sub}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, { backgroundColor: dark ? '#1E1A11' : '#EAD3A3', opacity: pressed ? 0.9 : 1 }]}
+      style={({ pressed }) => [styles.tile, { backgroundColor: dark ? K.programmes.tileDark : K.programmes.tile, opacity: pressed ? 0.9 : 1 }]}
     >
       <TalibScene still={still} dark={dark} mirror={!rtl} />
       <View style={[styles.label, { backgroundColor: dark ? 'rgba(18,22,28,0.86)' : 'rgba(255,252,243,0.92)' }]}>
-        <Text style={[styles.title, { color: dark ? '#FFF6DE' : '#1F2A24' }]}>{t.talib.title}</Text>
-        <Text testID="hadith-talib-sub" style={[styles.sub, { color: dark ? '#E9D9A9' : '#6B5A3A' }]}>{sub}</Text>
+        <Text style={[styles.title, { color: dark ? K.programmes.titleDark : K.programmes.title }]}>{t.talib.title}</Text>
+        <Text testID="hadith-talib-sub" style={[styles.sub, { color: dark ? K.programmes.subDark : K.programmes.sub }]}>{sub}</Text>
         {bar ? (
-          <View style={[styles.bar, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : '#EADFC6' }]}>
-            <View style={{ width: `${(done / 10) * 100}%`, height: '100%', borderRadius: 3, backgroundColor: dark ? '#E2B84C' : '#1D4D3E' }} />
+          <View style={[styles.bar, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : K.programmes.bar }]}>
+            <View style={{ width: `${(done / 10) * 100}%`, height: '100%', borderRadius: 3, backgroundColor: dark ? K.programmes.fillDark : K.programmes.fill }} />
           </View>
         ) : null}
       </View>
@@ -88,9 +89,9 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
               updateSettings((x) => ({ ...x, ...switchProgram(x.talib, x.talibPrograms, p.id) }));
               onOpen();
             }}
-            style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: due ? '#F2C46D' : c.line, opacity: pressed ? 0.85 : 1 }]}
+            style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: due ? K.programmes.due : c.line, opacity: pressed ? 0.85 : 1 }]}
           >
-            <View style={[styles.thumb, { backgroundColor: dark ? '#1E1A11' : '#EAD3A3' }]}>
+            <View style={[styles.thumb, { backgroundColor: dark ? K.programmes.tileDark : K.programmes.tile }]}>
               <TalibScene still dark={dark} mirror={!rtl} id={`tp${p.id}`} />
             </View>
             <View style={styles.grow}>
@@ -99,7 +100,7 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
               <View style={styles.chips}>
                 {SOURCE_CHIPS.filter((x) => usesSource(p, x.key)).map((x) => (
                   <View key={x.key} style={[styles.chip, { backgroundColor: x.color }]}>
-                    <Icon name={x.icon} size={12} color="#FFFFFF" />
+                    <Icon name={x.icon} size={12} color={K.onBadge} />
                   </View>
                 ))}
               </View>
@@ -133,7 +134,7 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
         <Pressable testID="talib-program-new" accessibilityRole="button" onPress={() => {
           setName('');
           setNaming('new');
-        }} style={[styles.newCard, { borderColor: dark ? '#4A5A78' : '#B8C3D6', backgroundColor: dark ? '#18202E' : '#F9FBFF' }]}>
+        }} style={[styles.newCard, { borderColor: dark ? K.programmes.newBorderDark : K.programmes.newBorder, backgroundColor: dark ? K.programmes.newCardDark : K.programmes.newCard }]}>
           <Icon name="plus" size={18} color={c.accent} />
           <Text style={[styles.newText, { color: c.accent }]}>{t.talib.newProgram}</Text>
         </Pressable>
@@ -203,10 +204,10 @@ const styles = StyleSheet.create({
   cardSub: { fontFamily: FONTS.medium, fontSize: 12, lineHeight: 18 },
   chips: { flexDirection: 'row', gap: 4, marginTop: 2 },
   chip: { width: 20, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  due: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#FFF1D6', borderColor: '#F2C46D', borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
-  bang: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' },
-  bangText: { fontFamily: FONTS.bold, fontSize: 11, lineHeight: 14, color: '#FFFFFF' },
-  dueText: { fontFamily: FONTS.bold, fontSize: 11.5, lineHeight: 16, color: '#8A4B00' },
+  due: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: K.programmes.dueCard, borderColor: K.programmes.due, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 4 },
+  bang: { width: 16, height: 16, borderRadius: 8, backgroundColor: K.programmes.bang, alignItems: 'center', justifyContent: 'center' },
+  bangText: { fontFamily: FONTS.bold, fontSize: 11, lineHeight: 14, color: K.onBadge },
+  dueText: { fontFamily: FONTS.bold, fontSize: 11.5, lineHeight: 16, color: K.programmes.dueInk },
   pen: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   newCard: { minHeight: MIN_TOUCH + 12, borderRadius: RADIUS.card, borderWidth: 2, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   newText: { fontFamily: FONTS.bold, fontSize: 15 },

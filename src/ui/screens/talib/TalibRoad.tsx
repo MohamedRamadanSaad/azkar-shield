@@ -12,6 +12,7 @@ import { useUi } from '../../useUi';
 import { CertPeek } from './TalibCert';
 import { TalibSetup, TalibVirtue } from './TalibSetup';
 import { HADITH_TEXT, TALIB_TINT, styles } from './shared';
+import { TALIB_COLORS as K } from './palette';
 
 // ---------------------------------------------------------------- the road
 
@@ -61,7 +62,7 @@ export function TalibGuide({ onDone }: { onDone: () => void }) {
       ) : (
         <View testID={`talib-guide-${page}`} style={[styles.card, styles.guideCard, { backgroundColor: c.card, borderColor: c.line }]}>
           <View style={[styles.guideIcon, { backgroundColor: TALIB_TINT }]}>
-            <Icon name={GUIDE_ICONS[page - 1]} size={30} color="#FFFFFF" />
+            <Icon name={GUIDE_ICONS[page - 1]} size={30} color={K.onBadge} />
           </View>
           <View style={[styles.guideNum, { backgroundColor: c.accentSoft }]}>
             <Text maxFontSizeMultiplier={1.2} style={[styles.badgeText, { color: c.accent }]}>{f.num(page)}</Text>
@@ -89,11 +90,11 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: 
   const today = (() => {
     if (phase.kind === 'test')
       return (
-        <View testID="talib-today-test" style={[styles.card, { backgroundColor: '#FCF1D9', borderColor: '#E2B84C' }]}>
-          <Text style={[styles.h2, { color: '#5A3E00' }]}>{t.talib.testOpen(v.stageTitle(stage))}</Text>
-          <Text style={[styles.body, { color: '#5A3E00' }]}>{t.talib.testHint(f.num(need), f.num(total))}</Text>
-          <Pressable testID="talib-test-start" accessibilityRole="button" onPress={onTest} style={[styles.btn, { backgroundColor: '#8A5A00' }]}>
-            <Text style={[styles.btnText, { color: '#FFFFFF' }]}>{t.talib.testStart}</Text>
+        <View testID="talib-today-test" style={[styles.card, { backgroundColor: K.gold.card, borderColor: K.gold.border }]}>
+          <Text style={[styles.h2, { color: K.gold.ink }]}>{t.talib.testOpen(v.stageTitle(stage))}</Text>
+          <Text style={[styles.body, { color: K.gold.ink }]}>{t.talib.testHint(f.num(need), f.num(total))}</Text>
+          <Pressable testID="talib-test-start" accessibilityRole="button" onPress={onTest} style={[styles.btn, { backgroundColor: K.gold.button }]}>
+            <Text style={[styles.btnText, { color: K.onBadge }]}>{t.talib.testStart}</Text>
           </Pressable>
         </View>
       );
@@ -153,7 +154,7 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: 
         <Text style={[styles.small, styles.grow, { color: c.muted }]}>{v.stageTitle(stage)}</Text>
         {s.certs.length ? (
           <Pressable testID="talib-certs" accessibilityRole="button" onPress={() => onCert(s.certs[s.certs.length - 1].stage)} style={[styles.pill, { backgroundColor: c.card, borderColor: c.line }]}>
-            <Icon name="star" size={14} color="#B8862A" fill="#E2B84C" />
+            <Icon name="star" size={14} color={K.gold.starStroke} fill={K.gold.starFill} />
             <Text style={[styles.pillText, { color: c.ink }]}>{t.talib.certs(f.num(s.certs.length))}</Text>
           </Pressable>
         ) : null}
@@ -204,9 +205,9 @@ function Road({ stage, items, gate, onStation, onGate }: { stage: number; items:
         <Text style={[styles.bandText, { color: c.muted }]}>{v.stageTitle(stage + 1)}</Text>
         <View style={[styles.bandLine, { backgroundColor: c.line }]} />
       </View>
-      <Pressable testID="talib-gate" accessibilityRole="button" onPress={onGate} style={[styles.gate, { top: 26, backgroundColor: gate === 'open' ? '#F3D27A' : c.chip, borderColor: gate === 'open' ? '#B8912F' : c.line }]}>
-        <Icon name={gate === 'open' ? 'star' : 'contents'} size={14} color={gate === 'open' ? '#3E2E05' : c.muted} />
-        <Text style={[styles.gateText, { color: gate === 'open' ? '#3E2E05' : c.muted }]}>{gate === 'open' ? t.talib.testOpen(t.talib.stage(stage)) : `${t.talib.testOpen(t.talib.stage(stage))}${rtl ? '، ' : ', '}${t.talib.locked}`}</Text>
+      <Pressable testID="talib-gate" accessibilityRole="button" onPress={onGate} style={[styles.gate, { top: 26, backgroundColor: gate === 'open' ? K.gold.light : c.chip, borderColor: gate === 'open' ? K.gold.medalBorder : c.line }]}>
+        <Icon name={gate === 'open' ? 'star' : 'contents'} size={14} color={gate === 'open' ? K.gold.lightInk : c.muted} />
+        <Text style={[styles.gateText, { color: gate === 'open' ? K.gold.lightInk : c.muted }]}>{gate === 'open' ? t.talib.testOpen(t.talib.stage(stage)) : `${t.talib.testOpen(t.talib.stage(stage))}${rtl ? '، ' : ', '}${t.talib.locked}`}</Text>
       </Pressable>
       {pts.map((p, i) => {
         const item = items[i];
