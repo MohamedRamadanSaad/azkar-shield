@@ -3,6 +3,7 @@ package expo.modules.qurantext
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -367,11 +368,18 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
 
   /**
    * The end-of-ayah sign with its number (the Complex's font draws them as one glyph: the medallion and
-   * the digits in it), [NUMBER_SCALE] times the word's size, centred where the font puts it, in the room
-   * of the sign and the no-break space after it. Its circle keeps the font's regular weight (the
-   * synthetic bold fills its rings in: Quran review, 12 Dec); its digits are drawn again in the synthetic
-   * bold, clipped to the inside of the circle ([digitsClip], measured from the font by
-   * scripts/quran/ayah-number.py, clear of the rings at that bold).
+   * the digits in it), [NUMBER_SCALE] times the word's size, scaled about the circle's centre on the line.
+   * It is drawn from the glyph's own outlines, the same on every phone and as scripts/quran/ayah-number.py
+   * proves it (Quran review, 21 Dec):
+   *  - the medallion (the sign alone) filled, in the font's regular weight: nothing ever thickens its
+   *    rings (the bold fills them in: Quran review, 12 Dec);
+   *  - the digits: the number's outline inside [digitsRegion] (a region that holds every number's
+   *    digits and none of the rings, so the cut never runs along a ring), three digits scaled by
+   *    [THREE_DIGITS_SCALE] about their middle, then filled and stroked [DIGITS_STROKE_EM] wide with
+   *    round joins: an even bold on every side, no Android synthetic bold, no clip of the result.
+   * The medallion's ink stands at the right end of its room (towards its word, past the no-break space
+   * that parts them); the room's left part, [NUMBER_CUT_EM] of the word's size, is given back to the
+   * line (src/ui/mushaf/MushafPage.tsx), so the line holds only what the larger sign needs.
    */
   private inner class NumberSpan : ReplacementSpan() {
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
@@ -385,24 +393,39 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       while (signEnd > start && text[signEnd - 1] == '\u00A0') signEnd--
       if (signEnd <= start) return
       val room = paint.measureText(text, start, end).roundToInt().toFloat()
+      val size = paint.textSize * NUMBER_SCALE
       val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
       p.typeface = plainFace()
-      p.textSize = paint.textSize * NUMBER_SCALE
+      p.textSize = size
       p.color = ink
-      val advance = p.measureText(text, start, signEnd)
-      val gx = x + (room - advance) / 2
-      // Scaled about the circle's centre, so it stays where the font draws it on the line.
+      p.style = Paint.Style.FILL
+      val gx = x + room - NUMBER_INK_RIGHT_EM * size
       val gy = y + NUMBER_CENTRE_EM * paint.textSize * (NUMBER_SCALE - 1)
-      canvas.drawTextRun(text, start, signEnd, start, signEnd, gx, gy, false, p)
-      canvas.save()
-      canvas.clipPath(digitsClip(gx, gy, p.textSize))
-      p.isFakeBoldText = true
-      canvas.drawTextRun(text, start, signEnd, start, signEnd, gx, gy, false, p)
-      canvas.restore()
+      val number = text.subSequence(start, signEnd).toString()
+      val whole = Path()
+      p.getTextPath(number, 0, number.length, gx, gy, whole)
+      val medallion = Path()
+      p.getTextPath("\u06DD", 0, 1, gx, gy, medallion)
+      canvas.drawPath(medallion, p)
+      val digits = Path(whole)
+      if (!digits.op(digitsRegion(gx, gy, size), Path.Op.INTERSECT)) return
+      if (number.length - 1 >= 3) {
+        val b = RectF()
+        digits.computeBounds(b, true)
+        val m = Matrix()
+        m.setScale(THREE_DIGITS_SCALE, THREE_DIGITS_SCALE, b.centerX(), b.centerY())
+        digits.transform(m)
+      }
+      p.style = Paint.Style.FILL_AND_STROKE
+      p.strokeWidth = DIGITS_STROKE_EM * size
+      p.strokeJoin = Paint.Join.ROUND
+      p.strokeCap = Paint.Cap.ROUND
+      canvas.drawPath(digits, p)
     }
   }
 
-  private fun digitsClip(gx: Float, gy: Float, size: Float): Path {
+  /** The inside of the circle where the digits stand (a superellipse), at the number's origin and size. */
+  private fun digitsRegion(gx: Float, gy: Float, size: Float): Path {
     val path = Path()
     val steps = 72
     for (i in 0 until steps) {
@@ -420,16 +443,28 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
   }
 
   companion object {
-    /** The ayah number's size against the words' («درجتين»): its room grows by exactly one no-break space. */
+    /** The ayah number's size against the words' («درجتين»). */
     const val NUMBER_SCALE = 1.282f
     /** The centre of the number's circle above the baseline, in em of the Complex's font ((-419 + 1406) / 2 / 2048). */
     const val NUMBER_CENTRE_EM = 0.241f
-    /** The inside of the circle where the digits stand, in em from the glyph's origin (a superellipse). */
+    /** The medallion's ink right edge from the glyph's origin, in em (1514 / 2048). */
+    const val NUMBER_INK_RIGHT_EM = 0.73926f
+    /**
+     * The part of the sign's room the line gives back, in em of the word's size (127.5 / 2048): the room is
+     * the sign and one no-break space (2045 units), the larger medallion's ink 1893.5 of them, at its right
+     * end, with 24 units clear on its left. Same value as src/ui/mushaf/QuranWord.tsx: NUMBER_CUT_EM.
+     */
+    const val NUMBER_CUT_EM = 0.062256f
+    /** The region that holds every number's digits and none of the rings, in em from the glyph's origin (a superellipse). */
     const val DIGITS_CX = 0.38
     const val DIGITS_CY = 0.225
     const val DIGITS_RX = 0.30
     const val DIGITS_RY = 0.18
     const val DIGITS_P = 4.0
+    /** The digits' bold: the stroke's whole width, in em of the number's size (an outline 1/64 em wider on each side). */
+    const val DIGITS_STROKE_EM = 0.03125f
+    /** Three digits a little smaller about their middle, so the bold keeps clear of the rings (Quran review, 21 Dec). */
+    const val THREE_DIGITS_SCALE = 0.90f
   }
 
   private class FaceSpan(private val tf: Typeface) : MetricAffectingSpan() {

@@ -22,7 +22,7 @@ import type { WordLook } from '../../domain/tasmee';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
-import { NUMBER_ROOM_EM, QuranWordText, splitAyahNumber, type Runs } from './QuranWord';
+import { bigNumber, nativeWords, NUMBER_CUT_EM, NUMBER_ROOM_EM, QuranWordText, splitAyahNumber, type Runs } from './QuranWord';
 
 export { splitAyahNumber };
 
@@ -260,10 +260,12 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const textWidth = width - 2 * inset.x;
   const rows = opening ? 15 : Math.max(15, lines.length);
   const lineH = (height - 2 * inset.y) / rows;
-  // The page's widest drawn line sets the size, so every line fills the width with its own kashida. Each
-  // ayah number on a line takes one more no-break space there (drawn larger: QuranWord's NUMBER_SCALE), in
-  // the Complex's font; another riwaya's font keeps its numbers as they are.
-  const drawnEm = useCallback((l: MushafLine) => (l.k === 'txt' ? (l.dw ?? l.w) + (font ? 0 : numbersOn(l) * NUMBER_ROOM_EM) : 0), [font]);
+  // The page's widest drawn line sets the size, so every line fills the width with its own kashida. On
+  // Android each ayah number on a line takes NUMBER_ROOM_EM more there (drawn larger by the native view:
+  // QuranWord's NUMBER_SCALE), in the Complex's font; another riwaya's font, and the Text path (the web, the
+  // tests), keep the numbers as they are.
+  const bigNumbers = nativeWords && !font;
+  const drawnEm = useCallback((l: MushafLine) => (l.k === 'txt' ? (l.dw ?? l.w) + (bigNumbers ? numbersOn(l) * NUMBER_ROOM_EM : 0) : 0), [bigNumbers]);
   const pageEm = useMemo(() => lines.reduce((m, l) => Math.max(m, drawnEm(l)), 0) || REFERENCE_EM, [lines, drawnEm]);
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
   const words = tints.words ?? null;
@@ -376,9 +378,12 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   // A noted word that carries its ayah's end sign (word + no-break space + ۝n): drawn in two pieces.
                   const signAt = (look === 'different' || look === 'pron') && words ? t.text.indexOf('\u00A0\u06DD') : -1;
                   const tail = signAt > 0 ? { word: t.text.slice(0, signAt), sign: t.text.slice(signAt) } : null;
+                  // A larger ayah number's room is its sign and one more no-break space, of which the box gives
+                  // NUMBER_CUT_EM back at its end (the left: the medallion stands at the room's right end).
+                  const cut = bigNumbers && bigNumber(t.text, FONTS.mushaf) ? NUMBER_CUT_EM * lineFs : 0;
                   return [
                     // The box is the line's height; the word inside keeps the font's full height.
-                    <View key={`w${j}`} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }]}>
+                    <View key={`w${j}`} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * lineFs }, cut ? { marginEnd: -room * MARK_ROOM_EM * lineFs - cut } : null]}>
                       {/*
                         The tint covers the word's own width only, not the mark room the box reaches into its
                         neighbours with (Mohamed, 18 Dec: «الحروف ساعات بتبقى مختفية… داخلة في بعضها»). Painted on

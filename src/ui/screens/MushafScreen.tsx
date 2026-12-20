@@ -38,7 +38,7 @@ import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { wholeAyah, type AyahWord } from '../mushaf/MushafPage';
-import { NUMBER_SCALE, QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
+import { AyahNumberMark, QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
 import { useTasmee } from '../mushaf/useTasmee';
 import { useAyahRules, useFootRoom, useRecitationFollow, useReportFullScreen, useRiwayaPack, useWordCounts } from '../mushaf/useMushafEffects';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
@@ -702,7 +702,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               ) : (
                 <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
                   {selected.text}
-                  <Text style={{ fontSize: MENU_AYAH_SIZE * NUMBER_SCALE }}>{ayahMark(selected.aya)}</Text>
+                  <AyahNumberMark aya={selected.aya} size={MENU_AYAH_SIZE} color={c.ink} />
                 </Text>
               )}
               {showTajweed && ayahRules?.g === selected.g ? (
