@@ -804,7 +804,11 @@ export const ar = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', 'ربع ', 'نصف ', 'ثلاثة أرباع '][rub - 1] ?? ''}الحزب ${fmt('ar').num(hizb)}`,
     night: 'الوضع الليلي',
-    white: 'صفحة بيضاء',
+    paper: 'لون الصفحة',
+    paperWhite: 'أبيض',
+    paperYellow: 'أصفر',
+    paperGreen: 'أخضر',
+    paperBlue: 'أزرق',
     bold: 'خط عريض',
     /** «التجويد الملوّن» (تجريبي, Hafs only). */
     tajweed: {

@@ -23,6 +23,9 @@ export type MushafView = 'pages' | 'scroll';
 /** The mushaf's look: four framed designs named after printed mushafs, or no frame at all. */
 export type MushafLook = 'green' | 'blue' | 'red' | 'egypt' | 'plain';
 export const MUSHAF_LOOKS: readonly MushafLook[] = ['green', 'blue', 'red', 'egypt', 'plain'];
+/** The colour of the page by day (Mohamed, 20 Dec: four light papers in place of the white switch; yellow by default). */
+export type MushafPaper = 'white' | 'yellow' | 'green' | 'blue';
+export const MUSHAF_PAPERS: readonly MushafPaper[] = ['white', 'yellow', 'green', 'blue'];
 
 export interface Reciter {
   readonly id: string;
@@ -119,8 +122,8 @@ export interface QuranSettings {
   /** The page last open (1–604). */
   readonly page: number;
   readonly night: boolean;
-  /** White paper in place of the cream one, by day (Mohamed, 16 Dec). */
-  readonly white: boolean;
+  /** The page's paper by day (Mohamed, 20 Dec); the night keeps its own dark page. Was a white switch (16 Dec). */
+  readonly paper: MushafPaper;
   readonly listen: ListenSettings;
   /** Saved recitations («تلاوات»). */
   readonly recitations: readonly import('./recitations').Recitation[];
@@ -140,7 +143,7 @@ export interface QuranSettings {
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, white: false, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true, tajweedHint: false };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, paper: 'yellow', listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true, tajweedHint: false };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -154,7 +157,8 @@ export function cleanQuran(raw: unknown): QuranSettings {
     bold: q.bold !== false,
     page: int(q.page, 1, 604, 1),
     night: q.night === true,
-    white: q.white === true,
+    // The old white switch: whoever turned it on keeps white; everyone else gets the yellow default.
+    paper: MUSHAF_PAPERS.includes(q.paper as MushafPaper) ? (q.paper as MushafPaper) : (q as { white?: unknown }).white === true ? 'white' : 'yellow',
     listen: {
       reciter: RECITERS.some((r) => r.id === l.reciter) ? (l.reciter as ReciterId) : DEFAULT_LISTEN.reciter,
       recent: Array.isArray(l.recent) ? (l.recent.filter((id, i, a) => RECITERS.some((r) => r.id === id) && a.indexOf(id) === i) as ReciterId[]) : [],

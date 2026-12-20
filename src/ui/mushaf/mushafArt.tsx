@@ -13,7 +13,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, Pattern, Rect } from 'react-native-svg';
-import type { MushafLook } from '../../domain/quranSettings';
+import type { MushafLook, MushafPaper } from '../../domain/quranSettings';
 import { FONTS } from '../theme';
 
 export interface MushafColors {
@@ -90,24 +90,25 @@ export const MUSHAF_EGYPT_NIGHT: MushafColors = {
   ink: '#EEE4CC', muted: '#AE9F82', line: '#342C1E', chip: '#272013', hl: '#3E321C', mark: '#241E14', found: '#24402B', card: '#1C1710', shade: 'rgba(0,0,0,0.40)',
 };
 
-/** The colours of a look, by day or night. */
-const WHITE_PAPER = {
-  page: '#FAFAFA',
-  card: '#FFFFFF',
-  panel: '#EFEFEF',
-  chip: '#ECECEC',
-  line: '#E2E2E2',
-  muted: '#6B6B6B',
-  hl: '#E6E6E6',
-  mark: '#F1F1F1',
-} as const;
+/**
+ * The four light papers (Mohamed, 20 Dec, set «أ»): the page and the cream around it (cards, chips,
+ * lines, highlights) take the paper's tint; a framed look keeps its band, and the night its dark page.
+ * White is the near-white with the faintest grey of 16 Dec; yellow is close to the Madinah mushaf's paper.
+ */
+type Paper = Pick<MushafColors, 'page' | 'card' | 'panel' | 'chip' | 'line' | 'muted' | 'hl' | 'mark'> & Partial<Pick<MushafColors, 'play' | 'found'>>;
+export const PAPERS: Record<MushafPaper, Paper> = {
+  white: { page: '#FAFAFA', card: '#FFFFFF', panel: '#EFEFEF', chip: '#ECECEC', line: '#E2E2E2', muted: '#6B6B6B', hl: '#E6E6E6', mark: '#F1F1F1' },
+  yellow: { page: '#FAF3DC', card: '#FFFBEE', panel: '#F3EAD2', chip: '#EFE4C8', line: '#E6DAB8', muted: '#6B5E45', hl: '#EEE1BD', mark: '#F5ECD3', play: '#F3DC94' },
+  green: { page: '#EEF5EA', card: '#F8FCF6', panel: '#E3EEDD', chip: '#DDEAD6', line: '#D2E2CA', muted: '#566A58', hl: '#D8E8D0', mark: '#E7F1E2', found: '#B9DBA8' },
+  blue: { page: '#EDF3F9', card: '#F8FBFE', panel: '#E1EAF3', chip: '#DAE5F0', line: '#CFDCEA', muted: '#55667A', hl: '#D5E3F0', mark: '#E6EEF6' },
+};
 
-export function mushafColors(look: MushafLook, night: boolean, white = false): MushafColors {
+/** The colours of a look, by day or night, on the chosen paper by day. */
+export function mushafColors(look: MushafLook, night: boolean, paper: MushafPaper = 'yellow'): MushafColors {
   const c = lookColors(look, night);
-  // White paper by day (Mohamed, 16 Dec: «بيضاء جدًا، مائلة لرصاصي بسيط جدًا»): the page nearly
-  // white with the faintest grey, and the cream around it (buttons, chips, lines) a light grey.
-  // A framed look keeps its band.
-  return white && !night ? { ...c, ...WHITE_PAPER, bg: look === 'plain' ? WHITE_PAPER.page : c.bg } : c;
+  if (night) return c;
+  const p = PAPERS[paper];
+  return { ...c, ...p, bg: look === 'plain' ? p.page : c.bg };
 }
 
 function lookColors(look: MushafLook, night: boolean): MushafColors {

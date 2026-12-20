@@ -23,6 +23,7 @@ export const styles = StyleSheet.create({
   looks: { flexDirection: 'row', gap: 6 },
   lookItem: { flex: 1, alignItems: 'center', gap: 6, minHeight: MIN_TOUCH + 24, paddingVertical: 4 },
   lookSwatch: { width: 44, height: 56, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  paperSwatch: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   lookFrame: { width: 32, height: 44, borderWidth: 2.5, borderRadius: 3 },
   lookRule: { width: 30, height: 2, borderRadius: 1 },
   lookLabel: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
