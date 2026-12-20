@@ -9,7 +9,7 @@ import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp, wordTint } from '../helpers';
 
 // The engine and the microphone are native: here a fake session the test drives.
-const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number } = { onEvents: null, have: false, passage: undefined, stopped: 0 };
+const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number; switched: unknown[] } = { onEvents: null, have: false, passage: undefined, stopped: 0, switched: [] };
 jest.mock('../../src/services/tasmee', () => ({
   haveEngine: () => mockFake.have,
   haveFile: () => mockFake.have,
@@ -23,7 +23,7 @@ jest.mock('../../src/services/tasmee', () => ({
   startTasmee: jest.fn(async (passage: unknown, _pron: boolean, onEvents: (e: TasmeeEvent[]) => void) => {
     mockFake.passage = passage;
     mockFake.onEvents = onEvents;
-    return { pause: jest.fn(), resume: jest.fn(() => true), stop: jest.fn(async () => void (mockFake.stopped += 1)) };
+    return { pause: jest.fn(), resume: jest.fn(() => true), stop: jest.fn(async () => void (mockFake.stopped += 1)), switchTo: jest.fn((p: unknown) => void mockFake.switched.push(p)) };
   }),
 }));
 
@@ -41,6 +41,7 @@ beforeEach(() => {
   mockFake.onEvents = null;
   mockFake.have = false;
   mockFake.stopped = 0;
+  mockFake.switched = [];
 });
 
 describe('«التسميع» on the mushaf page (design أ)', () => {
@@ -235,6 +236,30 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       await emit([P(2, 4, 1, 1)]);
       expect(mockBuzz).toHaveBeenCalledTimes(1);
     });
+  });
+
+  // Mohamed, 20 Dec: the engine always gets the words to expect. «من حيث تبدأ» listens freely until the place
+  // is found, then is told the part of the page and sura from there, and the next sura at its end.
+  it('tells the engine the passage once the place is found, and the next sura at the end of one', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-free'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    expect(mockFake.passage).toBeNull();
+    await emit([{ type: 'position', state: 'acquiring', observed: [] }]);
+    expect(mockFake.switched).toEqual([]);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 3 }, span: { start: { surah: 1, ayah: 7, word: 1 }, end: { surah: 1, ayah: 7, word: 3 } } }] }]);
+    expect(mockFake.switched).toEqual([{ surah: 1, fromAyah: 7, toAyah: 7 }]);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 8 }, span: { start: { surah: 1, ayah: 7, word: 3 }, end: { surah: 1, ayah: 7, word: 8 } } }] }]);
+    expect(mockFake.switched).toHaveLength(1);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 7, word: 8 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]);
+    expect(mockFake.switched).toEqual([
+      { surah: 1, fromAyah: 7, toAyah: 7 },
+      { surah: 2, fromAyah: 1, toAyah: 5 },
+    ]);
   });
 
   // Mohamed, 19 Dec: «لما نقلت للصفحه الي بعد كده الصفحه كانت ظاهره». A page tasmee carries on to the next
