@@ -1172,7 +1172,7 @@ export const de: Strings = {
     azkarAlert: 'Adhkar-Hinweis im Widget',
     azkarAlertHint: 'Ein „!“, bis du fertig bist, und eine ruhige Lampe mit Countdown kurz vor Ende der Zeit (bei „Vor“)',
     azkarNudge: 'Vibrieren bis zum Öffnen der Adhkar',
-    azkarNudgeHint: 'Ab der Erinnerung jede Sekunde ein kräftiger Vibrationsimpuls, bis du die Adhkar öffnest oder ihre Zeit endet. Sie hört auf, wenn du die Erinnerung wegwischst oder eine Lautstärketaste drückst.',
+    azkarNudgeHint: 'Ab der Erinnerung jede Sekunde ein kräftiger Vibrationsimpuls, bis du die Adhkar öffnest oder ihre Zeit endet. Die Vibration endet auch, wenn du die Erinnerung wegwischst oder eine Lautstärketaste drückst.',
     /** The vibrating reminder's own notification while it taps (Mohamed, 20 Dec). */
     azkarNudgeRunning: { title: 'Vibration der Adhkar-Erinnerung', body: 'Hört auf, wenn du die Adhkar öffnest, die Erinnerung wegwischst oder eine Lautstärketaste drückst.', stop: 'Vibration beenden' },
     kahf: 'Freitags-Erinnerung an die Sure al-Kahf',
