@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tajweedColors, tajweedKey } from '../../domain/tajweed';
 import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
-import { chooseReciter, planOf, SHEET_TABS, type ListenSettings, type MushafLook } from '../../domain/quranSettings';
+import { chooseReciter, planOf, SHEET_TABS, type ListenSettings, type MushafLook, type MushafPaper } from '../../domain/quranSettings';
 import { refIn, RIWAYAT, riwayaPage, savePage, type RiwayaId } from '../../domain/riwayat';
 import { isReady, riwayaSource } from '../../services/riwayaPacks';
 import { RiwayaSheet } from '../components/RiwayaSheet';
@@ -47,7 +47,7 @@ import { useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 
 import { styles, MIC_END, TAJWEED_BTN_END } from '../mushaf/mushafStyles';
-import { FullGlyph, Headphones, LookPicker, MenuItem, MushafSegmented, ToggleRow } from '../mushaf/MushafControls';
+import { FullGlyph, Headphones, LookPicker, MenuItem, PaperPicker, MushafSegmented, ToggleRow } from '../mushaf/MushafControls';
 import { SaveRecitationSheet } from '../mushaf/SaveRecitationSheet';
 import { lastOfSura, ListenSheet } from '../mushaf/ListenSheet';
 import { PlayerBar } from '../mushaf/PlayerBar';
@@ -92,7 +92,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const { t, tokens, rtl, lang, f } = useUi();
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
-  const [white, setWhite] = useState(q.white);
+  const [paper, setPaper] = useState<MushafPaper>(q.paper);
   const [view, setView] = useState(q.view);
   const [look, setLook] = useState<MushafLook>(q.look);
   const [bold, setBold] = useState(q.bold);
@@ -162,7 +162,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     if (openWithListen) openListen(PAGE_STARTS[page - 1]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [copied, setCopied] = useState(false);
-  const c: MushafColors = mushafColors(look, night, white);
+  const c: MushafColors = mushafColors(look, night, paper);
   const plan = settings.wird.plan;
 
   const pageRef = useRef(page);
@@ -833,7 +833,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             c={c}
             value={look}
             night={night}
-            white={white}
+            paper={paper}
             labels={{ green: t.quran.lookGreen, blue: t.quran.lookBlue, red: t.quran.lookRed, egypt: t.quran.lookEgypt, plain: t.quran.lookPlain }}
             onChange={(v) => {
               setLook(v);
@@ -869,14 +869,14 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           ) : null}
           {/* No paragraph under the switch: «(تجريبي)» in its label is enough (Mohamed, 20 Dec). The word
               sheet's footer and the sources page still say where the colours come from. */}
-          <ToggleRow
+          <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.paper}</Text>
+          <PaperPicker
             c={c}
-            label={t.quran.white}
-            value={white}
-            testID="mushaf-white"
+            value={paper}
+            labels={{ white: t.quran.paperWhite, yellow: t.quran.paperYellow, green: t.quran.paperGreen, blue: t.quran.paperBlue }}
             onChange={(v) => {
-              setWhite(v);
-              setQuran({ white: v });
+              setPaper(v);
+              setQuran({ paper: v });
             }}
           />
           <ToggleRow

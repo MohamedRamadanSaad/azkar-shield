@@ -763,7 +763,11 @@ export const en: Strings = {
     searchMore: (n: string) => `and ${n} more`,
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Night mode',
-    white: 'White page',
+    paper: 'Page colour',
+    paperWhite: 'White',
+    paperYellow: 'Yellow',
+    paperGreen: 'Green',
+    paperBlue: 'Blue',
     bold: 'Bold text',
     /** «التجويد الملوّن» (تجريبي, Hafs only). */
     tajweed: {

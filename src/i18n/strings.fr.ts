@@ -775,7 +775,11 @@ export const fr: Strings = {
     /** Where a page starts in its hizb, under the plain page: rub 1 is the hizb's start. */
     quarterMark: (hizb: number, rub: number) => `${['', '¼ ', '½ ', '¾ '][rub - 1] ?? ''}Hizb ${hizb}`,
     night: 'Mode nuit',
-    white: 'Fond blanc',
+    paper: 'Couleur de la page',
+    paperWhite: 'Blanc',
+    paperYellow: 'Jaune',
+    paperGreen: 'Vert',
+    paperBlue: 'Bleu',
     bold: 'Texte en gras',
     /** «التجويد الملوّن» (تجريبي, Hafs only). */
     tajweed: {

@@ -194,7 +194,7 @@ const settings = {
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
     tajweed: page.includes('tajweed'), tajweedKey: !page.endsWith('-folded'),
-    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night', white: page.endsWith('-white'), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
+    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night', paper: page.endsWith('-white') ? ('white' as const) : page.endsWith('-green') ? ('green' as const) : page.endsWith('-blue') ? ('blue' as const) : ('yellow' as const), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   ...(toneFlag ? { backgroundTone: toneFlag as never } : {}),
   language: uiLang,
@@ -290,7 +290,7 @@ function GalleryWordSheet({ g, at, count, page, dark }: { g: number; at: number;
   return (
     <WordTajweedSheet
       open={{ g, words: list.slice(at, at + count), next: list[at + count] }}
-      c={mushafColors('plain', dark, false)}
+      c={mushafColors('plain', dark, 'yellow')}
       dark={dark}
       counts={counts}
       canPrev={count === 1 && at > 0}
@@ -874,6 +874,8 @@ function Page() {
         </Frame>
       );
     case 'mushaf-plain-white':
+    case 'mushaf-plain-green':
+    case 'mushaf-plain-blue':
     case 'mushaf-white':
     case 'mushaf-plain':
     case 'mushaf-plain-full':

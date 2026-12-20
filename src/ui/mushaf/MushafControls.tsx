@@ -1,9 +1,9 @@
 /** The mushaf screen's small controls: choices, menu rows, segmented pickers, toggles, steppers and glyphs. */
 import { Pressable, Switch, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { MUSHAF_LOOKS, type MushafLook } from '../../domain/quranSettings';
+import { MUSHAF_LOOKS, MUSHAF_PAPERS, type MushafLook, type MushafPaper } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
-import { mushafColors, type MushafColors } from './mushafArt';
+import { mushafColors, PAPERS, type MushafColors } from './mushafArt';
 import { FONTS } from '../theme';
 
 import { styles } from './mushafStyles';
@@ -70,11 +70,11 @@ export function MushafSegmented<V extends string>({ c, value, items, onChange, g
 }
 
 /** The five looks as small page swatches: the frame colour of each, and the name under it. */
-export function LookPicker({ c, value, night, white, labels, onChange }: { c: MushafColors; value: MushafLook; night: boolean; white: boolean; labels: Record<MushafLook, string>; onChange: (v: MushafLook) => void }) {
+export function LookPicker({ c, value, night, paper, labels, onChange }: { c: MushafColors; value: MushafLook; night: boolean; paper: MushafPaper; labels: Record<MushafLook, string>; onChange: (v: MushafLook) => void }) {
   return (
     <View accessibilityRole="radiogroup" style={styles.looks}>
       {MUSHAF_LOOKS.map((k) => {
-        const lc = mushafColors(k, night, white);
+        const lc = mushafColors(k, night, paper);
         const on = k === value;
         return (
           <Pressable key={k} testID={`look-${k}`} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={labels[k]} onPress={() => onChange(k)} style={styles.lookItem}>
@@ -82,6 +82,27 @@ export function LookPicker({ c, value, night, white, labels, onChange }: { c: Mu
               {k === 'plain' ? <View style={[styles.lookRule, { backgroundColor: lc.green }]} /> : <View style={[styles.lookFrame, { borderColor: lc.green }]} />}
             </View>
             <Text numberOfLines={4} style={[styles.lookLabel, { color: on ? c.green : c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
+              {labels[k]}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The page's paper by day (Mohamed, 20 Dec): four light swatches with their names; yellow by default. */
+export function PaperPicker({ c, value, labels, onChange }: { c: MushafColors; value: MushafPaper; labels: Record<MushafPaper, string>; onChange: (v: MushafPaper) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={styles.looks}>
+      {MUSHAF_PAPERS.map((k) => {
+        const on = k === value;
+        return (
+          <Pressable key={k} testID={`paper-${k}`} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={labels[k]} onPress={() => onChange(k)} style={styles.lookItem}>
+            <View style={[styles.paperSwatch, { backgroundColor: PAPERS[k].page, borderColor: on ? c.green : c.line, borderWidth: on ? 2.5 : 1 }]}>
+              {on ? <Icon name="check" size={18} color={c.green} strokeWidth={2.6} /> : null}
+            </View>
+            <Text numberOfLines={2} style={[styles.lookLabel, { color: on ? c.green : c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
               {labels[k]}
             </Text>
           </Pressable>

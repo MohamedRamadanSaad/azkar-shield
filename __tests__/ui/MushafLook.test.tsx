@@ -7,8 +7,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
-import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors } from '../../src/ui/mushaf/mushafArt';
+import { cleanQuran, DEFAULT_QURAN, MUSHAF_LOOKS, MUSHAF_PAPERS } from '../../src/domain/quranSettings';
+import { MUSHAF_DAY, MUSHAF_PLAIN_DAY, MUSHAF_PLAIN_NIGHT, mushafColors, PAPERS } from '../../src/ui/mushaf/mushafArt';
+import { contrastRatio } from '../../src/ui/theme';
 import { MARK_ROOM_EM, MIN_PITCH, MushafPage, markRoom, splitAyahNumber } from '../../src/ui/mushaf/MushafPage';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp, wordTint } from '../helpers';
@@ -36,8 +37,10 @@ describe('the look setting', () => {
   });
 
   it('gives each look its own colours by day and night', () => {
-    expect(mushafColors('green', false)).toBe(MUSHAF_DAY);
-    expect(mushafColors('plain', false)).toBe(MUSHAF_PLAIN_DAY);
+    // By day the page takes the paper (yellow by default, 20 Dec); the frame and accents stay the look's.
+    expect(mushafColors('green', false).green).toBe(MUSHAF_DAY.green);
+    expect(mushafColors('green', false).bg).toBe(MUSHAF_DAY.bg);
+    expect(mushafColors('plain', false).green).toBe(MUSHAF_PLAIN_DAY.green);
     expect(mushafColors('plain', true)).toBe(MUSHAF_PLAIN_NIGHT);
     // True black at night, and a light green for the found ayah in both looks (Mohamed, 2 Dec).
     expect(MUSHAF_PLAIN_NIGHT.page).toBe('#000000');
@@ -57,7 +60,7 @@ describe('MushafScreen in the plain look', () => {
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ look: 'plain' }) })));
     // Plain: page 22 starts al-Baqara 142, the start of the hizb (۞), on a left-hand page.
     await waitFor(() => expect(screen.getByTestId('page-side-22').props.accessibilityLabel).toBe('٢٢، الحزب ٣، يسار'));
-    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe(MUSHAF_PLAIN_DAY.bg);
+    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe(mushafColors('plain', false).bg);
     await fireEvent.press(screen.getByTestId('look-green'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ look: 'green' }) })));
   });
@@ -75,7 +78,7 @@ describe('MushafScreen in the plain look', () => {
     await fireEvent.press((await screen.findAllByTestId('ayah-149'))[0]);
     expect(await screen.findByTestId('ayah-menu-arabic')).toBeTruthy();
     // The ayah the menu is on is tinted.
-    expect(bg(149)).toBe(MUSHAF_PLAIN_DAY.hl);
+    expect(bg(149)).toBe(mushafColors('plain', false).hl);
     await fireEvent.press(screen.getByTestId('menu-tafsir'));
     expect(await screen.findByTestId('ayah-sheet-title')).toBeTruthy();
     expect(screen.getByTestId('ayah-sheet-quran')).toBeTruthy();
@@ -92,7 +95,7 @@ describe('MushafScreen in the plain look', () => {
   it('shows the ayah opened from «اختيار آية محددة» in light green', async () => {
     await renderWithApp(<MushafScreen at={B142} mark onBack={jest.fn()} />, { settings: plain });
     await layout();
-    await waitFor(() => expect(bg(B142)).toBe(MUSHAF_PLAIN_DAY.found));
+    await waitFor(() => expect(bg(B142)).toBe(mushafColors('plain', false).found));
   });
 
   it('picks the recitation’s ayahs on the page', async () => {
@@ -106,7 +109,7 @@ describe('MushafScreen in the plain look', () => {
     await act(async () => {
       await fireEvent.press(screen.getAllByTestId('ayah-150')[0]);
     });
-    expect(bg(150)).toBe(MUSHAF_PLAIN_DAY.hl);
+    expect(bg(150)).toBe(mushafColors('plain', false).hl);
   });
 });
 
@@ -171,31 +174,43 @@ describe('bold mushaf text', () => {
   });
 });
 
-describe('a white page (Mohamed, 16 Dec)', () => {
-  it('is off by default and kept when chosen', () => {
-    expect(DEFAULT_QURAN.white).toBe(false);
-    expect(cleanQuran({}).white).toBe(false);
-    expect(cleanQuran({ white: true }).white).toBe(true);
+describe('the page colour (Mohamed, 20 Dec: white, yellow, green, blue; yellow by default)', () => {
+  it('is yellow by default, and whoever had turned the white page on keeps white', () => {
+    expect(DEFAULT_QURAN.paper).toBe('yellow');
+    expect(cleanQuran({}).paper).toBe('yellow');
+    expect(cleanQuran({ white: false }).paper).toBe('yellow');
+    expect(cleanQuran({ white: true }).paper).toBe('white');
+    expect(cleanQuran({ paper: 'blue', white: true }).paper).toBe('blue');
+    expect(cleanQuran({ paper: 'pink' }).paper).toBe('yellow');
   });
 
-  it('turns the paper white by day in every look, and leaves the night black', () => {
-    expect(mushafColors('plain', false, true).page).toBe('#FAFAFA');
-    expect(mushafColors('plain', false, true).bg).toBe('#FAFAFA');
-    // the controls around it a light grey, not cream
-    expect(mushafColors('plain', false, true).panel).toBe('#EFEFEF');
-    expect(mushafColors('green', false, true).page).toBe('#FAFAFA');
-    // a framed look keeps its own band around the white paper
-    expect(mushafColors('green', false, true).bg).toBe(MUSHAF_DAY.bg);
-    expect(mushafColors('plain', true, true)).toBe(MUSHAF_PLAIN_NIGHT);
+  it('colours the page and the controls around it by day in every look, and leaves the night as it was', () => {
+    for (const k of MUSHAF_PAPERS) {
+      expect(mushafColors('plain', false, k).page).toBe(PAPERS[k].page);
+      expect(mushafColors('plain', false, k).bg).toBe(PAPERS[k].page);
+      expect(mushafColors('plain', false, k).panel).toBe(PAPERS[k].panel);
+      expect(mushafColors('green', false, k).page).toBe(PAPERS[k].page);
+      // a framed look keeps its own band around the paper
+      expect(mushafColors('green', false, k).bg).toBe(MUSHAF_DAY.bg);
+      expect(mushafColors('plain', true, k)).toBe(MUSHAF_PLAIN_NIGHT);
+    }
+    expect(PAPERS.white.page).toBe('#FAFAFA');
   });
 
-  it('is switched in the mushaf options and saved', async () => {
+  it('keeps the ink readable on every paper', () => {
+    for (const k of MUSHAF_PAPERS) for (const look of MUSHAF_LOOKS) expect(contrastRatio(mushafColors(look, false, k).ink, PAPERS[k].page)).toBeGreaterThanOrEqual(7);
+  });
+
+  it('is chosen in the mushaf options and saved', async () => {
     const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
     await layout();
     await screen.findAllByTestId(`ayah-${B142}`);
     await fireEvent.press(screen.getByTestId('mushaf-options'));
-    await fireEvent(await screen.findByTestId('mushaf-white'), 'valueChange', true);
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ white: true }) })));
-    expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe('#FAFAFA');
+    expect((await screen.findByTestId('paper-yellow')).props.accessibilityState).toEqual({ selected: true });
+    for (const k of ['white', 'green', 'blue'] as const) {
+      await fireEvent.press(screen.getByTestId(`paper-${k}`));
+      await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ paper: k }) })));
+      expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe(PAPERS[k].page);
+    }
   });
 });
