@@ -14,6 +14,10 @@ interface Native {
   beginFile?(path: string): boolean;
   endFile?(): number;
   exportAudio?(path: string, name: string, folder: string): Promise<string | null>;
+  writeText?(path: string, text: string): boolean;
+  encodeM4a?(src: string, dst: string): Promise<boolean>;
+  shareCopy?(path: string, name: string): Promise<string | null>;
+  zipToShare?(paths: string[], names: string[], name: string): Promise<string | null>;
   addListener(event: 'onPcm', fn: (e: { data: string; rate: number; db: number }) => void): { remove(): void };
   addListener(event: 'onMicError', fn: (e: { message: string }) => void): { remove(): void };
 }
@@ -114,3 +118,41 @@ export async function exportToDownloads(uri: string, name: string, folder: strin
     return null;
   }
 }
+
+/** The WAV as AAC (.m4a, about an eighth of its size); false when the phone cannot, and the WAV is kept. */
+export async function compressRecording(wav: string, m4a: string): Promise<boolean> {
+  try {
+    return (await native?.encodeM4a?.(plain(wav), plain(m4a))) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+const asUri = (p: string | null | undefined) => (p ? `file://${encodeURI(p)}` : null);
+
+/** A copy under the app's cache, named `name`, that the share sheet can reach; null when it failed. */
+export async function copyForShare(uri: string, name: string): Promise<string | null> {
+  try {
+    return asUri(await native?.shareCopy?.(plain(uri), name));
+  } catch {
+    return null;
+  }
+}
+
+/** Several files in one zip under the app's cache, for sharing; null when it failed. */
+export async function zipForShare(uris: string[], names: string[], name: string): Promise<string | null> {
+  try {
+    return asUri(await native?.zipToShare?.(uris.map(plain), names, name));
+  } catch {
+    return null;
+  }
+}
+
+/** Writes a text file where only the native side may create one; false when it cannot (or no native module). */
+export const writeTextFile = (uri: string, text: string): boolean => {
+  try {
+    return native?.writeText?.(plain(uri), text) ?? false;
+  } catch {
+    return false;
+  }
+};

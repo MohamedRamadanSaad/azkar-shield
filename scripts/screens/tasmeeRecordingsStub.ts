@@ -31,3 +31,8 @@ export const expiredIds = (_h: readonly TasmeeRecord[]) => [] as string[];
 export const purgeRecordings = (_h: readonly TasmeeRecord[]) => [] as string[];
 export const exportRecording = async () => 'saved' as const;
 export const shareRecording = async () => 'shared' as const;
+export const hasDiag = (id: string) => kept.has(id);
+export const saveDiag = () => true;
+export const shareDiag = async () => 'shared' as const;
+export const lastCompression = () => null;
+export const compress = async () => true;

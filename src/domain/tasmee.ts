@@ -94,7 +94,7 @@ export interface LiveState {
    * there: nothing after it is lit, counted or unveiled, until the reader goes back to it, the engine
    * drops the suspicion, or the reader chooses to carry on (`releaseHold`).
    */
-  readonly hold: { readonly id: string; readonly at: WordAt } | null;
+  readonly hold: { readonly id: string; readonly at: WordAt; readonly kind?: 'notHeard' | 'different' } | null;
   /** What the engine followed after the word left out, kept aside while the hold stands. */
   readonly pending: ReadonlySet<string>;
   readonly pendingFurthest: WordAt | null;
@@ -105,6 +105,74 @@ export interface LiveState {
    * not count as recited from memory (the record says how many were shown).
    */
   readonly prompted: ReadonlySet<string>;
+  /**
+   * Notes the engine placed on words the reader has not reached yet (Mohamed, 20 Dec: «لقيت كلمات اتحط تحتها
+   * خط وأنا لسه موصلتش للآية»): kept aside, unseen, until the reader gets within a few words of them; one the
+   * engine takes back goes with it, and those never reached are never shown.
+   */
+  readonly deferred: ReadonlyMap<string, Note>;
+  /**
+   * A place the engine put the reader beyond the ayah being read, not yet heard to continue in order
+   * (Mohamed, 20 Dec: «إحنا ما نعلّمش على بعد الآية اللي هو كان بيسمع فيها … إحنا عارفين هو واقف عند إيه»):
+   * nothing is marked there until the reader is heard going on from it for JUMP_ACCEPT words, or the
+   * engine comes back to where the reader is.
+   */
+  readonly jump?: { readonly from: WordAt; readonly at: WordAt } | null;
+  /**
+   * The engine placing the reader back before the furthest word reached (Mohamed, 20 Dec: «يومنون» said for
+   * «يُوقِنُونَ» at the end of al-Baqarah 4 sent the place back to «يُؤۡمِنُونَ» in the same ayah, and no
+   * stop came). Taken as a real repeat only once the reader is heard going on from there BACK_ACCEPT words
+   * in order; `near` is the word the reader should have said, when the place went back to a word close to it.
+   */
+  readonly back?: { readonly from: WordAt; readonly at: WordAt; readonly near: WordAt | null } | null;
+}
+
+/** How far ahead of the furthest word reached a note may stand and still show, inside the ayah being read (in words). */
+export const NOTE_AHEAD = 3;
+/**
+ * How far past the next expected word the engine may start its span when it moves into a later ayah and still
+ * count as going on in order (a word or two it did not place, as at a breath before the next ayah).
+ */
+export const NEXT_AYAH_GAP = 2;
+/** How many words the engine must follow, in order, from a place beyond the ayah being read before that place counts. */
+export const JUMP_ACCEPT = 4;
+/** Into the next ayah only once its second word is heard (see applyEvents). */
+export const NEXT_AYAH_WAIT = true;
+/** Words heard in order from a place further back (the first included) before the reader counts as going back there. */
+export const BACK_ACCEPT = 3;
+/** How many words from the one expected a word said in another's place is looked for. */
+export const NEAR_WINDOW = 3;
+
+/** A word's letters only: no harakat or marks, one alif, hamza on its seat read as the seat. */
+export function skeletonOf(word: string): string {
+  return word
+    .normalize('NFC')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/ء/g, '');
+}
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/**
+ * Two different words a reader may say one for the other: their letters differ by one (two in longer
+ * words), as «يُؤۡمِنُونَ» and «يُوقِنُونَ». The same word twice is not: that is the engine unsure where it is.
+ */
+export function nearWords(a: string, b: string): boolean {
+  const x = skeletonOf(a);
+  const y = skeletonOf(b);
+  if (!x || !y || x === y) return false;
+  return editDistance(x, y) <= (Math.max(x.length, y.length) >= 6 ? 2 : 1);
 }
 
 export const EMPTY_LIVE: LiveState = {
@@ -118,6 +186,9 @@ export const EMPTY_LIVE: LiveState = {
   pendingFurthest: null,
   heldAt: new Set(),
   prompted: new Set(),
+  deferred: new Map(),
+  jump: null,
+  back: null,
 };
 
 export const keyOf = (a: WordAt) => `${a.g}:${a.w}`;
@@ -183,12 +254,22 @@ const MEMO: Readonly<Record<string, NoteKind>> = { wrong_word: 'different', omit
  * passage (Islamic review, 18 Dec): words said after its end («صدق الله العظيم» and the like) are
  * not marked on the next ayah.
  */
-export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsOf: (g: number) => number, pron: boolean, scope: Scope = { kind: 'free' }): LiveState {
+export function applyEvents(
+  s: LiveState,
+  events: readonly TasmeeEvent[],
+  wordsOf: (g: number) => number,
+  pron: boolean,
+  scope: Scope = { kind: 'free' },
+  textOf?: (w: WordAt) => string | undefined,
+): LiveState {
   let read = s.read as Set<string>;
   let notes = s.notes as Map<string, Note>;
   let pending = s.pending as Set<string>;
   let heldAt = s.heldAt as Set<string>;
+  let deferred = (s.deferred ?? new Map()) as Map<string, Note>;
   let { current, furthest, tracking, hold, pendingFurthest } = s;
+  let jump = s.jump ?? null;
+  let back = s.back ?? null;
   let copiedRead = false;
   let copiedNotes = false;
   const writeRead = () => {
@@ -202,6 +283,40 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
     return notes;
   };
   const inScope = (at: WordAt) => scope.kind === 'free' || (at.g >= scope.from && at.g <= scope.to);
+  /** The word after `w` (the next ayah's first after an ayah's last). */
+  const nextOf = (w: WordAt): WordAt => (w.w + 1 < wordsOf(w.g) ? { g: w.g, w: w.w + 1 } : { g: w.g + 1, w: 0 });
+  /** The word the reader should say next: after the furthest reached, or the passage's first. */
+  const expectedNext = (): WordAt | null => (furthest ? nextOf(furthest) : scope.kind === 'range' ? { g: scope.from, w: 0 } : null);
+  /** Whether a span starting at `start` goes on in order from `from` (at most NEXT_AYAH_GAP words unplaced between). */
+  const inOrder = (from: WordAt, start: WordAt) => !before(from, start) || wordsBetween(from, start, wordsOf).length - 1 <= NEXT_AYAH_GAP;
+  /**
+   * Whether a word lies more than NOTE_AHEAD words past where the reader has got to (the furthest word
+   * reached, or the passage's first word before anything is heard): the engine cannot have heard it yet.
+   */
+  const ahead = (at: WordAt, leftOut = false) => {
+    const base = furthest ?? (scope.kind === 'range' ? { g: scope.from, w: 0 } : null);
+    if (!base || !before(base, at)) return false;
+    // A word left out right after the furthest one reached is never ahead, even the next ayah's first
+    // word: a skip is caught there (an ayah left out whole). Any other note there waits for the reader.
+    const next = expectedNext();
+    if (leftOut && next && !before(next, at)) return false;
+    // Nothing past the ayah being read (Mohamed, 20 Dec), and inside it no more than NOTE_AHEAD words on.
+    if (at.g > base.g) return true;
+    return wordsBetween(base, at, wordsOf).length - 1 > NOTE_AHEAD;
+  };
+  const writeDeferred = () => {
+    if (deferred === s.deferred) deferred = new Map(deferred);
+    return deferred;
+  };
+  /** The notes kept aside that the reader has now come near: shown. */
+  const bringNear = () => {
+    if (!deferred.size) return;
+    for (const [id, n] of [...deferred]) {
+      if (ahead(n.at, n.kind === 'notHeard')) continue;
+      writeDeferred().delete(id);
+      writeNotes().set(id, n);
+    }
+  };
   /** The hold ends; what was followed meanwhile counts (`keep`) or is dropped (the reader went back and reads it again). */
   const release = (keep: boolean) => {
     if (keep) {
@@ -235,10 +350,99 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
         if (!pendingFurthest || before(pendingFurthest, at)) pendingFurthest = at;
         continue;
       }
+      // Back before the furthest word reached (Mohamed, 20 Dec, «يومنون» for «يُوقِنُونَ»): the place stays at
+      // the word expected until the reader is heard going on from there in order (a real repeat).
+      if (furthest && before(at, furthest)) {
+        // Already taken back (a repeat): going on in order from there is followed at once.
+        if (back === null && current && before(current, furthest) && !before(at, current) && inOrder(nextOf(current), start)) {
+          const r = writeRead();
+          for (const w of wordsBetween(nextOf(current), at, wordsOf)) r.add(keyOf(w));
+          current = at;
+          continue;
+        }
+        const goesOn = back !== null && !before(at, back.at) && inOrder(nextOf(back.at), start);
+        if (goesOn && back) back = { ...back, at };
+        else {
+          // The word said may be one of the next few: the engine leaves a word or two unplaced before
+          // going back (lab, 20 Dec: «هُمۡ» unplaced, then «يومنون» for «يُوقِنُونَ»).
+          const said = textOf?.(at);
+          let near: WordAt | null = null;
+          let want = expectedNext();
+          for (let i = 0; said && want && i < NEAR_WINDOW && !near; i++, want = nextOf(want)) {
+            const due = textOf?.(want);
+            if (due && nearWords(said, due)) near = want;
+          }
+          back = { from: at, at, near };
+        }
+        if (wordsBetween(back.from, back.at, wordsOf).length < BACK_ACCEPT) continue;
+        const r = writeRead();
+        for (const w of wordsBetween(back.from, back.at, wordsOf)) r.add(keyOf(w));
+        current = back.at;
+        back = null;
+        continue;
+      }
+      // Back to a word close to the one expected, then on past it: the reader said another word in its place.
+      // Stopped there as for a different word the engine confirms (the engine never judged it: its place had gone back).
+      if (back?.near && !before(at, nextOf(back.near)) && inScope(back.near) && !heldAt.has(keyOf(back.near))) {
+        const near = back.near;
+        back = null;
+        // The words between the furthest reached and it were said (the engine had them unplaced).
+        if (furthest && before(furthest, near)) {
+          const r = writeRead();
+          for (const w of wordsBetween(nextOf(furthest), near, wordsOf)) if (before(w, near)) r.add(keyOf(w));
+          const last = near.w > 0 ? { g: near.g, w: near.w - 1 } : null;
+          if (last && before(furthest, last)) furthest = last;
+        }
+        const id = `sub:${keyOf(near)}`;
+        writeNotes().set(id, { id, kind: 'different', at: near });
+        if (!TWO_WAYS.has(keyOf(near))) {
+          hold = { id, at: near, kind: 'different' };
+          heldAt = new Set(heldAt).add(keyOf(near));
+          const p = new Set(pending);
+          for (const w of wordsBetween(near, at, wordsOf)) p.add(keyOf(w));
+          pending = p;
+          pendingFurthest = at;
+          if (furthest && before(furthest, near)) current = furthest;
+          continue;
+        }
+      }
+      back = null;
+      // Into a later ayah than the one being read (Mohamed, 20 Dec): only in order from where the reader is.
+      // A span that starts further on (the engine jumping, as on a word two ayahs share) marks nothing until
+      // the reader is heard going on from there for JUMP_ACCEPT words, or the engine comes back. A real skip
+      // is caught by the engine's omission (a hold at the next word, above), not by moving on.
+      const next = expectedNext();
+      const curAyah = furthest ? furthest.g : scope.kind === 'range' ? scope.from : null;
+      let from = start;
+      let to = at;
+      if (next && curAyah !== null && at.g > curAyah) {
+        if (inOrder(next, start)) {
+          jump = null;
+          if (before(next, from)) from = next;
+          // The next ayah's first word alone is not yet the reader in it: the engine runs a word ahead at
+          // an ayah's end in noise (tasmee-lab, 20 Dec: «يوقنون» → «أولئك» a second early at 20 dB).
+          // It shows once its second word is heard; an ayah of one word shows at once.
+          if (NEXT_AYAH_WAIT && at.w === 0 && wordsOf(at.g) > 1) {
+            if (at.g === 0) continue;
+            to = { g: at.g - 1, w: wordsOf(at.g - 1) - 1 };
+            if (before(to, from) || (furthest && !before(furthest, to))) continue;
+          }
+        } else {
+          const goesOn = jump !== null && !before(at, jump.at) && inOrder(nextOf(jump.at), start);
+          jump = goesOn && jump ? { from: jump.from, at } : { from: start, at };
+          if (wordsBetween(jump.from, jump.at, wordsOf).length < JUMP_ACCEPT) continue;
+          from = jump.from;
+          jump = null;
+        }
+      } else if (jump) {
+        // Heard again in the ayah being read: the place beyond was the engine's, not the reader's.
+        jump = null;
+      }
       const r = writeRead();
-      for (const w of wordsBetween(start, at, wordsOf)) r.add(keyOf(w));
-      current = at;
-      if (!furthest || before(furthest, at)) furthest = at;
+      for (const w of wordsBetween(from, to, wordsOf)) r.add(keyOf(w));
+      current = to;
+      if (!furthest || before(furthest, to)) furthest = to;
+      bringNear();
     } else if (e.type === 'checker') {
       const memo = MEMO[e.errorClass];
       const pk = PRON_CLASSES[e.errorClass];
@@ -246,14 +450,16 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
       if (e.state === 'resolved' || e.state === 'uncertain') {
         if (notes.has(e.id)) writeNotes().delete(e.id);
+        if (deferred.has(e.id)) writeDeferred().delete(e.id);
         // The engine no longer thinks a word was left out: following goes on from where the reader is.
         if (hold && hold.id === e.id) release(true);
         continue;
       }
       // A word left out: stop at once, on the engine's first suspicion (tasmee-lab, 19 Dec: on clean
       // recitations the engine never suspected an omission; on every skip it did within two seconds).
-      if (memo === 'notHeard' && !hold && inScope(at) && !heldAt.has(keyOf(at))) {
-        hold = { id: e.id, at };
+      // Never on a word the reader has not reached: the engine cannot have missed what was not read yet.
+      if (memo === 'notHeard' && !hold && inScope(at) && !heldAt.has(keyOf(at)) && !ahead(at, true)) {
+        hold = { id: e.id, at, kind: 'notHeard' };
         heldAt = new Set(heldAt).add(keyOf(at));
         // Words the engine had already counted from the one left out on go aside, as do current and furthest.
         const p = new Set<string>();
@@ -274,14 +480,43 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
         }
       }
       // The engine took the place for a different word after all (a word said wrongly, not left out).
-      if (hold && memo === 'different' && e.state === 'confirmed' && !before(at, hold.at) && wordsBetween(hold.at, at, wordsOf).length <= 3) release(true);
+      if (hold && hold.kind === 'notHeard' && memo === 'different' && e.state === 'confirmed' && !before(at, hold.at) && wordsBetween(hold.at, at, wordsOf).length <= 3) release(true);
       const shown = e.state === 'confirmed' || (e.state === 'suspected' && e.due === true && memo === 'notHeard');
       if (!shown) continue;
       if (memo === 'added' && scope.kind === 'range' && (at.g < scope.from || at.g > scope.to)) continue;
-      writeNotes().set(e.id, memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk });
+      const note: Note = memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk };
+      if (ahead(at, note.kind === 'notHeard')) {
+        writeDeferred().set(e.id, note);
+        continue;
+      }
+      // The engine judging a word the page already noted as said in another's place: its note stands for both.
+      if (memo === 'different' && notes.has(`sub:${keyOf(at)}`)) writeNotes().delete(`sub:${keyOf(at)}`);
+      writeNotes().set(e.id, note);
+      // A different word stops the page too, in both modes (Mohamed, 20 Dec: «لو غلط في كلمة مش بيقف وبيكمل
+      // عادي، وأحيانًا بيقف»): there, once confirmed, as for a word left out. Never on a word Hafs reads in
+      // two correct ways.
+      if (memo === 'different' && e.state === 'confirmed' && !hold && inScope(at) && !heldAt.has(keyOf(at)) && !TWO_WAYS.has(keyOf(at))) {
+        hold = { id: e.id, at, kind: 'different' };
+        heldAt = new Set(heldAt).add(keyOf(at));
+        const p = new Set(pending);
+        const r = writeRead();
+        for (const k of [...r]) {
+          const [g, w] = k.split(':').map(Number);
+          if (before(at, { g, w })) {
+            r.delete(k);
+            p.add(k);
+          }
+        }
+        pending = p;
+        if (furthest && before(at, furthest)) {
+          pendingFurthest = furthest;
+          furthest = at;
+          current = at;
+        }
+      }
     }
   }
-  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted };
+  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted, deferred, jump, back };
 }
 
 /** «أظهر الكلمة»: the word left out is shown; the hold stays until the reader reads it or carries on. */
@@ -317,13 +552,18 @@ export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): W
   // «مراجعة الحفظ»: what comes after the passage stays veiled too (Mohamed, 19 Dec: the next page showed
   // when he turned to it); a page tasmee carries on there, and nothing ahead shows meanwhile.
   if (!inScope) return hide && scope.kind === 'range' && at.g > scope.to ? 'hidden' : 'plain';
-  // A word shown at the reader's request («أظهر الكلمة») stays visible, tinted as not heard.
-  if (s.prompted.has(keyOf(at))) return 'notHeard';
+  // A word shown at the reader's request («أظهر الكلمة») stays visible, tinted as not heard; when the page
+  // stopped there on a different word, tinted as different, like the card and the bar (Islamic review, 20 Dec).
+  if (s.prompted.has(keyOf(at))) {
+    const here = s.hold && s.hold.at.g === at.g && s.hold.at.w === at.w;
+    if (here ? s.hold!.kind === 'different' : notesAt(s, at).some((x) => x.kind === 'different')) return 'different';
+    return 'notHeard';
+  }
   // Stopped at a word left out: with the text hidden it stays veiled with all after it (the skip reveals
   // nothing); with the text shown the word left out is tinted as not heard.
   if (s.hold && !before(at, s.hold.at)) {
     if (hide) return 'hidden';
-    if (at.g === s.hold.at.g && at.w === s.hold.at.w) return 'notHeard';
+    if (at.g === s.hold.at.g && at.w === s.hold.at.w) return s.hold.kind === 'different' ? 'different' : 'notHeard';
     return 'plain';
   }
   const n = notesAt(s, at).find((x) => x.kind !== 'added');

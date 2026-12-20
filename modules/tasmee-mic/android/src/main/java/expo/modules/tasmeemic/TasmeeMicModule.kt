@@ -8,6 +8,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.MediaMuxer
 import android.media.MediaRecorder
 import android.util.Base64
 import androidx.core.content.ContextCompat
@@ -17,6 +21,8 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /**
  * «التسميع»: the microphone as raw 16 kHz mono PCM for the on-device recitation engine (Tilawa).
@@ -72,6 +78,36 @@ class TasmeeMicModule : Module() {
 
     AsyncFunction("exportAudio") { path: String, name: String, folder: String ->
       exportAudio(path, name, folder)
+    }
+
+    // A kept WAV as AAC in .m4a (Mohamed, 20 Dec: «حجمه كبير شوية في التخزين»): about 0.24 MB a minute
+    // instead of 1.9. The WAV stays the engine's and the recording's while the tasmee runs.
+    AsyncFunction("encodeM4a") { src: String, dst: String ->
+      encodeM4a(src, dst)
+    }
+
+    // A copy in the app's cache, the one folder the share sheet's file provider reaches (the recordings
+    // sit in the no-backup folder, which it cannot serve: sharing failed, Mohamed, 20 Dec).
+    AsyncFunction("shareCopy") { path: String, name: String ->
+      shareCopy(path, name)
+    }
+
+    // A text file in the no-backup folder, where expo-file-system cannot create one (the test builds'
+    // diagnostic log beside a recording, or alone when none was kept).
+    Function("writeText") { path: String, text: String ->
+      try {
+        val f = File(path)
+        f.parentFile?.mkdirs()
+        f.writeText(text)
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    // Several files in one zip in that same cache folder (the test builds' «تصدير التشخيص»).
+    AsyncFunction("zipToShare") { paths: List<String>, names: List<String>, name: String ->
+      zipToShare(paths, names, name)
     }
 
     OnDestroy {
@@ -204,6 +240,131 @@ class TasmeeMicModule : Module() {
     }
   }
 
+  private fun shareDir(): File? {
+    val ctx = appContext.reactContext ?: return null
+    val d = File(ctx.cacheDir, "tasmee-share")
+    // Only the latest share is kept: what was shared before goes.
+    d.listFiles()?.forEach { it.delete() }
+    d.mkdirs()
+    return d
+  }
+
+  private fun shareCopy(path: String, name: String): String? {
+    return try {
+      val src = File(path)
+      if (!src.exists()) return null
+      val out = File(shareDir() ?: return null, name)
+      src.inputStream().use { i -> out.outputStream().use { o -> i.copyTo(o) } }
+      out.absolutePath
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  private fun zipToShare(paths: List<String>, names: List<String>, name: String): String? {
+    return try {
+      val out = File(shareDir() ?: return null, name)
+      ZipOutputStream(out.outputStream()).use { zip ->
+        for (i in paths.indices) {
+          val f = File(paths[i])
+          if (!f.exists()) continue
+          zip.putNextEntry(ZipEntry(names.getOrNull(i) ?: f.name))
+          f.inputStream().use { it.copyTo(zip) }
+          zip.closeEntry()
+        }
+      }
+      out.absolutePath
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  /** 16-bit mono WAV to AAC-LC in an MP4 (.m4a) at 32 kbit/s; false (the WAV kept) when the phone cannot. */
+  private fun encodeM4a(src: String, dst: String): Boolean {
+    val input = File(src)
+    if (!input.exists() || input.length() <= 44) return false
+    val part = File("$dst.part")
+    var codec: MediaCodec? = null
+    var muxer: MediaMuxer? = null
+    var muxing = false
+    return try {
+      RandomAccessFile(input, "r").use { raf ->
+        val head = ByteArray(44)
+        raf.readFully(head)
+        val rate = ByteBuffer.wrap(head, 24, 4).order(ByteOrder.LITTLE_ENDIAN).int.takeIf { it in 8000..48000 } ?: 16000
+        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1).apply {
+          setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+          setInteger(MediaFormat.KEY_BIT_RATE, 32000)
+          setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384)
+        }
+        val c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        codec = c
+        c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        c.start()
+        val m = MediaMuxer(part.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        muxer = m
+        var track = -1
+        val info = MediaCodec.BufferInfo()
+        val buf = ByteArray(8192)
+        var samples = 0L
+        var inputDone = false
+        var outputDone = false
+        while (!outputDone) {
+          if (!inputDone) {
+            val i = c.dequeueInputBuffer(10000)
+            if (i >= 0) {
+              val ib = c.getInputBuffer(i) ?: throw IllegalStateException("input")
+              ib.clear()
+              val want = minOf(ib.remaining(), buf.size) and 1.inv()
+              val n = raf.read(buf, 0, want)
+              val pts = samples * 1_000_000L / rate
+              if (n <= 0) {
+                c.queueInputBuffer(i, 0, 0, pts, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                inputDone = true
+              } else {
+                ib.put(buf, 0, n)
+                samples += n / 2
+                c.queueInputBuffer(i, 0, n, pts, 0)
+              }
+            }
+          }
+          val o = c.dequeueOutputBuffer(info, 10000)
+          if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            track = m.addTrack(c.outputFormat)
+            m.start()
+            muxing = true
+          } else if (o >= 0) {
+            val ob = c.getOutputBuffer(o)
+            if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) info.size = 0
+            if (ob != null && info.size > 0 && muxing) {
+              ob.position(info.offset)
+              ob.limit(info.offset + info.size)
+              m.writeSampleData(track, ob, info)
+            }
+            c.releaseOutputBuffer(o, false)
+            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+          }
+        }
+      }
+      codec?.stop()
+      codec?.release()
+      codec = null
+      if (muxing) muxer?.stop()
+      muxer?.release()
+      muxer = null
+      if (!muxing || part.length() == 0L) throw IllegalStateException("empty")
+      val out = File(dst)
+      if (out.exists()) out.delete()
+      part.renameTo(out)
+    } catch (_: Exception) {
+      try { codec?.release() } catch (_: Exception) {}
+      try { if (muxing) muxer?.stop() } catch (_: Exception) {}
+      try { muxer?.release() } catch (_: Exception) {}
+      part.delete()
+      false
+    }
+  }
+
   private fun exportAudio(path: String, name: String, folder: String): String? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
     val ctx = appContext.reactContext ?: return null
@@ -211,7 +372,7 @@ class TasmeeMicModule : Module() {
     // Download, not Music (Islamic review, 18 Dec): a recitation is kept as a file, never among songs.
     val values = ContentValues().apply {
       put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-      put(MediaStore.MediaColumns.MIME_TYPE, "audio/wav")
+      put(MediaStore.MediaColumns.MIME_TYPE, if (path.endsWith(".m4a")) "audio/mp4" else "audio/wav")
       put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + folder)
       put(MediaStore.MediaColumns.IS_PENDING, 1)
     }

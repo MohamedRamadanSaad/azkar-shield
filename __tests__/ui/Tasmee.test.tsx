@@ -9,7 +9,7 @@ import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp, wordTint } from '../helpers';
 
 // The engine and the microphone are native: here a fake session the test drives.
-const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number } = { onEvents: null, have: false, passage: undefined, stopped: 0 };
+const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number; switched: unknown[] } = { onEvents: null, have: false, passage: undefined, stopped: 0, switched: [] };
 jest.mock('../../src/services/tasmee', () => ({
   haveEngine: () => mockFake.have,
   haveFile: () => mockFake.have,
@@ -23,7 +23,7 @@ jest.mock('../../src/services/tasmee', () => ({
   startTasmee: jest.fn(async (passage: unknown, _pron: boolean, onEvents: (e: TasmeeEvent[]) => void) => {
     mockFake.passage = passage;
     mockFake.onEvents = onEvents;
-    return { pause: jest.fn(), resume: jest.fn(() => true), stop: jest.fn(async () => void (mockFake.stopped += 1)) };
+    return { pause: jest.fn(), resume: jest.fn(() => true), stop: jest.fn(async () => void (mockFake.stopped += 1)), switchTo: jest.fn((p: unknown) => void mockFake.switched.push(p)) };
   }),
 }));
 
@@ -41,6 +41,7 @@ beforeEach(() => {
   mockFake.onEvents = null;
   mockFake.have = false;
   mockFake.stopped = 0;
+  mockFake.switched = [];
 });
 
 describe('«التسميع» on the mushaf page (design أ)', () => {
@@ -77,8 +78,12 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] },
       { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
     ]);
-    expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
-    // The marked word opens its note; nothing the phone heard is written in the page.
+    // A different word stops the page there too (Mohamed, 20 Dec), in both modes.
+    expect(screen.getByTestId('tasmee-status').props.children).toBe('كلمة مختلفة');
+    expect(screen.getByTestId('tasmee-held-card')).toBeTruthy();
+    // With the text hidden the card names only the ayah; the reader carries on, and the marked word opens its note.
+    expect(screen.getByTestId('tasmee-held-text').props.children).toBe('ارجع إلى الآية ٢');
+    await fireEvent.press(screen.getByTestId('tasmee-held-go'));
     await fireEvent.press(await screen.findByTestId('tasmee-word-1-0'));
     expect(await screen.findByText('كلمة مختلفة')).toBeTruthy();
     expect(screen.getByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
@@ -233,6 +238,30 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     });
   });
 
+  // Mohamed, 20 Dec: the engine always gets the words to expect. «من حيث تبدأ» listens freely until the place
+  // is found, then is told the part of the page and sura from there, and the next sura at its end.
+  it('tells the engine the passage once the place is found, and the next sura at the end of one', async () => {
+    mockFake.have = true;
+    await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-free'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    expect(mockFake.passage).toBeNull();
+    await emit([{ type: 'position', state: 'acquiring', observed: [] }]);
+    expect(mockFake.switched).toEqual([]);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 3 }, span: { start: { surah: 1, ayah: 7, word: 1 }, end: { surah: 1, ayah: 7, word: 3 } } }] }]);
+    expect(mockFake.switched).toEqual([{ surah: 1, fromAyah: 7, toAyah: 7 }]);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 8 }, span: { start: { surah: 1, ayah: 7, word: 3 }, end: { surah: 1, ayah: 7, word: 8 } } }] }]);
+    expect(mockFake.switched).toHaveLength(1);
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 7, word: 8 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]);
+    expect(mockFake.switched).toEqual([
+      { surah: 1, fromAyah: 7, toAyah: 7 },
+      { surah: 2, fromAyah: 1, toAyah: 5 },
+    ]);
+  });
+
   // Mohamed, 19 Dec: «لما نقلت للصفحه الي بعد كده الصفحه كانت ظاهره». A page tasmee carries on to the next
   // page, in the same mode, without the summary in between.
   it('carries a page tasmee on to the next page when its last word is reached', async () => {
@@ -264,6 +293,8 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 2 } } }] },
       { type: 'checker', id: 'p1', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
     ]);
+    // The different word stops the page (20 Dec); the reader carries on.
+    await fireEvent.press(await screen.findByTestId('tasmee-held-go'));
     await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 7, word: 9 }, span: { start: { surah: 1, ayah: 3, word: 2 }, end: { surah: 1, ayah: 7, word: 9 } } }] }]);
     await waitFor(() => expect(mockFake.passage).toEqual({ surah: 2, fromAyah: 1, toAyah: 5 }));
     await emit([
@@ -305,11 +336,14 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
     await fireEvent.press(screen.getByTestId('tasmee-begin'));
     await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
-    // The reader is on the first word of ayah 3; ayah 4 is still hidden.
-    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 1 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 1 } } }] }]);
+    // The reader is on the second word of ayah 3 (its first alone is not yet the reader in it, 20 Dec); ayah 4 is still hidden.
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 2 } } }] }]);
     // The tint is a layer in the word's box, the width of the word.
     const bgOf = (id: string) => wordTint(screen.getByTestId(id, { includeHiddenElements: true }));
-    const current = bgOf('ayah-2');
+    // The current word is the ayah's second, not its first: found by its tint among the page's words.
+    const tints = screen.container.queryAll((n) => n.type === 'Text').map((t) => wordTint(t as never));
+    expect(tints.filter((c) => c === '#F0C75A')).toHaveLength(1);
+    const current = tints.find((c) => c === '#F0C75A');
     const hidden = bgOf('ayah-3');
     expect(current).toBe('#F0C75A');
     expect(hidden).toBeDefined();
@@ -391,15 +425,22 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       ]);
       expect(slotHeight()).toBe(before);
       expect(screen.getByTestId('tasmee-bar-title').props.children).toBe('الآية ٢ (٢ من ٧)');
-      expect(await screen.findByTestId('tasmee-note-card')).toBeTruthy();
-      // Corrected: the engine drops the note, and its card goes with it.
+      // A different word stops the page (20 Dec): the card is the stop's, in the same place.
+      expect(await screen.findByTestId('tasmee-held-card')).toBeTruthy();
+      // Corrected: the engine drops the note, and the stop goes with it.
       await emit([{ type: 'checker', id: 'a', state: 'resolved', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } }]);
-      await waitFor(() => expect(screen.queryByTestId('tasmee-note-card')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('tasmee-held-card')).toBeNull());
+      // An addition shows as a note card above the bar, and does not stop the page.
+      await emit([{ type: 'checker', id: 'x', state: 'confirmed', errorClass: 'added_word', location: { surah: 1, ayah: 2, word: 2 } }]);
+      expect(await screen.findByTestId('tasmee-note-card')).toBeTruthy();
+      expect(screen.queryByTestId('tasmee-held-card')).toBeNull();
     });
 
     it('opens the note from its card, and sums up in cards', async () => {
       mockFake.have = true;
-      await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+      // «تلاوة مع المتابعة»: the text shown, so the stop's card names the word and opens its note.
+      const follow: Settings = { ...ready, quran: { ...ready.quran, tasmee: { ...ready.quran.tasmee, hide: false } } };
+      await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: follow });
       await layout();
       await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
       await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
@@ -409,9 +450,8 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
         { type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 2, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 2, word: 2 } } }] },
         { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 1 } },
       ]);
-      await fireEvent.press(await screen.findByTestId('tasmee-note-card-open'));
+      await fireEvent.press(await screen.findByTestId('tasmee-held-open'));
       expect(await screen.findByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
-      expect(screen.queryByTestId('tasmee-note-card')).toBeNull();
       await fireEvent(screen.getByTestId('tasmee-note-backdrop'), 'press');
       await fireEvent.press(screen.getByTestId('tasmee-finish'));
       expect(await screen.findByTestId('tasmee-summary-head')).toBeTruthy();

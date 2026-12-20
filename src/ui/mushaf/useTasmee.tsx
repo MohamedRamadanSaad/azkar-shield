@@ -44,6 +44,7 @@ import {
   twoWaysFits,
   TWO_WAYS,
   keyOf,
+  mushafWord,
   type LiveState,
   type Note,
   type Scope,
@@ -52,14 +53,19 @@ import {
   type WordAt,
 } from '../../domain/tasmee';
 import { pageOf, refOf, todayOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
+import { advanceFrom, passageOf, startSegment, type Segment } from '../../domain/tasmeeSegments';
+import { beginDiag, diagOn, endDiag, liveDiff, logDiag } from '../../services/tasmeeDiag';
 import { downloadEngine, haveEngine, haveFile, releaseEngine, startTasmee, TasmeeDownloadError, deleteEngine, type Running } from '../../services/tasmee';
 import {
   audioFile,
   EXPORT_FOLDER,
   exportRecording,
   finishRecording,
+  hasDiag,
   hasRecording,
   newRecordingId,
+  saveDiag,
+  shareDiag,
   purgeRecordings,
   readTimeline,
   removeAllRecordings,
@@ -68,6 +74,7 @@ import {
   startRecording,
   timeOfAyah,
   usedSpace,
+  lastCompression,
   lastRecording,
   wordAtTime,
   type TimelineStep,
@@ -135,6 +142,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const testBuild = useTestBuild();
   const [quiet, setQuiet] = useState(false);
   const [note, setNote] = useState<WordAt | null>(null);
+  /** A word under a tasmee in the history when sharing it failed. */
+  const [rowMsg, setRowMsg] = useState<{ i: number; text: string } | null>(null);
   /** After a tasmee: what was followed (to the furthest word reached), the passage chosen, and where the phone stopped following. */
   const [summary, setSummary] = useState<{ scope: Scope; planned: Scope; notes: Note[]; reached: WordAt | null; early: boolean; rec: TasmeeRecord | null; pages?: [number, number] | null; ms: number; hide: boolean } | null>(null);
   // The pages already finished in a page tasmee carried on: where it began and their notes.
@@ -150,6 +159,45 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const elapsed = () => clock.current.acc + (clock.current.since !== null ? Date.now() - clock.current.since : 0);
   const [words, setWords] = useState<Map<number, string[]>>(new Map());
   const running = useRef<Running | null>(null);
+  /**
+   * The passage the engine is told now (see domain/tasmeeSegments): the part of the page and sura being
+   * read, rolled on as the reader gets to its end. Null: listening freely to find the place («من حيث تبدأ»).
+   */
+  const steerRef = useRef<{ seg: Segment | null; limit: number; free: boolean; lostSince: number | null }>({ seg: null, limit: TOTAL_AYAHS - 1, free: true, lostSince: null });
+  const switchSeg = (seg: Segment | null, why: 'found' | 'page' | 'sura' | 'lost') => {
+    const sr = steerRef.current;
+    logDiag('switch', { from: sr.seg, to: seg, passage: seg ? passageOf(seg) : null, why });
+    sr.seg = seg;
+    sr.lostSince = null;
+    running.current?.switchTo(seg ? passageOf(seg) : null);
+  };
+  /** Moves the engine's passage on with the reader (called with each batch of the engine's events). */
+  const steer = (events: readonly TasmeeEvent[]) => {
+    if (!running.current) return;
+    const sr = steerRef.current;
+    for (const e of events) {
+      if (e.type !== 'position') continue;
+      if (e.state !== 'locked') {
+        if (sr.free && sr.seg && e.state === 'lost') sr.lostSince ??= Date.now();
+        continue;
+      }
+      sr.lostSince = null;
+      const top = e.observed[0];
+      if (!top) continue;
+      const at = mushafWord(top.word.surah, top.word.ayah, top.word.word);
+      if (!sr.seg) {
+        // «من حيث تبدأ»: the place is found; from now on the engine is told what to expect from there.
+        if (sr.free) switchSeg(startSegment(at.g, sr.limit), 'found');
+        continue;
+      }
+      // While the page waits at a word, the reader may go back to it: the passage stays.
+      if (liveRef.current.hold) continue;
+      const next = advanceFrom(sr.seg, sr.limit, at, wordsOf);
+      if (next) switchSeg(next, next.from === sr.seg.to ? 'page' : 'sura');
+    }
+    // Lost for a while in a tasmee from anywhere: the reader moved elsewhere; listen freely again.
+    if (sr.free && sr.seg && sr.lostSince !== null && Date.now() - sr.lostSince > 6000) switchSeg(null, 'lost');
+  };
   const liveRef = useRef(live);
   liveRef.current = live;
   const wordsRef = useRef(words);
@@ -185,6 +233,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     [quran],
   );
   const wordsOf = useCallback((g: number) => wordsRef.current.get(g)?.length ?? 0, []);
+  // The word's text, for telling a word said in another's place from the engine going back (20 Dec).
+  const textOfWord = useCallback((at: WordAt) => wordsRef.current.get(at.g)?.[at.w], []);
 
   /** The 🎙 button and «التسميع من هذه الآية». */
   const open = (at?: number) => {
@@ -275,23 +325,31 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       for (let g = Math.max(0, PAGE_STARTS[page - 1] - 20); g <= Math.min(TOTAL_AYAHS - 1, pageEnd(page) + 40); g++) gs.push(g);
       await loadWords(gs);
     }
-    // One sura's ayahs: the engine knows the words to expect; anything else it finds by listening.
-    const a = sc.kind === 'range' ? refOf(sc.from) : null;
-    const b = sc.kind === 'range' ? refOf(sc.to) : null;
-    const passage = a && b && a.sura === b.sura ? { surah: a.sura, fromAyah: a.aya, toAyah: b.aya } : null;
+    // The engine always gets the words to expect (Mohamed, 20 Dec): the passage is cut at the suras and
+    // pages and told part by part (steer). «من حيث تبدأ» listens freely only until the place is found.
+    const seg = sc.kind === 'range' ? startSegment(sc.from, sc.to) : null;
+    steerRef.current = { seg, limit: sc.kind === 'range' ? sc.to : TOTAL_AYAHS - 1, free: sc.kind !== 'range', lostSince: null };
+    const passage = seg ? passageOf(seg) : null;
+    if (testBuild) beginDiag({ scope: sc, choice, byPage: byPage ?? false, pron: ts.pron, hide: ts.hide, passage, keep });
     try {
       const r = await startTasmee(
         passage,
         ts.pron,
         (events: TasmeeEvent[]) => {
+          logDiag('events', events);
           setLive((st) => {
-            const next = applyEvents(st, events, wordsOf, pronRef.current, sc);
+            const next = applyEvents(st, events, wordsOf, pronRef.current, sc, textOfWord);
+            if (diagOn()) {
+              const d = liveDiff(st, next);
+              if (d) logDiag('page', d);
+            }
             // The timeline of the recording: when the engine moved to a new word.
             const c = next.current;
             const last = timeline.current[timeline.current.length - 1];
             if (recId.current && c && (!last || last[1] !== c.g || last[2] !== c.w)) timeline.current.push([Math.round(elapsed()), c.g, c.w]);
             return next;
           });
+          steer(events);
         },
         (db) => {
           // The wave: from -60 dB (silence) to -10 dB, in five steps.
@@ -321,6 +379,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         const id = newRecordingId(Date.now());
         if (startRecording(id)) recId.current = id;
       }
+      logDiag('rec', { id: recId.current });
       setStatus('listening');
     } catch {
       setStatus('off');
@@ -380,11 +439,13 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
   const pause = () => {
     running.current?.pause();
+    logDiag('pause', null);
     if (clock.current.since !== null) clock.current = { acc: elapsed(), since: null };
     setStatus('paused');
   };
   const resume = () => {
     if (running.current?.resume()) {
+      logDiag('resume', null);
       clock.current = { acc: clock.current.acc, since: Date.now() };
       setStatus('listening');
     }
@@ -429,6 +490,11 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     const recMs = id ? finishRecording(id, timeline.current) : 0;
     if (id && !span) removeRecording(id);
     const kept = !!id && recMs > 0 && !!span;
+    // The test builds' log goes beside the recording; with none kept, under an id of its own.
+    const diagId = diagOn() && span ? (kept ? id : newRecordingId(Date.now())) : null;
+    const diag = endDiag({ endedAt: new Date().toISOString(), took, recMs, kept, reached: st.furthest, span, notes: notes.map((n) => ({ id: n.id, at: keyOf(n.at), kind: n.kind })), heldAt: st.hold ? keyOf(st.hold.at) : null, quietly });
+    if (diagId && diag) saveDiag(diagId, diag);
+    const recordId = kept ? id : diagId;
     let rec: TasmeeRecord | null = null;
     if (span) {
       // The progress: ayahs whose every word the phone followed (Mohamed, 18 Dec).
@@ -441,7 +507,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         // home card, the day's and week's ayahs). Islamic review, 18 Dec: reading with the text shown
         // is not tasmee, and counting it would tell the reader he memorised what he read.
         const fromMemory = x.quran.tasmee.hide;
-        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: id ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory, prompted: st.prompted.size });
+        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: recordId ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory, prompted: st.prompted.size });
         rec = t0.history[0] ?? null;
         const counted = fromMemory ? { done: addDone(t0.done, followed), lastSura: refOf(span.to).sura } : {};
         return { ...x, quran: { ...x.quran, tasmee: { ...t0, ...counted } } };
@@ -499,6 +565,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     () => () => {
       void running.current?.stop();
       running.current = null;
+      endDiag({});
       // A tasmee left unfinished keeps no recording.
       if (recId.current) {
         finishRecording(recId.current, []);
@@ -669,15 +736,22 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     const b = refOf(sc.to);
     return a.sura === b.sura ? s.range(suraName(a.sura, lang), a.aya, b.aya) : `${s.range(suraName(a.sura, lang), a.aya, a.aya)} – ${s.range(suraName(b.sura, lang), b.aya, b.aya)}`;
   };
-  /** A recording's file name: the passage and when (Latin digits, so the files sort by date). */
+  /**
+   * A recording's file name (Mohamed, 20 Dec): «تسميع - سورة X - الآيات a–b - التاريخ», in Arabic whatever
+   * the app's language, with Latin digits so the files sort by date.
+   */
   const fileTitle = (r: TasmeeRecord) => {
     const a = refOf(r.from);
     const b = refOf(r.to);
     const d = new Date(r.at);
     const two = (n: number) => String(n).padStart(2, '0');
     const when = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}-${two(d.getMinutes())}`;
-    const where = a.sura === b.sura ? `${suraName(a.sura, 'ar')} ${a.aya}-${b.aya}` : `${suraName(a.sura, 'ar')} ${a.aya} - ${suraName(b.sura, 'ar')} ${b.aya}`;
-    return `${s.title} ${where} ${when}`.replace(/[\\/:*?"<>|]/g, '-');
+    const ayat = (x: number, y: number) => (x === y ? `الآية ${x}` : `الآيات ${x}–${y}`);
+    const where =
+      a.sura === b.sura
+        ? `سورة ${suraName(a.sura, 'ar')} - ${ayat(a.aya, b.aya)}`
+        : `سورة ${suraName(a.sura, 'ar')} الآية ${a.aya} - سورة ${suraName(b.sura, 'ar')} الآية ${b.aya}`;
+    return `تسميع - ${where} - ${when}`.replace(/[\\/:*?"<>|]/g, '-');
   };
   const duration = (ms: number) => {
     const secs = Math.max(0, Math.round(ms / 1000));
@@ -925,6 +999,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             </View>
             <Notice />
             {settings.quran.tajweed && tajweedColoursDrawn ? <Text testID="tasmee-tajweed-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.tajweedLine}</Text> : null}
+            <Text testID="tasmee-stops-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.stopsLine}</Text>
             <View style={[styles.chips, styles.centerRow]}>
               <Chip testID="tasmee-options-open" icon="sliders" label={s.options} onPress={() => setStep({ k: 'options' })} />
               <Chip testID="tasmee-history-open" icon="history" label={s.history} onPress={() => setStep({ k: 'history' })} />
@@ -1102,6 +1177,34 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                       </View>
                     ))}
                   </View>
+                  {can || (testBuild && h.id && hasDiag(h.id)) ? (
+                    <View style={styles.chips}>
+                      {can ? (
+                        <Chip
+                          testID={`tasmee-record-share-${i}`}
+                          icon="share"
+                          label={s.share}
+                          onPress={() => {
+                            setRowMsg(null);
+                            void shareRecording(h.id!, fileTitle(h)).then((x) => x === 'failed' && setRowMsg({ i, text: s.shareFailed }));
+                          }}
+                        />
+                      ) : null}
+                      {testBuild && h.id && hasDiag(h.id) ? (
+                        <Chip
+                          testID={`tasmee-record-diag-${i}`}
+                          icon="share"
+                          label={s.exportDiag}
+                          onPress={() => {
+                            setRowMsg(null);
+                            void shareDiag(h.id!, `${fileTitle(h)} - تشخيص`).then((x) => x === 'failed' && setRowMsg({ i, text: s.shareFailed }));
+                          }}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {testBuild && h.id && hasDiag(h.id) ? <Text style={[styles.small, { color: c.muted }]}>{s.exportDiagNote}</Text> : null}
+                  {rowMsg?.i === i ? <Text style={[styles.small, { color: c.muted }]}>{rowMsg.text}</Text> : null}
                 </View>
               );
             })}
@@ -1131,6 +1234,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               {testBuild ? (
                 <Text testID="tasmee-rec-diag" style={[styles.small, { color: c.muted }]}>
                   {s.recDiag(space.count, Math.round(space.bytes / 1024), lastRecording().started, lastRecording().ms === null ? null : Math.round((lastRecording().ms ?? 0) / 1000), lastRecording().error)}
+                  {lastCompression() ? ` ${s.recSize(Math.round(lastCompression()!.wav / 1024), Math.round(lastCompression()!.m4a / 1024))}` : ''}
                 </Text>
               ) : null}
               {space.count ? (
@@ -1313,12 +1417,20 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     {heldWhere(live.hold.at.g)}
                   </Text>
                 ) : (
-                  <>
-                    <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{s.kinds.notHeard}</Text>
+                  // With the word shown, touching it opens its note (a different word: what the phone heard).
+                  <Pressable
+                    testID="tasmee-held-open"
+                    accessibilityRole="button"
+                    accessibilityHint={s.noteCardHint}
+                    disabled={!notesAt(live, live.hold.at).length}
+                    onPress={() => live.hold && setNote(live.hold.at)}
+                    style={[styles.noteCardBody, styles.flexShrink]}
+                  >
+                    <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{live.hold.kind === 'different' ? s.kinds.different : s.kinds.notHeard}</Text>
                     <Text testID="tasmee-held-text" numberOfLines={1} accessibilityLanguage="ar" maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardWord, { color: '#FFFFFF' }]}>
                       {wordText(live.hold.at)}
                     </Text>
-                  </>
+                  </Pressable>
                 )}
               </View>
               {ts.hide && !live.prompted.has(keyOf(live.hold.at)) ? (
@@ -1372,7 +1484,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               </View>
               <View style={styles.floatText}>
                 <Text testID="tasmee-status" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
-                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.hold ? s.held : live.tracking === 'locked' ? s.listening : s.finding}
+                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.hold ? (live.hold.kind === 'different' ? s.kinds.different : s.held) : live.tracking === 'locked' ? s.listening : s.finding}
                 </Text>
                 {/* «الصوت منخفض» takes the ayah line's place, so the bar keeps its height. */}
                 <Text testID="tasmee-bar-title" numberOfLines={1} style={[styles.hint, { color: quiet && status === 'listening' ? c.ink : c.muted }]}>
@@ -1493,7 +1605,15 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           {play.more ? (
             <View style={[styles.chips, styles.centerRow]}>
               <Chip testID="tasmee-export" icon="file" label={s.saveToPhone} onPress={() => void exportNow()} />
-              <Chip testID="tasmee-share" icon="share" label={s.share} onPress={() => play.rec.id && void shareRecording(play.rec.id)} />
+              <Chip
+                testID="tasmee-share"
+                icon="share"
+                label={s.share}
+                onPress={() => {
+                  const r = play.rec;
+                  if (r.id) void shareRecording(r.id, fileTitle(r)).then((x) => x === 'failed' && setPlay((p) => (p ? { ...p, msg: s.shareFailed } : p)));
+                }}
+              />
               <Chip testID="tasmee-delete" icon="close" label={s.deleteRec} onPress={deleteNow} />
             </View>
           ) : null}
