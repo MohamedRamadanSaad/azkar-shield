@@ -94,7 +94,7 @@ export interface LiveState {
    * there: nothing after it is lit, counted or unveiled, until the reader goes back to it, the engine
    * drops the suspicion, or the reader chooses to carry on (`releaseHold`).
    */
-  readonly hold: { readonly id: string; readonly at: WordAt } | null;
+  readonly hold: { readonly id: string; readonly at: WordAt; readonly kind?: 'notHeard' | 'different' } | null;
   /** What the engine followed after the word left out, kept aside while the hold stands. */
   readonly pending: ReadonlySet<string>;
   readonly pendingFurthest: WordAt | null;
@@ -105,7 +105,16 @@ export interface LiveState {
    * not count as recited from memory (the record says how many were shown).
    */
   readonly prompted: ReadonlySet<string>;
+  /**
+   * Notes the engine placed on words the reader has not reached yet (Mohamed, 20 Dec: «لقيت كلمات اتحط تحتها
+   * خط وأنا لسه موصلتش للآية»): kept aside, unseen, until the reader gets within a few words of them; one the
+   * engine takes back goes with it, and those never reached are never shown.
+   */
+  readonly deferred: ReadonlyMap<string, Note>;
 }
+
+/** How far ahead of the furthest word reached a note may stand and still show (in words). */
+export const NOTE_AHEAD = 3;
 
 export const EMPTY_LIVE: LiveState = {
   read: new Set(),
@@ -118,6 +127,7 @@ export const EMPTY_LIVE: LiveState = {
   pendingFurthest: null,
   heldAt: new Set(),
   prompted: new Set(),
+  deferred: new Map(),
 };
 
 export const keyOf = (a: WordAt) => `${a.g}:${a.w}`;
@@ -188,6 +198,7 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
   let notes = s.notes as Map<string, Note>;
   let pending = s.pending as Set<string>;
   let heldAt = s.heldAt as Set<string>;
+  let deferred = (s.deferred ?? new Map()) as Map<string, Note>;
   let { current, furthest, tracking, hold, pendingFurthest } = s;
   let copiedRead = false;
   let copiedNotes = false;
@@ -202,6 +213,28 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
     return notes;
   };
   const inScope = (at: WordAt) => scope.kind === 'free' || (at.g >= scope.from && at.g <= scope.to);
+  /**
+   * Whether a word lies more than NOTE_AHEAD words past where the reader has got to (the furthest word
+   * reached, or the passage's first word before anything is heard): the engine cannot have heard it yet.
+   */
+  const ahead = (at: WordAt) => {
+    const base = furthest ?? (scope.kind === 'range' ? { g: scope.from, w: 0 } : null);
+    if (!base || !before(base, at)) return false;
+    return wordsBetween(base, at, wordsOf).length - 1 > NOTE_AHEAD;
+  };
+  const writeDeferred = () => {
+    if (deferred === s.deferred) deferred = new Map(deferred);
+    return deferred;
+  };
+  /** The notes kept aside that the reader has now come near: shown. */
+  const bringNear = () => {
+    if (!deferred.size) return;
+    for (const [id, n] of [...deferred]) {
+      if (ahead(n.at)) continue;
+      writeDeferred().delete(id);
+      writeNotes().set(id, n);
+    }
+  };
   /** The hold ends; what was followed meanwhile counts (`keep`) or is dropped (the reader went back and reads it again). */
   const release = (keep: boolean) => {
     if (keep) {
@@ -239,6 +272,7 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       for (const w of wordsBetween(start, at, wordsOf)) r.add(keyOf(w));
       current = at;
       if (!furthest || before(furthest, at)) furthest = at;
+      bringNear();
     } else if (e.type === 'checker') {
       const memo = MEMO[e.errorClass];
       const pk = PRON_CLASSES[e.errorClass];
@@ -246,14 +280,16 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
       if (e.state === 'resolved' || e.state === 'uncertain') {
         if (notes.has(e.id)) writeNotes().delete(e.id);
+        if (deferred.has(e.id)) writeDeferred().delete(e.id);
         // The engine no longer thinks a word was left out: following goes on from where the reader is.
         if (hold && hold.id === e.id) release(true);
         continue;
       }
       // A word left out: stop at once, on the engine's first suspicion (tasmee-lab, 19 Dec: on clean
       // recitations the engine never suspected an omission; on every skip it did within two seconds).
-      if (memo === 'notHeard' && !hold && inScope(at) && !heldAt.has(keyOf(at))) {
-        hold = { id: e.id, at };
+      // Never on a word the reader has not reached: the engine cannot have missed what was not read yet.
+      if (memo === 'notHeard' && !hold && inScope(at) && !heldAt.has(keyOf(at)) && !ahead(at)) {
+        hold = { id: e.id, at, kind: 'notHeard' };
         heldAt = new Set(heldAt).add(keyOf(at));
         // Words the engine had already counted from the one left out on go aside, as do current and furthest.
         const p = new Set<string>();
@@ -278,10 +314,37 @@ export function applyEvents(s: LiveState, events: readonly TasmeeEvent[], wordsO
       const shown = e.state === 'confirmed' || (e.state === 'suspected' && e.due === true && memo === 'notHeard');
       if (!shown) continue;
       if (memo === 'added' && scope.kind === 'range' && (at.g < scope.from || at.g > scope.to)) continue;
-      writeNotes().set(e.id, memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk });
+      const note: Note = memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk };
+      if (ahead(at)) {
+        writeDeferred().set(e.id, note);
+        continue;
+      }
+      writeNotes().set(e.id, note);
+      // A different word stops the page too, in both modes (Mohamed, 20 Dec: «لو غلط في كلمة مش بيقف وبيكمل
+      // عادي، وأحيانًا بيقف»): there, once confirmed, as for a word left out. Never on a word Hafs reads in
+      // two correct ways.
+      if (memo === 'different' && e.state === 'confirmed' && !hold && inScope(at) && !heldAt.has(keyOf(at)) && !TWO_WAYS.has(keyOf(at))) {
+        hold = { id: e.id, at, kind: 'different' };
+        heldAt = new Set(heldAt).add(keyOf(at));
+        const p = new Set(pending);
+        const r = writeRead();
+        for (const k of [...r]) {
+          const [g, w] = k.split(':').map(Number);
+          if (before(at, { g, w })) {
+            r.delete(k);
+            p.add(k);
+          }
+        }
+        pending = p;
+        if (furthest && before(at, furthest)) {
+          pendingFurthest = furthest;
+          furthest = at;
+          current = at;
+        }
+      }
     }
   }
-  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted };
+  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted, deferred };
 }
 
 /** «أظهر الكلمة»: the word left out is shown; the hold stays until the reader reads it or carries on. */
@@ -323,7 +386,7 @@ export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): W
   // nothing); with the text shown the word left out is tinted as not heard.
   if (s.hold && !before(at, s.hold.at)) {
     if (hide) return 'hidden';
-    if (at.g === s.hold.at.g && at.w === s.hold.at.w) return 'notHeard';
+    if (at.g === s.hold.at.g && at.w === s.hold.at.w) return s.hold.kind === 'different' ? 'different' : 'notHeard';
     return 'plain';
   }
   const n = notesAt(s, at).find((x) => x.kind !== 'added');

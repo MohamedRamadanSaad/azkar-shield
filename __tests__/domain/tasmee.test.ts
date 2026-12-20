@@ -156,7 +156,9 @@ describe('«التسميع»: what the page shows', () => {
     let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 5), chk('a', 'suspected', 'wrong_word', 67, 1, 2)], wordsOf, false);
     expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
     s = applyEvents(s, [chk('a', 'confirmed', 'wrong_word', 67, 1, 2)], wordsOf, false);
-    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('different');
+    // A different word stops the page there (20 Dec): veiled with the text hidden, marked with it shown.
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, false)).toBe('different');
     s = applyEvents(s, [chk('a', 'resolved', 'wrong_word', 67, 1, 2)], wordsOf, false);
     expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
   });
@@ -231,8 +233,30 @@ describe('«التسميع»: what the page shows', () => {
     // «صدق الله العظيم» after the last ayah: the engine names the next ayah's first word.
     const after = applyEvents(EMPTY_LIVE, [pos(67, 3, 13), chk('x', 'confirmed', 'added_word', 67, 4, 0)], wordsOf, false, range);
     expect(after.notes.size).toBe(0);
-    const inside = applyEvents(EMPTY_LIVE, [chk('y', 'confirmed', 'added_word', 67, 2, 3)], wordsOf, false, range);
+    const inside = applyEvents(EMPTY_LIVE, [pos(67, 2, 4, 0), chk('y', 'confirmed', 'added_word', 67, 2, 3)], wordsOf, false, range);
     expect(inside.notes.size).toBe(1);
+  });
+
+  // Mohamed, 20 Dec: «لقيت كلمات اتحط تحتها خط وأنا بسمع وأنا لسه موصلتش للآية».
+  it('keeps a note on a word not reached yet aside, unseen, until the reader comes near it', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 2, 0), chk('d', 'confirmed', 'wrong_word', 67, 2, 5), chk('p', 'confirmed', 'madd_natural', 67, 2, 6)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+    expect(s.deferred.size).toBe(2);
+    expect(s.hold).toBeNull();
+    expect(lookOf(s, { g: MULK1 + 1, w: 5 }, range, false)).toBe('plain');
+    // The engine takes one back before the reader gets there: it never shows.
+    s = applyEvents(s, [chk('p', 'resolved', 'madd_natural', 67, 2, 6)], wordsOf, true, range);
+    expect(s.deferred.size).toBe(1);
+    // Three words before it, the other shows.
+    s = applyEvents(s, [pos(67, 2, 2, 0)], wordsOf, true, range);
+    expect([...s.notes.keys()]).toEqual(['d']);
+    expect(s.deferred.size).toBe(0);
+  });
+
+  it('never stops on a word left out that the reader has not reached', () => {
+    const s = applyEvents(EMPTY_LIVE, [pos(67, 1, 1, 0), chk('o', 'suspected', 'omitted_word', 67, 3, 2, true)], wordsOf, false, range);
+    expect(s.hold).toBeNull();
+    expect(s.notes.size).toBe(0);
   });
 
   it('takes back words the engine withdraws', () => {
@@ -248,7 +272,7 @@ describe('«التسميع»: a word left out stops the page', () => {
     // al-Mulk 2: the reader skips its 4th word (page word 3) and reads on to the 9th.
     let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 3, 1)], wordsOf, false, range);
     s = applyEvents(s, [pos(67, 2, 6, 5), chk('o', 'suspected', 'omitted_word', 67, 2, 3)], wordsOf, false, range);
-    expect(s.hold).toEqual({ id: 'o', at: { g: MULK1 + 1, w: 3 } });
+    expect(s.hold).toEqual({ id: 'o', at: { g: MULK1 + 1, w: 3 }, kind: 'notHeard' });
     s = applyEvents(s, [pos(67, 2, 8, 5)], wordsOf, false, range);
     expect(s.current).toEqual({ g: MULK1 + 1, w: 2 });
     expect(s.furthest).toEqual({ g: MULK1 + 1, w: 2 });
@@ -305,6 +329,28 @@ describe('«التسميع»: a word left out stops the page', () => {
     s = releaseHold(s);
     expect(lookOf(s, { g: MULK1 + 1, w: 3 }, range, true)).toBe('notHeard');
     expect(cleanTasmee({ history: [{ at: 1, from: 5, to: 9, memo: 0, pron: 0, prompted: 2 }] }).history[0].prompted).toBe(2);
+  });
+
+  // Mohamed, 20 Dec: «لو غلط في كلمة مش بيقف وبيكمل عادي، وأحيانًا بيقف».
+  it('stops at a different word too, in both modes, until the reader reads it again or carries on', () => {
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 2, 4, 1)], wordsOf, false, range);
+    s = applyEvents(s, [pos(67, 2, 6, 5), chk('w', 'confirmed', 'wrong_word', 67, 2, 4)], wordsOf, false, range);
+    expect(s.hold).toEqual({ id: 'w', at: { g: MULK1 + 1, w: 4 }, kind: 'different' });
+    expect(s.furthest).toEqual({ g: MULK1 + 1, w: 4 });
+    expect(s.read.has(`${MULK1 + 1}:5`)).toBe(false);
+    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, false)).toBe('different');
+    expect(lookOf(s, { g: MULK1 + 1, w: 6 }, range, false)).toBe('plain');
+    // Reading the word again lets go.
+    const again = applyEvents(s, [pos(67, 2, 4, 4)], wordsOf, false, range);
+    expect(again.hold).toBeNull();
+    // «تابِع» lets go and counts what was followed meanwhile.
+    expect(releaseHold(s).furthest).toEqual({ g: MULK1 + 1, w: 6 });
+    // Not on a word Hafs reads in two correct ways (al-Tur 37, «ٱلۡمُصَۣيۡطِرُونَ»).
+    const tur = { kind: 'range' as const, from: gOf(52, 37), to: gOf(52, 37) };
+    const two = applyEvents(EMPTY_LIVE, [pos(52, 37, 7, 0), chk('t', 'confirmed', 'wrong_word', 52, 37, 6)], () => 10, false, tur);
+    expect(two.hold).toBeNull();
+    expect(two.notes.size).toBe(1);
   });
 
   it('never stops on a clean recitation, where the engine only suspects wrong words and resolves them', () => {

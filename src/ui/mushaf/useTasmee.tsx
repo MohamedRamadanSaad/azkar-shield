@@ -924,6 +924,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             </View>
             <Notice />
             {settings.quran.tajweed ? <Text testID="tasmee-tajweed-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.tajweedLine}</Text> : null}
+            <Text testID="tasmee-stops-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.stopsLine}</Text>
             <View style={[styles.chips, styles.centerRow]}>
               <Chip testID="tasmee-options-open" icon="sliders" label={s.options} onPress={() => setStep({ k: 'options' })} />
               <Chip testID="tasmee-history-open" icon="history" label={s.history} onPress={() => setStep({ k: 'history' })} />
@@ -1312,12 +1313,20 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     {heldWhere(live.hold.at.g)}
                   </Text>
                 ) : (
-                  <>
-                    <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{s.kinds.notHeard}</Text>
+                  // With the word shown, touching it opens its note (a different word: what the phone heard).
+                  <Pressable
+                    testID="tasmee-held-open"
+                    accessibilityRole="button"
+                    accessibilityHint={s.noteCardHint}
+                    disabled={!notesAt(live, live.hold.at).length}
+                    onPress={() => live.hold && setNote(live.hold.at)}
+                    style={[styles.noteCardBody, styles.flexShrink]}
+                  >
+                    <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{live.hold.kind === 'different' ? s.kinds.different : s.kinds.notHeard}</Text>
                     <Text testID="tasmee-held-text" numberOfLines={1} accessibilityLanguage="ar" maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardWord, { color: '#FFFFFF' }]}>
                       {wordText(live.hold.at)}
                     </Text>
-                  </>
+                  </Pressable>
                 )}
               </View>
               {ts.hide && !live.prompted.has(keyOf(live.hold.at)) ? (
@@ -1371,7 +1380,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               </View>
               <View style={styles.floatText}>
                 <Text testID="tasmee-status" numberOfLines={1} style={[styles.barTitle, { color: c.ink }]}>
-                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.hold ? s.held : live.tracking === 'locked' ? s.listening : s.finding}
+                  {status === 'loading' ? s.loading : status === 'paused' ? s.paused : live.hold ? (live.hold.kind === 'different' ? s.kinds.different : s.held) : live.tracking === 'locked' ? s.listening : s.finding}
                 </Text>
                 {/* «الصوت منخفض» takes the ayah line's place, so the bar keeps its height. */}
                 <Text testID="tasmee-bar-title" numberOfLines={1} style={[styles.hint, { color: quiet && status === 'listening' ? c.ink : c.muted }]}>
