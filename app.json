@@ -105,6 +105,7 @@
           "locationWhenInUsePermission": "نستخدم موقعك على جهازك فقط لحساب مواقيت الصلاة."
         }
       ],
+      "./plugins/withWidgetResizeMin",
       [
         "react-native-android-widget",
         {
@@ -175,6 +176,8 @@
               "description": "الصلاة القادمة والقوس والحرارة والصلوات الخمس والدرع",
               "minWidth": "250dp",
               "minHeight": "110dp",
+              "minResizeWidth": "180dp",
+              "minResizeHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 2,
               "resizeMode": "horizontal|vertical",
@@ -189,6 +192,8 @@
               "description": "الصلاة القادمة والعد التنازلي، والقوس فوق قائمة المواقيت، والدرع وتذكير الأذكار",
               "minWidth": "250dp",
               "minHeight": "180dp",
+              "minResizeWidth": "250dp",
+              "minResizeHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 3,
               "resizeMode": "horizontal|vertical",
@@ -203,6 +208,8 @@
               "description": "القوس بعرض الويدجت والحرارة، والصلاة القادمة، وشبكة المواقيت، والدرع وتذكير الأذكار",
               "minWidth": "250dp",
               "minHeight": "180dp",
+              "minResizeWidth": "250dp",
+              "minResizeHeight": "110dp",
               "targetCellWidth": 4,
               "targetCellHeight": 3,
               "resizeMode": "horizontal|vertical",
@@ -217,6 +224,8 @@
               "description": "القوس والحرارة فوق قائمة المواقيت الست، والدرع",
               "minWidth": "110dp",
               "minHeight": "180dp",
+              "minResizeWidth": "110dp",
+              "minResizeHeight": "110dp",
               "targetCellWidth": 2,
               "targetCellHeight": 3,
               "resizeMode": "horizontal|vertical",

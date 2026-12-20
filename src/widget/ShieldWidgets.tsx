@@ -277,7 +277,7 @@ export function fitSize(text: string, width: number, base: number): number {
  * Latin capitals and digits. `arabic` is the em per Arabic character: 0.5 is
  * safe for short lines with digits (the panel); plain prose runs nearer 0.42.
  */
-function textEms(text: string, arabic = 0.42): number {
+export function textEms(text: string, arabic = 0.42): number {
   return Math.max(1, text.length) * (/[\u0600-\u06FF]/.test(text) ? arabic : 0.6);
 }
 

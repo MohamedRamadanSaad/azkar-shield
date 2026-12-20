@@ -69,7 +69,7 @@ export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number,
   s += `<path d="${arcPath(g, 0, 1)}" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.3" stroke-dasharray="3 4" fill="none"/>`;
   if (body) s += `<path d="${arcPath(g, 0, body.progress)}" stroke="${lit}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="1" y="${g.base - 0.8}" width="${width - 2}" height="1.6" fill="${HORIZON}" opacity="0.85"/>`;
-  const r = Math.max(4.5, Math.min(7, height * 0.075));
+  const r = Math.max(4.5, Math.min(10, height * 0.075));
   if (sky.sun) {
     const p = arcPoint(g, sky.sun.progress);
     s += sunIcon(p.x, p.y, r);
