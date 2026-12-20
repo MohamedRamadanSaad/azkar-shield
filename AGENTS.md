@@ -15,19 +15,20 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+npx tsc --noEmit            # typecheck (npm run typecheck)
+npx jest                    # tests (npm test); npm run check runs both
+npm run audit               # screen audit: renders the screens at many sizes and themes
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run the typecheck and the tests before declaring any task done. There is no ESLint setup in this repo yet, so `npx expo lint` does not apply; the `eslint-disable` comments in the code are placeholders for when it is added.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- This app does **not** use Expo Router and has no `src/app/` folder. Do not add one.
+- Navigation is a small in-house state router: the `Route` union and the screen switch live in `src/ui/AppShell.tsx`, and history is handled by the pure helpers in `src/ui/navHistory.ts` (`navigate`, `goBack`, `replaceWith` for a finished page). The tab bar is `src/ui/components/TabBar.tsx`.
+- Deep links (`muslimshield://...`) and notification targets are parsed in `AppShell.tsx`.
 
 ## Building with EAS
 
@@ -35,6 +36,8 @@ Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submi
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
+
+- Never edit the Quran, hadith or azkar texts or their data files (`src/data/**`, `assets/quran/**`).
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
