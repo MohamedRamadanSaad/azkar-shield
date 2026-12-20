@@ -13,7 +13,7 @@
  * Shared by «القرآن الكريم» and «ورد الختمة» (through MushafView).
  */
 import { memo, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { MushafLine, TajweedRuns } from '../../services/quranText';
 import { FONTS } from '../theme';
 import type { MushafLook } from '../../domain/quranSettings';
@@ -22,7 +22,9 @@ import type { WordLook } from '../../domain/tasmee';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
-import { joinedPieces, tajweedPieces } from '../../domain/tajweed';
+import { QuranWordText, splitAyahNumber, type Runs } from './QuranWord';
+
+export { splitAyahNumber };
 
 /** «آياتها ٥٢» and «مكية» for a sura's header; none for an unknown number. */
 /** The header's «آياتها» and place; a riwaya passes its own ayah counts (they differ from Hafs's). */
@@ -42,7 +44,6 @@ export function suraInfo(sura: number, ayas?: readonly number[]): SuraInfo | und
  * The sajda overline (U+06E4, 26 words) reaches up to 0.73 em: those words carry four.
  */
 export const MARK_ROOM_EM = 0.22;
-const NBSP = '\u00A0';
 const SAJDA_LINE = '\u06E4';
 export const markRoom = (word: string) => (word.includes(SAJDA_LINE) ? 4 : 1);
 
@@ -137,18 +138,6 @@ interface Token {
 }
 
 /** The words of a text line, each with its ayah (a word never spans two ayahs). */
-/**
- * A word and the ayah number that ends it («ٱلۡمُفۡلِحُونَ ۝٥», joined by a no-break space). The
- * number (the font draws its circle) stays in the font's own weight when the words are bold, or the
- * circle fills in (Quran review, 12 Dec).
- */
-export function splitAyahNumber(w: string): readonly [string, string] {
-  const at = w.indexOf('\u06DD');
-  if (at < 0) return [w, ''];
-  const from = at > 0 && w[at - 1] === '\u00A0' ? at - 1 : at;
-  return [w.slice(0, from), w.slice(from)];
-}
-
 /** The runs of a piece that fall in [from, to), shifted to start there. */
 const runsIn = (runs: TajweedRuns[number] | undefined, from: number, to: number, shift = 0) =>
   (runs ?? []).filter(([s, e]) => e > from && s < to).map(([s, e, r]) => [Math.max(s, from) - from + shift, Math.min(e, to) - from + shift, r] as const);
@@ -176,6 +165,62 @@ export function tokensOf(pieces: readonly (readonly [number, string])[], tajweed
 
 export type MushafPageProps = Props;
 
+/** A word of an ayah with its tajweed runs (over this text). */
+export interface AyahWord {
+  readonly text: string;
+  readonly runs?: Runs;
+}
+
+const TATWEEL = '\u0640';
+const HIZB_LEAD = /^\u06DE[\u00A0 ]/;
+
+/**
+ * A word's runs over the drawn text (lengthened with kashida) moved onto its plain text: the drawn text is
+ * the plain one with tatweels added, so each letter keeps its run and only the added tatweels drop out. Null
+ * when the two do not match that way.
+ */
+export function plainRuns(shown: string, plain: string, runs: Runs): Runs | null {
+  const at: number[] = [];
+  let j = 0;
+  for (let i = 0; i < shown.length; i++) {
+    at.push(j);
+    if (j < plain.length && shown[i] === plain[j]) j++;
+    else if (shown[i] !== TATWEEL) return null;
+  }
+  at.push(j);
+  if (j !== plain.length) return null;
+  return runs.map(([s, e, r]) => [at[s], at[e], r] as const).filter(([s, e]) => e > s);
+}
+
+/** Whether the words are the whole ayah: the same text as the ayah's (its number set apart, spaces aside). */
+export function wholeAyah(words: readonly AyahWord[], text: string): boolean {
+  const norm = (t: string) => t.trim().split(/[ \u00A0]+/).join(' ');
+  const joined = norm(words.map((w) => w.text).join(' '));
+  const at = joined.indexOf(' \u06DD');
+  return (at < 0 ? joined : joined.slice(0, at)) === norm(text);
+}
+
+/** An ayah's words on a page, in plain text, with their runs; the hizb sign (۞) left out. */
+export function ayahWordsOn(lines: readonly MushafLine[], g: number): AyahWord[] {
+  const out: AyahWord[] = [];
+  for (const l of lines) {
+    if (l.k !== 'txt') continue;
+    const plain = tokensOf(l.p);
+    const shown = tokensOf(l.d ?? l.p, l.j);
+    plain.forEach((p, i) => {
+      if (p.g !== g || !HAS_LETTER.test(p.text)) return;
+      const d = shown[i];
+      const all = d && d.g === g && d.runs ? plainRuns(d.text, p.text, d.runs) : null;
+      // The hizb sign joined to an ayah's first word («۞ سَيَقُولُ») is the page's, not the ayah's.
+      const cut = HIZB_LEAD.exec(p.text)?.[0].length ?? 0;
+      const runs = cut ? all?.map(([s, e, r]) => [s - cut, e - cut, r] as const).filter(([s]) => s >= 0) : all;
+      const text = p.text.slice(cut);
+      out.push(runs?.length ? { text, runs } : { text });
+    });
+  }
+  return out;
+}
+
 interface Props {
   readonly page: number;
   readonly lines: readonly MushafLine[];
@@ -183,7 +228,11 @@ interface Props {
   readonly height: number;
   readonly c: MushafColors;
   readonly tints: Tints;
-  readonly onAyah: (g: number) => void;
+  /**
+   * A tap on a word of an ayah. While the tajweed colours are on, also given the ayah's words on this page
+   * in their plain text (no kashida), each with its runs, for the ayah menu.
+   */
+  readonly onAyah: (g: number, words?: readonly AyahWord[]) => void;
   readonly ayahLabel: (g: number) => string;
   readonly look?: MushafLook;
   /** Heavier words (synthetic bold: same advance widths, so the lines still fit). */
@@ -196,42 +245,6 @@ interface Props {
    * ayah's words on this page (each with its runs) and the one pressed.
    */
   readonly onWordLong?: (g: number, words: readonly { readonly text: string; readonly runs?: Token['runs'] }[], at: number) => void;
-}
-
-/**
- * A word drawn with its tajweed colours: the same text, cut into nested Texts that change the colour
- * only (no size, weight or font), so the letters join and shape as one word. Each piece keeps the word's
- * fixed size (allowFontScaling={false}), or the system font scale would enlarge the coloured letters alone.
- */
-function TajweedWord({ text, runs, colors, bold }: { text: string; runs: NonNullable<Token['runs']>; colors: readonly string[]; bold: boolean }) {
-  const [word, number] = bold ? splitAyahNumber(text) : [text, ''];
-  return (
-    <>
-      {joinedPieces(tajweedPieces(word, runs)).map(([t, r], i) =>
-        // allowFontScaling={false} like the word itself: a nested Text scales on its own, so at a 130% system
-        // font its letters drew a third larger than the rest of the word (and the line grew past the page).
-        r >= 0 ? (
-          <Text key={i} allowFontScaling={false} style={{ color: colors[r] }}>
-            {t}
-          </Text>
-        ) : (
-          t
-        ),
-      )}
-      {number ? <Text allowFontScaling={false} style={styles.regular}>{number}</Text> : null}
-    </>
-  );
-}
-
-function BoldWord({ text }: { text: string }) {
-  const [word, number] = splitAyahNumber(text);
-  if (!number) return <>{text}</>;
-  return (
-    <>
-      {word}
-      <Text allowFontScaling={false} style={styles.regular}>{number}</Text>
-    </>
-  );
 }
 
 export const MushafPage = memo(function MushafPage({ page, lines, width, height, c, tints, onAyah, ayahLabel, look = 'green', bold = false, font, suraAyas, onWordLong }: Props) {
@@ -314,11 +327,10 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                     const room = markRoom(w);
                     return (
                       <View key={j} style={[styles.wordBox, { height: lineH, marginHorizontal: -room * MARK_ROOM_EM * fs }]}>
-                        <Text allowFontScaling={false} style={[styles.word, face, bold && styles.bold, { fontSize: fs, color: c.ink }]}>
-                          {NBSP.repeat(room)}
-                          {bold ? <BoldWord text={w} /> : w}
-                          {NBSP.repeat(room)}
-                        </Text>
+                        <QuranWordText
+                          draw={{ word: w, lead: room, trail: room, bold, fontFamily: font ?? FONTS.mushaf, fontSize: fs, ink: c.ink }}
+                          style={[styles.word, face, bold && styles.bold, { fontSize: fs, color: c.ink }]}
+                        />
                       </View>
                     );
                   })}
@@ -352,7 +364,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                   const tasmeeBg = words ? (hidden ? words.colors.veil : look === 'current' ? words.colors.current : look === 'notHeard' ? words.colors.markBg : undefined) : undefined;
                   const bg = tasmeeBg ?? (words ? undefined : tint(t.g));
                   const gapBg = words ? (hidden && nextHidden ? words.colors.veil : undefined) : next && next.g === t.g ? bg : undefined;
-                  const onPress = words ? () => (wi !== null && (marked || added) ? words.onWord(t.g, wi) : undefined) : () => onAyah(t.g);
+                  const onPress = words ? () => (wi !== null && (marked || added) ? words.onWord(t.g, wi) : undefined) : () => (colors ? onAyah(t.g, ayahWordsOn(lines, t.g)) : onAyah(t.g));
                   const wordAt = ayahWords?.at[i]?.[j] ?? null;
                   const onLongPress = longPress && ayahWords && wordAt !== null ? () => longPress(t.g, ayahWords.byG.get(t.g) ?? [], wordAt) : undefined;
                   // A noted word that carries its ayah's end sign (word + no-break space + ۝n): drawn in two pieces.
@@ -395,32 +407,26 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                               pointerEvents="none"
                               style={[styles.underline, look === 'pron' && styles.underlineLight, { borderColor: words.colors.mark, left: 0, right: room * MARK_ROOM_EM * lineFs, bottom: lineH * 0.02 }]}
                             />
-                            <Text
-                              allowFontScaling={false}
+                            <QuranWordText
                               testID={wi !== null && (marked || added) ? `tasmee-word-${t.g}-${wi}` : j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
                               accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                               onPress={onPress}
                               suppressHighlighting
+                              draw={{ word: tail.word, lead: room, trail: 0, runs: colors && t.runs ? t.runs.filter(([s]) => s < tail.word.length) : null, colors, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink }}
                               style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
-                            >
-                              {NBSP.repeat(room)}
-                              {colors && t.runs ? (
-                                <TajweedWord text={tail.word} runs={t.runs.filter(([s]) => s < tail.word.length)} colors={colors} bold={bold} />
-                              ) : bold ? (
-                                <BoldWord text={tail.word} />
-                              ) : (
-                                tail.word
-                              )}
-                            </Text>
+                            />
                           </View>
-                          <Text allowFontScaling={false} onPress={onPress} suppressHighlighting style={[styles.word, styles.splitPiece, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}>
-                            {bold ? <BoldWord text={tail.sign} /> : tail.sign}
-                            {NBSP.repeat(room)}
-                          </Text>
+                          <View style={styles.splitPiece}>
+                            <QuranWordText
+                              onPress={onPress}
+                              suppressHighlighting
+                              draw={{ word: tail.sign, lead: 0, trail: room, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink }}
+                              style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
+                            />
+                          </View>
                         </View>
                       ) : (
-                        <Text
-                          allowFontScaling={false}
+                        <QuranWordText
                           testID={words && wi !== null && (marked || added) ? `tasmee-word-${t.g}-${wi}` : j === 0 || tokens[j - 1].g !== t.g ? `ayah-${t.g}` : undefined}
                           accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                           accessibilityElementsHidden={hidden}
@@ -432,11 +438,19 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                           // (Galaxy S24 Ultra, Android 17) the transparent colour did not always take, and the veiled
                           // words showed through (Mohamed's page 106, 18 Dec).
                           style={[styles.word, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }, hidden && styles.hiddenWord]}
-                        >
-                          {NBSP.repeat(room)}
-                          {colors && t.runs && !hidden && look !== 'current' ? <TajweedWord text={t.text} runs={t.runs} colors={colors} bold={bold} /> : bold ? <BoldWord text={t.text} /> : t.text}
-                          {NBSP.repeat(room)}
-                        </Text>
+                          boxStyle={hidden ? styles.hiddenWord : undefined}
+                          draw={{
+                            word: t.text,
+                            lead: room,
+                            trail: room,
+                            runs: colors && t.runs && !hidden && look !== 'current' ? t.runs : null,
+                            colors,
+                            bold,
+                            fontFamily: font ?? FONTS.mushaf,
+                            fontSize: lineFs,
+                            ink: c.ink,
+                          }}
+                        />
                       )}
                     </View>,
                     next && !centred ? <View key={`s${j}`} style={[styles.space, gapBg && { backgroundColor: gapBg }]} /> : null,
@@ -471,7 +485,6 @@ const styles = StyleSheet.create({
   // The mushaf runs right to left whatever the interface language.
   row: { flexDirection: 'row', direction: 'rtl', justifyContent: 'space-between' },
   bold: { fontWeight: '700' },
-  regular: { fontWeight: '400' },
   word: { fontFamily: FONTS.mushaf, writingDirection: 'rtl', includeFontPadding: false, textAlignVertical: 'center' },
   // Words above the gaps (zIndex), so a tinted gap never covers a mark reaching into it; the word
   // overflows its box above and below (a closer pitch than the font's height).

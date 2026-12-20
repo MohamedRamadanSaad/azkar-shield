@@ -1,0 +1,350 @@
+package expo.modules.qurantext
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.fonts.Font
+import android.graphics.text.TextRunShaper
+import android.os.Build
+import android.text.Layout
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import android.annotation.TargetApi
+import com.facebook.react.views.text.ReactTypefaceUtils
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.views.ExpoView
+import kotlin.math.ceil
+
+/**
+ * One word of the mushaf, drawn over React Native's own (transparent) Text of the same word.
+ *
+ * Why: a nested RN Text gives every coloured piece its own font span, and Android shapes each such
+ * span alone, so a coloured piece lost its joins and its contextual forms (لا, «ٱللَّهُ»). A
+ * ForegroundColorSpan is not enough either: Android draws each colour segment as a shaping of its own
+ * (Minikin shapes the segment with the rest of the word only as joining context), so the lam of «لا»
+ * coloured apart from its alef is still drawn as a lone lam (scripts/quran/native-proof.py).
+ *
+ * So the word is shaped as ONE run, with one paint, size and typeface: its glyphs are exactly the
+ * plain word's. A word without colours is drawn as that run (a StaticLayout). A coloured word is drawn
+ * glyph by glyph from the same shaping (Android 12 and later: TextRunShaper, Canvas.drawGlyphs), each
+ * glyph in the colour of the letter it draws. Android does not say which letter a glyph comes from,
+ * so the glyphs are matched back to the word's letters with [HafsGlyphs] (the letters each glyph of the
+ * Complex's font may stand for): in reading order, each glyph takes the first free letter it may draw,
+ * from the last letter matched on. A letter with no glyph of its own is drawn by the letter glyph
+ * before it (a ligature), and must be one of the letters the table gives that ligature.
+ *
+ * The colours (reviews of 20 Dec): a mark takes its own colour only and is never cut; a kashida
+ * follows the letter it lengthens and is no letter of its own («ـن» is all the noon's colour), but a
+ * kashida that seats marks (the hamza of «ٱلۡـَٰٔنَ») takes their colour; a
+ * ligature whose letters differ in colour is cut only where the table has a cut measured from the
+ * font (لله in the name of Allah: the grey on the first lam alone), and is drawn in ink otherwise.
+ * The runs are the data's, unchanged; no joiner (U+200D) is added.
+ *
+ * If the glyphs cannot be matched (another font), or before Android 12, the word is drawn in plain ink:
+ * never a wrong shape, never a colour on the wrong letter. Before Android 12 the app hides the coloured
+ * layer (src/ui/mushaf/QuranWord.tsx: tajweedColoursDrawn).
+ *
+ * The only span is the ayah number of a bold word: the circle stays in the font's regular weight (as
+ * the RN Text draws it); it follows a no-break space, which joins nothing.
+ *
+ * The view draws nothing else: the RN Text under it keeps the layout, the taps and what TalkBack reads.
+ * Its size is that Text's size, and the word is drawn as RN draws it there: first line at the top
+ * (includeFontPadding false), the run right-aligned (right to left).
+ */
+class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  var text = ""
+  var family = ""
+  var sizeDp = 16f
+  var bold = false
+  var regularFrom = -1
+  var ink = Color.BLACK
+  var runs: List<Int> = emptyList()
+  var runColors: List<Int> = emptyList()
+
+  private var layout: StaticLayout? = null
+  /** A coloured word's glyphs, in groups of one font, colour and clip; null to draw the layout. */
+  private var pieces: List<Piece>? = null
+  private var dirty = true
+
+  private class Piece(val ids: IntArray, val positions: FloatArray, val font: Font, val paint: Paint, val clip: RectF?)
+
+  init {
+    setWillNotDraw(false)
+    importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+  }
+
+  fun rebuild() {
+    dirty = true
+    invalidate()
+  }
+
+  /** The family at a weight, the way React Native's Text picks it (and Android's «bold text» setting). */
+  private fun face(weight: Int): Typeface {
+    val tf = ReactTypefaceUtils.applyStyles(null, Typeface.NORMAL, weight, family.ifEmpty { null }, context.assets)
+    return ReactTypefaceUtils.applyFontWeightAdjustment(tf, ReactTypefaceUtils.getFontWeightAdjustment(context)) ?: tf
+  }
+
+  private fun paintOf(typeface: Typeface): TextPaint {
+    val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    p.textSize = sizeDp * resources.displayMetrics.density
+    p.color = ink
+    p.typeface = typeface
+    return p
+  }
+
+  private fun build(): StaticLayout? {
+    if (text.isEmpty()) return null
+    val paint = paintOf(face(if (bold) 700 else 400))
+    val s = SpannableString(text)
+    if (bold && regularFrom in 0 until text.length) {
+      s.setSpan(FaceSpan(face(400)), regularFrom, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    // As wide as the word: one line, never broken.
+    val w = ceil(Layout.getDesiredWidth(s, paint)).toInt().coerceAtLeast(1)
+    return StaticLayout.Builder.obtain(s, 0, s.length, paint, w)
+      .setTextDirection(TextDirectionHeuristics.RTL)
+      .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+      .setIncludePad(false)
+      .setLineSpacing(0f, 1f)
+      .setMaxLines(1)
+      .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+      .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+      .build()
+  }
+
+  /** The colour of the letter at [i]: its run's, or the ink. */
+  private fun colourAt(i: Int): Int {
+    var k = 0
+    while (k + 1 < runs.size) {
+      if (i >= runs[k] && i < runs[k + 1]) return runColors.getOrNull(k / 2) ?: ink
+      k += 2
+    }
+    return ink
+  }
+
+  private fun isMark(c: Char) = Character.getType(c) == Character.NON_SPACING_MARK.toInt()
+
+  /**
+   * The letter each glyph draws (an index into [chars]), the glyphs given in reading order; null when a
+   * glyph is unknown or finds no letter.
+   */
+  private fun owners(ids: IntArray, chars: CharArray, from: Int, to: Int): IntArray? {
+    val table = HafsGlyphs.letters
+    val used = BooleanArray(to - from)
+    val out = IntArray(ids.size)
+    var lo = from
+    for ((k, id) in ids.withIndex()) {
+      val may = table[id] ?: return null
+      var at = -1
+      for (pass in 0..1) {
+        var i = if (pass == 0) lo else from
+        while (i < to) {
+          if (!used[i - from] && may.indexOf(chars[i]) >= 0) {
+            at = i
+            break
+          }
+          i++
+        }
+        if (at >= 0) break
+      }
+      if (at < 0) return null
+      used[at - from] = true
+      out[k] = at
+      if (!isMark(chars[at])) lo = if (chars[at] == '\u0640') at + 1 else at
+    }
+    return out
+  }
+
+  private fun isLetter(c: Char) = !isMark(c) && c != '\u0640'
+
+  /** What each glyph draws: its letters (its own, and those after it with no glyph: a ligature) and its marks with no glyph of their own. */
+  private class Drawn(val letters: Array<IntArray>, val marks: Array<IntArray>)
+
+  /**
+   * The letters each glyph draws (indices into [chars]): its own letter, and the letters after it that
+   * have no glyph of their own, up to the next letter that has one (a ligature); and the marks it draws
+   * that have no glyph of their own. Checked against the font's table: a ligature must draw exactly its
+   * letters, any other glyph one at most. Null otherwise.
+   */
+  private fun drawnLetters(owner: IntArray, ids: IntArray, chars: CharArray, from: Int, to: Int): Drawn? {
+    val glyphOf = IntArray(to - from) { -1 }
+    owner.forEachIndexed { k, o -> glyphOf[o - from] = k }
+    val lists = Array(owner.size) { k -> if (isLetter(chars[owner[k]])) mutableListOf(owner[k]) else mutableListOf() }
+    val marks = Array(owner.size) { mutableListOf<Int>() }
+    var lastLetterGlyph = -1
+    var lastGlyph = -1
+    for (i in from until to) {
+      val g = glyphOf[i - from]
+      if (g >= 0) {
+        lastGlyph = g
+        if (!isMark(chars[i])) lastLetterGlyph = g
+        continue
+      }
+      if (isMark(chars[i])) {
+        if (lastGlyph >= 0) marks[lastGlyph].add(i)
+        continue
+      }
+      if (!isLetter(chars[i])) continue
+      if (lastLetterGlyph < 0) return null
+      lists[lastLetterGlyph].add(i)
+    }
+    for (k in owner.indices) {
+      val drawn = String(CharArray(lists[k].size) { chars[lists[k][it]] })
+      val ligature = HafsGlyphs.ligatures[ids[k]]
+      if (ligature != null) {
+        if (drawn != ligature) return null
+      } else if (lists[k].size > 1) return null
+    }
+    return Drawn(Array(owner.size) { lists[it].toIntArray() }, Array(owner.size) { marks[it].toIntArray() })
+  }
+
+  /** The colour of the letter before [i] (what a kashida takes), or the ink. */
+  private fun colourBefore(i: Int, chars: CharArray, from: Int): Int {
+    for (j in i - 1 downTo from) if (isLetter(chars[j])) return colourAt(j)
+    return ink
+  }
+
+  /**
+   * A glyph's colours: one colour, or, for a ligature whose letters differ, (colour, left, right) pieces
+   * cut where the font's table divides its letters (null cuts: one colour, the ink).
+   */
+  private fun glyphColours(owner: Int, letters: IntArray, marks: IntArray, chars: CharArray, from: Int): List<Int> =
+    when {
+      // A mark takes its own colour only, never cut.
+      isMark(chars[owner]) -> listOf(colourAt(owner))
+      // A kashida: the seat of the marks it carries (the hamza of «ٱلۡـَٰٔنَ») takes their colour; a bare one
+      // follows the letter it lengthens.
+      letters.isEmpty() -> marks.map { colourAt(it) }.distinct().singleOrNull()?.let { listOf(it) } ?: listOf(colourBefore(owner, chars, from))
+      else -> letters.map { colourAt(it) }
+    }
+
+  @TargetApi(Build.VERSION_CODES.S)
+  private fun colouredPieces(l: StaticLayout): List<Piece>? {
+    val chars = text.toCharArray()
+    val n = chars.size
+    val wordEnd = if (bold && regularFrom in 0 until n) regularFrom else n
+    val baseline = l.getLineBaseline(0).toFloat()
+    val out = ArrayList<Piece>()
+    val ranges = listOf(Triple(0, wordEnd, face(if (bold) 700 else 400)), Triple(wordEnd, n, face(400)))
+    for ((from, to, typeface) in ranges) {
+      if (to <= from) continue
+      val base = paintOf(typeface)
+      // The range's left edge in the layout (right to left: where its last letter ends).
+      val x = if (to == n) l.getLineLeft(0) else minOf(l.getPrimaryHorizontal(from), l.getPrimaryHorizontal(to))
+      val glyphs = TextRunShaper.shapeTextRun(chars, from, to - from, 0, n, x, baseline, true, base)
+      val count = glyphs.glyphCount()
+      if (count == 0) continue
+      val ids = IntArray(count) { glyphs.getGlyphId(it) }
+      // The glyphs come left to right; the letters are matched in reading order (right to left).
+      val reading = owners(IntArray(count) { ids[count - 1 - it] }, chars, from, to) ?: return null
+      val owner = IntArray(count) { reading[count - 1 - it] }
+      val drawn = drawnLetters(owner, ids, chars, from, to) ?: return null
+      val fakeBold = typeface.weight >= 600
+      val paintFor = { c: Int, font: Font ->
+        Paint(base).also {
+          it.color = c
+          it.isFakeBoldText = fakeBold && font.style.weight < 600
+        }
+      }
+      val unit = base.textSize / HafsGlyphs.UNITS
+      val far = 1e6f
+      var k = 0
+      while (k < count) {
+        val font = glyphs.getFont(k)
+        val colours = glyphColours(owner[k], drawn.letters[k], drawn.marks[k], chars, from)
+        if (colours.distinct().size > 1) {
+          // A ligature of letters in different colours: cut where the table divides them, or all in ink.
+          val cuts = HafsGlyphs.cuts[ids[k]]
+          val gx = glyphs.getGlyphX(k)
+          val gy = glyphs.getGlyphY(k)
+          val changes = (0 until colours.size - 1).filter { colours[it] != colours[it + 1] }
+          if (cuts == null || cuts.size != colours.size - 1 || changes.any { cuts[it] < 0 }) {
+            out.add(Piece(intArrayOf(ids[k]), floatArrayOf(gx, gy), font, paintFor(ink, font), null))
+          } else {
+            // Reading order: the first letters at the right; each change of colour at its cut.
+            var right = far
+            var first = 0
+            for (j in changes + (colours.size - 1)) {
+              val left = if (j == colours.size - 1) -far else gx + cuts[j] * unit
+              out.add(Piece(intArrayOf(ids[k]), floatArrayOf(gx, gy), font, paintFor(colours[first], font), RectF(left, -far, right, far)))
+              right = left
+              first = j + 1
+            }
+          }
+          k++
+          continue
+        }
+        // A group of glyphs in one font and one colour.
+        val colour = colours[0]
+        var end = k + 1
+        while (end < count && glyphs.getFont(end) == font) {
+          val cs = glyphColours(owner[end], drawn.letters[end], drawn.marks[end], chars, from).distinct()
+          if (cs.size != 1 || cs[0] != colour) break
+          end++
+        }
+        val positions = FloatArray((end - k) * 2)
+        for (g in k until end) {
+          positions[(g - k) * 2] = glyphs.getGlyphX(g)
+          positions[(g - k) * 2 + 1] = glyphs.getGlyphY(g)
+        }
+        out.add(Piece(ids.copyOfRange(k, end), positions, font, paintFor(colour, font), null))
+        k = end
+      }
+    }
+    return out
+  }
+
+  private fun hasRuns(): Boolean {
+    var k = 0
+    while (k + 1 < runs.size) {
+      if (runs[k + 1] > runs[k] && runColors.getOrNull(k / 2) != null) return true
+      k += 2
+    }
+    return false
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    super.onDraw(canvas)
+    if (dirty) {
+      val l = build()
+      layout = l
+      pieces =
+        if (l != null && hasRuns() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { colouredPieces(l) }.getOrNull() else null
+      dirty = false
+    }
+    val l = layout ?: return
+    canvas.save()
+    canvas.translate((width - l.width).toFloat(), 0f)
+    val ps = pieces
+    if (ps == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      l.draw(canvas)
+    } else {
+      for (p in ps) {
+        if (p.clip != null) {
+          canvas.save()
+          canvas.clipRect(p.clip)
+        }
+        canvas.drawGlyphs(p.ids, 0, p.positions, 0, p.ids.size, p.font, p.paint)
+        if (p.clip != null) canvas.restore()
+      }
+    }
+    canvas.restore()
+  }
+
+  private class FaceSpan(private val tf: Typeface) : MetricAffectingSpan() {
+    override fun updateDrawState(p: TextPaint) {
+      p.typeface = tf
+    }
+
+    override fun updateMeasureState(p: TextPaint) {
+      p.typeface = tf
+    }
+  }
+}

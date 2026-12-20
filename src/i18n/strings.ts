@@ -884,7 +884,7 @@ const ar = {
     full: 'ملء الشاشة',
     exitFull: 'الخروج من ملء الشاشة',
     menu: {
-      tafsir: 'التفسير',
+      tafsir: 'التفسير والمعاني',
       mark: 'علامة',
       unmark: 'إزالة العلامة',
       note: 'ملاحظة',
@@ -2303,7 +2303,7 @@ export const en: Strings = {
     full: 'Full screen',
     exitFull: 'Leave full screen',
     menu: {
-      tafsir: 'Tafsir (Arabic)',
+      tafsir: 'Tafsir and word meanings (Arabic)',
       mark: 'Mark',
       unmark: 'Remove mark',
       note: 'Note',

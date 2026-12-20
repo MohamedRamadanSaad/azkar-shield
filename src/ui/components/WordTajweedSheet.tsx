@@ -14,9 +14,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TAJWEED_EXPLAIN, TAJWEED_REFS, type InfoKey, type MatnRef } from '../../data/tajweedInfo';
 import { FATIHA_TEXT, WORD_NOTE_TEXT } from '../../data/tajweedNotes';
-import { joinedPieces, tajweedColors, tajweedPieces, TAJWEED_RULES, type TajweedRule } from '../../domain/tajweed';
+import { tajweedColors, TAJWEED_RULES, type TajweedRule } from '../../domain/tajweed';
 import { matnVerse, sheetNotes, wordRules, type SheetWord } from '../../domain/wordTajweed';
-import { splitAyahNumber } from '../mushaf/MushafPage';
+import { QuranWords, splitAyahNumber } from '../mushaf/QuranWord';
 import type { MushafColors } from '../mushaf/mushafArt';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { refOf } from '../../domain/wird';
@@ -74,25 +74,16 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
 
       {/* The word(s), large, in the mushaf's font and colours (right to left whatever the language). */}
       <View style={[styles.wordBox, { backgroundColor: c.page, borderColor: c.line }]}>
-        <Text testID="word-tajweed-arabic-word" accessibilityLanguage="ar" allowFontScaling={false} style={[styles.word, { color: c.ink }]}>
-          {open.words.map((w, i) => {
-            const [text] = splitAyahNumber(w.text);
-            return (
-              <Text key={i}>
-                {i > 0 ? ' ' : ''}
-                {joinedPieces(tajweedPieces(text, w.runs)).map(([p, r], k) =>
-                  r >= 0 ? (
-                    <Text key={k} style={{ color: colors[r] }}>
-                      {p}
-                    </Text>
-                  ) : (
-                    p
-                  ),
-                )}
-              </Text>
-            );
-          })}
-        </Text>
+        <QuranWords
+          testID="word-tajweed-arabic-word"
+          words={open.words.map((w) => ({ text: splitAyahNumber(w.text)[0], runs: w.runs }))}
+          colors={colors}
+          fontFamily={FONTS.mushaf}
+          fontSize={40}
+          ink={c.ink}
+          textStyle={styles.word}
+          rowStyle={styles.wordRow}
+        />
         {/* Where the word is (islamic-reviewer, 19 Dec): the sura and the ayah, under the word. */}
         <Text testID="word-tajweed-where" style={[styles.where, { color: c.muted }]} maxFontSizeMultiplier={1.3}>
           {t.wird.sheet.title(suraName(refOf(open.g).sura, lang), refOf(open.g).aya)}
@@ -209,6 +200,8 @@ const styles = StyleSheet.create({
   close: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', marginEnd: -10 },
   wordBox: { borderWidth: StyleSheet.hairlineWidth, borderRadius: RADIUS.control, paddingVertical: 10, paddingHorizontal: 12, alignItems: 'center' },
   word: { fontFamily: FONTS.mushaf, fontSize: 40, lineHeight: 76, writingDirection: 'rtl', textAlign: 'center' },
+  // Android, word by word: the Text's 76 pitch at 40 (the words are 70 high), centred.
+  wordRow: { justifyContent: 'center', paddingVertical: 3 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center' },
   chipText: { fontFamily: FONTS.medium, fontSize: 13 },

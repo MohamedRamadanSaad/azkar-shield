@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.qurantext'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.qurantext"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // The app's fonts (expo-font registers them with React Native's font manager) and RN's weight rules.
+  implementation 'com.facebook.react:react-android'
+}
