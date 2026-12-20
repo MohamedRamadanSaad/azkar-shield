@@ -462,7 +462,8 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     expect(screen.queryByTestId('mushaf-tajweed-button')).toBeNull();
     await fireEvent.press(screen.getByTestId('mushaf-options'));
     expect(screen.getByTestId('mushaf-tajweed-option')).toBeTruthy();
-    expect(screen.getByTestId('mushaf-tajweed-note').props.children).toContain('العمدة في التجويد التلقّي عن مقرئ متقن');
+    // «(تجريبي)» in the label, and no paragraph under it (Mohamed, 20 Dec).
+    expect(screen.queryByTestId('mushaf-tajweed-note')).toBeNull();
   });
 
   it('keeps the page\'s own height with the key on: the key sits in the page\'s foot, «تجريبي» even when folded', async () => {

@@ -7,7 +7,7 @@ import { purgeRecordings } from '../services/tasmeeRecordings';
 import { HomeBell } from './components/HomeBell';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { goBack, navigate, type Nav } from './navHistory';
+import { goBack, navigate, replaceWith, type Nav } from './navHistory';
 import { Alert, AppState as RNAppState, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -126,6 +126,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const [nav, setNav] = useState<Nav<Route>>({ route: { name: 'home' }, history: [] });
   const route = nav.route;
   const setRoute = useCallback((r: Route) => setNav((n) => navigate(n, r)), []);
+  /** Leaves a finished page (a lesson, a test, a quiz) without keeping it for the back button. */
+  const finishTo = useCallback((r: Route) => setNav((n) => replaceWith(n, r)), []);
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -513,14 +515,14 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               onSetup={() => go({ name: 'talibSetup', back: route })}
             />
           )}
-          {route.name === 'talibSetup' && <TalibSetup editing onDone={() => setRoute(route.back)} />}
+          {route.name === 'talibSetup' && <TalibSetup editing onDone={() => finishTo(route.back)} />}
           {route.name === 'talibPrograms' && (
             <TalibPrograms onOpen={() => go({ name: 'talib', back: route })} onNew={() => go({ name: 'talib', back: route })} />
           )}
-          {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => setRoute(route.back)} />}
-          {route.name === 'talibTest' && <TalibTest onCert={(stage) => setRoute({ name: 'talibCert', stage, back: route.back })} onDone={() => setRoute(route.back)} />}
+          {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => finishTo(route.back)} />}
+          {route.name === 'talibTest' && <TalibTest onCert={(stage) => finishTo({ name: 'talibCert', stage, back: route.back })} onDone={() => finishTo(route.back)} />}
           {route.name === 'talibCert' && <TalibCert stage={route.stage} />}
-          {route.name === 'talibQuiz' && <TalibQuiz pick={route.pick} onRoad={() => setRoute({ name: 'talib', back: { name: 'home' } })} />}
+          {route.name === 'talibQuiz' && <TalibQuiz pick={route.pick} onRoad={() => finishTo({ name: 'talib', back: { name: 'home' } })} />}
           {route.name === 'nawawi' && <NawawiScreen onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })} />}
           {route.name === 'hadithCat' && (
             <HadithCategoryScreen

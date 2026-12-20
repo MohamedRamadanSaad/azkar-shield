@@ -927,8 +927,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             testID="mushaf-tajweed-option"
             onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
           />
-          {/* The Islamic review (18 Dec): say plainly under the switch what these colours are. */}
-          <Text testID="mushaf-tajweed-note" style={[styles.toggleNote, { color: c.muted }]}>{`${t.quran.tajweed.note} ${t.quran.tajweed.word.hint}.`}</Text>
+          {/* No paragraph under the switch: «(تجريبي)» in its label is enough (Mohamed, 20 Dec). The word
+              sheet's footer and the sources page still say where the colours come from. */}
           <ToggleRow
             c={c}
             label={t.quran.white}

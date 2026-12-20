@@ -3,7 +3,7 @@
  * of ten stations a stage with the test's gate at the top and the next stage locked above it;
  * memorising a hadith in three steps; the stage's review days; the test; the certificate.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type HostInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
@@ -384,6 +384,13 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
   const words = useMemo(() => wordsOf(matn), [matn]);
   // The words to place, in an order of their own (not the hadith's), the same on every redraw.
   const chips = useMemo(() => [...gaps].sort((a, b) => (words[a] < words[b] ? -1 : words[a] > words[b] ? 1 : a - b)), [gaps, words]);
+
+  // Nothing left to study (today's lesson already done, the page reached again): leave at once
+  // rather than show an empty page under the program's title (Mohamed, 20 Dec).
+  const empty = mode !== 'stage' && queue.length === 0;
+  useEffect(() => {
+    if (empty) onDone();
+  }, [empty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (mode === 'stage') return <StageReview queue={queue} onDone={onDone} />;
   if (!cur) return null;

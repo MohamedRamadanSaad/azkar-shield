@@ -36,3 +36,15 @@ export function goBack<R>(nav: Nav<R>, home: R, parent?: R): Nav<R> | null {
   if (!same(nav.route, home)) return { route: home, history: [] };
   return null;
 }
+
+/**
+ * The state after leaving a finished page for `next`: the finished page is not kept for back
+ * (Mohamed, 20 Dec: after today's hadith, the phone's back button opened the finished lesson
+ * again, an empty page). When `next` is the page just behind, it is the same as going back.
+ */
+export function replaceWith<R>(nav: Nav<R>, next: R): Nav<R> {
+  if (same(nav.route, next)) return nav;
+  const last = nav.history[nav.history.length - 1];
+  if (last !== undefined && same(last, next)) return { route: next, history: nav.history.slice(0, -1) };
+  return { route: next, history: nav.history };
+}

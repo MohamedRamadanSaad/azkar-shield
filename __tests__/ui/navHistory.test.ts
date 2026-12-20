@@ -1,4 +1,4 @@
-import { goBack, MAX_HISTORY, navigate, type Nav } from '../../src/ui/navHistory';
+import { goBack, MAX_HISTORY, navigate, replaceWith, type Nav } from '../../src/ui/navHistory';
 
 type R = { name: string; id?: number };
 const home: R = { name: 'home' };
@@ -23,6 +23,18 @@ describe('the phone back button trail', () => {
     n = navigate(n, { name: 'hisn' });
     expect(n.history).toEqual([home]);
     expect(goBack(n, home)!.route).toEqual(home);
+  });
+  it('does not keep a finished lesson for back (Mohamed, 20 Dec: back after today\'s hadith showed an empty page)', () => {
+    // Home's popup opens the lesson; when it ends, the program page replaces it.
+    let n = navigate(start, { name: 'talibStudy' });
+    n = replaceWith(n, { name: 'talib' });
+    expect(n).toEqual({ route: { name: 'talib' }, history: [home] });
+    expect(goBack(n, home)!.route).toEqual(home);
+    // Opened from the program page, the lesson ends back on it, with nothing doubled.
+    let m = navigate(start, { name: 'talib' });
+    m = navigate(m, { name: 'talibStudy' });
+    m = replaceWith(m, { name: 'talib' });
+    expect(m).toEqual({ route: { name: 'talib' }, history: [home] });
   });
   it('ignores a move to the page already shown', () => {
     const n = navigate(start, { name: 'azkar' });
