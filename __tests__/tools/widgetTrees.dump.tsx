@@ -11,7 +11,7 @@ import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import type { Lang, WidgetTheme } from '../../src/domain/types';
 import { BoardWidget, ShieldWidget, TimesWidget, WirdWidget } from '../../src/widget/ShieldWidgets';
-import { PrayerArc, PrayerList, PrayerWide } from '../../src/widget/PrayerWidgets';
+import { PrayerArc, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 import { applyRead, newPlan, todayOf } from '../../src/domain/wird';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
@@ -89,6 +89,7 @@ it('dumps widget trees', () => {
             pwide: buildWidgetTree(<PrayerWide snapshot={snap} size={{ width: z.w, height: z.medium }} />),
             plist: buildWidgetTree(<PrayerList snapshot={snap} size={{ width: z.w, height: Math.min(z.large, 300) }} />),
             parc: buildWidgetTree(<PrayerArc snapshot={snap} size={{ width: z.w, height: Math.min(z.large, 300) }} />),
+            ptimes: buildWidgetTree(<PrayerTimes snapshot={snap} size={{ width: Math.floor(z.w / 2), height: Math.min(z.large, 300) }} />),
           });
       }
   writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-trees.json', JSON.stringify(out));

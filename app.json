@@ -203,6 +203,19 @@
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
               "maxResizeHeight": "2000dp"
+            },
+            {
+              "name": "PrayerTimes",
+              "label": "درع المسلم: المواقيت والقوس",
+              "description": "القوس والحرارة فوق قائمة المواقيت الست، والدرع",
+              "minWidth": "110dp",
+              "minHeight": "180dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp"
             }
           ]
         }

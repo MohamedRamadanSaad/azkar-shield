@@ -1,8 +1,10 @@
 /**
- * The three «الصلاة القادمة» widgets (Mohamed, 20 Dec; board أ/ب/ج, all three wanted):
+ * The four «الصلاة القادمة» widgets (Mohamed, 20 Dec; board أ/ب/ج, all three wanted, and «المواقيت والقوس»):
  *   - PrayerWide  (أ, 4×2): the home card's next prayer and arc, the five prayers in a row.
  *   - PrayerList  (ب, 4×3): the next prayer, its time and countdown; the arc over a list of six.
  *   - PrayerArc   (ج, 4×3): the arc the full width on top, the next prayer, a grid of six.
+ *   - PrayerTimes (2×3, «وكمان ده», 18:54): option ب's left column alone — the arc over the six times,
+ *     with a small shield in its top corner.
  * In every one: the temperature in the middle of the arc above the ground line, whose ends say
  * «شروق» and «غروب»; the shield with the morning and evening azkar (the next reminder, or «قُرئت»),
  * the shield full when both are read. A tap on the shield or an azkar line opens that session's
@@ -22,7 +24,7 @@ import { shieldSvg } from './svg';
 import { arcGeometry, HORIZON, NAVY, prayerArcSvg, PW_GOLD } from './prayerArt';
 import { AMBER, countEms, fitSize, LINE_EM, type WidgetSize } from './ShieldWidgets';
 
-export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc' } as const;
+export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
 
 /** Opens a session's azkar (AppShell, useAppLinks). */
 export const azkarUri = (kind: SessionKind) => `muslimshield://azkar/${kind}`;
@@ -213,6 +215,22 @@ function Chips({ s, k, sunrise, width }: { s: Snapshot; k: number; sunrise: bool
   );
 }
 
+/** The six times (with sunrise) as a list, the next one on gold. */
+function TimesList({ s, width, rowFs, gap, top }: { s: Snapshot; width: number; rowFs: number; gap: number; top: number }) {
+  return (
+    <FlexWidget style={{ flexDirection: 'column', width, marginTop: top }}>
+      {rowsOf(s, true).map((r) => (
+        <FlexWidget key={r.id} style={{ flexDirection: 'row', width, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8, height: line(rowFs) + gap, borderRadius: 8, backgroundColor: r.isNext ? PW_GOLD : CLEAR }}>
+          {ordered(s, [
+            <TextWidget key="n" allowFontScaling={false} text={r.name} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? NAVY : r.quiet ? SOFT : WHITE, fontFamily: r.isNext ? BOLD : REGULAR, fontWeight: r.isNext ? 'bold' : 'normal' }} />,
+            <TextWidget key="t" allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? NAVY : WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />,
+          ])}
+        </FlexWidget>
+      ))}
+    </FlexWidget>
+  );
+}
+
 /** «حدِّد موقعك» in place of the prayers until a place is chosen. */
 function SetPlace({ s, k, width }: { s: Snapshot; k: number; width: number }) {
   return (
@@ -275,21 +293,8 @@ export function PrayerList({ snapshot: s, size }: { snapshot: Snapshot; size?: W
   const leftW = Math.round(Math.min(168 * k, inner * 0.48));
   const rightW = inner - leftW - 10;
   const skyH = Math.round(leftW * 0.48);
-  const rows = rowsOf(s, true);
-  const rowFs = Math.round(12 * k);
   const cdSize = Math.round(20 * k);
-  const list = (
-    <FlexWidget style={{ flexDirection: 'column', width: leftW, marginTop: Math.round(4 * k) }}>
-      {rows.map((r) => (
-        <FlexWidget key={r.id} style={{ flexDirection: 'row', width: leftW, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8, height: line(rowFs) + 2, borderRadius: 8, backgroundColor: r.isNext ? PW_GOLD : CLEAR }}>
-          {ordered(s, [
-            <TextWidget key="n" allowFontScaling={false} text={r.name} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? NAVY : r.quiet ? SOFT : WHITE, fontFamily: r.isNext ? BOLD : REGULAR, fontWeight: r.isNext ? 'bold' : 'normal' }} />,
-            <TextWidget key="t" allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? NAVY : WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />,
-          ])}
-        </FlexWidget>
-      ))}
-    </FlexWidget>
-  );
+  const list = <TimesList s={s} width={leftW} rowFs={Math.round(12 * k)} gap={2} top={Math.round(4 * k)} />;
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(pad), flexDirection: 'row', justifyContent: 'space-between' }}>
       {ordered(s, [
@@ -336,6 +341,38 @@ export function PrayerArc({ snapshot: s, size }: { snapshot: Snapshot; size?: Wi
         ])}
       </FlexWidget>
       {s.locationSet ? <Chips s={s} k={k} sunrise width={inner} /> : <SetPlace s={s} k={k} width={inner} />}
+    </FlexWidget>
+  );
+}
+
+/**
+ * «المواقيت والقوس», 2×3 (Mohamed, 20 Dec 18:54: option ب's left column alone, «وكمان ده»): the arc over
+ * its ground with the temperature in its middle, then the six times with the next one on gold. A small
+ * shield sits in the top corner (the end of the reading direction), over the sky's empty corner: half
+ * per session, full when both are read; a tap on it opens the session's azkar.
+ */
+export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
+  const W = size && size.width > 0 ? size.width : 176;
+  const H = size && size.height > 0 ? size.height : 262;
+  const k = Math.max(0.72, Math.min(1.3, W / 176, H / 262)) * (s.font ?? 1);
+  const pad = Math.round(10 * Math.min(1, k));
+  const inner = W - 2 * pad;
+  const skyH = Math.round(Math.min(inner * 0.5, H * 0.36));
+  const rowFs = Math.round(Math.min(13 * k, (H - 2 * pad - skyH - 6) / 6 / LINE_EM - 1));
+  const d = s.azkarDay;
+  const sw = Math.round(18 * Math.min(1.2, k));
+  const sh = Math.round((sw * 134) / 120);
+  return (
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(pad), flexDirection: 'column', justifyContent: 'space-between' }}>
+      <OverlapWidget style={{ width: inner, height: skyH }}>
+        <Sky s={s} width={inner} height={skyH} k={Math.min(k, 1)} />
+        <FlexWidget style={{ width: inner, flexDirection: 'row', justifyContent: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
+          <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>
+            <SvgWidget svg={shieldSvg(d.percent, sw, 'dark', '')} style={{ width: sw, height: sh }} />
+          </FlexWidget>
+        </FlexWidget>
+      </OverlapWidget>
+      {s.locationSet ? <TimesList s={s} width={inner} rowFs={Math.max(9, rowFs)} gap={3} top={4} /> : <SetPlace s={s} k={Math.min(k, 1)} width={inner} />}
     </FlexWidget>
   );
 }

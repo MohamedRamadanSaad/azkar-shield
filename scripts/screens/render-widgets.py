@@ -105,6 +105,7 @@ body{{margin:0;background:linear-gradient(160deg,#2f5a35,#173d22 60%,#0f2a17);mi
 {''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("wird", "wirdDone") if k in z)}
 {f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z["pwide"])}</div>' if "pwide" in z else ''}
 {''.join(f'<div class="w" style="width:{z["w"]}px;height:{min(z["large"],300)}px">{node(z[k])}</div>' for k in ("plist", "parc") if k in z)}
+{f'<div class="w" style="width:{z["w"]//2}px;height:{min(z["large"],300)}px">{node(z["ptimes"])}</div>' if "ptimes" in z else ''}
 {FIT}</body></html>'''
     path=os.path.join(out,f"widgets@{z['name']}-{tag}.html")
     open(path,'w').write(page)
