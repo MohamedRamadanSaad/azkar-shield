@@ -13,7 +13,7 @@
  *
  * Hafs only: another riwaya shows why, with a way to open Hafs.
  */
-import { createAudioPlayer, requestRecordingPermissionsAsync, getRecordingPermissionsAsync, type AudioPlayer } from 'expo-audio';
+import { requestRecordingPermissionsAsync, getRecordingPermissionsAsync } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState as RNAppState, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { PAGE_STARTS, SURAS } from '../../data/quranMeta';
@@ -57,9 +57,7 @@ import { advanceFrom, passageOf, startSegment, type Segment } from '../../domain
 import { beginDiag, diagOn, endDiag, liveDiff, logDiag } from '../../services/tasmeeDiag';
 import { downloadEngine, haveEngine, haveFile, releaseEngine, startTasmee, TasmeeDownloadError, deleteEngine, type Running } from '../../services/tasmee';
 import {
-  audioFile,
   EXPORT_FOLDER,
-  exportRecording,
   finishRecording,
   hasDiag,
   hasRecording,
@@ -67,16 +65,13 @@ import {
   saveDiag,
   shareDiag,
   purgeRecordings,
-  readTimeline,
   removeAllRecordings,
   removeRecording,
   shareRecording,
   startRecording,
-  timeOfAyah,
   usedSpace,
   lastCompression,
   lastRecording,
-  wordAtTime,
   type TimelineStep,
 } from '../../services/tasmeeRecordings';
 import { buzz } from '../../services/haptics';
@@ -91,6 +86,7 @@ import { useReducedMotion } from '../useBreath';
 import { useTestBuild } from '../useTestBuild';
 import { tajweedColoursDrawn } from './QuranWord';
 import { styles } from './tasmee/tasmeeStyles';
+import { releasePlayer, useRecordingPlayer } from './tasmee/useRecordingPlayer';
 import { Btn, Chip, Head, Notice, Ring, Toggle } from './tasmee/TasmeeParts';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
@@ -148,8 +144,6 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   // The pages already finished in a page tasmee carried on: where it began and their notes.
   const chain = useRef<{ from: number | null; plannedFrom: number | null; notes: Note[]; ms: number } | null>(null);
   /** Listening to a kept recording, the words lighting up from the engine's timeline (design أ). */
-  const [play, setPlay] = useState<{ rec: TasmeeRecord; timeline: TimelineStep[]; pos: number; dur: number; playing: boolean; rate: number; msg: string | null; more?: boolean } | null>(null);
-  const playerRef = useRef<AudioPlayer | null>(null);
   const seekWidth = useRef(0);
   /** The recording being kept for this tasmee, its timeline and its clock (paused time not counted). */
   const recId = useRef<string | null>(null);
@@ -571,108 +565,30 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         removeRecording(recId.current);
         recId.current = null;
       }
-      const pl = playerRef.current;
-      playerRef.current = null;
-      try {
-        pl?.pause();
-        pl?.remove();
-      } catch {
-        // already gone
-      }
+      releasePlayer(player.playerRef);
       void releaseEngine();
     },
     [],
   );
 
   // ---------- Listening to a recording ----------
-  const closePlayer = () => {
-    const pl = playerRef.current;
-    playerRef.current = null;
-    try {
-      pl?.pause();
-      pl?.remove();
-    } catch {
-      // already gone
-    }
-    setPlay(null);
-  };
-  const openPlayer = (rec: TasmeeRecord) => {
-    if (!rec.id || !hasRecording(rec.id)) return;
-    closePlayer();
-    setStep({ k: 'closed' });
-    setSummary(null);
-    setScope(null);
-    setLive(EMPTY_LIVE);
-    const tl = readTimeline(rec.id);
-    void loadWords(Array.from({ length: Math.min(rec.to - rec.from + 1, 400) }, (_, i) => rec.from + i));
-    if (pageOf(rec.from) !== page) goToPage(pageOf(rec.from));
-    try {
-      const pl = createAudioPlayer({ uri: audioFile(rec.id).uri }, { updateInterval: 200 });
-      playerRef.current = pl;
-      pl.addListener('playbackStatusUpdate', (st) => {
-        if (playerRef.current !== pl) return;
-        setPlay((p) => (p ? { ...p, pos: Math.round((st.currentTime ?? 0) * 1000), dur: st.duration ? Math.round(st.duration * 1000) : p.dur, playing: !!st.playing && !st.didJustFinish } : p));
-      });
-      setPlay({ rec, timeline: tl, pos: 0, dur: rec.ms ?? 0, playing: true, rate: 1, msg: null });
-      pl.play();
-    } catch {
-      setPlay(null);
-    }
-  };
-  const seek = (ms: number) => {
-    const pl = playerRef.current;
-    if (!pl || !play) return;
-    const to = Math.max(0, Math.min(ms, play.dur || ms));
-    void pl.seekTo(to / 1000).catch(() => undefined);
-    setPlay((p) => (p ? { ...p, pos: to } : p));
-  };
-  const togglePlay = () => {
-    const pl = playerRef.current;
-    if (!pl || !play) return;
-    if (play.playing) pl.pause();
-    else {
-      if (play.dur && play.pos >= play.dur - 200) void pl.seekTo(0).catch(() => undefined);
-      pl.play();
-    }
-    setPlay((p) => (p ? { ...p, playing: !p.playing } : p));
-  };
-  const RATES = [1, 1.25, 1.5, 0.75];
-  const nextRate = () => {
-    if (!play) return;
-    const r = RATES[(RATES.indexOf(play.rate) + 1) % RATES.length];
-    try {
-      playerRef.current?.setPlaybackRate(r);
-    } catch {
-      // unsupported: stays at the old speed
-    }
-    setPlay((p) => (p ? { ...p, rate: r } : p));
-  };
-  const playWord = play ? wordAtTime(play.timeline, play.pos) : null;
-  const toAyah = (dir: -1 | 1) => {
-    if (!play) return;
-    const g = (playWord?.g ?? play.rec.from) + dir;
-    const t = timeOfAyah(play.timeline, g);
-    if (t !== null) seek(t);
-    else if (dir < 0) seek(0);
-  };
-  // The page follows the words being heard.
-  useEffect(() => {
-    if (!playWord) return;
-    const p = pageOf(playWord.g);
-    if (p !== page) goToPage(p);
-  }, [playWord?.g]); // eslint-disable-line react-hooks/exhaustive-deps
-  const exportNow = async () => {
-    if (!play?.rec.id) return;
-    const r = await exportRecording(play.rec.id, fileTitle(play.rec));
-    setPlay((p) => (p ? { ...p, msg: r === 'saved' ? s.savedTo(EXPORT_FOLDER) : r === 'failed' ? s.exportFailed : null } : p));
-  };
-  const deleteNow = () => {
-    const id = play?.rec.id;
-    closePlayer();
-    if (!id) return;
-    removeRecording(id);
-    updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, history: x.quran.tasmee.history.map((h) => (h.id === id ? { ...h, rec: false } : h)) } } }));
-  };
+  const player = useRecordingPlayer({
+    page,
+    goToPage,
+    beforeOpen: (rec) => {
+      setStep({ k: 'closed' });
+      setSummary(null);
+      setScope(null);
+      setLive(EMPTY_LIVE);
+      void loadWords(Array.from({ length: Math.min(rec.to - rec.from + 1, 400) }, (_, i) => rec.from + i));
+    },
+    fileTitle: (r) => fileTitle(r),
+    savedTo: s.savedTo,
+    exportFailed: s.exportFailed,
+    onDeleted: (id) =>
+      updateSettings((x) => ({ ...x, quran: { ...x.quran, tasmee: { ...x.quran.tasmee, history: x.quran.tasmee.history.map((h) => (h.id === id ? { ...h, rec: false } : h)) } } })),
+  });
+  const { play, setPlay, open: openPlayer, close: closePlayer, seek, toggle: togglePlay, nextRate, playWord, toAyah, exportNow, deleteNow } = player;
 
   const colors = useMemo(
     () => ({
