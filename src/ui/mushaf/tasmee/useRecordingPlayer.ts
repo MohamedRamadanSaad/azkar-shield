@@ -52,7 +52,8 @@ export function useRecordingPlayer(opts: {
     releasePlayer(playerRef);
     setPlay(null);
   };
-  const open = (rec: TasmeeRecord) => {
+  /** Opens a recording, from its start or from `at` milliseconds into it (a place in «تفاصيل التسميع»). */
+  const open = (rec: TasmeeRecord, at = 0) => {
     if (!rec.id || !hasRecording(rec.id)) return;
     close();
     opts.beforeOpen(rec);
@@ -65,7 +66,9 @@ export function useRecordingPlayer(opts: {
         if (playerRef.current !== pl) return;
         setPlay((p) => (p ? { ...p, pos: Math.round((st.currentTime ?? 0) * 1000), dur: st.duration ? Math.round(st.duration * 1000) : p.dur, playing: !!st.playing && !st.didJustFinish } : p));
       });
-      setPlay({ rec, timeline: tl, pos: 0, dur: rec.ms ?? 0, playing: true, rate: 1, msg: null });
+      const from = Math.max(0, Math.min(at, rec.ms ? rec.ms - 200 : at));
+      setPlay({ rec, timeline: tl, pos: from, dur: rec.ms ?? 0, playing: true, rate: 1, msg: null });
+      if (from > 0) void pl.seekTo(from / 1000).catch(() => undefined);
       pl.play();
     } catch {
       setPlay(null);

@@ -45,16 +45,9 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
   const { t, f, lang, rtl } = useUi();
   const s = t.quran.tajweed.word;
   const colors = tajweedColors(dark);
-  const [allFor, setAllFor] = useState<InfoKey | null>(null);
   if (!open) return <BottomSheet visible={false} onClose={onClose} background={c.card} rtl={rtl} testID="word-tajweed"><View /></BottomSheet>;
   const keys = wordRules(open.words, open.next);
   const notes = sheetNotes(open.g, open.words);
-  const nameOf = (k: InfoKey) => (k in t.quran.tajweed.rules ? t.quran.tajweed.rules[k as TajweedRule] : s.extra[k as keyof typeof s.extra]);
-  const colorOf = (k: InfoKey) => {
-    const i = TAJWEED_RULES.indexOf(k as TajweedRule);
-    return i >= 0 ? colors[i] : null;
-  };
-  const refLine = (r: MatnRef) => (r.book === 'tuhfa' ? s.refTuhfa(f.num(r.n)) : s.refJazariyya(f.num(r.n)));
   const placesOf = (n: number) => (n === 1 ? s.place1 : n === 2 ? s.place2 : s.places(f.num(n)));
 
   return (
@@ -111,41 +104,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
           </View>
         ) : null}
 
-        {keys.map((k) => {
-          const color = colorOf(k);
-          const refs = TAJWEED_REFS[k];
-          const shown = allFor === k ? refs : refs.slice(0, SHOWN);
-          return (
-            <View key={k} testID={`word-tajweed-rule-${k}`} style={[styles.row, { borderColor: c.line }]}>
-              <View style={styles.nameRow}>
-                <View style={[styles.dot, color ? { backgroundColor: color } : { borderWidth: 1.5, borderColor: c.muted }]} />
-                <Text style={[styles.ruleName, { color: c.ink }]}>{nameOf(k)}</Text>
-              </View>
-              {/* The explanations quote the Quran's words in Arabic in every language. */}
-              <Text testID={`word-tajweed-original-explain-${k}`} style={[styles.explain, { color: c.ink }]}>{TAJWEED_EXPLAIN[lang][k]}</Text>
-              {shown.map((r) => {
-                const v = matnVerse(r);
-                return (
-                  <View key={`${r.book}${r.n}`} testID={`word-tajweed-ref-${r.book}-${r.n}`} style={[styles.ref, { backgroundColor: c.panel, borderColor: c.line }]}>
-                    <Text style={[styles.refFrom, { color: c.green }]}>{r.book === 'tuhfa' ? s.fromTuhfa : s.fromJazariyya}</Text>
-                    {v ? (
-                      <View testID={`word-tajweed-original-${r.book}-${r.n}`} accessibilityLanguage="ar" accessible style={styles.verse}>
-                        <Text style={[styles.half, { color: c.ink }]}>{v[0]}</Text>
-                        <Text style={[styles.half, { color: c.ink }]}>{v[1]}</Text>
-                      </View>
-                    ) : null}
-                    <Text style={[styles.refLine, { color: c.muted }]}>{refLine(r)}</Text>
-                  </View>
-                );
-              })}
-              {refs.length > SHOWN && allFor !== k ? (
-                <Pressable testID={`word-tajweed-more-${k}`} accessibilityRole="button" onPress={() => setAllFor(k)} style={styles.more}>
-                  <Text style={[styles.moreText, { color: c.green }]}>{s.moreVerses(f.num(refs.length))}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          );
-        })}
+        <RuleRows keys={keys} c={c} dark={dark} />
 
         {notes.notes.map((n) => (
           <View key={n} testID={`word-tajweed-note-${n}`} style={[styles.row, { borderColor: c.line }]}>
@@ -178,6 +137,62 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
         {s.footer}
       </Text>
     </BottomSheet>
+  );
+}
+
+/**
+ * A row per rule of a word: its colour, its name, the short explanation and the verses of «تحفة الأطفال»
+ * and «الجزرية» it rests on (two shown, the rest on a tap). The word sheet's, and «تفاصيل التسميع»'s.
+ */
+export function RuleRows({ keys, c, dark, testPrefix = 'word-tajweed' }: { keys: readonly InfoKey[]; c: MushafColors; dark: boolean; testPrefix?: string }) {
+  const { t, f, lang } = useUi();
+  const s = t.quran.tajweed.word;
+  const colors = tajweedColors(dark);
+  const [allFor, setAllFor] = useState<InfoKey | null>(null);
+  const nameOf = (k: InfoKey) => (k in t.quran.tajweed.rules ? t.quran.tajweed.rules[k as TajweedRule] : s.extra[k as keyof typeof s.extra]);
+  const colorOf = (k: InfoKey) => {
+    const i = TAJWEED_RULES.indexOf(k as TajweedRule);
+    return i >= 0 ? colors[i] : null;
+  };
+  const refLine = (r: MatnRef) => (r.book === 'tuhfa' ? s.refTuhfa(f.num(r.n)) : s.refJazariyya(f.num(r.n)));
+  return (
+    <>
+    {keys.map((k) => {
+        const color = colorOf(k);
+        const refs = TAJWEED_REFS[k];
+        const shown = allFor === k ? refs : refs.slice(0, SHOWN);
+        return (
+          <View key={k} testID={`${testPrefix}-rule-${k}`} style={[styles.row, { borderColor: c.line }]}>
+            <View style={styles.nameRow}>
+              <View style={[styles.dot, color ? { backgroundColor: color } : { borderWidth: 1.5, borderColor: c.muted }]} />
+              <Text style={[styles.ruleName, { color: c.ink }]}>{nameOf(k)}</Text>
+            </View>
+            {/* The explanations quote the Quran's words in Arabic in every language. */}
+            <Text testID={`${testPrefix}-original-explain-${k}`} style={[styles.explain, { color: c.ink }]}>{TAJWEED_EXPLAIN[lang][k]}</Text>
+            {shown.map((r) => {
+              const v = matnVerse(r);
+              return (
+                <View key={`${r.book}${r.n}`} testID={`${testPrefix}-ref-${r.book}-${r.n}`} style={[styles.ref, { backgroundColor: c.panel, borderColor: c.line }]}>
+                  <Text style={[styles.refFrom, { color: c.green }]}>{r.book === 'tuhfa' ? s.fromTuhfa : s.fromJazariyya}</Text>
+                  {v ? (
+                    <View testID={`${testPrefix}-original-${r.book}-${r.n}`} accessibilityLanguage="ar" accessible style={styles.verse}>
+                      <Text style={[styles.half, { color: c.ink }]}>{v[0]}</Text>
+                      <Text style={[styles.half, { color: c.ink }]}>{v[1]}</Text>
+                    </View>
+                  ) : null}
+                  <Text style={[styles.refLine, { color: c.muted }]}>{refLine(r)}</Text>
+                </View>
+              );
+            })}
+            {refs.length > SHOWN && allFor !== k ? (
+              <Pressable testID={`${testPrefix}-more-${k}`} accessibilityRole="button" onPress={() => setAllFor(k)} style={styles.more}>
+                <Text style={[styles.moreText, { color: c.green }]}>{s.moreVerses(f.num(refs.length))}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })}
+    </>
   );
 }
 

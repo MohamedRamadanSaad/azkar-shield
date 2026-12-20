@@ -87,6 +87,7 @@ import { useTestBuild } from '../useTestBuild';
 import { tajweedColoursDrawn } from './QuranWord';
 import { styles } from './tasmee/tasmeeStyles';
 import { releasePlayer, useRecordingPlayer } from './tasmee/useRecordingPlayer';
+import { DetailsAyahs, DetailsWord, notedAyahs, notesOn, useAyahWords } from './tasmee/TasmeeDetails';
 import { Btn, Chip, Head, Notice, Ring, Toggle } from './tasmee/TasmeeParts';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
@@ -100,6 +101,9 @@ type Step =
   | { k: 'options' }
   | { k: 'recAsk'; scope?: Scope; byPage?: boolean }
   | { k: 'history' }
+  /** «تفاصيل التسميع» of the history's record `i`, and the place opened in it. */
+  | { k: 'details'; i: number }
+  | { k: 'detailWord'; i: number; g: number; w: number }
   | { k: 'suras'; sort: SuraSort }
   | { k: 'failed' };
 
@@ -500,7 +504,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         // home card, the day's and week's ayahs). Islamic review, 18 Dec: reading with the text shown
         // is not tasmee, and counting it would tell the reader he memorised what he read.
         const fromMemory = x.quran.tasmee.hide;
-        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: recordId ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory, prompted: st.prompted.size });
+        const t0 = recordTasmee(x.quran.tasmee, now, span.from, span.to, notes, { id: recordId ?? undefined, ms: kept ? recMs : took, rec: kept, hide: fromMemory, prompted: st.prompted.size, timeline: timeline.current });
         rec = t0.history[0] ?? null;
         const counted = fromMemory ? { done: addDone(t0.done, followed), lastSura: refOf(span.to).sura } : {};
         return { ...x, quran: { ...x.quran, tasmee: { ...t0, ...counted } } };
@@ -590,6 +594,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   });
   const { play, setPlay, open: openPlayer, close: closePlayer, seek, toggle: togglePlay, nextRate, playWord, toAyah, exportNow, deleteNow } = player;
 
+  // «تفاصيل التسميع»: the words of the ayahs with places noted, with their tajweed runs.
+  const detailRec = step.k === 'details' || step.k === 'detailWord' ? ts.history[step.i] : undefined;
+  const detailGs = useMemo(() => (detailRec?.notes ? notedAyahs(detailRec.notes) : []), [detailRec?.notes]);
+  const detailWords = useAyahWords(quran, detailGs);
   const colors = useMemo(
     () => ({
       veil: c.chip,
@@ -1018,6 +1026,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                       </View>
                     ))}
                   </View>
+                  <View style={styles.chips}>
+                    <Chip c={c} testID={`tasmee-record-details-${i}`} icon="contents" label={s.details} onPress={() => setStep({ k: 'details', i })} />
+                  </View>
                   {can || (testBuild && h.id && hasDiag(h.id)) ? (
                     <View style={styles.chips}>
                       {can ? (
@@ -1120,6 +1131,90 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 setStep({ k: 'closed' });
               }}
             />
+          </>
+        );
+      }
+      case 'details':
+      case 'detailWord': {
+        const h = ts.history[step.i];
+        if (!h) return null;
+        const head = (
+          <View style={styles.barRow}>
+            <View style={styles.flex}>
+              <Text style={[styles.rowLabel, { color: c.ink }]}>{rangeLabel({ kind: 'range', from: h.from, to: h.to })}</Text>
+              <Text style={[styles.hint, { color: c.muted }]}>{`${f.gregorian(new Date(h.at))} ${f.clock(new Date(h.at))}`}</Text>
+            </View>
+          </View>
+        );
+        if (step.k === 'detailWord' && h.notes) {
+          const list = detailWords?.get(step.g) ?? [];
+          const here = notesOn(h.notes, step.g, step.w);
+          const can = !!h.id && !!h.rec && hasRecording(h.id);
+          return (
+            <>
+              <Text style={[styles.title, { color: c.ink }]}>{s.detailWordTitle}</Text>
+              <DetailsWord
+                notes={here}
+                word={list[step.w]}
+                next={list[step.w + 1]}
+                where={shortRef(step.g)}
+                c={c}
+                dark={night}
+                canPlay={can}
+                onPlay={(at) => openPlayer(h, at)}
+                texts={{
+                  kindName: (k) => s.kinds[k],
+                  explain: (n) => (n.k === 'different' ? s.differentText : n.k === 'notHeard' ? s.notHeardText : n.k === 'added' ? s.addedBeforeText : n.p ? s.pronText[n.p] : s.kinds.pron),
+                  experimental: s.experimental,
+                  correct: s.correct,
+                  playHere: s.playHere,
+                  noPlay: can ? s.noPlayHere : s.noRec,
+                  rulesTitle: s.wordRulesTitle,
+                  rulesNote: s.wordRulesNote,
+                  noRule: t.quran.tajweed.word.noRule,
+                  sources: t.quran.tajweed.word.sources,
+                  footer: t.quran.tajweed.word.footer,
+                }}
+              />
+              <Btn c={c} testID="tasmee-detail-back" label={s.back} primary={false} onPress={() => setStep({ k: 'details', i: step.i })} />
+            </>
+          );
+        }
+        return (
+          <>
+            <Text style={[styles.title, { color: c.ink }]}>{s.detailsTitle}</Text>
+            {head}
+            <Text testID="tasmee-details-limit" style={[styles.small, { color: c.ink }]}>{s.detailsLimit}</Text>
+            {!h.notes ? (
+              <>
+                <View style={styles.chips}>
+                  {(h.counts ? (['different', 'notHeard', 'added', 'pron'] as const).map((x) => `${s.countsShort[x]} ${f.num(h.counts![x])}`) : [s.memoNotes(h.memo), s.pronNotes(h.pron)]).map((x) => (
+                    <View key={x} style={[styles.chip, { backgroundColor: c.chip }]}>
+                      <Text style={[styles.small, { color: c.ink }]}>{x}</Text>
+                    </View>
+                  ))}
+                </View>
+                <Text testID="tasmee-details-old" style={[styles.body, { color: c.muted }]}>{s.detailsOld}</Text>
+              </>
+            ) : h.notes.length === 0 ? (
+              <Text testID="tasmee-details-none" style={[styles.body, { color: c.muted }]}>{s.none}</Text>
+            ) : detailWords === null ? (
+              <Text style={[styles.body, { color: c.muted }]}>{s.loading}</Text>
+            ) : (
+              <>
+                <Text style={[styles.small, { color: c.muted }]}>{s.detailsHint}</Text>
+                <DetailsAyahs
+                  rec={{ ...h, notes: h.notes }}
+                  words={detailWords}
+                  c={c}
+                  marks={colors}
+                  kindName={(k) => s.kinds[k]}
+                  ayahRef={shortRef}
+                  onWord={(g, w) => setStep({ k: 'detailWord', i: step.i, g, w })}
+                />
+              </>
+            )}
+            <Btn c={c} testID="tasmee-details-back" label={s.back} primary={false} onPress={() => setStep({ k: 'history' })} />
           </>
         );
       }

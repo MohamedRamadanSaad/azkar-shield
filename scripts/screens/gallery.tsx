@@ -174,9 +174,18 @@ const settings = {
       pron: page.startsWith('tasmee'),
       // From memory, from memory, read with the text shown (apart: Islamic review, 18 Dec), and one from
       // before the modes. The home card's sura was recited from memory yesterday.
-      history: /^tasmee-(history|player|suras)/.test(page)
+      history: /^tasmee-(history|player|suras|detail)/.test(page)
         ? [
-            { at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 2, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 0, pron: 1 }, hide: true },
+            {
+              at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 3, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 1, pron: 1 }, hide: true,
+              // «تفاصيل التسميع» (design ب, 20 Dec): a word said differently, one not heard, a pronunciation note, an addition.
+              notes: [
+                { k: 'different' as const, g: 148, w: 3, t: 30000 },
+                { k: 'notHeard' as const, g: 149, w: 7, t: 42000 },
+                { k: 'pron' as const, g: 150, w: 2, p: 'madd' as const, t: 52000 },
+                { k: 'added' as const, g: 151, w: 0 },
+              ],
+            },
             { at: NOW.getTime() - 27 * 3600e3, from: 148, to: 152, memo: 4, pron: 0, hide: true },
             { at: NOW.getTime() - 2 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0, hide: false },
             { at: NOW.getTime() - 3 * 86400e3, from: 5241, to: 5252, memo: 0, pron: 0 },
@@ -184,12 +193,12 @@ const settings = {
         : page === 'home-tasmee'
           ? [{ at: NOW.getTime() - 26 * 3600e3, from: 7, to: 60, memo: 0, pron: 0, hide: true }]
           : [],
-      weak: (/^tasmee-(history|player|suras)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+      weak: (/^tasmee-(history|player|suras|detail)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
       // «التسجيل» (design أ, 18 Dec): asked on its own page, kept elsewhere so the pages go on to the tasmee.
       record: page === 'tasmee-rec-ask' ? ('ask' as const) : ('yes' as const),
       // The progress: al-Fatiha whole and some of al-Baqara; the home card continues al-Baqara.
       // «السور المسمَّعة» adds al-Mulk whole and a little of Ya-Sin, for the ring complete and nearly empty.
-      done: /^tasmee-(history|player|suras)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
+      done: /^tasmee-(history|player|suras|detail)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
       lastSura: page === 'home-tasmee' ? 2 : 0,
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
@@ -812,6 +821,9 @@ function Page() {
     case 'tasmee-player':
     case 'tasmee-player-more':
     case 'tasmee-suras':
+    case 'tasmee-details':
+    case 'tasmee-detail-word':
+    case 'tasmee-detail-word-end':
     case 'tasmee-tajweed-choose':
     case 'tasmee-tajweed-live':
     case 'tasmee-tajweed-note':
@@ -827,10 +839,13 @@ function Page() {
           {tp === 'tasmee-download' ? <Press id="tasmee-intro-next" /> : null}
           {tp === 'tasmee-download' ? <Press id="tasmee-mic-allow" /> : null}
           {tp === 'tasmee-download' ? <Press id="tasmee-download" /> : null}
-          {/^tasmee-(history|player|suras)/.test(tp) ? <Press id="tasmee-history-open" /> : null}
+          {/^tasmee-(history|player|suras|detail)/.test(tp) ? <Press id="tasmee-history-open" /> : null}
           {tp === 'tasmee-options' ? <Press id="tasmee-options-open" /> : null}
           {tp === 'tasmee-history-end' ? <ScrollTo id="tasmee-rec-settings" /> : null}
           {tp === 'tasmee-suras' ? <Press id="tasmee-suras-open" /> : null}
+          {tp.startsWith('tasmee-detail') ? <Press id="tasmee-record-details-0" /> : null}
+          {tp.startsWith('tasmee-detail-word') ? <Press id="tasmee-detail-word-148-3" /> : null}
+          {tp === 'tasmee-detail-word-end' ? <ScrollTo id="tasmee-detail-back" /> : null}
           {/^tasmee-player/.test(tp) ? <Press id="tasmee-play-0" /> : null}
           {tp === 'tasmee-player-more' ? <Press id="tasmee-more" /> : null}
           {tp === 'tasmee-live' || tp.startsWith('tasmee-held') || tp === 'tasmee-note' || tp === 'tasmee-summary' || tp === 'tasmee-rec-ask' ? <Press id="tasmee-choice-page" /> : null}

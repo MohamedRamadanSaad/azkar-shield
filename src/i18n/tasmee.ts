@@ -246,6 +246,20 @@ export const TASMEE_AR = {
   promptHint: 'تظهر الكلمة، ولا تُحسب آيتها مما سمّعته من حفظك.',
   buzzOpt: 'اهتزاز عند التنبيه',
   buzzHint: 'يهتزّ الهاتف مرة واحدة إذا لم تُسمَع كلمة أو قُرئت كلمة مختلفة.',
+  // «تفاصيل التسميع» (Mohamed, 20 Dec, design ب): a saved tasmee's places, with the right word and its rules.
+  details: 'التفاصيل',
+  detailsTitle: 'تفاصيل التسميع',
+  detailsHint: 'اضغط على كلمة معلَّمة لترى الصحيح وأحكام الكلمة.',
+  detailsLimit: 'يلتقط التسميع أخطاء الكلمات: كلمةً مختلفة، أو كلمةً لم تُسمَع، أو زيادة. ولا يحكم على أداء أحكام التجويد، فالأحكام المذكورة تحت كل كلمة للمراجعة، لا حكمٌ على قراءتك.',
+  detailsOld: 'حُفظ من هذا التسميع عدد الملاحظات وحده، ومواضعها تُحفظ من هذا التحديث.',
+  detailWordTitle: 'موضع للمراجعة',
+  /** An addition is noted on the word it comes before. */
+  addedBeforeText: 'سمع الجهاز قبل هذه الكلمة كلامًا ليس من الآية.',
+  correct: 'الصحيح',
+  playHere: 'استمع إلى هذا الموضع',
+  noPlayHere: 'لا يُعرف موضع هذه الملاحظة في التسجيل.',
+  wordRulesTitle: 'أحكام هذه الكلمة',
+  wordRulesNote: 'أحكامٌ في الكلمة للمراجعة، وليست حكمًا على أدائك لها.',
 };
 
 export type TasmeeStrings = typeof TASMEE_AR;
@@ -455,6 +469,18 @@ export const TASMEE_EN: TasmeeStrings = {
   promptHint: 'The word is shown, and its ayah is not counted as recited from memory.',
   buzzOpt: 'Vibrate on a note',
   buzzHint: 'The phone vibrates once when a word is not heard or a different word is read.',
+  details: 'Details',
+  detailsTitle: 'Tasmeeʿ details',
+  detailsHint: 'Tap a marked word to see the right word and its rules.',
+  detailsLimit: 'Tasmeeʿ catches word mistakes: a different word, a word not heard, or something added. It does not judge how the tajweed rules were performed, so the rules under each word are for review, not a judgement of your recitation.',
+  detailsOld: 'Only the number of notes was kept for this tasmeeʿ; their places are kept from this update on.',
+  detailWordTitle: 'A place to review',
+  addedBeforeText: 'The phone heard words before this one that are not in the ayah.',
+  correct: 'Correct',
+  playHere: 'Listen to this place',
+  noPlayHere: 'Where this note falls in the recording is not known.',
+  wordRulesTitle: 'Rules in this word',
+  wordRulesNote: 'Rules in the word, for review; not a judgement of how you read it.',
 };
 
 const fr = fmt('fr');
@@ -663,6 +689,18 @@ export const TASMEE_FR: TasmeeStrings = {
   promptHint: 'Le mot s’affiche, et son verset n’est pas compté comme récité par cœur.',
   buzzOpt: 'Vibrer lors d’une remarque',
   buzzHint: 'Le téléphone vibre une fois quand un mot n’est pas entendu ou qu’un mot différent est lu.',
+  details: 'Détails',
+  detailsTitle: 'Détails du tasmi‘',
+  detailsHint: 'Touchez un mot marqué pour voir le mot correct et ses règles.',
+  detailsLimit: 'Le tasmi‘ relève les erreurs de mots : un mot différent, un mot non entendu ou un ajout. Il ne juge pas l’application des règles de tajwid ; les règles indiquées sous chaque mot sont à réviser, ce n’est pas un jugement sur votre récitation.',
+  detailsOld: 'Seul le nombre de remarques a été conservé pour ce tasmi‘ ; leurs emplacements sont conservés à partir de cette mise à jour.',
+  detailWordTitle: 'Un passage à réviser',
+  addedBeforeText: 'Le téléphone a entendu avant ce mot des paroles qui ne font pas partie du verset.',
+  correct: 'Correct',
+  playHere: 'Écouter ce passage',
+  noPlayHere: 'L’emplacement de cette remarque dans l’enregistrement est inconnu.',
+  wordRulesTitle: 'Règles de ce mot',
+  wordRulesNote: 'Règles présentes dans le mot, à réviser ; ce n’est pas un jugement sur votre lecture.',
 };
 
 const de = fmt('de');
@@ -871,6 +909,18 @@ export const TASMEE_DE: TasmeeStrings = {
   promptHint: 'Das Wort wird gezeigt, und sein Vers zählt nicht als auswendig rezitiert.',
   buzzOpt: 'Vibrieren bei einem Hinweis',
   buzzHint: 'Das Handy vibriert einmal, wenn ein Wort nicht gehört oder ein anderes Wort gelesen wird.',
+  details: 'Details',
+  detailsTitle: 'Tasmi‘-Details',
+  detailsHint: 'Tippe auf ein markiertes Wort, um das richtige Wort und seine Regeln zu sehen.',
+  detailsLimit: 'Das Tasmi‘ erkennt Wortfehler: ein anderes Wort, ein nicht gehörtes Wort oder einen Zusatz. Es beurteilt nicht, wie die Tadschwid-Regeln ausgeführt wurden; die Regeln unter jedem Wort dienen der Wiederholung und sind kein Urteil über deine Rezitation.',
+  detailsOld: 'Für dieses Tasmi‘ wurde nur die Zahl der Hinweise gespeichert; ihre Stellen werden ab diesem Update gespeichert.',
+  detailWordTitle: 'Eine Stelle zum Wiederholen',
+  addedBeforeText: 'Das Handy hat vor diesem Wort Worte gehört, die nicht zum Vers gehören.',
+  correct: 'Richtig',
+  playHere: 'Diese Stelle anhören',
+  noPlayHere: 'Wo dieser Hinweis in der Aufnahme liegt, ist nicht bekannt.',
+  wordRulesTitle: 'Regeln in diesem Wort',
+  wordRulesNote: 'Regeln im Wort, zur Wiederholung; kein Urteil darüber, wie du es gelesen hast.',
 };
 
 const pt = fmt('pt');
@@ -1079,4 +1129,16 @@ export const TASMEE_PT: TasmeeStrings = {
   promptHint: 'A palavra é mostrada, e o seu versículo não conta como recitado de memória.',
   buzzOpt: 'Vibrar numa observação',
   buzzHint: 'O telemóvel vibra uma vez quando uma palavra não é ouvida ou é lida uma palavra diferente.',
+  details: 'Detalhes',
+  detailsTitle: 'Detalhes do tasmi‘',
+  detailsHint: 'Toque numa palavra marcada para ver a palavra correta e as suas regras.',
+  detailsLimit: 'O tasmi‘ deteta erros de palavras: uma palavra diferente, uma palavra não ouvida ou um acréscimo. Não julga a aplicação das regras de tajwid; as regras indicadas em cada palavra são para revisão, não um juízo sobre a sua recitação.',
+  detailsOld: 'Deste tasmi‘ guardou-se apenas o número de observações; os seus lugares são guardados a partir desta atualização.',
+  detailWordTitle: 'Um lugar para rever',
+  addedBeforeText: 'O telemóvel ouviu antes desta palavra palavras que não pertencem ao versículo.',
+  correct: 'Correto',
+  playHere: 'Ouvir este lugar',
+  noPlayHere: 'Não se sabe onde fica esta observação na gravação.',
+  wordRulesTitle: 'Regras desta palavra',
+  wordRulesNote: 'Regras presentes na palavra, para revisão; não é um juízo sobre a forma como a leu.',
 };

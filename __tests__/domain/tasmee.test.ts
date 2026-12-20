@@ -544,13 +544,67 @@ describe('«التسميع»: what is kept on the phone', () => {
     let t = recordTasmee(DEFAULT_TASMEE, 100, 5, 9, notes);
     t = recordTasmee(t, 200, 5, 9, notes.slice(0, 1));
     expect(t.history).toEqual([
-      { at: 200, from: 5, to: 9, memo: 1, pron: 0, counts: { different: 1, notHeard: 0, added: 0, pron: 0 } },
-      { at: 100, from: 5, to: 9, memo: 1, pron: 1, counts: { different: 1, notHeard: 0, added: 0, pron: 1 } },
+      { at: 200, from: 5, to: 9, memo: 1, pron: 0, counts: { different: 1, notHeard: 0, added: 0, pron: 0 }, notes: [{ k: 'different', g: 5, w: 2 }] },
+      {
+        at: 100,
+        from: 5,
+        to: 9,
+        memo: 1,
+        pron: 1,
+        counts: { different: 1, notHeard: 0, added: 0, pron: 1 },
+        notes: [
+          { k: 'different', g: 5, w: 2 },
+          { k: 'pron', g: 5, w: 3, p: 'madd' },
+        ],
+      },
     ]);
     // With a kept recording: its id and length.
     const r = recordTasmee(DEFAULT_TASMEE, 300, 5, 9, [], { id: 'tq', ms: 61234.6, rec: true });
     expect(r.history[0]).toMatchObject({ id: 'tq', ms: 61235, rec: true });
     expect(repeatedPlaces(t)).toEqual([{ at: { g: 5, w: 2 }, times: 2 }]);
+  });
+
+  // «تفاصيل التسميع» (Mohamed, 20 Dec, design ب): the places are kept with the time to play each from.
+  it('keeps the places in mushaf order, each with the time to play it from when the recording was kept', () => {
+    const notes = [
+      { id: 'b', kind: 'notHeard' as const, at: { g: 10, w: 11 } },
+      { id: 'a', kind: 'different' as const, at: { g: 9, w: 6 } },
+    ];
+    const timeline = [
+      [0, 9, 0],
+      [5000, 9, 6],
+      [24000, 10, 10],
+      [26000, 11, 0],
+    ] as const;
+    const kept = recordTasmee(DEFAULT_TASMEE, 1, 9, 11, notes, { id: 'r', rec: true, timeline: timeline.map((x) => [...x] as [number, number, number]) });
+    // A word not heard is never reached: its time is when the engine passed it; 1.5 s before, to hear where it was.
+    expect(kept.history[0].notes).toEqual([
+      { k: 'different', g: 9, w: 6, t: 3500 },
+      { k: 'notHeard', g: 10, w: 11, t: 24500 },
+    ]);
+    // No recording kept: nothing to play, so no times.
+    const plain = recordTasmee(DEFAULT_TASMEE, 1, 9, 11, notes, { timeline: timeline.map((x) => [...x] as [number, number, number]) });
+    expect(plain.history[0].notes).toEqual([
+      { k: 'different', g: 9, w: 6 },
+      { k: 'notHeard', g: 10, w: 11 },
+    ]);
+  });
+
+  it('reads back older records without places, and drops places that do not hold', () => {
+    const t = cleanTasmee({
+      history: [
+        { at: 1, from: 9, to: 11, memo: 1, pron: 0 },
+        { at: 2, from: 9, to: 11, memo: 1, pron: 0, notes: [] },
+        { at: 3, from: 9, to: 11, memo: 2, pron: 1, notes: [{ k: 'different', g: 9, w: 6, t: 3500 }, { k: 'x', g: 9, w: 1 }, { k: 'pron', g: 10, w: 2, p: 'madd' }, { k: 'pron', g: 10, w: 3, p: 'tafkhim' }, { k: 'added', g: 99999, w: 0 }, 'bad'] },
+      ],
+    });
+    expect(t.history[0]).not.toHaveProperty('notes');
+    expect(t.history[1].notes).toEqual([]);
+    expect(t.history[2].notes).toEqual([
+      { k: 'different', g: 9, w: 6, t: 3500 },
+      { k: 'pron', g: 10, w: 2, p: 'madd' },
+      { k: 'pron', g: 10, w: 3 },
+    ]);
   });
 });
 
