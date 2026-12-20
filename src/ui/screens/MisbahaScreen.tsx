@@ -7,7 +7,7 @@
 import { buzz } from '../../services/haptics';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { COUNTER_SIZES, DEFAULT_MISBAHA, MAX_TARGET, MISBAHA_RINGS, misbahaReducer, newTasbeehId, tapFeel, type CounterSize, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
+import { COUNTER_SIZES, DEFAULT_MISBAHA, MISBAHA_RINGS, misbahaReducer, newTasbeehId, parseTarget, tapFeel, type CounterSize, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
 import Svg from 'react-native-svg';
 import { loadMisbaha, saveMisbaha } from '../../services/storage';
 import { BottomSheet } from '../components/BottomSheet';
@@ -17,46 +17,16 @@ import { LockToggle } from '../components/LockToggle';
 import { Segmented } from '../components/Segmented';
 import { RingPieces, TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
-import { ZERO } from './StatsScreen';
+import { ZERO } from '../stats/statsLook';
 import { LOCK_HINT_MS } from './AzkarScreen';
 import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
-import { toWesternDigits } from '../../domain/arabic';
+import { counterPx, fitInBox, textSize } from '../misbahaSizes';
 
 type View_ = 'counter' | 'list';
 
-/** Reads typed digits (Western or Arabic-Indic) as a round size. */
-export function parseTarget(text: string): number | null {
-  const d = toWesternDigits(text).trim();
-  if (!/^\d{1,5}$/.test(d)) return null;
-  const n = Number(d);
-  return n >= 1 && n <= MAX_TARGET ? n : null;
-}
-
-/**
- * Text size that keeps the tasbeeh on screen: by its letters (diacritics take
- * no room) and by the room the phone has (designed on a 412 x 915 dp screen).
- */
-/** Largest size whose lines (letters about 0.5 em wide, lines 1.75 em tall) fit the box, with a margin for short last lines. */
-export function fitInBox(s: string, w: number, h: number): number {
-  const n = Math.max(1, s.replace(/[\u064B-\u0652\u0670\u0640]/g, '').length);
-  if (w <= 0 || h <= 0) return 99;
-  return Math.max(16, Math.floor(Math.sqrt((w * h * 1.15) / (n * 0.5 * 1.75))));
-}
-
-export function textSize(s: string, width = 412, height = 915): number {
-  const n = s.replace(/[\u064B-\u0652\u0670\u0640\s]/g, '').length;
-  const base = n <= 14 ? 46 : n <= 40 ? 38 : n <= 90 ? 32 : n <= 160 ? 26 : 22;
-  // A short screen leaves the text box much less room (the counter dock keeps its size).
-  const room = Math.min(1, width / 412, (height / 915) * 1.1);
-  return Math.max(18, Math.round(base * room));
-}
-
-/** The counter's size per setting, from the room the phone has. */
-export function counterPx(size: CounterSize, narrow: boolean): number {
-  const base = narrow ? 104 : 132;
-  return Math.round(base * (size === 'small' ? 0.82 : size === 'large' ? (narrow ? 1.12 : 1.2) : 1));
-}
+export { parseTarget } from '../../domain/misbaha';
+export { counterPx, fitInBox, textSize } from '../misbahaSizes';
 
 export function MisbahaScreen({
   load = loadMisbaha,

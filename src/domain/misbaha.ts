@@ -3,6 +3,7 @@
  * tap adds one; reaching the target completes a round (cycles + 1) and the
  * count starts again. The total keeps every count ever made.
  */
+import { toWesternDigits } from './arabic';
 import { dayKey } from './stats';
 
 export const MAX_TARGET = 10000;
@@ -212,4 +213,12 @@ export function newTasbeehId(items: readonly Tasbeeh[], now: number): string {
   let id = `u${now.toString(36)}`;
   while (items.some((t) => t.id === id)) id += 'x';
   return id;
+}
+
+/** Reads typed digits (Western or Arabic-Indic) as a round size. */
+export function parseTarget(text: string): number | null {
+  const d = toWesternDigits(text).trim();
+  if (!/^\d{1,5}$/.test(d)) return null;
+  const n = Number(d);
+  return n >= 1 && n <= MAX_TARGET ? n : null;
 }
