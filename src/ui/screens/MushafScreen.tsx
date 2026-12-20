@@ -41,7 +41,7 @@ import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { wholeAyah, type AyahWord } from '../mushaf/MushafPage';
-import { QuranWords } from '../mushaf/QuranWord';
+import { QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
 import { useTasmee } from '../mushaf/useTasmee';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
@@ -126,6 +126,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [riwayaSheet, setRiwayaSheet] = useState(false);
   const [hafsOnly, setHafsOnly] = useState(false);
   const inHafs = riwaya === 'hafs';
+  // «التجويد الملوّن»: Hafs only, and only where the colours can be drawn (Android 12 and later on Android).
+  const tajweedHere = inHafs && tajweedColoursDrawn;
   const riwayaName = (id: RiwayaId) => t.quran.riwayat.of(t.quran.riwayat.names[id], t.quran.riwayat.imams[RIWAYAT.find((x) => x.id === id)?.imam ?? 'asim']);
   // Switching keeps the page of the riwaya left and opens the other where it was last read.
   const switchRiwaya = (id: RiwayaId, here = false) => {
@@ -289,8 +291,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const pickRange = pick?.first != null ? ([pick.first, pick.first] as const) : null;
   // The layer shows in Hafs only. Its key, hint and word sheet stay away while «التسميع» runs, but the colours
   // stay on the words (Mohamed, build 186: «حروف التجويد تختفي» when a tasmee started).
-  const showTajweed = tajweedOn && inHafs && !tasmee.active;
-  const tajweedPalette = useMemo(() => (tajweedOn && inHafs ? tajweedColors(night) : null), [tajweedOn, inHafs, night]);
+  const showTajweed = tajweedOn && tajweedHere && !tasmee.active;
+  const tajweedPalette = useMemo(() => (tajweedOn && tajweedHere ? tajweedColors(night) : null), [tajweedOn, tajweedHere, night]);
   const tints = useMemo(() => ({ selected: selected?.g ?? null, playing, marks, range: pickRange, found, words: tasmee.words, tajweed: tajweedPalette }), [selected, playing, marks, pickRange?.[0], found, tasmee.words, tajweedPalette]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleTajweed = (v: boolean) => {
     setTajweedOn(v);
@@ -621,7 +623,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <FullGlyph color={c.ink} expand={!full} />
         </Pressable>
         {/* «التجويد الملوّن» shown or hidden from the page, beside the mic: only where the page number's foot stays clear. */}
-        {tajweedRoom && inHafs && !tasmee.active && !full ? (
+        {tajweedRoom && tajweedHere && !tasmee.active && !full ? (
           <Pressable
             testID="mushaf-tajweed-button"
             accessibilityRole="switch"
@@ -941,13 +943,15 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               setQuran({ bold: v });
             }}
           />
-          <ToggleRow
-            c={c}
-            label={`${t.quran.tajweed.title} (${t.quran.tajweed.experimental})`}
-            value={tajweedOn}
-            testID="mushaf-tajweed-option"
-            onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
-          />
+          {tajweedColoursDrawn ? (
+            <ToggleRow
+              c={c}
+              label={`${t.quran.tajweed.title} (${t.quran.tajweed.experimental})`}
+              value={tajweedOn}
+              testID="mushaf-tajweed-option"
+              onChange={(v) => (inHafs ? toggleTajweed(v) : (setOptions(false), setHafsOnly(true)))}
+            />
+          ) : null}
           {/* No paragraph under the switch: «(تجريبي)» in its label is enough (Mohamed, 20 Dec). The word
               sheet's footer and the sources page still say where the colours come from. */}
           <ToggleRow

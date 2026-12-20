@@ -6,14 +6,14 @@
  * layout, the taps and TalkBack, in a transparent ink; the native view shapes the whole word as one run
  * (so its glyphs are exactly the uncoloured word's) and draws each glyph in the colour of the letter it
  * draws, from the original tajweed runs. A nested Text shaped each coloured piece alone and broke لا,
- * ٱللَّه and others (scripts/quran/native-proof.py). Before Android 12 the coloured words are drawn in
- * plain ink there.
+ * ٱللَّه and others (scripts/quran/native-proof.py). Before Android 12 the native view cannot draw the
+ * colours, and the coloured layer is hidden (tajweedColoursDrawn).
  *
  * Elsewhere (the web screens, the tests) the Text draws the word itself, cut into nested coloured
  * pieces, as before.
  */
 import { Fragment, type ReactNode } from 'react';
-import { processColor, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
+import { Platform, processColor, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { QuranWordNative, type QuranWordNativeProps } from '../../../modules/quran-text';
 import { joinedPieces, tajweedPieces } from '../../domain/tajweed';
 
@@ -23,6 +23,13 @@ const NBSP = '\u00A0';
 
 /** Whether the words are drawn by the native view (Android with the module). */
 export const nativeWords = !!QuranWordNative;
+
+/**
+ * Whether the tajweed colours can be drawn: the native view draws them from Android 12 (API 31) on, and
+ * in plain ink before. There the coloured layer, its switch and «في هذه الآية» are hidden, so nobody sees
+ * the rules without their colours (Islamic review, 20 Dec).
+ */
+export const tajweedColoursDrawn = !QuranWordNative || (Platform.OS === 'android' && Number(Platform.Version) >= 31);
 
 /**
  * A word and the ayah number that ends it («ٱلۡمُفۡلِحُونَ ۝٥», joined by a no-break space). The

@@ -84,6 +84,7 @@ import { useUi } from '../useUi';
 import { useReducedMotion } from '../useBreath';
 import { useTestBuild } from '../useTestBuild';
 import Svg, { Circle } from 'react-native-svg';
+import { tajweedColoursDrawn } from './QuranWord';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
 type Step =
@@ -923,7 +924,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               <Btn testID="tasmee-begin" label={s.begin} onPress={() => void begin()} />
             </View>
             <Notice />
-            {settings.quran.tajweed ? <Text testID="tasmee-tajweed-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.tajweedLine}</Text> : null}
+            {settings.quran.tajweed && tajweedColoursDrawn ? <Text testID="tasmee-tajweed-line" style={[styles.small, styles.center, { color: c.ink }]}>{s.tajweedLine}</Text> : null}
             <View style={[styles.chips, styles.centerRow]}>
               <Chip testID="tasmee-options-open" icon="sliders" label={s.options} onPress={() => setStep({ k: 'options' })} />
               <Chip testID="tasmee-history-open" icon="history" label={s.history} onPress={() => setStep({ k: 'history' })} />

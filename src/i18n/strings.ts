@@ -2303,7 +2303,7 @@ export const en: Strings = {
     full: 'Full screen',
     exitFull: 'Leave full screen',
     menu: {
-      tafsir: 'Tafsir and meanings',
+      tafsir: 'Tafsir and word meanings (Arabic)',
       mark: 'Mark',
       unmark: 'Remove mark',
       note: 'Note',

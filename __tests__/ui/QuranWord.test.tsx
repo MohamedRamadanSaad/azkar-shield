@@ -194,3 +194,26 @@ describe('nativeWordProps', () => {
     expect(View).toBeTruthy();
   });
 });
+
+describe('tajweedColoursDrawn', () => {
+  // Before Android 12 the native view cannot draw the colours: the layer, its switch and its list are hidden.
+  const at = (os: string, version: number) => {
+    let drawn: boolean | undefined;
+    jest.isolateModules(() => {
+      const { Platform } = require('react-native');
+      const os0 = Platform.OS;
+      const v0 = Platform.Version;
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      Object.defineProperty(Platform, 'Version', { value: version, configurable: true });
+      drawn = require('../../src/ui/mushaf/QuranWord').tajweedColoursDrawn;
+      Object.defineProperty(Platform, 'OS', { value: os0, configurable: true });
+      Object.defineProperty(Platform, 'Version', { value: v0, configurable: true });
+    });
+    return drawn;
+  };
+  it('is false on Android 11 and true from Android 12 (the native view present)', () => {
+    expect(at('android', 30)).toBe(false);
+    expect(at('android', 31)).toBe(true);
+    expect(at('android', 35)).toBe(true);
+  });
+});

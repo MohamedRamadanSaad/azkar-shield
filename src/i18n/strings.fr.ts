@@ -838,7 +838,7 @@ export const fr: Strings = {
     full: 'Plein écran',
     exitFull: 'Quitter le plein écran',
     menu: {
-      tafsir: 'Tafsir et sens',
+      tafsir: 'Tafsir et sens des mots (en arabe)',
       mark: 'Marquer',
       unmark: 'Retirer le signet',
       note: 'Note',
