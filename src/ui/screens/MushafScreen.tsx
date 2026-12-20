@@ -37,6 +37,7 @@ import { QuranSearchSheet } from '../components/QuranSearch';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
+import { QuranStarIcon } from '../components/ColorIcons';
 import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
@@ -518,7 +519,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           </View>
           {onIndex ? (
             <Pressable testID="mushaf-index" accessibilityRole="button" accessibilityLabel={t.quran.index} onPress={onIndex} style={btn}>
-              <Icon name="quran" size={19} color={c.ink} />
+              {/* Mohamed, 20 Dec: the index button carries the «القرآن الكريم» star, as the tab bar does. */}
+              <QuranStarIcon size={24} color={c.ink} />
             </Pressable>
           ) : null}
           <Pressable testID="mushaf-search" accessibilityRole="button" accessibilityLabel={t.quran.searchAyat} onPress={() => (inHafs ? setSearching(true) : setHafsOnly(true))} style={btn}>

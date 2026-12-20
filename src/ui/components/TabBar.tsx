@@ -7,7 +7,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
 import { SECTION_COLORS, lighter } from './ColorTile';
 import { Icon, type IconName } from './Icon';
-import { MushafCoverIcon } from './ColorIcons';
+import { QuranStarIcon } from './ColorIcons';
 
 export interface TabItem<K extends string> {
   key: K;
@@ -91,7 +91,8 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
               {/* The dot sits on the icon's top corner (a percentage inset drifted to the tab's edge on Android, Mohamed 12 Dec). */}
               <View style={styles.iconWrap}>
                 {item.icon === 'quran' ? (
-                  <MushafCoverIcon size={26} color={colorOf(item) ?? tokens.accent} />
+                  // A line drawing, so on the dark bar it takes a lighter green to read as well as the filled icons.
+                  <QuranStarIcon size={26} color={tokens.mode === 'dark' ? lighter(colorOf(item) ?? tokens.accent, 0.35) : (colorOf(item) ?? tokens.accent)} />
                 ) : (
                   <Icon name={item.icon} size={22} color={colorOf(item) ?? (selected ? tokens.accent : tokens.muted)} strokeWidth={2.1} />
                 )}

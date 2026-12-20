@@ -14,7 +14,7 @@ import { pageOf, refOf } from '../../domain/wird';
 import { useApp } from '../../state/AppState';
 import { AyahPickSheet } from '../components/AyahPickSheet';
 import { BottomSheet } from '../components/BottomSheet';
-import { MushafCoverIcon } from '../components/ColorIcons';
+import { QuranStarIcon } from '../components/ColorIcons';
 import { FindKinds, type FindKind } from '../components/FindKinds';
 import { Icon } from '../components/Icon';
 import { AyahHits } from '../components/QuranSearch';
@@ -229,7 +229,7 @@ export function QuranScreen({ onOpen }: Props) {
       onPress={() => onOpen({ page: last })}
       style={({ pressed }) => [styles.pill, { backgroundColor: c.accent, borderColor: DESIGN.gold, opacity: pressed ? 0.88 : 1 }]}
     >
-      <MushafCoverIcon size={26} />
+      <QuranStarIcon size={26} color={DESIGN.gold} />
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2} style={[styles.pillText, { color: c.onAccent }]}>
         {t.quran.continueShort(suraName(lastRef.sura, lang), lastRef.aya)}
       </Text>
