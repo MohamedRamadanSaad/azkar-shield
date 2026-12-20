@@ -16,13 +16,14 @@
 import type { ReactElement } from 'react';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import type { Snapshot } from '../domain/snapshot';
+import { wxOf } from '../art/weatherOver';
 import type { AzkarDayLine } from '../domain/azkarDay';
 import type { SessionKind } from '../domain/types';
 import { fmt } from '../i18n/format';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
-import { arcGeometry, HORIZON, NAVY, prayerArcSvg, PW_GOLD } from './prayerArt';
-import { AMBER, countEms, fitSize, LINE_EM, textEms, type WidgetSize } from './ShieldWidgets';
+import { arcGeometry, prayerArcSvg } from './prayerArt';
+import { AMBER, cardBackground, countEms, fitSize, LINE_EM, textEms, type WidgetSize } from './ShieldWidgets';
 
 export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
 
@@ -34,9 +35,20 @@ export const PRAYER_WIDGET_REFRESH_MS = 5 * 60_000;
 
 const BOLD = 'IBMPlexSansArabicBold';
 const REGULAR = 'IBMPlexSansArabic';
-const WHITE = '#FFFFFF';
-const SOFT = 'rgba(255, 255, 255, 0.82)';
-const CHIP = 'rgba(255, 255, 255, 0.10)';
+
+/** The colours of the snapshot's look (Settings → الودجتات, domain/widgetLook). */
+function pal(s: Snapshot) {
+  const L = s.look;
+  return {
+    text: L.text as ColorProp,
+    soft: L.muted as ColorProp,
+    chip: L.panel as ColorProp,
+    gold: L.accent as ColorProp,
+    pill: L.pill as ColorProp,
+    pillText: L.pillText as ColorProp,
+    countdown: L.countdown,
+  };
+}
 const READ = '#7BD99A';
 const MISSED = '#F0A39C';
 const CLEAR: ColorProp = '#00000000';
@@ -68,15 +80,26 @@ function boxOf(size: WidgetSize | undefined, w0: number, h0: number) {
 
 const urgentOf = (s: Snapshot) => s.azkarAlert.level === 'urgent' && s.azkarAlert.endsAtMs !== null;
 
-/** The native countdown, white on the navy card (amber while the azkar time runs out). */
-function Countdown({ s, width, size, color = WHITE }: { s: Snapshot; width: number; size: number; color?: string }) {
+/**
+ * The native countdown (amber while the azkar time runs out). With its seconds switched off
+ * (Settings → الودجتات) the time left in hours and minutes, redrawn each minute.
+ */
+function Countdown({ s, width, size, color }: { s: Snapshot; width: number; size: number; color?: string }) {
   const urgent = urgentOf(s);
+  const c = pal(s);
+  if (!urgent && s.show && !s.show.seconds) {
+    return (
+      <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} accessibilityLabel={s.next.countdown} style={{ width, height: Math.round(size * 1.3), alignItems: 'center', justifyContent: 'center' }}>
+        <TextWidget allowFontScaling={false} text={s.next.left} maxLines={1} style={{ fontSize: fitSize(s.next.left, width, size), color: (color ?? c.countdown) as ColorProp, fontFamily: BOLD, fontWeight: 'bold' }} />
+      </FlexWidget>
+    );
+  }
   return (
     <FlexWidget
       clickAction="OPEN_APP"
       clickActionData={{
         countdownTo: urgent ? s.azkarAlert.endsAtMs! : s.next.atMs,
-        color: urgent ? AMBER : color,
+        color: urgent ? AMBER : (color ?? c.countdown),
         size,
         ...(urgent ? { flash: true } : {}),
         refreshAt: prayerRefreshAt(s),
@@ -87,46 +110,71 @@ function Countdown({ s, width, size, color = WHITE }: { s: Snapshot; width: numb
   );
 }
 
-
-/** How the next prayer's block fits its box: the name's size, and whether its label and the line under it fit too. */
+/** How the next prayer's block fits its box: the name's size, and whether the date over it and the countdown under it fit too. */
 type HeadFit = { readonly n: number; readonly sm: number; readonly label: boolean; readonly sub: boolean };
 
 const smOf = (n: number) => clamp(Math.round(n * 0.46), 10, 17);
 /** The live countdown under the name: bold, a little over half the name's size. */
 const liveOf = (n: number) => clamp(Math.round(n * 0.62), 11, 24);
+/** The next prayer's time beside its name, smaller. */
+const timeOf = (n: number) => Math.max(10, Math.round(n * 0.6));
+const showOf = (s: Snapshot) => s.show ?? { temp: true, seconds: true, azkar: true, date: true, next: true };
+
+/** The name and, beside it, its time (Mohamed, 20 Dec 23:14), in em of the name's size. */
+function nameEms(s: Snapshot): number {
+  return textEms(s.next.name, 0.5) + (showOf(s).next ? 0.4 + 0.6 * textEms(s.next.time, 0.5) : 0);
+}
 
 /**
- * The biggest name that fits `width` × `height` (never above `cap`), with «الصلاة القادمة» over it and
- * the line under it («بعد…», or the live countdown) when they fit at a readable size.
+ * The biggest name (with its time beside it) that fits `width` × `height`, never above `cap`; the
+ * date over it and the live countdown under it when they fit at a readable size. The date line takes
+ * the place of «الصلاة القادمة» (Mohamed, 20 Dec 23:14).
  */
-function headFit(s: Snapshot, width: number, height: number, cap: number, live = false): HeadFit {
-  const fitN = fitSize(s.next.name, width, Math.round(cap));
-  const under = (n: number) => (live ? Math.round(liveOf(n) * 1.3) : line(smOf(n)));
+function headFit(s: Snapshot, width: number, height: number, cap: number): HeadFit {
+  const show = showOf(s);
+  const fitN = Math.max(9, Math.min(Math.round(cap), Math.floor(width / nameEms(s))));
+  const under = (n: number) => (show.next ? Math.round(liveOf(n) * 1.3) : 0);
   const best = (label: boolean, least: number): HeadFit | null => {
     const need = (n: number) => line(n) + (label ? line(smOf(n)) : 0) + under(n);
     let n = fitN;
     while (n > least && need(n) > height) n -= 1;
-    return n >= least && need(n) <= height ? { n, sm: smOf(n), label, sub: true } : null;
+    return n >= least && need(n) <= height ? { n, sm: smOf(n), label, sub: show.next } : null;
   };
-  const withLabel = best(true, 18);
-  const bare = best(false, 15);
-  // The label only when it costs the name little: the name and the countdown come first.
-  if (withLabel && (!bare || withLabel.n >= bare.n * 0.85)) return withLabel;
+  // The date on top of every widget (Mohamed, 20 Dec 23:14) whenever the name stays readable with it.
+  const withLabel = show.date ? best(true, 13) : null;
+  const bare = best(false, 13);
+  if (withLabel) return withLabel;
   if (bare) return bare;
   return { n: clamp(Math.min(fitN, Math.floor(height / LINE_EM)), 10, 99), sm: 10, label: false, sub: false };
 }
 
-/** The next prayer: its label, its name (bold, as big as the box allows), and how long is left. */
-function Head({ s, width, fit, live = false }: { s: Snapshot; width: number; fit: HeadFit; live?: boolean }) {
-  const T = PRAYER_WIDGET_TEXT[s.lang];
+/** The date, then the next prayer's name (bold, as big as the box allows) with its time, then the live countdown. */
+function Head({ s, width, fit }: { s: Snapshot; width: number; fit: HeadFit }) {
+  const c = pal(s);
+  const show = showOf(s);
   const items: ReactElement[] = [];
-  if (fit.label) items.push(<TextWidget key="l" allowFontScaling={false} text={T.next} maxLines={1} style={{ fontSize: fitSize(T.next, width, fit.sm), color: SOFT, fontFamily: REGULAR }} />);
-  items.push(<TextWidget key="n" allowFontScaling={false} text={s.next.name} maxLines={1} style={{ fontSize: fit.n, color: WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />);
-  if (fit.sub && live) {
+  if (fit.label) {
+    // The long date when it fits at the size, else the short one.
+    const date = textEms(s.dates.line, 0.5) * fit.sm <= width ? s.dates.line : s.dates.short;
+    items.push(<TextWidget key="l" allowFontScaling={false} text={date} maxLines={1} style={{ fontSize: fitSize(date, width, fit.sm), color: c.gold, fontFamily: BOLD, fontWeight: 'bold' }} />);
+  }
+  const tf = timeOf(fit.n);
+  items.push(
+    <FlexWidget key="n" style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {ordered(s, [
+        <TextWidget key="n" allowFontScaling={false} text={s.next.name} maxLines={1} style={{ fontSize: fit.n, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
+        ...(show.next
+          ? [
+              <FlexWidget key="g" style={{ width: Math.round(fit.n * 0.3) }} />,
+              <TextWidget key="t" allowFontScaling={false} text={s.next.time} maxLines={1} style={{ fontSize: tf, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
+            ]
+          : []),
+      ])}
+    </FlexWidget>,
+  );
+  if (fit.sub) {
     const cd = Math.max(10, Math.min(liveOf(fit.n), Math.floor(width / countEms(s))));
-    items.push(<Countdown key="c" s={s} width={Math.min(width, Math.round(cd * countEms(s)))} size={cd} color={PW_GOLD} />);
-  } else if (fit.sub) {
-    items.push(<TextWidget key="c" allowFontScaling={false} text={s.next.countdown} maxLines={1} style={{ fontSize: fitSize(s.next.countdown, width, fit.sm), color: PW_GOLD, fontFamily: BOLD, fontWeight: 'bold' }} />);
+    items.push(<Countdown key="c" s={s} width={Math.min(width, Math.round(cd * countEms(s)))} size={cd} />);
   }
   return <FlexWidget style={{ flexDirection: 'column', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start', width }}>{items}</FlexWidget>;
 }
@@ -156,7 +204,8 @@ function azkarFs(s: Snapshot, width: number, height: number, cap: number, compac
 
 function AzkarLine({ s, l, fs }: { s: Snapshot; l: AzkarDayLine; fs: number }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
-  const dot = l.state === 'read' ? READ : l.state === 'missed' ? MISSED : PW_GOLD;
+  const c = pal(s);
+  const dot = l.state === 'read' ? READ : l.state === 'missed' ? MISSED : c.gold;
   const value = azkarValue(s, l);
   const d = Math.round(fs * 0.55);
   return (
@@ -164,9 +213,9 @@ function AzkarLine({ s, l, fs }: { s: Snapshot; l: AzkarDayLine; fs: number }) {
       {ordered(s, [
         <FlexWidget key="d" style={{ width: d, height: d, borderRadius: d, backgroundColor: dot }} />,
         <FlexWidget key="g" style={{ width: Math.round(fs * 0.35) }} />,
-        <TextWidget key="n" allowFontScaling={false} text={T.session[l.kind]} maxLines={1} style={{ fontSize: fs, color: SOFT, fontFamily: REGULAR }} />,
+        <TextWidget key="n" allowFontScaling={false} text={T.session[l.kind]} maxLines={1} style={{ fontSize: fs, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />,
         <FlexWidget key="g2" style={{ width: Math.round(fs * 0.35) }} />,
-        <TextWidget key="v" allowFontScaling={false} text={value} maxLines={1} style={{ fontSize: fs, color: l.state === 'read' ? WHITE : PW_GOLD, fontFamily: BOLD, fontWeight: 'bold' }} />,
+        <TextWidget key="v" allowFontScaling={false} text={value} maxLines={1} style={{ fontSize: fs, color: l.state === 'read' ? c.text : c.gold, fontFamily: BOLD, fontWeight: 'bold' }} />,
       ])}
     </FlexWidget>
   );
@@ -181,7 +230,7 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
     <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(s, [
         <FlexWidget key="s" clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={T.openAzkar(T.session[d.show.kind], azkarValue(s, d.show))}>
-          <SvgWidget svg={shieldSvg(d.percent, w, 'dark', '')} style={{ width: w, height: Math.round((w * 134) / 120) }} />
+          <SvgWidget svg={shieldSvg(d.percent, w, s.theme, '')} style={{ width: w, height: Math.round((w * 134) / 120) }} />
         </FlexWidget>,
         <FlexWidget key="g" style={{ width: 6 }} />,
         <FlexWidget key="l" style={{ flexDirection: 'column', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
@@ -197,6 +246,7 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
 /** The arc over its ground, the temperature in its middle, «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
 function Sky({ s, width, height }: { s: Snapshot; width: number; height: number }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
+  const c = pal(s);
   const g = arcGeometry(width, height);
   const labelSize = clamp(Math.floor((height - g.base) / 1.45), 9, 14);
   const w = s.weather;
@@ -209,17 +259,17 @@ function Sky({ s, width, height }: { s: Snapshot; width: number; height: number 
   const tempSize = clamp(cond || !w ? withCond : Math.min(tall, Math.floor(room / textEms(w.deg, 0.5))), 10, 26);
   return (
     <OverlapWidget style={{ width, height }}>
-      <SvgWidget svg={prayerArcSvg(s.sky, width, height)} style={{ width, height }} />
+      <SvgWidget svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind))} style={{ width, height }} />
       {/* The temperature in the middle of the arch, a little above the ground line. */}
       {w ? (
         <FlexWidget accessibilityLabel={w.a11y} style={{ width, height: g.base, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Math.round((g.base - g.top) * 0.2) }}>
           <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
             {ordered(s, [
-              <TextWidget key="d" allowFontScaling={false} text={w.deg} maxLines={1} style={{ fontSize: tempSize, color: WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />,
+              <TextWidget key="d" allowFontScaling={false} text={w.deg} maxLines={1} style={{ fontSize: tempSize, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
               ...(cond
                 ? [
                     <FlexWidget key="g" style={{ width: 4 }} />,
-                    <TextWidget key="c" allowFontScaling={false} text={w.cond} maxLines={1} style={{ fontSize: Math.max(9, Math.round(tempSize * 0.78)), color: SOFT, fontFamily: BOLD, fontWeight: 'bold' }} />,
+                    <TextWidget key="c" allowFontScaling={false} text={w.cond} maxLines={1} style={{ fontSize: Math.max(9, Math.round(tempSize * 0.78)), color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />,
                   ]
                 : []),
             ])}
@@ -231,8 +281,8 @@ function Sky({ s, width, height }: { s: Snapshot; width: number; height: number 
       {/* The horizon's ends: it rises on the left and sets on the right, whatever the language. */}
       <FlexWidget style={{ width, height, flexDirection: 'column', justifyContent: 'flex-end' }}>
         <FlexWidget style={{ width, height: height - g.base, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 }}>
-          <TextWidget allowFontScaling={false} text={T.sunrise} maxLines={1} style={{ fontSize: labelSize, color: HORIZON, fontFamily: BOLD, fontWeight: 'bold' }} />
-          <TextWidget allowFontScaling={false} text={T.sunset} maxLines={1} style={{ fontSize: labelSize, color: HORIZON, fontFamily: BOLD, fontWeight: 'bold' }} />
+          <TextWidget allowFontScaling={false} text={T.sunrise} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />
+          <TextWidget allowFontScaling={false} text={T.sunset} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />
         </FlexWidget>
       </FlexWidget>
     </OverlapWidget>
@@ -262,13 +312,14 @@ function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: 
   const nameFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.name, colW - 4, 99)), Math.floor(room * 0.45), Math.round(17 * f)));
   const timeFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.time, colW - 4, 99)), Math.floor(room * 0.55), Math.round(20 * f)));
   const radius = clamp(Math.round(chipH * 0.22), 8, 14);
+  const c = pal(s);
   const chip = (r: Row, i: number) => (
     <FlexWidget
       key={r.id}
-      style={{ flex: 1, height: 'match_parent', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginLeft: i ? gap / 2 : 0, marginRight: i < per - 1 ? gap / 2 : 0, borderRadius: radius, backgroundColor: r.isNext ? PW_GOLD : CHIP }}
+      style={{ flex: 1, height: 'match_parent', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginLeft: i ? gap / 2 : 0, marginRight: i < per - 1 ? gap / 2 : 0, borderRadius: radius, backgroundColor: r.isNext ? c.pill : c.chip }}
     >
-      <TextWidget allowFontScaling={false} text={r.name} maxLines={1} style={{ fontSize: nameFs, color: r.isNext ? NAVY : SOFT, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }} />
-      <TextWidget allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: timeFs, color: r.isNext ? NAVY : WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />
+      <TextWidget allowFontScaling={false} text={r.name} maxLines={1} style={{ fontSize: nameFs, color: r.isNext ? c.pillText : c.soft, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }} />
+      <TextWidget allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: timeFs, color: r.isNext ? c.pillText : c.text, fontFamily: BOLD, fontWeight: 'bold' }} />
     </FlexWidget>
   );
   const lines = Array.from({ length: rows }, (_, j) => all.slice(j * per, (j + 1) * per));
@@ -297,7 +348,7 @@ function arcOverTimes(s: Snapshot, width: number, height: number) {
   const f = s.font ?? 1;
   const top = 4;
   // Too short for six readable rows (a widget squeezed to 2×2 or 4×2 on a small launcher): sunrise goes.
-  const sunrise = Math.floor((height - Math.max(30, Math.round(height * 0.24)) - top) / 6 / 1.45) >= 10;
+  const sunrise = s.sunrise.showInWidget && Math.floor((height - Math.max(30, Math.round(height * 0.24)) - top) / 6 / 1.45) >= 10;
   const n = sunrise ? 6 : 5;
   const want = Math.min(timesFs(s, width, 30), Math.round(f * clamp(height / 16, 12, 22)));
   const skyMin = sunrise ? Math.max(30, Math.round(height * 0.24)) : Math.max(26, Math.round(height * 0.22));
@@ -310,13 +361,14 @@ function arcOverTimes(s: Snapshot, width: number, height: number) {
 /** The six times (with sunrise, when it fits) as a list filling the rest of its column, the next one on gold. */
 function TimesList({ s, width, rowFs, top, sunrise }: { s: Snapshot; width: number; rowFs: number; top: number; sunrise: boolean }) {
   const radius = clamp(Math.round(rowFs * 0.6), 6, 12);
+  const c = pal(s);
   return (
     <FlexWidget style={{ flex: 1, flexDirection: 'column', width, marginTop: top }}>
       {rowsOf(s, sunrise).map((r) => (
-        <FlexWidget key={r.id} style={{ flex: 1, flexDirection: 'row', width, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: ROW_PAD, borderRadius: radius, backgroundColor: r.isNext ? PW_GOLD : CLEAR }}>
+        <FlexWidget key={r.id} style={{ flex: 1, flexDirection: 'row', width, justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: ROW_PAD, borderRadius: radius, backgroundColor: r.isNext ? c.pill : CLEAR }}>
           {ordered(s, [
-            <TextWidget key="n" allowFontScaling={false} text={r.name} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? NAVY : r.quiet ? SOFT : WHITE, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }} />,
-            <TextWidget key="t" allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? NAVY : WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />,
+            <TextWidget key="n" allowFontScaling={false} text={r.name} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? c.pillText : r.quiet ? c.soft : c.text, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }} />,
+            <TextWidget key="t" allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: rowFs, color: r.isNext ? c.pillText : c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
           ])}
         </FlexWidget>
       ))}
@@ -327,79 +379,75 @@ function TimesList({ s, width, rowFs, top, sunrise }: { s: Snapshot; width: numb
 /** «حدِّد موقعك» in place of the prayers until a place is chosen, filling their space. */
 function SetPlace({ s, width, fs }: { s: Snapshot; width: number; fs: number }) {
   const text = PRAYER_WIDGET_TEXT[s.lang].setPlace;
+  const c = pal(s);
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ flex: 1, width, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: CHIP, marginTop: 4 }}>
-      <TextWidget allowFontScaling={false} text={text} maxLines={1} style={{ fontSize: fitSize(text, width - 12, fs), color: PW_GOLD, fontFamily: BOLD, fontWeight: 'bold' }} />
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ flex: 1, width, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: c.chip, marginTop: 4 }}>
+      <TextWidget allowFontScaling={false} text={text} maxLines={1} style={{ fontSize: fitSize(text, width - 12, fs), color: c.gold, fontFamily: BOLD, fontWeight: 'bold' }} />
     </FlexWidget>
   );
 }
 
-function card(pad: number) {
-  return { width: 'match_parent' as const, height: 'match_parent' as const, backgroundColor: NAVY as ColorProp, borderRadius: 24, padding: pad };
+function card(s: Snapshot, pad: number) {
+  return { width: 'match_parent' as const, height: 'match_parent' as const, ...cardBackground(s), borderRadius: 24, padding: pad };
 }
 
 /**
- * أ, 4×2: like the home card. The next prayer, its live countdown and the next azkar beside the arc;
- * the five prayers as chips right under them, to the bottom.
+ * أ, 4×2: like the home card. The date, the next prayer with its time, its live countdown and the
+ * next azkar beside the arc; the five prayers as chips right under them, to the bottom.
  */
 export function PrayerWide({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const { iw, ih, pad } = boxOf(size, 368, 183);
   const f = s.font ?? 1;
+  const show = showOf(s);
   const gapV = clamp(Math.round(ih * 0.04), 4, 8);
-  const chipsH = clamp(Math.round(ih * 0.42), 34, 130);
+  const chipsH = clamp(Math.round(ih * 0.38), 34, 130);
   const topH = ih - chipsH - gapV;
   const skyW = clamp(Math.round(topH * 2.1), Math.round(iw * 0.3), Math.round(iw * 0.46));
   const skyH = Math.min(topH, Math.round(skyW * 0.72));
   const headW = iw - skyW - 8;
   const az = azkarFs(s, headW, Math.round(topH * 0.3), Math.round(clamp(topH * 0.15, 10, 15) * f), true);
-  const fit = headFit(s, headW, topH - shieldH(az, true) - 2, Math.round(34 * f), true);
+  const fit = headFit(s, headW, topH - (show.azkar ? shieldH(az, true) + 2 : 0), Math.round(34 * f));
+  const head: ReactElement[] = [<Head key="h" s={s} width={headW} fit={fit} />];
+  if (show.azkar) head.push(<Azkar key="a" s={s} fs={az} compact />);
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(pad), flexDirection: 'column' }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       <FlexWidget style={{ flexDirection: 'row', width: iw, height: topH, alignItems: 'center', justifyContent: 'space-between' }}>
         {ordered(s, [
           <FlexWidget key="h" style={{ flexDirection: 'column', width: headW, height: topH, justifyContent: 'space-between', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
-            <Head s={s} width={headW} fit={fit} live />
-            <Azkar s={s} fs={az} compact />
+            {head}
           </FlexWidget>,
           <Sky key="sky" s={s} width={skyW} height={skyH} />,
         ])}
       </FlexWidget>
       <FlexWidget style={{ width: iw, height: gapV }} />
-      {s.locationSet ? <Chips s={s} sunrise={false} width={iw} height={chipsH} /> : <SetPlace s={s} width={iw} fs={Math.round(16 * f)} />}
+      {s.locationSet ? <Chips s={s} sunrise={s.sunrise.showInWidget} width={iw} height={chipsH} /> : <SetPlace s={s} width={iw} fs={Math.round(16 * f)} />}
     </FlexWidget>
   );
 }
 
 /**
- * ب, 4×3: the next prayer, the azkar, its time and countdown, sized to fill their column; the arc
- * over the six times, the list to the bottom.
+ * ب, 4×3: the date, the next prayer with its time and countdown, and the azkar, sized to fill their
+ * column; the arc over the times, the list to the bottom.
  */
 export function PrayerList({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const { iw, ih, pad } = boxOf(size, 368, 262);
   const f = s.font ?? 1;
+  const show = showOf(s);
   const gapC = clamp(Math.round(iw * 0.04), 8, 14);
   const leftW = Math.round((iw - gapC) * 0.5);
   const rightW = iw - gapC - leftW;
   const { skyH, rowFs, top, sunrise } = arcOverTimes(s, leftW, ih);
-  // The right column: the azkar about a quarter, the time and countdown a fifth, the name the rest.
-  const az = azkarFs(s, rightW, clamp(Math.round(ih * 0.26), shieldH(10, false), shieldH(18, false)), Math.round(17 * f), false);
-  const ems = textEms(s.next.time, 0.5) + 0.5 + countEms(s);
-  const tm = clamp(Math.min(Math.floor((ih * 0.2) / LINE_EM), Math.floor(rightW / ems), Math.round(28 * f)), 10, 40);
-  const fit = headFit(s, rightW, ih - shieldH(az, false) - line(tm) - 8, Math.round(44 * f));
+  // The right column: the azkar about a quarter, the next prayer the rest.
+  const az = show.azkar ? azkarFs(s, rightW, clamp(Math.round(ih * 0.3), shieldH(10, false), shieldH(18, false)), Math.round(17 * f), false) : 0;
+  const fit = headFit(s, rightW, ih - (show.azkar ? shieldH(az, false) + 6 : 0), Math.round(44 * f));
   const align = rtlOf(s) ? 'flex-end' : 'flex-start';
+  const right: ReactElement[] = [<Head key="h" s={s} width={rightW} fit={fit} />];
+  if (show.azkar) right.push(<Azkar key="a" s={s} fs={az} />);
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(pad), flexDirection: 'row', justifyContent: 'space-between' }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'row', justifyContent: 'space-between' }}>
       {ordered(s, [
         <FlexWidget key="r" style={{ width: rightW, height: 'match_parent', flexDirection: 'column', justifyContent: 'space-between', alignItems: align }}>
-          <Head s={s} width={rightW} fit={fit} />
-          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {ordered(s, [
-              <TextWidget key="t" allowFontScaling={false} text={s.next.time} maxLines={1} style={{ fontSize: tm, color: WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />,
-              <FlexWidget key="g" style={{ width: Math.round(tm * 0.5) }} />,
-              <Countdown key="c" s={s} width={Math.round(tm * countEms(s))} size={tm} color={PW_GOLD} />,
-            ])}
-          </FlexWidget>
-          <Azkar s={s} fs={az} />
+          {right}
         </FlexWidget>,
         <FlexWidget key="l" style={{ width: leftW, height: 'match_parent', flexDirection: 'column' }}>
           <Sky s={s} width={leftW} height={skyH} />
@@ -411,69 +459,98 @@ export function PrayerList({ snapshot: s, size }: { snapshot: Snapshot; size?: W
 }
 
 /**
- * ج, 4×3: the arc the full width on top; the next prayer, the azkar, its time and countdown in one
- * row; the six prayers as chips to the bottom (in two rows of three when the widget is tall).
+ * ج, 4×3: the arc the full width on top; the date, the next prayer with its time and countdown, and
+ * the azkar in one row; the prayers as chips to the bottom (in two rows of three when the widget is tall).
  */
 export function PrayerArc({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const { iw, ih, pad } = boxOf(size, 368, 262);
   const f = s.font ?? 1;
+  const show = showOf(s);
+  const sunrise = s.sunrise.showInWidget;
   const gapV = clamp(Math.round(ih * 0.03), 4, 8);
-  const twoRows = ih >= 240 && iw / 6 < 72;
-  const skyH = clamp(Math.round(ih * 0.34), 32, Math.round(iw * 0.4));
-  const chipsH = Math.round(ih * (twoRows ? 0.4 : 0.3));
+  const twoRows = sunrise && ih >= 240 && iw / 6 < 72;
+  const skyH = clamp(Math.round(ih * 0.32), 32, Math.round(iw * 0.4));
+  const chipsH = Math.round(ih * (twoRows ? 0.38 : 0.3));
   const midH = ih - skyH - chipsH - 2 * gapV;
-  // The time and the countdown, one over the other when they fit, else the countdown alone.
-  const cd = clamp(Math.min(Math.floor(midH / (LINE_EM + 1.3)), Math.floor((iw * 0.26) / countEms(s)), Math.round(22 * f)), 10, 40);
-  const showTime = line(cd) + Math.round(cd * 1.3) <= midH;
-  const timeW = Math.round(cd * Math.max(countEms(s), textEms(s.next.time, 0.5))) + 2;
-  const rest = iw - timeW - 16;
-  const headW = Math.round(rest * 0.44);
+  const headW = show.azkar ? Math.round((iw - 10) * 0.56) : iw;
   const compactAz = midH < shieldH(10, false);
-  const az = azkarFs(s, rest - headW, midH, Math.round(15 * f), compactAz);
+  const az = show.azkar ? azkarFs(s, iw - headW - 10, midH, Math.round(15 * f), compactAz) : 0;
   const fit = headFit(s, headW, midH, Math.round(34 * f));
-  const end = rtlOf(s) ? 'flex-start' : 'flex-end';
-  const time: ReactElement[] = showTime ? [<TextWidget key="t" allowFontScaling={false} text={s.next.time} maxLines={1} style={{ fontSize: cd, color: WHITE, fontFamily: BOLD, fontWeight: 'bold' }} />] : [];
+  const mid: ReactElement[] = [<Head key="h" s={s} width={headW} fit={fit} />];
+  if (show.azkar) mid.push(<Azkar key="a" s={s} fs={az} compact={compactAz} />);
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(pad), flexDirection: 'column' }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       <Sky s={s} width={iw} height={skyH} />
       <FlexWidget style={{ flexDirection: 'row', width: iw, height: midH, marginTop: gapV, alignItems: 'center', justifyContent: 'space-between' }}>
-        {ordered(s, [
-          <Head key="h" s={s} width={headW} fit={fit} />,
-          <Azkar key="a" s={s} fs={az} compact={compactAz} />,
-          <FlexWidget key="t" style={{ width: timeW, flexDirection: 'column', alignItems: end }}>
-            {[...time, <Countdown key="c" s={s} width={timeW} size={cd} color={PW_GOLD} />]}
-          </FlexWidget>,
-        ])}
+        {ordered(s, mid)}
       </FlexWidget>
       <FlexWidget style={{ width: iw, height: gapV }} />
-      {s.locationSet ? <Chips s={s} sunrise width={iw} height={chipsH} rows={twoRows ? 2 : 1} /> : <SetPlace s={s} width={iw} fs={Math.round(16 * f)} />}
+      {s.locationSet ? <Chips s={s} sunrise={sunrise} width={iw} height={chipsH} rows={twoRows ? 2 : 1} /> : <SetPlace s={s} width={iw} fs={Math.round(16 * f)} />}
     </FlexWidget>
   );
 }
 
 /**
- * «المواقيت والقوس», 2×3 (Mohamed, 20 Dec 18:54: option ب's left column alone, «وكمان ده»): the arc over
- * its ground with the temperature in its middle, then the six times to the bottom with the next one on
- * gold. A small shield sits in the top corner (the end of the reading direction), over the sky's empty
- * corner: half per session, full when both are read; a tap on it opens the session's azkar.
+ * «المواقيت والقوس», 2×3 (Mohamed, 20 Dec 18:54: option ب's left column alone, «وكمان ده»): the short
+ * date, the next prayer with its time and live countdown (23:14), the arc over its ground with the
+ * temperature in its middle, then the times to the bottom with the next one on gold. A small shield
+ * sits in the sky's top corner: half per session, full when both are read; a tap opens the azkar.
  */
 export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const { iw, ih, pad } = boxOf(size, 176, 262);
-  const { skyH, rowFs, top, sunrise } = arcOverTimes(s, iw, ih);
+  const f = s.font ?? 1;
+  const show = showOf(s);
+  const c = pal(s);
+  // The header: the short date over a row of the name with its time, and the countdown at the end.
+  const cdEms = show.next ? countEms(s) * 0.62 + 0.6 : 0;
+  const hn = clamp(Math.min(Math.floor(iw / (nameEms(s) + cdEms)), Math.floor((ih * 0.13) / LINE_EM), Math.round(17 * f)), 10, 24);
+  const dateFs = clamp(Math.round(hn * 0.72), 9, 14);
+  const dateOn = show.date && ih >= 150;
+  const headH = (dateOn ? line(dateFs) : 0) + line(hn) + 2;
+  const { skyH, rowFs, top, sunrise } = arcOverTimes(s, iw, ih - headH);
   const d = s.azkarDay;
   const sw = clamp(Math.round(skyH * 0.3), 16, 30);
   const sh = Math.round((sw * 134) / 120);
+  const cd = Math.round(hn * 0.9);
+  const name = (
+    <FlexWidget key="n" style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {ordered(s, [
+        <TextWidget key="n" allowFontScaling={false} text={s.next.name} maxLines={1} style={{ fontSize: hn, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
+        ...(show.next
+          ? [
+              <FlexWidget key="g" style={{ width: 4 }} />,
+              <TextWidget key="t" allowFontScaling={false} text={s.next.time} maxLines={1} style={{ fontSize: timeOf(hn), color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
+            ]
+          : []),
+      ])}
+    </FlexWidget>
+  );
+  const header = (
+    <FlexWidget style={{ width: iw, flexDirection: 'column', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start', marginBottom: 2 }}>
+      {[
+        ...(dateOn ? [<TextWidget key="d" allowFontScaling={false} text={s.dates.short} maxLines={1} style={{ fontSize: fitSize(s.dates.short, iw, dateFs), color: c.gold, fontFamily: BOLD, fontWeight: 'bold' }} />] : []),
+        <FlexWidget key="r" style={{ width: iw, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          {ordered(s, [name, ...(show.next ? [<Countdown key="c" s={s} width={Math.round(cd * countEms(s))} size={cd} color={c.gold as string} />] : [])])}
+        </FlexWidget>,
+      ]}
+    </FlexWidget>
+  );
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(pad), flexDirection: 'column' }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
+      {header}
       <OverlapWidget style={{ width: iw, height: skyH }}>
         <Sky s={s} width={iw} height={skyH} />
-        <FlexWidget style={{ width: iw, flexDirection: 'row', justifyContent: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
-          <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>
-            <SvgWidget svg={shieldSvg(d.percent, sw, 'dark', '')} style={{ width: sw, height: sh }} />
+        {show.azkar ? (
+          <FlexWidget style={{ width: iw, flexDirection: 'row', justifyContent: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
+            <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>
+              <SvgWidget svg={shieldSvg(d.percent, sw, s.theme, '')} style={{ width: sw, height: sh }} />
+            </FlexWidget>
           </FlexWidget>
-        </FlexWidget>
+        ) : (
+          <FlexWidget style={{ width: 1, height: 1 }} />
+        )}
       </OverlapWidget>
-      {s.locationSet ? <TimesList s={s} width={iw} rowFs={rowFs} top={top} sunrise={sunrise} /> : <SetPlace s={s} width={iw} fs={Math.round(15 * (s.font ?? 1))} />}
+      {s.locationSet ? <TimesList s={s} width={iw} rowFs={rowFs} top={top} sunrise={sunrise} /> : <SetPlace s={s} width={iw} fs={Math.round(15 * f)} />}
     </FlexWidget>
   );
 }

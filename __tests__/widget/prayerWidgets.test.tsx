@@ -23,7 +23,8 @@ const texts = (tree: Node) => flatten(tree).filter((n) => n.type === 'TextWidget
 const uris = (tree: Node) => flatten(tree).map((n) => (n.props.clickActionData as { uri?: string } | undefined)?.uri).filter(Boolean);
 const slots = (tree: Node) => flatten(tree).filter((n) => (n.props.clickActionData as { countdownTo?: number } | undefined)?.countdownTo !== undefined);
 
-const SET: Settings = { ...DEFAULT_SETTINGS, onboarded: true, showWeather: true, language: 'ar' };
+// Sunrise in the times on (Settings → الودجتات); off, the widgets show the five prayers (tested below).
+const SET: Settings = { ...DEFAULT_SETTINGS, onboarded: true, showWeather: true, language: 'ar', sunrise: { ...DEFAULT_SETTINGS.sunrise, showInWidget: true } };
 const FULL = AZKAR.map((z) => z.repeat);
 const DAY = new Date(2026, 10, 28, 16, 17);
 const NIGHT = new Date(2026, 10, 28, 22, 47);
@@ -130,9 +131,10 @@ describe('«المواقيت والقوس» (2×3, Mohamed 18:54: option ب’s 
     const tree = buildWidgetTree(<PrayerTimes snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
     const t = texts(tree);
     for (const x of ['شروق', 'غروب', '١٥°', 'مشمس', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']) expect(t).toContain(x);
-    // The next prayer sits on gold: its row is the only one whose texts are in navy.
-    const navy = flatten(tree).filter((n) => n.type === 'TextWidget' && JSON.stringify(n.props).includes('#1D3A66'));
-    expect(navy.map((n) => n.props.text)).toContain('المغرب');
+    // The next prayer sits on the look's pill: its row is the only one whose texts are in the pill's ink.
+    const s = snap(DAY);
+    const onPill = flatten(tree).filter((n) => n.type === 'TextWidget' && n.props.color === s.look.pillText);
+    expect(onPill.map((n) => n.props.text)).toEqual(['٥:٠٤ م', 'المغرب']);
   });
 
   it('has the shield in its corner: half full with the morning read, opening the session’s azkar; the app elsewhere', () => {
@@ -192,7 +194,7 @@ describe('fitting the box (small, usual and large phones)', () => {
       expect(Math.min(...fontsOf(tree))).toBeGreaterThanOrEqual(9);
       expect(sizeOf(tree, 'العشاء')).toBeGreaterThanOrEqual(10);
       expect(sizeOf(tree, '٦:٣٤ م')).toBeGreaterThanOrEqual(10);
-      expect(slots(tree)).toHaveLength(Widget === PrayerTimes ? 0 : 1); // «المواقيت والقوس» has no countdown
+      expect(slots(tree)).toHaveLength(1); // the live countdown under the next prayer (23:14: in «المواقيت والقوس» too)
     }
   });
 
