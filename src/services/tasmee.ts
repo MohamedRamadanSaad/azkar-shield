@@ -14,6 +14,7 @@ import { NativeModules } from 'react-native';
 import { TASMEE_MODEL, TASMEE_REFERENCE, TASMEE_VERIFIER, type TasmeeFile } from '../data/tasmeeModels';
 import { TASMEE_PHRASES } from '../data/tasmeePhrases';
 import type { TasmeeEvent } from '../domain/tasmee';
+import type { Passage } from '../domain/tasmeeSegments';
 import { PRON_CLASSES } from '../domain/tasmee';
 
 const dir = () => new Directory(Paths.document, 'tasmee');
@@ -233,21 +234,30 @@ export interface Running {
   pause(): void;
   resume(): boolean;
   stop(): Promise<void>;
+  /**
+   * The engine is told another passage (or none: listen freely to find the place). A new session starts
+   * for it, the last 1.5 s of sound is played into it so nothing said at the switch is lost, and the old
+   * session ends: the mistakes it still had open are decided and passed on, its places are not.
+   */
+  switchTo(passage: Passage | null): void;
 }
 
+/** How much sound is played again into a new session at a switch (100 ms chunks). */
+const REPLAY_CHUNKS = 15;
+
 /**
- * Starts a tasmee: the passage (one sura's ayahs; null for «من حيث تبدأ» or across suras), the
+ * Starts a tasmee: the passage (one sura's ayahs; null to listen freely until the place is found), the
  * engine's events in batches, and the microphone's level. Null when the microphone cannot start.
  */
 export async function startTasmee(
-  passage: { surah: number; fromAyah: number; toAyah: number } | null,
+  passage: Passage | null,
   pron: boolean,
   onEvents: (e: TasmeeEvent[]) => void,
   onLevel: (db: number) => void,
   onError: (message: string) => void,
 ): Promise<Running | null> {
   const engine = await loadEngine(pron);
-  const session = passage ? engine.startMemorization(passage, policyOf(pron)) : engine.startFreeRecitation(policyOf(pron));
+  const open = (p: Passage | null) => (p ? engine.startMemorization(p, policyOf(pron)) : engine.startFreeRecitation(policyOf(pron)));
   let batch: TasmeeEvent[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
   const flush = () => {
@@ -256,13 +266,25 @@ export async function startTasmee(
     batch = [];
     if (b.length) onEvents(b);
   };
-  const off = session.subscribe((e) => {
-    batch.push(e);
-    if (!timer) timer = setTimeout(flush, 80);
-  });
+  // Each session's mistakes get ids of their own (two sessions may both name one «1»). A session ended at a
+  // switch still decides the mistakes it had open (end() drains them): those are passed on, its places are not.
+  let sessions = 0;
+  const listenTo = (sess: Session) => {
+    const n = ++sessions;
+    return sess.subscribe((e) => {
+      batch.push(e.type === 'checker' ? { ...e, id: `${n}:${e.id}` } : e);
+      if (!timer) timer = setTimeout(flush, 80);
+    });
+  };
+  let session = open(passage);
+  let off = listenTo(session);
+  // The last moments of sound, for the next session at a switch.
+  const recent: { samples: Float32Array; rate: number }[] = [];
   const { startMic } = await import('../../modules/tasmee-mic');
   const push = (samples: Float32Array, rate: number, db: number) => {
     onLevel(db);
+    recent.push({ samples, rate });
+    if (recent.length > REPLAY_CHUNKS) recent.shift();
     session.pushAudio(samples, rate).catch(() => undefined);
   };
   let stopMic = startMic(push, onError);
@@ -280,6 +302,28 @@ export async function startTasmee(
       if (stopMic) return true;
       stopMic = startMic(push, onError);
       return !!stopMic;
+    },
+    switchTo(p) {
+      const old = session;
+      off();
+      // Events of the old session still waiting to be passed on go first.
+      flush();
+      const oldN = sessions;
+      const offOld = old.subscribe((e) => {
+        if (e.type !== 'checker') return;
+        batch.push({ ...e, id: `${oldN}:${e.id}` });
+        if (!timer) timer = setTimeout(flush, 80);
+      });
+      session = open(p);
+      off = listenTo(session);
+      for (const c of recent) session.pushAudio(c.samples, c.rate).catch(() => undefined);
+      void old
+        .end()
+        .catch(() => undefined)
+        .then(() => {
+          offOld();
+          old.dispose();
+        });
     },
     async stop() {
       stopMic?.();

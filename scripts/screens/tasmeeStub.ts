@@ -56,5 +56,5 @@ const FATIHA: TasmeeEvent[] = [
 
 export async function startTasmee(_passage: unknown, _pron: boolean, onEvents: (e: TasmeeEvent[]) => void) {
   setTimeout(() => onEvents(/tasmee-marks-1\b/.test(hash) ? FATIHA : /tasmee-marks\b/.test(hash) ? MULK : SCRIPT), 150);
-  return { pause: () => undefined, resume: () => true, stop: async () => undefined };
+  return { pause: () => undefined, resume: () => true, stop: async () => undefined, switchTo: () => undefined };
 }
