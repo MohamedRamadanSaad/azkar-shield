@@ -18,7 +18,7 @@ describe('change each zikr\'s count', () => {
     await fireEvent.changeText(screen.getByTestId('count-input-z31'), '33');
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ counts: { z31: 33 } })));
     expect(screen.getByTestId('count-input-z31').props.value).toBe('٣٣');
-    expect(screen.getByTestId('count-sub-z31').props.children).toBe('الذكر ٣٢، الأصلي: ١٠٠'); // the opening line (z00) is listed first
+    expect(screen.getByTestId('count-sub-z31').props.children).toBe('الذكر ٣١، الأصلي: ١٠٠'); // the opening line (z00) is listed first, unnumbered
     expect(screen.getByTestId('counts-open-hint').props.children).toBe('أذكار بعدد مغيَّر: ١');
 
     // Empty or out of range is not saved; leaving the field puts the count back.

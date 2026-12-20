@@ -101,7 +101,7 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah me suffit' },
     meaning: 'Allah me suffit ; nul n’est digne d’adoration en dehors de Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense.',
     virtue: 'Celui qui le dit sept fois matin et soir, Allah lui suffira pour ce qui le préoccupe.',
-    source: 'Abou Daoud, parole d’Abou ad-Darda’ (mawqouf), et Ibn as-Sounni d’après le Prophète ﷺ (marfou‘) ; chaîne jugée authentique (sahih) par Chou‘ayb et ‘Abd al-Qadir al-Arna’out',
+    source: 'Abou Daoud (5081), parole d’Abou ad-Darda’ (qu’Allah l’agrée) (mawqouf), et Ibn as-Sounni d’après le Prophète ﷺ (marfou‘). Chou‘ayb et ‘Abd al-Qadir al-Arna’out ont jugé authentique la chaîne de la parole d’Abou ad-Darda’ ; al-Albani l’a jugé inventé (mawdou‘).',
   },
   z17: {
     title: { m: 'Le pardon et la santé' },
@@ -162,7 +162,7 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Contre tout diable et toute bête venimeuse' },
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre tout diable et toute bête venimeuse, et contre tout mauvais œil.',
     virtue: 'Le Prophète ﷺ demandait ainsi la protection pour al-Hassan et al-Houssayn, disant que leur ancêtre Ibrahim demandait ainsi la protection pour Ismaïl et Ishaq.',
-    source: 'Al-Boukhari (3371), avec la formule « ou‘îdhoukoumâ » (je vous place tous deux sous la protection…) ; pour soi-même, on dit « a‘oûdhou » (je cherche refuge), et pour son enfant « ou‘îdhouka » (je te place sous la protection…).',
+    source: 'Al-Boukhari (3371) ; at-Tirmidhi (2060) rapporte la formule « ou‘îdhoukoumâ » (je vous place tous deux sous la protection…) ; pour soi-même, on dit « a‘oûdhou » (je cherche refuge), et pour son enfant « ou‘îdhouka » (je te place sous la protection…).',
     notice: 'Tirée des formules de protection que le Prophète ﷺ disait pour al-Hassan et al-Houssayn ; elle ne fait pas partie des adhkar rapportés pour le matin et le soir, et a été ajoutée ici comme aide.',
   },
   z27: {

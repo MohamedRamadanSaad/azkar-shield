@@ -31,6 +31,8 @@ interface RowProps {
   index: number;
   /** Place in the user's order. */
   position: number;
+  /** Its number among the azkar shown to count: the opening line is not numbered, so the first dhikr after it is 1. */
+  num: number;
   last: boolean;
   value: number;
   starred: boolean;
@@ -50,7 +52,7 @@ interface RowProps {
 const ON = '#1E8A5A';
 const OFF = '#C8463B';
 
-function CountField({ id, index, position, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle, onPreview }: RowProps) {
+function CountField({ id, index, position, num, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle, onPreview }: RowProps) {
   const { t, f, lang, tokens: c } = useUi();
   const [text, setText] = useState(f.num(value));
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,7 +78,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
       <Pressable testID={`count-title-${id}`} accessibilityRole="button" accessibilityLabel={t.counts.previewA11y(title)} onPress={onPreview} style={styles.grow}>
         <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
         <Text testID={`count-sub-${id}`} style={[styles.hint, { color: c.muted }]}>
-          {hidden ? t.counts.hiddenHint : changed ? `${t.counts.position(f.num(position + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(position + 1))}
+          {hidden ? t.counts.hiddenHint : opening ? t.azkar.openingPlace : changed ? `${t.counts.position(f.num(num + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(num + 1))}
         </Text>
       </Pressable>
       {opening ? <View style={styles.star} /> : (
@@ -215,6 +217,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
                   id={z.id}
                   index={i}
                   position={pos}
+                  num={order.slice(0, pos).filter((j) => AZKAR[j].kind !== 'opening').length}
                   last={pos === order.length - 1}
                   value={z.repeat}
                   starred={z.essential}

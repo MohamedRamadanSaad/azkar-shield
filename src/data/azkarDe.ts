@@ -100,7 +100,7 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah genügt mir' },
     meaning: 'Allah genügt mir; es gibt keinen Gott außer Ihm. Auf Ihn vertraue ich, und Er ist der Herr des gewaltigen Thrones.',
     virtue: 'Wer es siebenmal morgens und abends spricht, dem genügt Allah in dem, was ihn bekümmert.',
-    source: 'Abu Dawud, von Abu ad-Darda’ als seine eigene Aussage (mauquf), und Ibn as-Sunni vom Propheten ﷺ (marfu‘); die Überlieferungskette wurde von Schu‘aib und ‘Abd al-Qadir al-Arna’ut als authentisch (sahih) eingestuft',
+    source: 'Abu Dawud (5081), von Abu ad-Darda’ (möge Allah mit ihm zufrieden sein) als seine eigene Aussage (mauquf), und Ibn as-Sunni vom Propheten ﷺ (marfu‘). Schu‘aib und ‘Abd al-Qadir al-Arna’ut stuften die Kette der Aussage Abu ad-Darda’s als authentisch ein; al-Albani urteilte, sie sei erfunden (maudu‘).',
   },
   z17: {
     title: { m: 'Verzeihung und Wohlergehen' },
@@ -161,7 +161,7 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Vor jedem Satan und Giftgetier' },
     meaning: 'Ich nehme Zuflucht bei den vollkommenen Worten Allahs vor jedem Satan und jedem giftigen Getier und vor jedem bösen Blick.',
     virtue: 'Der Prophet ﷺ erbat damit Schutz für al-Hasan und al-Husain und sagte, ihr Vorfahre Ibrahim habe damit für Isma’il und Ishaq Schutz erbeten.',
-    source: 'al-Buchari (3371) mit dem Wortlaut „u‘idhukuma“ (ich stelle euch beide unter den Schutz …); für sich selbst sagt man „a‘udhu“ (ich nehme Zuflucht), für sein Kind „u‘idhuka“ (ich stelle dich unter den Schutz …).',
+    source: 'al-Buchari (3371); at-Tirmidhi (2060) überliefert den Wortlaut „u‘idhukuma“ (ich stelle euch beide unter den Schutz …); für sich selbst sagt man „a‘udhu“ (ich nehme Zuflucht), für sein Kind „u‘idhuka“ (ich stelle dich unter den Schutz …).',
     notice: 'Aus den Worten, mit denen der Prophet ﷺ für al-Hasan und al-Husain Schutz erbat; es gehört nicht zu den überlieferten Adhkar für Morgen und Abend und wurde hier als Hilfe hinzugefügt.',
   },
   z27: {

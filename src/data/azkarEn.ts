@@ -107,7 +107,7 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah is sufficient for me' },
     meaning: 'Allah is sufficient for me; there is no god but Him. In Him I trust, and He is Lord of the mighty Throne.',
     virtue: 'Whoever says it seven times morning and evening, Allah will suffice him in what concerns him.',
-    source: 'Abu Dawud, from Abu al-Darda (his own words), and Ibn al-Sunni from the Prophet ﷺ; its chain was graded authentic by Shuayb and Abd al-Qadir al-Arnaut',
+    source: 'Abu Dawud (5081), as the words of Abu al-Darda (may Allah be pleased with him); Ibn al-Sunni reports it from the Prophet ﷺ. Shuayb and Abd al-Qadir al-Arnaut graded the chain of Abu al-Darda’s words authentic; al-Albani judged it fabricated.',
   },
   z17: {
     title: { m: 'Pardon and well-being' },
@@ -168,7 +168,7 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'From every devil and pest' },
     meaning: "I seek refuge in Allah's perfect words from every devil and every poisonous pest, and from every evil eye.",
     virtue: 'The Prophet ﷺ sought protection for al-Hasan and al-Husayn with it, saying Ibrahim protected Ismail and Ishaq with it.',
-    source: 'Bukhari (3371) in the words “I seek protection for you both” (uʿīdhukumā); for oneself one says “I seek refuge” (aʿūdhu), and for a child “I seek protection for you” (uʿīdhuka).',
+    source: 'Bukhari (3371); at-Tirmidhi (2060) has the words “I seek protection for you both” (uʿīdhukumā). For oneself one says “I seek refuge” (aʿūdhu), and for a child “I seek protection for you” (uʿīdhuka).',
     notice: 'From the Prophet’s ﷺ words of protection for al-Hasan and al-Husayn; it is not among the narrated morning and evening azkar, and is added here as a help.',
   },
   z27: {

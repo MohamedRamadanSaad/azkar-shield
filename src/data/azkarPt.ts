@@ -102,7 +102,7 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah basta-me' },
     meaning: 'Allah basta-me. Não existe deus senão Ele. N’Ele confio, e Ele é o Senhor do magnífico Trono.',
     virtue: 'Quem o disser sete vezes de manhã e à tarde, Allah bastar-lhe-á naquilo que o preocupa.',
-    source: 'Abu Dawud, palavras de Abu ad-Darda’ (mawquf), e Ibn as-Sunni atribuído ao Profeta ﷺ (marfu‘); cadeia considerada autêntica (sahih) por Shu‘ayb e ‘Abd al-Qadir al-Arna’ut',
+    source: 'Abu Dawud (5081), palavras de Abu ad-Darda’ (que Allah esteja satisfeito com ele) (mawquf), e Ibn as-Sunni atribuído ao Profeta ﷺ (marfu‘). Shu‘ayb e ‘Abd al-Qadir al-Arna’ut consideraram autêntica a cadeia das palavras de Abu ad-Darda’; al-Albani julgou-o inventado (mawdu‘).',
   },
   z17: {
     title: { m: 'O perdão e o bem-estar' },
@@ -163,7 +163,7 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Contra todo o demónio e bicho venenoso' },
     meaning: 'Refugio-me nas palavras perfeitas de Allah contra todo o demónio e todo o bicho venenoso, e contra todo o mau-olhado.',
     virtue: 'O Profeta ﷺ pedia com estas palavras proteção para al-Hasan e al-Husayn, e dizia: «O vosso pai (Ibrahim) pedia com elas proteção para Ismail e Ishaq.»',
-    source: 'Al-Bukhari (3371), com as palavras «u‘idhukuma» (coloco-vos a ambos sob a proteção…); para si mesmo diz-se «a‘udhu» (refugio-me), e para o seu filho «u‘idhuka» (coloco-te sob a proteção…).',
+    source: 'Al-Bukhari (3371); at-Tirmidhi (2060) relata as palavras «u‘idhukuma» (coloco-vos a ambos sob a proteção…); para si mesmo diz-se «a‘udhu» (refugio-me), e para o seu filho «u‘idhuka» (coloco-te sob a proteção…).',
     notice: 'Das palavras com que o Profeta ﷺ pedia proteção para al-Hasan e al-Husayn; não faz parte dos adhkar transmitidos para a manhã e a tarde, e foi acrescentado aqui como ajuda.',
   },
   z27: {

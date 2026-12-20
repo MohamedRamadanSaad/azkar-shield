@@ -154,9 +154,9 @@ describe('من غضبه وعقابه and من كل شيطان وهامة (Islami
     }
     expect(byId('z25').notice).toContain('يفزع في نومه');
     expect(byId('z26').notice).toContain('للحسن والحسين');
-    expect(byId('z26').virtue!.source).toBe('البخاري (٣٣٧١) بلفظ: «أُعيذكما»؛ وتُقال للنفس: «أعوذ»، وللولد: «أُعيذك».');
+    expect(byId('z26').virtue!.source).toBe('البخاري (٣٣٧١)، وعند الترمذي (٢٠٦٠) بلفظ: «أُعيذكما»؛ وتُقال للنفس: «أعوذ»، وللولد: «أُعيذك».');
     expect(byId('z26').text.m).toContain('أَعُوذُ بِكَلِمَاتِ اللَّهِ');
-    expect(byId('z16').virtue!.source).toContain('صحّح إسناده شعيب وعبد القادر الأرناؤوط');
+    expect(byId('z16').virtue!.source).toContain('صحّح إسنادَ الموقوف شعيب وعبد القادر الأرناؤوط، وحكم عليه الألباني بالوضع');
   });
 
   it('a count the user set stays', () => {
