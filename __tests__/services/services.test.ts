@@ -226,6 +226,19 @@ describe('the vibrating azkar reminder under way (15 Dec)', () => {
     const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ trigger: { date: Date } }][];
     for (const c of calls) expect(c[0].trigger.date.getTime()).toBeGreaterThan(during.getTime());
   });
+
+  it('hands the phone the words of its notification, with how to stop it, in the app language (20 Dec)', async () => {
+    const api = fakeApi();
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), nudgeTexts: jest.fn() };
+    await reschedule({ ...DEFAULT_SETTINGS, azkarNudge: true }, new Date(2026, 10, 19, 13), api as never, 'android', sink);
+    expect(sink.nudgeTexts).toHaveBeenLastCalledWith({ title: 'تنبيه الأذكار بالاهتزاز', body: 'يقف حين تفتح الأذكار، أو تسحب التذكير، أو تضغط زر الصوت.', stop: 'إيقاف الاهتزاز' });
+    await reschedule({ ...DEFAULT_SETTINGS, azkarNudge: true, language: 'en' }, new Date(2026, 10, 19, 13), api as never, 'android', sink);
+    expect(sink.nudgeTexts.mock.calls.at(-1)![0].stop).toBe('Stop vibrating');
+    // Not on iOS: no vibrating reminder there.
+    sink.nudgeTexts.mockClear();
+    await reschedule({ ...DEFAULT_SETTINGS, azkarNudge: true }, new Date(2026, 10, 19, 13), api as never, 'ios', sink);
+    expect(sink.nudgeTexts).not.toHaveBeenCalled();
+  });
 });
 
 describe('sunrise notifications', () => {

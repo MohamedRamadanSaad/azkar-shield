@@ -89,4 +89,29 @@ describe('the azkar vibration until opened (Mohamed, 16 and 17 Dec)', () => {
     expect(resume).toContain('isDismissed(');
     expect(resume).toContain('setAlarm(context, now + delayMs');
   });
+
+  it('the vibrating reminder stops when its notification is swiped away or a volume button is pressed (20 Dec)', () => {
+    const nudge = source('AzkarNudge.kt');
+    const svc = source('NudgeService.kt');
+    const receiver = source('PrayerVibrationReceiver.kt');
+    // Swipe: the reminder is posted again with a delete intent that stops the taps, its own passed on.
+    const attach = nudge.slice(nudge.indexOf('fun attachSwipeStop('), nudge.indexOf('private fun dismissedList('));
+    expect(attach).toContain('.setDeleteIntent(pi)');
+    expect(attach).toContain('.setOnlyAlertOnce(true)');
+    expect(attach).toContain('putExtra(EXTRA_CHAIN, it)');
+    expect(receiver).toContain('AzkarNudge.ACTION_STOP_USER -> {');
+    expect(receiver).toContain('AzkarNudge.stopByUser(context');
+    // Volume: a remote media session and the volume and ringer broadcasts, while the taps run.
+    expect(svc).toContain('setPlaybackToRemote(');
+    expect(svc).toContain('override fun onAdjustVolume(direction: Int) = userStop()');
+    expect(svc).toContain('AudioManager.RINGER_MODE_CHANGED_ACTION');
+    expect(nudge).toContain('NudgeService.start(context, until)');
+    // Stopping by the user ends that session's taps without counting its azkar as read: no restore, only the stop.
+    const byUser = nudge.slice(nudge.indexOf('fun stopByUser('), nudge.indexOf('fun setTexts('));
+    expect(byUser).toContain('stop(context)');
+    expect(byUser).not.toContain('restore(context)');
+    // The service ends with the taps, whatever stopped them.
+    const stop = nudge.slice(nudge.indexOf('private fun stop('), nudge.indexOf('private fun taps('));
+    expect(stop).toContain('NudgeService.stop(context)');
+  });
 });

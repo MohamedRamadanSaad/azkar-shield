@@ -51,6 +51,8 @@ export interface VibrationSink {
   scheduleNudges(nudges: readonly Nudge[]): void;
   scheduleAlarms(items: readonly AlarmPlan[]): void;
   scheduleAdhanScreens?(items: readonly AdhanScreenItem[]): void;
+  /** The vibrating reminder's notification words, in the app's language. */
+  nudgeTexts?(texts: { readonly title: string; readonly body: string; readonly stop: string }): void;
 }
 
 type NotificationsApi = Pick<
@@ -316,6 +318,7 @@ export async function reschedule(
   }
   if (os === 'android') {
     vibration.schedule(vibrationTimes(plan, settings));
+    vibration.nudgeTexts?.(STRINGS[settings.language].settings.azkarNudgeRunning);
     vibration.scheduleNudges([...nudgesAt(now, settings), ...liveTestNudges()]);
     vibration.scheduleAlarms(alarmItems(plan, settings));
     vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));

@@ -54,11 +54,13 @@ describe('SettingsScreen', () => {
   it('sets each azkar reminder: on/off, after the start or before the end, and the minutes', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('reminder-e-when').props.children).toBe('بعد العصر بـ١٥ دقيقة');
-    await fireEvent.press(screen.getByTestId('reminder-e-anchor-before'));
-    await fireEvent.press(screen.getByTestId('reminder-e-minutes-up'));
-    await waitFor(() => expect(screen.getByTestId('reminder-e-when').props.children).toBe('قبل المغرب بـ٢٠ دقيقة'));
-    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ e: { on: true, anchor: 'before', minutes: 20 } }) }));
+    // On by default, 20 minutes before Maghrib (Mohamed, 20 Dec).
+    expect(screen.getByTestId('reminder-e-on').props.value).toBe(true);
+    expect(screen.getByTestId('reminder-e-when').props.children).toBe('قبل المغرب بـ٢٠ دقيقة');
+    await fireEvent.press(screen.getByTestId('reminder-e-anchor-after'));
+    await fireEvent.press(screen.getByTestId('reminder-e-minutes-down'));
+    await waitFor(() => expect(screen.getByTestId('reminder-e-when').props.children).toBe('بعد العصر بـ١٥ دقيقة'));
+    expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ e: { on: true, anchor: 'after', minutes: 15 } }) }));
     await fireEvent(screen.getByTestId('reminder-m-on'), 'valueChange', false);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ reminders: expect.objectContaining({ m: expect.objectContaining({ on: false }) }) })));
     expect(screen.queryByTestId('reminder-m-anchor')).toBeNull();

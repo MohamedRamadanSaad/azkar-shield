@@ -20,7 +20,7 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 5;
+export const SETTINGS_VERSION = 6;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
@@ -73,7 +73,8 @@ export const DEFAULT_SETTINGS: Settings = {
   preAlarms: NO_PRE_ALARMS,
   reminders: {
     m: { on: true, anchor: 'after', minutes: 15 },
-    e: { on: true, anchor: 'after', minutes: 15 },
+    // Mohamed, 20 Dec: the evening reminder on by default, 20 minutes before Maghrib.
+    e: { on: true, anchor: 'before', minutes: 20 },
   },
   azkarAlertInWidget: true,
   azkarNudge: false,
@@ -259,7 +260,23 @@ function cleanPreAlarms(p: unknown): Record<PrayerId, PreAlarm> {
 /** Settings before v4 had one switch per reminder and one shared "minutes after". */
 type LegacyFields = { morningReminder?: unknown; eveningReminder?: unknown; reminderOffsetMin?: unknown; vibrate?: unknown };
 
+/** The evening reminder's default before version 6 (15 minutes after Asr). */
+const OLD_EVENING_DEFAULT: AzkarReminder = { on: true, anchor: 'after', minutes: 15 };
+
+/**
+ * Settings saved before version 6 that still hold the old evening default (on, 15 minutes after Asr)
+ * never changed it: they move to the new default, 20 minutes before Maghrib (Mohamed, 20 Dec). A
+ * reminder someone switched off or set to another time is kept as it is.
+ */
 function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {
+  const r = readReminder(raw, kind);
+  const s = (raw ?? {}) as Partial<Settings>;
+  const beforeV6 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 6;
+  const untouched = kind === 'e' && r.on === OLD_EVENING_DEFAULT.on && r.anchor === OLD_EVENING_DEFAULT.anchor && r.minutes === OLD_EVENING_DEFAULT.minutes;
+  return beforeV6 && untouched && raw ? DEFAULT_SETTINGS.reminders.e : r;
+}
+
+function readReminder(raw: unknown, kind: SessionKind): AzkarReminder {
   const s = (raw ?? {}) as Partial<Settings> & LegacyFields;
   const r = s.reminders?.[kind];
   const fallback = DEFAULT_SETTINGS.reminders[kind];
@@ -271,6 +288,8 @@ function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {
     };
   }
   const legacyOn = kind === 'm' ? s.morningReminder : s.eveningReminder;
+  // Nothing stored for it at all: the default as it is now.
+  if (legacyOn === undefined && s.reminderOffsetMin === undefined) return fallback;
   return {
     on: typeof legacyOn === 'boolean' ? legacyOn : fallback.on,
     anchor: 'after',

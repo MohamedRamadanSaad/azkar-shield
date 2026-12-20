@@ -91,7 +91,19 @@ describe('settings', () => {
     expect(merged.fontSize).toBe(34);
     // a v3 "morningReminder: false" becomes the new per-session reminder
     expect(merged.reminders.m).toEqual({ on: false, anchor: 'after', minutes: 15 });
-    expect(merged.reminders.e).toEqual({ on: true, anchor: 'after', minutes: 15 });
+    // the evening one was never set: the default of 20 Dec, 20 minutes before Maghrib
+    expect(merged.reminders.e).toEqual({ on: true, anchor: 'before', minutes: 20 });
+  });
+
+  it('moves an evening reminder left at the old default (15 minutes after Asr) to 20 minutes before Maghrib, once', () => {
+    const old = { on: true, anchor: 'after' as const, minutes: 15 };
+    expect(DEFAULT_SETTINGS.reminders.e).toEqual({ on: true, anchor: 'before', minutes: 20 });
+    expect(mergeSettings({ settingsVersion: 5, reminders: { m: old, e: old } }).reminders).toEqual({ m: old, e: { on: true, anchor: 'before', minutes: 20 } });
+    // A choice of its own is kept: switched off, or another time.
+    expect(mergeSettings({ settingsVersion: 5, reminders: { m: old, e: { ...old, on: false } } }).reminders.e).toEqual({ ...old, on: false });
+    expect(mergeSettings({ settingsVersion: 5, reminders: { m: old, e: { ...old, minutes: 30 } } }).reminders.e).toEqual({ ...old, minutes: 30 });
+    // Chosen again from version 6 on: kept.
+    expect(mergeSettings({ settingsVersion: 6, reminders: { m: old, e: old } }).reminders.e).toEqual(old);
   });
 
   it('migrates v3 reminders and vibration and validates the new v4 fields', () => {
@@ -107,7 +119,7 @@ describe('settings', () => {
       azkarAlertInWidget: false,
     });
     expect(v4.reminders.m).toEqual({ on: true, anchor: 'before', minutes: 120 });
-    expect(v4.reminders.e).toEqual({ on: true, anchor: 'after', minutes: 20 });
+    expect(v4.reminders.e).toEqual({ on: true, anchor: 'before', minutes: 20 }); // broken fields take today's default
     expect(v4.sunrise).toEqual({ alert: 'notify', showInWidget: true }); // sunrise never gets an adhan
     expect(v4.vibration).toEqual({ adhan: true, notifications: false, zikrDone: true, zikrCount: true });
     expect(v4.azkarAlertInWidget).toBe(false);
@@ -118,7 +130,7 @@ describe('settings', () => {
     expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
     expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
     expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(5);
+    expect(mergeSettings({}).settingsVersion).toBe(6);
     // Silent sunrise chosen from version 5 on is kept.
     expect(mergeSettings({ settingsVersion: 5, sunrise: { alert: 'silent', showInWidget: false } }).sunrise.alert).toBe('silent');
   });

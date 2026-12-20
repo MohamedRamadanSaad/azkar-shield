@@ -1,15 +1,19 @@
 package expo.modules.prayervibration
 
 import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.os.Build
+import android.os.Bundle
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import org.json.JSONObject
 
 /**
  * The vibrating azkar reminder: from the reminder time, a firm tap every second until the user
@@ -26,6 +30,14 @@ object AzkarNudge {
   const val ACTION_START = "expo.modules.prayervibration.NUDGE"
   const val ACTION_CONTINUE = "expo.modules.prayervibration.NUDGE_CONTINUE"
   const val EXTRA_UNTIL = "until"
+  /** The user stopped the taps: the reminder swiped away, a volume button, «إيقاف الاهتزاز» (20 Dec). */
+  const val ACTION_STOP_USER = "expo.modules.prayervibration.NUDGE_STOP_USER"
+  /** The reminder's own delete intent (from the schedule), passed on after ours. */
+  const val EXTRA_CHAIN = "chain"
+  /** Marks a reminder notification that already stops the taps when swiped away. */
+  private const val EXTRA_MARK = "azkar_nudge_swipe_stops"
+  private const val KEY_TEXTS = "texts"
+  private const val REQUEST_SWIPE_BASE = 0x5e40
   private const val PREFS = "azkar_nudge"
   private const val KEY_ITEMS = "items"
   private const val KEY_COUNT = "count"
@@ -90,6 +102,65 @@ object AzkarNudge {
       pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, until, PendingIntent.FLAG_UPDATE_CURRENT)?.let { setAlarm(context, next, it) }
     }
     taps(context, minOf(until - now, EVERY_MS + 2_000L))
+    // Kept alive while it taps, to hear a volume button and to make the reminder stop it when swiped.
+    NudgeService.start(context, until)
+  }
+
+  /**
+   * The user stopped the taps (Mohamed, 20 Dec: swiping the reminder away or a volume button stops
+   * it, as an alarm does). That session's taps end and do not come back; its azkar are not counted
+   * as read, and the app opens as usual afterwards.
+   */
+  fun stopByUser(context: Context, until: Long) {
+    val prefs = prefs(context)
+    val now = System.currentTimeMillis()
+    val target = until.takeIf { it > 0L } ?: prefs.getLong(KEY_ACTIVE, 0L)
+    if (target > 0L) {
+      val list = (dismissedList(prefs).filter { it > now - 86_400_000L } + target).takeLast(8)
+      prefs.edit().putString(KEY_DISMISSED, list.joinToString(",")).apply()
+    }
+    stop(context)
+  }
+
+  /** The words of the service's notification, in the app's language (set by the app). */
+  fun setTexts(context: Context, json: String) {
+    prefs(context).edit().putString(KEY_TEXTS, json).apply()
+  }
+
+  fun texts(context: Context): JSONObject = NudgeService.parse(prefs(context).getString(KEY_TEXTS, null))
+
+  /**
+   * The azkar reminder notification is posted by the schedule (expo-notifications, tagged with its
+   * plan id: «…:azkar-m», «…:azkar-e», or «test-azkar»). It is posted again, unchanged and silent,
+   * with a delete intent that stops the taps when it is swiped away; its own delete intent is passed on.
+   */
+  fun attachSwipeStop(context: Context, until: Long) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val shown = try {
+      nm.activeNotifications
+    } catch (_: Exception) {
+      return
+    }
+    for (sbn in shown) {
+      val tag = sbn.tag ?: continue
+      if (!(tag.endsWith(":azkar-m") || tag.endsWith(":azkar-e") || tag == "test-azkar")) continue
+      val n = sbn.notification
+      if (n.extras?.getBoolean(EXTRA_MARK, false) == true) continue
+      try {
+        val stopIntent = Intent(context, PrayerVibrationReceiver::class.java).setAction(ACTION_STOP_USER).putExtra(EXTRA_UNTIL, until)
+        n.deleteIntent?.let { stopIntent.putExtra(EXTRA_CHAIN, it) }
+        val pi = PendingIntent.getBroadcast(context, REQUEST_SWIPE_BASE + (tag.hashCode() and 0x1f), stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val again = Notification.Builder.recoverBuilder(context, n)
+          .setDeleteIntent(pi)
+          .setOnlyAlertOnce(true)
+          .addExtras(Bundle().apply { putBoolean(EXTRA_MARK, true) })
+          .build()
+        nm.notify(tag, sbn.id, again)
+      } catch (e: Exception) {
+        android.util.Log.w("AzkarNudge", "reminder not marked", e)
+      }
+    }
   }
 
   /**
@@ -143,6 +214,7 @@ object AzkarNudge {
    */
   private fun stop(context: Context) {
     prefs(context).edit().putLong(KEY_ACTIVE, 0L).apply()
+    NudgeService.stop(context)
     pendingIntent(context, REQUEST_CONTINUE, ACTION_CONTINUE, 0L, PendingIntent.FLAG_NO_CREATE)?.let {
       alarms(context).cancel(it)
       it.cancel()

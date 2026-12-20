@@ -25,11 +25,11 @@ describe('planNotifications', () => {
     expect(ids).not.toContain('2026-11-19:azkar-m');
   });
 
-  it('places azkar reminders 15 minutes after Fajr and Asr', () => {
+  it('places the morning reminder 15 minutes after Fajr and the evening one 20 minutes before Maghrib', () => {
     const times = computeDayTimes(NOW, DEFAULT_SETTINGS.location);
     const plan = planNotifications(NOW, DEFAULT_SETTINGS, 1);
     const evening = plan.find((p) => p.kind === 'azkar-e')!;
-    expect(evening.at.getTime() - times.asr.getTime()).toBe(15 * 60000);
+    expect(times.maghrib.getTime() - evening.at.getTime()).toBe(20 * 60000);
     const tomorrow = planNotifications(new Date(2026, 10, 20, 0, 30), DEFAULT_SETTINGS, 1);
     const morning = tomorrow.find((p) => p.kind === 'azkar-m')!;
     const times20 = computeDayTimes(new Date(2026, 10, 20, 12), DEFAULT_SETTINGS.location);

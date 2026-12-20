@@ -23,6 +23,7 @@ interface Native {
   pickRingtone(current: string | null): Promise<{ uri: string; title: string } | null>;
   dismissNudges(until: number): void;
   activeNudge?(): number;
+  setNudgeTexts?(json: string): void;
   crashReport(): string | null;
   clearCrash(): void;
   batteryUnrestricted(): boolean;
@@ -77,6 +78,15 @@ export const prayerVibration = {
     native?.cancel();
   },
   /** Arms the vibrating azkar reminders (replacing the previous ones). */
+  /** The words of the vibrating reminder's own notification, in the app's language (20 Dec). */
+  nudgeTexts(texts: { readonly title: string; readonly body: string; readonly stop: string }): void {
+    try {
+      native?.setNudgeTexts?.(JSON.stringify(texts));
+    } catch {
+      // An older native module: its Arabic words stay.
+    }
+  },
+
   scheduleNudges(nudges: readonly { at: number; until: number }[]): void {
     native?.scheduleNudges(
       nudges.map((n) => n.at),

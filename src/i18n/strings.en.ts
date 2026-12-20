@@ -1165,7 +1165,9 @@ export const en: Strings = {
     azkarAlert: 'Azkar alert on the widget',
     azkarAlertHint: 'A "!" until you finish, and a calm lamp with a countdown near the end of the time (with "Before")',
     azkarNudge: 'Vibrate until the azkar are opened',
-    azkarNudgeHint: 'A firm vibration pulse every second from the reminder until you open the azkar or their time ends.',
+    azkarNudgeHint: 'A firm vibration pulse every second from the reminder until you open the azkar or their time ends. It stops if you swipe the reminder away or press a volume button.',
+    /** The vibrating reminder's own notification while it taps (Mohamed, 20 Dec). */
+    azkarNudgeRunning: { title: 'Azkar reminder vibration', body: 'Stops when you open the azkar, swipe the reminder away or press a volume button.', stop: 'Stop vibrating' },
     kahf: 'Friday Surat al-Kahf reminder',
     kahfHint: 'A Friday notification that opens Surat al-Kahf (The Cave, chapter 18) in the mushaf. Its time lasts until Maghrib on Friday; many scholars include Thursday night too',
     kahfAfterAsr: 'After Asr',

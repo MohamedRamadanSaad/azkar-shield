@@ -3,6 +3,8 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <!-- The vibrating azkar reminder kept alive while it taps (NudgeService): a haptic alarm of an app with USE_EXACT_ALARM. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
   <!-- «إظهار شاشة الأذان»: the adhan screen over the lock screen at the adhan (AdhanScreen). -->
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
   <application>
@@ -20,5 +22,10 @@
       android:name="expo.modules.prayervibration.AlarmSoundService"
       android:exported="false"
       android:foregroundServiceType="mediaPlayback" />
+    <!-- While the azkar reminder taps: a volume button or swiping the reminder away stops it (NudgeService). -->
+    <service
+      android:name="expo.modules.prayervibration.NudgeService"
+      android:exported="false"
+      android:foregroundServiceType="systemExempted" />
   </application>
 </manifest>
