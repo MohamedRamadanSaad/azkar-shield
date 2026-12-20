@@ -55,7 +55,8 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
   const all = wordRules(open.words, open.next);
   // The pair's rule first, with its cause; the words' other rules after it.
   const keys = pair ? all.filter((k) => k !== pair.rule) : all;
-  const ownOf = (w: SheetWord) => splitAyahNumber(w.text)[0].trim();
+  // The word as quoted in the explanations: without its ayah number or a pause sign after it («يَلۡهَثۚ»; Hafs re-review).
+  const ownOf = (w: SheetWord) => splitAyahNumber(w.text)[0].replace(/[\u06D6-\u06DC]/g, '').trim();
   const pairColor = pair ? colors[pair.ruleIndex] : null;
   const marksOf = (i: number): WordMark[] | undefined => {
     if (!pair || !pairColor) return undefined;
@@ -157,7 +158,7 @@ export function WordTajweedSheet({ open, c, dark, counts, canPrev, canNext, onAd
         ) : null}
 
         {!pair && open.lazim ? (
-          <Text testID="word-tajweed-lazim" style={[styles.explain, styles.whyBox, { color: c.muted }]}>{quoted(s.pair.lazim(open.lazim))}</Text>
+          <Text testID="word-tajweed-lazim" style={[styles.explain, styles.whyBox, { color: c.muted }]}>{quoted(s.pair.lazim(open.lazim, ownOf(open.words[0])))}</Text>
         ) : null}
 
         <RuleRows keys={keys} c={c} dark={dark} />

@@ -846,7 +846,7 @@ export const ar = {
           legendCauseWord: 'كلمة السبب',
           others: 'أحكام أخرى في الكلمتين',
           pause: (w: string) => `بين الكلمتين علامةُ وقف؛ فهذا الحكم عند وصلهما، فإن وقفتَ على «${w}» سقط.`,
-          lazim: (w: string) => `لونُ أوّلِ هذه الكلمة من حكم وصلها بـ«${w}» قبلها، والعلامةُ بينهما علامةُ وقفٍ لازم.`,
+          lazim: (w: string, b: string) => `لونُ أوّلِ هذه الكلمة من حكم وصلها بـ«${w}» قبلها، والعلامةُ بينهما علامةُ وقفٍ لازم؛ فإذا وقفتَ عندها كما تقتضي العلامة ابتدأتَ بـ«${b}» بلا هذا الحكم.`,
           /** Islamic review, 20 Dec: the verb agrees with its subject, and «عند الوصل» comes after the subject. */
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'التنوين' : x.bearer === 'mim' ? 'الميم الساكنة' : x.bearer === 'nun' ? 'النون الساكنة' : `${x.on} الساكنة`;
@@ -860,9 +860,9 @@ export const ar = {
             switch (r) {
               case 'ikhfa': return `${head}؛ ${hide} ${it} عند الوصل بغنة مقدارها حركتان.`;
               case 'iqlab': return `${head}؛ ${turn} ${it} عند الوصل ميمًا مُخفاةً بغنة.`;
-              case 'idghaam_ghunnah': return `${head}؛ ${merge} ${it} عند الوصل فيها إدغامًا بغنة.`;
-              case 'idghaam_no_ghunnah': return `${head}؛ ${merge} ${it} عند الوصل فيها إدغامًا كاملًا بلا غنة.`;
-              case 'ikhfa_shafawi': return `${head}؛ فتُخفى الميمُ عند الوصل بغنة.`;
+              case 'idghaam_ghunnah': return `${head}؛ ${merge} ${it} فيها عند الوصل إدغامًا بغنة.`;
+              case 'idghaam_no_ghunnah': return `${head}؛ ${merge} ${it} فيها عند الوصل إدغامًا كاملًا بلا غنة.`;
+              case 'ikhfa_shafawi': return `${head}؛ فتُخفى الميمُ عند الوصل بغنة مقدارها حركتان.`;
               case 'idghaam_shafawi': return `${head}؛ فتُدغم الميمُ في الميم عند الوصل بغنة.`;
               case 'madd_munfasil': return `حرف المد في آخر «${x.w1}»، والهمزة في أول «${x.w2}»؛ فيُمدّ حرفُ المد عند الوصل أربع حركات أو خمسًا.`;
               case 'idghaam_mithlayn': return `${x.on} الساكنة في آخر «${x.w1}»، وبعدها مثلها في أول «${x.w2}»؛ فتُدغم الأولى في الثانية عند الوصل.`;

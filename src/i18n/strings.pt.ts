@@ -823,7 +823,7 @@ export const pt: Strings = {
           legendCauseWord: 'Palavra da causa',
           others: 'Outras regras nas duas palavras',
           pause: (w: string) => `Há um sinal de pausa entre as duas palavras: esta regra aplica-se ao ligá-las; se parar em «${w}», deixa de se aplicar.`,
-          lazim: (w: string) => `A cor da primeira letra desta palavra vem da regra de ligação a «${w}», a palavra que a antecede, embora o sinal entre ambas indique uma paragem obrigatória.`,
+          lazim: (w: string, b: string) => `A cor da primeira letra desta palavra vem da regra de ligação a «${w}», a palavra que a antecede, embora o sinal entre ambas indique uma paragem obrigatória; se parar aí, como o sinal exige, começa «${b}» sem esta regra.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'O tanwin' : x.bearer === 'mim' ? 'O mim com sukun' : x.bearer === 'nun' ? 'O nun com sukun' : `O ${x.on} com sukun`;
             const it = x.bearer === 'tanween' ? 'o tanwin' : x.bearer === 'mim' ? 'o mim' : 'o nun';
@@ -833,7 +833,7 @@ export const pt: Strings = {
               case 'iqlab': return `${head}: ao ligar, ${it} transforma-se num mim oculto, com ghunna.`;
               case 'idghaam_ghunnah': return `${head}: ao ligar, ${it} assimila-se a ele com ghunna.`;
               case 'idghaam_no_ghunnah': return `${head}: ao ligar, ${it} assimila-se a ele por completo, sem ghunna.`;
-              case 'ikhfa_shafawi': return `${head}: ao ligar, o mim oculta-se com ghunna.`;
+              case 'ikhfa_shafawi': return `${head}: ao ligar, o mim oculta-se com uma ghunna de dois tempos.`;
               case 'idghaam_shafawi': return `${head}: ao ligar, o mim assimila-se ao mim seguinte com ghunna.`;
               case 'madd_munfasil': return `A letra de madd no fim de «${x.w1}» é seguida da hamza no início de «${x.w2}»: ao ligar, prolonga-se quatro ou cinco tempos.`;
               case 'idghaam_mithlayn': return `O ${x.on} com sukun no fim de «${x.w1}» é seguido da mesma letra no início de «${x.w2}»: ao ligar, a primeira letra assimila-se à segunda.`;

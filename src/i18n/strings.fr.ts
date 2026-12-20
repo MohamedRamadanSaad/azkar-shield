@@ -815,7 +815,7 @@ export const fr: Strings = {
           legendCauseWord: 'Mot de la cause',
           others: 'Autres règles dans les deux mots',
           pause: (w: string) => `Un signe de pause sépare les deux mots\u00a0: cette règle s’applique quand vous les liez\u00a0; si vous vous arrêtez sur «\u00a0${w}\u00a0», elle ne s’applique plus.`,
-          lazim: (w: string) => `La couleur de la première lettre de ce mot vient de la règle de liaison avec «\u00a0${w}\u00a0», le mot qui le précède, bien que le signe entre eux marque un arrêt obligatoire.`,
+          lazim: (w: string, b: string) => `La couleur de la première lettre de ce mot vient de la règle de liaison avec «\u00a0${w}\u00a0», le mot qui le précède, bien que le signe entre eux marque un arrêt obligatoire\u00a0; si vous vous y arrêtez comme le signe l’exige, vous commencez «\u00a0${b}\u00a0» sans cette règle.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'Le tanwin' : x.bearer === 'mim' ? 'Le mim avec soukoun' : x.bearer === 'nun' ? 'Le noun avec soukoun' : `Le ${x.on} avec soukoun`;
             const it = x.bearer === 'tanween' ? 'le tanwin' : x.bearer === 'mim' ? 'le mim' : 'le noun';
@@ -825,7 +825,7 @@ export const fr: Strings = {
               case 'iqlab': return `${head}\u00a0: en liaison, ${it} se change en un mim dissimulé, avec ghunna.`;
               case 'idghaam_ghunnah': return `${head}\u00a0: en liaison, ${it} s’y assimile avec ghunna.`;
               case 'idghaam_no_ghunnah': return `${head}\u00a0: en liaison, ${it} s’y assimile entièrement, sans ghunna.`;
-              case 'ikhfa_shafawi': return `${head}\u00a0: en liaison, le mim est dissimulé avec ghunna.`;
+              case 'ikhfa_shafawi': return `${head}\u00a0: en liaison, le mim est dissimulé avec une ghunna de deux temps.`;
               case 'idghaam_shafawi': return `${head}\u00a0: en liaison, le mim s’assimile au mim suivant avec ghunna.`;
               case 'madd_munfasil': return `La lettre de madd à la fin de «\u00a0${x.w1}\u00a0» est suivie de la hamza au début de «\u00a0${x.w2}\u00a0»\u00a0: en liaison, on la prolonge de quatre ou cinq temps.`;
               case 'idghaam_mithlayn': return `Le ${x.on} avec soukoun à la fin de «\u00a0${x.w1}\u00a0» est suivi de la même lettre au début de «\u00a0${x.w2}\u00a0»\u00a0: en liaison, la première lettre s’assimile à la seconde.`;

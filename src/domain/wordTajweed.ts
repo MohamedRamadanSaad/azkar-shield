@@ -233,6 +233,11 @@ export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null
   if ((w[last] === 'ا' || w[last] === 'ى') && (TANWEEN.test(tail) || TANWEEN_IQLAB.test(tail))) {
     for (let k = last - 1; k >= 0; k--) if (isBase(w[k]) || w[k] === TATWEEL) { cutoff = k; break; }
   }
+  // The alif with the round zero (U+0652 in the Complex's text, U+06DF in Unicode's) after a waw («قَالُوٓاْ», «عَصَواْ», «ٱلرِّبَوٰٓاْ»; Hafs re-review): it is not read, the
+  // word ends on the letter before it. («أَنَا۠» has the oblong zero, and its alif is read when stopping.)
+  if (w[last] === 'ا' && /[\u0652\u06DF]/.test(w.slice(last + 1))) {
+    for (let k = last - 1; k >= 0; k--) if (isBase(w[k])) { cutoff = k; break; }
+  }
   const head = firstLetterSpan(b.text);
   if (!head) return null;
   const causeLetter = b.text[head[0]];
@@ -281,9 +286,12 @@ export function pairAt(words: readonly SheetWord[], i: number): CrossPair | null
       if (rule === 'madd_munfasil' && !HAMZA.has(causeLetter)) continue;
       // The idgham of a sakin letter: the next word's first letter is doubled (its shadda).
       if (rule !== 'madd_munfasil' && !b.text.slice(head[0], head[1]).includes('\u0651')) continue;
+      // The run's letter: a run starting on a mark (the small alif of «ٱلرِّبَوٰٓاْ») is on the letter carrying it;
+      // never past the word's last read letter (the alif with the round zero is silent).
       let on = s;
+      if (on < w.length && isMark(w[on])) while (on > 0 && !isBase(w[on])) on--;
       while (on < Math.min(e, w.length) && !isBase(w[on])) on++;
-      if (on >= w.length) continue;
+      if (on >= w.length || on > cutoff) continue;
       let onEnd = on + 1;
       // Under the letter and its own marks, never under a small pause sign after it («عَيۡنًاۖ»).
       while (onEnd < w.length && isMark(w[onEnd]) && !WAQF.test(w[onEnd])) onEnd++;

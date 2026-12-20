@@ -809,7 +809,7 @@ export const de: Strings = {
           legendCauseWord: 'Wort mit dem Auslöser',
           others: 'Weitere Regeln in beiden Wörtern',
           pause: (w: string) => `Zwischen den beiden Wörtern steht ein Pausenzeichen: Diese Regel gilt, wenn du beide verbindest; hältst du bei „${w}“ an, entfällt sie.`,
-          lazim: (w: string) => `Die Farbe des ersten Buchstabens dieses Wortes kommt von der Regel beim Verbinden mit „${w}“ davor, obwohl das Zeichen dazwischen einen zwingenden Halt anzeigt.`,
+          lazim: (w: string, b: string) => `Die Farbe des ersten Buchstabens dieses Wortes kommt von der Regel beim Verbinden mit „${w}“ davor, obwohl das Zeichen dazwischen einen zwingenden Halt anzeigt; hältst du dort an, wie es das Zeichen verlangt, beginnst du „${b}“ ohne diese Regel.`,
           reason: (r: PairRule, x: PairText) => {
             const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm mit Sukūn' : x.bearer === 'nun' ? 'Dem Nūn mit Sukūn' : `Dem ${x.on} mit Sukūn`;
             const it = x.bearer === 'tanween' ? 'das Tanwīn' : x.bearer === 'mim' ? 'das Mīm' : 'das Nūn';
@@ -819,7 +819,7 @@ export const de: Strings = {
               case 'iqlab': return `${head}; beim Verbinden wird ${it} zu einem verborgenen Mīm mit Ghunna.`;
               case 'idghaam_ghunnah': return `${head}; beim Verbinden geht ${it} mit Ghunna in den folgenden Buchstaben über.`;
               case 'idghaam_no_ghunnah': return `${head}; beim Verbinden geht ${it} ganz, ohne Ghunna, in den folgenden Buchstaben über.`;
-              case 'ikhfa_shafawi': return `${head}; beim Verbinden wird das Mīm mit Ghunna verborgen.`;
+              case 'ikhfa_shafawi': return `${head}; beim Verbinden wird das Mīm mit einer Ghunna von zwei Zählzeiten verborgen.`;
               case 'idghaam_shafawi': return `${head}; beim Verbinden geht das Mīm mit Ghunna in das folgende Mīm über.`;
               case 'madd_munfasil': return `Auf den Madd-Buchstaben am Ende von „${x.w1}“ folgt die Hamza am Anfang von „${x.w2}“; beim Verbinden wird er vier oder fünf Zählzeiten gedehnt.`;
               case 'idghaam_mithlayn': return `Dem ${x.on} mit Sukūn am Ende von „${x.w1}“ folgt derselbe Buchstabe am Anfang von „${x.w2}“; beim Verbinden geht der erste in den zweiten über.`;

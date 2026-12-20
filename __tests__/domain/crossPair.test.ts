@@ -36,7 +36,7 @@ const pairOf = (sura: number, aya: number, first: string, second: string): { ws:
 };
 const letters = (ws: readonly SheetWord[], i: number, [w, s, e]: readonly [0 | 1, number, number]) => ws[i + w].text.slice(s, e);
 
-const BEARERS: Record<string, number> = { nun: 3258, tanween: 5379, mim: 1318, letter: 154, none: 2445 };
+const BEARERS: Record<string, number> = { nun: 3258, tanween: 5379, mim: 1318, letter: 176, none: 2969 };
 
 describe('a rule between two words', () => {
   it('«مِن دُونِي» (الإسراء ٢): ikhfa on the nun, caused by the dal; either word opens both', () => {
@@ -109,6 +109,23 @@ describe('a rule between two words', () => {
     expect(afterLazim(d.ws, d.i + 1)).toBeNull();
   });
 
+  it('the alif with the round zero is not read (Hafs re-review): the pair is on the letter before it', () => {
+    const a = pairOf(2, 11, 'قالوا', 'إنما');
+    expect(a.p).toMatchObject({ rule: 'madd_munfasil', onLetter: 'و', causeLetter: 'إ' });
+    expect(letters(a.ws, a.i, a.p!.on)[0]).toBe('و');
+    expect(letters(a.ws, a.i, a.p!.on)).not.toContain('ا');
+    const b = pairOf(2, 61, 'عصوا', 'وكانوا');
+    expect(b.p).toMatchObject({ rule: 'idghaam_mithlayn', bearer: 'letter', onLetter: 'و', causeLetter: 'و' });
+    expect(letters(b.ws, b.i, b.p!.on)).not.toContain('ا');
+    const c = pairOf(2, 278, 'الربوا', 'إن');
+    expect(c.p).toMatchObject({ rule: 'madd_munfasil', onLetter: 'و' });
+    expect(letters(c.ws, c.i, c.p!.on)).toContain('\u0670');
+    expect(letters(c.ws, c.i, c.p!.on)).not.toContain('ا');
+    const d = pairOf(4, 135, 'تلوۥا', 'أو');
+    expect(d.p).toMatchObject({ rule: 'madd_munfasil' });
+    expect(letters(d.ws, d.i, d.p!.on)).not.toContain('ا');
+  });
+
   it('«هُم بِضَآرِّينَ» (البقرة ١٠٢): ikhfa shafawi', () => {
     expect(pairOf(2, 102, 'هم', 'بضارين').p).toMatchObject({ rule: 'ikhfa_shafawi', bearer: 'mim', onLetter: 'م', causeLetter: 'ب' });
   });
@@ -168,12 +185,12 @@ describe('a rule between two words', () => {
       idghaam_shafawi: 828,
       ikhfa_shafawi: 490,
       iqlab: 480,
-      madd_munfasil: 2445,
-      idghaam_mithlayn: 122,
+      madd_munfasil: 2969,
+      idghaam_mithlayn: 144,
       idghaam_mutajanisayn: 20,
       idghaam_mutaqaribayn: 12,
     });
-    expect(pause).toBe(908);
+    expect(pause).toBe(935);
     // What each pair's «السبب» names (Islamic review, 20 Dec: tanween first).
     expect(bearers).toEqual(BEARERS);
   });
