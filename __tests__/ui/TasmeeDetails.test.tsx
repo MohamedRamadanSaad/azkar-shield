@@ -89,7 +89,7 @@ describe('«تفاصيل التسميع»', () => {
     await renderWithApp(<MushafScreen page={2} onBack={jest.fn()} />, { settings: withTasmee({ history: [withNotes, old, none] }) });
     await openDetails(0);
     expect(await screen.findByTestId('tasmee-details-limit')).toBeTruthy();
-    expect(screen.getByText(/لا يحكم على أداء أحكام التجويد/)).toBeTruthy();
+    expect(screen.getByText(/وقد يخطئ الجهاز في السماع/)).toBeTruthy();
     expect(await screen.findByTestId('tasmee-detail-ayah-9')).toBeTruthy();
     expect(screen.getByTestId('tasmee-detail-ayah-10')).toBeTruthy();
     // Only the ayahs with places noted.
@@ -106,7 +106,7 @@ describe('«تفاصيل التسميع»', () => {
     expect(await screen.findByTestId('tasmee-detail-note-different')).toBeTruthy();
     expect(screen.getByText('بدت للجهاز هذه الكلمة على غير ما في المصحف.')).toBeTruthy();
     expect(screen.getByTestId('tasmee-detail-arabic-correct')).toBeTruthy();
-    expect(screen.getByText('الصحيح')).toBeTruthy();
+    expect(screen.getByText('كما في المصحف')).toBeTruthy();
     expect(screen.getByTestId('tasmee-detail-rules')).toBeTruthy();
     expect(screen.getByText('أحكام هذه الكلمة')).toBeTruthy();
     // The word's rules, each with its verse from «تحفة الأطفال» (the word sheet's own rows).

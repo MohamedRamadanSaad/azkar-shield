@@ -1184,7 +1184,10 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
           <>
             <Text style={[styles.title, { color: c.ink }]}>{s.detailsTitle}</Text>
             {head}
-            <Text testID="tasmee-details-limit" style={[styles.small, { color: c.ink }]}>{s.detailsLimit}</Text>
+            {/* Islamic review, 20 Dec: places, not verdicts; the device can mishear; pronunciation notes are rough. */}
+            <Text testID="tasmee-details-limit" style={[styles.small, { color: c.ink }]}>
+              {(h.notes ? h.notes.some((n) => n.k === 'pron') : (h.counts?.pron ?? h.pron ?? 0) > 0) ? `${s.detailsLimit} ${s.detailsLimitPron}` : s.detailsLimit}
+            </Text>
             {!h.notes ? (
               <>
                 <View style={styles.chips}>
@@ -1202,7 +1205,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               <Text style={[styles.body, { color: c.muted }]}>{s.loading}</Text>
             ) : (
               <>
-                <Text style={[styles.small, { color: c.muted }]}>{s.detailsHint}</Text>
+                <Text style={[styles.small, { color: c.muted }]}>{tajweedColoursDrawn ? s.detailsHint : `${s.detailsHint} ${s.detailsRulesAndroid}`}</Text>
                 <DetailsAyahs
                   rec={{ ...h, notes: h.notes }}
                   words={detailWords}
