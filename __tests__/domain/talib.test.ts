@@ -49,14 +49,21 @@ describe('«طالب العلم»: which hadiths', () => {
     expect(matnOf({ text: 'عن أنس عن النبي ﷺ قال: «يسروا ولا تعسروا، وبشروا ولا تنفروا».', grade: 'حسن لغيره' })).not.toBeNull();
   });
 
-  it('finds hundreds in the encyclopedia, shortest first, without the ones already learned', () => {
+  it('finds hundreds in the encyclopedia, spread over each topic and in its order, without the ones already learned', () => {
     const all = poolOf(index, ROOTS, new Set());
     expect(all.length).toBeGreaterThan(200);
-    const lens = all.map((h) => wordsOf(matnOf(h)!).length);
-    expect([...lens].sort((a, b) => a - b)).toEqual(lens);
     const five = poolOf(index, [5], new Set());
     expect(five.length).toBeGreaterThan(60);
-    expect(poolOf(index, [5], new Set([five[0].id]))[0].id).not.toBe(five[0].id);
+    // The first round of ten reaches from the topic's beginning to its end, in the book's order.
+    const book = index.inCategory(5).filter((h) => matnOf(h)).map((h) => h.id);
+    const round = five.slice(0, 10).map((h) => book.indexOf(h.id));
+    expect([...round].sort((a, b) => a - b)).toEqual(round);
+    expect(round[0]).toBeLessThan(book.length / 10);
+    expect(round[9]).toBeGreaterThanOrEqual((book.length * 9) / 10 - 1);
+    // Learning one leaves the rest of the order as it was.
+    expect(poolOf(index, [5], new Set([five[0].id])).map((h) => h.id)).toEqual(five.slice(1).map((h) => h.id));
+    // Another programme, another draw.
+    expect(poolOf(index, [5], new Set(), 'b2').map((h) => h.id)).not.toEqual(five.map((h) => h.id));
   });
 });
 
@@ -131,6 +138,12 @@ describe('«طالب العلم»: the test', () => {
     expect(new Set(q.map((x) => x.id)).size).toBe(10);
     expect(new Set(q.map((x) => x.kind))).toEqual(new Set(['fill', 'order', 'rest']));
     expect(buildTest(stage, 42)).toEqual(q);
+  });
+
+  it('asks in the stage\'s own order, going down each topic, and a retake may ask another way (21 Dec)', () => {
+    for (const seed of [1, 2, 3, 42]) expect(buildTest(stage, seed).map((x) => x.id)).toEqual(stage.map((x) => x.id));
+    const kinds = new Set([1, 2, 3, 4, 5, 6].map((seed) => buildTest(stage, seed)[0].kind));
+    expect(kinds.size).toBeGreaterThan(1);
   });
 
   it('builds every question from the hadiths\' own words, with one right answer', () => {

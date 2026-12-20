@@ -393,7 +393,7 @@ export const pt: Strings = {
     stage: (n: number) => `Etapa ${n}`,
     intro: 'O Mensageiro de Allah ﷺ disse: «As ações só valem pelas intenções» (al-Bukhari e Muslim). Purifique, pois, a sua intenção para Allah e escolha os capítulos que quer memorizar: todos os dias recebe um hadith deles e revê o que memorizou ao fim de um, três e sete dias. Cada etapa de dez hadiths termina com um teste e, ao passar nele, recebe o certificado dessa etapa.',
     chapters: 'Capítulos a memorizar',
-    chaptersHint: 'Escolha um ou mais capítulos; os hadiths vêm deles por ordem, primeiro os mais curtos.',
+    chaptersHint: 'Escolha um ou mais capítulos; os hadiths são tirados por igual do início ao fim de cada capítulo e vêm pela sua ordem.',
     poolCount: (n: string) => `${n} hadiths para memorizar nos capítulos escolhidos`,
     poolEmpty: 'Estes capítulos não têm hadiths adequados para memorizar. Escolha outro.',
     perDay: 'Lições novas por dia',

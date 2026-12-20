@@ -1,6 +1,7 @@
 /**
  * «طالب العلم» (Mohamed, 15 Dec): memorising hadiths in stages. The student picks the chapters
- * (the encyclopedia's topics); each stage is ten of their prophetic hadiths, shortest first; a new
+ * (the encyclopedia's topics); each stage is ten of their prophetic hadiths, spread from each topic's
+ * beginning to its end and given in its order (21 Dec); a new
  * one comes each day, the ones before come back for review a day, three days and a week later;
  * when the stage's ten are memorised, two days of review open its test; passing it (8 of 10) gives
  * the stage's medal and certificate, failing sends the missed hadiths back to review for a day.
@@ -12,7 +13,7 @@
 import type { Hadith, HadithIndex } from './hadith';
 import { searchable } from './hisn';
 import type { PrayerId } from './types';
-import { MAX_ID, cleanSources, kindOf, type TalibSources } from './talibSources';
+import { HADITH_SEED, MAX_ID, cleanSources, kindOf, seedOf, spreadGroups, type TalibSources } from './talibSources';
 
 export const STAGE_SIZE = 10;
 /** Review a memorised hadith this many days after it was learned. */
@@ -304,18 +305,24 @@ const bareMarks = (t: string) => t.replace(/[\u064B-\u065F\u0670\u0640]/g, '').r
 
 export const wordsOf = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 
-/** The hadiths of the chosen topics the student can memorise, shortest first, without those memorised. */
-export function poolOf(index: HadithIndex, chapters: readonly number[], done: ReadonlySet<number>): Hadith[] {
+/**
+ * The encyclopedia's hadiths of the chosen topics the student can memorise, without those
+ * memorised, in the order the programme offers them: each topic spread from its beginning to its
+ * end, as sourcePools does (the same seed, so the two agree).
+ */
+export function poolOf(index: HadithIndex, chapters: readonly number[], done: ReadonlySet<number>, programme = 'main'): Hadith[] {
   const seen = new Set<number>();
-  const out: { h: Hadith; n: number }[] = [];
-  for (const c of chapters)
+  const byChapter: Hadith[][] = [];
+  for (const c of chapters) {
+    const mine: Hadith[] = [];
     for (const h of index.inCategory(c)) {
-      if (seen.has(h.id) || done.has(h.id)) continue;
+      if (seen.has(h.id)) continue;
       seen.add(h.id);
-      const m = matnOf(h);
-      if (m) out.push({ h, n: wordsOf(m).length });
+      if (matnOf(h)) mine.push(h);
     }
-  return out.sort((a, b) => a.n - b.n || a.h.id - b.h.id).map((x) => x.h);
+    byChapter.push(mine);
+  }
+  return spreadGroups(byChapter, seedOf(programme) + HADITH_SEED).filter((h) => !done.has(h.id));
 }
 
 // ---------- where the student is ----------
@@ -520,16 +527,18 @@ export function partsOf(matn: string): string[] {
 }
 
 /**
- * One question for each of the stage's hadiths, in a shuffled order, taking turns:
- * complete the missing word, put the parts in order, choose how it ends.
+ * One question for each of the stage's lessons, taking turns: complete the missing word, put the
+ * parts in order, choose how it ends. The questions follow the stage's own order, which goes down
+ * each sura and chapter (Mohamed, 21 Dec: «الراندوم زي ما هو بس يكون مرتب»); which kind of
+ * question a lesson gets starts at a turn that moves with each retake, so it is asked another way.
  */
 export function buildTest(items: readonly TestItem[], seed: number): Question[] {
   const r = rng(seed);
-  const order = shuffle(items, r);
+  const order = items;
   // Sayings take their choices from sayings, verses from verses.
   const hadiths = items.filter((x) => x.tafsir === undefined);
   const allWords = hadiths.flatMap((h) => wordsOf(h.matn).filter((w) => plain(w) && bare(w).length >= 3 && !skipWord(bare(w))));
-  let k = -1;
+  let k = ((seed >>> 0) % 3) - 1;
   return order.map((h): Question => {
     if (h.tafsir !== undefined && h.choices?.length) {
       const answer = String(h.choices[0]);

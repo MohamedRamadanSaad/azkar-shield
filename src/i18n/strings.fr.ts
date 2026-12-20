@@ -384,7 +384,7 @@ export const fr: Strings = {
     stage: (n: number) => `Étape ${n}`,
     intro: 'Le Messager d’Allah ﷺ a dit : « Les actes ne valent que par les intentions » (al-Bukhari et Muslim). Purifiez donc votre intention pour Allah, et choisissez les chapitres à mémoriser : chaque jour, un hadith vous en est proposé, et vous révisez ce que vous avez mémorisé un jour, trois jours et sept jours plus tard. Chaque étape de dix hadiths se termine par un test, et sa réussite vous donne le certificat de l’étape.',
     chapters: 'Chapitres à mémoriser',
-    chaptersHint: 'Choisissez un chapitre ou plus ; les hadiths en viennent dans l’ordre, les plus courts d’abord.',
+    chaptersHint: 'Choisissez un chapitre ou plus ; les hadiths sont pris également du début à la fin de chaque chapitre, et viennent dans son ordre.',
     poolCount: (n: string) => `${n} hadiths à mémoriser dans les chapitres choisis`,
     poolEmpty: 'Ces chapitres n’ont pas de hadiths adaptés à la mémorisation. Choisissez-en un autre.',
     perDay: 'Nouvelles leçons par jour',
