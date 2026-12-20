@@ -106,6 +106,15 @@ describe('StatsScreen', () => {
     expect(await screen.findByTestId('missed-since')).toHaveTextContent('اختر يوم بداية حساب الفائت');
   });
 
+  it('fills the day in the month when the morning was finished in «مستعجل؟» (Safiya, 20 Dec)', async () => {
+    // Only the starred azkar said, each to its count: the short list finished, the whole list not.
+    const mask = AZKAR.map((z) => (z.essential || z.kind === 'opening' ? '1' : '0')).join('');
+    const urgent: SessionRecord = { day: '2026-11-23', kind: 'm', done: 13, total: 32, essentialDone: 13, taps: 60, completedAt: null, doneMask: mask };
+    await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [urgent], extras: {} } });
+    await waitFor(() => expect(screen.getByTestId('stat-day-2026-11-23-fill-morning')).toBeTruthy());
+    expect(screen.queryByTestId('stat-day-2026-11-23-fill-evening')).toBeNull();
+  });
+
   it('makes up a missed dhikr from the stats: the count left, then it leaves the list', async () => {
     const mask = (undone: number[]) => Array.from({ length: 32 }, (_, i) => (undone.includes(i) ? '0' : '1')).join('');
     // The 19th evening: dhikr 9 (said four times) was said once.
@@ -133,9 +142,10 @@ describe('StatsScreen', () => {
     const half: SessionRecord = { day: '2026-11-19', kind: 'e', done: 31, total: 32, essentialDone: 14, taps: 40, completedAt: null, doneMask: mask([8]) };
     await renderWithApp(<StatsScreen />, { now: NOV23, stats: { sessions: [...oct, ...sessions, partial, half], extras: {} } });
     await waitFor(() => expect(screen.getByTestId('tile-essentials-value').props.children).toBe('٤'));
-    // November: 5 of 46 sessions = 11%; October: 31 of 62 = 50%
-    expect(screen.getByTestId('stat-compare-text').props.children).toBe('أقل من أكتوبر بـ٣٩ نقطة');
-    expect(screen.getByTestId('stat-compare-delta').props.children).toBe('−٣٩');
+    // November: 6 of 46 sessions = 13% (the 23rd's morning finished its essentials, so it counts as read,
+    // 20 Dec); October: 31 of 62 = 50%
+    expect(screen.getByTestId('stat-compare-text').props.children).toBe('أقل من أكتوبر بـ٣٧ نقطة');
+    expect(screen.getByTestId('stat-compare-delta').props.children).toBe('−٣٧');
     expect(screen.getByTestId('stat-weekday-text').props.children).toMatch(/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)، /);
     expect(screen.getByTestId('stat-weekday-bars')).toBeTruthy();
     // Today's unfinished session is still open, so only the 19th counts: one session started, one miss.
@@ -146,7 +156,7 @@ describe('StatsScreen', () => {
     expect(await screen.findByTestId('missed-day-0')).toHaveTextContent('الخميس، ١٩ نوفمبر', { exact: false });
     expect(screen.getByTestId('missed-day-0')).toHaveTextContent('أذكار المساء', { exact: false });
     expect(screen.queryByTestId('missed-day-1')).toBeNull();
-    expect(screen.getByTestId('stat-year-map').props.accessibilityLabel).toBe('آخر سنة: ٢ يومًا كاملًا و٣٢ يومًا بجلسة واحدة');
+    expect(screen.getByTestId('stat-year-map').props.accessibilityLabel).toBe('آخر سنة: ٢ يومًا كاملًا و٣٣ يومًا بجلسة واحدة');
   });
 
   it('says so when there is nothing to compare or miss yet, in English too', async () => {

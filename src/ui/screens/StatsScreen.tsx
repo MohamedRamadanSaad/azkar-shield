@@ -88,20 +88,22 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
   const today = dayKey(now);
   const weeks = useMemo(() => toWeeks(monthGrid(month.y, month.m)), [month]);
-  const summary = monthSummary(month.y, month.m, now, data, settings.averagesSince, essentialIndices(userAzkar(settings)));
+  // The user's own essentials (their stars): finishing them («مستعجل؟») counts a session as read.
+  const essentials = useMemo(() => essentialIndices(userAzkar(settings)), [settings]);
+  const summary = monthSummary(month.y, month.m, now, data, settings.averagesSince, essentials);
   const resetAverages = () =>
     Alert.alert(t.stats.resetAveragesTitle, t.stats.resetAveragesText, [
       { text: t.stats.cancel, style: 'cancel' },
       { text: t.stats.resetAverages, style: 'destructive', onPress: () => updateSettings((s) => ({ ...s, averagesSince: Date.now() })) },
     ]);
-  const streak = streaks(today, data.sessions);
+  const streak = streaks(today, data.sessions, essentials);
   const isCurrent = month.y === now.getFullYear() && month.m === now.getMonth();
   const shift = (d: 1 | -1) => setMonth(({ y, m }) => (m + d < 0 ? { y: y - 1, m: 11 } : m + d > 11 ? { y: y + 1, m: 0 } : { y, m: m + d }));
   const finish = summary.avgMorningFinish;
   const finishLabel = finish === null ? t.stats.noFinish : f.clock(new Date(2000, 0, 1, Math.floor(finish / 60), finish % 60));
   const compare = monthComparison(month.y, month.m, now, data);
   const prevName = GREG_MONTHS[lang][previousMonth(month.y, month.m).m];
-  const weekday = weekdayRates(today, data.sessions);
+  const weekday = weekdayRates(today, data.sessions, essentials);
   const monthFrom = dayKey(new Date(month.y, month.m, 1));
   const monthTo = dayKey(new Date(month.y, month.m + 1, 0));
   // Missed azkar: since the chosen start (every session, opened or not), or this month's
@@ -115,7 +117,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const shown = missed.slice(page * MISSED_PAGE, page * MISSED_PAGE + MISSED_PAGE);
   const sinceDate = since ? (() => { const [sy, sm, sd] = since.day.split('-').map(Number); return new Date(sy, sm - 1, sd); })() : null;
   const beadCount = countsBetween(beads, monthFrom, monthTo);
-  const heat = useMemo(() => yearHeatmap(now, data.sessions), [now, data]);
+  const heat = useMemo(() => yearHeatmap(now, data.sessions, 53, essentials), [now, data, essentials]);
   const spoken = (n: number, format: (n: number) => string) => (n === 0 ? t.stats.zeroA11y : format(n));
 
   return (
@@ -155,7 +157,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
               {week.map((d, i) => {
                 if (!d) return <View key={`pad-${r}-${i}`} style={styles.cell} />;
                 const key = dayKey(d);
-                const fill = key > today ? 'none' : dayFill(key, data.sessions);
+                const fill = key > today ? 'none' : dayFill(key, data.sessions, essentials);
                 return (
                   <View key={key} style={styles.cell}>
                     <DayCell

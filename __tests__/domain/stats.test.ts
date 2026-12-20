@@ -8,7 +8,8 @@ const rec = (day: string, kind: 'm' | 'e', done = 32, completedAt: number | null
   kind,
   done,
   total: 32,
-  essentialDone: 15,
+  // A partial session here has not finished its essentials (a finished short list counts as read, 20 Dec).
+  essentialDone: done >= 32 ? ESSENTIAL_COUNT : 0,
   taps: done * 3,
   completedAt,
 });
@@ -158,7 +159,7 @@ describe('stats stores', () => {
     expect(upsert.sql).toContain('COALESCE(sessions.completed_at, excluded.completed_at)');
     expect(upsert.sql).toContain('COALESCE(excluded.done_mask, sessions.done_mask)');
     expect(upsert.sql).toContain('COALESCE(sessions.started_at, excluded.started_at)');
-    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, 15, 96, rec('2026-11-23', 'm').completedAt, null, null, null]);
+    expect(upsert.params).toEqual(['2026-11-23', 'm', 32, 32, ESSENTIAL_COUNT, 96, rec('2026-11-23', 'm').completedAt, null, null, null]);
     expect(data).toEqual({
       sessions: [{ day: '2026-11-23', kind: 'm', done: 32, total: 32, essentialDone: 15, taps: 96, completedAt: 7, startedAt: null }],
       extras: { '2026-11-23': 4 },
@@ -310,5 +311,43 @@ describe('day progress', () => {
     expect(dayProgress('2026-11-23', [rec('2026-11-23', 'm'), rec('2026-11-23', 'e')])).toBe(100);
     expect(dayProgress('2026-11-23', [rec('2026-11-23', 'm'), rec('2026-11-23', 'e', 16)])).toBe(75);
     expect(dayProgress('2026-11-23', [rec('2026-11-22', 'm')])).toBe(0);
+  });
+});
+
+
+describe('«مستعجل؟»: a finished short list counts the session as read (Safiya, 20 Dec)', () => {
+  /** A session from real progress: only the essentials said, at their counts. */
+  const urgent = (day: string, kind: 'm' | 'e', upto = Infinity) => {
+    let left = upto;
+    const counts = AZKAR.map((z) => (z.essential && left-- > 0 ? z.repeat : 0));
+    return recordsFromProgress({ buckets: { [`${kind}:${day}`]: counts } }, Date.parse(`${day}T06:00:00`))[0];
+  };
+
+  it('fills the month day, keeps the streak and counts the month sessions; the percentage stays honest', () => {
+    const m = urgent('2026-12-20', 'm');
+    expect(m.completedAt).toBeNull();
+    expect(dayFill('2026-12-20', [m])).toBe('morning');
+    expect(dayFill('2026-12-20', [m, urgent('2026-12-20', 'e')])).toBe('full');
+    expect(streaks('2026-12-20', [m]).current).toBe(1);
+    expect(streaks('2026-12-21', [m, urgent('2026-12-21', 'e')]).current).toBe(2);
+    const sum = monthSummary(2026, 11, new Date(2026, 11, 20, 20), { sessions: [m], extras: {} });
+    expect(sum.morningDays).toBe(1);
+    expect(sum.essentialDays).toBe(1);
+    expect(yearHeatmap(new Date(2026, 11, 20, 20), [m]).flat().find((c) => c.day === '2026-12-20')?.fill).toBe('morning');
+    expect(dayProgress('2026-12-20', [m])).toBeLessThan(50);
+  });
+
+  it('leaves a short list said only in part empty', () => {
+    const part = urgent('2026-12-20', 'm', ESSENTIAL_COUNT - 1);
+    expect(dayFill('2026-12-20', [part])).toBe('none');
+    expect(streaks('2026-12-20', [part]).current).toBe(0);
+  });
+
+  it('judges by the user\'s own stars', () => {
+    const m = urgent('2026-12-20', 'm');
+    const firstStar = AZKAR.findIndex((z) => z.essential);
+    const notSaid = AZKAR.findIndex((z, i) => !z.essential && z.kind !== 'opening' && m.doneMask![i] === '0');
+    expect(dayFill('2026-12-20', [m], [firstStar, notSaid])).toBe('none');
+    expect(dayFill('2026-12-20', [m], [firstStar])).toBe('morning');
   });
 });

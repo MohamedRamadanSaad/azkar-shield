@@ -64,8 +64,21 @@ export const ESSENTIAL_COUNT = ESSENTIALS.length;
  */
 function essentialsDone(s: SessionRecord, essentials: readonly number[]): boolean {
   if (isComplete(s)) return true;
+  // No essentials (or nothing said) is never a finished short list.
+  if (!essentials.length || s.taps <= 0) return false;
   if (maskFits(s.doneMask)) return essentials.every((i) => maskAt(s.doneMask!, i) === '1');
   return s.essentialDone >= essentials.length;
+}
+
+/**
+ * Whether a session counts as read for the day: the whole list, or all its essentials («مستعجل؟»).
+ * A tester (Safiya, 20 Dec) finished the urgent list and found the day empty in the month: the
+ * calendar, the streak and the month's session counts now take a finished short list as read.
+ * The day's percentage stays honest about the whole list, and the missed azkar of such a session
+ * are still listed to make up.
+ */
+export function isRead(s: SessionRecord, essentials: readonly number[] = ESSENTIALS): boolean {
+  return essentialsDone(s, essentials);
 }
 
 /** Taps that can land before the first record is written (quick taps batched in one render). */
@@ -113,11 +126,11 @@ export const isComplete = (s: SessionRecord): boolean => s.completedAt !== null 
 /** Fill of one calendar day: morning complete = half, both = full. */
 export type DayFill = 'none' | 'morning' | 'evening' | 'full';
 
-export function dayFill(day: string, sessions: readonly SessionRecord[]): DayFill {
+export function dayFill(day: string, sessions: readonly SessionRecord[], essentials: readonly number[] = ESSENTIALS): DayFill {
   const m = sessions.find((s) => s.day === day && s.kind === 'm');
   const e = sessions.find((s) => s.day === day && s.kind === 'e');
-  const mDone = !!m && isComplete(m);
-  const eDone = !!e && isComplete(e);
+  const mDone = !!m && isRead(m, essentials);
+  const eDone = !!e && isRead(e, essentials);
   if (mDone && eDone) return 'full';
   if (mDone) return 'morning';
   if (eDone) return 'evening';
@@ -146,18 +159,18 @@ function shift(day: string, delta: number): string {
 }
 
 /** A day "counts" for a streak when at least one session (morning or evening) is complete. */
-function counts(day: string, sessions: readonly SessionRecord[]): boolean {
-  return dayFill(day, sessions) !== 'none';
+function counts(day: string, sessions: readonly SessionRecord[], essentials: readonly number[]): boolean {
+  return dayFill(day, sessions, essentials) !== 'none';
 }
 
 /**
  * Current streak: consecutive counted days ending today (or yesterday, so an
  * unfinished today does not break it). Best: the longest run on record.
  */
-export function streaks(today: string, sessions: readonly SessionRecord[]): { current: number; best: number } {
-  let start = counts(today, sessions) ? today : shift(today, -1);
+export function streaks(today: string, sessions: readonly SessionRecord[], essentials: readonly number[] = ESSENTIALS): { current: number; best: number } {
+  let start = counts(today, sessions, essentials) ? today : shift(today, -1);
   let current = 0;
-  while (counts(start, sessions)) {
+  while (counts(start, sessions, essentials)) {
     current += 1;
     start = shift(start, -1);
   }
@@ -166,7 +179,7 @@ export function streaks(today: string, sessions: readonly SessionRecord[]): { cu
   let run = 0;
   let prev: string | null = null;
   for (const d of days) {
-    if (!counts(d, sessions)) {
+    if (!counts(d, sessions, essentials)) {
       run = 0;
       prev = d;
       continue;
@@ -204,8 +217,8 @@ export function monthSummary(year: number, month0: number, today: Date, data: St
   const elapsed = isCurrent ? today.getDate() : isPast ? last : 0;
   const prefix = `${year}-${pad(month0 + 1)}-`;
   const inMonth = data.sessions.filter((s) => s.day.startsWith(prefix) && Number(s.day.slice(8)) <= Math.max(elapsed, 0));
-  const doneM = inMonth.filter((s) => s.kind === 'm' && isComplete(s));
-  const doneE = inMonth.filter((s) => s.kind === 'e' && isComplete(s));
+  const doneM = inMonth.filter((s) => s.kind === 'm' && isRead(s, essentials));
+  const doneE = inMonth.filter((s) => s.kind === 'e' && isRead(s, essentials));
   const fullDays = doneM.filter((m) => doneE.some((e) => e.day === m.day)).length;
   const sinceReset = (s: SessionRecord) => averagesSince === null || (s.completedAt != null && s.completedAt >= averagesSince);
   const finishes = doneM
@@ -390,16 +403,16 @@ export interface WeekdayRate {
  * Completion rate per weekday from the first recorded day up to today, and the
  * best of them. Null until something has been completed.
  */
-export function weekdayRates(today: string, sessions: readonly SessionRecord[]): { rates: WeekdayRate[]; best: WeekdayRate } | null {
+export function weekdayRates(today: string, sessions: readonly SessionRecord[], essentials: readonly number[] = ESSENTIALS): { rates: WeekdayRate[]; best: WeekdayRate } | null {
   const days = sessions.map((s) => s.day).sort();
-  if (!days.length || !sessions.some(isComplete)) return null;
+  if (!days.length || !sessions.some((s) => isRead(s, essentials))) return null;
   const seen = Array(7).fill(0);
   const done = Array(7).fill(0);
   for (let d = days[0]; d <= today; d = shift(d, 1)) {
     const [y, m, dd] = d.split('-').map(Number);
     const wd = new Date(y, m - 1, dd, 12).getDay();
     seen[wd] += 2;
-    done[wd] += sessions.filter((s) => s.day === d && isComplete(s)).length;
+    done[wd] += sessions.filter((s) => s.day === d && isRead(s, essentials)).length;
   }
   const rates = seen.map((n, weekday) => ({ weekday, rate: n ? Math.round((done[weekday] / n) * 100) : 0 }));
   const best = rates.reduce((a, b) => (b.rate > a.rate ? b : a));
@@ -416,7 +429,7 @@ export interface HeatCell {
  * The last `weeks` weeks as Saturday-first columns ending with the current
  * week: columns[0] is the oldest week, each column holds Saturday..Friday.
  */
-export function yearHeatmap(today: Date, sessions: readonly SessionRecord[], weeks = 53): HeatCell[][] {
+export function yearHeatmap(today: Date, sessions: readonly SessionRecord[], weeks = 53, essentials: readonly number[] = ESSENTIALS): HeatCell[][] {
   const todayKey = dayKey(today);
   const sinceSat = (today.getDay() + 1) % 7;
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - sinceSat - (weeks - 1) * 7, 12);
@@ -427,7 +440,7 @@ export function yearHeatmap(today: Date, sessions: readonly SessionRecord[], wee
     const col: HeatCell[] = [];
     for (let d = 0; d < 7; d += 1) {
       const key = dayKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d, 12));
-      col.push({ day: key, fill: key > todayKey ? null : dayFill(key, byDay.get(key) ?? []) });
+      col.push({ day: key, fill: key > todayKey ? null : dayFill(key, byDay.get(key) ?? [], essentials) });
     }
     cols.push(col);
   }
