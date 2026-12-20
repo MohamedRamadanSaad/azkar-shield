@@ -16,8 +16,11 @@ export function useReducedMotion(): boolean {
   useEffect(() => {
     let alive = true;
     (AccessibilityInfo.isReduceMotionEnabled?.() ?? Promise.resolve(false)).then((r) => alive && setStill(r)).catch(() => undefined);
+    // The setting can change while a screen is open; follow it.
+    const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (r: boolean) => alive && setStill(r));
     return () => {
       alive = false;
+      sub?.remove();
     };
   }, []);
   return still;

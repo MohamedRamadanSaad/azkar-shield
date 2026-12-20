@@ -7,13 +7,16 @@
  * The strip is laid out left to right whatever the language (its own `direction: 'ltr'`), so the
  * phone's swap of left and right in Arabic (sides.ts) cannot move it; the next card comes from the
  * side a line of text runs towards: the left in Arabic, the right otherwise.
+ *
+ * Each card lives a little (20 Dec, option ب): a turning star, a drifting pattern and a small motion
+ * of its picture (CardMotion), all still under reduced motion.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
+import { CardArt, CardBackdrop, CardMotionProvider, MOTION_OF } from './CardMotion';
 
 export interface QuickCard {
   readonly key: string;
@@ -37,6 +40,8 @@ const GAP = 10;
 const PEEK = 16;
 /** At the phone's normal text size; it grows with larger text, up to the cards' own 120% cap. */
 const HEIGHT = 152;
+/** The turning star behind each card's picture. */
+const STAR = 190;
 export const QUICK_EVERY_MS = 4200;
 
 export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonly QuickCard[]; testID?: string }) {
@@ -112,45 +117,47 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
 
   const centre = (w - cardW) / 2;
   return (
-    <View testID={testID} style={styles.wrap}>
-      <View testID={`${testID}-strip`} style={[styles.strip, { height }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
-        {w > 0
-          ? [-1, 0, 1, 2].map((slot) => {
-              const abs = pos + slot;
-              const card = cards[at(abs)];
-              const x = Animated.multiply(Animated.subtract(abs, move), step * dir);
-              return (
-                <Animated.View key={abs} style={[styles.slot, { width: cardW, left: centre, transform: [{ translateX: x }] }]}>
-                  <Card card={card} rtl={rtl} open={t.home.cardOpen} current={slot === 0} testID={`home-card-${card.key}${slot === 0 ? '' : `-${slot}`}`} />
-                </Animated.View>
-              );
-            })
-          : null}
+    <CardMotionProvider>
+      <View testID={testID} style={styles.wrap}>
+        <View testID={`${testID}-strip`} style={[styles.strip, { height }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+          <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
+          {w > 0
+            ? [-1, 0, 1, 2].map((slot) => {
+                const abs = pos + slot;
+                const card = cards[at(abs)];
+                const x = Animated.multiply(Animated.subtract(abs, move), step * dir);
+                return (
+                  <Animated.View key={abs} style={[styles.slot, { width: cardW, left: centre, transform: [{ translateX: x }] }]}>
+                    <Card card={card} rtl={rtl} open={t.home.cardOpen} current={slot === 0} testID={`home-card-${card.key}${slot === 0 ? '' : `-${slot}`}`} />
+                  </Animated.View>
+                );
+              })
+            : null}
+          </View>
+        </View>
+        {/* The dots: where the strip is, and a tap jumps to that card. */}
+        <View style={[styles.dots, { direction: rtl ? 'rtl' : 'ltr' }]}>
+          {cards.map((c, i) => (
+            <Pressable
+              key={c.key}
+              testID={`${testID}-dot-${c.key}`}
+              accessibilityRole="button"
+              accessibilityLabel={c.title}
+              accessibilityState={{ selected: i === index }}
+              hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
+              onPress={() => {
+                held.current = Date.now();
+                const target = posRef.current - index + i;
+                posRef.current = target;
+                move.setValue(target);
+                setPos(target);
+              }}
+              style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: cards[index].color }]]}
+            />
+          ))}
         </View>
       </View>
-      {/* The dots: where the strip is, and a tap jumps to that card. */}
-      <View style={[styles.dots, { direction: rtl ? 'rtl' : 'ltr' }]}>
-        {cards.map((c, i) => (
-          <Pressable
-            key={c.key}
-            testID={`${testID}-dot-${c.key}`}
-            accessibilityRole="button"
-            accessibilityLabel={c.title}
-            accessibilityState={{ selected: i === index }}
-            hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
-            onPress={() => {
-              held.current = Date.now();
-              const target = posRef.current - index + i;
-              posRef.current = target;
-              move.setValue(target);
-              setPos(target);
-            }}
-            style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: cards[index].color }]]}
-          />
-        ))}
-      </View>
-    </View>
+    </CardMotionProvider>
   );
 }
 
@@ -175,13 +182,7 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
       onAccessibilityAction={card.onHide ? (e) => e.nativeEvent.actionName === 'longpress' && card.onHide?.() : undefined}
       style={({ pressed }) => [styles.card, { backgroundColor: card.color, direction: rtl ? 'rtl' : 'ltr', opacity: pressed ? 0.9 : 1 }]}
     >
-      {/* Soft round shapes, like the cards in his video. */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Svg width="100%" height="100%">
-          <Circle cx="12%" cy="85%" r={58} fill="#FFFFFF" opacity={0.08} />
-          <Circle cx="30%" cy="10%" r={34} fill="#FFFFFF" opacity={0.06} />
-        </Svg>
-      </View>
+      <CardBackdrop size={STAR} testID={`${testID}-backdrop`} />
       <View style={styles.text}>
         {card.progress === undefined ? (
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} style={styles.title}>
@@ -207,7 +208,11 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
           </Text>
         </View>
       </View>
-      {bare ? null : <View style={[styles.art, small && styles.artSmall]}>{card.art}</View>}
+      {bare ? null : (
+        <View style={[styles.art, small && styles.artSmall]}>
+          <CardArt kind={MOTION_OF[card.key] ?? 'sway'}>{card.art}</CardArt>
+        </View>
+      )}
     </Pressable>
   );
 }
