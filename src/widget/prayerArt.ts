@@ -5,7 +5,7 @@
  * home card: it rises on the left and sets on the right.
  */
 import { moonIcon, SKY_COLORS, SUN_GOLD, sunIcon } from '../art/sky';
-import { weatherOver, type Rect, type WxKind, type WxTone } from '../art/weatherOver';
+import { weatherOver, wordsClip, type Rect, type WxKind, type WxTone } from '../art/weatherOver';
 import type { SkyState } from '../domain/sky';
 
 export const NAVY = '#1D3A66';
@@ -15,6 +15,8 @@ export const PW_GOLD = '#E8C97A';
 
 /** Room under the horizon for the «شروق» and «غروب» labels, as a share of the drawing's height. */
 export const GROUND_SHARE = 0.2;
+/** …and never less than a 9-dp label needs, its letters whole under the line (21 Dec). */
+export const GROUND_MIN = 15;
 
 export interface ArcGeometry {
   readonly width: number;
@@ -26,8 +28,9 @@ export interface ArcGeometry {
   readonly top: number;
 }
 
-export function arcGeometry(width: number, height: number): ArcGeometry {
-  const base = Math.round(height * (1 - GROUND_SHARE));
+/** `ground`: the band under the horizon, when the words need more than the usual share. */
+export function arcGeometry(width: number, height: number, ground?: number): ArcGeometry {
+  const base = height - Math.max(ground ?? 0, GROUND_MIN, Math.round(height * GROUND_SHARE));
   const r = Math.max(6, Math.round(height * 0.12));
   return { width, height, base, left: r + 2, right: width - r - 2, top: r + 2 };
 }
@@ -72,20 +75,17 @@ export function discRadius(height: number): number {
   return Math.max(4.5, Math.min(10, height * 0.075));
 }
 
-/**
- * `avoid`: the words over the arc (the temperature, «شروق» and «غروب»), which the weather drawn on
- * the sun or the moon keeps clear of; `tone`: its colours for the widget's look.
- */
-export function prayerArcSvg(
-  sky: Pick<SkyState, 'sun' | 'moon'>,
-  width: number,
-  height: number,
-  ink: ArcInk = NAVY_INK,
-  wx: WxKind = 'clear',
-  avoid: readonly Rect[] = [],
-  tone: WxTone = 'white',
-): string {
-  const g = arcGeometry(width, height);
+/** How the arc is drawn around its words: their boxes, its band under the horizon, the weather's colours. */
+export interface ArcWords {
+  /** The words over and under the arc (the temperature, «شروق» and «غروب»), which neither the sun or moon nor its weather covers. */
+  readonly avoid?: readonly Rect[];
+  readonly ground?: number;
+  readonly tone?: WxTone;
+}
+
+export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number, height: number, ink: ArcInk = NAVY_INK, wx: WxKind = 'clear', words: ArcWords = {}): string {
+  const g = arcGeometry(width, height, words.ground);
+  const avoid = words.avoid ?? [];
   const body = sky.sun ?? sky.moon;
   const lit = sky.sun ? SUN_GOLD : SKY_COLORS.moon;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
@@ -96,13 +96,20 @@ export function prayerArcSvg(
   if (body) s += `<path d="${arcPath(g, 0, body.progress)}" stroke="${lit}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="1" y="${g.base - 0.8}" width="${width - 2}" height="1.6" fill="${ink.horizon}" opacity="0.85"/>`;
   const r = discRadius(height);
-  const fit = { box: { w: width, h: height }, avoid, tone };
+  // The sun or the moon and its weather sink behind the horizon and pass behind no word: they are
+  // drawn clipped to the sky above the line, less the words' boxes (21 Dec 00:20).
+  const fit = { box: { w: width, h: g.base }, avoid, tone: words.tone ?? 'white', tuck: true };
+  const clip = wordsClip('wd', width, g.base, avoid);
+  const at = (p: number, rr: number) => {
+    const q = arcPoint(g, p);
+    return `<!--disc ${[q.x - rr, q.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}-->`;
+  };
   if (sky.sun) {
     const p = arcPoint(g, sky.sun.progress);
-    s += sunIcon(p.x, p.y, r) + weatherOver(wx, p.x, p.y, r, fit);
+    s += `<defs>${clip.def}</defs>${clip.open}${at(sky.sun.progress, r)}${sunIcon(p.x, p.y, r)}${weatherOver(wx, p.x, p.y, r, fit)}</g>`;
   } else if (sky.moon) {
     const p = arcPoint(g, sky.moon.progress);
-    s += moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, p.x, p.y, r + 1, fit);
+    s += `<defs>${clip.def}</defs>${clip.open}${at(sky.moon.progress, r + 1)}${moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing)}${weatherOver(wx, p.x, p.y, r + 1, fit)}</g>`;
   }
   return `${s}</svg>`;
 }

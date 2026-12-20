@@ -22,7 +22,7 @@ import type { SessionKind } from '../domain/types';
 import { fmt } from '../i18n/format';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
-import { arcGeometry, prayerArcSvg } from './prayerArt';
+import { arcGeometry, arcPoint, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
 import { AMBER, cardBackground, countEms, fitSize, LINE_EM, textEms, type WidgetSize } from './ShieldWidgets';
 
 export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
@@ -244,71 +244,110 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
 }
 
 /**
- * The words written over the arc, as `Sky` lays them out: the temperature in the middle of the arch,
- * «شروق» and «غروب» at the horizon's ends; with the boxes their letters take (for the weather drawn
- * on the sun or the moon, which keeps clear of them).
+ * The words of the arc, as `Sky` lays them out, and the boxes their letters take (21 Dec 00:20): the
+ * temperature sits inside the arch, under the sun's path and clear of the sun or the moon wherever
+ * it stands; where the arch is too low for that, it goes down to the band under the horizon, between
+ * «شروق» and «غروب». The labels' letters stay whole under the horizon line, which the sun and the
+ * moon never pass below, so no word is ever under the disc.
  */
 export function skyWords(s: Snapshot, width: number, height: number) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
-  const g = arcGeometry(width, height);
-  const labelSize = clamp(Math.floor((height - g.base) / 1.45), 9, 14);
   const w = s.weather;
-  // The temperature as big as the arch allows: its height, and the arch's width inside the sun's path.
-  const room = (g.right - g.left) * 0.78;
-  const tall = Math.round(height * 0.22);
-  // The condition beside the degrees, unless it would make them small (then the degrees alone).
-  const withCond = w ? Math.min(tall, Math.floor(room / (textEms(w.deg, 0.5) + 0.78 * textEms(w.cond, 0.5) + 0.4))) : 0;
-  const cond = !!w && withCond >= Math.min(tall, 13);
-  const tempSize = clamp(cond || !w ? withCond : Math.min(tall, Math.floor(room / textEms(w.deg, 0.5))), 10, 26);
-  const condSize = Math.max(9, Math.round(tempSize * 0.78));
-  const tempBottom = g.base - Math.round((g.base - g.top) * 0.2);
   // A letter's ink is about 1.2 em tall, centred in its line (LINE_EM, with the font's padding).
   const ink = (size: number, mid: number, x: number, wd: number): Rect => ({ x: x - 2, y: mid - 0.6 * size - 1, w: wd + 4, h: 1.2 * size + 2 });
-  const rects: Rect[] = [];
-  if (w) {
-    // Digits and the degree sign run about 0.62 em each in bold.
-    const tw = w.deg.length * 0.62 * tempSize + (cond ? 4 + textEms(w.cond, 0.5) * condSize : 0);
-    rects.push(ink(tempSize, tempBottom - (tempSize * LINE_EM) / 2, (width - tw) / 2, tw));
+  // Digits and the degree sign run about 0.62 em each in bold; the condition is 0.78 of their size.
+  const widthAt = (size: number, cond: boolean) => (w ? w.deg.length * 0.62 * size + (cond ? 4 + textEms(w.cond, 0.5) * Math.max(9, Math.round(size * 0.78)) : 0) : 0);
+  const labels = (g: ArcGeometry, size: number): Rect[] => {
+    const mid = (g.base + height) / 2;
+    const sw = textEms(T.sunrise, 0.5) * size;
+    const ew = textEms(T.sunset, 0.5) * size;
+    return [ink(size, mid, 4, sw), ink(size, mid, width - 4 - ew, ew)];
+  };
+  const labelOf = (g: ArcGeometry) => clamp(Math.floor((height - g.base - 4) / 1.2), 9, 14);
+
+  // In the arch: as large as fits under the path, a disc's ink (with the sun's rays) and a little room away.
+  const g = arcGeometry(width, height);
+  const reach = discRadius(height) + 1 + 2 + 1.5;
+  const path = Array.from({ length: 61 }, (_, i) => arcPoint(g, i / 60));
+  const clearOfPath = (r: Rect) => path.every((p) => Math.hypot(Math.max(r.x - p.x, 0, p.x - r.x - r.w), Math.max(r.y - p.y, 0, p.y - r.y - r.h)) >= reach);
+  const tall = Math.min(26, Math.round(height * 0.22));
+  const fitIn = (cond: boolean) => {
+    for (let size = tall; size >= 10; size -= 1) {
+      const tw = widthAt(size, cond);
+      if (tw > (g.right - g.left) * 0.9) continue;
+      const pad = Math.max(0, Math.round(3 - 0.22 * size));
+      // The row sits on the arch's floor; its letters end about 0.22 em above the row's bottom.
+      const bottom = g.base - pad - 0.22 * size + 1;
+      const rect = ink(size, bottom - 0.6 * size, (width - tw) / 2, tw);
+      if (clearOfPath(rect)) return { size, cond, pad, rect };
+    }
+    return null;
+  };
+  // The condition beside the degrees unless it makes them small (under 13, or under 0.8 of the degrees alone).
+  const alone = w ? fitIn(false) : null;
+  const both = w ? fitIn(true) : null;
+  const pick = both && (!alone || both.size >= Math.max(13, alone.size * 0.8)) ? both : alone;
+  if (pick) {
+    const labelSize = labelOf(g);
+    return { inArch: true, g, ground: height - g.base, labelSize, tempSize: pick.size, condSize: Math.max(9, Math.round(pick.size * 0.78)), cond: pick.cond, pad: pick.pad, rects: [pick.rect, ...labels(g, labelSize)] };
   }
-  const mid = (g.base + height) / 2;
-  const sw = textEms(T.sunrise, 0.5) * labelSize;
-  const ew = textEms(T.sunset, 0.5) * labelSize;
-  rects.push(ink(labelSize, mid, 4, sw), ink(labelSize, mid, width - 4 - ew, ew));
-  return { g, labelSize, tempSize, condSize, cond, tempBottom, rects };
+  if (!w) {
+    const labelSize = labelOf(g);
+    return { inArch: true, g, ground: height - g.base, labelSize, tempSize: 0, condSize: 0, cond: false, pad: 0, rects: labels(g, labelSize) };
+  }
+  // Under the horizon, one row: «شروق», the temperature, «غروب»; the band as tall as its words.
+  const ground = clamp(Math.round(height * 0.34), 16, 30);
+  const gs = arcGeometry(width, height, ground);
+  const size = clamp(Math.floor((ground - 4) / 1.2), 9, 16);
+  const ends = labels(gs, size);
+  const room = width - 2 * (Math.max(ends[0].w, ends[1].w) + 10);
+  const cond = widthAt(size, true) <= room;
+  const tempSize = cond ? size : clamp(Math.floor(room / Math.max(1, w.deg.length * 0.62)), 9, size);
+  const tw = widthAt(tempSize, cond);
+  const rect = ink(tempSize, (gs.base + height) / 2, (width - tw) / 2, tw);
+  return { inArch: false, g: gs, ground, labelSize: size, tempSize, condSize: Math.max(9, Math.round(tempSize * 0.78)), cond, pad: 0, rects: [rect, ...ends] };
 }
 
-/** The arc over its ground, the temperature in its middle, «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
+/** The arc over its ground, the temperature in its arch (or under the horizon), «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
 function Sky({ s, width, height }: { s: Snapshot; width: number; height: number }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
   const c = pal(s);
-  const { g, labelSize, tempSize, condSize, cond, rects } = skyWords(s, width, height);
+  const { inArch, g, ground, labelSize, tempSize, condSize, cond, pad, rects } = skyWords(s, width, height);
   const w = s.weather;
+  const temp = w ? (
+    <FlexWidget accessibilityLabel={w.a11y} style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {ordered(s, [
+        <TextWidget key="d" allowFontScaling={false} text={w.deg} maxLines={1} style={{ fontSize: tempSize, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
+        ...(cond
+          ? [
+              <FlexWidget key="g" style={{ width: 4 }} />,
+              <TextWidget key="c" allowFontScaling={false} text={w.cond} maxLines={1} style={{ fontSize: condSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />,
+            ]
+          : []),
+      ])}
+    </FlexWidget>
+  ) : null;
+  const label = (text: string) => <TextWidget allowFontScaling={false} text={text} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />;
   return (
     <OverlapWidget style={{ width, height }}>
-      <SvgWidget svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind), rects, wxToneOf(s.look.id, s.theme))} style={{ width, height }} />
-      {/* The temperature in the middle of the arch, a little above the ground line. */}
-      {w ? (
-        <FlexWidget accessibilityLabel={w.a11y} style={{ width, height: g.base, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Math.round((g.base - g.top) * 0.2) }}>
-          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {ordered(s, [
-              <TextWidget key="d" allowFontScaling={false} text={w.deg} maxLines={1} style={{ fontSize: tempSize, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
-              ...(cond
-                ? [
-                    <FlexWidget key="g" style={{ width: 4 }} />,
-                    <TextWidget key="c" allowFontScaling={false} text={w.cond} maxLines={1} style={{ fontSize: condSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />,
-                  ]
-                : []),
-            ])}
-          </FlexWidget>
+      <SvgWidget
+        svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind), { avoid: rects, ground, tone: wxToneOf(s.look.id, s.theme) })}
+        style={{ width, height }}
+      />
+      {/* The temperature in the arch, on the ground line, under the sun's path. */}
+      {temp && inArch ? (
+        <FlexWidget style={{ width, height: g.base, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: pad }}>
+          {temp}
         </FlexWidget>
       ) : (
         <FlexWidget style={{ width: 1, height: 1 }} />
       )}
-      {/* The horizon's ends: it rises on the left and sets on the right, whatever the language. */}
+      {/* The horizon's ends: it rises on the left and sets on the right, whatever the language; a low arch has the temperature between them. */}
       <FlexWidget style={{ width, height, flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <FlexWidget style={{ width, height: height - g.base, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 }}>
-          <TextWidget allowFontScaling={false} text={T.sunrise} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />
-          <TextWidget allowFontScaling={false} text={T.sunset} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />
+        <FlexWidget style={{ width, height: height - g.base, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+          <FlexWidget style={{ flex: 1, alignItems: 'flex-start' }}>{label(T.sunrise)}</FlexWidget>
+          {temp && !inArch ? temp : <FlexWidget style={{ width: 1, height: 1 }} />}
+          <FlexWidget style={{ flex: 1, alignItems: 'flex-end' }}>{label(T.sunset)}</FlexWidget>
         </FlexWidget>
       </FlexWidget>
     </OverlapWidget>

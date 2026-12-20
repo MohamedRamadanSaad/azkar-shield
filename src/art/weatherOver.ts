@@ -66,17 +66,22 @@ export interface WxFit {
   readonly box: { readonly w: number; readonly h: number };
   readonly avoid?: readonly Rect[];
   readonly tone?: WxTone;
+  /**
+   * The caller draws the disc and this drawing clipped out of the words (`wordsClip`), so where no
+   * place is clear, a small cloud still goes on the disc's upper part, its covered bits cut away.
+   */
+  readonly tuck?: boolean;
 }
 
 /** Over the disc's lower part towards the right or the left, level with it beside it, or under it. */
 export type WxSide = 'right' | 'left' | 'besideRight' | 'besideLeft' | 'under';
 export interface WxPlacement {
   /**
-   * «full» the whole drawing; «badge» only a small cloud on the disc; «none» nothing (clear weather,
-   * or a disc so close to a word that even the badge would lie under it: the condition is then
-   * written beside the temperature, and a cloud behind the letters would only hide them).
+   * «full» the whole drawing; «badge» only a small cloud on the disc; «tucked» that small cloud where
+   * it touches a word, drawn clipped out of it (`WxFit.tuck`); «none» nothing (clear weather, or no
+   * room and no clip: a cloud behind the letters would only hide them).
    */
-  readonly mode: 'full' | 'badge' | 'none';
+  readonly mode: 'full' | 'badge' | 'tucked' | 'none';
   readonly side: WxSide;
   /** Size of the drawing as a share of its full size (1 … FLOOR). */
   readonly scale: number;
@@ -244,6 +249,7 @@ export function placeWeather(kind: WxKind, cx: number, cy: number, r: number, fi
     const badge = boundsOf(build(kind, cx, cy, r, side, 1, tone, true));
     if (clear(badge)) return { mode: 'badge', side, scale: 1, rect: badge };
   }
+  if (fit?.tuck) return { mode: 'tucked', side: 'besideLeft', scale: 1, rect: boundsOf(build(kind, cx, cy, r, 'besideLeft', 1, tone, true)) };
   return { mode: 'none', side: 'under', scale: 0, rect: { x: cx, y: cy, w: 0, h: 0 } };
 }
 
@@ -255,8 +261,38 @@ export function weatherOver(kind: WxKind, cx: number, cy: number, r: number, fit
   if (kind === 'clear') return '';
   const tone = fit?.tone ?? 'white';
   const p = placeWeather(kind, cx, cy, r, fit);
-  const parts = p.mode === 'none' ? [] : build(kind, cx, cy, r, p.side, p.scale, tone, p.mode === 'badge', p.lift ?? 0);
+  const parts = p.mode === 'none' ? [] : build(kind, cx, cy, r, p.side, p.scale, tone, p.mode === 'badge' || p.mode === 'tucked', p.lift ?? 0);
   const rect = (a: Rect) => [a.x, a.y, a.w, a.h].map(n).join(',');
   const note = `<!--wx ${p.mode} ${p.side} ${n(p.scale)} disc=${[cx - r, cy - r, 2 * r, 2 * r].map(n).join(',')} rect=${rect(p.rect)} avoid=${(fit?.avoid ?? []).map(rect).join(';')}-->`;
   return note + parts.map((q) => q.svg).join('');
+}
+
+/**
+ * A clip for the sun or the moon and its weather: the drawing above `bottom` (the horizon), less the
+ * words' boxes (and a little room round them), so neither is ever drawn over a letter. Boxes that
+ * overlap are cut apart first: with the even-odd rule two overlapping holes would fill each other back.
+ * Returns the <clipPath> (for <defs>) and the group's opening tag; `rects` is recorded for the tests.
+ */
+export function wordsClip(id: string, width: number, bottom: number, words: readonly Rect[], gap = 1): { def: string; open: string; rects: Rect[] } {
+  const padded = words.map((r) => ({ x: r.x - gap, y: r.y - gap, w: r.w + 2 * gap, h: r.h + 2 * gap }));
+  // Each box less the ones before it (up to four pieces each), so no two holes overlap.
+  const minus = (b: Rect, a: Rect): Rect[] => {
+    if (!overlaps(b, a)) return [b];
+    const out: Rect[] = [];
+    const top = Math.max(b.y, a.y);
+    const bottom = Math.min(b.y + b.h, a.y + a.h);
+    if (a.y > b.y) out.push({ x: b.x, y: b.y, w: b.w, h: a.y - b.y });
+    if (a.y + a.h < b.y + b.h) out.push({ x: b.x, y: a.y + a.h, w: b.w, h: b.y + b.h - a.y - a.h });
+    if (a.x > b.x) out.push({ x: b.x, y: top, w: a.x - b.x, h: bottom - top });
+    if (a.x + a.w < b.x + b.w) out.push({ x: a.x + a.w, y: top, w: b.x + b.w - a.x - a.w, h: bottom - top });
+    return out.filter((r) => r.w > 0.01 && r.h > 0.01);
+  };
+  const holes: Rect[] = [];
+  for (const r of padded) holes.push(...holes.reduce<Rect[]>((pieces, h) => pieces.flatMap((p) => minus(p, h)), [r]));
+  const d = `M0 0H${n(width)}V${n(bottom)}H0Z` + holes.map((h) => `M${n(h.x)} ${n(h.y)}h${n(h.w)}v${n(h.h)}h${n(-h.w)}Z`).join('');
+  // The id carries the clip's shape, so pictures side by side on one page (the sheets) never borrow another's.
+  let hash = 0;
+  for (let i = 0; i < d.length; i += 1) hash = (hash * 31 + d.charCodeAt(i)) >>> 0;
+  id = `${id}${hash.toString(36)}`;
+  return { def: `<clipPath id="${id}"><path clip-rule="evenodd" d="${d}"/></clipPath>`, open: `<g clip-path="url(#${id})"><!--clip bottom=${n(bottom)} holes=${holes.map((h) => [h.x, h.y, h.w, h.h].map(n).join(',')).join(';')}-->`, rects: holes };
 }

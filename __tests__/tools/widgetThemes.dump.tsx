@@ -87,5 +87,13 @@ it('dumps the widget looks', () => {
       widgets: [0.08, 0.25, 0.5, 0.75, 0.92].flatMap((p) => SMALL.map((z) => one(z.name, at(night, p, kind, { widgetFont: 1.3 }), z.w, z.h))),
     })),
   );
-  writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-themes.json', JSON.stringify({ rows, wx, fit }));
+  // At a phone's real size: the four prayer widgets and the dashboard, the sun before noon, at noon
+  // and after it, in rain and in cloud (scripts/screens/widget-weather-zoom.py).
+  const zoom = [PRAYER_WIDGET_NAMES.wide, PRAYER_WIDGET_NAMES.list, PRAYER_WIDGET_NAMES.arc, PRAYER_WIDGET_NAMES.times, WIDGET_NAMES.times].flatMap((name) =>
+    (['rain', 'cloud'] as const).map((kind) => ({
+      label: `${name} ${kind}`,
+      widgets: [0.25, 0.5, 0.75].map((p) => ((z) => one(name, at(false, p, kind), z.width, z.height))(sizeOf(name, PHONE))),
+    })),
+  );
+  writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-themes.json', JSON.stringify({ rows, wx, fit, zoom }));
 });

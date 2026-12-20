@@ -130,7 +130,10 @@ describe('«المواقيت والقوس» (2×3, Mohamed 18:54: option ب’s 
   it('draws the arc with the temperature in its middle and «شروق»/«غروب», over the six times, the next one gold', () => {
     const tree = buildWidgetTree(<PrayerTimes snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
     const t = texts(tree);
-    for (const x of ['شروق', 'غروب', '١٥°', 'مشمس', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']) expect(t).toContain(x);
+    // On this narrow arch the degrees stay large under the sun's path; the condition beside them
+    // only where it fits without making them small (21 Dec), and the sky drawing shows it anyway.
+    for (const x of ['شروق', 'غروب', '١٥°', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']) expect(t).toContain(x);
+    expect(texts(buildWidgetTree(<PrayerArc snapshot={snap(DAY)} size={{ width: 380, height: 340 }} />))).toContain('مشمس');
     // The next prayer sits on the look's pill: its row is the only one whose texts are in the pill's ink.
     const s = snap(DAY);
     const onPill = flatten(tree).filter((n) => n.type === 'TextWidget' && n.props.color === s.look.pillText);
