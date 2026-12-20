@@ -8,7 +8,7 @@ import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'r
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { Icon, type IconName } from '../components/Icon';
-import { FACEBOOK_URL, PRIVACY_POLICY_URL, WEBSITE_URL } from './SettingsScreen';
+import { FACEBOOK_URL, PRIVACY_POLICY_URL, WEBSITE_URL } from '../links';
 
 /** The app's Google Play page. */
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mramadan.muslimshield';
