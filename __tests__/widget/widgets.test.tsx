@@ -3,7 +3,7 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import { AZKAR } from '../../src/data/azkar';
 import { EMPTY_PROGRESS } from '../../src/domain/progress';
 import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
-import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
+import { asDashboard, buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord, type Weather } from '../../src/domain/weather';
 import { loadWeather, WEATHER_KEY } from '../../src/services/weather';
 import { saveProgress } from '../../src/services/storage';
@@ -42,9 +42,11 @@ const PRAYERS_AR = ['الفجر', 'الظهر', 'العصر', 'المغرب', '�
 
 describe('widget layouts', () => {
   it('small widget shows the water shield, the title and the count', () => {
-    const tree: Node = buildWidgetTree(<ShieldWidget snapshot={snapshotAt(9, 8)} />);
+    const snap = snapshotAt(9, 8);
+    const tree: Node = buildWidgetTree(<ShieldWidget snapshot={snap} />);
     expect(tree.props.clickAction).toBe('OPEN_APP');
-    expect(texts(tree)).toEqual(['درع الصباح', '٨/٣٢']);
+    // The short date on top (Mohamed, 20 Dec 23:14).
+    expect(texts(tree)).toEqual([snap.dates.short, 'درع الصباح', '٨/٣٢']);
     expect(svgs(tree)[0]).toContain('>٢٥٪<');
   });
 
@@ -60,7 +62,8 @@ describe('widget layouts', () => {
     // Hijri date (year in the accent colour), the Gregorian date and the place, the shield at the right.
     expect(texts(top)).toEqual(['الظهر', '١٤٤٨ هـ', snap.dates.hijri, snap.dates.gregorian, 'الرياض']);
     const year = flatten(top).find((n) => n.props.text === '١٤٤٨ هـ')!;
-    expect(year.props).toMatchObject({ color: paletteOf(snap).accent, fontWeight: 'bold' });
+    // The dashboard keeps «الأساسي» under «الافتراضي» (Mohamed, 20 Dec 23:24).
+    expect(year.props).toMatchObject({ color: paletteOf(asDashboard(snap)).accent, fontWeight: 'bold' });
     const topSvgs = svgs(top);
     expect(topSvgs[0]).toContain('stroke-dasharray="3 4"'); // the sky arc
     expect(topSvgs[topSvgs.length - 1]).toContain('٢٥٪'); // the shield
@@ -181,7 +184,7 @@ describe('widget layouts', () => {
   });
 
   it('draws a light theme with dark ink and a green pill', () => {
-    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, widgetTheme: 'light' }, EMPTY_PROGRESS);
+    const snap = buildSnapshot(new Date(2026, 10, 19, 9), { ...QUIET, widgetStyle: 'base', widgetTheme: 'light' }, EMPTY_PROGRESS);
     for (const W of [TimesWidget, BoardWidget, ShieldWidget]) {
       const tree: Node = buildWidgetTree(<W snapshot={snap} />);
       // Only the pill's own text is white (on green).

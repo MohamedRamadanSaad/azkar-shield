@@ -240,6 +240,12 @@ export interface Settings {
   readonly widgetTheme: WidgetTheme;
   /** Widget text size, its own (not the phone's or the app's): 0.8 … 1.4, 1 = as designed. */
   readonly widgetFont: number;
+  /** The widgets' colours (Mohamed, 20 Dec 23:14); «الأساسي» is the dark or light look of `widgetTheme`. */
+  readonly widgetStyle: WidgetStyle;
+  /** How opaque the widgets' background is: 0.4 … 1, 1 = as designed. */
+  readonly widgetOpacity: number;
+  /** What every widget shows (Settings → الودجتات); the sunrise line is `sunrise.showInWidget`. */
+  readonly widgetShow: WidgetShow;
   /** «تحديث متاح» closed for this store build (Play's versionCode); 0 = none closed. */
   readonly updateDismissed: number;
   /** The temperature in the next-prayer card (domain/weather); on by default. */
@@ -250,6 +256,26 @@ export interface Settings {
 }
 
 export type WidgetTheme = 'dark' | 'light';
+
+/**
+ * «الافتراضي» (Mohamed, 20 Dec 23:24: the dashboard «الأساسي», every other widget «سماوي»), or one look
+ * for all: «الأساسي», «كحلي», «سماوي», «فجر», «زمردي», «تلقائي» (the sky's colour at the hour).
+ */
+export type WidgetStyle = 'default' | 'base' | 'navy' | 'sky' | 'dawn' | 'emerald' | 'auto';
+export const WIDGET_STYLES: readonly WidgetStyle[] = ['default', 'base', 'navy', 'sky', 'dawn', 'emerald', 'auto'];
+
+export interface WidgetShow {
+  /** The temperature in the arc. */
+  readonly temp: boolean;
+  /** Seconds in the countdown (the live one); off, the time left in hours and minutes. */
+  readonly seconds: boolean;
+  /** The shield and the morning and evening azkar. */
+  readonly azkar: boolean;
+  /** The short Hijri and Gregorian date at the top. */
+  readonly date: boolean;
+  /** The next prayer's time beside its name, and the countdown under it. */
+  readonly next: boolean;
+}
 
 export type BackgroundTone = 'gold' | 'green' | 'blue' | 'rose' | 'grey' | 'off';
 export const BACKGROUND_TONES: readonly BackgroundTone[] = ['gold', 'green', 'blue', 'rose', 'grey', 'off'];

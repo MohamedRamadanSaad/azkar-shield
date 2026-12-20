@@ -34,6 +34,10 @@ def node(n,parent_h=None):
     if p.get('weight'): s+=f"flex:{p['weight']} 1 0;min-width:0;"
     s+=box(p.get('padding'),'padding')+box(p.get('margin'),'margin')
     if p.get('backgroundColor'): s+=f"background:{col(p['backgroundColor'])};"
+    bg=p.get('backgroundGradient')
+    if bg:
+        deg={'TOP_BOTTOM':180,'TL_BR':135,'TR_BL':225,'LEFT_RIGHT':90,'RIGHT_LEFT':270,'BOTTOM_TOP':0,'BL_TR':45,'BR_TL':315}[bg['orientation']]
+        s+=f"background:linear-gradient({deg}deg,{col(bg['from'])},{col(bg['to'])});"
     br=p.get('borderRadius')
     if br: s+=f"border-radius:{br.get('topLeft',0)}px {br.get('topRight',0)}px {br.get('bottomRight',0)}px {br.get('bottomLeft',0)}px;"
     if ty=='TextWidget':

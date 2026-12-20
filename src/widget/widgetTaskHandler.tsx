@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
-import { buildSnapshot, withWeather, type Snapshot } from '../domain/snapshot';
+import { asDashboard, buildSnapshot, withWeather, type Snapshot } from '../domain/snapshot';
 import { weatherDue } from '../domain/weather';
 import { fetchWeather, loadWeather } from '../services/weather';
 import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
@@ -18,7 +18,7 @@ import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerList, PrayerTimes, PrayerWide } f
 
 export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
-  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} size={size} />;
+  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={asDashboard(snapshot)} size={size} />;
   if (name === WIDGET_NAMES.wird) return <WirdWidget snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.wide) return <PrayerWide snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.list) return <PrayerList snapshot={snapshot} size={size} />;
