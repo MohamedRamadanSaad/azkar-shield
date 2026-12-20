@@ -10,8 +10,9 @@ import { QURAN_SOURCE, SARF_SOURCE, TAFSIR_SOURCE, TAJWEED_SOURCE, type TafsirId
 import type { SarfRow, SarfSeg } from '../domain/sarf';
 import { countRules, type AyahText, type MushafLine, type QuranText, type TajweedRuns } from './quranText';
 
-// The checksums: a new text, tafsir or corpus gives a new file name, so the old copy is not reused.
-const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}-${SARF_SOURCE.checksum.slice(0, 8)}-${TAJWEED_SOURCE.placed.slice(0, 8)}.db`;
+// The checksums: a new text, tafsir or corpus, or new tajweed cuts (ligature_safe.py), gives a new file
+// name, so the old copy is not reused.
+const NAME = `quran-${QURAN_SOURCE.checksum.slice(0, 10)}-${QURAN_SOURCE.layout.slice(0, 8)}-${TAFSIR_SOURCE.checksum.slice(0, 10)}-${SARF_SOURCE.checksum.slice(0, 8)}-${TAJWEED_SOURCE.placed.slice(0, 8)}-${TAJWEED_SOURCE.ligatures.slice(0, 6)}.db`;
 
 /** Copies left by earlier builds of the database (another quran-*.db in the same folder). */
 export const oldCopies = (names: readonly string[], current = NAME) => names.filter((n) => /^quran-[0-9a-f-]+\.db$/.test(n) && n !== current);
@@ -100,5 +101,10 @@ export const sqliteQuran: QuranText = {
     const d = await db();
     const row = await d.getFirstAsync<{ rules: string }>(`SELECT rules FROM tajweed WHERE g = ?`, g);
     return countRules(row ? row.rules.split(',').map(Number) : []);
+  },
+  async tajweedRuns(g) {
+    const d = await db();
+    const row = await d.getFirstAsync<{ spans: string }>(`SELECT spans FROM tajweed WHERE g = ?`, g);
+    return row ? (JSON.parse(row.spans) as [number, number, number][]) : [];
   },
 };

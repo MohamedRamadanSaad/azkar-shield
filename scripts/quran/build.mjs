@@ -6,7 +6,8 @@
  *   python3 scripts/quran/kashida.py       then: how each line is drawn, lengthened
  *                                          with tatweel like the printed mushaf (kashida.json)
  *   python3 scripts/quran/tajweed.py       then: the tajweed rules placed on the Complex's text (tajweed.json)
- *   node scripts/quran/build.mjs           build, and fail if the text changed
+ *   node scripts/quran/build.mjs           build, and fail if the text changed (it then runs
+ *                                          ligature_safe.py: pip install uharfbuzz)
  *   node scripts/quran/build.mjs --pin     only when the source is changed on purpose
  *
  * The text is the King Fahd Glorious Quran Printing Complex's own: its digitally
@@ -48,6 +49,7 @@
  * mushaf line is compared with scripts/quran/CHECKSUM, and the build fails on
  * any difference.
  */
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -394,7 +396,7 @@ db.exec(`
   ) WITHOUT ROWID;
   CREATE TABLE tafsir (source TEXT NOT NULL, g INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (source, g)) WITHOUT ROWID;
   CREATE TABLE sarf (g INTEGER NOT NULL, row INTEGER NOT NULL, tokens TEXT NOT NULL, segs TEXT NOT NULL, PRIMARY KEY (g, row)) WITHOUT ROWID;
-  CREATE TABLE tajweed (g INTEGER PRIMARY KEY, rules TEXT NOT NULL) WITHOUT ROWID;
+  CREATE TABLE tajweed (g INTEGER PRIMARY KEY, rules TEXT NOT NULL, spans TEXT NOT NULL) WITHOUT ROWID;
 `);
 const meta = db.prepare('INSERT INTO meta VALUES (?, ?)');
 for (const [k, v] of Object.entries({
@@ -450,8 +452,10 @@ function tajweedUnits(g, spans) {
   }
   return out.sort((a, b) => a - b);
 }
-const putTajweed = db.prepare('INSERT INTO tajweed VALUES (?, ?)');
-for (const [g, spans] of Object.entries(TAJWEED.ayahs)) putTajweed.run(Number(g), tajweedUnits(Number(g), spans).join(','));
+/** An ayah's spans over its own text, [from, to, rule], for the ayah menu's coloured ayah (made ligature-safe after). */
+const ayahSpans = (spans) => JSON.stringify([...spans].sort((a, b) => a[0] - b[0]).map(([lo, hi, r]) => [lo, hi, r]));
+const putTajweed = db.prepare('INSERT INTO tajweed VALUES (?, ?, ?)');
+for (const [g, spans] of Object.entries(TAJWEED.ayahs)) putTajweed.run(Number(g), tajweedUnits(Number(g), spans).join(','), ayahSpans(spans));
 for (const d of TAFSIRS) tafsirs[d.id].forEach((text, g) => putTafsir.run(d.id, g, text));
 const putSarf = db.prepare('INSERT INTO sarf VALUES (?, ?, ?, ?)');
 sarf.forEach((rows, g) => rows.forEach((r, i) => putSarf.run(g, i, r.tokens.join(','), JSON.stringify(r.segs))));
@@ -491,7 +495,7 @@ export type TafsirId = (typeof TAFSIRS)[number]['id'];
 export const SARF_SOURCE = ${JSON.stringify({ name: 'Quranic Arabic Corpus', by: 'University of Leeds', version: '0.4', url: 'http://corpus.quran.com', checksum: sarfSum })} as const;
 
 /** The tajweed layer's data: cpfair/quran-tajweed, automatic, placed on the Complex text (scripts/quran/tajweed.py). */
-export const TAJWEED_SOURCE = ${JSON.stringify({ name: 'cpfair/quran-tajweed', url: 'https://github.com/cpfair/quran-tajweed', licence: 'CC BY 4.0', commit: '496f71c', ayahs: TAJWEED.coloured, checksum: tajweedSum, placed: sha(readFileSync(join(HERE, 'tajweed.json'))) })} as const;
+export const TAJWEED_SOURCE = ${JSON.stringify({ name: 'cpfair/quran-tajweed', url: 'https://github.com/cpfair/quran-tajweed', licence: 'CC BY 4.0', commit: '496f71c', ayahs: TAJWEED.coloured, checksum: tajweedSum, placed: sha(readFileSync(join(HERE, 'tajweed.json'))), ligatures: sha(readFileSync(join(HERE, 'ligature_safe.py'))) })} as const;
 /** The ayahs tajweed.py could not match to the Complex's text, so none of their letters is coloured (a matched ayah may simply have no rule). */
 export const TAJWEED_UNMATCHED: readonly number[] = ${JSON.stringify(TAJWEED.unmatched)};
 
@@ -551,7 +555,7 @@ export const TAFSIR_GROUP_STARTS: readonly number[] = ${JSON.stringify(groupStar
 const samplePages = new Set([1, 2, 3, 22, 23, 42, 78, 79, 562, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
-    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g], tajweed: tajweedUnits(g, TAJWEED.ayahs[String(g)] ?? []) }))
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g], tajweed: tajweedUnits(g, TAJWEED.ayahs[String(g)] ?? []), tajweedRuns: JSON.parse(ayahSpans(TAJWEED.ayahs[String(g)] ?? [])) }))
     .filter((a) => samplePages.has(a.page)),
   pages: MUSHAF.filter((p) => samplePages.has(p.page)).map((p) => ({
     page: p.page,
@@ -563,5 +567,9 @@ const sample = {
   })),
 };
 writeFileSync(join(HERE, 'sample.json'), `${JSON.stringify(sample)}\n`);
+
+// No tajweed colour may cut inside a letter's shape (Mohamed, 20 Dec: «إِلَّآ» drawn as a lam and an alef apart):
+// the cuts move to where the font draws the same letters, checked with HarfBuzz (scripts/quran/ligature_safe.py).
+execFileSync('python3', [join(HERE, 'ligature_safe.py')], { stdio: 'inherit' });
 
 console.log(`quran.db: ${ayahs.length} ayahs, 604 pages, quarters moved to the Complex's sign: ${moved.join(', ') || 'none'}, checksum ${checksum}`);

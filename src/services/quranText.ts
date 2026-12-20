@@ -62,6 +62,11 @@ export interface QuranText {
   tajweed(g: number): Promise<number[]>;
   /** «أحكام الآية»: each rule marked in one ayah with the number of places it is marked, in rule order. */
   tajweedCounts(g: number): Promise<(readonly [number, number])[]>;
+  /**
+   * One ayah's colours over its own text, [from, to, rule], for the ayah menu (Mohamed, 20 Dec); cut only
+   * where the font draws the same letters (scripts/quran/ligature_safe.py). None when the ayah is not coloured.
+   */
+  tajweedRuns(g: number): Promise<readonly (readonly [number, number, number])[]>;
 }
 
 /** Rules listed once per place (repeated) to [rule, places], in rule order. */
@@ -73,7 +78,7 @@ export function countRules(rules: readonly number[]): (readonly [number, number]
 
 /** A source over pages already in memory (tests, the gallery). What it lacks comes back empty. */
 export function memoryQuran(sample: {
-  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[]; tajweed?: readonly number[] })[];
+  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[]; tajweed?: readonly number[]; tajweedRuns?: readonly (readonly [number, number, number])[] })[];
   readonly pages: readonly { readonly page: number; readonly lines: readonly MushafLine[] }[];
 }): QuranText {
   const by = new Map(sample.ayahs.map((r) => [r.g, r]));
@@ -88,7 +93,8 @@ export function memoryQuran(sample: {
     sarf: async (g) => (by.get(g)?.sarf ?? []).map((r) => ({ tokens: [...r.tokens], segs: r.segs.map((s) => [s[0] ?? '', s[1] ?? '', s[2] ?? ''] as const) })),
     tajweed: async (g) => [...new Set(by.get(g)?.tajweed ?? [])],
     tajweedCounts: async (g) => countRules(by.get(g)?.tajweed ?? []),
+    tajweedRuns: async (g) => by.get(g)?.tajweedRuns ?? [],
   };
 }
 
-export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [], tajweed: async () => [], tajweedCounts: async () => [] };
+export const noQuran: QuranText = { ayahs: async () => [], page: async () => [], tafsir: async () => '', sarf: async () => [], tajweed: async () => [], tajweedCounts: async () => [], tajweedRuns: async () => [] };

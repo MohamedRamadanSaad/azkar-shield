@@ -11,7 +11,7 @@
 import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { tajweedColors, tajweedKey } from '../../domain/tajweed';
+import { joinedPieces, tajweedColors, tajweedKey, tajweedPieces } from '../../domain/tajweed';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
@@ -298,6 +298,16 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     if (!selected || !showTajweed) return;
     let live = true;
     quran.tajweed(selected.g).then((rules) => live && setAyahRules({ g: selected.g, rules }));
+    return () => {
+      live = false;
+    };
+  }, [selected?.g, showTajweed, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The ayah in its menu, coloured like the page while the layer is on (Mohamed, 20 Dec).
+  const [ayahRuns, setAyahRuns] = useState<{ g: number; runs: readonly (readonly [number, number, number])[] } | null>(null);
+  useEffect(() => {
+    if (!selected || !showTajweed) return;
+    let live = true;
+    quran.tajweedRuns(selected.g).then((runs) => live && setAyahRuns({ g: selected.g, runs }));
     return () => {
       live = false;
     };
@@ -764,7 +774,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             <Text style={[styles.menuTitle, { color: c.green }]}>{ayahLabel(selected.g)}</Text>
             <ScrollView style={styles.menuAyahBox} nestedScrollEnabled>
               <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
-                {selected.text}
+                {showTajweed && tajweedPalette && ayahRuns?.g === selected.g && ayahRuns.runs.length ? colouredAyah(selected.text, ayahRuns.runs, tajweedPalette) : selected.text}
                 {ayahMark(selected.aya)}
               </Text>
               {showTajweed && ayahRules?.g === selected.g ? (
@@ -1584,6 +1594,38 @@ function Headphones({ color }: { color: string }) {
 const MIC_END = 12 + MIN_TOUCH;
 const TAJWEED_BTN_END = MIC_END + 6 + MIN_TOUCH;
 const KEY_BAR_H = 34;
+
+/**
+ * An ayah's text with its tajweed colours, as the page draws a word: nested Texts that change the colour
+ * only, cut where the font draws the same letters (the spans are made so by ligature_safe.py) and joined
+ * with U+200D where a colour changes inside a word.
+ */
+function colouredAyah(text: string, runs: readonly (readonly [number, number, number])[], colors: readonly string[]) {
+  const out: React.ReactNode[] = [];
+  let at = 0;
+  text.split(' ').forEach((w, i) => {
+    const from = at;
+    at += w.length + 1;
+    if (i > 0) out.push(' ');
+    const rr = runs.filter(([s, e]) => e > from && s < from + w.length).map(([s, e, r]) => [Math.max(s, from) - from, Math.min(e, from + w.length) - from, r] as const);
+    if (!rr.length) {
+      out.push(w);
+      return;
+    }
+    joinedPieces(tajweedPieces(w, rr)).forEach(([t, r], k) =>
+      out.push(
+        r >= 0 ? (
+          <Text key={`${i}-${k}`} style={{ color: colors[r] }}>
+            {t}
+          </Text>
+        ) : (
+          t
+        ),
+      ),
+    );
+  });
+  return out;
+}
 
 const styles = StyleSheet.create({
   reciterItem: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },

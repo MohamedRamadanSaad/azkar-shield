@@ -192,9 +192,14 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
     const joined = new Map<number, string>();
     for (const p of sample.pages) for (const l of p.lines) if (l.k === 'txt') for (const [g, t] of l.p!) joined.set(g, (joined.get(g) ?? '') + t);
     let checked = 0;
+    // Words whose cuts ligature_safe.py moved so that no colour cuts inside a letter's shape (Mohamed, 20 Dec):
+    // their colours are checked against the font by tajweedLigatures.test.ts instead.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const moved = new Set(require('../../scripts/quran/ligature-moved.json') as string[]);
+    let skipped = 0;
     for (const p of sample.pages)
-      for (const l of p.lines) {
-        if (l.k !== 'txt') continue;
+      p.lines.forEach((l, li) => {
+        if (l.k !== 'txt') return;
         (l.d ?? l.p!).forEach(([g, shown], k) => {
           const orig = l.p![k][1];
           const base = read.get(g) ?? 0;
@@ -228,17 +233,25 @@ describe('«التجويد الملوّن»: the data placed on the Complex text
             let r: number | undefined = here.find((x) => x >= 0 && maddSign.has(x));
             for (let k = i; k < j && r === undefined; k++) if (begins(k)) r = filled[k]!;
             if (r === undefined) r = here.find((x) => x >= 0);
+            const wordStart = shown.lastIndexOf(' ', i) + 1;
+            if (moved.has(`${p.page}:${li}:${k}:${wordStart}`)) {
+              skipped++;
+              i = j;
+              continue;
+            }
             for (let x = i; x < j; x++) {
               if (want[x] === null && r === undefined) continue; // an added tatweel between coloured stretches may carry their colour
               if (want[x] === null) continue;
+              if (shown[x] === ' ') continue; // a space draws nothing: its colour is not kept
               expect(runAt(x)).toBe(r ?? -1);
               if (r !== undefined) checked++;
             }
             i = j;
           }
         });
-      }
+      });
     expect(checked).toBeGreaterThan(500);
+    expect(skipped).toBeGreaterThan(0);
   });
 
   it('cuts a word into plain and coloured pieces that join back to the same text', () => {
@@ -412,6 +425,28 @@ describe('«التجويد الملوّن» on the page (Mohamed, 18 Dec: shown 
     expect(row).toBeTruthy();
     expect(screen.getByText('أحكام التجويد في الآية')).toBeTruthy();
     expect(screen.getAllByText('تجريبي').length).toBeGreaterThan(0);
+  });
+
+  it('colours the ayah in its menu like the page, with the same letters, and not when the layer is off (Mohamed, 20 Dec)', async () => {
+    const flat = (n: unknown): string => (typeof n === 'string' ? n : Array.isArray(n) ? n.map(flat).join('') : n && typeof n === 'object' && 'props' in n ? flat((n as { props: { children?: unknown } }).props.children) : '');
+    const coloured = (n: unknown): string[] =>
+      Array.isArray(n) ? n.flatMap(coloured) : n && typeof n === 'object' && 'props' in n ? [...((n as { props: { style?: { color?: string } } }).props.style?.color ? [(n as { props: { style: { color: string } } }).props.style.color] : []), ...coloured((n as { props: { children?: unknown } }).props.children)] : [];
+    await renderWithApp(<MushafScreen page={3} onBack={jest.fn()} />, { settings: withQuran({ tajweed: true }) });
+    await layout();
+    await fireEvent.press(screen.getAllByTestId('ayah-12')[0]);
+    const ayah = await screen.findByTestId('ayah-menu-arabic');
+    await waitFor(() => expect(coloured(screen.getByTestId('ayah-menu-arabic').props.children).filter((c) => tajweedColors(false).includes(c)).length).toBeGreaterThan(2));
+    const text = textOf(12);
+    expect(flat(screen.getByTestId('ayah-menu-arabic').props.children).split('\u200D').join('').startsWith(text)).toBe(true);
+    expect(ayah).toBeTruthy();
+  });
+
+  it('draws the menu\'s ayah plain while the layer is off', async () => {
+    await renderWithApp(<MushafScreen page={3} onBack={jest.fn()} />, { settings: withQuran({ tajweed: false }) });
+    await layout();
+    await fireEvent.press(screen.getAllByTestId('ayah-12')[0]);
+    const ayah = await screen.findByTestId('ayah-menu-arabic');
+    expect(typeof (ayah.props.children as unknown[])[0]).toBe('string');
   });
 
   it('turns off from the options sheet too', async () => {

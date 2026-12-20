@@ -891,12 +891,18 @@ function Page() {
     case 'mushaf-plain-tajweed-word':
     case 'mushaf-plain-tajweed-word2':
     case 'mushaf-plain-tajweed-word-night':
+    case 'mushaf-plain-tajweed-p2':
+    case 'mushaf-plain-tajweed-p3':
+    case 'mushaf-plain-tajweed-p3-ayah':
+    case 'mushaf-plain-tajweed-p604':
       // «التجويد الملوّن» (design أ): an-Naba coloured with the key under the page, by night, folded, an ayah's rules, full screen;
       // «تجويد الكلمة» (design أ, 19 Dec): the sheet of «عَمَّ» held down, with the next word added, and by night.
       return (
         <Frame tab="quran" top={false}>
-          <MushafScreen page={page === 'mushaf-tajweed' ? 1 : page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night' ? 583 : 582} onBack={noop} onIndex={noop} />
+          {/* Pages 2, 3 and 604 with their lam-alef and the name of Allah, and page 3's ayah 12 held (20 Dec). */}
+          <MushafScreen page={page === 'mushaf-tajweed' ? 1 : page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night' ? 583 : page === 'mushaf-plain-tajweed-p2' ? 2 : page.startsWith('mushaf-plain-tajweed-p3') ? 3 : page === 'mushaf-plain-tajweed-p604' ? 604 : 582} onBack={noop} onIndex={noop} />
           {page === 'mushaf-plain-tajweed-ayah' ? <Press id="ayah-5672" /> : null}
+          {page === 'mushaf-plain-tajweed-p3-ayah' ? <Press id="ayah-12" /> : null}
           {page === 'mushaf-plain-tajweed-full' ? <Press id="mushaf-full" /> : null}
           {page === 'mushaf-plain-tajweed-word' ? <GalleryWordSheet g={5672} at={1} count={1} page={582} dark={false} /> : null}
           {page === 'mushaf-plain-tajweed-word2' ? <GalleryWordSheet g={5672} at={0} count={2} page={582} dark={false} /> : null}
