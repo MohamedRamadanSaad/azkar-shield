@@ -10,6 +10,9 @@ import { toArabicDigits, toWesternDigits } from '../domain/arabic';
  * A typed count shown in the app's digits: the keypad sends Western digits,
  * so the text is kept as digits only and shown the way the language writes them.
  */
+/** Joins two parts of a line: Arabic uses its comma, since «·» reads like the digit zero there. */
+export const listSep = (lang: Lang): string => (lang === 'ar' ? '، ' : ' · ');
+
 export function inLangDigits(typed: string, num: (n: string) => string): string {
   const western = toWesternDigits(typed).replace(/\D/g, '');
   return western === '' ? '' : num(western);

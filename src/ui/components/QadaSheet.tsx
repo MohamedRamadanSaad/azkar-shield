@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { zikrTranslation } from '../../data/azkarI18n';
 import type { Lang, SessionKind } from '../../domain/types';
-import type { Fmt } from '../../i18n/format';
+import { listSep, type Fmt } from '../../i18n/format';
 import type { Strings } from '../../i18n/strings';
 import { zikrTitle } from '../../i18n/zikr';
 import { FONTS, sessionPalette, type Tokens } from '../theme';
@@ -75,7 +75,7 @@ export function QadaSheet({ item, onClose, onDone, tokens: c, t, f, lang, rtl, f
       <Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{t.stats.qadaTitle}</Text>
       <View style={styles.when}>
         <Icon name={item.kind === 'm' ? 'sun' : 'moon'} size={16} color={sectionColor(item.kind === 'm' ? 'sun' : 'moon', c.accent)} strokeWidth={2.1} />
-        <Text style={[styles.meta, { color: c.muted }]}>{`${f.gregorian(new Date(y, m - 1, d))} · ${t.stats.missedKind[item.kind]}`}</Text>
+        <Text style={[styles.meta, { color: c.muted }]}>{`${f.gregorian(new Date(y, m - 1, d))}${listSep(lang)}${t.stats.missedKind[item.kind]}`}</Text>
       </View>
       <Text testID="qada-zikr-title" style={[styles.zikrTitle, { color: c.ink }]}>{zikrTitle(item.index, item.kind, lang)}</Text>
       <ScrollView style={[styles.textBox, { maxHeight: textMax }]} contentContainerStyle={styles.textPad}>

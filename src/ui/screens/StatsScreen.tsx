@@ -28,7 +28,7 @@ import { userAzkar } from '../../domain/azkarCounts';
 import { essentialIndices } from '../../domain/essentials';
 import { countsBetween, type MisbahaState } from '../../domain/misbaha';
 import { loadMisbaha } from '../../services/storage';
-import { GREG_MONTHS, WEEKDAYS, WEEKDAYS_SHORT } from '../../i18n/format';
+import { GREG_MONTHS, WEEKDAYS, WEEKDAYS_SHORT, listSep } from '../../i18n/format';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -365,7 +365,7 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
         {openMissed ? (
           <>
             <Text style={[sharedStyles.blockTitle, { color: c.ink }]} numberOfLines={2}>{zikrTitle(openMissed.index, 'm', lang)}</Text>
-            <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{`${t.stats.missedDays} · ${f.outOf(openMissed.missed, openMissed.of)}`}</Text>
+            <Text style={[sharedStyles.tileLabel, { color: c.muted }]}>{`${t.stats.missedDays}${listSep(lang)}${f.outOf(openMissed.missed, openMissed.of)}`}</Text>
             <ScrollView style={styles.missedList} testID="missed-days">
               {openMissed.when.map((w, i) => {
                 const [y, mo, d] = w.day.split('-').map(Number);
