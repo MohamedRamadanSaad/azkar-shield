@@ -232,6 +232,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     [quran],
   );
   const wordsOf = useCallback((g: number) => wordsRef.current.get(g)?.length ?? 0, []);
+  // The word's text, for telling a word said in another's place from the engine going back (20 Dec).
+  const textOfWord = useCallback((at: WordAt) => wordsRef.current.get(at.g)?.[at.w], []);
 
   /** The 🎙 button and «التسميع من هذه الآية». */
   const open = (at?: number) => {
@@ -335,7 +337,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         (events: TasmeeEvent[]) => {
           logDiag('events', events);
           setLive((st) => {
-            const next = applyEvents(st, events, wordsOf, pronRef.current, sc);
+            const next = applyEvents(st, events, wordsOf, pronRef.current, sc, textOfWord);
             if (diagOn()) {
               const d = liveDiff(st, next);
               if (d) logDiag('page', d);

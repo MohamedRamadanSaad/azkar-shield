@@ -155,6 +155,9 @@ const SITE_MISSED_BELOW = 0.08;
 /** The session rules: self-corrections are not counted; pronunciation only of the kinds shown. */
 export const policyOf = (pron: boolean) => ({
   countSelfCorrections: false,
+  // A mistake is decided 1.2 s after it (the engine's default 2.5 s): wrong-word notes 1–2 s sooner, the same
+  // catches, no new false notes and no CPU (tasmee-lab/verifier-report.md, 20 Dec). Not «next word»: false notes 2 → 15.
+  confirm: { after: 'delay', ms: 1200 },
   ...(pron
     ? { pronunciation: { classes: Object.keys(PRON_CLASSES), maddHarakat: MADD_HAFS, maddShortByClass: MADD_NOT_JUDGED, articulatoryBelow: SITE_MISSED_BELOW } }
     : {}),

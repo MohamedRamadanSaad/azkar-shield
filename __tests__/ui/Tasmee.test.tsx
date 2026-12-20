@@ -336,11 +336,14 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
     await fireEvent.press(screen.getByTestId('tasmee-begin'));
     await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
-    // The reader is on the first word of ayah 3; ayah 4 is still hidden.
-    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 1 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 1 } } }] }]);
+    // The reader is on the second word of ayah 3 (its first alone is not yet the reader in it, 20 Dec); ayah 4 is still hidden.
+    await emit([{ type: 'position', state: 'locked', observed: [{ word: { surah: 1, ayah: 3, word: 2 }, span: { start: { surah: 1, ayah: 1, word: 1 }, end: { surah: 1, ayah: 3, word: 2 } } }] }]);
     // The tint is a layer in the word's box, the width of the word.
     const bgOf = (id: string) => wordTint(screen.getByTestId(id, { includeHiddenElements: true }));
-    const current = bgOf('ayah-2');
+    // The current word is the ayah's second, not its first: found by its tint among the page's words.
+    const tints = screen.container.queryAll((n) => n.type === 'Text').map((t) => wordTint(t as never));
+    expect(tints.filter((c) => c === '#F0C75A')).toHaveLength(1);
+    const current = tints.find((c) => c === '#F0C75A');
     const hidden = bgOf('ayah-3');
     expect(current).toBe('#F0C75A');
     expect(hidden).toBeDefined();
