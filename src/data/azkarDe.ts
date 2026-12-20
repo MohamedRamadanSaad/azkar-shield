@@ -200,7 +200,7 @@ export const AZKAR_DE: Readonly<Record<string, ZikrEn>> = {
   },
   // The opening line (z00): no narrated reward, so no virtue or source is shown.
   z00: {
-    title: { m: 'Die Eröffnung' },
+    title: { m: 'Eröffnungsformel' },
     meaning: 'Alles Lob gebührt Allah allein, und Segen und Frieden seien auf dem, nach dem es keinen Propheten mehr gibt.',
     virtue: '',
     source: '',

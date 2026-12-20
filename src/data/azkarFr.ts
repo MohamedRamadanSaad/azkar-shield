@@ -201,8 +201,8 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
   },
   // The opening line (z00): no narrated reward, so no virtue or source is shown.
   z00: {
-    title: { m: 'L’ouverture' },
-    meaning: 'Louange à Allah Seul, et que la prière et la paix soient sur celui après qui il n’y a plus de prophète.',
+    title: { m: 'Formule d’ouverture' },
+    meaning: 'La louange est à Allah Seul, et que la prière et la paix soient sur celui après qui il n’y a plus de prophète.',
     virtue: '',
     source: '',
   },

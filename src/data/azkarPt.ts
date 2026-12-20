@@ -202,8 +202,8 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
   },
   // The opening line (z00): no narrated reward, so no virtue or source is shown.
   z00: {
-    title: { m: 'A abertura' },
-    meaning: 'Todo o louvor pertence somente a Allah, e que a bênção e a paz estejam sobre aquele depois de quem não há profeta.',
+    title: { m: 'Fórmula de abertura' },
+    meaning: 'Todo o louvor pertence somente a Allah, e que a bênção e a paz estejam sobre aquele depois do qual não há profeta.',
     virtue: '',
     source: '',
   },
