@@ -1450,5 +1450,5 @@ export const REWARD_NAMES_DE: Record<IconKey, string> = {
   unseen: 'Das Verborgene und das Offenbare', bolt: 'Sicherheit vor plötzlichem Unheil', crescent: 'Allahs Wohlgefallen', lifebuoy: 'Hilfe erbitten',
   seedling: 'Die natürliche Anlage (Fitra)', key: 'Öffnung und Sieg', fortress: 'Eine Festung vor allem Übel', nightshield: 'Sicherheit vor Schrecken',
   eyeshield: 'Schutz vor dem bösen Blick', lamp: 'Wissen und Versorgung', quill: 'Lob, das die Schreiber übersteigt', scale: 'Eine schwere Waagschale',
-  dome: 'Fürsprache', waves: 'Getilgte Sünden', unity: 'Wie zehn Sklaven befreien', opening: 'So eröffnet Hisn al-Muslim dieses Kapitel',
+  dome: 'Fürsprache', waves: 'Getilgte Sünden', unity: 'Wie zehn Sklaven befreien', opening: 'Eröffnung des Kapitels in Hisn al-Muslim',
 };

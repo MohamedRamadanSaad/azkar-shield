@@ -1465,5 +1465,5 @@ export const REWARD_NAMES_PT: Record<IconKey, string> = {
   unseen: 'O invisível e o visível', bolt: 'A salvo de males súbitos', crescent: 'O agrado de Allah', lifebuoy: 'Implorar socorro',
   seedling: 'A natureza original (fitra)', key: 'Abertura e vitória', fortress: 'Uma fortaleza contra todo o mal', nightshield: 'A salvo do pavor',
   eyeshield: 'Proteção contra o mau-olhado', lamp: 'Conhecimento e sustento', quill: 'Um louvor que excede os escribas', scale: 'Uma balança pesada',
-  dome: 'A intercessão', waves: 'Pecados apagados', unity: 'Como libertar dez escravos', opening: 'Assim abre este capítulo o Hisn al-Muslim',
+  dome: 'A intercessão', waves: 'Pecados apagados', unity: 'Como libertar dez escravos', opening: 'Abertura do capítulo em Hisn al-Muslim',
 };
