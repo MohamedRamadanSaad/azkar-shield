@@ -124,7 +124,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/azkartimes.png"
             },
             {
               "name": "AzkarShield",
@@ -137,7 +138,8 @@
               "updatePeriodMillis": 3600000,
               "resizeMode": "horizontal|vertical",
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/azkarshield.png"
             },
             {
               "name": "AzkarBoard",
@@ -150,7 +152,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/azkarboard.png"
             },
             {
               "name": "AzkarWird",
@@ -163,7 +166,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/azkarwird.png"
             },
             {
               "name": "PrayerWide",
@@ -176,7 +180,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/prayerwide.png"
             },
             {
               "name": "PrayerList",
@@ -189,7 +194,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/prayerlist.png"
             },
             {
               "name": "PrayerArc",
@@ -202,7 +208,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/prayerarc.png"
             },
             {
               "name": "PrayerTimes",
@@ -215,7 +222,8 @@
               "resizeMode": "horizontal|vertical",
               "updatePeriodMillis": 3600000,
               "maxResizeWidth": "2000dp",
-              "maxResizeHeight": "2000dp"
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/prayertimes.png"
             }
           ]
         }
