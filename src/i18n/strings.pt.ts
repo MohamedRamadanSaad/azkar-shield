@@ -815,27 +815,27 @@ export const pt: Strings = {
         pair: {
           both: 'As duas palavras',
           single: 'Só esta palavra',
-          between: 'Entre duas palavras, ao continuar',
+          between: 'Entre duas palavras, ao ligar',
           why: 'A causa',
           legendOn: 'A letra a que se aplica a regra',
           legendCause: 'A sua causa',
           others: 'Outras regras nas duas palavras',
-          pause: (w: string) => `Há um sinal de pausa entre as duas palavras: a regra aplica-se ao continuar; se parar em «${w}», não se aplica.`,
+          pause: (w: string) => `Há um sinal de pausa entre as duas palavras: a regra aplica-se ao ligar; se parar em «${w}», não se aplica.`,
           reason: (r: PairRule, x: PairText) => {
-            const who = x.bearer === 'tanween' ? 'O tanwīn' : x.bearer === 'mim' ? 'O mīm sākin' : x.bearer === 'nun' ? 'O nūn sākin' : `O ${x.on} sākin`;
-            const it = x.bearer === 'tanween' ? 'o tanwīn' : x.bearer === 'mim' ? 'o mīm' : 'o nūn';
-            const head = `${who} de «${x.w1}» é seguido pelo ${x.cause} de «${x.w2}»`;
+            const who = x.bearer === 'tanween' ? 'O tanwin' : x.bearer === 'mim' ? 'O mim com sukun' : x.bearer === 'nun' ? 'O nun com sukun' : `O ${x.on} com sukun`;
+            const it = x.bearer === 'tanween' ? 'o tanwin' : x.bearer === 'mim' ? 'o mim' : 'o nun';
+            const head = `${who} de «${x.w1}» é seguido do ${x.cause} de «${x.w2}»`;
             switch (r) {
-              case 'ikhfa': return `${head}: ao continuar, ${it} é ocultado, com uma ghunna de dois tempos.`;
-              case 'iqlab': return `${head}: ao continuar, ${it} passa a mīm oculto com ghunna.`;
-              case 'idghaam_ghunnah': return `${head}: ao continuar, ${it} assimila-se nele com ghunna.`;
-              case 'idghaam_no_ghunnah': return `${head}: ao continuar, ${it} assimila-se nele por completo, sem ghunna.`;
-              case 'ikhfa_shafawi': return `${head}: ao continuar, o mīm é ocultado com ghunna.`;
-              case 'idghaam_shafawi': return `${head}: ao continuar, o mīm assimila-se no mīm com ghunna.`;
-              case 'madd_munfasil': return `A letra de prolongamento no fim de «${x.w1}» encontra a hamza no início de «${x.w2}»: ao continuar, prolonga-se quatro ou cinco tempos.`;
-              case 'idghaam_mithlayn': return `O ${x.on} sākin no fim de «${x.w1}» encontra a mesma letra no início de «${x.w2}»: ao continuar, a primeira assimila-se na segunda.`;
-              case 'idghaam_mutajanisayn': return `O ${x.on} sākin de «${x.w1}» é seguido pelo ${x.cause} de «${x.w2}», do mesmo ponto de articulação: ao continuar, a primeira assimila-se na segunda.`;
-              case 'idghaam_mutaqaribayn': return `O ${x.on} sākin de «${x.w1}» é seguido pelo ${x.cause} de «${x.w2}», de pontos de articulação próximos: ao continuar, a primeira assimila-se na segunda.`;
+              case 'ikhfa': return `${head}: ao ligar, ${it} oculta-se com uma ghunna de dois tempos.`;
+              case 'iqlab': return `${head}: ao ligar, ${it} transforma-se num mim oculto, com ghunna.`;
+              case 'idghaam_ghunnah': return `${head}: ao ligar, ${it} assimila-se a ele com ghunna.`;
+              case 'idghaam_no_ghunnah': return `${head}: ao ligar, ${it} assimila-se a ele por completo, sem ghunna.`;
+              case 'ikhfa_shafawi': return `${head}: ao ligar, o mim oculta-se com ghunna.`;
+              case 'idghaam_shafawi': return `${head}: ao ligar, o mim assimila-se ao mim seguinte com ghunna.`;
+              case 'madd_munfasil': return `A letra de madd no fim de «${x.w1}» é seguida da hamza no início de «${x.w2}»: ao ligar, prolonga-se quatro ou cinco tempos.`;
+              case 'idghaam_mithlayn': return `O ${x.on} com sukun no fim de «${x.w1}» é seguido da mesma letra no início de «${x.w2}»: ao ligar, a primeira letra assimila-se à segunda.`;
+              case 'idghaam_mutajanisayn': return `O ${x.on} com sukun de «${x.w1}» é seguido do ${x.cause} de «${x.w2}», ambos do mesmo ponto de articulação: ao ligar, a primeira letra assimila-se à segunda.`;
+              case 'idghaam_mutaqaribayn': return `O ${x.on} com sukun de «${x.w1}» é seguido do ${x.cause} de «${x.w2}», de pontos de articulação próximos: ao ligar, a primeira letra assimila-se à segunda.`;
             }
           },
         },

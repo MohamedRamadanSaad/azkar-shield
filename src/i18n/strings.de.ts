@@ -801,27 +801,27 @@ export const de: Strings = {
         pair: {
           both: 'Beide Wörter',
           single: 'Nur dieses Wort',
-          between: 'Zwischen zwei Wörtern, beim Weiterlesen',
+          between: 'Zwischen zwei Wörtern, beim Verbinden',
           why: 'Der Grund',
           legendOn: 'Der Buchstabe, für den die Regel gilt',
           legendCause: 'Ihr Auslöser',
           others: 'Weitere Regeln in beiden Wörtern',
-          pause: (w: string) => `Zwischen den Wörtern steht ein Pausenzeichen: Die Regel gilt beim Weiterlesen; hältst du bei «${w}» an, gilt sie nicht.`,
+          pause: (w: string) => `Zwischen den Wörtern steht ein Pausenzeichen: Die Regel gilt beim Verbinden; hältst du bei „${w}“ an, gilt sie nicht.`,
           reason: (r: PairRule, x: PairText) => {
-            const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm sākin' : x.bearer === 'nun' ? 'Dem Nūn sākin' : `Dem ${x.on} sākin`;
+            const who = x.bearer === 'tanween' ? 'Dem Tanwīn' : x.bearer === 'mim' ? 'Dem Mīm mit Sukūn' : x.bearer === 'nun' ? 'Dem Nūn mit Sukūn' : `Dem ${x.on} mit Sukūn`;
             const it = x.bearer === 'tanween' ? 'das Tanwīn' : x.bearer === 'mim' ? 'das Mīm' : 'das Nūn';
-            const head = `${who} in «${x.w1}» folgt das ${x.cause} von «${x.w2}»`;
+            const head = `${who} in „${x.w1}“ folgt das ${x.cause} von „${x.w2}“`;
             switch (r) {
-              case 'ikhfa': return `${head}; beim Weiterlesen wird ${it} verborgen, mit einer Ghunna von zwei Zählzeiten.`;
-              case 'iqlab': return `${head}; beim Weiterlesen wird ${it} zu einem verborgenen Mīm mit Ghunna.`;
-              case 'idghaam_ghunnah': return `${head}; beim Weiterlesen wird ${it} mit Ghunna darin assimiliert.`;
-              case 'idghaam_no_ghunnah': return `${head}; beim Weiterlesen wird ${it} vollständig, ohne Ghunna, darin assimiliert.`;
-              case 'ikhfa_shafawi': return `${head}; beim Weiterlesen wird das Mīm mit Ghunna verborgen.`;
-              case 'idghaam_shafawi': return `${head}; beim Weiterlesen wird das Mīm mit Ghunna in das Mīm assimiliert.`;
-              case 'madd_munfasil': return `Der Dehnungsbuchstabe am Ende von «${x.w1}» trifft auf die Hamza am Anfang von «${x.w2}»; beim Weiterlesen wird er vier oder fünf Zählzeiten gedehnt.`;
-              case 'idghaam_mithlayn': return `Das ${x.on} sākin am Ende von «${x.w1}» trifft auf denselben Buchstaben am Anfang von «${x.w2}»; beim Weiterlesen wird der erste in den zweiten assimiliert.`;
-              case 'idghaam_mutajanisayn': return `Dem ${x.on} sākin in «${x.w1}» folgt das ${x.cause} von «${x.w2}», mit demselben Artikulationsort; beim Weiterlesen wird der erste in den zweiten assimiliert.`;
-              case 'idghaam_mutaqaribayn': return `Dem ${x.on} sākin in «${x.w1}» folgt das ${x.cause} von «${x.w2}», mit nahen Artikulationsorten; beim Weiterlesen wird der erste in den zweiten assimiliert.`;
+              case 'ikhfa': return `${head}; beim Verbinden wird ${it} mit einer Ghunna von zwei Zählzeiten verborgen.`;
+              case 'iqlab': return `${head}; beim Verbinden wird ${it} zu einem verborgenen Mīm mit Ghunna.`;
+              case 'idghaam_ghunnah': return `${head}; beim Verbinden geht ${it} mit Ghunna in den folgenden Buchstaben über.`;
+              case 'idghaam_no_ghunnah': return `${head}; beim Verbinden geht ${it} ganz, ohne Ghunna, in den folgenden Buchstaben über.`;
+              case 'ikhfa_shafawi': return `${head}; beim Verbinden wird das Mīm mit Ghunna verborgen.`;
+              case 'idghaam_shafawi': return `${head}; beim Verbinden geht das Mīm mit Ghunna in das folgende Mīm über.`;
+              case 'madd_munfasil': return `Auf den Madd-Buchstaben am Ende von „${x.w1}“ folgt die Hamza am Anfang von „${x.w2}“; beim Verbinden wird er vier oder fünf Zählzeiten gedehnt.`;
+              case 'idghaam_mithlayn': return `Dem ${x.on} mit Sukūn am Ende von „${x.w1}“ folgt derselbe Buchstabe am Anfang von „${x.w2}“; beim Verbinden geht der erste in den zweiten über.`;
+              case 'idghaam_mutajanisayn': return `Dem ${x.on} mit Sukūn in „${x.w1}“ folgt das ${x.cause} von „${x.w2}“, beide mit derselben Artikulationsstelle; beim Verbinden geht der erste in den zweiten über.`;
+              case 'idghaam_mutaqaribayn': return `Dem ${x.on} mit Sukūn in „${x.w1}“ folgt das ${x.cause} von „${x.w2}“, beide mit nahen Artikulationsstellen; beim Verbinden geht der erste in den zweiten über.`;
             }
           },
         },
