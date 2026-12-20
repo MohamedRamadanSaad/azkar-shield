@@ -4,7 +4,7 @@
  * widget look and reading size.
  */
 import { Fragment, useEffect, useState } from 'react';
-import { AppState as RNAppState, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { MUEZZINS } from '../../data/muezzins';
 import type { Place } from '../../data/places';
@@ -18,6 +18,7 @@ import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAl
 import { AdhanCheckCard, type AdhanCheckDeps } from '../components/AdhanCheckCard';
 import { TestToolsCard, type TestToolsDeps } from '../components/TestToolsCard';
 import { useTestBuild } from '../useTestBuild';
+import { useOnForeground } from '../useOnForeground';
 import { TONE_LINES, star8 } from '../components/AppBackground';
 import Svg, { Path } from 'react-native-svg';
 import { BACKGROUND_TONES } from '../../domain/types';
@@ -100,10 +101,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   useEffect(() => () => onStopPreview(), [onStopPreview]);
   // Android 14+ asks the user before an app shows over the lock screen; checked again on return.
   const [fullScreen, setFullScreen] = useState(() => prayerVibration.canFullScreen());
-  useEffect(() => {
-    const sub = RNAppState.addEventListener?.('change', (st) => st === 'active' && setFullScreen(prayerVibration.canFullScreen()));
-    return () => sub?.remove();
-  }, []);
+  useOnForeground(() => setFullScreen(prayerVibration.canFullScreen()));
 
   const togglePreview = (id: MuezzinId) => {
     if (playing === id) {

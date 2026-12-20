@@ -4,11 +4,12 @@
  * screen only came up when he tapped the notification. A card on the home page says so, and
  * one tap opens the system page; coming back re-checks.
  */
-import { useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { useApp } from '../../state/AppState';
 import { FONTS, MIN_TOUCH } from '../theme';
+import { useOnForeground } from '../useOnForeground';
 import { useUi } from '../useUi';
 
 type Probe = Pick<typeof prayerVibration, 'canFullScreen' | 'openFullScreenSettings'>;
@@ -17,11 +18,7 @@ export function FullScreenWarning({ probe = prayerVibration, testID = 'full-scre
   const { settings } = useApp();
   const { t } = useUi();
   const [ok, setOk] = useState(() => probe.canFullScreen());
-  useEffect(() => {
-    // Some tests mock AppState without a subscription; the screen still works without one.
-    const sub = AppState.addEventListener?.('change', (st) => st === 'active' && setOk(probe.canFullScreen()));
-    return () => sub?.remove();
-  }, [probe]);
+  useOnForeground(() => setOk(probe.canFullScreen()));
   if (!settings.adhanScreen || ok) return null;
   return (
     <View style={styles.warn} testID={testID}>

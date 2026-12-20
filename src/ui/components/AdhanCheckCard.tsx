@@ -5,12 +5,13 @@
  * system settings).
  */
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import type { Settings } from '../../domain/types';
 import { adhanOk, checkAdhan, testAdhan, type AdhanCheck } from '../../services/adhanCheck';
 import { askExactAlarms } from '../../services/notifications';
 import { FONTS, MIN_TOUCH } from '../theme';
+import { useOnForeground } from '../useOnForeground';
 import { useUi } from '../useUi';
 import { Icon } from './Icon';
 import { KeepAliveTips, type KeepAliveDeps } from './KeepAliveTips';
@@ -52,10 +53,7 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keep
       .catch(() => undefined);
   }, [deps, settings]);
   useEffect(refresh, [refresh]);
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && refresh());
-    return () => sub?.remove();
-  }, [refresh]);
+  useOnForeground(refresh);
 
   if (!check) return null;
   const ok = adhanOk(check);
