@@ -11,6 +11,7 @@
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_PT } from './tasmee';
+import { QSTATS_PT } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -1004,6 +1005,7 @@ export const pt: Strings = {
     later: 'Agora não',
   },
   tasmee: TASMEE_PT,
+  qstats: QSTATS_PT,
   sources: {
     title: 'Fontes',
     sub: 'De onde vem cada texto da app, e com que autorização',

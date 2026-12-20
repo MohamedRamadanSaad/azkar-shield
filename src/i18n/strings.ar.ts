@@ -6,6 +6,7 @@ import type { TafsirId } from '../data/quranMeta';
 import { toArabicDigits, toWesternDigits } from '../domain/arabic';
 import { fmt } from './format';
 import { TASMEE_AR } from './tasmee';
+import { QSTATS_AR } from './quranStats';
 
 /** 18.5 → «١٨٫٥°». */
 const arDeg = (n: number) => `${toArabicDigits(String(n).replace('.', '٫'))}°`;
@@ -1027,6 +1028,7 @@ export const ar = {
     later: 'ليس الآن',
   },
   tasmee: TASMEE_AR,
+  qstats: QSTATS_AR,
   sources: {
     title: 'المصادر',
     sub: 'من أين جاء كل نص في التطبيق، وبأي إذن',

@@ -25,6 +25,7 @@ import { IntroSplash } from '../../src/ui/components/IntroSplash';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
+import { addSeconds as addQuranSeconds, EMPTY_LOG as EMPTY_QURAN_LOG, type QuranLog } from '../../src/domain/quranStats';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
@@ -97,7 +98,18 @@ const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60
 /** A 30-day khatma started on the 21st: on track (day 8), or three days behind, or finished. */
 const basePlan = newPlan({ startDate: '2026-11-21', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
 const portions = schedule(basePlan);
-const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('quran') || page === 'home-wird'
+/** «إحصاءات القرآن» (design أ): two weeks of reading, a few pages a day, ending today. */
+const galleryQuranLog: QuranLog = (() => {
+  let log = EMPTY_QURAN_LOG;
+  const perDay = [4, 6, 2, 0, 5, 8, 3, 4, 0, 7, 3, 5, 6, 4];
+  perDay.forEach((n, i) => {
+    const d = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - (perDay.length - 1 - i), 12);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    for (let p = 0; p < n; p++) log = addQuranSeconds(log, day, String(1 + ((i * 7 + p) % 80)), 150);
+  });
+  return log;
+})();
+const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('quran') || page === 'home-wird' || page.startsWith('stats-quran')
   ? page === 'wird-done'
     ? { ...basePlan, read: 6236, lastDoneDay: '2026-11-28', lastDone: { from: 6100, to: 6236 } }
     : { ...basePlan, read: portions[page === 'wird-missed' ? 3 : 6].to, bookmark: page === 'wird' ? portions[6].to + 12 : null }
@@ -175,7 +187,7 @@ const settings = {
       pron: page.startsWith('tasmee'),
       // From memory, from memory, read with the text shown (apart: Islamic review, 18 Dec), and one from
       // before the modes. The home card's sura was recited from memory yesterday.
-      history: /^tasmee-(history|player|suras|detail)/.test(page)
+      history: /^tasmee-(history|player|suras|detail)/.test(page) || page.startsWith('stats-quran')
         ? [
             {
               at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 3, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 1, pron: 1 }, hide: true,
@@ -194,12 +206,12 @@ const settings = {
         : page === 'home-tasmee'
           ? [{ at: NOW.getTime() - 26 * 3600e3, from: 7, to: 60, memo: 0, pron: 0, hide: true }]
           : [],
-      weak: (/^tasmee-(history|player|suras|detail)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+      weak: (/^tasmee-(history|player|suras|detail)/.test(page) || page.startsWith('stats-quran') ? { '148:3': 3, '149:7': 2, '9:4': 2 } : {}) as Record<string, number>,
       // «التسجيل» (design أ, 18 Dec): asked on its own page, kept elsewhere so the pages go on to the tasmee.
       record: page === 'tasmee-rec-ask' ? ('ask' as const) : ('yes' as const),
       // The progress: al-Fatiha whole and some of al-Baqara; the home card continues al-Baqara.
       // «السور المسمَّعة» adds al-Mulk whole and a little of Ya-Sin, for the ring complete and nearly empty.
-      done: /^tasmee-(history|player|suras|detail)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
+      done: /^tasmee-(history|player|suras|detail)/.test(page) || page === 'home-tasmee' || page.startsWith('stats-quran') ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
       lastSura: page === 'home-tasmee' ? 2 : 0,
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
@@ -522,13 +534,19 @@ function Page() {
     case 'stats-qada':
     case 'stats-since':
     case 'stats-debt':
+    case 'stats-quran':
+    case 'stats-quran-mid':
+    case 'stats-quran-end':
+    case 'stats-tasbih':
       return (
         <Frame tab="stats">
-          <StatsScreen misbaha={async () => beads} />
+          <StatsScreen misbaha={async () => beads} initialTab={page.startsWith('stats-quran') ? 'quran' : page === 'stats-tasbih' ? 'misbaha' : 'azkar'} quranLog={async () => galleryQuranLog} />
           {page === 'stats-missed' || page === 'stats-qada' ? <Press id="stat-missed-0" /> : null}
           {page === 'stats-qada' ? <Press id="missed-day-0" /> : null}
           {page === 'stats-since' ? <Press id="missed-since" /> : null}
           {page === 'stats-debt' ? <ScrollTo id="stat-missed" /> : null}
+          {page === 'stats-quran-mid' ? <ScrollTo id="qstats-suras" /> : null}
+          {page === 'stats-quran-end' ? <ScrollTo id="qstats-month" /> : null}
         </Frame>
       );
     case 'qibla':

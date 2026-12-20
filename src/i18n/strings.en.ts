@@ -3,6 +3,7 @@ import type { SessionKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { fmt } from './format';
 import { TASMEE_EN } from './tasmee';
+import { QSTATS_EN } from './quranStats';
 import type { Strings } from './strings';
 
 function WIRD_PAGES_EN(n: number): string {
@@ -983,6 +984,7 @@ export const en: Strings = {
     later: 'Not now',
   },
   tasmee: TASMEE_EN,
+  qstats: QSTATS_EN,
   sources: {
     title: 'Sources',
     sub: 'Where every text in the app comes from, and under what permission',

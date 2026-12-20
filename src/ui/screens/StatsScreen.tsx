@@ -41,18 +41,29 @@ import { Sapphire } from '../components/Sapphire';
 import { FONTS, GOLD, MIN_TOUCH, softCard } from '../theme';
 import { useUi } from '../useUi';
 import { DayCell, Legend, Tile, WeekdayBars, YearHeatmap, sharedStyles } from '../stats/StatsParts';
+import { Segmented } from '../components/Segmented';
+import { QuranStatsTab } from '../stats/QuranStatsTab';
+import type { QuranLog } from '../../domain/quranStats';
+import { MisbahaStatsTab } from '../stats/MisbahaStatsTab';
 import { MISSED_PAGE, SAT_FIRST, downColor, statValue } from '../stats/statsLook';
 
 export { MISSED_PAGE, ZERO, dayLook, statValue, type DayLook } from '../stats/statsLook';
 
 const EMPTY: StatsData = { sessions: [], extras: {} };
 
+type StatsTab = 'azkar' | 'quran' | 'misbaha';
+const STATS_TABS: readonly StatsTab[] = ['azkar', 'quran', 'misbaha'];
+
 interface Props {
   /** Reads the misbaha counts (injectable for tests). */
   misbaha?: () => Promise<Pick<MisbahaState, 'daily'>>;
+  /** The tab it opens on (the screen gallery). */
+  initialTab?: StatsTab;
+  /** Reads the Quran log (injectable for the screen gallery). */
+  quranLog?: () => Promise<QuranLog>;
 }
 
-export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
+export function StatsScreen({ misbaha = loadMisbaha, initialTab = 'azkar', quranLog }: Props = {}) {
   const { stats, statsVersion, now, settings, updateSettings, makeUp } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
   const [month, setMonth] = useState(() => ({ y: now.getFullYear(), m: now.getMonth() }));
@@ -63,6 +74,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
   const [qada, setQada] = useState<QadaItem | null>(null);
   const [missedPage, setMissedPage] = useState(0);
   const [pickingSince, setPickingSince] = useState(false);
+  // «إحصاءات القرآن» (design أ): the azkar, the Quran and the tasbih, each in its tab.
+  const [tab, setTab] = useState<StatsTab>(initialTab);
 
   useEffect(() => {
     let alive = true;
@@ -122,6 +135,20 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
 
   return (
     <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={styles.content} testID="stats-screen">
+      <Segmented
+        testID="stats-tabs"
+        label={t.qstats.tabsA11y}
+        fill
+        maxScale={1.3}
+        value={tab}
+        onChange={setTab}
+        options={STATS_TABS.map((v) => ({ value: v, label: t.qstats.tabs[v] }))}
+        colors={{ track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.ink }}
+      />
+      {tab === 'quran' ? <QuranStatsTab load={quranLog} /> : null}
+      {tab === 'misbaha' ? <MisbahaStatsTab beads={beads} now={now} /> : null}
+      {tab === 'azkar' ? (
+      <>
       <View
         style={[softCard(c), styles.streak, { backgroundColor: c.showcase }]}
         testID="streak-card"
@@ -411,6 +438,8 @@ export function StatsScreen({ misbaha = loadMisbaha }: Props = {}) {
       />
 
       <YearHeatmap cols={heat} tokens={c} rtl={rtl} title={t.stats.year} less={t.stats.less} more={t.stats.more} a11y={t.stats.yearA11y} />
+      </>
+      ) : null}
     </ScrollView>
   );
 }

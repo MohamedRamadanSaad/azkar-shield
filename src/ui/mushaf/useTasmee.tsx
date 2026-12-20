@@ -89,6 +89,7 @@ import { useTestBuild } from '../useTestBuild';
 import { tajweedColoursDrawn } from './QuranWord';
 import { styles } from './tasmee/tasmeeStyles';
 import { releasePlayer, useRecordingPlayer } from './tasmee/useRecordingPlayer';
+import { logTasmee } from '../../services/quranStats';
 import { DetailsAyahs, DetailsWord, notedAyahs, notesOn, useAyahWords } from './tasmee/TasmeeDetails';
 import { Btn, Chip, Head, Notice, Ring, Toggle } from './tasmee/TasmeeParts';
 
@@ -548,6 +549,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
         return { ...x, quran: { ...x.quran, tasmee: { ...t0, ...counted } } };
       });
       rec ??= { at: now, from: span.from, to: span.to, memo: 0, pron: 0, hide: ts.hide, ...(kept && id ? { id, rec: true, ms: recMs } : {}) };
+      // «إحصاءات القرآن»: the pages it recited count in its day, with the places noted.
+      logTasmee({ at: rec.at, from: rec.from, to: rec.to, memo: rec.memo });
     }
     // A page tasmee carried on over several pages ends with one summary of them all (Islamic review,
     // 19 Dec): the pages before keep their own records in the history, the summary adds them up.

@@ -2,6 +2,7 @@
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_DE } from './tasmee';
+import { QSTATS_DE } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -990,6 +991,7 @@ export const de: Strings = {
     later: 'Nicht jetzt',
   },
   tasmee: TASMEE_DE,
+  qstats: QSTATS_DE,
   sources: {
     title: 'Quellen',
     sub: 'Woher jeder Text in der App stammt und mit welcher Erlaubnis',
