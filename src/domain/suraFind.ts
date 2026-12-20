@@ -2,10 +2,11 @@
  * Finding a sura by its name or number, shared by the index and the mushaf's search sheet.
  */
 import { SURAS } from '../data/quranMeta';
+import { toWesternDigits } from './arabic';
 
 /** Western and Arabic-Indic digits to a number, or null when the text is not a number. */
 export const toNumber = (s: string): number | null => {
-  const w = s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
+  const w = toWesternDigits(s).trim();
   return /^\d+$/.test(w) ? Number(w) : null;
 };
 

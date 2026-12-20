@@ -18,6 +18,7 @@ import { FONTS, MIN_TOUCH, RADIUS, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { Primary, Secondary } from './WirdScreen';
 import { tintYears } from '../components/HijriYear';
+import { toWesternDigits } from '../../domain/arabic';
 
 type Start = { kind: 'fatiha' } | { kind: 'sura'; sura: number } | { kind: 'page'; page: number };
 const UNITS: readonly WirdUnit[] = ['juz', 'hizb', 'quarter', 'page'];
@@ -133,7 +134,7 @@ export function WirdSetupScreen({ onStarted }: Props) {
                 keyboardType="number-pad"
                 defaultValue={String(start.page)}
                 onChangeText={(v) => {
-                  const p = Number(v.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+                  const p = Number(toWesternDigits(v));
                   if (Number.isInteger(p) && p >= 1 && p <= TOTAL_PAGES) setStart({ kind: 'page', page: p });
                 }}
                 style={[styles.input, { color: c.ink, borderColor: c.line, backgroundColor: c.bg }]}

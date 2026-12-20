@@ -3,6 +3,8 @@
  * times to say them and the book's reference (تخريج). The text is shown as
  * the book has it, in Arabic, whatever the app language.
  */
+import { toWesternDigits } from './arabic';
+
 export interface HisnItem {
   readonly text: string;
   readonly count: number;
@@ -21,12 +23,11 @@ const DIACRITICS = /[ً-ْٰـ]/g;
 
 /** For search: no diacritics, one alef, ة as ه, ى as ي, Arabic-Indic digits as Latin. */
 export function searchable(text: string): string {
-  return text
+  return toWesternDigits(text)
     .replace(DIACRITICS, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();

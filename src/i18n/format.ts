@@ -4,18 +4,18 @@
  */
 import { toHijri } from '../domain/hijri';
 import type { Lang } from '../domain/types';
+import { toArabicDigits, toWesternDigits } from '../domain/arabic';
 
-const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 /**
  * A typed count shown in the app's digits: the keypad sends Western digits,
  * so the text is kept as digits only and shown the way the language writes them.
  */
 export function inLangDigits(typed: string, num: (n: string) => string): string {
-  const western = typed.replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/\D/g, '');
+  const western = toWesternDigits(typed).replace(/\D/g, '');
   return western === '' ? '' : num(western);
 }
 
-const arDigits = (v: number | string) => String(v).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+const arDigits = toArabicDigits;
 
 export const HIJRI_MONTHS: Record<Lang, readonly string[]> = {
   ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'],

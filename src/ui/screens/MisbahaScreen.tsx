@@ -21,12 +21,13 @@ import { ZERO } from './StatsScreen';
 import { LOCK_HINT_MS } from './AzkarScreen';
 import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
+import { toWesternDigits } from '../../domain/arabic';
 
 type View_ = 'counter' | 'list';
 
 /** Reads typed digits (Western or Arabic-Indic) as a round size. */
 export function parseTarget(text: string): number | null {
-  const d = text.replace(/[٠-٩]/g, (c) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).trim();
+  const d = toWesternDigits(text).trim();
   if (!/^\d{1,5}$/.test(d)) return null;
   const n = Number(d);
   return n >= 1 && n <= MAX_TARGET ? n : null;

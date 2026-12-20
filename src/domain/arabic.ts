@@ -7,6 +7,11 @@ export function toArabicDigits(value: number | string): string {
   return String(value).replace(/[0-9]/g, (d) => ARABIC_DIGITS[Number(d)]);
 }
 
+/** Converts Arabic-Indic digits (as typed on an Arabic keypad) to Western digits; other characters stay. */
+export function toWesternDigits(value: string): string {
+  return value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+}
+
 /** 12-hour clock in Arabic: "٤:٥١ ص" / "٢:٤٤ م". Uses the device time zone. */
 export function formatClock(date: Date): string {
   const h24 = date.getHours();

@@ -12,6 +12,7 @@ import { ayahByNumber } from '../../src/domain/ayahPick';
 import { toNumber } from '../../src/domain/suraFind';
 import { searchable } from '../../src/domain/hisn';
 import { inLangDigits } from '../../src/i18n/format';
+import { toArabicDigits, toWesternDigits } from '../../src/domain/arabic';
 
 describe('talib suraAyaOf and wird refOf agree', () => {
   it('for every ayah of the Quran', () => {
@@ -60,6 +61,10 @@ describe('typed digits (Western and Arabic-Indic) are read the same everywhere',
   });
   it('hisn search', () => {
     expect(searchable('الحديث ٣٢')).toBe(searchable('الحديث 32'));
+  });
+  it('the shared helpers', () => {
+    expect(toWesternDigits('صفحة ٠١٢٣٤٥٦٧٨٩ و12')).toBe('صفحة 0123456789 و12');
+    expect(toArabicDigits(toWesternDigits('٢٥٥'))).toBe('٢٥٥');
   });
   it('typed count in the language digits', () => {
     expect(inLangDigits('٣a4', (n) => `[${n}]`)).toBe('[34]');

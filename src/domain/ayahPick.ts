@@ -5,6 +5,7 @@
  * indexes (g, 0 = al-Fatiha 1).
  */
 import { JUZ_STARTS, PAGE_STARTS, QUARTER_STARTS, SURAS } from '../data/quranMeta';
+import { toWesternDigits } from './arabic';
 
 /** 1-based number of the division whose start is the last one at or before g. */
 function numberIn(starts: readonly number[], g: number): number {
@@ -93,7 +94,7 @@ export function suraDivisions(sura: number): PickJuz[] {
 
 /** The ayah a typed number names in the sura (Western or Arabic-Indic digits), or null. */
 export function ayahByNumber(sura: number, typed: string): number | null {
-  const w = typed.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
+  const w = toWesternDigits(typed).trim();
   if (!/^\d{1,3}$/.test(w)) return null;
   const n = Number(w);
   return n >= 1 && n <= SURAS[sura].ayas ? SURAS[sura].start + n - 1 : null;
