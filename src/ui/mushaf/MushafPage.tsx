@@ -12,7 +12,7 @@
  *
  * Shared by «القرآن الكريم» and «ورد الختمة» (through MushafView).
  */
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { MushafLine, TajweedRuns } from '../../services/quranText';
 import { FONTS } from '../theme';
@@ -22,7 +22,7 @@ import type { WordLook } from '../../domain/tasmee';
 import { PAGE_STARTS } from '../../data/quranMeta';
 import { SURAS } from '../../data/quranMeta';
 import { fmt } from '../../i18n/format';
-import { QuranWordText, splitAyahNumber, type Runs } from './QuranWord';
+import { NUMBER_ROOM_EM, QuranWordText, splitAyahNumber, type Runs } from './QuranWord';
 
 export { splitAyahNumber };
 
@@ -100,6 +100,9 @@ export interface WordMarks {
 }
 
 const HAS_LETTER = /[\u0621-\u064A\u0671-\u06D3]/;
+
+/** How many ayahs end on a text line (each end sign U+06DD carries its number). */
+export const numbersOn = (l: MushafLine) => (l.k === 'txt' ? l.p.reduce((n, [, t]) => n + (t.split('\u06DD').length - 1), 0) : 0);
 
 /**
  * Each token's word in its ayah (0-based), or null for a token that is no word (a lone mark). An
@@ -257,8 +260,11 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
   const textWidth = width - 2 * inset.x;
   const rows = opening ? 15 : Math.max(15, lines.length);
   const lineH = (height - 2 * inset.y) / rows;
-  // The page's widest drawn line sets the size, so every line fills the width with its own kashida.
-  const pageEm = useMemo(() => lines.reduce((m, l) => (l.k === 'txt' ? Math.max(m, l.dw ?? l.w) : m), 0) || REFERENCE_EM, [lines]);
+  // The page's widest drawn line sets the size, so every line fills the width with its own kashida. Each
+  // ayah number on a line takes one more no-break space there (drawn larger: QuranWord's NUMBER_SCALE), in
+  // the Complex's font; another riwaya's font keeps its numbers as they are.
+  const drawnEm = useCallback((l: MushafLine) => (l.k === 'txt' ? (l.dw ?? l.w) + (font ? 0 : numbersOn(l) * NUMBER_ROOM_EM) : 0), [font]);
+  const pageEm = useMemo(() => lines.reduce((m, l) => Math.max(m, drawnEm(l)), 0) || REFERENCE_EM, [lines, drawnEm]);
   const fs = Math.max(10, Math.min(textWidth / (pageEm * 1.02), lineH / MIN_PITCH));
   const words = tints.words ?? null;
   // The coloured layer stays with «التسميع»'s words (Mohamed, build 186: «لما اجي اسمع بتختفي علامات التجويد»):
@@ -337,7 +343,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                 </View>
               );
             const tokens = tokenLines[i];
-            const drawn = l.dw ?? l.w;
+            const drawn = drawnEm(l);
             const lineFs = drawn * fs > textWidth * 0.98 ? (textWidth * 0.98) / drawn : fs;
             const centred = opening || l.w < pageEm * 0.5;
             return (

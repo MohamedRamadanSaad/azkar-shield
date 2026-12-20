@@ -38,7 +38,7 @@ import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { wholeAyah, type AyahWord } from '../mushaf/MushafPage';
-import { QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
+import { NUMBER_SCALE, QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
 import { useTasmee } from '../mushaf/useTasmee';
 import { useAyahRules, useFootRoom, useRecitationFollow, useReportFullScreen, useRiwayaPack, useWordCounts } from '../mushaf/useMushafEffects';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
@@ -46,7 +46,7 @@ import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 
-import { styles, MIC_END, TAJWEED_BTN_END } from '../mushaf/mushafStyles';
+import { styles, MENU_AYAH_SIZE, MIC_END, TAJWEED_BTN_END } from '../mushaf/mushafStyles';
 import { FullGlyph, Headphones, LookPicker, MenuItem, PaperPicker, MushafSegmented, ToggleRow } from '../mushaf/MushafControls';
 import { SaveRecitationSheet } from '../mushaf/SaveRecitationSheet';
 import { lastOfSura, ListenSheet } from '../mushaf/ListenSheet';
@@ -694,7 +694,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                   words={menuWords.words}
                   colors={tajweedPalette}
                   fontFamily={FONTS.mushaf}
-                  fontSize={21}
+                  fontSize={MENU_AYAH_SIZE}
                   ink={c.ink}
                   textStyle={[styles.menuAyah, ARABIC_TEXT]}
                   rowStyle={styles.menuAyahWords}
@@ -702,7 +702,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               ) : (
                 <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
                   {selected.text}
-                  {ayahMark(selected.aya)}
+                  <Text style={{ fontSize: MENU_AYAH_SIZE * NUMBER_SCALE }}>{ayahMark(selected.aya)}</Text>
                 </Text>
               )}
               {showTajweed && ayahRules?.g === selected.g ? (

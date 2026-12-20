@@ -16,6 +16,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Platform, processColor, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { QuranWordNative, type QuranWordNativeProps } from '../../../modules/quran-text';
 import { joinedPieces, tajweedPieces } from '../../domain/tajweed';
+import { FONTS } from '../theme';
 
 export type Runs = readonly (readonly [number, number, number])[];
 
@@ -43,6 +44,25 @@ export function splitAyahNumber(w: string): readonly [string, string] {
   return [w.slice(0, from), w.slice(from)];
 }
 
+/**
+ * The ayah number's size against the words (Mohamed, 20 Dec: «أرقام الآيات أشكالها صغيرة أوي، كبّرهم
+ * درجتين وخليها بولد»): 1.282 times, so it takes exactly one more no-break space of the line (its glyph is
+ * 1595/2048 em, the space 450/2048). The native view draws it so, with bold digits in a regular circle
+ * (modules/quran-text: NumberSpan); the Text under it holds that extra space, so the sizes match.
+ */
+export const NUMBER_SCALE = 1.282;
+/** The room an ayah number adds to its line, in em of the Complex's font (one no-break space). */
+export const NUMBER_ROOM_EM = 450 / 2048;
+
+/**
+ * Whether a word ends with an ayah number drawn larger: in the Complex's Hafs font only (its medallion
+ * was measured; another riwaya's font keeps its own number as it is).
+ */
+export const bigNumber = (word: string, fontFamily: string) => fontFamily === FONTS.mushaf && word.includes('\u06DD');
+
+/** The no-break spaces after a word: its trail, and one more for a larger ayah number. */
+const trailOf = (d: Pick<WordDraw, 'word' | 'trail' | 'fontFamily'>) => d.trail + (bigNumber(d.word, d.fontFamily) ? 1 : 0);
+
 export interface WordDraw {
   /** The word (with its ayah number when it ends one). */
   readonly word: string;
@@ -64,8 +84,9 @@ export interface WordDraw {
  * regular weight and no colour, as the Text draws it.
  */
 export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof ViewProps> {
-  const text = NBSP.repeat(d.lead) + d.word + NBSP.repeat(d.trail);
+  const text = NBSP.repeat(d.lead) + d.word + NBSP.repeat(trailOf(d));
   const [word, number] = d.bold ? splitAyahNumber(d.word) : [d.word, ''];
+  const big = bigNumber(d.word, d.fontFamily);
   const runs: number[] = [];
   const runColors: number[] = [];
   if (d.colors && d.runs)
@@ -82,6 +103,8 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
     fontSize: d.fontSize,
     bold: d.bold,
     regularFrom: number ? d.lead + word.length : -1,
+    numberFrom: big ? d.lead + d.word.indexOf('\u06DD') : -1,
+    numberTo: big ? d.lead + d.word.length + 1 : -1,
     color: processColor(d.ink) as number,
     runs,
     runColors,
@@ -89,8 +112,8 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
 }
 
 /** The word in coloured nested Texts (colour only), for the Text path. */
-function TajweedPieces({ text, runs, colors, bold }: { text: string; runs: Runs; colors: readonly string[]; bold: boolean }) {
-  const [word, number] = bold ? splitAyahNumber(text) : [text, ''];
+function TajweedPieces({ text, runs, colors, bold, numberSize }: { text: string; runs: Runs; colors: readonly string[]; bold: boolean; numberSize?: number }) {
+  const [word, number] = bold || numberSize ? splitAyahNumber(text) : [text, ''];
   return (
     <>
       {joinedPieces(tajweedPieces(word, runs)).map(([t, r], i) =>
@@ -104,19 +127,28 @@ function TajweedPieces({ text, runs, colors, bold }: { text: string; runs: Runs;
           t
         ),
       )}
-      {number ? <Text allowFontScaling={false} style={styles.regular}>{number}</Text> : null}
+      {number ? <AyahNumber number={number} size={numberSize} /> : null}
     </>
   );
 }
 
-/** A bold word whose ayah number keeps the regular weight. */
-export function BoldWord({ text }: { text: string }) {
+/** An ayah number on the Text path: the regular weight (the bold fills its circle in), at its larger size when given. */
+function AyahNumber({ number, size }: { number: string; size?: number }) {
+  return (
+    <Text allowFontScaling={false} style={[styles.regular, size ? { fontSize: size } : null]}>
+      {number}
+    </Text>
+  );
+}
+
+/** A bold word whose ayah number keeps the regular weight; or any word whose number is drawn larger (numberSize). */
+export function BoldWord({ text, numberSize }: { text: string; numberSize?: number }) {
   const [word, number] = splitAyahNumber(text);
   if (!number) return <>{text}</>;
   return (
     <>
       {word}
-      <Text allowFontScaling={false} style={styles.regular}>{number}</Text>
+      <AyahNumber number={number} size={numberSize} />
     </>
   );
 }
@@ -137,9 +169,18 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
   const lead = draw.lead ? NBSP.repeat(draw.lead) : '';
   const trail = draw.trail ? NBSP.repeat(draw.trail) : '';
   const Native = QuranWordNative;
+  const big = bigNumber(draw.word, draw.fontFamily);
   if (!Native) {
+    // Here the Text draws the larger number itself (in the regular weight: no bold digits on this path).
+    const numberSize = big ? draw.fontSize * NUMBER_SCALE : undefined;
     const body: ReactNode =
-      draw.colors && draw.runs?.length ? <TajweedPieces text={draw.word} runs={draw.runs} colors={draw.colors} bold={draw.bold} /> : draw.bold ? <BoldWord text={draw.word} /> : draw.word;
+      draw.colors && draw.runs?.length ? (
+        <TajweedPieces text={draw.word} runs={draw.runs} colors={draw.colors} bold={draw.bold} numberSize={numberSize} />
+      ) : draw.bold || big ? (
+        <BoldWord text={draw.word} numberSize={numberSize} />
+      ) : (
+        draw.word
+      );
     return (
       <Text allowFontScaling={false} {...textProps} style={style}>
         {lead}
@@ -156,7 +197,7 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
       <Text allowFontScaling={false} {...textProps} style={[style, styles.clear, styles.unseen]}>
         {lead}
         {draw.bold ? <BoldWord text={draw.word} /> : draw.word}
-        {trail}
+        {big ? NBSP.repeat(trailOf(draw)) : trail}
       </Text>
       {/* A plain View that lets every touch through to the Text: the native view alone did not (an Expo view
           does not follow pointerEvents), so a tap on a word opened nothing (20 Dec). */}

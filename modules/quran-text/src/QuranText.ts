@@ -15,6 +15,12 @@ export interface QuranWordNativeProps extends ViewProps {
   readonly bold: boolean;
   /** Where the ayah number of a bold word begins (drawn in the regular weight), or -1. */
   readonly regularFrom: number;
+  /**
+   * The ayah number: from its sign (U+06DD) to after the no-break space of its extra room, drawn larger
+   * with bold digits; both -1 for none.
+   */
+  readonly numberFrom: number;
+  readonly numberTo: number;
   /** The ink, as processColor gives it. */
   readonly color: number;
   /** The tajweed runs over `text`, flattened: start, end, start, end… (UTF-16 indexes). Each glyph takes its letter's run. */

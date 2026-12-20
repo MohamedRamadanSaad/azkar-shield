@@ -8,6 +8,7 @@ import { ayahOf } from '../../../domain/talibSources';
 import { useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
 import { refOf } from '../../../domain/wird';
 import { ARABIC_TEXT, ayahMark, tafsirCredit } from '../../quranUi';
+import { NUMBER_SCALE } from '../../mushaf/QuranWord';
 import { useUi } from '../../useUi';
 import { HADITH_TEXT, HadithWords, VerseBlock, rtlArrow, styles } from './shared';
 import { TALIB_COLORS as K } from './palette';
@@ -198,7 +199,7 @@ export function VerseChoice({ o, picked, tint, disabled, onPress, testID }: { o:
     <Pressable testID={testID} accessibilityRole="radio" accessibilityState={{ checked: picked, disabled }} disabled={disabled} onPress={onPress} style={[styles.opt, { backgroundColor: picked ? c.accentSoft : c.card, borderColor: tint }]}>
       <Text testID="talib-option-arabic" style={[styles.verse, ARABIC_TEXT, { color: c.ink, fontSize: 20, lineHeight: 40 }]}>
         {o.text}
-        <Text style={{ color: SECTION_COLORS.quran }}>{ayahMark(aya)}</Text>
+        <Text style={{ color: SECTION_COLORS.quran, fontSize: 20 * NUMBER_SCALE }}>{ayahMark(aya)}</Text>
       </Text>
       <Text style={[styles.small, { color: c.muted }]}>{o.ref}</Text>
     </Pressable>

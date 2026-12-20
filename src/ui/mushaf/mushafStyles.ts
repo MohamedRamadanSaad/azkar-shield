@@ -8,6 +8,9 @@ export const MIC_END = 12 + MIN_TOUCH;
 export const TAJWEED_BTN_END = MIC_END + 6 + MIN_TOUCH;
 export const KEY_BAR_H = 34;
 
+/** The ayah menu's ayah size (its number is drawn larger: QuranWord's NUMBER_SCALE). */
+export const MENU_AYAH_SIZE = 21;
+
 export const styles = StyleSheet.create({
   reciterItem: { flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   reciterMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH, paddingVertical: 6 },
@@ -68,7 +71,7 @@ export const styles = StyleSheet.create({
   menuAyahWords: { paddingVertical: 4, paddingHorizontal: 8, rowGap: 9 },
   menuAyah: {
     fontFamily: FONTS.mushaf,
-    fontSize: 21,
+    fontSize: MENU_AYAH_SIZE,
     lineHeight: 46,
     paddingVertical: 4,
     paddingHorizontal: 8,

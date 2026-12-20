@@ -9,8 +9,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { processColor, StyleSheet, View } from 'react-native';
 
 import { tajweedColors } from '../../src/domain/tajweed';
-import { ayahWordsOn, markRoom, MushafPage, plainRuns, tokensOf, wholeAyah, type AyahWord } from '../../src/ui/mushaf/MushafPage';
-import { nativeWordProps, QuranWords } from '../../src/ui/mushaf/QuranWord';
+import { ayahWordsOn, markRoom, MushafPage, numbersOn, plainRuns, tokensOf, wholeAyah, type AyahWord } from '../../src/ui/mushaf/MushafPage';
+import { nativeWordProps, NUMBER_ROOM_EM, NUMBER_SCALE, QuranWords } from '../../src/ui/mushaf/QuranWord';
+import { FONTS } from '../../src/ui/theme';
 
 jest.mock('../../modules/quran-text', () => {
   const { View: V } = require('react-native');
@@ -31,6 +32,8 @@ interface NativeProps {
   runs: number[];
   runColors: number[];
   regularFrom: number;
+  numberFrom: number;
+  numberTo: number;
   bold: boolean;
   fontSize: number;
   color: number;
@@ -58,7 +61,13 @@ describe('the native word view (Android)', () => {
       expect(props.length).toBe(expected.length);
       props.forEach((n, i) => {
         const e = expected[i];
-        expect(n.text).toBe(NBSP.repeat(e.room) + e.text + NBSP.repeat(e.room));
+        // An ayah number takes one more no-break space after it (drawn larger: NUMBER_SCALE).
+        const num = e.text.includes('\u06DD');
+        expect(n.text).toBe(NBSP.repeat(e.room) + e.text + NBSP.repeat(e.room + (num ? 1 : 0)));
+        if (num) {
+          expect(n.text.slice(n.numberFrom).startsWith('\u06DD')).toBe(true);
+          expect(n.numberTo).toBe(e.room + e.text.length + 1);
+        } else expect([n.numberFrom, n.numberTo]).toEqual([-1, -1]);
         expect(n.text.includes(ZWJ)).toBe(false);
         // The data's runs, as they are: only moved past the leading no-break spaces.
         expect(pairs(n.runs)).toEqual((e.runs ?? []).map(([s, t]) => [s + e.room, t + e.room]));
@@ -198,6 +207,26 @@ describe('nativeWordProps', () => {
     expect(n.runs).toEqual([1, 3]);
     expect(n.runColors).toEqual([processColor(colors[3])]);
     expect(View).toBeTruthy();
+    // Another riwaya's font ('f') keeps its number as it is: no extra room, nothing for NumberSpan.
+    expect([n.numberFrom, n.numberTo]).toEqual([-1, -1]);
+  });
+
+  it('gives the ayah number one more no-break space and its span in the Complex’s font (Mohamed, 20 Dec: larger and bold)', () => {
+    const w = `ٱلۡمُفۡلِحُونَ${NBSP}\u06DD٥`;
+    const n = nativeWordProps({ word: w, lead: 1, trail: 1, bold: false, fontFamily: FONTS.mushaf, fontSize: 20, ink: '#000' });
+    expect(n.text).toBe(`${NBSP}${w}${NBSP}${NBSP}`);
+    expect(n.text.slice(n.numberFrom, n.numberTo)).toBe(`\u06DD٥${NBSP}`);
+    // The room: 1.282 × the medallion's advance (1595) is that advance and one no-break space (450).
+    expect(Math.abs(1595 * NUMBER_SCALE - (1595 + 450))).toBeLessThan(2);
+    expect(NUMBER_ROOM_EM).toBeCloseTo(450 / 2048);
+  });
+});
+
+describe('numbersOn', () => {
+  it('counts the ayah ends on a text line (each adds NUMBER_ROOM_EM to its width)', () => {
+    expect(numbersOn({ k: 'txt', p: [[1, `ٱلرَّحِيمِ \u06DD١`], [2, `ٱلۡحَمۡدُ \u06DD٢ مَٰلِكِ`]], w: 10 })).toBe(2);
+    expect(numbersOn({ k: 'txt', p: [[1, 'بِسۡمِ']], w: 3 })).toBe(0);
+    expect(numbersOn({ k: 'bsm', t: 'x', w: 3 })).toBe(0);
   });
 });
 

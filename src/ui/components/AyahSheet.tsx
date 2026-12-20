@@ -20,6 +20,10 @@ import { dateKeyOf, juzOf } from '../../domain/wird';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { ARABIC_TEXT, ayahMark, suraName, tafsirCredit, tafsirVersion } from '../quranUi';
+import { NUMBER_SCALE } from '../mushaf/QuranWord';
+
+/** The ayah's size; its number is drawn larger (NUMBER_SCALE), as in the mushaf. */
+const AYAH_SIZE = 23;
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
@@ -117,7 +121,7 @@ export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
         <Text testID="ayah-sheet-quran" accessibilityLanguage="ar" style={[styles.ayah, ARABIC_TEXT, { color: c.ink }]}>
           {ayah.text}
-          <Text style={{ color: c.accent }}>{ayahMark(ayah.aya)}</Text>
+          <Text style={{ color: c.accent, fontSize: AYAH_SIZE * NUMBER_SCALE }}>{ayahMark(ayah.aya)}</Text>
         </Text>
         <View style={styles.actions}>
           {action('bookmark', marked ? t.wird.sheet.marked : t.wird.sheet.mark, () => updateSettings((s) => ({ ...s, quranMarks: toggleMark(s.quranMarks, g) })), 'ayah-mark', marked)}
@@ -220,7 +224,7 @@ const styles = StyleSheet.create({
   close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 0 },
   scrollBody: { gap: 12, paddingBottom: 6, paddingHorizontal: 6 },
-  ayah: { fontFamily: FONTS.mushaf, fontSize: 23, lineHeight: 46 },
+  ayah: { fontFamily: FONTS.mushaf, fontSize: AYAH_SIZE, lineHeight: 46 },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, minHeight: 58, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2 },
   actionText: { fontFamily: FONTS.semibold, fontSize: 11.5, textAlign: 'center' },

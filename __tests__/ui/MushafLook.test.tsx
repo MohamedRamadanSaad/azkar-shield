@@ -144,7 +144,8 @@ describe('page size (Mohamed, 3 Dec: page 79 big but scrolling, page 78 smaller)
     // Lines at least MIN_PITCH font sizes apart, the word box the line's height.
     const box = StyleSheet.flatten(screen.getAllByTestId('ayah-504')[0].parent?.props.style).height as number;
     expect(box / sizeOf(504)).toBeGreaterThanOrEqual(MIN_PITCH - 1e-6);
-    expect(sizeOf(504)).toBeGreaterThan(24);
+    // 23.8 since the larger ayah numbers (20 Dec): its widest line holds one, a no-break space wider.
+    expect(sizeOf(504)).toBeGreaterThan(23.5);
   });
 
   it('keeps the words of a line at the font’s own height (marks never cut by a close pitch)', async () => {
