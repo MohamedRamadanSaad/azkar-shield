@@ -166,3 +166,19 @@ describe('vibrating azkar reminders', () => {
     expect(sessionEnd('e', at, DEFAULT_SETTINGS)).toEqual(yesterday.maghrib);
   });
 });
+
+describe('nudgeSession', () => {
+  const { nudgeSession } = require('../../src/domain/notificationPlan') as typeof import('../../src/domain/notificationPlan');
+  const now = new Date(2026, 10, 19, 13, 0);
+  it('names the session whose end the taps run to', () => {
+    expect(nudgeSession(sessionEnd('e', now, DEFAULT_SETTINGS).getTime(), now, DEFAULT_SETTINGS)).toBe('e');
+    expect(nudgeSession(sessionEnd('m', now, DEFAULT_SETTINGS).getTime(), now, DEFAULT_SETTINGS)).toBe('m');
+  });
+  it('before Fajr, the evening taps still end at yesterday Maghrib', () => {
+    const early = new Date(2026, 10, 19, 3, 0);
+    expect(nudgeSession(sessionEnd('e', early, DEFAULT_SETTINGS).getTime(), early, DEFAULT_SETTINGS)).toBe('e');
+  });
+  it('a test vibration goes to the nearer session', () => {
+    expect(nudgeSession(sessionEnd('e', now, DEFAULT_SETTINGS).getTime() - 2 * 60000, now, DEFAULT_SETTINGS)).toBe('e');
+  });
+});

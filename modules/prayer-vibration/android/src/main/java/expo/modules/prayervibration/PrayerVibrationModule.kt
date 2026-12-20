@@ -246,6 +246,12 @@ class PrayerVibrationModule : Module() {
     Function("dismissNudges") { until: Double ->
       AzkarNudge.dismiss(context, until.toLong())
     }
+
+    // The session whose taps are under way now (its end, epoch ms), or 0: the app then opens on
+    // that session's azkar from any route (Mohamed, 20 Dec).
+    Function("activeNudge") {
+      AzkarNudge.activeUntil(context).toDouble()
+    }
   }
 
   private val context

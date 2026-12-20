@@ -120,6 +120,17 @@ object AzkarNudge {
     restore(context)
   }
 
+  /**
+   * The end of the session whose taps are under way (epoch ms), or 0: none started, its time over,
+   * or its azkar already opened. While it is non-zero the app opens on that session's azkar, from the
+   * launcher, a widget, a notification or the recent apps (Mohamed, 20 Dec).
+   */
+  fun activeUntil(context: Context): Long {
+    val prefs = prefs(context)
+    val active = prefs.getLong(KEY_ACTIVE, 0L)
+    return if (active > System.currentTimeMillis() && !isDismissed(prefs, active)) active else 0L
+  }
+
   private fun dismissedList(prefs: android.content.SharedPreferences): List<Long> =
     (prefs.getString(KEY_DISMISSED, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
 

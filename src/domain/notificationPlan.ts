@@ -268,6 +268,18 @@ export function sessionEnd(kind: SessionKind, now: Date, settings: Settings): Da
 }
 
 /**
+ * The session of a vibrating reminder under way, from its end (epoch ms): the morning when it ends at
+ * today's sunrise, the evening when at the evening's end (Maghrib), else the nearer of the two (a
+ * reminder from «أدوات التجربة» ends at any time). Used to open that session's azkar while the taps
+ * run (Mohamed, 20 Dec).
+ */
+export function nudgeSession(until: number, now: Date, settings: Settings): SessionKind {
+  const m = Math.abs(sessionEnd('m', now, settings).getTime() - until);
+  const e = Math.abs(sessionEnd('e', now, settings).getTime() - until);
+  return m <= e ? 'm' : 'e';
+}
+
+/**
  * «إظهار شاشة الأذان»: the adhans at which the adhan screen comes up by itself, when the setting is
  * on (none otherwise). Only the adhan itself, not a takbir or a silent prayer.
  */

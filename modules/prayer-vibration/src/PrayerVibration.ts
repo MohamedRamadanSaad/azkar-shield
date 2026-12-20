@@ -22,6 +22,7 @@ interface Native {
   adhanScreenShown(shown: boolean): boolean;
   pickRingtone(current: string | null): Promise<{ uri: string; title: string } | null>;
   dismissNudges(until: number): void;
+  activeNudge?(): number;
   crashReport(): string | null;
   clearCrash(): void;
   batteryUnrestricted(): boolean;
@@ -156,6 +157,18 @@ export const prayerVibration = {
   /** The azkar were opened: stop vibrating, and drop every reminder ending by `until`. */
   dismissNudges(until: number): void {
     native?.dismissNudges(until);
+  },
+  /**
+   * The end (epoch ms) of the session whose vibrating reminder is under way now, or 0 when none is
+   * (not started, over, or its azkar opened). While it runs the app opens on that session's azkar
+   * (Mohamed, 20 Dec).
+   */
+  activeNudge(): number {
+    try {
+      return native?.activeNudge?.() ?? 0;
+    } catch {
+      return 0;
+    }
   },
   /** False when Android's battery saver may hold the app back (alarms can then come late or not at all). */
   batteryUnrestricted(): boolean {

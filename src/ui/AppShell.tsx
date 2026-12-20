@@ -15,6 +15,7 @@ import type { DeviceLocation, MuezzinId, PrayerId, SessionKind } from '../domain
 import { playingAdhan } from '../services/adhanPlayback';
 import { AdhanScreen } from './components/AdhanScreen';
 import { describe, type Portion } from '../domain/wird';
+import { nudgeSession } from '../domain/notificationPlan';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
@@ -166,6 +167,35 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // programmes once there is one, else the first programme's start.
   const openTalib = () => go(settings.talib.on || settings.talibPrograms.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'talib', back: { name: 'home' } });
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
+  // While the azkar reminder taps (AzkarNudge), the app opens on that session's azkar by any way in:
+  // the launcher, the recent apps, a widget, a notification (Mohamed, 20 Dec). Opening the azkar
+  // silences the taps (openedAzkar), and from then on everything opens as before.
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const nowRef = useRef(now);
+  nowRef.current = now;
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const nudgeKind = useCallback((): SessionKind | null => {
+    const until = prayerVibration.activeNudge();
+    return until > 0 ? nudgeSession(until, nowRef.current, settingsRef.current) : null;
+  }, []);
+  /** Routes to the tapping session's azkar; false when no reminder is tapping. */
+  const toNudge = useCallback((): boolean => {
+    const kind = nudgeKind();
+    if (!kind) return false;
+    const r = routeRef.current;
+    if (r.name !== 'azkar' || r.kind !== kind) {
+      setMoreOpen(false);
+      setRoute({ name: 'azkar', kind, essential: false });
+    }
+    return true;
+  }, [nudgeKind, setRoute]);
+  useEffect(() => {
+    toNudge();
+    const sub = RNAppState.addEventListener?.('change', (state) => state === 'active' && toNudge());
+    return () => sub?.remove();
+  }, [toNudge]);
   // The adhan screen: from a tapped adhan notification, or when the app comes up while the app
   // itself plays an adhan (once per adhan: closing it leaves that adhan alone).
   const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
@@ -190,7 +220,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useEffect(
     () =>
       azkarOpens?.subscribe((target) =>
-        target.startsWith('adhan:') ? setAdhanFor(target.slice(6) as PrayerId) : target.startsWith('talibquiz:') ? setRoute({ name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } }) : setRoute(
+        // The adhan screen comes first; any other notification gives way to the tapping azkar.
+        target.startsWith('adhan:') ? setAdhanFor(target.slice(6) as PrayerId) : toNudge() ? undefined : target.startsWith('talibquiz:') ? setRoute({ name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } }) : setRoute(
           target === 'wird'
             ? { name: 'wird' }
             : target === 'kahf'
@@ -200,12 +231,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               : { name: 'azkar', kind: target as SessionKind, essential: false },
         ),
       ),
-    [azkarOpens],
+    [azkarOpens, toNudge],
   );
   // The wird widget opens muslimshield://wird (cold start included).
   useEffect(() => {
     const open = (url: string | null | undefined) => {
-      if (url && /^muslimshield:\/\/wird/.test(url)) setRoute({ name: 'wird' });
+      // The wird widget gives way to the tapping azkar too (the adhan link below does not).
+      if (url && /^muslimshield:\/\/wird/.test(url) && !toNudge()) setRoute({ name: 'wird' });
       // «إظهار شاشة الأذان»: the alarm at the adhan opens muslimshield://adhan/<prayer>.
       const adhan = url ? /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url) : null;
       if (adhan) setAdhanFor(adhan[1] as PrayerId);
@@ -213,7 +245,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     Linking.getInitialURL().then(open).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => open(e.url));
     return () => sub.remove();
-  }, []);
+  }, [toNudge]); // eslint-disable-line react-hooks/exhaustive-deps
   // The app closed by itself last time: offer to send why (once).
   useEffect(() => {
     const report = prayerVibration.crashReport();
