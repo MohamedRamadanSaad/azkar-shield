@@ -102,7 +102,7 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah basta-me' },
     meaning: 'Allah basta-me. Não existe deus senão Ele. N’Ele confio, e Ele é o Senhor do magnífico Trono.',
     virtue: 'Quem o disser sete vezes de manhã e à tarde, Allah bastar-lhe-á naquilo que o preocupa.',
-    source: 'Abu Dawud, palavras de Abu ad-Darda’ (mawquf); boa cadeia (jayyid)',
+    source: 'Abu Dawud (5081), palavras de Abu ad-Darda’ (que Allah esteja satisfeito com ele) (mawquf), e Ibn as-Sunni atribuído ao Profeta ﷺ (marfu‘). Shu‘ayb e ‘Abd al-Qadir al-Arna’ut consideraram autêntica a cadeia das palavras de Abu ad-Darda’; al-Albani julgou-o inventado (mawdu‘).',
   },
   z17: {
     title: { m: 'O perdão e o bem-estar' },
@@ -153,16 +153,18 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     source: 'At-Tirmidhi e Ahmad; autenticado por al-Albani',
   },
   z25: {
-    title: { m: 'Contra a Sua ira e o Seu castigo' },
+    title: { m: 'Contra a Sua ira e castigo' },
     meaning: 'Refugio-me nas palavras perfeitas de Allah contra a Sua ira e o Seu castigo, contra o mal dos Seus servos, contra as incitações dos demónios e contra a sua presença junto de mim.',
     virtue: 'O Profeta ﷺ ensinou-o a quem se assustava durante o sono e disse: «Pois isso não lhe fará mal.»',
     source: 'Abu Dawud e at-Tirmidhi; considerado bom (hasan) por al-Albani',
+    notice: 'Narrado para quem se assusta durante o sono; não faz parte dos adhkar transmitidos para a manhã e a tarde, e foi acrescentado aqui como ajuda.',
   },
   z26: {
     title: { m: 'Contra todo o demónio e bicho venenoso' },
     meaning: 'Refugio-me nas palavras perfeitas de Allah contra todo o demónio e todo o bicho venenoso, e contra todo o mau-olhado.',
     virtue: 'O Profeta ﷺ pedia com estas palavras proteção para al-Hasan e al-Husayn, e dizia: «O vosso pai (Ibrahim) pedia com elas proteção para Ismail e Ishaq.»',
-    source: 'Al-Bukhari',
+    source: 'Al-Bukhari (3371); at-Tirmidhi (2060) relata as palavras «u‘idhukuma» (coloco-vos a ambos sob a proteção…); para si mesmo diz-se «a‘udhu» (refugio-me), e para o seu filho «u‘idhuka» (coloco-te sob a proteção…).',
+    notice: 'Das palavras com que o Profeta ﷺ pedia proteção para al-Hasan e al-Husayn; não faz parte dos adhkar transmitidos para a manhã e a tarde, e foi acrescentado aqui como ajuda.',
   },
   z27: {
     title: { m: 'O conhecimento útil' },
@@ -199,5 +201,13 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Não há divindade além de Allah, Único, sem associado. A Ele pertence o reino e a Ele pertence o louvor, e Ele é capaz de todas as coisas.',
     virtue: 'Equivale a libertar dez escravos; são-lhe registadas cem boas ações e apagadas cem más ações, e é para ele uma proteção contra Satanás nesse dia até ao entardecer.',
     source: 'Al-Bukhari e Muslim',
+  },
+  // The opening line (z00): no narrated reward, so no virtue or source is shown.
+  z00: {
+    title: { m: 'Fórmula de abertura' },
+    meaning: 'Todo o louvor pertence somente a Allah, e que a bênção e a paz estejam sobre aquele depois do qual não há profeta.',
+    virtue: '',
+    source: '',
+    notice: 'A frase com que o autor de Hisn al-Muslim abre o capítulo dos adhkar da manhã e da tarde: louvar a Allah e pedir bênçãos sobre o Seu Profeta ﷺ antes do dhikr. Não é um dhikr transmitido (ma’thur); não tem número nem recompensa específica.',
   },
 };

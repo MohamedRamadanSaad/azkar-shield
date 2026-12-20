@@ -1,7 +1,7 @@
 /** Default settings and a defensive merge for stored settings. */
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
-import { DEFAULT_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
+import { DEFAULT_HIDDEN, LEGACY_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
 import { cleanNawawiMemo } from './nawawi';
@@ -186,8 +186,9 @@ export function mergeSettings(raw: unknown): Settings {
         : null,
     counts: cleanCounts(s.counts),
     order: cleanOrder(s.order),
-    // Settings saved before 5 Dec have no `hidden`: they take the Hisn-based default.
-    hidden: s.hidden === undefined ? DEFAULT_HIDDEN : cleanHidden(s.hidden),
+    // Settings saved before 5 Dec have no `hidden`: they keep the default of that time (LEGACY_HIDDEN),
+    // so the azkar switched on by default on 20 Dec only reach new installs. A saved list is kept as is.
+    hidden: s.hidden === undefined ? (typeof s.settingsVersion === 'number' ? LEGACY_HIDDEN : DEFAULT_HIDDEN) : cleanHidden(s.hidden),
     essentials: cleanEssentials(s.essentials),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,

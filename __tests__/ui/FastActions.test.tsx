@@ -150,7 +150,7 @@ describe('home fast actions', () => {
     await press('medal-press-3');
     // Not the closing screen: the card of that dhikr, in browsing.
     expect(await screen.findByTestId('progress-label')).toBeTruthy();
-    expect(screen.getByTestId('progress-label').props.children).toContain(`٤ من ${new Intl.NumberFormat('ar-EG').format(AZKAR.length)}`);
+    expect(screen.getByTestId('progress-label').props.children).toContain(`٤ من ${new Intl.NumberFormat('ar-EG').format(AZKAR.length - 1)}`); // the test app keeps the opening line (z00) off
   });
 });
 

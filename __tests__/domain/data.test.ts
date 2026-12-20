@@ -1,12 +1,14 @@
 import { AZKAR } from '../../src/data/azkar';
 import { HISN } from '../../src/data/hisn';
-import { DEFAULT_HIDDEN } from '../../src/domain/azkarCounts';
+import { DEFAULT_HIDDEN, LEGACY_HIDDEN } from '../../src/domain/azkarCounts';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 import { GEM_OUTLINE, ICON_KEYS, ICON_NAMES, STAR_PATH, iconPath } from '../../src/data/icons';
 
 describe('azkar data', () => {
-  it('has the 32 azkar in the agreed order', () => {
-    expect(AZKAR).toHaveLength(32);
+  it('has the 32 azkar in the agreed order, and the opening line (z00, 20 Dec) stored last', () => {
+    expect(AZKAR).toHaveLength(33);
+    expect(AZKAR[32].id).toBe('z00');
+    expect(AZKAR[32].text.m).toBe('الْحَمْدُ لِلَّهِ وَحْدَهُ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى مَنْ لَا نَبِيَّ بَعْدَهُ.');
     expect(AZKAR[0].title.m).toBe('أول سورة البقرة');
     expect(AZKAR[1].title.m).toBe('آية الكرسي');
     expect(AZKAR[2].title.m).toBe('خواتيم سورة البقرة');
@@ -25,8 +27,9 @@ describe('azkar data', () => {
     expect(byTitle['سورة الناس']).toBe(3);
     expect(byTitle['حسبي الله']).toBe(7);
     expect(byTitle['كلمات الله التامات']).toBe(3);
-    expect(byTitle['من غضبه وعقابه']).toBe(7);
-    expect(byTitle['من كل شيطان وهامة']).toBe(7);
+    // No number is narrated for these two (Islamic review, 20 Dec): 1 by default, the user may change it.
+    expect(byTitle['من غضبه وعقابه']).toBe(1);
+    expect(byTitle['من كل شيطان وهامة']).toBe(1);
     expect(byTitle['اللهم بك أصبحنا']).toBe(1); // حصن المسلم: مرة واحدة
     expect(byTitle['سيد الاستغفار']).toBe(1);
     expect(byTitle['الإشهاد']).toBe(4);
@@ -61,14 +64,19 @@ describe('azkar data', () => {
     expect(hisnCount('أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ')).toBe(byId.z29);
     expect(hisnCount('اللَّهُمَّ صَلِّ وَسَلِّمْ')).toBe(byId.z30);
     expect(hisnCount('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ')).toBe(byId.z31);
-    expect(DEFAULT_HIDDEN).toEqual(['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28']);
+    // 20 Dec (Mohamed): خواتيم البقرة، من غضبه وعقابه، من كل شيطان وهامة are on for a new install.
+    expect(DEFAULT_HIDDEN).toEqual(['z01', 'z12', 'z13', 'z14', 'z28']);
+    expect(LEGACY_HIDDEN).toEqual(['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28']);
     expect(DEFAULT_SETTINGS.hidden).toEqual(DEFAULT_HIDDEN);
-    // Saved settings from before this change take the new default; an explicit list is kept.
+    expect(mergeSettings(undefined).hidden).toEqual(DEFAULT_HIDDEN);
+    // Settings saved before 5 Dec (no `hidden`) keep the default of that time; an explicit list is kept as is.
     const { hidden: _h, ...legacy } = DEFAULT_SETTINGS;
-    expect(mergeSettings(legacy).hidden).toEqual(DEFAULT_HIDDEN);
+    expect(mergeSettings(legacy).hidden).toEqual(LEGACY_HIDDEN);
+    expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: LEGACY_HIDDEN }).hidden).toEqual(LEGACY_HIDDEN);
     expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: [] }).hidden).toEqual([]);
-    // The app still ships 32 azkar in Mohamed's order; 24 show by default.
-    expect(AZKAR.filter((z) => !DEFAULT_HIDDEN.includes(z.id))).toHaveLength(24);
+    // 33 azkar with the opening line; 28 show by default for a new install.
+    expect(AZKAR.filter((z) => !DEFAULT_HIDDEN.includes(z.id))).toHaveLength(28);
+    for (const id of ['z03', 'z16', 'z25', 'z26', 'z00']) expect(DEFAULT_HIDDEN).not.toContain(id);
   });
 
   it('has non-empty texts and evening variants that really differ', () => {
@@ -119,11 +127,11 @@ describe('reward icons, virtues and essentials', () => {
     for (const z of AZKAR) counts.set(z.icon, [...(counts.get(z.icon) ?? []), z.title.m]);
     const shared = [...counts.entries()].filter(([, titles]) => titles.length > 1);
     expect(shared).toEqual([['muawwidhat', ['سورة الفلق', 'سورة الناس']]]);
-    expect(counts.size).toBe(31);
+    expect(counts.size).toBe(32);
   });
 
   it('names every icon after its reward and uses every icon', () => {
-    expect(ICON_KEYS).toHaveLength(31);
+    expect(ICON_KEYS).toHaveLength(32);
     const used = new Set(AZKAR.map((z) => z.icon));
     expect([...used].sort()).toEqual([...ICON_KEYS].sort());
     for (const k of ICON_KEYS) expect(ICON_NAMES[k].length).toBeGreaterThan(2);
@@ -139,7 +147,7 @@ describe('reward icons, virtues and essentials', () => {
     expect(iconOf('حسبي الله')).toBe('mountain');
   });
 
-  it('marks exactly the 15 essential azkar with the sapphire', () => {
+  it('marks exactly the 13 essential azkar with the sapphire', () => {
     expect(AZKAR.filter((z) => z.essential).map((z) => z.title.m)).toEqual([
       'أول سورة البقرة',
       'آية الكرسي',
@@ -150,8 +158,6 @@ describe('reward icons, virtues and essentials', () => {
       'حسبي الله',
       'بسم الله',
       'كلمات الله التامات',
-      'من غضبه وعقابه',
-      'من كل شيطان وهامة',
       'عدد خلقه',
       'الصلاة على النبي ﷺ',
       'التسبيح',
@@ -159,15 +165,22 @@ describe('reward icons, virtues and essentials', () => {
     ]);
   });
 
-  it('documents the reward and its source for every zikr', () => {
+  it('documents the reward and its source for every zikr but the opening line', () => {
     for (const z of AZKAR) {
-      expect(z.virtue.text.length).toBeGreaterThan(15);
-      expect(z.virtue.source.length).toBeGreaterThan(2);
+      if (z.id === 'z00') {
+        // The opening carries no narrated reward or count: nothing is attributed to it.
+        expect(z.virtue).toBeUndefined();
+        expect(z.hisn).toBeUndefined();
+        expect(z.repeat).toBe(1);
+        continue;
+      }
+      expect(z.virtue!.text.length).toBeGreaterThan(15);
+      expect(z.virtue!.source.length).toBeGreaterThan(2);
     }
   });
 
   it('flags disputed chains instead of hiding them', () => {
-    const sourceOf = (title: string) => AZKAR.find((z) => z.title.m === title)!.virtue.source;
+    const sourceOf = (title: string) => AZKAR.find((z) => z.title.m === title)!.virtue!.source;
     expect(sourceOf('الإشهاد')).toContain('ضعّفه الألباني');
     expect(sourceOf('شكر النعمة')).toContain('ضعّفه الألباني');
     expect(sourceOf('سيد الاستغفار')).toBe('البخاري');

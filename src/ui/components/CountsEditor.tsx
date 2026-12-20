@@ -12,9 +12,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import type { Settings } from '../../domain/types';
-import { DEFAULT_HIDDEN, defaultRepeat, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
+import { DEFAULT_HIDDEN, defaultRepeat, isDefaultHidden, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
 
-const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 import { allOrderedIndices, moveInOrder, toggleEssential } from '../../domain/essentials';
 import { Icon } from './Icon';
 import { zikrTitle } from '../../i18n/zikr';
@@ -32,6 +31,8 @@ interface RowProps {
   index: number;
   /** Place in the user's order. */
   position: number;
+  /** Its number among the azkar shown to count: the opening line is not numbered, so the first dhikr after it is 1. */
+  num: number;
   last: boolean;
   value: number;
   starred: boolean;
@@ -51,12 +52,14 @@ interface RowProps {
 const ON = '#1E8A5A';
 const OFF = '#C8463B';
 
-function CountField({ id, index, position, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle, onPreview }: RowProps) {
+function CountField({ id, index, position, num, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle, onPreview }: RowProps) {
   const { t, f, lang, tokens: c } = useUi();
   const [text, setText] = useState(f.num(value));
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = value !== defaultRepeat(id);
   const title = zikrTitle(index, 'm', lang);
+  // The opening line is read, not counted: no star and no count, only on/off and its place.
+  const opening = AZKAR[index].kind === 'opening';
   return (
     <View style={[styles.row, { borderBottomColor: c.line }, hidden && styles.hiddenRow]} testID={`count-row-${id}`}>
       <Pressable
@@ -75,9 +78,10 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
       <Pressable testID={`count-title-${id}`} accessibilityRole="button" accessibilityLabel={t.counts.previewA11y(title)} onPress={onPreview} style={styles.grow}>
         <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
         <Text testID={`count-sub-${id}`} style={[styles.hint, { color: c.muted }]}>
-          {hidden ? t.counts.hiddenHint : changed ? `${t.counts.position(f.num(position + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(position + 1))}
+          {hidden ? t.counts.hiddenHint : opening ? t.azkar.openingPlace : changed ? `${t.counts.position(f.num(num + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(num + 1))}
         </Text>
       </Pressable>
+      {opening ? <View style={styles.star} /> : (
       <Pressable
         testID={`count-star-${id}`}
         accessibilityRole="switch"
@@ -91,6 +95,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
       >
         <Icon name="star" size={24} color={starred ? STAR : c.muted} fill={starred ? STAR : 'none'} strokeWidth={1.8} />
       </Pressable>
+      )}
       <View style={styles.arrows}>
         <Pressable
           testID={`count-up-${id}`}
@@ -117,6 +122,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
           <Icon name="down" size={20} color={c.ink} />
         </Pressable>
       </View>
+      {opening ? <View style={[styles.input, styles.noInput]} /> : (
       <TextInput
         testID={`count-input-${id}`}
         accessibilityLabel={t.counts.inputA11y(title)}
@@ -134,6 +140,7 @@ function CountField({ id, index, position, last, value, starred, starLocked, hid
         onBlur={() => setText(f.num(value))}
         style={[styles.input, { color: c.ink, backgroundColor: c.bg, borderColor: changed ? c.accent : c.line }]}
       />
+      )}
     </View>
   );
 }
@@ -163,7 +170,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
   const order = allOrderedIndices(settings.order);
   const stars = azkar.filter((z) => z.essential).length;
   const shown = azkar.filter((z) => !z.hidden).length;
-  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null || !sameIds(settings.hidden, DEFAULT_HIDDEN);
+  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null || !isDefaultHidden(settings.hidden);
   const commit = (id: string, n: number) => updateSettings((s) => ({ ...s, counts: withCount(s.counts, id, n) }));
   const move = (id: string, step: -1 | 1) => updateSettings((s) => ({ ...s, order: moveInOrder(s.order, id, step) }));
   const star = (id: string) => updateSettings((s) => ({ ...s, essentials: toggleEssential(userAzkar(s), id) }));
@@ -210,6 +217,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
                   id={z.id}
                   index={i}
                   position={pos}
+                  num={order.slice(0, pos).filter((j) => AZKAR[j].kind !== 'opening').length}
                   last={pos === order.length - 1}
                   value={z.repeat}
                   starred={z.essential}
@@ -288,6 +296,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.semibold, fontSize: 15 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
   input: { width: 64, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold, fontSize: 17, paddingVertical: 4 },
+  noInput: { borderWidth: 0 },
   reset: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   resetText: { fontFamily: FONTS.semibold, fontSize: 14 },
   showAll: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH + 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.control, borderWidth: 1 },

@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -213,7 +213,8 @@ const settings = {
 const key = 'm:2026-11-28';
 const progress = {
   buckets: {
-    [key]: AZKAR.map((z, i) => (page === 'stats-store' ? z.repeat : page === 'azkar-done' ? (z.essential ? z.repeat : 0) : page === 'azkar-done-all' || page === 'azkar-browse' ? z.repeat : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
+    // azkar-opening: a session not begun, so it opens on the opening line (z00).
+    [key]: AZKAR.map((z, i) => (page === 'azkar-opening' ? 0 : page === 'stats-store' ? z.repeat : page === 'azkar-done' ? (z.essential ? z.repeat : 0) : page === 'azkar-done-all' || page === 'azkar-browse' ? z.repeat : i < 6 ? z.repeat : i === 6 ? 1 : 0)),
   },
 };
 const misbaha: MisbahaState = {
@@ -453,9 +454,12 @@ function Page() {
     case 'azkar-done-all':
     case 'azkar-browse':
     case 'azkar-seen':
+    case 'azkar-opening':
+    case 'azkar-notice':
       return (
         <Frame tab="azkar" top={false}>
-          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} />
+          {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
+          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
         </Frame>
       );

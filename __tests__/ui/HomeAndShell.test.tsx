@@ -163,7 +163,7 @@ describe('AppShell', () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('open-essentials'));
     expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
-    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٣، أُنجز ٠');
   });
 
   it('opens the settings from «المزيد», its last item, with no settings button in any header', async () => {

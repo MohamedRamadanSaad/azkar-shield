@@ -5,7 +5,7 @@
  * and the button that opens each zikr's count; last, the vibrating reminder
  * that keeps tapping until the azkar are opened.
  */
-import { DEFAULT_HIDDEN } from '../../domain/azkarCounts';
+import { isDefaultHidden } from '../../domain/azkarCounts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KAHF_AFTER_ASR, KAHF_MINUTES, REMINDER_MINUTES } from '../../domain/settings';
@@ -156,7 +156,7 @@ export function AzkarSettingsPanel({ withKahf = false }: { withKahf?: boolean })
       <SectionTitle tokens={c}>{t.settings.azkarSettings}</SectionTitle>
       <SettingsCard tokens={c} testID="azkar-settings">
         <Pressable testID="counts-open" accessibilityRole="button" onPress={() => setEditing(true)}>
-          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : settings.order.length > 0 || settings.essentials || settings.hidden.length !== DEFAULT_HIDDEN.length || settings.hidden.some((id) => !DEFAULT_HIDDEN.includes(id)) ? t.counts.hintCustom : t.counts.hintNone} hintTestID="counts-open-hint" last>
+          <SettingRow tokens={c} title={t.counts.open} hint={changed ? t.counts.hintSome(f.num(changed)) : settings.order.length > 0 || settings.essentials || !isDefaultHidden(settings.hidden) ? t.counts.hintCustom : t.counts.hintNone} hintTestID="counts-open-hint" last>
             <Text style={[styles.chevron, { color: c.accent }]}>{t.common.edit}</Text>
           </SettingRow>
         </Pressable>

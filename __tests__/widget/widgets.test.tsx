@@ -101,7 +101,7 @@ describe('widget layouts', () => {
   it('large widget shows the medallions with gems, ordered right to left', () => {
     const tree: Node = buildWidgetTree(<BoardWidget snapshot={snapshotAt(9, 8)} />);
     const board = svgs(tree).find((x) => x.split('M7 3h5').length > 2)!;
-    expect(board.split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(15);
+    expect(board.split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(13);
   });
 
   it('times panel: bold names and times, Fajr on the right, the next time in a light pill', () => {
@@ -208,9 +208,10 @@ describe('widget task handler (app closed)', () => {
     const counts = AZKAR.map((z, i) => (i < 4 ? z.repeat : 0));
     await saveProgress({ buckets: { 'm:2026-11-19': counts } });
     const snap = await currentSnapshot(new Date(2026, 10, 19, 10));
-    // Fresh install: z01 and z03 start switched off (not in حصن المسلم), so 2 of the 4 count.
-    expect(snap.summary.doneCount).toBe(2);
-    expect(snap.cells).toHaveLength(24);
+    // Fresh install: z01 starts switched off (not in حصن المسلم), so 3 of the 4 count (z03 is on
+    // since 20 Dec). The board: the 28 shown, without the opening line (no medallion).
+    expect(snap.summary.doneCount).toBe(3);
+    expect(snap.cells).toHaveLength(27);
   });
 
   it('renders on add/update and ignores delete', async () => {

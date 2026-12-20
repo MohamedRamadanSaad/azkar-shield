@@ -1,7 +1,7 @@
 /**
  * The essential azkar (marked with the sapphire; «مستعجل؟» shows only them)
  * and the user's reading order. Both are kept by zikr id in the settings:
- * - order: the ids in the user's order ([] keeps the book's order);
+ * - order: the ids in the user's order ([] keeps the book's order, BOOK_ORDER);
  * - essentials: the ids the user starred (null keeps the marked ones).
  * Everything stored (progress, records, make-ups) stays indexed like AZKAR;
  * only what is shown, and in what order, follows these choices.
@@ -9,9 +9,17 @@
 import { AZKAR } from '../data/azkar';
 import type { Zikr } from './types';
 
-export const ALL_INDICES: readonly number[] = AZKAR.map((_, i) => i);
-export const ESSENTIAL_INDICES: readonly number[] = AZKAR.flatMap((z, i) => (z.essential ? [i] : []));
 const INDEX_OF = new Map(AZKAR.map((z, i) => [z.id, i]));
+/**
+ * The ids shown first, before the rest in AZKAR's order: the opening line (z00, Mohamed 20 Dec)
+ * is read first but stored last, so the indices of everything saved before it stay the same.
+ */
+const FIRST_IDS: readonly string[] = ['z00'];
+/** The book's reading order, by id. */
+export const BOOK_ORDER: readonly string[] = [...FIRST_IDS, ...AZKAR.map((z) => z.id).filter((id) => !FIRST_IDS.includes(id))];
+/** AZKAR indices in the book's reading order. */
+export const ALL_INDICES: readonly number[] = BOOK_ORDER.map((id) => INDEX_OF.get(id)!);
+export const ESSENTIAL_INDICES: readonly number[] = ALL_INDICES.filter((i) => AZKAR[i].essential);
 const DEFAULT_ESSENTIAL_IDS = AZKAR.filter((z) => z.essential).map((z) => z.id);
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -23,8 +31,11 @@ export function cleanOrder(raw: unknown): string[] {
   const out: string[] = [];
   for (const id of raw) if (typeof id === 'string' && INDEX_OF.has(id) && !seen.has(id)) (seen.add(id), out.push(id));
   if (out.length === 0) return [];
-  for (const z of AZKAR) if (!seen.has(z.id)) out.push(z.id);
-  return sameList(out, AZKAR.map((z) => z.id)) ? [] : out;
+  // An order saved before a zikr existed: the opening goes first, any other new one last.
+  const lead = FIRST_IDS.filter((id) => !seen.has(id));
+  for (const id of BOOK_ORDER) if (!seen.has(id) && !lead.includes(id)) out.push(id);
+  const full = [...lead, ...out];
+  return sameList(full, BOOK_ORDER) ? [] : full;
 }
 
 /** Known ids, each once, in the book's order; null when none or the marked ones. */
@@ -62,6 +73,26 @@ export function orderedIndices(order: readonly string[] = [], azkar: readonly Zi
   if (hit) return hit;
   const out = all.filter((i) => !azkar[i].hidden);
   byOrder.set(all, out);
+  return out;
+}
+
+const boardCache = new WeakMap<readonly number[], readonly number[]>();
+
+/**
+ * The medallions of a board (home, widget, the strip, the end of a session): the azkar in reading
+ * order without the opening line, which is not a narrated dhikr: no medallion, no count (the
+ * widget's board stays 8 by 4).
+ */
+export function boardIndices(order: readonly string[] = [], azkar: readonly Zikr[] = AZKAR): readonly number[] {
+  return counted(orderedIndices(order, azkar));
+}
+
+/** The given indices without the opening line: the azkar that are counted, owed and shown as medals. */
+export function counted(indices: readonly number[]): readonly number[] {
+  const hit = boardCache.get(indices);
+  if (hit) return hit;
+  const out = indices.filter((i) => AZKAR[i].kind !== 'opening');
+  boardCache.set(indices, out);
   return out;
 }
 

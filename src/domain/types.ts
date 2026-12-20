@@ -10,9 +10,10 @@ export type IconKey =
   | 'gate' | 'chain' | 'gift' | 'curtain' | 'relief' | 'anchor' | 'pulse' | 'mountain'
   | 'umbrella' | 'unseen' | 'bolt' | 'crescent' | 'lifebuoy' | 'seedling' | 'key'
   | 'fortress' | 'nightshield' | 'eyeshield' | 'lamp' | 'quill' | 'scale' | 'dome'
-  | 'waves' | 'unity';
+  | 'waves' | 'unity' | 'opening';
 
-export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil';
+/** 'opening': the line that opens the session (z00), not a narrated dhikr: no counter, never owed. */
+export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil' | 'opening';
 
 export interface Variant {
   /** Morning wording (also used in the evening when `e` is absent). */
@@ -38,13 +39,16 @@ export interface Zikr {
   readonly repeat: number;
   readonly title: Variant;
   readonly text: Variant;
-  readonly virtue: Virtue;
+  /** The reward as narrated; absent for the opening line (z00), which carries none. */
+  readonly virtue?: Virtue;
   /**
    * The note printed under the dhikr in حصن المسلم (reward and takhrij), verbatim, for the
    * azkar the book lists in its morning and evening chapters (Mohamed, 5 Dec). Shown in
    * place of `virtue` in Arabic; the other languages show it under their translated virtue.
    */
   readonly hisn?: string;
+  /** A short line under the text saying what this is, when it is not a narrated morning or evening dhikr. */
+  readonly notice?: string;
   /** Another wording shown under the text, e.g. the fuller Ibrahimi salah after the short one. */
   readonly alternative?: { readonly label: string; readonly text: string };
   /** Switched off by the user (Mohamed, 4 Dec): kept in the list with repeat 0, never shown or counted. */

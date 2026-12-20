@@ -330,12 +330,12 @@ describe('AzkarScreen', () => {
   });
 
   describe('sapphire filter (in a hurry)', () => {
-    it('shows only the 15 essentials and walks through them in order', async () => {
+    it('shows only the 13 essentials and walks through them in order', async () => {
       await renderWithApp(<AzkarScreen initialKind="m" />);
       await screen.findByTestId('azkar-screen');
       await fireEvent.press(screen.getByTestId('essential-filter'));
       expect(screen.getByTestId('essential-filter').props.accessibilityState.checked).toBe(true);
-      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٥، أُنجز ٠');
+      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ١٣، أُنجز ٠');
       expect(shownMedals().every((i) => AZKAR[i].essential)).toBe(true);
       expect(screen.queryByTestId('medal-8')).toBeNull();
 
@@ -361,11 +361,11 @@ describe('AzkarScreen', () => {
         progress: progressWith({ 'm:2026-11-19': counts }),
       });
       expect(await screen.findByTestId('done-view')).toBeTruthy();
-      expect(screen.getByText('أتممت الأذكار الأساسية: ١٥ ذكرًا.')).toBeTruthy();
+      expect(screen.getByText('أتممت الأذكار الأساسية: ١٣ ذكرًا.')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('continue-all'));
       expect(screen.queryByTestId('done-view')).toBeNull();
       expect(titleOf()).toBe('أصبحنا وأصبح الملك لله'); // first unfinished of the full list
-      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٧ من ٣٢، أُنجز ١٥');
+      expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ٧ من ٣٢، أُنجز ١٣');
     });
 
     it('shows the final end screen in hurry mode once every dhikr is done (nothing left to continue)', async () => {

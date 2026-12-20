@@ -85,7 +85,8 @@ describe('shieldSvg', () => {
 });
 
 describe('boardSvg', () => {
-  const cells = AZKAR.map((z, i) => ({ icon: z.icon, essential: z.essential, lit: i < 10 }));
+  // The board's medallions: every zikr but the opening line, which has none.
+  const cells = AZKAR.filter((z) => z.virtue).map((z, i) => ({ icon: z.icon, essential: z.essential, lit: i < 10 }));
 
   it('draws one medallion per zikr in an 8x4 grid', () => {
     const svg = boardSvg(cells, 'm');
@@ -101,7 +102,7 @@ describe('boardSvg', () => {
 
   it('puts a sapphire on each essential zikr, glowing only when done', () => {
     const svg = boardSvg(cells, 'm');
-    expect(svg.split(GEM_OUTLINE).length - 1).toBe(15);
+    expect(svg.split(GEM_OUTLINE).length - 1).toBe(13);
     // Essentials among the first 10 (done): indices 0-5 → 6 glowing gems.
     expect(svg.match(/fill-opacity="0.35"/g)).toHaveLength(6);
   });
@@ -115,7 +116,7 @@ describe('boardSvg', () => {
   });
 
   it('gives each gem a small shine', () => {
-    expect(boardSvg(cells, 'm').split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(15);
+    expect(boardSvg(cells, 'm').split('M7 3h5l-3.5 5.5H3z').length - 1).toBe(13);
   });
 
   it('uses the evening icon variant in the evening', () => {

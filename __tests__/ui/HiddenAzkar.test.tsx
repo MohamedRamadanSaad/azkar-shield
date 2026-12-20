@@ -27,7 +27,8 @@ describe('إيقاف ذكر', () => {
     const azkar = userAzkar({ counts: {}, essentials: null, hidden: ['z01'] });
     const counts = azkar.map((z) => z.repeat);
     const s = summarize({ buckets: { k: counts } } as never, 'k' as never, azkar);
-    expect(s.total).toBe(AZKAR.length - 1);
+    // Neither the switched-off zikr nor the opening line (z00, never counted) is in the totals.
+    expect(s.total).toBe(AZKAR.length - 2);
     expect(s.complete).toBe(true);
     const none = summarize({ buckets: {} } as never, 'k' as never, azkar);
     expect(none.doneCount).toBe(0);
@@ -49,12 +50,13 @@ describe('إيقاف ذكر', () => {
     const power = screen.getByTestId('count-power-z04');
     expect(power.props.accessibilityState).toEqual({ checked: true, disabled: false });
     await fireEvent.press(power);
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z04'] })));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z04', 'z00'] })));
     expect(screen.getByTestId('count-power-z04').props.accessibilityState.checked).toBe(false);
     expect(screen.getByTestId('count-sub-z04').props.children).toBe('متوقف، لا يظهر في الأذكار');
     expect(screen.getByTestId('count-star-z04').props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId('count-power-z04'));
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
+    // The test app keeps the opening line (z00) off, as the 32 the screen tests were written for.
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z00'] })));
   });
 
   it('«إظهار الكل» switches every zikr on, and off again to the book\'s default (Mohamed, 5 Dec)', async () => {
@@ -62,11 +64,11 @@ describe('إيقاف ذكر', () => {
     await fireEvent.press(screen.getByTestId('counts-open'));
     const box = await screen.findByTestId('counts-show-all');
     expect(box.props.accessibilityState).toEqual({ checked: false });
-    expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٢٤ من ٣٢');
+    expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٢٨ من ٣٣');
     await fireEvent.press(box);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
     expect(screen.getByTestId('counts-show-all').props.accessibilityState).toEqual({ checked: true });
-    expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٣٢ من ٣٢');
+    expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٣٣ من ٣٣');
     await fireEvent.press(screen.getByTestId('counts-show-all'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: DEFAULT_HIDDEN })));
   });
@@ -81,7 +83,7 @@ describe('إيقاف ذكر', () => {
     expect(screen.getByTestId('counts-preview-arabic-text').props.children).toBe(AZKAR[8].text.m);
     expect(screen.getByTestId('counts-preview-state').props.children).toBe('يظهر في الأذكار');
     await fireEvent.press(screen.getByTestId('counts-preview-toggle'));
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z09'] })));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z09', 'z00'] })));
     expect(screen.getByTestId('counts-preview-state').props.children).toBe('متوقف');
     expect(within(pv).getByText('تشغيل الذكر')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('counts-preview-close'));
@@ -115,8 +117,9 @@ describe('إيقاف ذكر', () => {
   });
 
   it('the azkar screen skips a hidden zikr', async () => {
-    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, hidden: ['z01'] } });
+    await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, hidden: ['z01', 'z00'] } });
     await screen.findByTestId('azkar-screen');
+    expect(screen.queryByText('الافتتاح')).toBeNull();
     expect(screen.queryByText('أول سورة البقرة')).toBeNull();
     expect(screen.getByText('آية الكرسي')).toBeTruthy();
   });

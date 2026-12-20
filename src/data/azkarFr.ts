@@ -101,7 +101,7 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     title: { m: 'Allah me suffit' },
     meaning: 'Allah me suffit ; nul n’est digne d’adoration en dehors de Lui. En Lui je place ma confiance, et Il est le Seigneur du Trône immense.',
     virtue: 'Celui qui le dit sept fois matin et soir, Allah lui suffira pour ce qui le préoccupe.',
-    source: 'Abou Daoud, parole d’Abou ad-Darda’ ; bonne chaîne (jayyid)',
+    source: 'Abou Daoud (5081), parole d’Abou ad-Darda’ (qu’Allah l’agrée) (mawqouf), et Ibn as-Sounni d’après le Prophète ﷺ (marfou‘). Chou‘ayb et ‘Abd al-Qadir al-Arna’out ont jugé authentique la chaîne de la parole d’Abou ad-Darda’ ; al-Albani l’a jugé inventé (mawdou‘).',
   },
   z17: {
     title: { m: 'Le pardon et la santé' },
@@ -152,16 +152,18 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     source: 'At-Tirmidhi et Ahmad ; authentifié par al-Albani',
   },
   z25: {
-    title: { m: 'Contre Sa colère et Son châtiment' },
+    title: { m: 'Sa colère et Son châtiment' },
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre Sa colère et Son châtiment, contre le mal de Ses serviteurs, et contre les insinuations des diables et leur présence auprès de moi.',
     virtue: 'Le Prophète ﷺ l’enseigna à celui qui s’effraie dans son sommeil, et dit : cela ne lui nuira pas.',
     source: 'Abou Daoud et at-Tirmidhi ; jugé bon (hassan) par al-Albani',
+    notice: 'Transmise pour celui qui s’effraie dans son sommeil ; elle ne fait pas partie des adhkar rapportés pour le matin et le soir, et a été ajoutée ici comme aide.',
   },
   z26: {
     title: { m: 'Contre tout diable et toute bête venimeuse' },
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre tout diable et toute bête venimeuse, et contre tout mauvais œil.',
     virtue: 'Le Prophète ﷺ demandait ainsi la protection pour al-Hassan et al-Houssayn, disant que leur ancêtre Ibrahim demandait ainsi la protection pour Ismaïl et Ishaq.',
-    source: 'Al-Boukhari',
+    source: 'Al-Boukhari (3371) ; at-Tirmidhi (2060) rapporte la formule « ou‘îdhoukoumâ » (je vous place tous deux sous la protection…) ; pour soi-même, on dit « a‘oûdhou » (je cherche refuge), et pour son enfant « ou‘îdhouka » (je te place sous la protection…).',
+    notice: 'Tirée des formules de protection que le Prophète ﷺ disait pour al-Hassan et al-Houssayn ; elle ne fait pas partie des adhkar rapportés pour le matin et le soir, et a été ajoutée ici comme aide.',
   },
   z27: {
     title: { m: 'La science utile' },
@@ -198,5 +200,13 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Nul n’est digne d’adoration en dehors d’Allah, Seul, sans associé. À Lui la royauté, à Lui la louange, et Il est capable de toute chose.',
     virtue: 'C’est comme affranchir dix esclaves ; cent bonnes actions lui sont inscrites, cent mauvaises lui sont effacées, et cela le protège de Satan ce jour-là jusqu’au soir.',
     source: 'Al-Boukhari et Mouslim',
+  },
+  // The opening line (z00): no narrated reward, so no virtue or source is shown.
+  z00: {
+    title: { m: 'Formule d’ouverture' },
+    meaning: 'La louange est à Allah Seul, et que la prière et la paix soient sur celui après qui il n’y a plus de prophète.',
+    virtue: '',
+    source: '',
+    notice: 'La phrase par laquelle l’auteur de Hisn al-Muslim ouvre le chapitre des adhkar du matin et du soir : louer Allah et prier sur Son Prophète ﷺ avant le dhikr. Ce n’est pas un dhikr rapporté (ma’thour) ; il n’a ni nombre ni récompense particulière.',
   },
 };

@@ -10,7 +10,7 @@ import { pageOf, refOf } from '../../domain/wird';
 import { homeCardOf } from '../../domain/tasmee';
 import { suraName } from '../quranUi';
 import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
-import { essentialIndices, orderedIndices } from '../../domain/essentials';
+import { boardIndices, essentialIndices } from '../../domain/essentials';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
 import { skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
@@ -402,7 +402,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           testID="home-board"
           lit={snapshot.summary.lit}
           azkar={azkar}
-          indices={orderedIndices(settings.order, azkar)}
+          indices={boardIndices(settings.order, azkar)}
           kind={snapshot.session.kind}
           palette={NIGHT}
           columns={8}

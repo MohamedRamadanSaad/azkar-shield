@@ -30,7 +30,8 @@ describe('five languages', () => {
       for (const z of AZKAR) {
         const tr = AZKAR_TR[lang][z.id];
         expect(tr?.meaning.length).toBeGreaterThan(10);
-        expect(tr?.virtue.length).toBeGreaterThan(10);
+        if (z.virtue) expect(tr?.virtue.length).toBeGreaterThan(10);
+        else expect(tr?.virtue).toBe('');
       }
     }
     expect(zikrTranslation('z01', 'ar')).toBeNull();
