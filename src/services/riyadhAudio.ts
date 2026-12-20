@@ -7,7 +7,6 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 export type RiyadhAudioState = 'idle' | 'loading' | 'playing' | 'error';
 
 let player: AudioPlayer | null = null;
-let current: string | null = null;
 let listener: ((s: RiyadhAudioState) => void) | null = null;
 
 function emit(s: RiyadhAudioState) {
@@ -17,7 +16,6 @@ function emit(s: RiyadhAudioState) {
 export function stopRiyadhAudio(): void {
   const p = player;
   player = null;
-  current = null;
   if (p) {
     try {
       p.pause();
@@ -40,7 +38,6 @@ export async function playRiyadhAudio(url: string): Promise<void> {
     await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
     const p = createAudioPlayer({ uri: url });
     player = p;
-    current = url;
     p.addListener('playbackStatusUpdate', (st) => {
       if (player !== p) return;
       if (st.didJustFinish) stopRiyadhAudio();
@@ -53,5 +50,3 @@ export async function playRiyadhAudio(url: string): Promise<void> {
     emit('error');
   }
 }
-
-export const riyadhAudioUrl = (): string | null => current;

@@ -42,9 +42,6 @@ export const packOf = (id: RiwayaId): RiwayaPack | null => (id === 'hafs' ? null
 /** The font family a riwaya's text is drawn in once its font is loaded. */
 export const riwayaFontFamily = (id: RiwayaId): string => (id === 'hafs' ? 'KFGQPC-Hafs' : `KFGQPC-${id}`);
 
-/** Features built on Hafs's text and numbering; in another riwaya they show a gentle note. */
-export type HafsOnly = 'tafsir' | 'listen' | 'search' | 'wird' | 'notes';
-
 export interface RiwayatSettings {
   /** The riwaya being read. */
   readonly current: RiwayaId;

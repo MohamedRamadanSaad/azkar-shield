@@ -16,7 +16,7 @@
 import { THEME_NAMES_DE } from '../i18n/extra.de';
 import { THEME_NAMES_FR } from '../i18n/extra.fr';
 import { THEME_NAMES_PT } from '../i18n/extra.pt';
-import type { Appearance, Lang } from '../domain/types';
+import type { Lang } from '../domain/types';
 
 export interface ThemeColors {
   readonly bg: string;
@@ -361,11 +361,6 @@ export const THEMES: readonly AppTheme[] = [
 
 export function themeById(id: string): AppTheme {
   return THEMES.find((t) => t.id === id) ?? THEMES[0];
-}
-
-export function themeColors(id: string, mode: Appearance): ThemeColors {
-  const t = themeById(id);
-  return mode === 'dark' ? t.dark : t.light;
 }
 
 /** A theme's name in the interface language (English when a translation is missing). */

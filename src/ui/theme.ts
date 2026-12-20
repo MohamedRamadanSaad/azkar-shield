@@ -130,9 +130,6 @@ export function sessionPalette(kind: SessionKind, tokens: Tokens): Palette {
   return kind === 'e' ? { ...tokens, ...tokens.evening } : tokens;
 }
 
-/** Kept for components that render on the dark showcase (home shield card, widgets). */
-export const SHOWCASE: Palette = NIGHT;
-
 /**
  * Blend two `#RRGGBB` colours: `t` = 0 gives `a`, 1 gives `b`. Used for quiet
  * in-between tones (outlines, faded text) that follow every theme.

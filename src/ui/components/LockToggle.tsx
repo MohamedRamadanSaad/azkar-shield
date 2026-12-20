@@ -13,7 +13,6 @@ import { useReducedMotion } from '../useBreath';
 /** Shackle numbers, closed (both legs in the body) and open (lifted, left leg free). */
 const CLOSED = [8, 11, 7.5, 8, 5.29, 9.79, 3.5, 12, 3.5, 14.21, 3.5, 16, 5.29, 16, 7.5, 11];
 const OPEN = [8, 8, 5, 8, 2.79, 9.79, 1, 12, 1, 14.21, 1, 16, 2.79, 16, 5, 11];
-export const MORPH_MS = 260;
 
 const r = (n: number) => Math.round(n * 100) / 100;
 

@@ -320,7 +320,6 @@ export function poolOf(index: HadithIndex, chapters: readonly number[], done: Re
 
 // ---------- where the student is ----------
 
-export const stageOf = (index: number) => Math.floor(index / STAGE_SIZE) + 1;
 export const itemsOfStage = (s: TalibState, stage: number) => s.items.slice((stage - 1) * STAGE_SIZE, stage * STAGE_SIZE);
 /** The stage being worked on: the first one without a certificate. */
 export const currentStage = (s: TalibState) => s.certs.length + 1;

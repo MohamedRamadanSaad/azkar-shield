@@ -13,11 +13,6 @@ import { ERA } from '../../i18n/format';
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const YEAR = '(?<![0-9\\u0660-\\u0669:])[0-9\\u0660-\\u0669]{3,4}';
 
-/** The pattern of a Hijri year with its era mark, in this language. */
-export function hijriYearPattern(lang: Lang): RegExp {
-  return new RegExp(`${YEAR}\\s${escape(ERA[lang].hijri)}`, 'g');
-}
-
 /** The pattern of any year, Hijri or Gregorian, with its era mark; group 1 is the era. */
 export function yearPattern(lang: Lang): RegExp {
   return new RegExp(`${YEAR}\\s(${escape(ERA[lang].hijri)}|${escape(ERA[lang].greg)})(?![\\p{L}])`, 'gu');
@@ -42,6 +37,3 @@ export function tintYears(text: string, lang: Lang, color: string): ReactNode {
   if (last < text.length) parts.push(text.slice(last));
   return parts;
 }
-
-/** The older name: it now tints the Gregorian year too, so every year looks the same. */
-export const tintHijriYear = tintYears;

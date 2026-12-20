@@ -30,7 +30,6 @@ export async function bundledPack(id: RiwayaId): Promise<Uint8Array> {
   return new File(asset.localUri ?? asset.uri).bytes();
 }
 
-export type PackState = 'absent' | 'downloading' | 'ready' | 'failed';
 export type PackError = 'network' | 'checksum' | 'broken';
 
 const root = () => new Directory(Paths.document, 'riwayat');

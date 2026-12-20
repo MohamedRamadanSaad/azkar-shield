@@ -12,5 +12,3 @@ export const LANGUAGES: readonly { id: Lang; name: string; short: string; flag: 
   { id: 'de', name: 'Deutsch', short: 'DE', flag: '\u{1F1E9}\u{1F1EA}' },
   { id: 'pt', name: 'Português', short: 'PT', flag: '\u{1F1F5}\u{1F1F9}' },
 ];
-
-export const languageName = (lang: Lang) => LANGUAGES.find((l) => l.id === lang)?.name ?? lang;

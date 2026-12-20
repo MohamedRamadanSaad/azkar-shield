@@ -10,9 +10,6 @@ let player: AudioPlayer | null = null;
 let playing: string | null = null;
 let listener: ((reciter: string | null) => void) | null = null;
 
-/** The reciter being previewed, or null. */
-export const previewing = (): string | null => playing;
-
 export function onPreview(cb: ((reciter: string | null) => void) | null): void {
   listener = cb;
 }

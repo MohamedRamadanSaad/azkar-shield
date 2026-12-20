@@ -7,7 +7,6 @@
  */
 import type { QuranText } from '../services/quranText';
 import { foldArabic } from './ayahPick';
-import { refOf } from './wird';
 
 export interface AyahHit {
   /** 0-based over the whole Quran. */
@@ -61,6 +60,3 @@ export async function searchAyat(quran: QuranText, query: string, limit: number 
   }
   return { hits, more };
 }
-
-/** Sura and ayah of a global index, for sources that give only `g`. */
-export const placeOf = (g: number) => refOf(g);
