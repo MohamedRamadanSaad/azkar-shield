@@ -1,5 +1,5 @@
 /**
- * Text of the three «الصلاة القادمة» widgets (Mohamed, 20 Dec). fr/de/pt are drafts for the translator.
+ * Text of the three «الصلاة القادمة» widgets (Mohamed, 20 Dec). fr/de/pt reviewed (20 Dec).
  */
 import type { Lang, SessionKind } from '../domain/types';
 
@@ -52,7 +52,7 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     read: 'Lus',
     now: 'C’est l’heure',
     missed: 'Non lus',
-    setPlace: 'Choisissez votre lieu',
+    setPlace: 'Indiquez votre position',
     openAzkar: (s, st) => `Adhkar du ${s.toLowerCase()}, ${st}, ouvrir`,
     names: { wide: 'Prochaine prière', list: 'Prochaine prière : liste', arc: 'Prochaine prière : arc' },
   },
@@ -62,7 +62,7 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     sunset: 'Untergang',
     session: { m: 'Morgen', e: 'Abend' },
     read: 'Gelesen',
-    now: 'Jetzt fällig',
+    now: 'Es ist Zeit',
     missed: 'Nicht gelesen',
     setPlace: 'Ort festlegen',
     openAzkar: (s, st) => `${s}-Adhkar, ${st}, öffnen`,
@@ -70,8 +70,8 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
   },
   pt: {
     next: 'Próxima oração',
-    sunrise: 'Nascer',
-    sunset: 'Pôr do sol',
+    sunrise: 'Nascente',
+    sunset: 'Poente',
     session: { m: 'Manhã', e: 'Tarde' },
     read: 'Lidos',
     now: 'Está na hora',
