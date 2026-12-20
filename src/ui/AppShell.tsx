@@ -3,26 +3,24 @@
  * separate from App.tsx so it is testable. The root view sets the layout
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
-import { purgeRecordings } from '../services/tasmeeRecordings';
-import { HomeBell } from './components/HomeBell';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { goBack, navigate, replaceWith, type Nav } from './navHistory';
-import { Alert, AppState as RNAppState, BackHandler, Linking, Share, StyleSheet, View } from 'react-native';
-import { prayerVibration } from '../../modules/prayer-vibration';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { DeviceLocation, MuezzinId, PrayerId, SessionKind } from '../domain/types';
-import { playingAdhan } from '../services/adhanPlayback';
-import { AdhanScreen } from './components/AdhanScreen';
+import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { describe } from '../domain/wird';
-import { nudgeSession } from '../domain/notificationPlan';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
+import { installedBuild, openUpdate } from '../services/appUpdate';
 import { useApp } from '../state/AppState';
+import { goBack, navigate, replaceWith, type Nav } from './navHistory';
+import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
+import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
+import { AdhanScreen } from './components/AdhanScreen';
+import { HomeBell } from './components/HomeBell';
 import { SECTION_COLORS } from './components/ColorTile';
-import { hasOwnHeader, isRiyadh, HADITH_ROUTES, openForTarget, parentOf, parseDeepLink, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -35,7 +33,6 @@ import { NawawiScreen } from './screens/NawawiScreen';
 import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from './screens/TalibScreen';
 import { TalibPrograms } from './screens/TalibPrograms';
 import { AppBackground, HeaderFade } from './components/AppBackground';
-import { availableBuild, installedBuild, openUpdate } from '../services/appUpdate';
 import { offerUpdate } from '../domain/appUpdate';
 import { dateKey } from '../domain/sessions';
 import { HadithReaderScreen } from './screens/HadithReaderScreen';
@@ -101,143 +98,28 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     setRoute(r);
   };
   const insets = useSafeAreaInsets();
-  // «تحديث متاح»: what Play offers this phone, asked at launch and whenever the app comes back.
-  const [storeBuild, setStoreBuild] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    const ask = () => availableBuild().then((n) => alive && setStoreBuild(n)).catch(() => undefined);
-    ask();
-    const sub = RNAppState.addEventListener('change', (state) => state === 'active' && ask());
-    return () => {
-      alive = false;
-      sub?.remove();
-    };
-  }, []);
-  // «تسجيلات التسميع»: recordings past their days, and files no record keeps, go when the app starts
-  // (as well as when the tasmee sheet opens), so the promise «يُحذف بعد المدة» holds even for a reader
-  // who stopped reciting (Islamic review, 18 Dec). Once a launch.
-  const purged = useRef(false);
-  useEffect(() => {
-    if (purged.current) return;
-    purged.current = true;
-    const ts = settings.quran.tasmee;
-    purgeRecordings(ts.history, ts.keepDays, Date.now());
-  }, [settings.quran.tasmee]);
+  const storeBuild = useStoreBuild();
+  usePurgeRecordingsOnce(settings.quran.tasmee);
   const showUpdate = offerUpdate(installedBuild(), storeBuild, settings.updateDismissed, false);
   // «طالب العلم» from home (its tile, its banner and the quick button at the top): the list of
   // programmes once there is one, else the first programme's start.
   const openTalib = () => go(settings.talib.on || settings.talibPrograms.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'talib', back: { name: 'home' } });
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
-  // While the azkar reminder taps (AzkarNudge), the app opens on that session's azkar by any way in:
-  // the launcher, the recent apps, a widget, a notification (Mohamed, 20 Dec). Opening the azkar
-  // silences the taps (openedAzkar), and from then on everything opens as before.
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
-  const nowRef = useRef(now);
-  nowRef.current = now;
-  const routeRef = useRef(route);
-  routeRef.current = route;
-  const nudgeKind = useCallback((): SessionKind | null => {
-    const until = prayerVibration.activeNudge();
-    return until > 0 ? nudgeSession(until, nowRef.current, settingsRef.current) : null;
-  }, []);
-  /** Routes to the tapping session's azkar; false when no reminder is tapping. */
-  const toNudge = useCallback((): boolean => {
-    const kind = nudgeKind();
-    if (!kind) return false;
-    const r = routeRef.current;
-    if (r.name !== 'azkar' || r.kind !== kind) {
-      setMoreOpen(false);
-      setRoute({ name: 'azkar', kind, essential: false });
-    }
-    return true;
-  }, [nudgeKind, setRoute]);
-  useEffect(() => {
-    toNudge();
-    const sub = RNAppState.addEventListener?.('change', (state) => state === 'active' && toNudge());
-    return () => sub?.remove();
-  }, [toNudge]);
-  // The adhan screen: from a tapped adhan notification, or when the app comes up while the app
-  // itself plays an adhan (once per adhan: closing it leaves that adhan alone).
-  const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
-  const closedAdhan = useRef<string | null>(null);
-  const closeAdhan = useCallback(() => setAdhanFor(null), []);
-  useEffect(() => {
-    const check = () => {
-      const now = playingAdhan();
-      if (now && closedAdhan.current !== now.id) {
-        closedAdhan.current = now.id;
-        setAdhanFor(now.prayer);
-      }
-    };
-    check();
-    const sub = RNAppState.addEventListener?.('change', (state) => state === 'active' && check());
-    return () => sub?.remove();
-  }, []);
-  // «إظهار شاشة الأذان» with the app open: the screen comes up as the adhan arrives.
-  const screenOn = useRef(settings.adhanScreen);
-  screenOn.current = settings.adhanScreen;
-  useEffect(() => adhanArrivals?.subscribe((prayer) => screenOn.current && setAdhanFor(prayer)), [adhanArrivals]);
-  useEffect(
-    () =>
-      azkarOpens?.subscribe((target) => {
-        // The adhan screen comes first; any other notification gives way to the tapping azkar.
-        const open = openForTarget(target);
-        if ('adhan' in open) setAdhanFor(open.adhan);
-        else if (!toNudge()) setRoute(open.route);
-      }),
-    [azkarOpens, toNudge],
-  );
-  // The wird widget opens muslimshield://wird (cold start included).
-  useEffect(() => {
-    const open = (url: string | null | undefined) => {
-      const link = parseDeepLink(url);
-      // The wird widget gives way to the tapping azkar too (the adhan link below does not).
-      if (link.wird && !toNudge()) setRoute({ name: 'wird' });
-      // «إظهار شاشة الأذان»: the alarm at the adhan opens muslimshield://adhan/<prayer>.
-      if (link.adhan) setAdhanFor(link.adhan);
-    };
-    Linking.getInitialURL().then(open).catch(() => undefined);
-    const sub = Linking.addEventListener('url', (e) => open(e.url));
-    return () => sub.remove();
-  }, [toNudge]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The app closed by itself last time: offer to send why (once).
-  useEffect(() => {
-    const report = prayerVibration.crashReport();
-    if (!report) return;
-    const done = () => prayerVibration.clearCrash();
-    Alert.alert(t.crash.title, t.crash.body, [
-      { text: t.crash.later, style: 'cancel', onPress: done },
-      {
-        text: t.crash.send,
-        onPress: () => {
-          done();
-          Share.share({ message: report }).catch(() => undefined);
-        },
-      },
-    ]);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const toNudge = useAzkarNudge({ settings, now, route, setRoute, closeMore });
+  const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
+  useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan);
+  useAppLinks(toNudge, setRoute, showAdhan);
+  useCrashReportPrompt(t);
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
-  const backRef = useRef<() => boolean>(() => false);
-  const onBackPress = () => {
-    const parent = parentOf(route, riyadhBookOf);
-    const next = goBack(nav, { name: 'home' } as Route, parent);
+  useHardwareBack(() => {
+    const next = goBack(nav, { name: 'home' } as Route, parentOf(route, riyadhBookOf));
     if (!next) return false;
     setMoreOpen(false);
     setNav(next);
     return true;
-  };
-  useEffect(() => {
-    backRef.current = onBackPress;
   });
-  // Registered once, so sheets and the adhan screen, which add their own
-  // listener later, still close first.
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => backRef.current());
-    return () => sub.remove();
-  }, []);
 
   const tabs: TabItem<TabKey>[] = [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
