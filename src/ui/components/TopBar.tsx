@@ -93,7 +93,8 @@ export function TopBar(p: Props) {
 
 const styles = StyleSheet.create({
   tileBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: HEADER_PAD.x, paddingTop: HEADER_PAD.top, paddingBottom: 4 },
+  // Room under every screen's header so tabs and cards never seem to run into it (Mohamed, 21 Dec).
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: HEADER_PAD.x, paddingTop: HEADER_PAD.top, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   title: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 24 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
