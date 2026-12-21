@@ -22,7 +22,8 @@ import type { SessionKind } from '../domain/types';
 import { fmt } from '../i18n/format';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
-import { arcGeometry, arcPoint, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
+import { sunReach } from '../art/discPlace';
+import { ARC_MIN_H, arcGeometry, arcPoint, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
 import { AMBER, cardBackground, countEms, fitSize, LINE_EM, textEms, type WidgetSize } from './ShieldWidgets';
 
 export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
@@ -267,14 +268,17 @@ export function skyWords(s: Snapshot, width: number, height: number) {
 
   // In the arch: as large as fits under the path, a disc's ink (with the sun's rays) and a little room away.
   const g = arcGeometry(width, height);
-  const reach = discRadius(height) + 1 + 2 + 1.5;
-  const path = Array.from({ length: 61 }, (_, i) => arcPoint(g, i / 60));
-  const clearOfPath = (r: Rect) => path.every((p) => Math.hypot(Math.max(r.x - p.x, 0, p.x - r.x - r.w), Math.max(r.y - p.y, 0, p.y - r.y - r.h)) >= reach);
   const tall = Math.min(26, Math.round(height * 0.22));
-  const fitIn = (cond: boolean) => {
+  // The disc's whole reach (its glow included) and a dp of air: the sun passes over the words, never on
+  // them; failing that at its full size, a smaller sun (radius 3) passes over them (21 Dec 07:23).
+  const fitIn = (cond: boolean, disc: number) => {
+    const gd = arcGeometry(width, height, undefined, disc);
+    const reach = sunReach(disc) + 1;
+    const path = Array.from({ length: 61 }, (_, i) => arcPoint(gd, i / 60));
+    const clearOfPath = (r: Rect) => path.every((p) => Math.hypot(Math.max(r.x - p.x, 0, p.x - r.x - r.w), Math.max(r.y - p.y, 0, p.y - r.y - r.h)) >= reach);
     for (let size = tall; size >= 10; size -= 1) {
       const tw = widthAt(size, cond);
-      if (tw > (g.right - g.left) * 0.9) continue;
+      if (tw > (gd.right - gd.left) * 0.9) continue;
       const pad = Math.max(0, Math.round(3 - 0.22 * size));
       // The row sits on the arch's floor; its letters end about 0.22 em above the row's bottom.
       const bottom = g.base - pad - 0.22 * size + 1;
@@ -284,9 +288,12 @@ export function skyWords(s: Snapshot, width: number, height: number) {
     return null;
   };
   // The condition beside the degrees unless it makes them small (under 13, or under 0.8 of the degrees alone).
-  const alone = w ? fitIn(false) : null;
-  const both = w ? fitIn(true) : null;
-  const pick = both && (!alone || both.size >= Math.max(13, alone.size * 0.8)) ? both : alone;
+  const choose = (disc: number) => {
+    const alone = w ? fitIn(false, disc) : null;
+    const both = w ? fitIn(true, disc) : null;
+    return both && (!alone || both.size >= Math.max(13, alone.size * 0.8)) ? both : alone;
+  };
+  const pick = choose(discRadius(height)) ?? choose(Math.min(3, discRadius(height)));
   if (pick) {
     const labelSize = labelOf(g);
     return { inArch: true, g, ground: height - g.base, labelSize, tempSize: pick.size, condSize: Math.max(9, Math.round(pick.size * 0.78)), cond: pick.cond, pad: pick.pad, rects: [pick.rect, ...labels(g, labelSize)] };
@@ -309,7 +316,7 @@ export function skyWords(s: Snapshot, width: number, height: number) {
 }
 
 /** The arc over its ground, the temperature in its arch (or under the horizon), «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
-function Sky({ s, width, height }: { s: Snapshot; width: number; height: number }) {
+function Sky({ s, width, height, over = [] }: { s: Snapshot; width: number; height: number; over?: readonly Rect[] }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
   const c = pal(s);
   const { inArch, g, ground, labelSize, tempSize, condSize, cond, pad, rects } = skyWords(s, width, height);
@@ -331,7 +338,7 @@ function Sky({ s, width, height }: { s: Snapshot; width: number; height: number 
   return (
     <OverlapWidget style={{ width, height }}>
       <SvgWidget
-        svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind), { avoid: rects, ground, tone: wxToneOf(s.look.id, s.theme) })}
+        svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind), { avoid: [...rects, ...over], ground, tone: wxToneOf(s.look.id, s.theme) })}
         style={{ width, height }}
       />
       {/* The temperature in the arch, on the ground line, under the sun's path. */}
@@ -411,12 +418,14 @@ function timesFs(s: Snapshot, width: number, cap: number): number {
  */
 function arcOverTimes(s: Snapshot, width: number, height: number) {
   const f = s.font ?? 1;
-  const top = 4;
   // Too short for six readable rows (a widget squeezed to 2×2 or 4×2 on a small launcher): sunrise goes.
-  const sunrise = s.sunrise.showInWidget && Math.floor((height - Math.max(30, Math.round(height * 0.24)) - top) / 6 / 1.45) >= 10;
+  const sunrise = s.sunrise.showInWidget && Math.floor((height - Math.max(30, Math.round(height * 0.24)) - 4) / 6 / 1.45) >= 10;
   const n = sunrise ? 6 : 5;
   const want = Math.min(timesFs(s, width, 30), Math.round(f * clamp(height / 16, 12, 22)));
-  const skyMin = sunrise ? Math.max(30, Math.round(height * 0.24)) : Math.max(26, Math.round(height * 0.22));
+  const usual = sunrise ? Math.max(30, Math.round(height * 0.24)) : Math.max(26, Math.round(height * 0.22));
+  // The arc never lower than a whole sun needs (21 Dec 07:23); the gap under it gives up what that takes.
+  const skyMin = Math.max(ARC_MIN_H, usual);
+  const top = Math.max(0, 4 - (skyMin - usual));
   const skyMax = Math.max(skyMin, Math.round(width * 0.62));
   const rowsFor = (sky: number) => Math.floor((height - sky - top) / n / 1.45);
   const skyH = clamp(height - top - n * Math.ceil(Math.min(want, rowsFor(skyMin)) * 1.8), skyMin, skyMax);
@@ -468,7 +477,7 @@ export function PrayerWide({ snapshot: s, size }: { snapshot: Snapshot; size?: W
   const chipsH = clamp(Math.round(ih * 0.38), 34, 130);
   const topH = ih - chipsH - gapV;
   const skyW = clamp(Math.round(topH * 2.1), Math.round(iw * 0.3), Math.round(iw * 0.46));
-  const skyH = Math.min(topH, Math.round(skyW * 0.72));
+  const skyH = Math.max(ARC_MIN_H, Math.min(topH, Math.round(skyW * 0.72)));
   const headW = iw - skyW - 8;
   const az = azkarFs(s, headW, Math.round(topH * 0.3), Math.round(clamp(topH * 0.15, 10, 15) * f), true);
   const fit = headFit(s, headW, topH - (show.azkar ? shieldH(az, true) + 2 : 0), Math.round(34 * f));
@@ -534,7 +543,7 @@ export function PrayerArc({ snapshot: s, size }: { snapshot: Snapshot; size?: Wi
   const sunrise = s.sunrise.showInWidget;
   const gapV = clamp(Math.round(ih * 0.03), 4, 8);
   const twoRows = sunrise && ih >= 240 && iw / 6 < 72;
-  const skyH = clamp(Math.round(ih * 0.32), 32, Math.round(iw * 0.4));
+  const skyH = clamp(Math.round(ih * 0.32), ARC_MIN_H, Math.round(iw * 0.4));
   const chipsH = Math.round(ih * (twoRows ? 0.38 : 0.3));
   const midH = ih - skyH - chipsH - 2 * gapV;
   const headW = show.azkar ? Math.round((iw - 10) * 0.56) : iw;
@@ -604,7 +613,8 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       {header}
       <OverlapWidget style={{ width: iw, height: skyH }}>
-        <Sky s={s} width={iw} height={skyH} />
+        {/* The shield over the sky's top corner: the sun and the moon keep clear of it too. */}
+        <Sky s={s} width={iw} height={skyH} over={show.azkar ? [{ x: rtlOf(s) ? iw - sw : 0, y: 0, w: sw, h: sh }] : []} />
         {show.azkar ? (
           <FlexWidget style={{ width: iw, flexDirection: 'row', justifyContent: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
             <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>

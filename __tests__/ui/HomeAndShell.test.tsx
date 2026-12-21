@@ -294,6 +294,9 @@ describe('AppShell', () => {
 });
 
 describe('reset rule, end to end', () => {
+  // The whole shell, the azkar screen and back: 2–15 s on a loaded machine (same before and after
+  // the weather merge, 21 Dec), so the default 20 s ran out under parallel runs. Room, not a retry.
+  const SLOW = 60_000;
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
@@ -323,7 +326,7 @@ describe('reset rule, end to end', () => {
     const lastWidget = services.updateWidgets.mock.calls.at(-1)![0];
     expect(lastWidget.session.key).toBe('e:2026-11-19');
     expect(lastWidget.summary.doneCount).toBe(1);
-  });
+  }, SLOW);
 
   it('morning progress disappears at Asr if no evening azkar were said', async () => {
     let now = at(10);
@@ -339,7 +342,7 @@ describe('reset rule, end to end', () => {
     now = at(14, 45);
     await act(() => jest.advanceTimersByTime(1000));
     expect(screen.getByLabelText('الدرع مكتمل بنسبة ٠ بالمئة')).toBeTruthy();
-  });
+  }, SLOW);
 });
 
 describe('settings icon', () => {

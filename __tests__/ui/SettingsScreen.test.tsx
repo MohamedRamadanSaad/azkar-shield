@@ -1,4 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Platform } from 'react-native';
+import { AndroidWidget } from 'react-native-android-widget/src/AndroidWidget';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { renderWithApp } from '../helpers';
 
@@ -307,13 +309,112 @@ describe('SettingsScreen', () => {
     await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ look: expect.objectContaining({ id: 'navy' }) })));
     // The dark or light choice belongs to «الأساسي»: hidden for the other looks.
     expect(screen.queryByTestId('widget-theme-dark')).toBeNull();
-    expect(screen.getByTestId('widget-opacity').props.children).toBe('١٠٠٪');
-    await fireEvent.press(screen.getByTestId('widget-opacity-down'));
+    expect(screen.getByTestId('widget-opacity').props.children).toBe('٠٪');
+    await fireEvent.press(screen.getByTestId('widget-opacity-up'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetOpacity: 0.9 })));
     await fireEvent(screen.getByTestId('widget-show-seconds'), 'valueChange', false);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetShow: expect.objectContaining({ seconds: false }) })));
     await fireEvent(screen.getByTestId('widget-show-date'), 'valueChange', false);
     await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ show: expect.objectContaining({ date: false, seconds: false }) })));
+  });
+
+  it('«شفافية الخلفية»: the percent is the transparency, «+» clears the background, every tap counts and redraws (Mohamed, 21 Dec 07:33)', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    const value = () => screen.getByTestId('widget-opacity').props.children;
+    const off = (id: string) => screen.getByTestId(id).props.accessibilityState?.disabled === true;
+    const alphaOf = (look: { from: string }) => Number(/,\s*([\d.]+)\)$/.exec(look.from)![1]);
+    expect(value()).toBe('٠٪');
+    expect(off('widget-opacity-down')).toBe(true);
+    expect(off('widget-opacity-up')).toBe(false);
+    expect(screen.getByTestId('widget-opacity-up').props.accessibilityLabel).toBe('خلفية أشف');
+    expect(screen.getByTestId('widget-opacity-down').props.accessibilityLabel).toBe('خلفية أعتم');
+    const shownUp = ['١٠٪', '٢٠٪', '٣٠٪', '٤٠٪', '٥٠٪', '٦٠٪'];
+    const storedUp = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4];
+    let lastAlpha = 1;
+    for (let i = 0; i < 6; i++) {
+      services.updateWidgets.mockClear();
+      await fireEvent.press(screen.getByTestId('widget-opacity-up'));
+      expect(value()).toBe(shownUp[i]);
+      await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetOpacity: storedUp[i] })));
+      // Each change redraws the widgets with the new value: more transparency, a clearer background.
+      await waitFor(() => expect(services.updateWidgets).toHaveBeenCalled());
+      const snap = services.updateWidgets.mock.calls[services.updateWidgets.mock.calls.length - 1][0];
+      expect(alphaOf(snap.look)).toBeLessThan(lastAlpha);
+      lastAlpha = alphaOf(snap.look);
+    }
+    expect(off('widget-opacity-up')).toBe(true);
+    expect(off('widget-opacity-down')).toBe(false);
+    // At the end the clearer step is off, not a silent tap.
+    await fireEvent.press(screen.getByTestId('widget-opacity-up'));
+    expect(value()).toBe('٦٠٪');
+    // Quick taps back down, one after another with no wait for a redraw between them: none is lost.
+    for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('widget-opacity-down'));
+    await waitFor(() => expect(value()).toBe('٠٪'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetOpacity: 1 })));
+    await waitFor(() => expect(alphaOf(services.updateWidgets.mock.calls[services.updateWidgets.mock.calls.length - 1][0].look)).toBeGreaterThan(lastAlpha));
+    expect(off('widget-opacity-down')).toBe(true);
+    // And quick taps up again.
+    for (let i = 0; i < 3; i++) await fireEvent.press(screen.getByTestId('widget-opacity-up'));
+    await waitFor(() => expect(value()).toBe('٣٠٪'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetOpacity: 0.7 })));
+  });
+
+  it('«شفافية الخلفية»: both previews draw each new step clearer than the one before, and back', async () => {
+    const trees: { props: { backgroundColor?: string; backgroundGradient?: { from: string } } }[] = [];
+    const spy = jest.spyOn(AndroidWidget, 'createPreview').mockImplementation((tree) => {
+      trees.push(tree as (typeof trees)[number]);
+      return Promise.resolve({ base64Image: 'x', clickableAreas: [], collectionAreas: [] });
+    });
+    // The previews are drawn on Android only.
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+      await screen.findByTestId('settings-screen');
+      const alpha = (t: (typeof trees)[number]) => parseInt((t.props.backgroundGradient?.from ?? t.props.backgroundColor)!.slice(1, 3), 16);
+      // The two previews (the dashboard and the wide prayer widget) render after each change.
+      const lastTwo = async (before: number) => {
+        await waitFor(() => expect(trees.length).toBeGreaterThanOrEqual(before + 2));
+        return trees.slice(-2).map(alpha);
+      };
+      const start = await lastTwo(0);
+      let prev = start;
+      for (let i = 0; i < 6; i++) {
+        const n = trees.length;
+        await fireEvent.press(screen.getByTestId('widget-opacity-up'));
+        const now = await lastTwo(n);
+        now.forEach((a, k) => expect(a).toBeLessThan(prev[k]));
+        prev = now;
+      }
+      for (let i = 0; i < 6; i++) {
+        const n = trees.length;
+        await fireEvent.press(screen.getByTestId('widget-opacity-down'));
+        const now = await lastTwo(n);
+        now.forEach((a, k) => expect(a).toBeGreaterThan(prev[k]));
+        prev = now;
+      }
+      // Back at 0%: the very background it started with.
+      expect(prev).toEqual(start);
+    } finally {
+      os.restore();
+      spy.mockRestore();
+    }
+  });
+
+  it('the widget text size: quick taps all count, the ends are off, each change redraws', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    const value = () => screen.getByTestId('widget-font').props.children;
+    const off = (id: string) => screen.getByTestId(id).props.accessibilityState?.disabled === true;
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('widget-font-up'));
+    await waitFor(() => expect(value()).toBe('١٤٠٪'));
+    expect(off('widget-font-up')).toBe(true);
+    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ font: 1.4 })));
+    for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('widget-font-down'));
+    await waitFor(() => expect(value()).toBe('٨٠٪'));
+    expect(off('widget-font-down')).toBe(true);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetFont: 0.8 })));
+    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ font: 0.8 })));
   });
 
   it('sets the widget text size on its own, from 80% to 140%, and redraws the widgets', async () => {
