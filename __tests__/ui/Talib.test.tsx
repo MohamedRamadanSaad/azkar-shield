@@ -426,18 +426,58 @@ describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', ()
     const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
     expect(saved.talibPrograms.some((p) => p.id === 'x1')).toBe(false);
     expect(saved.talib.title).toBe('الأول');
+    // Not lost: it waits in «المهملات», whole, with when it was ended.
+    expect(saved.talibTrash).toHaveLength(1);
+    expect(saved.talibTrash[0].program.title).toBe('برنامج الأسرة');
+    expect(saved.talibTrash[0].endedAt).toBe(NOW.getTime());
+    await fireEvent.press(screen.getByTestId('talib-trash'));
+    expect(within(screen.getByTestId('talib-trash-0')).getByText('برنامج الأسرة')).toBeTruthy();
+    expect(within(screen.getByTestId('talib-trash-0')).getByText('أُنهي في ١٥ ديسمبر ٢٠٢٦ م')).toBeTruthy();
   });
 
-  it('ends the open programme from the bin at the top, beside the dark-mode button', async () => {
-    const { services } = await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'x1', on: true, title: 'برنامج الأسرة' }] }, now: NOW });
+  it('has no bin inside a programme: it is at the top of «برامجي», beside the dark-mode button (Mohamed, 21 Dec)', async () => {
+    await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'x1', on: true, title: 'برنامج الأسرة' }] }, now: NOW });
     await openTalibCard();
+    expect(await screen.findByTestId('talib-trash')).toBeTruthy();
+    expect(screen.getByTestId('toggle-dark')).toBeTruthy();
     await fireEvent.press(await screen.findByTestId('talib-program-main'));
-    await fireEvent.press(await screen.findByTestId('talib-end'));
-    await fireEvent.press(screen.getByTestId('talib-program-end-yes'));
+    expect(await screen.findByTestId('talib-settings')).toBeTruthy();
+    expect(screen.queryByTestId('talib-end')).toBeNull();
+    expect(screen.queryByTestId('talib-trash')).toBeNull();
+  });
+
+  it('«المهملات» says so when nothing is there', async () => {
+    await renderWithApp(shell, { settings: withTalib({ popupDay: TODAY }), now: NOW });
+    await openTalibCard();
+    await fireEvent.press(await screen.findByTestId('talib-trash'));
+    expect(screen.getByTestId('talib-trash-sheet')).toBeTruthy();
+    expect(screen.getByTestId('talib-trash-empty')).toBeTruthy();
+    expect(screen.getByText('لا شيء في المهملات. البرامج التي تنهيها تظهر هنا، ويمكنك استعادتها.')).toBeTruthy();
+  });
+
+  it('«استعادة» brings an ended programme back into «برامجي» as it was', async () => {
+    const ended = { ...DEFAULT_TALIB, id: 'x1', on: true, title: 'حفظ الأبناء', items: tenItems.slice(0, 7) };
+    const { services } = await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibTrash: [{ program: ended, endedAt: NOW.getTime() - 86_400_000 }] }, now: NOW });
+    await openTalibCard();
+    expect(screen.queryByTestId('talib-program-x1')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('talib-trash'));
+    expect(within(screen.getByTestId('talib-trash-0')).getByText('حفظ الأبناء')).toBeTruthy();
+    expect(within(screen.getByTestId('talib-trash-0')).getByText('أُنهي في ١٤ ديسمبر ٢٠٢٦ م')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-trash-0-restore'));
     const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
-    expect(saved.talib.id).toBe('x1');
-    expect(saved.talibPrograms).toHaveLength(0);
+    expect(saved.talibTrash).toEqual([]);
+    expect(saved.talibPrograms.find((p) => p.id === 'x1')?.items).toHaveLength(7);
+    expect(saved.talib.title).toBe('الأول');
+    expect(screen.getByTestId('talib-trash-empty')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-trash-sheet-backdrop'));
+    expect(await screen.findByTestId('talib-program-x1')).toBeTruthy();
+  });
+
+  it('opens «برامجي» (and its bin) from home even after every programme was ended', async () => {
+    await renderWithApp(shell, { settings: { ...DEFAULT_SETTINGS, onboarded: true, talibTrash: [{ program: { ...DEFAULT_TALIB, on: true, title: 'الأول' }, endedAt: NOW.getTime() }] }, now: NOW });
+    await openTalibCard();
     expect(await screen.findByTestId('talib-programs')).toBeTruthy();
+    expect(screen.getByTestId('talib-trash')).toBeTruthy();
   });
 
   it('opens «اختبار حرّ» from the road and starts it with questions spread over the choice, in order', async () => {

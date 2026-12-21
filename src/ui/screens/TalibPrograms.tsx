@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { allPrograms, endProgram, newProgram, renameProgram, switchProgram, waitsToday, type TalibState } from '../../domain/talib';
+import { allPrograms, endToTrash, newProgram, programsFull, renameProgram, restoreProgram, switchProgram, waitsToday, type TalibState } from '../../domain/talib';
 import { dateKey } from '../../domain/sessions';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -65,11 +65,11 @@ export function TalibTile({ onPress }: { onPress: () => void }) {
 
 /**
  * Ending a programme (Mohamed, 21 Dec): the confirm sheet opened from «إنهاء البرنامج» beside «تعديل»
- * in «برامجي» and from the bin at the top of the programme, beside the dark-mode button.
+ * in «برامجي». The programme goes to «المهملات», not lost.
  */
-export function TalibEndSheet({ program, onClose, onEnded }: { program: TalibState; onClose: () => void; onEnded?: () => void }) {
+function TalibEndSheet({ program, onClose }: { program: TalibState; onClose: () => void }) {
   const { t, tokens: c, lang } = useUi();
-  const { updateSettings } = useApp();
+  const { updateSettings, now } = useApp();
   return (
     <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-program-ending">
       <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{t.talib.endProgram}</Text>
@@ -79,9 +79,9 @@ export function TalibEndSheet({ program, onClose, onEnded }: { program: TalibSta
         accessibilityRole="button"
         onPress={() => {
           const id = program.id;
-          updateSettings((x) => ({ ...x, ...endProgram(x.talib, x.talibPrograms, id) }));
+          const at = now.getTime();
+          updateSettings((x) => ({ ...x, ...endToTrash(x.talib, x.talibPrograms, x.talibTrash, id, at) }));
           onClose();
-          onEnded?.();
         }}
         style={[styles.btn, { backgroundColor: '#B3261E' }]}
       >
@@ -94,8 +94,57 @@ export function TalibEndSheet({ program, onClose, onEnded }: { program: TalibSta
   );
 }
 
-/** «برامجي»: open a programme, or make a new one with its name. */
-export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: () => void }) {
+/**
+ * «المهملات» (Mohamed, 21 Dec, design أ): the sheet the bin at the top of «برامجي» opens. Each
+ * programme ended, newest first, with how far it got and when it was ended, and «استعادة».
+ */
+function TalibTrashSheet({ onClose }: { onClose: () => void }) {
+  const { t, f, tokens: c, lang } = useUi();
+  const { settings, updateSettings } = useApp();
+  const stageLine = useStageLine();
+  const trash = settings.talibTrash;
+  const active = settings.talib;
+  const full = (active.on || active.items.length > 0 || !!active.title) && programsFull(settings.talibPrograms);
+  return (
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-trash-sheet">
+      <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{t.talib.trash}</Text>
+      {!trash.length ? <Text testID="talib-trash-empty" style={[styles.hint, { color: c.muted }]}>{t.talib.trashEmpty}</Text> : null}
+      {trash.length > 0 && full ? <Text testID="talib-trash-full" style={[styles.hint, { color: c.muted }]}>{t.talib.restoreFull}</Text> : null}
+      {trash.length ? (
+        <ScrollView style={styles.trashList} contentContainerStyle={styles.trashItems}>
+          {trash.map((e, i) => {
+            const p = e.program;
+            const title = p.title || t.talib.title;
+            return (
+              <View key={`${p.id}-${e.endedAt}`} testID={`talib-trash-${i}`} style={[styles.trashRow, { borderColor: c.line }]}>
+                <View style={styles.trashText}>
+                  <Text style={[styles.cardTitle, { color: c.ink }]}>{title}</Text>
+                  <Text style={[styles.cardSub, { color: c.muted }]}>{p.on ? stageLine(p).line : t.talib.notStarted}</Text>
+                  <Text style={[styles.cardSub, { color: c.muted }]}>{t.talib.endedOn(f.gregorianFull(new Date(e.endedAt)))}</Text>
+                </View>
+                <Pressable
+                  testID={`talib-trash-${i}-restore`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.talib.restore}${t.common.comma}${title}`}
+                  accessibilityState={{ disabled: full }}
+                  disabled={full}
+                  hitSlop={4}
+                  onPress={() => updateSettings((x) => ({ ...x, ...restoreProgram(x.talib, x.talibPrograms, x.talibTrash, i) }))}
+                  style={[styles.action, { backgroundColor: full ? c.chip : c.accent }]}
+                >
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.actionText, { color: full ? c.muted : c.onAccent }]}>{t.talib.restore}</Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+    </BottomSheet>
+  );
+}
+
+/** «برامجي»: open a programme, or make a new one with its name; the bin at the top opens «المهملات». */
+export function TalibPrograms({ onOpen, onNew, trashOpen = false, onCloseTrash }: { onOpen: () => void; onNew: () => void; trashOpen?: boolean; onCloseTrash?: () => void }) {
   const { t, tokens: c, rtl, lang } = useUi();
   const { settings, updateSettings, now } = useApp();
   const stageLine = useStageLine();
@@ -189,6 +238,7 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
       <Text style={[styles.hint, { color: c.muted }]}>{t.talib.lessonsShared}</Text>
 
       {ending ? <TalibEndSheet program={ending} onClose={() => setEnding(null)} /> : null}
+      {trashOpen ? <TalibTrashSheet onClose={() => onCloseTrash?.()} /> : null}
       {naming ? (
         <BottomSheet visible onClose={() => setNaming(false)} background={c.card} rtl={lang === 'ar'} testID="talib-program-naming">
           <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{naming === 'new' ? t.talib.newProgram : t.talib.renameProgram}</Text>
@@ -257,8 +307,9 @@ const styles = StyleSheet.create({
   bangText: { fontFamily: FONTS.bold, fontSize: 11, lineHeight: 14, color: K.onBadge },
   dueText: { fontFamily: FONTS.bold, fontSize: 11.5, lineHeight: 16, color: K.programmes.dueInk },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  action: { minHeight: 34, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  actionText: { fontFamily: FONTS.bold, fontSize: 12.5 },
+  // A long label («Terminer le programme» on a 320 phone) wraps inside its pill instead of leaving the card.
+  action: { minHeight: 34, maxWidth: '100%', flexShrink: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actionText: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 12.5 },
   newCard: { minHeight: MIN_TOUCH + 12, borderRadius: RADIUS.card, borderWidth: 2, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   newText: { fontFamily: FONTS.bold, fontSize: 15 },
   hint: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20 },
@@ -266,6 +317,11 @@ const styles = StyleSheet.create({
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   idea: { minHeight: MIN_TOUCH - 8, borderRadius: 999, paddingHorizontal: 12, justifyContent: 'center' },
   ideaText: { fontFamily: FONTS.semibold, fontSize: 13 },
+  trashList: { flexGrow: 0 },
+  trashItems: { gap: 8, paddingBottom: 4 },
+  // «استعادة» beside the text, or under it when a long label («Wiederherstellen») leaves the text too narrow.
+  trashRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, padding: 10 },
+  trashText: { flexGrow: 1, flexShrink: 1, flexBasis: 170, minWidth: 0, gap: 2 },
   btn: { minHeight: MIN_TOUCH + 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   btnText: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center' },
 });

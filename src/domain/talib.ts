@@ -228,6 +228,77 @@ export function endProgram(active: TalibState, others: readonly TalibState[], id
   return { talib: active, talibPrograms: others.filter((p) => p.id !== id) };
 }
 
+/** A programme in «المهملات» (Mohamed, 21 Dec): kept whole, with when it was ended. */
+export interface TalibTrashed {
+  readonly program: TalibState;
+  /** When «إنهاء البرنامج» was confirmed (ms). */
+  readonly endedAt: number;
+}
+
+/** How many ended programmes «المهملات» keeps; past that the oldest goes. */
+export const TRASH_MAX = 20;
+
+/** Stored «المهملات», checked entry by entry (settings saved before 21 Dec have none: an empty bin). */
+export function cleanTrash(raw: unknown): TalibTrashed[] {
+  const out: TalibTrashed[] = [];
+  for (const r of Array.isArray(raw) ? raw : []) {
+    if (!r || typeof r !== 'object') continue;
+    const { program, endedAt } = r as { program?: unknown; endedAt?: unknown };
+    if (!program || typeof program !== 'object' || typeof endedAt !== 'number' || !Number.isFinite(endedAt)) continue;
+    out.push({ program: cleanTalib(program), endedAt });
+    if (out.length >= TRASH_MAX) break;
+  }
+  return out;
+}
+
+/**
+ * «إنهاء البرنامج» (Mohamed, 21 Dec): programme `id` leaves «برامجي» as endProgram does, and goes
+ * whole into «المهملات», newest first.
+ */
+export function endToTrash(
+  active: TalibState,
+  others: readonly TalibState[],
+  trash: readonly TalibTrashed[],
+  id: string,
+  now: number,
+): { talib: TalibState; talibPrograms: TalibState[]; talibTrash: TalibTrashed[] } {
+  const program = [active, ...others].find((p) => p.id === id);
+  if (!program) return { talib: active, talibPrograms: [...others], talibTrash: [...trash] };
+  return { ...endProgram(active, others, id), talibTrash: [{ program, endedAt: now }, ...trash].slice(0, TRASH_MAX) };
+}
+
+/** Whether «برامجي» has room for one more (ten programmes at most). */
+export const programsFull = (others: readonly TalibState[]) => others.length + 1 >= 10;
+
+/**
+ * «استعادة» from «المهملات»: the programme at `index` comes back to «برامجي» as it was. The open
+ * programme stays open, unless it was never started (then the restored one takes its place, as a
+ * new programme does). It keeps its id unless another programme took it meanwhile. With «برامجي»
+ * full nothing changes.
+ */
+export function restoreProgram(
+  active: TalibState,
+  others: readonly TalibState[],
+  trash: readonly TalibTrashed[],
+  index: number,
+): { talib: TalibState; talibPrograms: TalibState[]; talibTrash: TalibTrashed[] } {
+  const entry = trash[index];
+  // the programme left open after ending the last one: nothing started, no name of its own
+  const blank = !active.on && !active.items.length && !active.title;
+  if (!entry || (!blank && programsFull(others))) return { talib: active, talibPrograms: [...others], talibTrash: [...trash] };
+  const keep = blank ? [...others] : [...others, active];
+  const used = new Set(keep.map((p) => p.id));
+  let id = entry.program.id;
+  if (used.has(id)) {
+    let n = entry.endedAt;
+    while (used.has(n.toString(36))) n++;
+    id = n.toString(36);
+  }
+  const back: TalibState = { ...entry.program, id };
+  const rest = trash.filter((_, i) => i !== index);
+  return blank ? { talib: back, talibPrograms: keep, talibTrash: rest } : { talib: active, talibPrograms: [...others, back], talibTrash: rest };
+}
+
 /** Gives programme `id` a new name (Mohamed, 16 Dec); an empty name is left as it was. */
 export function renameProgram(active: TalibState, others: readonly TalibState[], id: string, title: string): { talib: TalibState; talibPrograms: TalibState[] } {
   const name = title.trim().slice(0, 40);

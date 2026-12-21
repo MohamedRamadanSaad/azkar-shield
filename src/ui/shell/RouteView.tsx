@@ -56,6 +56,9 @@ export interface RouteViewProps {
   setRiyadhMenu: (open: boolean) => void;
   misbahaOptions: boolean;
   setMisbahaOptions: Dispatch<SetStateAction<boolean>>;
+  /** «المهملات» of «برامجي», opened from the bin at the top. */
+  talibTrash: boolean;
+  setTalibTrash: Dispatch<SetStateAction<boolean>>;
   setFullScreen: (full: boolean) => void;
   /** «جديد» seen: the badge goes. */
   markSeen: (key: 'wird' | 'riyadh') => void;
@@ -68,7 +71,7 @@ export interface RouteViewProps {
 }
 
 export function RouteView(props: RouteViewProps) {
-  const { route, go, setRoute, finishTo, openAzkar, openTalib, showUpdate, storeBuild, adhanShown, riyadhMenu, setRiyadhMenu, misbahaOptions, setMisbahaOptions, setFullScreen, markSeen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
+  const { route, go, setRoute, finishTo, openAzkar, openTalib, showUpdate, storeBuild, adhanShown, riyadhMenu, setRiyadhMenu, misbahaOptions, setMisbahaOptions, talibTrash, setTalibTrash, setFullScreen, markSeen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
   const { settings, updateSettings, now } = useApp();
   return (
     <>
@@ -140,7 +143,12 @@ export function RouteView(props: RouteViewProps) {
       )}
       {route.name === 'talibSetup' && <TalibSetup editing onDone={() => finishTo(route.back)} />}
       {route.name === 'talibPrograms' && (
-        <TalibPrograms onOpen={() => go({ name: 'talib', back: route })} onNew={() => go({ name: 'talib', back: route })} />
+        <TalibPrograms
+          onOpen={() => go({ name: 'talib', back: route })}
+          onNew={() => go({ name: 'talib', back: route })}
+          trashOpen={talibTrash}
+          onCloseTrash={() => setTalibTrash(false)}
+        />
       )}
       {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => finishTo(route.back)} />}
       {route.name === 'talibTest' && <TalibTest onCert={(stage) => finishTo({ name: 'talibCert', stage, back: route.back })} onDone={() => finishTo(route.back)} />}
