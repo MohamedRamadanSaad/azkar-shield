@@ -5,7 +5,8 @@ import { PASS_SHARE, buildTest, certNo, isRight, passed, recordTest, type Questi
 import { useApp } from '../../../state/AppState';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
-import { ayahOf } from '../../../domain/talibSources';
+import { ayahOf, kindOf } from '../../../domain/talibSources';
+import { freeMissed } from '../../../domain/talibFree';
 import { useTalib, useVerseChoices } from '../../talibData';
 import { tafsirCredit } from '../../quranUi';
 import { useUi } from '../../useUi';
@@ -15,23 +16,28 @@ import { TALIB_COLORS as K } from './palette';
 
 // ---------------------------------------------------------------- the test
 
-export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void; onDone: () => void }) {
+export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => void; onDone: () => void; ids?: readonly number[] }) {
   const { t, f, tokens: c, lang } = useUi();
   const v = useTalib();
-  const { clock } = useApp();
+  const { clock, updateSettings } = useApp();
+  // «اختبار حرّ» (Mohamed, 21 Dec): the lessons chosen, no certificate, the missed back to review.
+  const free = !!ids;
+  // The lessons asked, kept from the start: once passed, the programme moves on to the next stage.
+  const [askedIds] = useState(() => ids ?? v.stageItems.map((x) => x.id));
+  const items = askedIds.map((id) => v.byId(id)).filter((x): x is NonNullable<typeof x> => !!x);
   // The stage being tested, kept: once passed, the programme moves on to the next one.
   const [stage] = useState(v.stage);
   // A verse is asked about its meaning: the test waits until the verses and their tafsir are in.
-  const [verseGs] = useState(() => v.stageItems.filter((x) => x.kind === 'quran').map((x) => ayahOf(x.id)));
+  const [verseGs] = useState(() => askedIds.filter((id) => kindOf(id) === 'quran').map(ayahOf));
   const choices = useVerseChoices(verseGs);
-  const ready = !!choices && v.stageItems.every((x) => x.kind !== 'quran' || (x.verses?.length && x.tafsir));
+  const ready = !!choices && items.length > 0 && items.every((x) => x.kind !== 'quran' || (x.verses?.length && x.tafsir));
   const optionOf = useMemo(() => new Map([...(choices?.values() ?? [])].flat().map((o) => [String(o.g), o])), [choices]);
   const questions = useMemo<Question[]>(
     () =>
       ready
         ? buildTest(
-            v.stageItems.map((x) => (x.kind === 'quran' ? { id: x.id, matn: x.matn, tafsir: x.tafsir ?? '', choices: (choices.get(ayahOf(x.id)) ?? []).map((o) => o.g) } : { id: x.id, matn: x.matn })),
-            stage * 1000 + v.s.attempts.length + 7,
+            items.map((x) => (x.kind === 'quran' ? { id: x.id, matn: x.matn, tafsir: x.tafsir ?? '', choices: (choices.get(ayahOf(x.id)) ?? []).map((o) => o.g) } : { id: x.id, matn: x.matn })),
+            free ? Number(v.today.replace(/-/g, '')) + items.length : stage * 1000 + v.s.attempts.length + 7,
           )
         : [],
     [ready], // eslint-disable-line react-hooks/exhaustive-deps
@@ -44,6 +50,30 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
   const q = questions[at];
   const total = questions.length;
 
+  if (result && free)
+    return (
+      <ScrollView testID="talib-free-result" contentContainerStyle={[styles.page, { alignItems: 'center' }]}>
+        <View style={[styles.medal, { backgroundColor: c.accentSoft, borderColor: c.accent }]}>
+          <Text testID="talib-score" style={[styles.medalText, { color: c.accent }]}>{t.talib.score(f.num(result.score), f.num(total))}</Text>
+        </View>
+        <Text accessibilityRole="header" style={[styles.h1, { color: c.ink }]}>{t.talib.freeDone}</Text>
+        <Text style={[styles.body, styles.center, { color: c.muted }]}>{result.wrong.length ? t.talib.freeMissed(f.num(result.wrong.length)) : t.talib.freeAll}</Text>
+        {result.wrong.map((id) => {
+          const x = v.byId(id);
+          return x ? (
+            <View key={id} testID={`talib-correct-${id}`} style={[styles.card, styles.stretch, { backgroundColor: c.card, borderColor: c.line }]}>
+              <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{x.lead}</Text>
+              {x.kind === 'quran' ? <VerseBlock entry={x} size={20} /> : <HadithWords matn={x.matn} />}
+              {x.kind === 'quran' && x.tafsir ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }]}>{x.tafsir}</Text> : null}
+              <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{x.source}</Text>
+            </View>
+          ) : null;
+        })}
+        <Pressable testID="talib-back-road" accessibilityRole="button" onPress={onDone} style={[styles.btn, styles.stretch, { backgroundColor: c.chip }]}>
+          <Text style={[styles.btnText, { color: c.ink }]}>{t.talib.backToPath}</Text>
+        </Pressable>
+      </ScrollView>
+    );
   if (result) {
     const ok = passed({ score: result.score, total });
     const need = Math.ceil(total * PASS_SHARE);
@@ -107,7 +137,8 @@ export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void;
     }
     const wrong = questions.filter((qq, i) => !isRight(qq, all[i])).map((qq) => qq.id);
     const score = total - wrong.length;
-    v.update((x) => recordTest(x, score, total, wrong, v.today, certNo(clock().getTime())));
+    if (free) updateSettings((x) => ({ ...x, talib: freeMissed(x.talib, wrong, v.today), talibPrograms: x.talibPrograms.map((p) => freeMissed(p, wrong, v.today)) }));
+    else v.update((x) => recordTest(x, score, total, wrong, v.today, certNo(clock().getTime())));
     setResult({ score, wrong });
   };
   const option = (text: string, i: number) => (

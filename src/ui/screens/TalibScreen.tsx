@@ -9,5 +9,6 @@ export { TalibSetup, TalibVirtue, GenderPick } from './talib/TalibSetup';
 export { TalibScreen, TalibGuide } from './talib/TalibRoad';
 export { TalibStudy } from './talib/TalibStudy';
 export { TalibTest, TalibQuiz } from './talib/TalibTest';
+export { TalibFree } from './talib/TalibFree';
 export { TalibCert } from './talib/TalibCert';
 export { TalibPopup, useStageLine } from './talib/TalibPopup';

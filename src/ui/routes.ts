@@ -31,6 +31,8 @@ export type Route =
   | { name: 'talibPrograms'; back: Route }
   | { name: 'talibStudy'; mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; back: Route }
   | { name: 'talibTest'; back: Route }
+  | { name: 'talibFree'; back: Route }
+  | { name: 'talibFreeTest'; ids: readonly number[]; back: Route }
   | { name: 'talibCert'; stage: number; back: Route }
   | { name: 'talibQuiz'; pick: number; back: Route }
   | { name: 'hadithRead'; id: number; list: readonly number[]; back: Route }
@@ -50,8 +52,8 @@ export type Route =
 export const KAHF = 18;
 
 /** The pages of «طالب العلم», each with the page to go back to. */
-export const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibCert' | 'talibQuiz' | 'talibPrograms' }> =>
-  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibCert' || r.name === 'talibQuiz' || r.name === 'talibPrograms';
+export const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibSetup' | 'talibStudy' | 'talibTest' | 'talibFree' | 'talibFreeTest' | 'talibCert' | 'talibQuiz' | 'talibPrograms' }> =>
+  r.name === 'talib' || r.name === 'talibSetup' || r.name === 'talibStudy' || r.name === 'talibTest' || r.name === 'talibFree' || r.name === 'talibFreeTest' || r.name === 'talibCert' || r.name === 'talibQuiz' || r.name === 'talibPrograms';
 
 /** رياض الصالحين: its list, a book and a chapter. */
 export const RIYADH_ROUTES: readonly Route['name'][] = ['riyadh', 'riyadhBook', 'riyadhChapter'];
@@ -81,6 +83,8 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
     case 'talibPrograms':
     case 'talibStudy':
     case 'talibTest':
+    case 'talibFree':
+    case 'talibFreeTest':
     case 'talibCert':
     case 'talibQuiz':
       return route.back;
@@ -113,6 +117,8 @@ export function tabOf(r: Route): TabKey {
     case 'talibSetup':
     case 'talibStudy':
     case 'talibTest':
+    case 'talibFree':
+    case 'talibFreeTest':
     case 'talibCert':
     case 'talibQuiz':
     case 'talibPrograms':
@@ -159,6 +165,9 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
       return t.talib.testTitle(t.talib.stage(settings.talib.certs.length + 1));
     case 'talibPrograms':
       return t.talib.myPrograms;
+    case 'talibFree':
+    case 'talibFreeTest':
+      return t.talib.freeTitle;
     case 'talib':
     case 'talibStudy':
     case 'talibCert':

@@ -17,7 +17,7 @@ import { AzkarScreen } from '../screens/AzkarScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
 import { HadithCategoryScreen } from '../screens/HadithCategoryScreen';
 import { NawawiScreen } from '../screens/NawawiScreen';
-import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../screens/TalibScreen';
+import { TalibCert, TalibFree, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../screens/TalibScreen';
 import { TalibPrograms } from '../screens/TalibPrograms';
 import { HadithReaderScreen } from '../screens/HadithReaderScreen';
 import { HadithScreen } from '../screens/HadithScreen';
@@ -133,6 +133,7 @@ export function RouteView(props: RouteViewProps) {
         <TalibScreen
           onStudy={(mode, ids) => go({ name: 'talibStudy', mode, ids, back: route })}
           onTest={() => go({ name: 'talibTest', back: route })}
+          onFree={() => go({ name: 'talibFree', back: route })}
           onCert={(stage) => go({ name: 'talibCert', stage, back: route })}
           onSetup={() => go({ name: 'talibSetup', back: route })}
         />
@@ -143,6 +144,8 @@ export function RouteView(props: RouteViewProps) {
       )}
       {route.name === 'talibStudy' && <TalibStudy mode={route.mode} ids={route.ids} onDone={() => finishTo(route.back)} />}
       {route.name === 'talibTest' && <TalibTest onCert={(stage) => finishTo({ name: 'talibCert', stage, back: route.back })} onDone={() => finishTo(route.back)} />}
+      {route.name === 'talibFree' && <TalibFree onStart={(ids) => go({ name: 'talibFreeTest', ids, back: route })} />}
+      {route.name === 'talibFreeTest' && <TalibTest ids={route.ids} onCert={() => undefined} onDone={() => finishTo(route.back)} />}
       {route.name === 'talibCert' && <TalibCert stage={route.stage} />}
       {route.name === 'talibQuiz' && <TalibQuiz pick={route.pick} onRoad={() => finishTo({ name: 'talib', back: { name: 'home' } })} />}
       {route.name === 'nawawi' && <NawawiScreen onOpenHadith={(id, list) => go({ name: 'hadithRead', id, list, back: route })} />}

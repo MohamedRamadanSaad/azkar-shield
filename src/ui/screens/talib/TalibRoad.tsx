@@ -19,6 +19,8 @@ import { TALIB_COLORS as K } from './palette';
 interface HomeProps {
   readonly onStudy: (mode: 'new' | 'review' | 'stage', ids?: readonly number[]) => void;
   readonly onTest: () => void;
+  /** «اختبار حرّ» from what is memorised (Mohamed, 21 Dec). */
+  readonly onFree?: () => void;
   readonly onCert: (stage: number) => void;
   readonly onSetup: () => void;
 }
@@ -78,10 +80,12 @@ export function TalibGuide({ onDone }: { onDone: () => void }) {
   );
 }
 
-function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: () => void }) {
+function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { onGuide: () => void }) {
   const { t, f, tokens: c, rtl } = useUi();
   const v = useTalib();
   const { s, phase, stage, stageItems, nextNew, due } = v;
+  const { settings } = useApp();
+  const otherLearned = settings.talibPrograms.some((p) => p.items.length > 0);
   const total = STAGE_SIZE;
   const need = Math.ceil(total * PASS_SHARE);
   // the road's end: the certificate it leads to, shown locked (Mohamed, 16 Dec)
@@ -167,6 +171,13 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide }: HomeProps & { onGuide: 
             <Text style={[styles.btnText, { color: c.accent }]}>{t.talib.review}</Text>
           </Pressable>
         </View>
+      ) : null}
+      {onFree && (s.items.length || otherLearned) ? (
+        <Pressable testID="talib-free-open" accessibilityRole="button" onPress={onFree} style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Icon name="contents" size={18} color={c.accent} />
+          <Text style={[styles.label, styles.grow, { color: c.ink }]}>{t.talib.freeOpen}</Text>
+          <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
+        </Pressable>
       ) : null}
       <Road
         stage={stage}
