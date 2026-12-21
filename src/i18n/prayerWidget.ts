@@ -16,7 +16,7 @@ export interface PrayerWidgetText {
   /** TalkBack for the shield and azkar lines: opens that session's azkar. */
   readonly openAzkar: (session: string, state: string) => string;
   /** Names in the launcher's widget list. */
-  readonly names: { readonly wide: string; readonly list: string; readonly arc: string; readonly times: string };
+  readonly names: { readonly wide: string; readonly list: string; readonly arc: string; readonly times: string; readonly line: string };
 }
 
 export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
@@ -30,7 +30,7 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     missed: 'لم تُقرأ',
     setPlace: 'حدِّد موقعك',
     openAzkar: (s, st) => `أذكار ${s}، ${st}، فتحها`,
-    names: { wide: 'الصلاة القادمة', list: 'الصلاة القادمة: قائمة', arc: 'الصلاة القادمة: القوس', times: 'المواقيت والقوس' },
+    names: { wide: 'الصلاة القادمة', list: 'الصلاة القادمة: قائمة', arc: 'الصلاة القادمة: القوس', times: 'المواقيت والقوس', line: 'خط اليوم' },
   },
   en: {
     next: 'Next prayer',
@@ -42,7 +42,7 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     missed: 'Not read',
     setPlace: 'Set your location',
     openAzkar: (s, st) => `${s} azkar, ${st}, open`,
-    names: { wide: 'Next prayer', list: 'Next prayer: list', arc: 'Next prayer: arc', times: 'Prayer times & arc' },
+    names: { wide: 'Next prayer', list: 'Next prayer: list', arc: 'Next prayer: arc', times: 'Prayer times & arc', line: 'Day line' },
   },
   fr: {
     next: 'Prochaine prière',
@@ -54,7 +54,7 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     missed: 'Non lus',
     setPlace: 'Indiquez votre position',
     openAzkar: (s, st) => `Adhkar du ${s.toLowerCase()}, ${st}, ouvrir`,
-    names: { wide: 'Prochaine prière', list: 'Prochaine prière : liste', arc: 'Prochaine prière : arc', times: 'Horaires et arc' },
+    names: { wide: 'Prochaine prière', list: 'Prochaine prière : liste', arc: 'Prochaine prière : arc', times: 'Horaires et arc', line: 'Ligne du jour' },
   },
   de: {
     next: 'Nächstes Gebet',
@@ -66,7 +66,7 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     missed: 'Nicht gelesen',
     setPlace: 'Ort festlegen',
     openAzkar: (s, st) => `${s}-Adhkar, ${st}, öffnen`,
-    names: { wide: 'Nächstes Gebet', list: 'Nächstes Gebet: Liste', arc: 'Nächstes Gebet: Bogen', times: 'Gebetszeiten und Bogen' },
+    names: { wide: 'Nächstes Gebet', list: 'Nächstes Gebet: Liste', arc: 'Nächstes Gebet: Bogen', times: 'Gebetszeiten und Bogen', line: 'Tageslinie' },
   },
   pt: {
     next: 'Próxima oração',
@@ -78,6 +78,6 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     missed: 'Não lidos',
     setPlace: 'Defina a sua localização',
     openAzkar: (s, st) => `Adhkar da ${s.toLowerCase()}, ${st}, abrir`,
-    names: { wide: 'Próxima oração', list: 'Próxima oração: lista', arc: 'Próxima oração: arco', times: 'Horários e arco' },
+    names: { wide: 'Próxima oração', list: 'Próxima oração: lista', arc: 'Próxima oração: arco', times: 'Horários e arco', line: 'Linha do dia' },
   },
 };

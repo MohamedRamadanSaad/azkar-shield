@@ -86,6 +86,8 @@ describe('one size of sun on every widget', () => {
       ['AzkarBoard', 340, 330, 13],
       ['PrayerWide', 340, 170, 13],
       ['PrayerWide', 250, 110, 10],
+      ['PrayerLine', 340, 170, 13],
+      ['PrayerLine', 250, 110, 10],
       ['PrayerArc', 340, 300, 13],
       ['PrayerArc', 250, 110, 10],
       ['PrayerList', 340, 200, 13],

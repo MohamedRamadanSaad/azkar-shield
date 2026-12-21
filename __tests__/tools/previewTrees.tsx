@@ -1,6 +1,6 @@
 /**
  * The widget picker's pictures (Mohamed, 21 Dec, board «azkartimesarc»: the list showed a round arc,
- * the widget added another): the eight widgets' layout trees at one fixed moment, the same trees the
+ * the widget added another): the nine widgets' layout trees at one fixed moment, the same trees the
  * phone draws, so the pictures are rendered from the widgets' own code. Shared by the dump that
  * renders the PNGs (widgetPreviews.dump.tsx, `npm run previews`) and the test that holds each PNG to
  * its tree (__tests__/config/widgetPreviews.test.ts).
@@ -14,7 +14,7 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import { BoardWidget, ShieldWidget, TimesWidget, WirdWidget } from '../../src/widget/ShieldWidgets';
-import { PrayerArc, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
+import { PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 import { newPlan, todayOf } from '../../src/domain/wird';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
@@ -22,7 +22,7 @@ const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/ap
 export const PREVIEW_AT = new Date(2026, 11, 21, 10, 30);
 export const PREVIEW_CELL = { w: 340, medium: 170, large: 330 } as const;
 /** Each widget's name in app.json and its tree's key. */
-export const PREVIEW_KEYS = { AzkarTimes: 'times', AzkarShield: 'shield', AzkarBoard: 'board', AzkarWird: 'wird', PrayerWide: 'pwide', PrayerList: 'plist', PrayerArc: 'parc', PrayerTimes: 'ptimes' } as const;
+export const PREVIEW_KEYS = { AzkarTimes: 'times', AzkarShield: 'shield', AzkarBoard: 'board', AzkarWird: 'wird', PrayerWide: 'pwide', PrayerLine: 'pline', PrayerList: 'plist', PrayerArc: 'parc', PrayerTimes: 'ptimes' } as const;
 
 /** The trees, keyed as scripts/screens/widget-previews.py reads them, and the countdown as the phone shows it then. */
 export function previewTrees(): { trees: Record<(typeof PREVIEW_KEYS)[keyof typeof PREVIEW_KEYS], unknown>; count: string } {
@@ -41,6 +41,7 @@ export function previewTrees(): { trees: Record<(typeof PREVIEW_KEYS)[keyof type
     board: buildWidgetTree(<BoardWidget snapshot={snap} size={{ width: w, height: large }} />),
     wird: buildWidgetTree(<WirdWidget snapshot={wirdSnap} size={{ width: w, height: medium }} />),
     pwide: buildWidgetTree(<PrayerWide snapshot={snap} size={{ width: w, height: medium }} />),
+    pline: buildWidgetTree(<PrayerLine snapshot={snap} size={{ width: w, height: medium }} />),
     plist: buildWidgetTree(<PrayerList snapshot={snap} size={{ width: w, height: L }} />),
     parc: buildWidgetTree(<PrayerArc snapshot={snap} size={{ width: w, height: L }} />),
     ptimes: buildWidgetTree(<PrayerTimes snapshot={snap} size={{ width: Math.floor(w / 2), height: L }} />),

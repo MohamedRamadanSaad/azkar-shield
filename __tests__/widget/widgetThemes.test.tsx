@@ -13,7 +13,7 @@ import { autoPhase, LOOK_COLOURS, widgetLook, type LookId } from '../../src/doma
 import type { Settings } from '../../src/domain/types';
 import { weatherOver, wxOf } from '../../src/art/weatherOver';
 import { prayerArcSvg } from '../../src/widget/prayerArt';
-import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
+import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -105,7 +105,7 @@ describe('the looks', () => {
 
 describe('what the widgets show', () => {
   const sizeOf = (W: unknown) => (W === PrayerTimes ? { width: 176, height: 300 } : { width: 368, height: 262 });
-  const PRAYER = [PrayerWide, PrayerList, PrayerArc, PrayerTimes] as const;
+  const PRAYER = [PrayerWide, PrayerLine, PrayerList, PrayerArc, PrayerTimes] as const;
 
   it('the date on top, the next prayer with its time beside it, and the live countdown under it', () => {
     const s = snap();

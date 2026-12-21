@@ -41,6 +41,6 @@ describe('withWidgetResizeMin', () => {
     expect(mine).toBeGreaterThanOrEqual(0);
     expect(mine).toBeLessThan(widget);
     const min = Object.fromEntries(withWidgetResizeMin.widgetsOf(app.expo).map((w: { name: string; minResizeWidth?: string; minResizeHeight?: string }) => [w.name, `${w.minResizeWidth}×${w.minResizeHeight}`]));
-    expect(min).toMatchObject({ PrayerTimes: '110dp×110dp', PrayerWide: '180dp×110dp', PrayerList: '250dp×110dp', PrayerArc: '250dp×110dp' });
+    expect(min).toMatchObject({ PrayerTimes: '110dp×110dp', PrayerWide: '180dp×110dp', PrayerLine: '180dp×110dp', PrayerList: '250dp×110dp', PrayerArc: '250dp×110dp' });
   });
 });

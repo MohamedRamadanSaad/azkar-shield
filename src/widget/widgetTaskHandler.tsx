@@ -14,7 +14,7 @@ import { fetchWeather, loadWeather } from '../services/weather';
 import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
 import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, WirdWidget, type WidgetSize } from './ShieldWidgets';
-import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerList, PrayerTimes, PrayerWide } from './PrayerWidgets';
+import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from './PrayerWidgets';
 import { withWeatherMark } from './weatherMark';
 import type { MarkStyle } from '../art/weatherMark';
 
@@ -24,6 +24,7 @@ const DESIGN: Record<string, { width: number; height: number }> = {
   [WIDGET_NAMES.times]: { width: 368, height: 183 },
   [WIDGET_NAMES.wird]: { width: 368, height: 183 },
   [PRAYER_WIDGET_NAMES.wide]: { width: 368, height: 183 },
+  [PRAYER_WIDGET_NAMES.line]: { width: 368, height: 183 },
   [PRAYER_WIDGET_NAMES.list]: { width: 368, height: 262 },
   [PRAYER_WIDGET_NAMES.arc]: { width: 368, height: 262 },
   [PRAYER_WIDGET_NAMES.times]: { width: 176, height: 262 },
@@ -37,6 +38,7 @@ function widgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.J
   if (name === PRAYER_WIDGET_NAMES.wide) return <PrayerWide snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.list) return <PrayerList snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.arc) return <PrayerArc snapshot={snapshot} size={size} />;
+  if (name === PRAYER_WIDGET_NAMES.line) return <PrayerLine snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.times) return <PrayerTimes snapshot={snapshot} size={size} />;
   return <ShieldWidget snapshot={snapshot} size={size} />;
 }

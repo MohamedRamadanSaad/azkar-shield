@@ -47,6 +47,7 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
+  PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },
   PrayerArc: { width: 250, height: 110 },
   PrayerTimes: { width: 110, height: 110 },
@@ -175,7 +176,8 @@ describe('the sun and the moon on the widgets are drawn whole', () => {
               // on the dashboard's smallest cell (250 × 110), whose dome has no room above the next prayer, a
               // third of it, as the board «azkartimesarc» showed for design ج.
               const least = name === 'AzkarTimes' && size.height <= 110 ? 0.3 : 0.5;
-              if (xs.length) expect([name, size, font, lang, night, xs[xs.length - 1] - xs[0] >= least * boxW]).toEqual([name, size, font, lang, night, true]);
+              // «خط اليوم» places it by the clock among the prayers, not along an arc: its own test (prayerWidgets).
+              if (xs.length && name !== 'PrayerLine') expect([name, size, font, lang, night, xs[xs.length - 1] - xs[0] >= least * boxW]).toEqual([name, size, font, lang, night, true]);
             }
         }
     }

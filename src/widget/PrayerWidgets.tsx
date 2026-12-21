@@ -1,6 +1,7 @@
 /**
- * The four «الصلاة القادمة» widgets (Mohamed, 20 Dec; board أ/ب/ج, all three wanted, and «المواقيت والقوس»):
- *   - PrayerWide  (أ, 4×2): the home card's next prayer and arc, the five prayers in a row.
+ * The five «الصلاة القادمة» widgets (Mohamed, 20 Dec; board أ/ب/ج, all three wanted, and «المواقيت والقوس»):
+ *   - PrayerWide  (4×2; redrawn 22 Dec, board «prayerwide», ج): the next prayer large, a small dome, the five prayers in a row.
+ *   - PrayerLine  (4×2; 22 Dec, the same board, ب «خط اليوم»): a straight line with the prayers on it and the sun or moon on its way.
  *   - PrayerList  (ب, 4×3): the next prayer, its time and countdown; the arc over a list of six.
  *   - PrayerArc   (ج, 4×3): the arc the full width on top, the next prayer, a grid of six.
  *   - PrayerTimes (2×3, «وكمان ده», 18:54): option ب's left column alone — the arc over the six times,
@@ -16,17 +17,18 @@
 import type { ReactElement } from 'react';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import type { Snapshot } from '../domain/snapshot';
-import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
+import { weatherOver, wordsClip, wxFaint, wxOf, wxRays, wxToneOf, type Rect } from '../art/weatherOver';
 import type { AzkarDayLine } from '../domain/azkarDay';
 import type { SessionKind } from '../domain/types';
 import { fmt } from '../i18n/format';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
-import { sunReach } from '../art/discPlace';
+import { moonReach, sunReach } from '../art/discPlace';
+import { domeSvg, moonSvg, moonTrail, planDome, SUN_GOLD, sunIcon } from '../art/sky';
 import { ARC_MIN_H, arcGeometry, arcPoint, discFor, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
 import { AMBER, cardBackground, countEms, datesFit, datesH, DatesLines, fitSize, LINE_EM, textEms, timeEms, type DatesFit, type WidgetSize } from './ShieldWidgets';
 
-export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
+export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes', line: 'PrayerLine' } as const;
 
 /** Opens a session's azkar (AppShell, useAppLinks). */
 export const azkarUri = (kind: SessionKind) => `muslimshield://azkar/${kind}`;
@@ -463,19 +465,16 @@ function SkyShield({ s, width, height, shield, disc }: { s: Snapshot; width: num
   );
 }
 
-type Row = { id: string; name: string; time: string; isNext: boolean; quiet: boolean };
+type Row = { id: string; name: string; time: string; atMs: number; isNext: boolean; quiet: boolean };
 function rowsOf(s: Snapshot, sunrise: boolean): Row[] {
   return s.prayers.flatMap((p) => {
-    const row = { id: p.id, name: p.name, time: p.time, isNext: p.isNext, quiet: false };
-    return p.id === 'fajr' && sunrise ? [row, { id: 'sunrise', name: s.sunrise.name, time: s.sunrise.time, isNext: false, quiet: true }] : [row];
+    const row = { id: p.id, name: p.name, time: p.time, atMs: p.atMs ?? 0, isNext: p.isNext, quiet: false };
+    return p.id === 'fajr' && sunrise ? [row, { id: 'sunrise', name: s.sunrise.name, time: s.sunrise.time, atMs: s.sunrise.atMs, isNext: false, quiet: true }] : [row];
   });
 }
 
-/**
- * The prayers as chips filling `width` × `height`, in one row or two (a grid of three when tall), the
- * next one gold. The names and times are as big as a chip allows.
- */
-function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: boolean; width: number; height: number; rows?: 1 | 2 }) {
+/** The prayers side by side in columns: which rows, how written and how far apart, so every one is whole. */
+function columnsFit(s: Snapshot, sunrise: boolean, width: number, rows: 1 | 2 = 1) {
   // Every name and time whole at 9 dp at least (21 Dec: «٤:٠٦ …» was cut): sunrise gives way first,
   // then «ص»/«م», then the gaps between the chips narrow. Names in Latin letters at 0.55 em (measured).
   const colOf = (n: number, gap: number) => (width - gap * (Math.ceil(n / rows) - 1)) / Math.ceil(n / rows);
@@ -489,6 +488,15 @@ function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: 
   const squeeze = !found;
   const per = Math.ceil(all.length / rows);
   const colW = colOf(all.length, gap);
+  return { all, gap, colW, per, squeeze };
+}
+
+/**
+ * The prayers as chips filling `width` × `height`, in one row or two (a grid of three when tall), the
+ * next one gold. The names and times are as big as a chip allows.
+ */
+function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: boolean; width: number; height: number; rows?: 1 | 2 }) {
+  const { all, gap, colW, per, squeeze } = columnsFit(s, sunrise, width, rows);
   const chipH = (height - gap * (rows - 1)) / rows;
   const f = s.font ?? 1;
   const room = (chipH - 4) / LINE_EM;
@@ -599,66 +607,241 @@ function card(s: Snapshot, pad: number) {
   return { width: 'match_parent' as const, height: 'match_parent' as const, ...cardBackground(s), borderRadius: 24, padding: pad };
 }
 
+/** The small shield beside the head: half per session, full when both are read; a tap opens the azkar. */
+function HeadShield({ s, width }: { s: Snapshot; width: number }) {
+  const d = s.azkarDay;
+  const T = PRAYER_WIDGET_TEXT[s.lang];
+  return (
+    <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={T.openAzkar(T.session[d.show.kind], azkarValue(s, d.show))}>
+      <SvgWidget svg={shieldSvg(d.percent, width, s.theme, dayPercent(s))} style={{ width, height: Math.round((width * 134) / 120) }} />
+    </FlexWidget>
+  );
+}
+
+/** The temperature in the small dome: as large as leaves the whole sun its way over it. */
+function domeFit(s: Snapshot, width: number, height: number, disc: number) {
+  const w = s.weather;
+  const at = (size: number) => {
+    const tw = w ? w.deg.length * 0.62 * size : 0;
+    const words: Rect[] = w ? [{ x: (width - tw) / 2 - 2, y: height - 4 - 1.2 * size, w: tw + 4, h: 1.2 * size }] : [];
+    return { size: w ? size : 0, words, dome: planDome(width, height, words, disc, 0) };
+  };
+  if (!w) return at(0);
+  for (let size = clamp(Math.round(height * 0.34), 11, 28); size > 10; size -= 1) {
+    const f = at(size);
+    if (f.dome.r >= disc) return f;
+  }
+  return at(10);
+}
+
+/** Half an ellipse from horizon to horizon with the sun or tonight's moon on it, the temperature inside. */
+function SmallDome({ s, width, height, disc }: { s: Snapshot; width: number; height: number; disc: number }) {
+  const { size, words, dome } = domeFit(s, width, height, disc);
+  const w = s.weather;
+  return (
+    <OverlapWidget style={{ width, height }}>
+      <SvgWidget svg={domeSvg(s.sky, s.look.line, width, height, dome, s.theme === 'light', wxOf(w?.kind, w?.dim), words, wxToneOf(s.look.id, s.theme))} style={{ width, height }} />
+      {w ? (
+        <FlexWidget accessibilityLabel={w.a11y} style={{ width, height, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Math.max(0, Math.round(4 - 0.1 * size)) }}>
+          <TextWidget allowFontScaling={false} text={w.deg} maxLines={1} style={{ fontSize: size, color: pal(s).text, fontFamily: BOLD, fontWeight: 'bold' }} />
+        </FlexWidget>
+      ) : (
+        <FlexWidget style={{ width: 1, height: 1 }} />
+      )}
+    </OverlapWidget>
+  );
+}
+
 /**
- * أ, 4×2: like the home card. The date, the next prayer with its time, its live countdown and the
- * next azkar beside the arc; the five prayers as chips right under them, to the bottom.
+ * «الصلاة القادمة», 4×2 (board «prayerwide», design ج; Mohamed, 22 Dec): the dates, the next prayer
+ * with its time and its live countdown, large; the shield; a small dome with the sun or the moon and
+ * the temperature in it, no band under it; the five prayers as chips to the bottom.
  */
 export function PrayerWide({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const box = boxOf(size, 368, 183);
   const f = s.font ?? 1;
   const show = showOf(s);
+  const disc = discFor(box.H);
   const plan = (tight: number) => {
-    // On a small widget the dates, the next prayer and its countdown come first (21 Dec 07:31): the
-    // chips and the margins give way a step at a time; on a widget too narrow for the arc with them
-    // (a 4×2 squeezed to 180 dp) the arc gives way (3), the shield standing at the head's end.
+    // On a small widget the chips and the margins give way a step at a time, then the dome is narrower
+    // (2), and on one too narrow for it (a 4×2 squeezed to 180 dp) it is left out (3).
     const pad = box.pad - (tight >= 2 ? 1 : 0);
     const iw = box.W - 2 * pad;
     const ih = box.H - 2 * pad;
     const gapV = tight >= 1 ? 2 : clamp(Math.round(ih * 0.04), 4, 8);
-    const chipsH = tight >= 1 ? 34 : clamp(Math.round(ih * 0.38), 34, 130);
+    const chipsH = tight >= 1 ? 34 : clamp(Math.round(ih * 0.37), 34, 130);
     const topH = ih - chipsH - gapV;
-    const noSky = tight >= 3;
-    const skyW = noSky ? 0 : clamp(Math.round(topH * 2.1), Math.round(iw * 0.3), Math.round(iw * 0.46));
-    const skyH = Math.max(ARC_MIN_H, Math.min(topH, Math.round(skyW * 0.72)));
-    const headW0 = noSky ? iw : iw - skyW - 8;
-    const az = azkarFs(s, headW0, Math.round(topH * 0.3), Math.round(clamp(topH * 0.15, 10, 15) * f), true);
-    const withAz = headFit(s, headW0, topH - (show.azkar ? shieldH(az, true) + 2 : 0), Math.round(34 * f));
-    // Too short for the azkar line beside the dates and the countdown: the shield goes to the arc's
-    // corner (an arc of 96 dp or more, where the sun keeps its room), or beside the head with no arc.
-    const azAside = show.azkar && (!withAz.full || !azkarFits(s, headW0, az, true));
-    const side = azAside && noSky ? SIDE_SHIELD_W + 6 : 0;
-    const headW = headW0 - side;
-    const fit = azAside ? headFit(s, headW, topH, Math.round(34 * f)) : withAz;
-    const ok = fit.full && (!azAside || noSky || skyW >= 96);
-    return { pad, iw, gapV, chipsH, topH, noSky, skyW, skyH, headW, side, az, azAside, fit, ok };
+    const shieldW = show.azkar ? clamp(Math.round(topH * 0.4), SIDE_SHIELD_W, 40) : 0;
+    const domeW = tight >= 3 ? 0 : clamp(Math.round(topH * 1.35), Math.round(iw * (tight >= 2 ? 0.28 : 0.3)), Math.round(iw * (tight >= 2 ? 0.28 : 0.37)));
+    const domeH = Math.min(topH, Math.round(domeW * 0.72));
+    const headW = iw - (shieldW ? shieldW + 6 : 0) - (domeW ? domeW + 4 : 0);
+    const fit = headFit(s, headW, topH, Math.round(38 * f));
+    // A dome too low for the whole disc to travel over the temperature is not drawn at all.
+    const ok = fit.full && (!domeW || domeFit(s, domeW, domeH, disc).dome.r >= disc);
+    return { pad, iw, gapV, chipsH, topH, shieldW, domeW, domeH, headW, fit, ok };
   };
   const plans = [0, 1, 2, 3].map(plan);
-  // The first step at which the dates, the next prayer and its countdown fit (the azkar line in the head, else the shield aside).
-  const { pad, iw, gapV, chipsH, topH, noSky, skyW, skyH, headW, side, az, azAside, fit } = plans.find((p) => p.ok) ?? plans[3];
-  const head: ReactElement[] = [<Head key="h" s={s} width={headW} fit={fit} />];
-  if (show.azkar && !azAside) head.push(<Azkar key="a" s={s} fs={az} compact />);
+  const { pad, iw, gapV, chipsH, topH, shieldW, domeW, domeH, headW, fit } = plans.find((p) => p.ok) ?? plans[3];
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       <FlexWidget style={{ flexDirection: 'row', width: iw, height: topH, alignItems: 'center', justifyContent: 'space-between' }}>
         {ordered(s, [
-          <FlexWidget key="h" style={{ flexDirection: 'column', width: headW, height: topH, justifyContent: 'space-between', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
-            {head}
+          <FlexWidget key="h" style={{ flexDirection: 'column', width: headW, height: topH, justifyContent: 'center', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
+            <Head s={s} width={headW} fit={fit} />
           </FlexWidget>,
-          noSky ? (
-            side ? (
-              <FlexWidget key="sky" style={{ height: topH, justifyContent: 'flex-start' }}>
-                <SideShield s={s} />
-              </FlexWidget>
-            ) : (
-              <FlexWidget key="sky" style={{ width: 1, height: 1 }} />
-            )
-          ) : (
-            <SkyShield key="sky" s={s} width={skyW} height={skyH} shield={azAside} disc={discFor(box.H)} />
-          ),
+          ...(shieldW ? [<HeadShield key="sh" s={s} width={shieldW} />] : []),
+          ...(domeW ? [<SmallDome key="sky" s={s} width={domeW} height={domeH} disc={disc} />] : []),
         ])}
       </FlexWidget>
       <FlexWidget style={{ width: iw, height: gapV }} />
       {s.locationSet ? <Chips s={s} sunrise={s.sunrise.showInWidget} width={iw} height={chipsH} /> : <SetPlace s={s} width={iw} fs={Math.round(16 * f)} />}
+    </FlexWidget>
+  );
+}
+
+/**
+ * Where now stands among the prayers, in columns from the day's start: 0.5 the middle of the first
+ * one's column, 1.5 the second's; before Fajr on its way to it from yesterday's Isha.
+ */
+export function dayLineAt(times: readonly number[], now: number): number {
+  if (!times.length) return 0;
+  const last = times[times.length - 1];
+  if (now <= times[0]) return 0.5 * clamp((now - (last - 86400000)) / Math.max(1, times[0] - (last - 86400000)), 0, 1);
+  for (let i = 1; i < times.length; i += 1) if (now <= times[i]) return i - 0.5 + (now - times[i - 1]) / Math.max(1, times[i] - times[i - 1]);
+  return times.length - 0.5 + 0.5 * clamp((now - last) / Math.max(1, times[0] + 86400000 - last), 0, 1);
+}
+
+/** The day's line: a dot over each prayer, the next one in gold, and the sun or tonight's moon where now stands between them. */
+function dayLineSvg(s: Snapshot, all: readonly Row[], width: number, height: number, disc: number): string {
+  const n = (v: number) => v.toFixed(1);
+  const light = s.theme === 'light';
+  const col = width / all.length;
+  const body = s.sky.sun ?? s.sky.moon;
+  const reach = body ? (s.sky.sun ? sunReach(disc) : moonReach(disc)) : 4;
+  const y = height / 2;
+  const along = (u: number) => (rtlOf(s) ? width - u * col : u * col);
+  const start = along(0) + (rtlOf(s) ? -2 : 2);
+  const at = dayLineAt(all.map((r) => r.atMs), s.builtAtMs ?? Date.now());
+  const x = clamp(along(at), reach + 0.5, width - reach - 0.5);
+  const lit = s.sky.sun ? SUN_GOLD : moonTrail(light);
+  let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><!--bounds ${width} ${height}-->`;
+  o += `<path d="M2 ${n(y)}H${width - 2}" stroke="${s.look.line}" stroke-opacity="0.32" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  if (at > 0.5) o += `<!--elapsed ${(at / all.length).toFixed(3)}--><path d="M${n(start)} ${n(y)}H${n(x)}" stroke="${lit}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  all.forEach((r, i) => {
+    const cx = along(i + 0.5);
+    const past = at > 0.5 && i + 0.5 < at;
+    const rr = r.isNext ? 5 : r.quiet ? 2.5 : 3.5;
+    o += `<circle cx="${n(cx)}" cy="${n(y)}" r="${rr}" fill="${r.isNext ? s.look.accent : past ? lit : s.look.line}"${r.isNext || past ? '' : ' opacity="0.75"'}/>`;
+  });
+  if (!body) return `${o}<circle cx="${n(x)}" cy="${n(y)}" r="4" fill="none" stroke="${s.look.accent}" stroke-width="2"/></svg>`;
+  const wx = wxOf(s.weather?.kind, s.weather?.dim);
+  const mark = (rr: number) => [x - rr, y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',');
+  o += `<!--disc ${mark(disc)}--><!--reach ${mark(reach)}-->`;
+  o += s.sky.sun ? sunIcon(x, y, disc, SUN_GOLD, { rays: wxRays(wx), faint: wxFaint(wx) }) : moonSvg(x, y, disc, s.sky.moon!, light, wxFaint(wx));
+  // The cloud keeps off the prayers' dots, as it keeps off the words on an arc.
+  const avoid: Rect[] = all.flatMap((r, i) => {
+    const d = (r.isNext ? 5 : 3.5) + 1;
+    const cx = along(i + 0.5);
+    return Math.abs(cx - x) > reach + d + 1 ? [{ x: cx - d, y: y - d, w: 2 * d, h: 2 * d }] : [];
+  });
+  const fit = { box: { w: width, h: height }, avoid, tone: wxToneOf(s.look.id, s.theme), tuck: true };
+  const clip = wordsClip('wd', width, height, avoid);
+  return `${o}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, x, y, disc, fit)}</g></svg>`;
+}
+
+/**
+ * «خط اليوم», 4×2 (board «prayerwide», design ب; Mohamed, 22 Dec): the dates over the next prayer and
+ * its countdown side by side, the temperature and the shield; then a straight line with the prayers on
+ * it, the sun or the moon on its way to the next one; under each dot its name and time, no boxes.
+ */
+export function PrayerLine({ snapshot: s, size }: { snapshot: Snapshot; size?: WidgetSize }) {
+  const box = boxOf(size, 368, 183);
+  const f = s.font ?? 1;
+  const c = pal(s);
+  const show = showOf(s);
+  const disc = discFor(box.H);
+  const { pad, iw, ih } = box;
+  const { all, colW, squeeze } = columnsFit(s, s.sunrise.showInWidget, iw);
+  const lineH = Math.max(Math.ceil(2 * Math.max(sunReach(disc), moonReach(disc))) + 2, clamp(Math.round(ih * 0.17), 18, 40));
+  const least = 2 * line(9);
+  // The countdown beside the name, a little smaller, never under 9 dp.
+  const cdOf = (k: number) => Math.max(9, Math.round(k * 0.8));
+  const plan = (withTemp: boolean, share: number) => {
+    const colsH = Math.max(least, Math.round(ih * share));
+    const headH = ih - lineH - colsH;
+    const shieldW = show.azkar ? clamp(Math.min(Math.round(headH * 0.72), 44), SIDE_SHIELD_W, 44) : 0;
+    const side = shieldW ? shieldW + 6 : 0;
+    for (let n = Math.round(36 * f); n >= 10; n -= 1) {
+      const tempFs = withTemp && s.weather ? clamp(Math.round(n * 0.9), 11, 32) : 0;
+      const tempW = tempFs ? Math.ceil(s.weather!.deg.length * 0.62 * tempFs) + 8 : 0;
+      const headW = iw - side - tempW;
+      if (textEms(s.next.name, 0.5) * n + (show.next ? Math.round(cdOf(n) * countEms(s)) + Math.round(n * 0.4) : 0) > headW) continue;
+      for (const cap of [smOf(n), 10, 9]) {
+        const dates = show.date ? datesFit(s, headW, cap, true) : null;
+        const used = line(n) + (dates ? datesH(dates) : 0);
+        if (used > headH) continue;
+        const raw = s.rawatib ? rawatibFit(s, headW, headH - used, n) : NO_RAW;
+        return { colsH, headH, shieldW, n, tempFs, headW, dates, raw };
+      }
+    }
+    return null;
+  };
+  // Every line whole: the times' share gives way first, then the temperature; the shield and the dates stay.
+  const L = plan(true, 0.36) ?? plan(true, 0.3) ?? plan(true, 0) ?? plan(false, 0.3) ?? plan(false, 0);
+  const headH = L?.headH ?? ih - lineH - least;
+  const shieldW = L?.shieldW ?? 0;
+  const headW = L?.headW ?? iw;
+  const n = L?.n ?? 10;
+  const dates = L ? L.dates : show.date ? datesFit(s, headW, 9) : null;
+  const colsH = L?.colsH ?? least;
+  const room = colsH / LINE_EM;
+  const nameFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.name, colW - 2, 99)), Math.floor(room * 0.46), Math.round(18 * f)));
+  const timeFs = Math.max(9, Math.min(...all.map((r) => Math.floor((colW - 2) / timeEms(r.time))), Math.floor(room * 0.54), Math.round(22 * f)));
+  const cd = cdOf(n);
+  const align = rtlOf(s) ? ('flex-end' as const) : ('flex-start' as const);
+  const cell = (r: Row) => (
+    <FlexWidget key={r.id} style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}>
+      <TextWidget
+        allowFontScaling={false}
+        text={r.name}
+        maxLines={1}
+        style={{ ...(squeeze ? { adjustsFontSizeToFit: true, width: Math.floor(colW) - 2, height: line(nameFs), textAlign: 'center' as const } : {}), fontSize: nameFs, color: r.isNext ? c.gold : c.soft, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }}
+      />
+      <TextWidget allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: timeFs, color: r.isNext ? c.gold : c.text, fontFamily: BOLD, fontWeight: 'bold' }} />
+    </FlexWidget>
+  );
+  return (
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
+      <FlexWidget style={{ flexDirection: 'row', width: iw, height: headH, alignItems: 'center', justifyContent: 'space-between' }}>
+        {ordered(s, [
+          <FlexWidget key="h" style={{ flexDirection: 'column', width: headW, height: headH, justifyContent: 'center', alignItems: align }}>
+            {dates ? <DatesLines d={dates} color={c.gold} align={align} /> : <FlexWidget style={{ width: 1, height: 1 }} />}
+            <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {ordered(s, [
+                <TextWidget key="n" allowFontScaling={false} text={s.next.name} maxLines={1} style={{ fontSize: n, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />,
+                ...(show.next ? [<FlexWidget key="g" style={{ width: Math.round(n * 0.4) }} />, <Countdown key="c" s={s} width={Math.round(cd * countEms(s))} size={cd} />] : []),
+              ])}
+            </FlexWidget>
+            {L?.raw.fs ? <RawatibLines s={s} fit={L.raw} /> : <FlexWidget style={{ width: 1, height: 1 }} />}
+          </FlexWidget>,
+          ...(L?.tempFs && s.weather
+            ? [
+                <FlexWidget key="t" accessibilityLabel={s.weather.a11y}>
+                  <TextWidget allowFontScaling={false} text={s.weather.deg} maxLines={1} style={{ fontSize: L.tempFs, color: c.text, fontFamily: BOLD, fontWeight: 'bold' }} />
+                </FlexWidget>,
+              ]
+            : []),
+          ...(shieldW ? [<HeadShield key="sh" s={s} width={shieldW} />] : []),
+        ])}
+      </FlexWidget>
+      {s.locationSet ? (
+        <FlexWidget style={{ flexDirection: 'column', width: iw, height: lineH + colsH }}>
+          <SvgWidget svg={dayLineSvg(s, all, iw, lineH, disc)} style={{ width: iw, height: lineH }} />
+          <FlexWidget style={{ flexDirection: 'row', width: iw, height: colsH }}>{ordered(s, all.map(cell))}</FlexWidget>
+        </FlexWidget>
+      ) : (
+        <SetPlace s={s} width={iw} fs={Math.round(16 * f)} />
+      )}
     </FlexWidget>
   );
 }

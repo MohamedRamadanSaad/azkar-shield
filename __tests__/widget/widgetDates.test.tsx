@@ -35,6 +35,7 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
+  PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },
   PrayerArc: { width: 250, height: 110 },
   PrayerTimes: { width: 110, height: 110 },

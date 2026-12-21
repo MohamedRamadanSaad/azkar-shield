@@ -8,7 +8,7 @@ import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import type { Lang, Settings } from '../../src/domain/types';
 import { PrayerPanel, timeEms, textEms } from '../../src/widget/ShieldWidgets';
-import { PrayerArc, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
+import { PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
 
@@ -47,6 +47,7 @@ describe('prayer times fit their chips', () => {
             const L = Math.min(z.large, 300);
             const trees = [
               buildWidgetTree(<PrayerWide snapshot={snap} size={{ width: z.w, height: z.medium }} />),
+              buildWidgetTree(<PrayerLine snapshot={snap} size={{ width: z.w, height: z.medium }} />),
               buildWidgetTree(<PrayerArc snapshot={snap} size={{ width: z.w, height: L }} />),
               buildWidgetTree(<PrayerList snapshot={snap} size={{ width: z.w, height: L }} />),
               buildWidgetTree(<PrayerTimes snapshot={snap} size={{ width: Math.floor(z.w / 2), height: L }} />),

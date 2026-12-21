@@ -187,6 +187,22 @@
               "previewImage": "./assets/widget-previews/prayerwide.png"
             },
             {
+              "name": "PrayerLine",
+              "label": "درع المسلم: خط اليوم",
+              "description": "خط اليوم وعليه الصلوات الخمس، والشمس أو القمر يسير نحو الصلاة القادمة، والحرارة والدرع",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "minResizeWidth": "180dp",
+              "minResizeHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/prayerline.png"
+            },
+            {
               "name": "PrayerList",
               "label": "درع المسلم: الصلاة القادمة، قائمة",
               "description": "الصلاة القادمة والعد التنازلي، والقوس فوق قائمة المواقيت، والدرع وتذكير الأذكار",
