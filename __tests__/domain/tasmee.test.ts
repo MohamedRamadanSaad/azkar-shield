@@ -253,8 +253,13 @@ describe('«التسميع»: what the page shows', () => {
     // Not while the reader is still in the ayah before it, even at its end.
     s = applyEvents(s, [pos(67, 1, 9, 3)], wordsOf, true, range);
     expect(s.notes.size).toBe(0);
-    // In its ayah, three words before it, the other shows.
+    // In its ayah but words before it: still unseen (Mohamed, 21 Dec: «علامة على كلمة لسه مقرتهاش في نفس الآية»).
     s = applyEvents(s, [pos(67, 2, 2, 0)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+    s = applyEvents(s, [pos(67, 2, 3, 0)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+    // The reader on the word before it: it is the next word said, and shows.
+    s = applyEvents(s, [pos(67, 2, 4, 0)], wordsOf, true, range);
     expect([...s.notes.keys()]).toEqual(['d']);
     expect(s.deferred.size).toBe(0);
   });
