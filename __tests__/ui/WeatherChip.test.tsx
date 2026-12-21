@@ -31,3 +31,36 @@ describe('the temperature in the next-prayer card', () => {
     expect(screen.queryByTestId('weather-chip')).toBeNull();
   });
 });
+
+describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
+  const day0 = new Date(2026, 11, 16, 0, 0).getTime();
+  const hours = Array.from({ length: 48 }, (_, i) => ({ t: day0 + i * 3_600_000, temp: 10 + (i % 24), code: i % 24 === 18 ? 61 : 0 }));
+  const withHours: Weather = { ...reading, hours };
+
+  it('shows that hour\'s degrees and sky in each prayer row, the passed ones faded', async () => {
+    const noon = new Date(2026, 11, 16, 13, 0);
+    const deps2b = { load: jest.fn(async () => ({ ...withHours, at: noon.getTime() - 60_000 })), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={deps2b} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
+    for (const id of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) expect(await screen.findByTestId(`prayer-weather-${id}`)).toBeTruthy();
+    // At 13:00 Fajr has passed: faded; Isha is still to come: not faded.
+    const style = (id: string) => [screen.getByTestId(`prayer-weather-${id}`).props.style].flat(3);
+    expect(style('fajr').some((x: { opacity?: number } | undefined) => x?.opacity === 0.55)).toBe(true);
+    expect(style('isha').some((x: { opacity?: number } | undefined) => x?.opacity === 0.55)).toBe(false);
+    // The hour forecasts a number, and the label says the sky in words.
+    expect(screen.getByTestId('prayer-weather-dhuhr').props.accessibilityLabel).toMatch(/°/);
+  });
+
+  it('shows nothing beside the prayers when the reading has no hours (offline or an old reading)', async () => {
+    await renderWithApp(home, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: NOW });
+    expect(await screen.findByTestId('weather-chip')).toBeTruthy();
+    expect(screen.queryByTestId('prayer-weather-dhuhr')).toBeNull();
+  });
+
+  it('draws the sun after sunrise even if the reading was fetched in the night (the 6:51 moon)', async () => {
+    const morning = new Date(2026, 11, 16, 9, 0);
+    const night = { ...reading, at: morning.getTime() - 25 * 60_000, day: false };
+    const deps3 = { load: jest.fn(async () => night), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={deps3} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: morning });
+    expect((await screen.findByTestId('weather-chip')).props.accessibilityLabel).toContain('مشمس');
+  });
+});
