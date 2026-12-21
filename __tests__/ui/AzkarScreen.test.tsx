@@ -1,8 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import { ADVANCE_DELAY_MS, AzkarScreen, RESET_TOAST_MS } from '../../src/ui/screens/AzkarScreen';
 import { WIDGET_DELAY_MS } from '../../src/state/AppState';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
@@ -21,11 +21,10 @@ jest.mock('expo-haptics', () => ({
 const titleOf = () => screen.getByTestId('zikr-title').props.children;
 const remainingText = () => screen.getByTestId('remaining').props.children;
 const medalLit = (i: number) => screen.getByTestId(`medal-${i}`).props.accessibilityState.checked;
-/** Presses restart and answers "yes" in its confirmation. */
+/** Presses restart and picks «إعادة أذكار الصباح/المساء» in its menu. */
 const confirmReset = async () => {
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
   await fireEvent.press(screen.getByTestId('reset'));
-  alert.mockRestore();
+  await fireEvent.press(screen.getByTestId('reset-session'));
 };
 const shownMedals = () => screen.getAllByTestId(/^medal-\d+$/).map((m) => Number(String(m.props.testID).slice(6)));
 
@@ -157,17 +156,62 @@ describe('AzkarScreen', () => {
     expect(stripOffset(5, 2, 44, 300, true)).toBe(0); // all fit: no scroll
   });
 
-  it('asks before starting over, and does nothing on "no"', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('restart opens a menu of three: this dhikr, this list, the whole day; «إلغاء» changes nothing', async () => {
     await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('tap-counter'));
     await fireEvent.press(screen.getByTestId('reset'));
-    expect(alert).toHaveBeenCalledWith('إعادة بدء أذكار الصباح؟', expect.any(String), expect.any(Array));
-    const buttons = alert.mock.calls[0][2] as { text: string; style?: string }[];
-    expect(buttons.map((b) => b.text)).toEqual(['لا', 'نعم، ابدأ من جديد']);
-    expect(medalLit(0)).toBe(true); // nothing reset yet
-    alert.mockRestore();
+    expect(screen.getByText('ماذا تريد أن تُعيد؟')).toBeTruthy();
+    expect(screen.getByTestId('reset-one')).toBeTruthy();
+    expect(screen.getByText('إعادة أذكار الصباح')).toBeTruthy();
+    expect(screen.getByText('إعادة اليوم كاملًا')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('reset-cancel'));
+    expect(medalLit(0)).toBe(true); // nothing reset
+    expect(screen.queryByTestId('reset-toast')).toBeNull();
+  });
+
+  it('names the evening list in the evening', async () => {
+    await renderWithApp(<AzkarScreen initialKind="e" />);
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('reset'));
+    expect(screen.getByText('إعادة أذكار المساء')).toBeTruthy();
+    expect(screen.queryByText('إعادة أذكار الصباح')).toBeNull();
+  });
+
+  it('«إعادة هذا الذكر» zeroes only the current dhikr and says so', async () => {
+    const three = AZKAR.findIndex((z) => z.repeat === 3 && z.kind !== 'opening');
+    const counts = new Array(32).fill(0);
+    counts[0] = 1;
+    counts[three] = 1; // three times; one said
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
+    await screen.findByTestId('azkar-screen');
+    await fireEvent.press(screen.getByTestId('reset'));
+    // The count never splits across lines: no-break spaces inside «(١ من ٣)».
+    expect(screen.getByText(/\(١.من.٣\)/, { normalizer: (x) => x }).props.children).toContain('(١\u00A0من\u00A0٣)');
+    await fireEvent.press(screen.getByTestId('reset-one'));
+    expect(screen.getByTestId('reset-toast').props.children).toBe('أُعيد هذا الذكر');
+    await act(() => jest.advanceTimersByTime(1000));
+    const saved = services.saveProgress.mock.calls.at(-1)![0];
+    expect(saved.buckets['m:2026-11-19'][three]).toBe(0);
+    expect(saved.buckets['m:2026-11-19'][0]).toBe(1); // the others kept
+  });
+
+  it('«إعادة اليوم كاملًا» clears both lists of today', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, {
+      progress: progressWith({ 'm:2026-11-19': fullBucket(), 'e:2026-11-19': fullBucket() }),
+    });
+    await screen.findByTestId('done-view');
+    await fireEvent.press(screen.getByTestId('reset'));
+    expect(screen.queryByTestId('reset-one')).toBeNull(); // no dhikr on the end screen
+    await fireEvent.press(screen.getByTestId('reset-day'));
+    expect(screen.getByTestId('reset-toast').props.children).toBe('أُعيدت أذكار اليوم كاملًا');
+    expect(screen.queryByTestId('done-view')).toBeNull();
+    await act(() => jest.advanceTimersByTime(1000));
+    const saved = services.saveProgress.mock.calls.at(-1)![0];
+    expect(saved.buckets['m:2026-11-19']).toBeUndefined();
+    expect(saved.buckets['e:2026-11-19']).toBeUndefined();
+    await act(() => jest.advanceTimersByTime(RESET_TOAST_MS));
+    expect(screen.queryByTestId('reset-toast')).toBeNull();
   });
 
   it('resumes at the first unfinished zikr', async () => {

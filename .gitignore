@@ -57,3 +57,4 @@ scripts/hadeethenc/raw/
 # the download server.
 scripts/quran/source/riwayat/
 scripts/quran/riwayat/
+/node_modules
