@@ -318,6 +318,18 @@ describe('SettingsScreen', () => {
     await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ show: expect.objectContaining({ date: false, seconds: false }) })));
   });
 
+  it('«رسم الطقس في الخلفية»: on by default, under the temperature, switched off it redraws the widgets without it (Mohamed, 21 Dec)', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    const sw = screen.getByTestId('widget-show-mark');
+    expect(sw.props.value).toBe(true);
+    expect(screen.getByText('رسم الطقس في الخلفية')).toBeTruthy();
+    services.updateWidgets.mockClear();
+    await fireEvent(sw, 'valueChange', false);
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetShow: expect.objectContaining({ mark: false, temp: true }) })));
+    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ show: expect.objectContaining({ mark: false }) })));
+  });
+
   it('«شفافية الخلفية»: the percent is the transparency, «+» clears the background, every tap counts and redraws (Mohamed, 21 Dec 07:33)', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');

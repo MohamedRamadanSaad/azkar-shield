@@ -242,7 +242,8 @@ describe('fitting the box (small, usual and large phones)', () => {
 
 describe('the prayer widgets’ plumbing', () => {
   it('are drawn by their names', () => {
-    const s = snap(DAY);
+    // Without the weather behind them (widget/weatherMark), each name is its widget as it is.
+    const s = { ...snap(DAY), wxMark: undefined };
     expect(renderWidgetFor(PRAYER_WIDGET_NAMES.wide, s).type).toBe(PrayerWide);
     expect(renderWidgetFor(PRAYER_WIDGET_NAMES.list, s).type).toBe(PrayerList);
     expect(renderWidgetFor(PRAYER_WIDGET_NAMES.arc, s).type).toBe(PrayerArc);

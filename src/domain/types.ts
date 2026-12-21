@@ -285,6 +285,8 @@ export interface WidgetShow {
   readonly date: boolean;
   /** The next prayer's time beside its name, and the countdown under it. */
   readonly next: boolean;
+  /** The weather now as a faint picture behind the content (Mohamed, 21 Dec, art/weatherMark). */
+  readonly mark: boolean;
 }
 
 export type BackgroundTone = 'gold' | 'green' | 'blue' | 'rose' | 'grey' | 'off';

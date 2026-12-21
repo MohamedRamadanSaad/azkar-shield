@@ -115,7 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   widgetFont: 1,
   widgetStyle: 'default',
   widgetOpacity: 1,
-  widgetShow: { temp: true, seconds: true, azkar: true, date: true, next: true },
+  widgetShow: { temp: true, seconds: true, azkar: true, date: true, next: true, mark: true },
   updateDismissed: 0,
   showWeather: true,
   backgroundTone: 'gold',
@@ -162,7 +162,7 @@ export function stepWidgetTransparency(opacity: number, more: boolean): number {
 function cleanWidgetShow(raw: unknown, showWeather: boolean): WidgetShow {
   const w = (raw ?? {}) as Partial<WidgetShow>;
   const on = (v: unknown, fallback = true) => (typeof v === 'boolean' ? v : fallback);
-  return { temp: on(w.temp, showWeather), seconds: on(w.seconds), azkar: on(w.azkar), date: on(w.date), next: on(w.next) };
+  return { temp: on(w.temp, showWeather), seconds: on(w.seconds), azkar: on(w.azkar), date: on(w.date), next: on(w.next), mark: on(w.mark) };
 }
 
 /** The widget text size, on its 0.1 steps, within its range (1 when unset or broken). */

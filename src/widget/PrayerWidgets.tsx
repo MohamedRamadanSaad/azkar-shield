@@ -119,7 +119,7 @@ const smOf = (n: number) => clamp(Math.round(n * 0.46), 10, 17);
 const liveOf = (n: number) => clamp(Math.round(n * 0.62), 11, 24);
 /** The next prayer's time beside its name, smaller. */
 const timeOf = (n: number) => Math.max(10, Math.round(n * 0.6));
-const showOf = (s: Snapshot) => s.show ?? { temp: true, seconds: true, azkar: true, date: true, next: true };
+const showOf = (s: Snapshot) => s.show ?? { temp: true, seconds: true, azkar: true, date: true, next: true, mark: true };
 
 /** The name and, beside it, its time (Mohamed, 20 Dec 23:14), in em of the name's size. */
 function nameEms(s: Snapshot): number {
