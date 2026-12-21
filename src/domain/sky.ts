@@ -27,12 +27,25 @@ export interface SkyBody {
   readonly height: number;
 }
 
-export interface MoonBody extends SkyBody {
+/**
+ * The moon as it looks now from the user's place (Mohamed, 21 Dec, board «azkartimesarc»: «القمر يكون
+ * بنفس الشكل اللي موجود عليه»): how much of it is lit, waxing or waning, and which way its bright side
+ * faces.
+ */
+export interface MoonPhase {
   /** Lit share of the disc, 0 (new) … 1 (full). */
   readonly fraction: number;
   /** Waxing (first half of the month) or waning. */
   readonly waxing: boolean;
+  /**
+   * Where the bright limb points on a picture, in degrees as SVG turns (0 right, -90 up, 90 down):
+   * towards the sun, as seen from the user's place at that moment (the limb's position angle less
+   * the parallactic angle). A new crescent after Maghrib in Riyadh lies on its back, lit below.
+   */
+  readonly limb: number;
 }
+
+export interface MoonBody extends SkyBody, MoonPhase {}
 
 export interface SkyState {
   readonly phase: SkyPhase;
@@ -42,6 +55,8 @@ export interface SkyState {
   readonly dawn: number;
   /** Dusk light at the horizon, 1 … 0 (Maghrib → Isha). */
   readonly dusk: number;
+  /** The moon's look now, up or not: for the small weather picture at night. */
+  readonly moonPhase?: MoonPhase;
 }
 
 const HOUR = 3600000;
@@ -70,6 +85,24 @@ export function sunBody(now: Date, c: Coordinates, sunrise: Date, sunset: Date):
   };
 }
 
+const DEG = 180 / Math.PI;
+
+/** The moon's lit share, waxing or waning, and its bright side's direction from `c` at `now`. */
+export function moonPhaseAt(now: Date, c: Coordinates): MoonPhase {
+  const illum = SunCalc.getMoonIllumination(now);
+  const pos = SunCalc.getMoonPosition(now, c.latitude, c.longitude);
+  const waxing = illum.phase < 0.5;
+  // Below the horizon (a prayer's hour when the moon is down, as at Fajr tonight) there is no moon to look
+  // at: it is drawn as pictures draw it, lit on the right while it waxes and on the left as it wanes.
+  if (pos.altitude <= 0) return { fraction: illum.fraction, waxing, limb: waxing ? 0 : 180 };
+  // The zenith angle of the bright limb (anticlockwise from straight up), turned into an SVG direction.
+  const zenith = (illum.angle - pos.parallacticAngle) * DEG;
+  let limb = (-90 - zenith) % 360;
+  if (limb > 180) limb -= 360;
+  if (limb <= -180) limb += 360;
+  return { fraction: illum.fraction, waxing, limb: Math.round(limb * 10) / 10 };
+}
+
 /**
  * The moon's current pass: the last rise before now and the next set after it,
  * searched over three days around now. Null while the moon is below the horizon.
@@ -87,8 +120,7 @@ export function moonBody(now: Date, c: Coordinates): MoonBody | null {
   }
   const rise = Math.max(...rises.filter((r) => r <= t), -Infinity);
   const set = Math.min(...sets.filter((s) => s > t), Infinity);
-  const illum = SunCalc.getMoonIllumination(now);
-  const phase = { fraction: illum.fraction, waxing: illum.phase < 0.5 };
+  const phase = moonPhaseAt(now, c);
   if (!Number.isFinite(rise) || !Number.isFinite(set)) {
     // Circumpolar or a missing event: keep it high in the middle.
     return { progress: 0.5, height: 1, ...phase };
@@ -118,5 +150,5 @@ export function skyState(now: Date, c: Coordinates, times: DayTimes): SkyState {
 
   const dawn = phase === 'dawn' ? clamp01((t - fajr) / Math.max(sunrise - fajr, HOUR / 6)) : 0;
   const dusk = phase === 'dusk' ? clamp01(1 - (t - maghrib) / Math.max(isha - maghrib, HOUR / 6)) : 0;
-  return { phase, sun, moon: phase === 'day' ? null : moonBody(now, c), dawn, dusk };
+  return { phase, sun, moon: phase === 'day' ? null : moonBody(now, c), dawn, dusk, moonPhase: moonPhaseAt(now, c) };
 }

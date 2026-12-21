@@ -171,8 +171,11 @@ describe('the sun and the moon on the widgets are drawn whole', () => {
                   boxW = a.box.w;
                 }
               }
-              // It travels: from sunrise to sunset it crosses at least half the drawing, never standing in one place.
-              if (xs.length) expect([name, size, font, lang, night, xs[xs.length - 1] - xs[0] >= 0.5 * boxW]).toEqual([name, size, font, lang, night, true]);
+              // It travels: from sunrise to sunset it crosses at least half the drawing, never standing in one place;
+              // on the dashboard's smallest cell (250 × 110), whose dome has no room above the next prayer, a
+              // third of it, as the board «azkartimesarc» showed for design ج.
+              const least = name === 'AzkarTimes' && size.height <= 110 ? 0.3 : 0.5;
+              if (xs.length) expect([name, size, font, lang, night, xs[xs.length - 1] - xs[0] >= least * boxW]).toEqual([name, size, font, lang, night, true]);
             }
         }
     }

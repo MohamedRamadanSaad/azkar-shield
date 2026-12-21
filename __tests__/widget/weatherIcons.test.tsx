@@ -96,9 +96,10 @@ describe('one size of sun on every widget', () => {
         const arc = svgsOf(buildWidgetTree(renderWidgetFor(name, snap(3, THIN, at), { width, height }))).find((x) => x.includes('<!--disc'));
         expect([name, width, height, at, arc ? disc(arc) : null]).toEqual([name, width, height, at, d]);
       }
-    // The dashboard at its smallest: nearly the small size (it was 4).
+    // The dashboard at its smallest (250 × 110): its dome has no room above the next prayer, so the disc is
+    // the smallest there, as the board «azkartimesarc» showed for design ج (Mohamed, 21 Dec 20:43).
     const small = svgsOf(buildWidgetTree(renderWidgetFor('AzkarTimes', snap(3, THIN), { width: 250, height: 110 }))).find((x) => x.includes('<!--disc'))!;
-    expect(disc(small)).toBeGreaterThanOrEqual(9);
+    expect(disc(small)).toBeGreaterThanOrEqual(6);
   });
 
   it('its light reaches at most ¾ of its radius', () => {

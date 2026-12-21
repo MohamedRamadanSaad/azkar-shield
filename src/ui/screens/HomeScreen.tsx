@@ -12,7 +12,7 @@ import { suraName } from '../quranUi';
 import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { boardIndices, essentialIndices } from '../../domain/essentials';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
-import { skyState } from '../../domain/sky';
+import { moonPhaseAt, skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
 import type { PrayerId, SessionKind } from '../../domain/types';
 import { zikrTitle } from '../../i18n/zikr';
@@ -270,7 +270,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
             <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
             <NextCount testID="next-countdown" show="phrase" target={snapshot.next.atMs} clock={clock} f={f} style={[s.nextLabel, { color: c.onAccent }]} />
-            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} day={dayNow} surface={cardSurface} room={screenW - 100 - Math.round(150 * skyScale)} /></View> : null}
+            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} day={dayNow} surface={cardSurface} room={screenW - 100 - Math.round(150 * skyScale)} moon={sky.moonPhase} /></View> : null}
           </View>
           <View style={[s.nextCol, s.nextEnd]}>
             <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} look={reading ? weatherLook(reading.code, dayNow ?? reading.day, reading.clouds) : undefined} surface={cardSurface} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
@@ -319,6 +319,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                     surface={c.mode === 'dark' ? 'dark' : 'light'}
                     dim={!p.isNext && !leftOf(p.id)}
                     label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.look.kind]}`}
+                    moon={h.look.night ? moonPhaseAt(new Date(p.atMs ?? now.getTime()), settings.location) : undefined}
                   />
                   </View>
                   </View>

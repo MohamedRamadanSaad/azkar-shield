@@ -8,6 +8,7 @@
  *     (__tests__/widget/weatherMark).
  * The picture is clipped to the card's rounded corners.
  */
+import type { MoonPhase } from '../domain/sky';
 import type { WeatherKind } from '../domain/weather';
 import { nodesSvg, skyNodes, skyParams, VIEW } from './skyIcon';
 
@@ -41,8 +42,8 @@ const n = (v: number) => (Math.round(v * 100) / 100).toString();
  * the widgets' small picture (art/skyIcon, board «weathericons»), the sun and the back cloud cut a
  * little round the front cloud so the shapes read apart in one colour.
  */
-export function markGlyph(kind: WeatherKind, ink: string, id: string, night = kind === 'moon', dim = false): { defs: string; body: string } {
-  const svg = nodesSvg(skyNodes(skyParams(kind, dim), { night: night || kind === 'moon', mono: ink, id }));
+export function markGlyph(kind: WeatherKind, ink: string, id: string, night = kind === 'moon', dim = false, moon?: Pick<MoonPhase, 'fraction' | 'limb'>): { defs: string; body: string } {
+  const svg = nodesSvg(skyNodes(skyParams(kind, dim), { night: night || kind === 'moon', mono: ink, id, moon }), id);
   const m = /^<defs>(.*?)<\/defs>/.exec(svg);
   const body = m ? svg.slice(m[0].length) : svg;
   return { defs: m ? m[1] : '', body: `<g transform="scale(${n(24 / VIEW.size)}) translate(${-VIEW.x} ${-VIEW.y})">${body}</g>` };
@@ -68,12 +69,12 @@ export function markBoxes(style: MarkStyle, W: number, H: number, rtl: boolean):
 }
 
 /** The whole picture, W × H, clipped to the card's corners (radius `r`). */
-export function weatherMarkSvg(kind: WeatherKind, W: number, H: number, r: number, rtl: boolean, ink: MarkInk, style: MarkStyle = MARK_STYLE, night = kind === 'moon', dim = false): string {
-  const key = `${kind}${night ? 'n' : 'd'}${dim ? 'm' : ''}${style}${W}x${H}${rtl ? 'r' : 'l'}${ink.ink}`;
+export function weatherMarkSvg(kind: WeatherKind, W: number, H: number, r: number, rtl: boolean, ink: MarkInk, style: MarkStyle = MARK_STYLE, night = kind === 'moon', dim = false, moon?: Pick<MoonPhase, 'fraction' | 'limb'>): string {
+  const key = `${kind}${night ? 'n' : 'd'}${dim ? 'm' : ''}${style}${W}x${H}${rtl ? 'r' : 'l'}${ink.ink}${moon ? `${moon.fraction.toFixed(2)}${moon.limb}` : ''}`;
   let hash = 0;
   for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
   const id = `wm${hash.toString(36)}`;
-  const g = markGlyph(kind, ink.ink, id, night, dim);
+  const g = markGlyph(kind, ink.ink, id, night, dim, moon);
   const uses = markBoxes(style, W, H, rtl)
     .map((b) => `<g transform="translate(${n(b.x)} ${n(b.y)}) scale(${n(b.s / 24)})">${g.body}</g>`)
     .join('');

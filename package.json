@@ -56,6 +56,7 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
     "audit": "node scripts/screens/audit.mjs",
+    "previews": "WIDGET_DUMP=/tmp/wprev/trees.json jest __tests__/tools/widgetPreviews.dump.tsx --testMatch '**/*.dump.tsx' && python3 scripts/screens/widget-previews.py /tmp/wprev/trees.json",
     "postinstall": "patch-package"
   },
   "private": true,

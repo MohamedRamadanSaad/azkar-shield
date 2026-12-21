@@ -24,7 +24,7 @@ import { asDashboard, type Snapshot } from '../domain/snapshot';
 import type { WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
 import { weatherSvg } from '../art/weather';
-import { arcSvg } from '../art/sky';
+import { arcSvg, domeSvg, planDome } from '../art/sky';
 import { discFor, sunReach } from '../art/discPlace';
 import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import { boardSvg, shieldSvg } from './svg';
@@ -99,6 +99,8 @@ const NEXT_W = 124;
  * and shrunk to 68 × 28, its sun a speck; board «weathericons», 21 Dec), the sun as on every widget.
  */
 export const SKY_BOARD = { w: 96, h: 34 } as const;
+/** How much of the dashboard card's top padding (10 dp) its arc may rise into: 2 dp stay. */
+export const DOME_PAD = 8;
 
 /** A placed widget's size in dp, as Android reports it. */
 export interface WidgetSize {
@@ -670,11 +672,20 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
   const topH = Math.max(0, H - 20 - rowGap - panelHeight(L.nameSize, L.timeSize, padV) - 2);
   const countW = Math.round(Math.max(96 * kW, L.countSize * 5));
   const align = rtl ? 'flex-end' : 'flex-start';
+  // The arc (board «azkartimesarc», design ج): half an ellipse over the next prayer and its countdown.
+  // Where its box is too low for the whole disc to pass over them, the dome rises into the empty room
+  // above it: first the row's own spare height, then up to 8 dp of the card's top padding (the card's
+  // padding gives what the row then takes back above itself, so nothing else moves).
+  const skyWords = dashSkyWords(snapshot, L, show.next);
+  const spare = Math.floor((topH - L.skyH) / 2);
+  const dome = planDome(L.skyW, L.skyH, skyWords, discFor(H), Math.max(0, spare + DOME_PAD));
+  const lift = dome.rise ? Math.max(0, Math.min(DOME_PAD, dome.rise - spare)) : 0;
+  const domeArt = domeSvg(snapshot.sky, C.text, L.skyW, L.skyH, dome, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), skyWords, wxToneOf(snapshot.look?.id, snapshot.theme));
 
   const temp = snapshot.weather ? (
     <FlexWidget key="temp" accessibilityLabel={snapshot.weather.a11y} style={{ width: L.tempW, flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
-        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light', snapshot.weather.night, snapshot.weather.dim)} style={{ width: L.tempIcon, height: L.tempIcon }} />,
+        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light', snapshot.weather.night, snapshot.weather.dim, snapshot.sky.moonPhase)} style={{ width: L.tempIcon, height: L.tempIcon }} />,
         <FlexWidget key="g" style={{ width: 3 }} />,
         <TextWidget key="deg" allowFontScaling={false} text={snapshot.weather.deg} maxLines={1} style={{ fontSize: L.tempSize, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />,
       ])}
@@ -725,7 +736,7 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
           {snapshot.weather && L.tempSize && L.placeMode !== 'inline' ? <FlexWidget style={{ flexDirection: 'row', marginTop: 2 }}>{temp}</FlexWidget> : <FlexWidget style={{ height: 1 }} />}
         </FlexWidget>,
         <OverlapWidget key="sky" style={{ width: L.skyW, height: L.skyH }}>
-          <SvgWidget svg={arcSvg(snapshot.sky, C.text, L.skyW, L.skyH, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind, snapshot.weather?.dim), dashSkyWords(snapshot, L, show.next), wxToneOf(snapshot.look?.id, snapshot.theme), discFor(H))} style={{ width: L.skyW, height: L.skyH }} />
+          {dome.rise ? <FlexWidget style={{ width: L.skyW, height: L.skyH }} /> : <SvgWidget svg={domeArt} style={{ width: L.skyW, height: L.skyH }} />}
           {/* The next prayer and its countdown sit under the arch, on the horizon. */}
           <FlexWidget style={{ width: L.skyW, height: L.skyH, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 }}>
             <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={1}>
@@ -737,9 +748,21 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
       ])}
     </FlexWidget>
   );
+  // A raised dome is drawn over the row, from its own top: the row is laid out as before under it.
+  const skyX = rtl ? 0 : inner - L.skyW;
+  const head = dome.rise ? (
+    <OverlapWidget style={{ width: 'match_parent', height: topH + lift }}>
+      <FlexWidget style={{ width: 'match_parent', height: topH + lift, paddingTop: lift }}>{top}</FlexWidget>
+      <FlexWidget style={{ width: 'match_parent', height: topH + lift, paddingTop: lift + spare - dome.rise, paddingLeft: skyX }}>
+        <SvgWidget svg={domeArt} style={{ width: L.skyW, height: L.skyH + dome.rise }} />
+      </FlexWidget>
+    </OverlapWidget>
+  ) : (
+    top
+  );
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(snapshot), paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'column', justifyContent: 'center' }}>
-      {top}
+    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(snapshot), paddingHorizontal: 12, paddingTop: 10 - lift, paddingBottom: 10, flexDirection: 'column', justifyContent: 'center' }}>
+      {head}
       <PrayerPanel snapshot={snapshot} marginTop={rowGap} nameSize={L.nameSize} timeSize={L.timeSize} width={W} padV={padV} />
     </FlexWidget>
   );
@@ -816,7 +839,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   // header's width to the large, bold text.
   const sky = (
     <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 4 }}>
-      <SvgWidget svg={arcSvg(snapshot.sky, C.text, SKY_BOARD.w, SKY_BOARD.h, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind, snapshot.weather?.dim), [], wxToneOf(snapshot.look?.id, snapshot.theme), discFor(size?.height ?? 330))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+      <SvgWidget svg={arcSvg(snapshot.sky, C.text, SKY_BOARD.w, SKY_BOARD.h, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), [], wxToneOf(snapshot.look?.id, snapshot.theme), discFor(size?.height ?? 330))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
     </FlexWidget>
   );
   return (

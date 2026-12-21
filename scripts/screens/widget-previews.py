@@ -1,10 +1,12 @@
 # Renders the picker previews of the home-screen widgets (Mohamed, 20 Dec: the widget list showed only
-# the app icon). Each widget is drawn alone from the dumped trees (Arabic, the dark widget theme, before
-# Maghrib with the morning azkar read, a phone-sized cell), on a transparent page, then saved to
-# assets/widget-previews/<name>.png, which app.json gives to the widget plugin as `previewImage`.
+# the app icon). Each widget is drawn alone from its own layout tree (__tests__/tools/previewTrees.tsx:
+# Arabic, the dark widget theme, 21 Dec 10:30 with the morning azkar read, a phone-sized cell), on a
+# transparent page, then saved to assets/widget-previews/<name>.png, which app.json gives to the widget
+# plugin as `previewImage`. Run it after any change to what a widget draws (21 Dec, board
+# «azkartimesarc»: the list showed the old arc); the dump also writes the trees' fingerprints, which
+# __tests__/config/widgetPreviews.test.ts checks:
 #
-#   WIDGET_LANGS=ar WIDGET_DUMP=/tmp/wprev/trees.json npx jest __tests__/tools/widgetTrees.dump.tsx --testMatch '**/*.dump.tsx'
-#   python3 scripts/screens/widget-previews.py /tmp/wprev/trees.json
+#   npm run previews
 import json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,7 +43,7 @@ for name, (key, w, h) in WIDGETS.items():
 .w{{border-radius:22px;overflow:hidden;width:{w}px;height:{h}px}}
 </style></head><body><div class="w">{node(z[key])}</div>{FIT}</body></html>'''
     # The live countdown's stand-in in Arabic digits, as an Arabic phone shows it.
-    page = page.replace('>01:55</span>', '>٠١:٥٥</span>')
+    page = page.replace('>01:55</span>', '>' + z.get('count', '٠١:٥٥') + '</span>')
     html = os.path.join(tmp, f'{name}.html')
     open(html, 'w', encoding='utf-8').write(page)
     shot = os.path.join(tmp, f'{name}.png')

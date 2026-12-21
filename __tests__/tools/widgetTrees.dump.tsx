@@ -38,7 +38,7 @@ const PLACES = {
 };
 
 // Plus the soft red of pending azkar (morning at 13:00, evening at 20:00, with the "!"), and the widget's own text size at both ends.
-const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean; noWeather?: boolean; noPlace?: boolean }> = {
+const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]; alert?: boolean; at?: Date; font?: number; urgent?: boolean; noWeather?: boolean; noPlace?: boolean; code?: number }> = {
   '': {},
   gps: { location: PLACES.gps },
   long: { location: PLACES.long },
@@ -54,6 +54,11 @@ const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]
   pwday: { at: new Date(2026, 10, 28, 16, 17) },
   pwnight: { at: new Date(2026, 10, 28, 22, 47) },
   noplace: { noPlace: true },
+  // The moon as it is (board «azkartimesarc», 21 Dec): a clear night with the waxing gibbous moon, a
+  // partly cloudy morning, each at the default and the large widget text.
+  moon: { at: new Date(2026, 11, 21, 20, 5), code: 0 },
+  moon13: { at: new Date(2026, 11, 21, 20, 5), code: 0, font: 1.3 },
+  day13: { at: new Date(2026, 11, 21, 10, 30), font: 1.3 },
 };
 
 it('dumps widget trees', () => {
@@ -64,7 +69,7 @@ it('dumps widget trees', () => {
         const s = { ...DEFAULT_SETTINGS, onboarded: !v.noPlace, showWeather: !v.noWeather, language: lang, widgetTheme: theme, location: v.location ?? DEFAULT_SETTINGS.location, azkarAlertInWidget: !!v.alert, widgetFont: v.font ?? 1, ...(v.urgent ? { reminders: { ...DEFAULT_SETTINGS.reminders, e: { ...DEFAULT_SETTINGS.reminders.e, anchor: 'before' as const, minutes: 30 } } } : {}) };
         // 06:54: before sunrise, the morning session open, the longest next-prayer label in most languages.
         const when = v.at ?? new Date(2026, 10, 28, 4, 54);
-        const reading = { at: when.getTime() - 60_000, lat: roundCoord(s.location.latitude), lon: roundCoord(s.location.longitude), temp: variant === 'long' ? -12 : 24, max: 28, min: 15, code: variant === 'gps' ? 61 : 2, day: true };
+        const reading = { at: when.getTime() - 60_000, lat: roundCoord(s.location.latitude), lon: roundCoord(s.location.longitude), temp: variant === 'long' ? -12 : 24, max: 28, min: 15, code: v.code ?? (variant === 'gps' ? 61 : 2), day: true };
         const full = AZKAR.map((z) => z.repeat);
         const buckets: Record<`${'m' | 'e'}:${string}`, number[]> = variant === 'pwday' ? { 'm:2026-11-28': full } : variant === 'pwnight' ? { 'm:2026-11-28': full, 'e:2026-11-28': full } : { 'e:2026-11-27': AZKAR.map((z, i) => (i < 20 ? z.repeat : 0)) };
         const snap = withWeather(buildSnapshot(when, s, { buckets }), reading, when.getTime());

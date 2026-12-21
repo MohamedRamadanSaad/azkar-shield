@@ -1,8 +1,8 @@
 /**
  * A small sky drawn on the next-prayer card: the horizon, the arch the sun
  * (or the moon) travels, and the body itself where it really is now. Dawn and
- * dusk light glow at the horizon; nights show a few stars, and the moon with
- * its real phase when it is up. The sky is drawn as seen facing south, so
+ * dusk light glow at the horizon; nights show a few stars, and the moon as it
+ * is tonight when it is up (its phase and the way its bright side faces, art/moon). The sky is drawn as seen facing south, so
  * bodies rise on the left and set on the right in either language.
  */
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -12,9 +12,8 @@ import type { WeatherLook } from '../../domain/weather';
 import { useSkyMorph } from '../useSkyMorph';
 import { SkyShapes } from './WeatherChip';
 import { GOLD } from '../theme';
-import { BASE, GLOW, GLOW_STOPS, SKY_COLORS, SKY_H, SKY_W, SUN_GOLD, archPath, archPoint, glowCenter, moonLitPath } from '../../art/sky';
-
-const MOON_SILVER = SKY_COLORS.moon;
+import { BASE, GLOW, GLOW_STOPS, SKY_H, SKY_W, SUN_GOLD, archPath, archPoint, glowCenter } from '../../art/sky';
+import { MOON_INK, moonNodes } from '../../art/moon';
 
 const STARS = [
   [22, 14, 1.1],
@@ -79,7 +78,7 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1, look, s
       {sky.dusk > 0 ? <Ellipse testID="sky-dusk" {...glowCenter('dusk')} rx={GLOW.rx} ry={GLOW.ry} fill="url(#glow)" clipPath="url(#above)" opacity={sky.dusk} /> : null}
 
       <Path d={archPath()} stroke={ink} strokeOpacity={0.35} strokeWidth={1.2} strokeDasharray="3 4" fill="none" />
-      {body ? <Path d={archPath(0, body.progress)} stroke={sky.sun ? GOLD.light : MOON_SILVER} strokeOpacity={0.9} strokeWidth={1.8} strokeLinecap="round" fill="none" /> : null}
+      {body ? <Path d={archPath(0, body.progress)} stroke={sky.sun ? GOLD.light : MOON_INK[surface].lit} strokeOpacity={0.9} strokeWidth={1.8} strokeLinecap="round" fill="none" /> : null}
       <Rect testID="sky-horizon" x={0} y={BASE - 0.6} width={SKY_W} height={1.2} fill="url(#horizon)" />
 
       {sky.sun && at ? (
@@ -107,9 +106,8 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1, look, s
 
       {sky.moon && at ? (
         <G testID="sky-moon" opacity={body0}>
-          <Circle cx={at.x} cy={at.y} r={10.5} fill={MOON_SILVER} opacity={0.16} />
-          <Circle cx={at.x} cy={at.y} r={6.5} fill={MOON_SILVER} opacity={0.22} />
-          <Path d={moonLitPath(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing)} fill={MOON_SILVER} />
+          {/* The moon as it is tonight, as big as the sun (board «azkartimesarc»). */}
+          <SkyShapes id="moon" nodes={moonNodes(at.x, at.y, SUN_R, sky.moon, { surface })} />
         </G>
       ) : null}
 

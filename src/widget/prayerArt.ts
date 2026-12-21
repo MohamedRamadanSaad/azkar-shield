@@ -6,7 +6,7 @@
  */
 import { chooseArcAt, DISC, moonReach, sunReach } from '../art/discPlace';
 export { DISC, discFor } from '../art/discPlace';
-import { moonIcon, SKY_COLORS, SUN_GOLD, sunIcon } from '../art/sky';
+import { moonSvg, moonTrail, SUN_GOLD, sunIcon } from '../art/sky';
 import { weatherOver, wordsClip, wxFaint, wxRays, type Rect, type WxKind, type WxTone } from '../art/weatherOver';
 import type { SkyState } from '../domain/sky';
 
@@ -41,7 +41,7 @@ export interface ArcGeometry {
 export function arcGeometry(width: number, height: number, ground?: number, disc = discRadius(height), square = 2, reach?: number): ArcGeometry {
   const base = height - Math.max(ground ?? 0, GROUND_MIN, Math.round(height * GROUND_SHARE));
   // The ends and the top stand a disc's whole reach (glow and rays) inside, so it is never cut (21 Dec 07:23).
-  const inset = (reach ?? Math.max(sunReach(disc), moonReach(disc + 1))) + 0.5;
+  const inset = (reach ?? Math.max(sunReach(disc), moonReach(disc))) + 0.5;
   return { width, height, base, left: inset, right: width - inset, top: inset, square };
 }
 
@@ -99,7 +99,8 @@ export interface ArcWords {
 
 export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number, height: number, ink: ArcInk = NAVY_INK, wx: WxKind = 'clear', words: ArcWords = {}): string {
   const r0 = words.disc ?? discRadius(height);
-  const reachOf = sky.moon && !sky.sun ? (rr: number) => moonReach(rr + 1) : sunReach;
+  // The moon as big as the sun (board «azkartimesarc»).
+  const reachOf = sky.moon && !sky.sun ? moonReach : sunReach;
   const body0 = sky.sun ?? sky.moon;
   // The sun or the moon is drawn whole, never cut: it travels the stretch of the arch where it stands
   // above the horizon, inside the drawing and clear of every word; on an arc too small for it the disc,
@@ -115,7 +116,8 @@ export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number,
   }
   const avoid = words.avoid ?? [];
   const body = sky.sun ?? sky.moon;
-  const lit = sky.sun ? SUN_GOLD : SKY_COLORS.moon;
+  const lightCard = words.tone === 'light';
+  const lit = sky.sun ? SUN_GOLD : moonTrail(lightCard);
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
   if (!sky.sun) for (const [x, y, r] of STARS) s += `<circle cx="${(x * width).toFixed(1)}" cy="${(y * g.base).toFixed(1)}" r="${r}" fill="${ink.line}" opacity="0.5"/>`;
   // The ground: a soft band under the horizon, and the horizon itself, a clear line.
@@ -133,6 +135,6 @@ export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number,
   const mark = (rr: number, reach: number) =>
     `<!--disc ${[p.x - rr, p.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}--><!--reach ${[p.x - reach, p.y - reach, 2 * reach, 2 * reach].map((v) => v.toFixed(2)).join(',')}-->`;
   if (sky.sun) s += `${mark(r, sunReach(r))}${sunIcon(p.x, p.y, r, SUN_GOLD, { rays: wxRays(wx), faint: wxFaint(wx) })}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, p.x, p.y, r, fit)}</g>`;
-  else if (sky.moon) s += `${mark(r + 1, moonReach(r + 1))}${moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing, SKY_COLORS.moon, wxFaint(wx))}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, p.x, p.y, r + 1, fit)}</g>`;
+  else if (sky.moon) s += `${mark(r, moonReach(r))}${moonSvg(p.x, p.y, r, sky.moon, lightCard, wxFaint(wx))}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, p.x, p.y, r, fit)}</g>`;
   return `${s}</svg>`;
 }

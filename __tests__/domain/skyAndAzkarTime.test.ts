@@ -131,11 +131,14 @@ describe('sky drawing geometry', () => {
     expect(archPoint(0.25).y).toBeCloseTo(archPoint(0.75).y);
   });
   it('draws a crescent with the terminator curving back, a gibbous with it bulging past the centre', () => {
-    // waxing: limb on the right (sweep 1); crescent terminator sweep 0, gibbous sweep 1
-    expect(moonLitPath(10, 10, 5, 0.2, true)).toMatch(/A5 5 0 0 1 .* A3[.0-9]* 5 0 0 0 /);
-    expect(moonLitPath(10, 10, 5, 0.8, true)).toMatch(/A5 5 0 0 1 .* A3[.0-9]* 5 0 0 1 /);
-    // waning mirrors it
-    expect(moonLitPath(10, 10, 5, 0.2, false)).toMatch(/A5 5 0 0 0 .* A3[.0-9]* 5 0 0 1 /);
+    // The bright limb to the right (0°): from the top round the right to the bottom; the terminator
+    // turns back for a crescent (sweep 0) and bulges past the centre for a gibbous moon (sweep 1).
+    expect(moonLitPath(10, 10, 5, 0.2, 0)).toBe('M10 5A5 5 0 0 1 10 15A3 5 0 0 0 10 5Z');
+    expect(moonLitPath(10, 10, 5, 0.8, 0)).toBe('M10 5A5 5 0 0 1 10 15A3 5 0 0 1 10 5Z');
+    // Turned to the left (a waning moon in the south): the same shape from the bottom round the left.
+    expect(moonLitPath(10, 10, 5, 0.2, 180)).toBe('M10 15A5 5 0 0 1 10 5A3 5 180 0 0 10 15Z');
+    // Lit upwards (tonight in Riyadh, 21 Dec): from the left round the top to the right.
+    expect(moonLitPath(10, 10, 5, 0.9, -90)).toBe('M5 10A5 5 0 0 1 15 10A4 5 -90 0 1 5 10Z');
   });
 });
 

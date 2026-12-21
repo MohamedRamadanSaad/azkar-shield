@@ -11,7 +11,9 @@
  * pictures, draw the same numbers as an SVG string. The picture is drawn in a 48-unit box; it fills
  * `VIEW` (5…43), its usual view box.
  */
+import type { MoonPhase } from '../domain/sky';
 import type { WeatherKind } from '../domain/weather';
+import { MOON_INK, moonNodes } from './moon';
 
 /** How much of each part is drawn, 0 … 1 (the cloud up to 1.4, when it covers the whole sky). */
 export interface SkyParams {
@@ -86,7 +88,7 @@ export function mixSky(a: SkyParams, b: SkyParams, x: number, worse: boolean): S
 
 /** A drawing as a small tree, so the app (react-native-svg) and the widgets (an SVG string) draw the same. */
 export type SkyNode =
-  | { readonly t: 'g'; readonly opacity?: number; readonly mask?: string; readonly kids: readonly SkyNode[] }
+  | { readonly t: 'g'; readonly opacity?: number; readonly mask?: string; /** A path the group is clipped to. */ readonly clip?: string; readonly kids: readonly SkyNode[] }
   | { readonly t: 'circle'; readonly cx: number; readonly cy: number; readonly r: number; readonly fill: string; readonly opacity?: number; readonly stroke?: string; readonly sw?: number }
   | { readonly t: 'rect'; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rx: number; readonly fill: string; readonly stroke?: string; readonly sw?: number }
   | { readonly t: 'path'; readonly d: string; readonly fill?: string; readonly stroke?: string; readonly sw?: number; readonly opacity?: number; readonly cap?: boolean };
@@ -106,14 +108,13 @@ export interface SkyDraw {
   readonly mono?: string;
   /** For the cut-out of a one-colour picture. */
   readonly id?: string;
+  /** At night: the moon as it is now (its lit share and the way its bright side faces, domain/sky). */
+  readonly moon?: Pick<MoonPhase, 'fraction' | 'limb'>;
 }
 
 /** The view box the picture fills. */
 export const VIEW = { x: 5, y: 5, size: 38 } as const;
 export const SUN_GOLD_ICON = '#FDB813';
-const MOON = '#F1E3A6';
-/** On a light card the pale moon would not show: a deeper gold. */
-const MOON_ON_LIGHT = '#D9AE3E';
 const EDGE = '#B5BECB';
 const BOLT = '#FFC21F';
 const CLOUDS = { dark: ['#FFFFFF', '#CFD5DE', '#8C96A6'], light: ['#FFFFFF', '#C3CAD5', '#6F7989'] } as const;
@@ -134,23 +135,6 @@ function cloudShapes(cx: number, by: number, w: number, fill: string, stroke?: s
     { t: 'circle', cx: r2(cx - 0.2 * w), cy: r2(by - h), r: r2(0.2 * w), fill, stroke, sw },
     { t: 'circle', cx: r2(cx + 0.1 * w), cy: r2(by - 0.37 * w), r: r2(0.27 * w), fill, stroke, sw },
   ];
-}
-
-/** The crescent: the disc less a disc set off towards its upper right. */
-function crescent(x: number, y: number, r: number): string {
-  const ix = x + 0.42 * r;
-  const iy = y - 0.32 * r;
-  const ri = 0.82 * r;
-  const dx = ix - x;
-  const dy = iy - y;
-  const d = Math.hypot(dx, dy);
-  const a = (r * r - ri * ri + d * d) / (2 * d);
-  const h = Math.sqrt(Math.max(0, r * r - a * a));
-  const bx = x + (a * dx) / d;
-  const by = y + (a * dy) / d;
-  const p1 = [bx - (h * dy) / d, by + (h * dx) / d];
-  const p2 = [bx + (h * dy) / d, by - (h * dx) / d];
-  return `M${r2(p1[0])} ${r2(p1[1])}A${r2(r)} ${r2(r)} 0 1 0 ${r2(p2[0])} ${r2(p2[1])}A${r2(ri)} ${r2(ri)} 0 0 1 ${r2(p1[0])} ${r2(p1[1])}Z`;
 }
 
 const spark = (x: number, y: number, s: number) =>
@@ -247,9 +231,14 @@ export function skyNodes(p: SkyParams, o: SkyDraw = {}): SkyNode[] {
       }
       kids.push({ t: 'circle', cx: r2(sx), cy: r2(sy), r: r2(r), fill: gold });
     } else {
-      const moon = M ?? (L ? MOON_ON_LIGHT : MOON);
-      if (p.rays > 0.003) kids.push({ t: 'path', d: spark(sx + r * 1.25, sy - r * 0.95, r * 0.32 * p.rays) + spark(sx + r * 1.5, sy + r * 0.05, r * 0.22 * p.rays), fill: moon, opacity: r2(lit) });
-      kids.push({ t: 'path', d: crescent(sx, sy, r), fill: moon });
+      // The moon as it is tonight (board «azkartimesarc»), and two small stars on its dark side.
+      const star = M ?? MOON_INK[L ? 'light' : 'dark'].lit;
+      const away = (((o.moon?.limb ?? 0) + 180) * Math.PI) / 180;
+      const at = (da: number, k: number) => ({ x: sx + Math.cos(away + da) * r * k, y: sy + Math.sin(away + da) * r * k });
+      const s1 = at(-0.5, 1.55);
+      const s2 = at(0.6, 1.6);
+      if (p.rays > 0.003) kids.push({ t: 'path', d: spark(s1.x, s1.y, r * 0.3 * p.rays) + spark(s2.x, s2.y, r * 0.2 * p.rays), fill: star, opacity: r2(lit) });
+      kids.push(...moonNodes(sx, sy, r, o.moon, { surface: L ? 'light' : 'dark', mono: M }));
     }
     out.push({ t: 'g', opacity: r2(p.sun), mask: cut, kids });
   }
@@ -299,8 +288,9 @@ export function skyNodes(p: SkyParams, o: SkyDraw = {}): SkyNode[] {
 const attr = (k: string, v: string | number | undefined) => (v === undefined ? '' : ` ${k}="${v}"`);
 
 /** The tree as SVG markup (no <svg> around it). */
-export function nodesSvg(nodes: readonly SkyNode[]): string {
+export function nodesSvg(nodes: readonly SkyNode[], idBase = 'sk'): string {
   let defs = '';
+  let clips = 0;
   const one = (n: SkyNode): string => {
     switch (n.t) {
       case 'g':
@@ -308,6 +298,12 @@ export function nodesSvg(nodes: readonly SkyNode[]): string {
           const id = n.mask.slice(4);
           defs += `<mask id="${id}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="90" height="90"><rect x="-20" y="-20" width="90" height="90" fill="#FFFFFF"/>${n.kids.map(one).join('')}</mask>`;
           return '';
+        }
+        if (n.clip) {
+          const id = `${idBase}k${clips}`;
+          clips += 1;
+          defs += `<clipPath id="${id}"><path d="${n.clip}"/></clipPath>`;
+          return `<g${attr('opacity', n.opacity)} clip-path="url(#${id})">${n.kids.map(one).join('')}</g>`;
         }
         return `<g${attr('opacity', n.opacity)}${n.mask ? ` mask="url(#${n.mask})"` : ''}>${n.kids.map(one).join('')}</g>`;
       case 'circle':

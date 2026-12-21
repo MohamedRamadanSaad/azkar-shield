@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fingerprint, PREVIEW_KEYS, previewTrees } from '../tools/previewTrees';
 
 const ROOT = join(__dirname, '..', '..');
 const app = JSON.parse(readFileSync(join(ROOT, 'app.json'), 'utf8')) as { expo: { plugins: unknown[] } };
@@ -17,5 +18,18 @@ describe('widget picker previews', () => {
       expect(w.previewImage).toBe(`./assets/widget-previews/${w.name.toLowerCase()}.png`);
       expect(existsSync(join(ROOT, w.previewImage!))).toBe(true);
     }
+  });
+
+  /*
+   * The pictures are rendered from the widgets' own trees (npm run previews), and each tree's
+   * fingerprint is kept beside them (21 Dec, board «azkartimesarc»: the list showed a round arc, the
+   * widget added another). A change to what a widget draws without new pictures fails here.
+   */
+  it('keeps every picture the drawing of its widget as it is now (else: npm run previews)', () => {
+    const kept = JSON.parse(readFileSync(join(ROOT, 'assets', 'widget-previews', 'fingerprints.json'), 'utf8')) as Record<string, string>;
+    const { trees } = previewTrees();
+    const names = plugin[1].widgets.map((w) => w.name).sort();
+    expect(Object.keys(PREVIEW_KEYS).sort()).toEqual(names);
+    for (const [name, key] of Object.entries(PREVIEW_KEYS)) expect(`${name} ${kept[name]}`).toBe(`${name} ${fingerprint(trees[key])}`);
   });
 });

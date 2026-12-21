@@ -1,3 +1,4 @@
+import { MOON_INK } from '../../src/art/moon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requestWidgetUpdate } from 'react-native-android-widget';
 import { AZKAR } from '../../src/data/azkar';
@@ -64,8 +65,9 @@ describe('widget layouts', () => {
     // The dashboard keeps «الأساسي» under «الافتراضي» (Mohamed, 20 Dec 23:24).
     expect(year.props).toMatchObject({ color: paletteOf(asDashboard(snap)).accent, fontWeight: 'bold' });
     const topSvgs = svgs(top);
-    expect(topSvgs[0]).toContain('stroke-dasharray="3 4"'); // the sky arc
-    expect(topSvgs[topSvgs.length - 1]).toContain('٢٥٪'); // the shield
+    // The sky arc (a dome, drawn over the row where it rises above it: board «azkartimesarc», ج) and the shield.
+    expect(topSvgs.filter((x) => x.includes('<!--dome') && x.includes('stroke-dasharray="3 4"'))).toHaveLength(1);
+    expect(topSvgs.filter((x) => x.includes('٢٥٪'))).toHaveLength(1);
     // The countdown sits inside the arc (drawn over it), with no clock time and no dot.
     const arc = flatten(top).find((n) => n.type === 'FrameLayoutWidget')!;
     const [slot] = slots(arc);
@@ -95,7 +97,8 @@ describe('widget layouts', () => {
     const night = buildSnapshot(new Date(2026, 10, 24, 23, 30), QUIET, EMPTY_PROGRESS);
     expect(night.sky.moon).not.toBeNull();
     const nightSky = svgs(buildWidgetTree(<BoardWidget snapshot={night} />)).find((x) => x.includes('stroke-dasharray="3 4"'))!;
-    expect(nightSky).toContain('#E8EDF7');
+    // The moon as it is tonight (art/moon), in its own pale colour.
+    expect(nightSky).toContain(MOON_INK.dark.lit);
     // the sky asks for a redraw within half an hour
     expect(day.refreshAtMs - new Date(2026, 10, 19, 10).getTime()).toBeLessThanOrEqual(30 * 60000);
   });
