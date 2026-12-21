@@ -38,6 +38,8 @@ export interface RenderOptions {
   progress?: ProgressState;
   tickMs?: number;
   stats?: Partial<StatsData>;
+  /** Widget redraw delay; 0 by default so tests see it at once. */
+  widgetDelayMs?: number;
 }
 
 export function makeServices(opts: RenderOptions = {}) {
@@ -63,7 +65,7 @@ export async function renderWithApp(ui: ReactElement, opts: RenderOptions = {}) 
   const clock = typeof nowOpt === 'function' ? nowOpt : () => nowOpt;
   const utils = await render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      <AppProvider services={services} clock={clock} tickMs={opts.tickMs ?? 60000}>
+      <AppProvider services={services} clock={clock} tickMs={opts.tickMs ?? 60000} widgetDelayMs={opts.widgetDelayMs ?? 0} statsDelayMs={800}>
         {ui}
       </AppProvider>
     </SafeAreaProvider>,

@@ -318,7 +318,8 @@ describe('reset rule, end to end', () => {
     expect(screen.getByLabelText('الدرع مكتمل بنسبة ٣ بالمئة')).toBeTruthy();
     expect(screen.getByTestId('medal-0').props.accessibilityState.checked).toBe(true);
 
-    // The widget was refreshed with the new session.
+    // The widget was refreshed with the new session (once things settle: AppProvider's widget delay).
+    await act(() => jest.advanceTimersByTime(0));
     const lastWidget = services.updateWidgets.mock.calls.at(-1)![0];
     expect(lastWidget.session.key).toBe('e:2026-11-19');
     expect(lastWidget.summary.doneCount).toBe(1);

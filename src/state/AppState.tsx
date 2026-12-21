@@ -90,9 +90,21 @@ export interface AppProviderProps {
   clock?: () => Date;
   /** How often the clock re-renders the UI (ms). Aligned to the minute when it is a whole minute. */
   tickMs?: number;
+  /**
+   * How long after the last change the home-screen widgets are redrawn (ms). Drawing the eight
+   * widgets (looks, arc, weather) takes the JS thread for a while; done on the tap that finishes a
+   * dhikr it froze the slide to the next one (Mohamed, 21 Dec). Tests pass 0.
+   */
+  widgetDelayMs?: number;
+  /** How long after the last count the day's session rows are written to the statistics (ms). */
+  statsDelayMs?: number;
 }
 
-export function AppProvider({ children, services, clock = () => new Date(), tickMs = 60000 }: AppProviderProps) {
+/** After the 350 ms pause and the slide to the next dhikr, with room for a few more taps. */
+export const WIDGET_DELAY_MS = 2000;
+export const STATS_DELAY_MS = 1500;
+
+export function AppProvider({ children, services, clock = () => new Date(), tickMs = 60000, widgetDelayMs = WIDGET_DELAY_MS, statsDelayMs = STATS_DELAY_MS }: AppProviderProps) {
   const svc = useMemo(() => ({ ...defaultServices, ...services }), [services]);
   const clockRef = useRef(clock);
   clockRef.current = clock;
@@ -178,14 +190,20 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       if (changed.length) {
         svc.stats.saveSessions(changed).then(() => setStatsVersion((v) => v + 1)).catch(() => undefined);
       }
-    }, 800);
+    }, statsDelayMs);
     return () => clearTimeout(id);
-  }, [ready, progress, svc]);
+  }, [ready, progress, svc, statsDelayMs]);
 
+  // The widgets: once things settle, never on the tap itself (a finished dhikr's slide stays smooth).
+  const latestSnapshot = useRef(snapshot);
+  latestSnapshot.current = snapshot;
   useEffect(() => {
-    if (!ready) return;
-    svc.updateWidgets(snapshot).catch(() => undefined);
-  }, [ready, snapshot.summary.doneCount, snapshot.session.key, snapshot.next.atMs, snapshot.dates.gregorian, settings, svc]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!ready) return undefined;
+    const id = setTimeout(() => {
+      svc.updateWidgets(latestSnapshot.current).catch(() => undefined);
+    }, widgetDelayMs);
+    return () => clearTimeout(id);
+  }, [ready, snapshot.summary.doneCount, snapshot.session.key, snapshot.next.atMs, snapshot.dates.gregorian, settings, svc, widgetDelayMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Persist settings + re-plan notifications.
   useEffect(() => {

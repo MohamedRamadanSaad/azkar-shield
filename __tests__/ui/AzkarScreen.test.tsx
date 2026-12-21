@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
+import { WIDGET_DELAY_MS } from '../../src/state/AppState';
 import { Alert } from 'react-native';
 import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
@@ -88,6 +89,23 @@ describe('AzkarScreen', () => {
     // Progress was persisted to the morning bucket of today.
     const saved = services.saveProgress.mock.calls.at(-1)![0];
     expect(saved.buckets['m:2026-11-19'][0]).toBe(1);
+  });
+
+  it('redraws the widgets only after the slide to the next dhikr, never on the finishing tap (21 Dec)', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, { widgetDelayMs: WIDGET_DELAY_MS });
+    await screen.findByTestId('azkar-screen');
+    await act(() => jest.advanceTimersByTime(WIDGET_DELAY_MS));
+    services.updateWidgets.mockClear();
+
+    await fireEvent.press(screen.getByTestId('tap-counter')); // finishes the first: the shield's count changes
+    expect(services.updateWidgets).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(ADVANCE_DELAY_MS));
+    expect(titleOf()).toBe('آية الكرسي');
+    expect(services.updateWidgets).not.toHaveBeenCalled(); // the slide plays with the JS thread free
+
+    await act(() => jest.advanceTimersByTime(WIDGET_DELAY_MS));
+    expect(services.updateWidgets).toHaveBeenCalledTimes(1);
+    expect(services.updateWidgets.mock.calls[0][0].summary.doneCount).toBe(1);
   });
 
   it('counts down a repeated zikr and lights it only at the end', async () => {
