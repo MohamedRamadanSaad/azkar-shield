@@ -20,7 +20,7 @@ import { RIYADH } from './settings';
 import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetShow, WidgetTheme } from './types';
 import { autoPhase, styleFor, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
-import { shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
+import { isDayAt, shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
 import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
 
 export interface PrayerRow {
@@ -28,6 +28,8 @@ export interface PrayerRow {
   readonly name: string;
   readonly time: string;
   readonly isNext: boolean;
+  /** When it is (epoch ms): the hour whose weather the home list shows beside it. */
+  readonly atMs?: number;
 }
 
 export const SKY_REFRESH_MS = 30 * 60000;
@@ -237,6 +239,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       name: t.prayers[id],
       time: f.clock(listTimes[id]),
       isNext: id === upcoming.id,
+      atMs: listTimes[id].getTime(),
     })),
     title: sessionTitle(session.kind, lang),
     cheer: cheerFor(summary, lang),
@@ -268,7 +271,8 @@ export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: num
   if (!w) return snapshot.weather ? { ...snapshot, weather: undefined } : snapshot;
   const f = fmt(snapshot.lang);
   const t = strings(snapshot.lang);
-  const kind = weatherKind(w.code, w.day);
+  const maghrib = snapshot.prayers.find((p) => p.id === 'maghrib')?.atMs;
+  const kind = weatherKind(w.code, isDayAt(w, nowMs, snapshot.sunrise.atMs, maghrib));
   const deg = (n: number) => `${f.num(n)}°`;
   return { ...snapshot, weather: { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } };
 }

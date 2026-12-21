@@ -19,7 +19,8 @@ import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
 import { UpdateBanner } from '../components/UpdateBanner';
-import { WeatherChip } from '../components/WeatherChip';
+import { HourChip, WeatherChip } from '../components/WeatherChip';
+import { hourAt, isDayAt, weatherKind } from '../../domain/weather';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
 import { TalibMark } from '../components/TalibScene';
 import { QuranStarIcon } from '../components/ColorIcons';
@@ -188,6 +189,13 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
   // The temperature (Mohamed, 16 Dec): at the saved place, unless switched off in Settings.
   const reading = useWeather(settings.showWeather, settings.location.latitude, settings.location.longitude, now.getTime(), weather);
+  const maghribMs = snapshot.prayers.find((p) => p.id === 'maghrib')?.atMs;
+  // Beside each prayer: that hour's forecast, sun or moon by the sun at that hour (Mohamed, 21 Dec, design أ).
+  const hourOf = (atMs?: number) => {
+    if (!reading || atMs === undefined) return null;
+    const h = hourAt(reading, atMs);
+    return h ? { temp: h.temp, kind: weatherKind(h.code, isDayAt(reading, atMs, snapshot.sunrise.atMs, maghribMs)) } : null;
+  };
 
   return (
     <View style={s.root}>
@@ -250,7 +258,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
             <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
             <NextCount testID="next-countdown" show="phrase" target={snapshot.next.atMs} clock={clock} f={f} style={[s.nextLabel, { color: c.onAccent }]} />
-            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} /></View> : null}
+            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} day={isDayAt(reading, now.getTime(), snapshot.sunrise.atMs, maghribMs)} /></View> : null}
           </View>
           <View style={[s.nextCol, s.nextEnd]}>
             <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
@@ -283,6 +291,22 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                 </Text>
               ) : null}
             </View>
+            {(() => {
+              const h = hourOf(p.atMs);
+              return h ? (
+                <View style={s.hourCell}>
+                  <HourChip
+                    testID={`prayer-weather-${p.id}`}
+                    temp={h.temp}
+                    kind={h.kind}
+                    ink={c.ink}
+                    cloud={c.mode === 'dark' ? '#E5E9F0' : '#9AA6B8'}
+                    dim={!p.isNext && !leftOf(p.id)}
+                    label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.kind]}`}
+                  />
+                </View>
+              ) : null;
+            })()}
             <View style={s.timeCell}>
               <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
               {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
@@ -543,6 +567,8 @@ const styles = StyleSheet.create({
   pressedSoft: { opacity: 0.7 },
   placeTap: { flexShrink: 1 },
   timeCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Its own width always (never under the time on narrow phones with large text): the name wraps first.
+  hourCell: { flexGrow: 1, flexShrink: 0, alignItems: 'center', paddingHorizontal: 6 },
   badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   azkarTitle: { fontFamily: FONTS.bold, fontSize: 17 },
   azkarSub: { fontFamily: FONTS.regular, fontSize: 13 },

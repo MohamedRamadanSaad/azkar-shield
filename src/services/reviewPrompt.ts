@@ -4,7 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking } from 'react-native';
-import { rateApp } from '../../modules/store-review';
+import { openStorePage } from '../../modules/store-review';
 import { reviewPromptOf, type ReviewPromptState } from '../domain/reviewPrompt';
 import { SUPPORT_EMAIL } from '../ui/links';
 
@@ -23,8 +23,20 @@ export function saveReviewPrompt(s: ReviewPromptState): void {
   AsyncStorage.setItem(REVIEW_PROMPT_KEY, JSON.stringify(s)).catch(() => undefined);
 }
 
-/** Play's rating sheet, else the app's page in the store. */
-export const rateInStore = rateApp;
+const PACKAGE = 'com.mramadan.muslimshield';
+
+/**
+ * The app's page in the Play Store, where the stars are (Mohamed, 21 Dec: the in-app sheet showed nothing —
+ * Play's quota, or an install not from Play — and the app can't tell): straight to the store page, always.
+ */
+export async function rateInStore(): Promise<void> {
+  if (openStorePage()) return;
+  try {
+    await Linking.openURL(`market://details?id=${PACKAGE}`);
+  } catch {
+    await Linking.openURL(`https://play.google.com/store/apps/details?id=${PACKAGE}`).catch(() => undefined);
+  }
+}
 
 /** A note to the developer, in the phone's mail app. */
 export function sendFeedback(subject: string, body: string): void {

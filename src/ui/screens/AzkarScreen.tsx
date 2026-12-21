@@ -699,7 +699,9 @@ const styles = StyleSheet.create({
   moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
   notice: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22, marginTop: 10, paddingTop: 8, borderTopWidth: 1 },
   primary: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  primaryText: { fontFamily: FONTS.semibold, fontSize: 15, textAlign: 'center' },
-  secondary: { minHeight: 44, alignSelf: 'stretch', paddingHorizontal: 18, borderRadius: RADIUS.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { fontFamily: FONTS.semibold, fontSize: 14, textAlign: 'center' },
+  // The full width of the button (Mohamed, 21 Dec: «تصفح الأذكار من» with no «جديد»): a label shrink-wrapped by
+  // `alignItems: 'center'` was measured short on Android and its last word fell to a clipped second line.
+  primaryText: { fontFamily: FONTS.semibold, fontSize: 15, textAlign: 'center', alignSelf: 'stretch' },
+  secondary: { minHeight: 44, alignSelf: 'stretch', paddingHorizontal: 18, paddingVertical: 8, borderRadius: RADIUS.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { fontFamily: FONTS.semibold, fontSize: 14, textAlign: 'center', alignSelf: 'stretch' },
 });
