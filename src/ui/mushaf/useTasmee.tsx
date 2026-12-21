@@ -52,6 +52,7 @@ import {
   type TasmeeEvent,
   type WordAt,
   withReanalysedNotes,
+  before,
 } from '../../domain/tasmee';
 import { pageOf, refOf, todayOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
 import { advanceFrom, passageOf, startSegment, type Segment } from '../../domain/tasmeeSegments';
@@ -344,6 +345,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       chain.current = null;
       seenNotes.current = new Set();
       buzzed.current = new Set();
+      passedBuzz.current = new Set();
+      passSeen.current = new Set();
+      holdFrom.current = null;
     }
     setCard(null);
     setScope(sc);
@@ -470,8 +474,42 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       buzzed.current.add(k);
       fresh = true;
     }
-    if (fresh && buzzOn.current) buzz('tap');
+    // A clear double pulse, not a tick (Mohamed, 21 Dec: «مبيعملش فيبريشن لما أخطئ، لازم يجيب فيبريشن واضح»).
+    if (fresh && buzzOn.current) buzz('interval');
   }, [live.hold, live.notes]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Read on past a note that still stands: buzz again, once per note, to go back and say it again
+  // (Mohamed, 21 Dec: «ولو كمّلت يعمل كمان فيبريشن علشان أعيد»).
+  // A note that only now appears (its own buzz above) is not «read past» yet, so the two never ring together.
+  const passedBuzz = useRef<Set<string>>(new Set());
+  const passSeen = useRef<Set<string>>(new Set());
+  const holdFrom = useRef<{ k: string; at: WordAt | null } | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const shown = new Set<string>();
+    let fresh = false;
+    for (const x of live.notes.values()) {
+      const k = keyOf(x.at);
+      shown.add(k);
+      if (TWO_WAYS.has(k) || !passSeen.current.has(k) || passedBuzz.current.has(k)) continue;
+      // Only once the reader is a word or more past it, not while still on it.
+      if (!live.furthest || !before(x.at, live.furthest)) continue;
+      passedBuzz.current.add(k);
+      fresh = true;
+    }
+    passSeen.current = shown;
+    // A stop at a word left out: the reader goes on past where the stop found them, instead of going back.
+    if (live.hold) {
+      const k = 'hold:' + keyOf(live.hold.at);
+      const at = live.pendingFurthest ?? live.furthest;
+      if (!holdFrom.current || holdFrom.current.k !== k) holdFrom.current = { k, at };
+      else if (at && !passedBuzz.current.has(k) && (!holdFrom.current.at || before(holdFrom.current.at, at))) {
+        passedBuzz.current.add(k);
+        fresh = true;
+      }
+    } else holdFrom.current = null;
+    if (fresh && buzzOn.current) buzz('interval');
+  }, [live.furthest, live.notes, live.hold, live.pendingFurthest]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pause = () => {
     running.current?.pause();

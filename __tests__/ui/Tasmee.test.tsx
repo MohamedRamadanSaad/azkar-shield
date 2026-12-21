@@ -151,16 +151,21 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       expect(veiled(1, 2)).toBe(true);
       expect(veiled(1, 3)).toBe(true);
       expect(veiled(1, 1)).toBe(false);
+      // A clear double pulse, not a tick (Mohamed, 21 Dec).
       expect(mockBuzz).toHaveBeenCalledTimes(1);
-      // The reader reads on: nothing after the word left out is lit, and no second buzz.
+      expect(mockBuzz).toHaveBeenLastCalledWith('interval');
+      // The reader reads on: nothing after the word left out is lit, and one more buzz to go back (Mohamed, 21 Dec).
       await emit([P(3, 2, 3, 1)]);
       expect(veiled(2, 0)).toBe(true);
-      expect(mockBuzz).toHaveBeenCalledTimes(1);
+      expect(mockBuzz).toHaveBeenCalledTimes(2);
+      // Reading on further: no third.
+      await emit([P(3, 3, 3, 2)]);
+      expect(mockBuzz).toHaveBeenCalledTimes(2);
       // Back to the word: following goes on from it.
       await emit([P(2, 3, 2, 3)]);
       expect(screen.queryByTestId('tasmee-held-card')).toBeNull();
       expect(screen.getByTestId('tasmee-status').props.children).toBe('أستمع…');
-      expect(mockBuzz).toHaveBeenCalledTimes(1);
+      expect(mockBuzz).toHaveBeenCalledTimes(2);
     });
 
     it('carries on from where the reader is with «تابِع من موضعك»', async () => {
@@ -233,8 +238,21 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
       await start(ready);
       const diff: TasmeeEvent = { type: 'checker', id: 'd', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 2 } };
       await emit([P(2, 3, 1, 1), diff]);
-      await emit([P(2, 4, 1, 1)]);
+      // The same place heard again: no second buzz while the reader has not read on.
+      await emit([P(2, 3, 1, 1)]);
       expect(mockBuzz).toHaveBeenCalledTimes(1);
+      expect(mockBuzz).toHaveBeenLastCalledWith('interval');
+    });
+
+    it('buzzes once more when the reader reads on past a different word that still stands (Mohamed, 21 Dec)', async () => {
+      await start(ready);
+      const diff: TasmeeEvent = { type: 'checker', id: 'd', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 2 } };
+      await emit([P(2, 2, 1, 1), diff]);
+      expect(mockBuzz).toHaveBeenCalledTimes(1);
+      await emit([P(3, 1, 2, 2)]);
+      expect(mockBuzz).toHaveBeenCalledTimes(2);
+      await emit([P(3, 3, 3, 1)]);
+      expect(mockBuzz).toHaveBeenCalledTimes(2);
     });
   });
 

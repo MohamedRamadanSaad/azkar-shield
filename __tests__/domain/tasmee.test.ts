@@ -258,8 +258,11 @@ describe('«التسميع»: what the page shows', () => {
     expect(s.notes.size).toBe(0);
     s = applyEvents(s, [pos(67, 2, 3, 0)], wordsOf, true, range);
     expect(s.notes.size).toBe(0);
-    // The reader on the word before it: it is the next word said, and shows.
+    // Not even on the word just before it (Mohamed, 21 Dec: «تتمنع تمامًا»).
     s = applyEvents(s, [pos(67, 2, 4, 0)], wordsOf, true, range);
+    expect(s.notes.size).toBe(0);
+    // Once the reader has said its word: it shows.
+    s = applyEvents(s, [pos(67, 2, 5, 0)], wordsOf, true, range);
     expect([...s.notes.keys()]).toEqual(['d']);
     expect(s.deferred.size).toBe(0);
   });
