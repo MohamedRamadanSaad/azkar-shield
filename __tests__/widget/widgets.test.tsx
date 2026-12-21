@@ -230,7 +230,7 @@ describe('widget task handler (app closed)', () => {
 describe('temperature in the medium widget (17 Dec)', () => {
   const at = new Date(2026, 10, 19, 9);
   const loc = DEFAULT_SETTINGS.location;
-  const reading = (over: Partial<Weather> = {}): Weather => ({ at: at.getTime() - 10 * 60_000, lat: roundCoord(loc.latitude), lon: roundCoord(loc.longitude), temp: 24, max: 29, min: 16, code: 0, day: true, ...over });
+  const reading = (over: Partial<Weather> = {}): Weather => ({ at: at.getTime() - 10 * 60_000, lat: roundCoord(loc.latitude), lon: roundCoord(loc.longitude), temp: 24, max: 29, min: 16, code: 0, day: true, hours: [], ...over });
   const degText = (tree: Node) => texts(tree).find((x) => /°$/.test(String(x)));
   // services/weather is mocked for every test (jest.setup); here the kept reading is really read.
   beforeEach(async () => {
