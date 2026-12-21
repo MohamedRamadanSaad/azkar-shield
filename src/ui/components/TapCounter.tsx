@@ -90,7 +90,7 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
             </Svg>
           </Animated.View>
         ) : word ? (
-          <Text testID="counter-word" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.word, { color: palette.onAccent, fontSize: Math.round(size * 0.24), lineHeight: Math.round(size * 0.36) }]}>
+          <Text testID="counter-word" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.word, { color: palette.onAccent, fontSize: Math.round(size * 0.24), lineHeight: Math.round(size * 0.36), maxWidth: Math.round(size * 0.8) }]}>
             {word}
           </Text>
         ) : (
@@ -159,5 +159,6 @@ const styles = StyleSheet.create({
   count: { fontFamily: FONTS.bold, fontSize: 34, lineHeight: 40 },
   // Kept inside the circle (audit, 21 Dec: «Toque para contar» ran past a 72 pt counter): a width to shrink into.
   hint: { fontFamily: FONTS.regular, fontSize: 12, textAlign: 'center' },
-  word: { fontFamily: FONTS.bold, paddingHorizontal: 8 },
+  // Inside the circle in every language (audit, 21 Dec: «Commencer» ran past a 72 dp counter).
+  word: { fontFamily: FONTS.bold, textAlign: 'center' },
 });

@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { ADVANCE_DELAY_MS, AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { WIDGET_DELAY_MS } from '../../src/state/AppState';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
 import * as Haptics from 'expo-haptics';
@@ -437,6 +437,72 @@ describe('AzkarScreen toolbar and settings sheet', () => {
     expect(screen.queryByTestId('azkar-settings-callout')).toBeNull();
     await fireEvent.press(screen.getByTestId('counts-close'));
     expect(screen.queryByTestId('counts-editor')).toBeNull();
+  });
+
+  it('on a short phone the callout floats over the card instead of pushing the counter down', async () => {
+    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1.3 });
+    try {
+      await renderWithApp(<AzkarScreen initialKind="m" />);
+      await screen.findByTestId('azkar-screen');
+      const float = screen.getByTestId('azkar-settings-callout-float');
+      expect(StyleSheet.flatten(float.props.style).height).toBe(0);
+      expect(screen.getByTestId('azkar-settings-callout')).toBeTruthy();
+      expect(screen.getByTestId('tap-counter')).toBeTruthy();
+      // Large text on a short phone: the reward line under the name steps aside for the dhikr's text.
+      expect(screen.queryByTestId('reward-name')).toBeNull();
+      expect(screen.queryByTestId('kind-chip')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('on a tall phone the callout stays in the flow, under its button', async () => {
+    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 393, height: 852, scale: 2, fontScale: 1 });
+    try {
+      await renderWithApp(<AzkarScreen initialKind="m" />);
+      await screen.findByTestId('azkar-screen');
+      expect(screen.getByTestId('azkar-settings-callout')).toBeTruthy();
+      expect(screen.queryByTestId('azkar-settings-callout-float')).toBeNull();
+      expect(screen.getByTestId('reward-name')).toBeTruthy();
+      expect(StyleSheet.flatten(screen.getByTestId('zikr-head').props.style).flexDirection).toBe('row');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('with large text the Dhikr / Reward tabs drop under a long name instead of cutting it', async () => {
+    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 393, height: 852, scale: 2, fontScale: 1.3 });
+    try {
+      await renderWithApp(<AzkarScreen initialKind="m" />);
+      await screen.findByTestId('azkar-screen');
+      expect(StyleSheet.flatten(screen.getByTestId('zikr-head').props.style).flexDirection).toBe('column');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('from 640 dp the callout stays in the flow, so it never half-covers the name', async () => {
+    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 360, height: 640, scale: 2, fontScale: 1.3 });
+    try {
+      await renderWithApp(<AzkarScreen initialKind="m" />);
+      await screen.findByTestId('azkar-screen');
+      expect(screen.getByTestId('azkar-settings-callout')).toBeTruthy();
+      expect(screen.queryByTestId('azkar-settings-callout-float')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('a short phone at normal text size keeps the reward line', async () => {
+    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: 1 });
+    try {
+      await renderWithApp(<AzkarScreen initialKind="m" />);
+      await screen.findByTestId('azkar-screen');
+      expect(screen.getByTestId('reward-name')).toBeTruthy();
+      expect(screen.getByTestId('azkar-settings-callout-float')).toBeTruthy();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('keeps the callout away once it was dismissed', async () => {

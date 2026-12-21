@@ -119,6 +119,8 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', top: -4, end: -7, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   iconBox: { height: PILL_H, alignItems: 'center', justifyContent: 'center' },
   // Stretched to the tab's width so a long label (French «Calendrier») shrinks to fit instead of spilling.
-  label: { fontFamily: FONTS.medium, fontSize: 12, alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 2 },
+  // A 1 dp side margin (was 2): at 320 dp with large text «Citadelle», «Fortaleza» and «Tasbeeh» keep
+  // nearly their full size, and two full labels still never touch (audit, 21 Dec).
+  label: { fontFamily: FONTS.medium, fontSize: 12, alignSelf: 'stretch', textAlign: 'center', paddingHorizontal: 1 },
   labelOn: { fontFamily: FONTS.bold },
 });

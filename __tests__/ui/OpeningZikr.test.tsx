@@ -7,6 +7,7 @@
  * The same day, خواتيم البقرة، من غضبه وعقابه and من كل شيطان وهامة are on by default for a new
  * install; settings saved by an earlier version keep what they had.
  */
+import { StyleSheet } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_HIDDEN, LEGACY_HIDDEN, isDefaultHidden, userAzkar } from '../../src/domain/azkarCounts';
@@ -44,6 +45,10 @@ describe('the opening line (z00)', () => {
     // The same counter button as every dhikr, «ابدأ» inside it in place of a number (Mohamed, 20 Dec).
     expect(screen.queryByTestId('tap-counter')).toBeNull();
     expect(screen.getByTestId('counter-word').props.children).toBe('ابدأ');
+    // It stays inside the circle in every language («Commencer» ran past a 72 dp counter, 21 Dec).
+    const word = StyleSheet.flatten(screen.getByTestId('counter-word').props.style);
+    expect(word.maxWidth).toBeLessThan(200);
+    expect(word.maxWidth).toBeGreaterThan(0);
     expect(screen.queryByTestId('remaining')).toBeNull();
     await fireEvent.press(screen.getByTestId('opening-begin'));
     // أول البقرة is still off by default; آية الكرسي follows, and it has its reward tab.
