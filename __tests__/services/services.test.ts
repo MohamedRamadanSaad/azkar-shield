@@ -117,7 +117,8 @@ describe('notifications service', () => {
     const count = await reschedule(DEFAULT_SETTINGS, new Date(2026, 10, 19, 13), api as never, 'android');
     expect(api.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
     expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(count);
-    expect(count).toBe(60);
+    // The cap, and the regular sunnah of the next adhans above it.
+    expect(count).toBe(65);
     const cancelOrder = api.cancelAllScheduledNotificationsAsync.mock.invocationCallOrder[0];
     const firstSchedule = api.scheduleNotificationAsync.mock.invocationCallOrder[0];
     expect(cancelOrder).toBeLessThan(firstSchedule);
@@ -128,7 +129,9 @@ describe('notifications service', () => {
     await ensureChannels(api as never, 'ios');
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 7);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 8);
+    // The regular sunnah after the adhan: quiet, it may come during the prayer.
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('rawatib', expect.objectContaining({ sound: null, enableVibrate: false }));
     // «طالب العلم» pops up and shows in full on the lock screen, silently (Mohamed, 16 Dec: it only sat
     // as an icon in the status bar on the old DEFAULT channel, which is removed).
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('talib_v2', expect.objectContaining({ importance: 6, lockscreenVisibility: 1, sound: null, enableVibrate: false }));
@@ -178,15 +181,17 @@ describe('vibration at prayer time', () => {
     await reschedule(tobar, now, api as never, 'android', sink);
     const times: number[] = sink.schedule.mock.calls[0][0];
     const calls = api.scheduleNotificationAsync.mock.calls as unknown as [{ content: { data: { kind: string; prayer: string | null } } }][];
-    const kinds = calls.map((c) => c[0].content.data.kind);
-    // Defaults: vibrate at prayer time and with notifications, so every notification vibrates.
+    // The regular sunnah never vibrates (it may come during the prayer).
+    const kinds = calls.map((c) => c[0].content.data.kind).filter((k) => k !== 'rawatib');
+    // Defaults: vibrate at prayer time and with notifications, so every other notification vibrates.
     expect(times).toHaveLength(kinds.length);
     // «At prayer time» off: only the reminders vibrate.
     await reschedule({ ...tobar, vibration: { ...tobar.vibration, adhan: false } }, now, api as never, 'android', sink);
     const reminders = kinds.filter((k) => k !== 'adhan' && k !== 'notify' && k !== 'sunrise-notify').length;
     expect(sink.schedule.mock.calls.at(-1)![0]).toHaveLength(reminders);
     // Both off: nothing, except a sunrise chosen as a vibration.
-    const off = { ...tobar, vibration: { ...tobar.vibration, adhan: false, notifications: false } };
+    // (The vibration until the azkar are opened, on by default, vibrates its reminder whatever these say.)
+    const off = { ...tobar, azkarNudge: false, vibration: { ...tobar.vibration, adhan: false, notifications: false } };
     await reschedule(off, now, api as never, 'android', sink);
     expect(sink.schedule).toHaveBeenLastCalledWith([]);
     await reschedule({ ...off, sunrise: { alert: 'vibrate', showInWidget: false } }, now, api as never, 'android', sink);
@@ -199,7 +204,7 @@ describe('vibration at prayer time', () => {
     const api = fakeApi();
     const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
     const now = new Date(2026, 10, 19, 1);
-    await reschedule(tobar, now, api as never, 'android', sink);
+    await reschedule({ ...tobar, azkarNudge: false }, now, api as never, 'android', sink);
     expect(sink.scheduleNudges).toHaveBeenLastCalledWith([]);
     await reschedule({ ...tobar, azkarNudge: true }, now, api as never, 'android', sink);
     const nudges: { at: number; until: number }[] = sink.scheduleNudges.mock.calls.at(-1)![0];

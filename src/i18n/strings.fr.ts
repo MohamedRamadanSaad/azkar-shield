@@ -7,6 +7,7 @@ import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_FR } from './tasmee';
+import { QSTATS_FR } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -30,7 +31,7 @@ function frSeconds(s: number): string {
 
 export const fr: Strings = {
   appName: 'Le Bouclier du musulman',
-  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
+  tabs: { home: 'Accueil', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Citadelle', hisnTab: 'Citadelle', hadith: 'Hadiths', quran: 'Coran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendrier', more: 'Plus', settings: 'Réglages' },
   prayers: { fajr: 'Fajr', sunrise: 'Chourouq', dhuhr: 'Dhouhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Icha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -165,6 +166,7 @@ export const fr: Strings = {
     essentialHint: 'Dhikr essentiel',
     settingsBtn: 'Réglages des adhkar',
     hisnNote: 'Extrait de Hisn al-Muslim',
+    proofTitle: 'Sa preuve dans le Coran et la Sunna authentique',
     settingsHint: 'Touchez ici pour ordonner les adhkar, fixer leur nombre et choisir ceux qui s’affichent',
     browseAgain: 'Parcourir à nouveau les adhkar',
     browseBack: 'Retour à l’écran de fin',
@@ -245,6 +247,10 @@ export const fr: Strings = {
     term: 'Rawatib : les prières surérogatoires régulières (sunnas) que le Prophète ﷺ observait avec les prières obligatoires.',
     close: 'Fermer',
     open: 'Ouvrir le hadith',
+    notifTitle: { fajr: 'Sunna du Fajr', dhuhr: 'Sunna du Dhouhr', jumuah: 'Sunna du Joumou‘a', asr: 'Avant le ‘Asr', maghrib: 'Sunna du Maghrib', isha: 'Sunna du ‘Icha' },
+    notifBody: { fajr: 'Deux rak‘as avant', dhuhr: 'Quatre avant, deux après', jumuah: 'Quatre après, ou deux', asr: 'Quatre avant, recommandées', maghrib: 'Deux rak‘as après', isha: 'Deux rak‘as après' },
+    settingsShow: 'Rappel des sunnas régulières après l’adhan',
+    settingsHint: 'Une notification discrète quelques minutes après l’adhan et son invocation, avec la sunna de cette prière, sans son ni vibration',
   },
   splash: {
     tagline: 'Vos adhkar, votre rempart quotidien, avec la permission d’Allah',
@@ -1027,6 +1033,7 @@ export const fr: Strings = {
     later: 'Pas maintenant',
   },
   tasmee: TASMEE_FR,
+  qstats: QSTATS_FR,
   sources: {
     title: 'Sources',
     sub: 'D’où vient chaque texte de l’application, et avec quelle autorisation',

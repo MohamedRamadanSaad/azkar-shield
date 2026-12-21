@@ -94,7 +94,6 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
             if (v && !prayerVibration.canFullScreen()) prayerVibration.openFullScreenSettings();
           }}
           testID="adhan-screen-on"
-          last={!(settings.adhanScreen && !fullScreen)}
         />
         {settings.adhanScreen && !fullScreen ? (
           <View testID="adhan-screen-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
@@ -104,6 +103,16 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
             </Pressable>
           </View>
         ) : null}
+        {/* «السنن الرواتب بعد الأذان» (Mohamed, 13 Dec, restored 20 Dec). */}
+        <SwitchRow
+          tokens={c}
+          title={t.sunnah.settingsShow}
+          hint={t.sunnah.settingsHint}
+          value={settings.rawatib}
+          onChange={(v) => updateSettings((s) => ({ ...s, rawatib: v }))}
+          testID="rawatib-on"
+          last
+        />
       </SettingsCard>
 
       <SectionTitle tokens={c}>{t.settings.vibration}</SectionTitle>

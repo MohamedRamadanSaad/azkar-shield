@@ -17,6 +17,8 @@ class QuranTextModule : Module() {
       Prop("fontSize") { view: QuranWordView, v: Double -> view.sizeDp = v.toFloat() }
       Prop("bold") { view: QuranWordView, v: Boolean -> view.bold = v }
       Prop("regularFrom") { view: QuranWordView, v: Int -> view.regularFrom = v }
+      Prop("numberFrom") { view: QuranWordView, v: Int -> view.numberFrom = v }
+      Prop("numberTo") { view: QuranWordView, v: Int -> view.numberTo = v }
       Prop("color") { view: QuranWordView, v: Double -> view.ink = v.toLong().toInt() }
       Prop("runs") { view: QuranWordView, v: List<Int> -> view.runs = v }
       Prop("runColors") { view: QuranWordView, v: List<Double> -> view.runColors = v.map { it.toLong().toInt() } }

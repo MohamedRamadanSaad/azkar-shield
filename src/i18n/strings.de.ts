@@ -3,6 +3,7 @@ import type { PairRule, PairText } from '../domain/wordTajweed';
 import type { IconKey } from '../domain/types';
 import { fmt } from './format';
 import { TASMEE_DE } from './tasmee';
+import { QSTATS_DE } from './quranStats';
 import type { Strings } from './strings';
 import type { TafsirId } from '../data/quranMeta';
 
@@ -25,7 +26,7 @@ function deSeconds(s: number): string {
 
 export const de: Strings = {
   appName: 'Schild des Muslims',
-  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hadith: 'Hadithe', quran: 'Qur’an', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
+  tabs: { home: 'Start', azkar: 'Adhkar', misbaha: 'Tasbih', hisn: 'Festung', hisnTab: 'Festung', hadith: 'Hadithe', quran: 'Qur’an', stats: 'Statistik', qibla: 'Qibla', calendar: 'Kalender', more: 'Mehr', settings: 'Einstellungen' },
   prayers: { fajr: 'Fadschr', sunrise: 'Sonnenaufgang', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Ischa' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -160,6 +161,7 @@ export const de: Strings = {
     essentialHint: 'Basis-Dhikr',
     settingsBtn: 'Adhkar-Einstellungen',
     hisnNote: 'Aus Hisn al-Muslim',
+    proofTitle: 'Ihr Beleg im Koran und in der authentischen Sunna',
     settingsHint: 'Hier tippen, um die Adhkar zu ordnen, ihre Anzahl festzulegen und auszuwählen, welche erscheinen',
     browseAgain: 'Adhkar erneut durchblättern',
     browseBack: 'Zurück zum Abschluss',
@@ -240,6 +242,10 @@ export const de: Strings = {
     term: 'Rawatib: die regelmäßigen freiwilligen Gebete (Sunna), die der Prophet ﷺ beständig zu den Pflichtgebeten verrichtete.',
     close: 'Schließen',
     open: 'Hadith öffnen',
+    notifTitle: { fajr: 'Sunna des Fajr', dhuhr: 'Sunna des Dhuhr', jumuah: 'Sunna des Freitags', asr: 'Vor dem ‘Asr', maghrib: 'Sunna des Maghrib', isha: 'Sunna des ‘Ischa' },
+    notifBody: { fajr: 'Zwei Rak‘as davor', dhuhr: 'Vier davor, zwei danach', jumuah: 'Vier danach, oder zwei', asr: 'Vier davor sind empfohlen', maghrib: 'Zwei Rak‘as danach', isha: 'Zwei Rak‘as danach' },
+    settingsShow: 'An die regelmäßigen Sunna-Gebete nach dem Adhan erinnern',
+    settingsHint: 'Eine stille Benachrichtigung einige Minuten nach dem Adhan und seinem Bittgebet, mit der Sunna dieses Gebets, ohne Ton und ohne Vibration',
   },
   splash: {
     tagline: 'Deine Adhkar, dein täglicher Schutz, mit Allahs Erlaubnis',
@@ -1021,6 +1027,7 @@ export const de: Strings = {
     later: 'Nicht jetzt',
   },
   tasmee: TASMEE_DE,
+  qstats: QSTATS_DE,
   sources: {
     title: 'Quellen',
     sub: 'Woher jeder Text in der App stammt und mit welcher Erlaubnis',

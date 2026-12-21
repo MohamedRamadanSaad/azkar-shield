@@ -7,6 +7,7 @@ import type { TafsirId } from '../data/quranMeta';
 import { toArabicDigits, toWesternDigits } from '../domain/arabic';
 import { fmt } from './format';
 import { TASMEE_AR } from './tasmee';
+import { QSTATS_AR } from './quranStats';
 
 /** 18.5 → «١٨٫٥°». */
 const arDeg = (n: number) => `${toArabicDigits(String(n).replace('.', '٫'))}°`;
@@ -42,7 +43,7 @@ const JUZ_ORDINAL_AR_GEN = (n: number) => (JUZ_ORDINAL_AR[n - 1] ?? fmt('ar').nu
 
 export const ar = {
   appName: 'درع المسلم',
-  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
+  tabs: { home: 'الرئيسية', azkar: 'الأذكار', misbaha: 'المسبحة', hisn: 'حصن المسلم', hisnTab: 'الحصن', hadith: 'الأحاديث', quran: 'القرآن', stats: 'الإحصائيات', qibla: 'القبلة', calendar: 'التقويم', more: 'المزيد', settings: 'الإعدادات' },
   prayers: { fajr: 'الفجر', sunrise: 'الشروق', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' } as Record<TimeId, string>,
   methods: {
     ummalqura: 'أم القرى',
@@ -180,6 +181,7 @@ export const ar = {
     essentialHint: 'ذكر أساسي',
     settingsBtn: 'إعدادات الأذكار',
     hisnNote: 'من حصن المسلم',
+    proofTitle: 'دليلها من القرآن والسنة الصحيحة',
     settingsHint: 'اضغط هنا لترتيب الأذكار وعددها وما يظهر منها',
     browseAgain: 'تصفح الأذكار من جديد',
     browseBack: 'العودة إلى الختام',
@@ -260,6 +262,10 @@ export const ar = {
     term: '',
     close: 'إغلاق',
     open: 'افتح الحديث',
+    notifTitle: { fajr: 'سنة الفجر', dhuhr: 'سنة الظهر', jumuah: 'سنة الجمعة', asr: 'قبل العصر', maghrib: 'سنة المغرب', isha: 'سنة العشاء' } as Record<'fajr' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha', string>,
+    notifBody: { fajr: 'ركعتان قبل الصلاة', dhuhr: 'أربع قبلها وركعتان بعدها', jumuah: 'أربع بعدها أو ركعتان', asr: 'يُستحب أربع ركعات قبلها', maghrib: 'ركعتان بعد الصلاة', isha: 'ركعتان بعد الصلاة' } as Record<'fajr' | 'dhuhr' | 'jumuah' | 'asr' | 'maghrib' | 'isha', string>,
+    settingsShow: 'التذكير بالسنن الرواتب بعد الأذان',
+    settingsHint: 'إشعار هادئ بعد الأذان ودعائه بدقائق، بسنّة تلك الصلاة، بلا صوت ولا اهتزاز',
   },
   splash: {
     tagline: 'أذكارك حصنك اليومي بإذن الله',
@@ -1066,6 +1072,7 @@ export const ar = {
     later: 'ليس الآن',
   },
   tasmee: TASMEE_AR,
+  qstats: QSTATS_AR,
   sources: {
     title: 'المصادر',
     sub: 'من أين جاء كل نص في التطبيق، وبأي إذن',

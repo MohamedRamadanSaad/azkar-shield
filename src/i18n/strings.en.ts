@@ -4,6 +4,7 @@ import type { SessionKind } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
 import { fmt } from './format';
 import { TASMEE_EN } from './tasmee';
+import { QSTATS_EN } from './quranStats';
 import type { Strings } from './strings';
 
 function WIRD_PAGES_EN(n: number): string {
@@ -20,7 +21,7 @@ function WIRD_UNIT_EN(u: 'juz' | 'hizb' | 'quarter' | 'page', n: number): string
 
 export const en: Strings = {
   appName: 'Muslim Shield',
-  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
+  tabs: { home: 'Home', azkar: 'Azkar', misbaha: 'Tasbeeh', hisn: 'Hisn', hisnTab: 'Hisn', hadith: 'Hadith', quran: 'Quran', stats: 'Stats', qibla: 'Qibla', calendar: 'Calendar', more: 'More', settings: 'Settings' },
   prayers: { fajr: 'Fajr', sunrise: 'Sunrise', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' },
   methods: {
     ummalqura: 'Umm al-Qura',
@@ -154,6 +155,7 @@ export const en: Strings = {
     essentialHint: 'Essential dhikr',
     settingsBtn: 'Azkar settings',
     hisnNote: 'From Hisn al-Muslim',
+    proofTitle: 'Its evidence in the Quran and the authentic Sunnah',
     settingsHint: 'Tap here to order the azkar, set their counts and choose which appear',
     browseAgain: 'Browse the azkar again',
     browseBack: 'Back to the end screen',
@@ -234,6 +236,10 @@ export const en: Strings = {
     term: 'Rawatib: the regular voluntary (sunnah) prayers the Prophet ﷺ kept with the obligatory prayers.',
     close: 'Close',
     open: 'Open the hadith',
+    notifTitle: { fajr: 'Sunnah of Fajr', dhuhr: 'Sunnah of Dhuhr', jumuah: 'Sunnah of Jumu’ah', asr: 'Before Asr', maghrib: 'Sunnah of Maghrib', isha: 'Sunnah of Isha' },
+    notifBody: { fajr: 'Two rak’ahs before it', dhuhr: 'Four before, two after', jumuah: 'Four after it, or two', asr: 'Four before it are liked', maghrib: 'Two rak’ahs after it', isha: 'Two rak’ahs after it' },
+    settingsShow: 'Remind me of the regular sunnah after the adhan',
+    settingsHint: 'A quiet notification a few minutes after the adhan and its dua, with that prayer’s sunnah, without sound or vibration',
   },
   splash: {
     tagline: 'Your adhkar, your daily shield, by Allah’s leave',
@@ -1014,6 +1020,7 @@ export const en: Strings = {
     later: 'Not now',
   },
   tasmee: TASMEE_EN,
+  qstats: QSTATS_EN,
   sources: {
     title: 'Sources',
     sub: 'Where every text in the app comes from, and under what permission',

@@ -13,6 +13,7 @@ import { prayerVibration } from '../../../modules/prayer-vibration';
 import { muezzinById } from '../../data/muezzins';
 import { adhanOf } from '../../domain/adhanSound';
 import { ADHAN_DUA } from '../../domain/adhanScreen';
+import { SUNNAH_HADITH, sunnahKey } from '../../domain/sunnah';
 import type { PrayerId } from '../../domain/types';
 import { adhanSound as realSound, type AdhanSound } from '../../services/adhanPlayback';
 import { useApp } from '../../state/AppState';
@@ -27,6 +28,8 @@ interface Props {
   readonly prayer: PrayerId | null;
   readonly onClose: () => void;
   readonly sound?: AdhanSound;
+  /** «افتح الحديث» under the regular sunnah: opens its hadith (the screen closes). */
+  readonly onOpenHadith?: (id: number) => void;
 }
 
 function Wave({ on }: { on: boolean }) {
@@ -55,8 +58,8 @@ function Wave({ on }: { on: boolean }) {
   );
 }
 
-export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
-  const { settings, snapshot } = useApp();
+export function AdhanScreen({ prayer, onClose, sound = realSound(), onOpenHadith }: Props) {
+  const { settings, snapshot, now } = useApp();
   const { t, lang } = useUi();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -105,6 +108,9 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
   const choice = adhanOf(settings, prayer);
   const muezzin = choice.kind === 'muezzin' ? muezzinById(choice.muezzin) : null;
   const row = snapshot.prayers.find((p) => p.id === prayer);
+  // The regular sunnah of this prayer, after the dua (Mohamed, 13 Dec): answering the muezzin comes first.
+  const key = sunnahKey(prayer, now);
+  const hadith = SUNNAH_HADITH[key];
   const stop = () => {
     setPlaying(false);
     soundRef.current.stop(prayer).catch(() => undefined);
@@ -166,6 +172,28 @@ export function AdhanScreen({ prayer, onClose, sound = realSound() }: Props) {
               </Text>
             ) : null}
             <Text style={styles.source}>{t.adhanScreen.duaSource}</Text>
+
+            <View style={styles.sunnah} testID="adhan-sunnah">
+              <Text style={styles.sunnahTitle} accessibilityRole="header">
+                {t.sunnah.title}
+              </Text>
+              <Text style={styles.sunnahLine} testID="adhan-sunnah-line">
+                {t.sunnah.lines[key]}
+              </Text>
+              <Text style={styles.source}>{t.sunnah.sources[key]}</Text>
+              {hadith && onOpenHadith ? (
+                <Pressable
+                  testID="adhan-sunnah-open"
+                  accessibilityRole="button"
+                  onPress={() => onOpenHadith(Number(hadith))}
+                  style={({ pressed }) => [styles.sunnahOpen, pressed && styles.pressed]}
+                >
+                  <Text style={styles.sunnahOpenText} maxFontSizeMultiplier={1.3}>
+                    {t.sunnah.open}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         </ScrollView>
 
@@ -222,6 +250,11 @@ const styles = StyleSheet.create({
   meaning: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22, color: '#fff', opacity: 0.85, textAlign: 'center' },
   dua: { fontFamily: FONTS.quran, fontSize: 21, lineHeight: 38, color: '#fff', textAlign: 'center', writingDirection: 'rtl' },
   source: { fontFamily: FONTS.regular, fontSize: 12.5, color: '#fff', opacity: 0.75, textAlign: 'center' },
+  sunnah: { gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', alignItems: 'center' },
+  sunnahTitle: { fontFamily: FONTS.bold, fontSize: 16, color: GOLD, textAlign: 'center' },
+  sunnahLine: { fontFamily: FONTS.medium, fontSize: 15, lineHeight: 25, color: '#fff', textAlign: 'center' },
+  sunnahOpen: { marginTop: 4, minHeight: 44, paddingHorizontal: 18, borderRadius: 14, borderWidth: 1, borderColor: GOLD, alignItems: 'center', justifyContent: 'center' },
+  sunnahOpenText: { fontFamily: FONTS.bold, fontSize: 14, color: GOLD, textAlign: 'center' },
   buttons: { flexDirection: 'row', gap: 10, paddingTop: 10, paddingHorizontal: 16, backgroundColor: 'rgba(5,9,20,0.92)' },
   btn: { flex: 1, minHeight: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   stop: { backgroundColor: GOLD },

@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { wordsOf } from '../../../domain/talib';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { type TalibEntry } from '../../talibData';
-import { ARABIC_TEXT, ayahMark } from '../../quranUi';
+import { ARABIC_TEXT } from '../../quranUi';
+import { AyahNumberMark } from '../../mushaf/QuranWord';
 import { FONTS, MIN_TOUCH, RADIUS } from '../../theme';
 import { useUi } from '../../useUi';
 import { TALIB_COLORS as K } from './palette';
@@ -55,7 +56,7 @@ export function VerseBlock({ entry, size = 23 }: { entry: TalibEntry; size?: num
       {(entry.verses ?? []).map((v, k) => (
         <Text key={v.g}>
           {`${k ? ' ' : ''}${v.text}`}
-          <Text style={{ color: SECTION_COLORS.quran }}>{ayahMark(v.aya)}</Text>
+          <AyahNumberMark aya={v.aya} size={size} color={SECTION_COLORS.quran} />
         </Text>
       ))}
     </Text>

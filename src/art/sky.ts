@@ -1,4 +1,5 @@
 /** Geometry of the small sky on the next-prayer card (pure; shared by the app and any picture of it). */
+import { weatherOver, wordsClip, type Rect, type WxKind, type WxTone } from './weatherOver';
 
 export const SKY_W = 150;
 export const SKY_H = 62;
@@ -101,9 +102,13 @@ export function skySvg(
   ink: string,
   width = SKY_W,
   height = SKY_H,
+  wx: WxKind = 'clear',
+  tone: WxTone = 'white',
 ): string {
   const body = sky.sun ?? sky.moon;
   const at = body ? archPoint(body.progress) : null;
+  // Nothing is written over this small sky: the weather only keeps inside it.
+  const fit = { box: { w: SKY_W, h: SKY_H }, tone };
   const glow = (side: 'dawn' | 'dusk', o: number) => {
     const { cx, cy } = glowCenter(side);
     return `<ellipse cx="${cx}" cy="${cy}" rx="${GLOW.rx}" ry="${GLOW.ry}" fill="url(#g)" clip-path="url(#above)" opacity="${o.toFixed(2)}"/>`;
@@ -121,8 +126,8 @@ export function skySvg(
   if (body) s += `<path d="${archPath(0, body.progress)}" stroke="${sky.sun ? SUN_GOLD : SKY_COLORS.moon}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
   // The horizon fades out at both ends too, so no edge of the drawing shows.
   s += `<rect x="0" y="${BASE - 0.6}" width="${SKY_W}" height="1.2" fill="url(#h)"/>`;
-  if (sky.sun && at) s += sunIcon(at.x, at.y, 5.2);
-  if (sky.moon && at) s += moonIcon(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing);
+  if (sky.sun && at) s += sunIcon(at.x, at.y, 5.2) + weatherOver(wx, at.x, at.y, 5.2, fit);
+  if (sky.moon && at) s += moonIcon(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, at.x, at.y, 6.5, fit);
   return `${s}</svg>`;
 }
 
@@ -137,8 +142,12 @@ export function arcSvg(
   width: number,
   height: number,
   moonColor: string = SKY_COLORS.moon,
+  wx: WxKind = 'clear',
+  avoid: readonly Rect[] = [],
+  tone: WxTone = 'white',
 ): string {
   const r = Math.max(4, Math.round(height * 0.09));
+  const fit = { box: { w: width, h: height - 2 }, avoid, tone, tuck: true };
   const x0 = r + 1;
   const x1 = width - r - 1;
   const base = height - 2;
@@ -166,7 +175,12 @@ export function arcSvg(
   s += `<path d="M${n(x0)} ${n(base)} C${n(x0)} ${n(c)} ${n(x1)} ${n(c)} ${n(x1)} ${n(base)}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
   if (body) s += `<path d="M${n(x0)} ${n(base)} C${n(a1.x)} ${n(a1.y)} ${n(a2.x)} ${n(a2.y)} ${n(at.x)} ${n(at.y)}" stroke="${sky.sun ? SUN_GOLD : moonColor}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="0" y="${base - 0.6}" width="${width}" height="1.2" fill="url(#h)"/>`;
-  if (sky.sun) s += sunIcon(at.x, at.y, r);
-  else if (sky.moon) s += moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor);
+  // The layout stays as it is (Mohamed, 20 Dec: only the colours change); near the horizon the sun or
+  // the moon passes behind the next prayer and its countdown: it is drawn clipped out of their boxes,
+  // and below the horizon (21 Dec 00:20).
+  const clip = wordsClip('wd', width, base, avoid);
+  const disc = (rr: number) => `<!--disc ${[at.x - rr, at.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}-->`;
+  if (sky.sun) s += `<defs>${clip.def}</defs>${clip.open}${disc(r)}${sunIcon(at.x, at.y, r)}${weatherOver(wx, at.x, at.y, r, fit)}</g>`;
+  else if (sky.moon) s += `<defs>${clip.def}</defs>${clip.open}${disc(r + 1)}${moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor)}${weatherOver(wx, at.x, at.y, r + 1, fit)}</g>`;
   return `${s}</svg>`;
 }

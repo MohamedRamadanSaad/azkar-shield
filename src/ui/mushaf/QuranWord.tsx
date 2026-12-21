@@ -16,6 +16,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Platform, processColor, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { QuranWordNative, type QuranWordNativeProps } from '../../../modules/quran-text';
 import { joinedPieces, tajweedPieces } from '../../domain/tajweed';
+import { FONTS } from '../theme';
 
 export type Runs = readonly (readonly [number, number, number])[];
 
@@ -43,6 +44,32 @@ export function splitAyahNumber(w: string): readonly [string, string] {
   return [w.slice(0, from), w.slice(from)];
 }
 
+/**
+ * The ayah number's size against the words (Mohamed, 20 Dec: «أرقام الآيات أشكالها صغيرة أوي، كبّرهم
+ * درجتين وخليها بولد»): 1.282 times. The native view draws it so, with bold digits in a regular circle
+ * (modules/quran-text: NumberSpan), in the room of the sign and one more no-break space (1595 + 450 of
+ * 2048 units = 1.282 × 1595); the Text under it holds that space, so the sizes match.
+ */
+export const NUMBER_SCALE = 1.282;
+/**
+ * Of that no-break space, the part the larger medallion does not need (127.5 of its 450 units: its ink is
+ * 1893.5 units wide, at the right end of the room, 24 units clear on its left): the word's box gives it
+ * back to the line (MushafPage), so the words shrink as little as they can (Quran review, 21 Dec). Same
+ * value as QuranWordView.kt: NUMBER_CUT_EM.
+ */
+export const NUMBER_CUT_EM = 127.5 / 2048;
+/** The room an ayah number adds to its line on Android, in em of the Complex's font (the space less the cut). */
+export const NUMBER_ROOM_EM = 450 / 2048 - NUMBER_CUT_EM;
+
+/**
+ * Whether a word ends with an ayah number drawn larger: in the Complex's Hafs font only (its medallion
+ * was measured; another riwaya's font keeps its own number as it is).
+ */
+export const bigNumber = (word: string, fontFamily: string) => fontFamily === FONTS.mushaf && word.includes('\u06DD');
+
+/** The no-break spaces after a word: its trail, and one more for a larger ayah number. */
+const trailOf = (d: Pick<WordDraw, 'word' | 'trail' | 'fontFamily'>) => d.trail + (bigNumber(d.word, d.fontFamily) ? 1 : 0);
+
 export interface WordDraw {
   /** The word (with its ayah number when it ends one). */
   readonly word: string;
@@ -69,8 +96,9 @@ export type WordMark = readonly [number, number, string, 0 | 1];
  * regular weight and no colour, as the Text draws it.
  */
 export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof ViewProps> {
-  const text = NBSP.repeat(d.lead) + d.word + NBSP.repeat(d.trail);
+  const text = NBSP.repeat(d.lead) + d.word + NBSP.repeat(trailOf(d));
   const [word, number] = d.bold ? splitAyahNumber(d.word) : [d.word, ''];
+  const big = bigNumber(d.word, d.fontFamily);
   const runs: number[] = [];
   const runColors: number[] = [];
   if (d.colors && d.runs)
@@ -87,6 +115,8 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
     fontSize: d.fontSize,
     bold: d.bold,
     regularFrom: number ? d.lead + word.length : -1,
+    numberFrom: big ? d.lead + d.word.indexOf('\u06DD') : -1,
+    numberTo: big ? d.lead + d.word.length + 1 : -1,
     color: processColor(d.ink) as number,
     runs,
     runColors,
@@ -149,7 +179,10 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
   const lead = draw.lead ? NBSP.repeat(draw.lead) : '';
   const trail = draw.trail ? NBSP.repeat(draw.trail) : '';
   const Native = QuranWordNative;
+  const big = bigNumber(draw.word, draw.fontFamily);
   if (!Native) {
+    // The Text path (the web gallery, the tests) draws the number as before, at the words' size and with no
+    // room reserved for it (MushafPage counts the room on Android only): only the native view draws it larger.
     const body: ReactNode =
       draw.colors && draw.runs?.length ? <TajweedPieces text={draw.word} runs={draw.runs} colors={draw.colors} bold={draw.bold} /> : draw.bold ? <BoldWord text={draw.word} /> : draw.word;
     return (
@@ -168,7 +201,7 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
       <Text allowFontScaling={false} {...textProps} style={[style, styles.clear, styles.unseen]}>
         {lead}
         {draw.bold ? <BoldWord text={draw.word} /> : draw.word}
-        {trail}
+        {big ? NBSP.repeat(trailOf(draw)) : trail}
       </Text>
       {/* A plain View that lets every touch through to the Text: the native view alone did not (an Expo view
           does not follow pointerEvents), so a tap on a word opened nothing (20 Dec). */}
@@ -178,6 +211,57 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
     </View>
   );
 }
+
+/** The Complex's font: its ascent and descent (hhea, 2400 and 1200 of 2048 units), in em. */
+const ASCENT_EM = 2400 / 2048;
+const DESCENT_EM = 1200 / 2048;
+
+/**
+ * An ayah number inside a paragraph of the ayah (its sheet, the ayah menu, Talib's verses), as the mushaf
+ * draws it (Quran review, 21 Dec): on Android the native view in a small box set in the line, larger and
+ * with bold digits; elsewhere the font's own glyph, larger. `size` is the paragraph's font size. It comes
+ * after a no-break space, as `ayahMark` puts it.
+ */
+export function AyahNumberMark({ aya, size, color }: { aya: number; size: number; color: string }) {
+  const mark = `\u06DD${ARABIC_DIGITS(aya)}`;
+  const Native = QuranWordNative;
+  if (!Native)
+    return (
+      <Text allowFontScaling={false} style={{ color, fontSize: size * NUMBER_SCALE }}>
+        {`${NBSP}${mark}`}
+      </Text>
+    );
+  const text = mark + NBSP;
+  // The box sits on the line's baseline (an inline view stands on it); the view draws its own line with the
+  // baseline at the font's ascent, so it is moved down by the descent to put the two baselines together.
+  return (
+    <>
+      {NBSP}
+      <View
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        style={{ width: Math.ceil(size * ((1595 + 450) / 2048 - NUMBER_CUT_EM)), height: Math.ceil(size * (ASCENT_EM + DESCENT_EM)), transform: [{ translateY: size * DESCENT_EM }] }}
+      >
+        <Native
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          text={text}
+          fontFamily={FONTS.mushaf}
+          fontSize={size}
+          bold={false}
+          regularFrom={-1}
+          numberFrom={0}
+          numberTo={text.length}
+          color={processColor(color) as number}
+          runs={[]}
+          runColors={[]}
+        />
+      </View>
+    </>
+  );
+}
+
+const ARABIC_DIGITS = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 
 /**
  * Words in a wrapping right-to-left row, each drawn whole (the ayah menu and the word sheet on

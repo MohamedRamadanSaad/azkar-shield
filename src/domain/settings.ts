@@ -12,15 +12,15 @@ import { cleanChapterIds } from './hisn';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
-import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetTheme } from './types';
-import { BACKGROUND_TONES } from './types';
+import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetShow, WidgetStyle, WidgetTheme } from './types';
+import { BACKGROUND_TONES, WIDGET_STYLES } from './types';
 import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
 
 export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الرياض' } as const;
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 6;
+export const SETTINGS_VERSION = 7;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
@@ -77,7 +77,9 @@ export const DEFAULT_SETTINGS: Settings = {
     e: { on: true, anchor: 'before', minutes: 20 },
   },
   azkarAlertInWidget: true,
-  azkarNudge: false,
+  // Mohamed, 20 Dec: the vibration until the azkar are opened is on by default.
+  azkarNudge: true,
+  rawatib: true,
   adhanScreen: false,
   kahf: DEFAULT_KAHF,
   sunrise: { alert: 'notify', showInWidget: false },
@@ -111,6 +113,9 @@ export const DEFAULT_SETTINGS: Settings = {
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
   widgetFont: 1,
+  widgetStyle: 'default',
+  widgetOpacity: 1,
+  widgetShow: { temp: true, seconds: true, azkar: true, date: true, next: true },
   updateDismissed: 0,
   showWeather: true,
   backgroundTone: 'gold',
@@ -128,6 +133,23 @@ const clamp = (n: unknown, min: number, max: number, fallback: number): number =
   const v = Number(n);
   return Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
 };
+
+/** Widget background opacity steps (Settings → الودجتات). */
+export const WIDGET_OPACITY = { min: 0.4, max: 1, step: 0.1 } as const;
+
+/** The background opacity, on its 0.1 steps, within its range (1 when unset or broken). */
+export function cleanWidgetOpacity(n: unknown): number {
+  const v = Number(n);
+  if (n === undefined || n === null || !Number.isFinite(v)) return 1;
+  return Math.round(Math.max(WIDGET_OPACITY.min, Math.min(WIDGET_OPACITY.max, v)) * 10) / 10;
+}
+
+/** What the widgets show; the temperature follows the older «showWeather» for settings saved before it. */
+function cleanWidgetShow(raw: unknown, showWeather: boolean): WidgetShow {
+  const w = (raw ?? {}) as Partial<WidgetShow>;
+  const on = (v: unknown, fallback = true) => (typeof v === 'boolean' ? v : fallback);
+  return { temp: on(w.temp, showWeather), seconds: on(w.seconds), azkar: on(w.azkar), date: on(w.date), next: on(w.next) };
+}
 
 /** The widget text size, on its 0.1 steps, within its range (1 when unset or broken). */
 export function cleanWidgetFont(n: unknown): number {
@@ -156,7 +178,8 @@ export function mergeSettings(raw: unknown): Settings {
     offsets,
     reminders: { m: mergeReminder(raw, 'm'), e: mergeReminder(raw, 'e') },
     azkarAlertInWidget: typeof s.azkarAlertInWidget === 'boolean' ? s.azkarAlertInWidget : true,
-    azkarNudge: s.azkarNudge === true,
+    azkarNudge: mergeNudge(s),
+    rawatib: s.rawatib !== false,
     adhanScreen: s.adhanScreen === true,
     kahf: cleanKahf(s.kahf),
     sunrise: {
@@ -211,6 +234,10 @@ export function mergeSettings(raw: unknown): Settings {
     preAlarms: cleanPreAlarms(s.preAlarms),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
+    // «الافتراضي» until a look is chosen in Settings (fresh install and upgrade alike).
+    widgetStyle: s.widgetStyle && WIDGET_STYLES.includes(s.widgetStyle as WidgetStyle) ? (s.widgetStyle as WidgetStyle) : 'default',
+    widgetOpacity: cleanWidgetOpacity(s.widgetOpacity),
+    widgetShow: cleanWidgetShow(s.widgetShow, s.showWeather !== false),
     showWeather: s.showWeather !== false,
     backgroundTone: BACKGROUND_TONES.includes(s.backgroundTone as BackgroundTone) ? (s.backgroundTone as BackgroundTone) : 'gold',
     updateDismissed: typeof s.updateDismissed === 'number' && Number.isInteger(s.updateDismissed) && s.updateDismissed > 0 ? s.updateDismissed : 0,
@@ -268,6 +295,17 @@ const OLD_EVENING_DEFAULT: AzkarReminder = { on: true, anchor: 'after', minutes:
  * never changed it: they move to the new default, 20 minutes before Maghrib (Mohamed, 20 Dec). A
  * reminder someone switched off or set to another time is kept as it is.
  */
+/**
+ * «تنبيه باهتزاز حتى فتح الأذكار» is on by default from version 7 (Mohamed, 20 Dec). Settings
+ * saved before it held the old default (off) unless switched on, so they turn on once; from
+ * version 7 a saved choice is kept, and a switched-off one stays off.
+ */
+function mergeNudge(s: Partial<Settings>): boolean {
+  const beforeV7 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 7;
+  if (beforeV7) return true;
+  return typeof s.azkarNudge === 'boolean' ? s.azkarNudge : DEFAULT_SETTINGS.azkarNudge;
+}
+
 function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {
   const r = readReminder(raw, kind);
   const s = (raw ?? {}) as Partial<Settings>;

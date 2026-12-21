@@ -158,6 +158,23 @@ describe('adhan screen: on screen', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the regular sunnah of that prayer after the dua, and opens its hadith (Mohamed, 13 Dec)', async () => {
+    const onOpenHadith = jest.fn();
+    await renderWithApp(<AdhanScreen prayer="fajr" onClose={jest.fn()} sound={fakeSound(false)} onOpenHadith={onOpenHadith} />, { now: at(5, 0) });
+    await screen.findByTestId('adhan-sunnah');
+    expect(screen.getByTestId('adhan-sunnah-line').props.children).toBe('سنة الفجر: ركعتان قبلها، وهما «خير من الدنيا وما فيها».');
+    await fireEvent.press(screen.getByTestId('adhan-sunnah-open'));
+    expect(onOpenHadith).toHaveBeenCalledWith(66400);
+  });
+
+  it('says the Friday line at Dhuhr on a Friday, which has no hadith button', async () => {
+    // Friday 20 Nov 2026.
+    await renderWithApp(<AdhanScreen prayer="dhuhr" onClose={jest.fn()} sound={fakeSound(false)} onOpenHadith={jest.fn()} />, { now: at(11, 50, 20) });
+    await screen.findByTestId('adhan-sunnah');
+    expect(screen.getByTestId('adhan-sunnah-line').props.children).toMatch(/^لمن صلى الجمعة/);
+    expect(screen.queryByTestId('adhan-sunnah-open')).toBeNull();
+  });
+
   it('once the adhan is over: no stop button, only close; the user’s own file has no mosque name', async () => {
     const settings: Settings = { ...DEFAULT_SETTINGS, prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, isha: { source: 'file', file: { uri: 'content://a', name: 'a.mp3' } } } };
     await renderWithApp(<AdhanScreen prayer="isha" onClose={jest.fn()} sound={fakeSound(false)} />, { settings });

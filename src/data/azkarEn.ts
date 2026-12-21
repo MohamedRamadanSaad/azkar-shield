@@ -10,6 +10,9 @@ export interface ZikrEn {
   readonly source: string;
   /** The line under the text, when the Arabic has one (`notice`). */
   readonly notice?: string;
+  /** The evidence from the Quran and the authentic Sunnah (`proof`), and where it is. */
+  readonly proof?: string;
+  readonly proofSource?: string;
 }
 
 export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
@@ -108,6 +111,8 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Allah is sufficient for me; there is no god but Him. In Him I trust, and He is Lord of the mighty Throne.',
     virtue: 'Whoever says it seven times morning and evening, Allah will suffice him in what concerns him.',
     source: 'Abu Dawud (5081), as the words of Abu al-Darda (may Allah be pleased with him); Ibn al-Sunni reports it from the Prophet ﷺ. Shuayb and Abd al-Qadir al-Arnaut graded the chain of Abu al-Darda’s words authentic; al-Albani judged it fabricated.',
+    proof: "Allah commanded His Prophet ﷺ to say it in His Book: “If they turn away, say: Allah is sufficient for me; there is no god but Him. In Him I trust, and He is Lord of the mighty Throne” (meaning). Ibn Abbas (may Allah be pleased with them both) said: “Allah is sufficient for us, and He is the best Disposer of affairs” was said by Ibrahim (peace be upon him) when he was thrown into the fire, and by Muhammad ﷺ when he was told that the people had gathered against them; it increased them in faith, “so they returned with favour and bounty from Allah, untouched by harm” (meaning). And Allah promises whoever relies on Him: “Whoever relies upon Allah, He is sufficient for him” (meaning).",
+    proofSource: "The verses: al-Tawbah 129, Al Imran 173–174 and al-Talaq 3. Ibn Abbas’s words: Sahih al-Bukhari (4563).",
   },
   z17: {
     title: { m: 'Pardon and well-being' },

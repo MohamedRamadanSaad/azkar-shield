@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-proof, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -25,6 +25,7 @@ import { IntroSplash } from '../../src/ui/components/IntroSplash';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
+import { addListen as addQuranListen, addSeconds as addQuranSeconds, EMPTY_LOG as EMPTY_QURAN_LOG, type QuranLog } from '../../src/domain/quranStats';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
@@ -97,7 +98,20 @@ const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60
 /** A 30-day khatma started on the 21st: on track (day 8), or three days behind, or finished. */
 const basePlan = newPlan({ startDate: '2026-11-21', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
 const portions = schedule(basePlan);
-const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('quran') || page === 'home-wird'
+/** «إحصاءات القرآن» (design أ): two weeks of reading, a few pages a day, ending today. */
+const galleryQuranLog: QuranLog = (() => {
+  let log = EMPTY_QURAN_LOG;
+  const perDay = [4, 6, 2, 0, 5, 8, 3, 4, 0, 7, 3, 5, 6, 4];
+  perDay.forEach((n, i) => {
+    const d = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - (perDay.length - 1 - i), 12);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    for (let p = 0; p < n; p++) log = addQuranSeconds(log, day, String(1 + ((i * 7 + p) % 80)), 150);
+    // Today, two of the pages with a recitation playing (listening).
+    if (i === perDay.length - 1) for (let p = 0; p < 2; p++) log = addQuranListen(log, day, String(1 + ((i * 7 + p) % 80)), 150);
+  });
+  return log;
+})();
+const wirdPlan: WirdPlan | null = page.startsWith('wird') || page.startsWith('quran') || page === 'home-wird' || page.startsWith('stats-quran')
   ? page === 'wird-done'
     ? { ...basePlan, read: 6236, lastDoneDay: '2026-11-28', lastDone: { from: 6100, to: 6236 } }
     : { ...basePlan, read: portions[page === 'wird-missed' ? 3 : 6].to, bookmark: page === 'wird' ? portions[6].to + 12 : null }
@@ -175,7 +189,7 @@ const settings = {
       pron: page.startsWith('tasmee'),
       // From memory, from memory, read with the text shown (apart: Islamic review, 18 Dec), and one from
       // before the modes. The home card's sura was recited from memory yesterday.
-      history: /^tasmee-(history|player|suras|detail)/.test(page)
+      history: /^tasmee-(history|player|suras|detail)/.test(page) || page.startsWith('stats-quran')
         ? [
             {
               at: NOW.getTime() - 3 * 3600e3, from: 148, to: 152, memo: 3, pron: 1, id: 'g1', ms: 95000, rec: true, counts: { different: 1, notHeard: 1, added: 1, pron: 1 }, hide: true,
@@ -194,12 +208,12 @@ const settings = {
         : page === 'home-tasmee'
           ? [{ at: NOW.getTime() - 26 * 3600e3, from: 7, to: 60, memo: 0, pron: 0, hide: true }]
           : [],
-      weak: (/^tasmee-(history|player|suras|detail)/.test(page) ? { '148:3': 3, '149:7': 2 } : {}) as Record<string, number>,
+      weak: (/^tasmee-(history|player|suras|detail)/.test(page) || page.startsWith('stats-quran') ? { '148:3': 3, '149:7': 2, '9:4': 2 } : {}) as Record<string, number>,
       // «التسجيل» (design أ, 18 Dec): asked on its own page, kept elsewhere so the pages go on to the tasmee.
       record: page === 'tasmee-rec-ask' ? ('ask' as const) : ('yes' as const),
       // The progress: al-Fatiha whole and some of al-Baqara; the home card continues al-Baqara.
       // «السور المسمَّعة» adds al-Mulk whole and a little of Ya-Sin, for the ring complete and nearly empty.
-      done: /^tasmee-(history|player|suras|detail)/.test(page) || page === 'home-tasmee' ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
+      done: /^tasmee-(history|player|suras|detail)/.test(page) || page === 'home-tasmee' || page.startsWith('stats-quran') ? ([[0, 6], [7, 60], [148, 152], ...(page === 'tasmee-suras' ? ([[3705, 3709], [5241, 5270]] as [number, number][]) : [])] as [number, number][]) : [],
       lastSura: page === 'home-tasmee' ? 2 : 0,
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
@@ -435,7 +449,7 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
           { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
           { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
           { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
-          { key: 'hisn', label: t.tabs.hisn, icon: 'hisn', color: SECTION_COLORS.hisn },
+          { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
@@ -472,11 +486,14 @@ function Page() {
     case 'azkar-seen':
     case 'azkar-opening':
     case 'azkar-notice':
+    case 'azkar-proof':
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
-          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : undefined} />
+          <AzkarScreen initialKind="m" initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
+          {/* azkar-proof: «حسبي الله» (z16), its «الفضل» tab with the evidence from the Quran and al-Bukhari (20 Dec). */}
+          {page === 'azkar-proof' ? <Press id="tab-virtue" /> : null}
         </Frame>
       );
     case 'misbaha':
@@ -528,13 +545,19 @@ function Page() {
     case 'stats-qada':
     case 'stats-since':
     case 'stats-debt':
+    case 'stats-quran':
+    case 'stats-quran-mid':
+    case 'stats-quran-end':
+    case 'stats-tasbih':
       return (
         <Frame tab="stats">
-          <StatsScreen misbaha={async () => beads} />
+          <StatsScreen misbaha={async () => beads} initialTab={page.startsWith('stats-quran') ? 'quran' : page === 'stats-tasbih' ? 'misbaha' : 'azkar'} quranLog={async () => galleryQuranLog} />
           {page === 'stats-missed' || page === 'stats-qada' ? <Press id="stat-missed-0" /> : null}
           {page === 'stats-qada' ? <Press id="missed-day-0" /> : null}
           {page === 'stats-since' ? <Press id="missed-since" /> : null}
           {page === 'stats-debt' ? <ScrollTo id="stat-missed" /> : null}
+          {page === 'stats-quran-mid' ? <ScrollTo id="qstats-suras" /> : null}
+          {page === 'stats-quran-end' ? <ScrollTo id="qstats-month" /> : null}
         </Frame>
       );
     case 'qibla':

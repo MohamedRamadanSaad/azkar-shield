@@ -23,7 +23,8 @@ const texts = (tree: Node) => flatten(tree).filter((n) => n.type === 'TextWidget
 const uris = (tree: Node) => flatten(tree).map((n) => (n.props.clickActionData as { uri?: string } | undefined)?.uri).filter(Boolean);
 const slots = (tree: Node) => flatten(tree).filter((n) => (n.props.clickActionData as { countdownTo?: number } | undefined)?.countdownTo !== undefined);
 
-const SET: Settings = { ...DEFAULT_SETTINGS, onboarded: true, showWeather: true, language: 'ar' };
+// Sunrise in the times on (Settings → الودجتات); off, the widgets show the five prayers (tested below).
+const SET: Settings = { ...DEFAULT_SETTINGS, onboarded: true, showWeather: true, language: 'ar', sunrise: { ...DEFAULT_SETTINGS.sunrise, showInWidget: true } };
 const FULL = AZKAR.map((z) => z.repeat);
 const DAY = new Date(2026, 10, 28, 16, 17);
 const NIGHT = new Date(2026, 10, 28, 22, 47);
@@ -129,10 +130,14 @@ describe('«المواقيت والقوس» (2×3, Mohamed 18:54: option ب’s 
   it('draws the arc with the temperature in its middle and «شروق»/«غروب», over the six times, the next one gold', () => {
     const tree = buildWidgetTree(<PrayerTimes snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
     const t = texts(tree);
-    for (const x of ['شروق', 'غروب', '١٥°', 'مشمس', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']) expect(t).toContain(x);
-    // The next prayer sits on gold: its row is the only one whose texts are in navy.
-    const navy = flatten(tree).filter((n) => n.type === 'TextWidget' && JSON.stringify(n.props).includes('#1D3A66'));
-    expect(navy.map((n) => n.props.text)).toContain('المغرب');
+    // On this narrow arch the degrees stay large under the sun's path; the condition beside them
+    // only where it fits without making them small (21 Dec), and the sky drawing shows it anyway.
+    for (const x of ['شروق', 'غروب', '١٥°', 'الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']) expect(t).toContain(x);
+    expect(texts(buildWidgetTree(<PrayerArc snapshot={snap(DAY)} size={{ width: 380, height: 340 }} />))).toContain('مشمس');
+    // The next prayer sits on the look's pill: its row is the only one whose texts are in the pill's ink.
+    const s = snap(DAY);
+    const onPill = flatten(tree).filter((n) => n.type === 'TextWidget' && n.props.color === s.look.pillText);
+    expect(onPill.map((n) => n.props.text)).toEqual(['٥:٠٤ م', 'المغرب']);
   });
 
   it('has the shield in its corner: half full with the morning read, opening the session’s azkar; the app elsewhere', () => {
@@ -157,6 +162,73 @@ describe('«المواقيت والقوس» (2×3, Mohamed 18:54: option ب’s 
     for (const s of [{ width: 110, height: 180 }, size, { width: 176, height: 350 }, { width: 262, height: 262 }]) {
       const tree = buildWidgetTree(<PrayerTimes snapshot={{ ...snap(DAY), font: 1.4 }} size={s} />);
       for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(s.width);
+    }
+  });
+});
+
+/**
+ * Mohamed, 20 Dec 22:57 (three screenshots, the empty bands circled in red): «استغلال المساحات
+ * وملاءمة حجم الخط الاثنين سيئين… لو موبايل شاشته صغيرة؟». Every part is sized from the box the
+ * launcher gives, the lists and chips fill to the bottom, and the text stays readable on a small phone.
+ */
+describe('fitting the box (small, usual and large phones)', () => {
+  const fontsOf = (tree: Node) => flatten(tree).filter((n) => n.type === 'TextWidget').map((n) => (n.props.style as { fontSize?: number } | undefined)?.fontSize ?? (n.props.fontSize as number));
+  const sizeOf = (tree: Node, text: string) => {
+    const n = flatten(tree).find((x) => x.type === 'TextWidget' && x.props.text === text)!;
+    return (n.props.style as { fontSize?: number } | undefined)?.fontSize ?? (n.props.fontSize as number);
+  };
+  // 2×2 and 2×3 on a 320 dp phone, 2×3 on a Galaxy S24 Ultra, 4×2 and 4×3 on 320 and 412 dp phones.
+  const CASES = [
+    [PrayerTimes, { width: 140, height: 168 }],
+    [PrayerTimes, { width: 140, height: 256 }],
+    [PrayerTimes, { width: 176, height: 370 }],
+    [PrayerWide, { width: 288, height: 168 }],
+    [PrayerWide, { width: 380, height: 224 }],
+    [PrayerList, { width: 288, height: 168 }],
+    [PrayerList, { width: 380, height: 340 }],
+    [PrayerArc, { width: 288, height: 256 }],
+    [PrayerArc, { width: 380, height: 340 }],
+  ] as const;
+
+  it.each(CASES)('%p at %p: inside its width, no text under 9, the prayers and the names readable', (Widget, size) => {
+    for (const font of [1, 1.4]) {
+      const tree = buildWidgetTree(<Widget snapshot={{ ...snap(DAY, { 'm:2026-11-28': FULL }), font }} size={size} />);
+      for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(size.width);
+      expect(Math.min(...fontsOf(tree))).toBeGreaterThanOrEqual(9);
+      expect(sizeOf(tree, 'العشاء')).toBeGreaterThanOrEqual(10);
+      expect(sizeOf(tree, '٦:٣٤ م')).toBeGreaterThanOrEqual(10);
+      expect(slots(tree)).toHaveLength(1); // the live countdown under the next prayer (23:14: in «المواقيت والقوس» too)
+    }
+  });
+
+  it('grows with the box: the prayers and the next prayer’s name larger on a large phone than on a small one', () => {
+    const small = buildWidgetTree(<PrayerTimes snapshot={snap(DAY)} size={{ width: 140, height: 168 }} />);
+    const large = buildWidgetTree(<PrayerTimes snapshot={snap(DAY)} size={{ width: 176, height: 370 }} />);
+    expect(sizeOf(large, 'العشاء')).toBeGreaterThan(sizeOf(small, 'العشاء') + 4);
+    const wide = (size: { width: number; height: number }) => sizeOf(buildWidgetTree(<PrayerWide snapshot={snap(DAY)} size={size} />), 'المغرب');
+    expect(wide({ width: 380, height: 224 })).toBeGreaterThan(wide({ width: 250, height: 110 }));
+  });
+
+  it('lets the lists and chips fill to the bottom: rows share the height, no fixed row heights', () => {
+    for (const Widget of [PrayerTimes, PrayerList]) {
+      const tree = buildWidgetTree(<Widget snapshot={snap(DAY)} size={{ width: Widget === PrayerTimes ? 176 : 380, height: 370 }} />);
+      const rows = flatten(tree).filter((n) => n.props.weight === 1 && (n.children ?? []).some((c) => c.type === 'TextWidget' && c.props.text === 'العشاء'));
+      expect(rows).toHaveLength(1);
+      expect(rows[0].props.height).toBeUndefined();
+    }
+    // ج on a tall widget: the six chips as a grid of two rows of three.
+    const arc = buildWidgetTree(<PrayerArc snapshot={snap(DAY)} size={{ width: 380, height: 340 }} />);
+    const chips = flatten(arc).filter((n) => n.props.weight === 1 && n.props.height === 'match_parent');
+    expect(chips).toHaveLength(6);
+  });
+
+  it('still draws everything at the smallest size each may be resized to', () => {
+    for (const [Widget, size] of [[PrayerTimes, { width: 110, height: 110 }], [PrayerWide, { width: 180, height: 110 }], [PrayerList, { width: 250, height: 110 }], [PrayerArc, { width: 250, height: 110 }]] as const) {
+      const tree = buildWidgetTree(<Widget snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
+      const t = texts(tree);
+      for (const x of ['المغرب', 'العشاء', 'شروق', 'غروب', '١٥°']) expect(t).toContain(x);
+      expect(uris(tree)).toContain('muslimshield://azkar/e'); // the shield
+      for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(size.width);
     }
   });
 });

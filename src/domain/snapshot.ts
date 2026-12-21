@@ -17,7 +17,8 @@ import { summarize, type SessionSummary } from './progress';
 import { activeSession, sessionKey, type ActiveSession } from './sessions';
 import { azkarDay, type AzkarDay } from './azkarDay';
 import { RIYADH } from './settings';
-import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetTheme } from './types';
+import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetShow, WidgetTheme } from './types';
+import { autoPhase, styleFor, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
 import { shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
 import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
@@ -54,18 +55,37 @@ export interface Snapshot {
   readonly session: ActiveSession;
   readonly summary: SessionSummary;
   readonly cells: readonly { icon: IconKey; lit: boolean; essential: boolean }[];
-  readonly next: { id: PrayerId; name: string; time: string; countdown: string; atMs: number };
+  /**
+   * `left`: the time left in hours and minutes («٦ س ١٥ د»), shown in place of the live countdown
+   * when its seconds are switched off (Settings → الودجتات).
+   */
+  readonly next: { id: PrayerId; name: string; time: string; countdown: string; left: string; atMs: number };
   /** The day's morning and evening azkar for the prayer widgets: read, or when their reminder comes. */
   readonly azkarDay: AzkarDay;
   /** False until a place was chosen: the prayer widgets ask for one (still the default Riyadh, before the tour). */
   readonly locationSet: boolean;
   /** Header: weekday + Gregorian date, Hijri day + month. */
   /** The Gregorian date with its weekday; the Hijri day and month, and its year apart (drawn in the accent colour). */
-  readonly dates: { gregorian: string; hijri: string; hijriYear: string };
+  readonly dates: {
+    gregorian: string;
+    hijri: string;
+    hijriYear: string;
+    /** The widgets' date line (Mohamed, 20 Dec 23:14): «١١ رجب ١٤٤٨، الأحد ٢٠ ديسمبر». */
+    line: string;
+    /** The same, short, for small widgets: «١١ رجب، ٢٠ ديسمبر». */
+    short: string;
+  };
   readonly place: string;
   /** The region the place lies in (empty when unknown), shown after it in the medium widget. */
   readonly area: string;
+  /** The drawings' flavour: light only for «الأساسي» light. */
   readonly theme: WidgetTheme;
+  /** The widgets' colours (domain/widgetLook). */
+  readonly look: WidgetLook;
+  /** The dashboard's look (AzkarTimes): different from `look` only under «الافتراضي». */
+  readonly dashLook: WidgetLook;
+  /** What the widgets show (Settings → الودجتات). */
+  readonly show: WidgetShow;
   /** Widget text size (Settings → Widget), 1 = as designed. */
   readonly font: number;
   /** Prayers to shade in soft red: the pending session's (Fajr to Asr for the morning, Maghrib and Isha for the evening), while its "!" shows. */
@@ -166,7 +186,21 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       : today;
   const alert = azkarAlert(now, session.kind, sessionTimes, settings, summary.complete);
   // The sky moves slowly; a redraw every half hour keeps the sun and moon in place (a cheap, non-waking update).
-  const refreshAtMs = Math.min(upcoming.at.getTime(), alert.changesAt?.getTime() ?? Infinity, now.getTime() + SKY_REFRESH_MS);
+  const auto = autoPhase(now, today, computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method).fajr);
+  const style = settings.widgetStyle ?? 'default';
+  const look = widgetLook(styleFor(style, false), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
+  const dashLook = widgetLook(styleFor(style, true), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
+  const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true };
+  const refreshAtMs = Math.min(
+    upcoming.at.getTime(),
+    alert.changesAt?.getTime() ?? Infinity,
+    now.getTime() + SKY_REFRESH_MS,
+    // «تلقائي» changes colour at its own times.
+    settings.widgetStyle === 'auto' ? auto.changesAt.getTime() : Infinity,
+    // Without the seconds the time left is plain text: redrawn at each minute.
+    show.seconds ? Infinity : Math.floor(now.getTime() / 60_000) * 60_000 + 60_000,
+  );
+  const hijriNum = f.num(toHijri(now).year);
   return {
     lang,
     session,
@@ -178,6 +212,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       name: t.prayers[upcoming.id],
       time: f.clock(upcoming.at),
       countdown: f.countdown(now.getTime(), upcoming.at.getTime()),
+      left: f.duration(Math.max(60_000, Math.floor((upcoming.at.getTime() - now.getTime()) / 60_000) * 60_000)),
       atMs: upcoming.at.getTime(),
     },
     azkarDay: azkarDay(now, settings, progress, azkar),
@@ -185,11 +220,16 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     dates: {
       gregorian: f.gregorian(now),
       hijri: f.hijriShort(now),
-      hijriYear: `${f.num(toHijri(now).year)} ${ERA[lang].hijri}`,
+      hijriYear: `${hijriNum} ${ERA[lang].hijri}`,
+      line: `${f.hijriShort(now)} ${hijriNum}${lang === 'ar' ? '، ' : ', '}${f.gregorian(now)}`,
+      short: `${f.hijriShort(now)}${lang === 'ar' ? '، ' : ', '}${f.dayMonth(now)}`,
     },
     place: locationLabel(settings.location, lang),
     area: locationArea(settings.location, lang),
-    theme: settings.widgetTheme,
+    theme: look.theme,
+    look,
+    dashLook,
+    show,
     font: settings.widgetFont ?? 1,
     missed: settings.azkarAlertInWidget ? missedRow(now, today, progress, azkar) : [],
     prayers: PRAYER_IDS.map((id) => ({
@@ -211,7 +251,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     },
     refreshAtMs,
     builtAtMs: now.getTime(),
-    weatherSpot: settings.showWeather ? { lat: settings.location.latitude, lon: settings.location.longitude } : undefined,
+    weatherSpot: settings.showWeather && show.temp ? { lat: settings.location.latitude, lon: settings.location.longitude } : undefined,
     sky: skyState(now, settings.location, today),
     wird: wirdCard(now, settings.wird, today.fajr, lang),
   };
@@ -231,4 +271,9 @@ export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: num
   const kind = weatherKind(w.code, w.day);
   const deg = (n: number) => `${f.num(n)}°`;
   return { ...snapshot, weather: { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } };
+}
+
+/** The snapshot as the dashboard (AzkarTimes) draws it: its own look under «الافتراضي». */
+export function asDashboard(s: Snapshot): Snapshot {
+  return s.dashLook && s.dashLook !== s.look ? { ...s, look: s.dashLook, theme: s.dashLook.theme } : s;
 }

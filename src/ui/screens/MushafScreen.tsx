@@ -38,15 +38,17 @@ import { sectionColor } from '../components/ColorTile';
 import { isRightPage, mushafColors, PageSide, PlainPageFoot, type MushafColors } from '../mushaf/mushafArt';
 import { MushafView } from '../mushaf/MushafView';
 import { wholeAyah, type AyahWord } from '../mushaf/MushafPage';
-import { QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
+import { AyahNumberMark, QuranWords, tajweedColoursDrawn } from '../mushaf/QuranWord';
 import { useTasmee } from '../mushaf/useTasmee';
+import { usePageTime } from '../mushaf/usePageTime';
+import { pageKey } from '../../domain/quranStats';
 import { useAyahRules, useFootRoom, useRecitationFollow, useReportFullScreen, useRiwayaPack, useWordCounts } from '../mushaf/useMushafEffects';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 
-import { styles, MIC_END, TAJWEED_BTN_END } from '../mushaf/mushafStyles';
+import { styles, MENU_AYAH_SIZE, MIC_END, TAJWEED_BTN_END } from '../mushaf/mushafStyles';
 import { FullGlyph, Headphones, LookPicker, MenuItem, PaperPicker, MushafSegmented, ToggleRow } from '../mushaf/MushafControls';
 import { SaveRecitationSheet } from '../mushaf/SaveRecitationSheet';
 import { lastOfSura, ListenSheet } from '../mushaf/ListenSheet';
@@ -169,6 +171,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   pageRef.current = page;
   // Recitation: follow the recited ayah, and stop when the screen closes.
   const { listen, playing } = useRecitationFollow({ background: settings.quran.listen.background, follow: q.listen.follow, pageRef, turnTo: (p) => setGoTo({ page: p, at: Date.now() }) });
+  // «إحصاءات القرآن»: the time on this page (it counts as read after 30 s in a day).
+  const touched = usePageTime(pageKey(riwaya, page), playing != null);
 
   // The reading's start goes to «القراءات السابقة» once, when the screen opens.
   useEffect(() => {
@@ -418,7 +422,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const plainTitle = titleRoom < 130;
   const btn = [styles.hBtn, { backgroundColor: c.chip, width: hb, height: hb }];
   return (
-    <View testID="mushaf-screen" style={[styles.root, { backgroundColor: c.bg }]}>
+    <View testID="mushaf-screen" style={[styles.root, { backgroundColor: c.bg }]} onTouchStart={touched}>
       {full ? null : (
         <View style={[styles.header, { gap: hGap }]}>
           <Pressable testID="mushaf-back" accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={btn}>
@@ -703,7 +707,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                   words={menuWords.words}
                   colors={tajweedPalette}
                   fontFamily={FONTS.mushaf}
-                  fontSize={21}
+                  fontSize={MENU_AYAH_SIZE}
                   ink={c.ink}
                   textStyle={[styles.menuAyah, ARABIC_TEXT]}
                   rowStyle={styles.menuAyahWords}
@@ -711,7 +715,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               ) : (
                 <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
                   {selected.text}
-                  {ayahMark(selected.aya)}
+                  <AyahNumberMark aya={selected.aya} size={MENU_AYAH_SIZE} color={c.ink} />
                 </Text>
               )}
               {showTajweed && ayahRules?.g === selected.g ? (
