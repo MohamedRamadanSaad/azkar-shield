@@ -171,18 +171,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         void shareApp(t.about.shareMessage);
       },
     },
-    // Rating the app, always at hand (Mohamed, 21 Dec).
-    {
-      key: 'rate',
-      label: t.about.rate,
-      icon: 'star' as const,
-      color: SECTION_COLORS.sun,
-      selected: false,
-      onPress: () => {
-        setMoreOpen(false);
-        void rateInStore();
-      },
-    },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];

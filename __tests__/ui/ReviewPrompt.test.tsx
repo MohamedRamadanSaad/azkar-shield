@@ -104,10 +104,10 @@ describe('the card', () => {
 });
 
 describe('«المزيد»', () => {
-  it('has a permanent «قيّم التطبيق في المتجر» that goes to Play', async () => {
+  it('has no rating item: Mohamed did not ask for one (21 Dec)', async () => {
     await renderWithApp(shell, { settings });
     await fireEvent.press(screen.getAllByText(ar.tabs.more)[0]);
-    await fireEvent.press(await screen.findByText(ar.about.rate));
-    expect(mockRate).toHaveBeenCalledTimes(1);
+    await screen.findByTestId('more-settings');
+    expect(screen.queryByTestId('more-rate')).toBeNull();
   });
 });
