@@ -316,6 +316,19 @@ export function textEms(text: string, arabic = 0.42): number {
   return Math.max(1, text.length) * (/[\u0600-\u06FF]/.test(text) ? arabic : 0.6);
 }
 
+/**
+ * A prayer time's width in em, from the bold face's own advances (measured; 21 Dec: «٧:٥٨ ص» ran
+ * 3.53 em, where textEms counts 3): Arabic-Indic digits differ (١ 0.28, ٣ 0.64), and «ص» standing
+ * alone after the space is wide (1.31). A little to spare for the launcher's rounding.
+ */
+const TIME_EM: Record<string, number> = {
+  '٠': 0.3, '١': 0.28, '٢': 0.51, '٣': 0.64, '٤': 0.52, '٥': 0.57, '٦': 0.51, '٧': 0.55, '٨': 0.55, '٩': 0.55,
+  ':': 0.33, ' ': 0.24, 'ص': 1.31, 'م': 0.62, A: 0.75, P: 0.74, M: 0.75,
+};
+export function timeEms(time: string): number {
+  return 1.02 * [...time].reduce((sum, ch) => sum + (TIME_EM[ch] ?? (/[0-9]/.test(ch) ? 0.6 : /[\u0600-\u06FF]/.test(ch) ? 0.5 : 0.62)), 0);
+}
+
 /** The dates as a widget draws them: their lines and one size for all. */
 export interface DatesFit {
   readonly lines: readonly string[];
@@ -422,15 +435,19 @@ export function PrayerPanel({
       : [p],
   );
   const shrink = rows.length > 5 ? 2 : 0;
-  const cols = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
+  const full = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
   // The card's padding (12 each side) and the panel's (4 each side), split into equal columns.
-  const colW = (width - 32) / cols.length;
+  const colW = (width - 32) / full.length;
   const missed = new Set<string>(snapshot.missed ?? []);
   const red = MISSED[snapshot.theme] ?? MISSED.dark;
-  const pillPad = Math.max(2, 4 - shrink);
+  // The times whole at 9 dp or more: on a narrow widget the pill's margin gives way first, then «ص»/«م».
+  const wide = Math.max(...full.map((p) => timeEms(p.time))) * 9;
+  const roomy = Math.max(2, 4 - shrink);
+  const pillPad = wide <= colW - 2 * roomy - 2 ? roomy : 2;
+  const cols = wide <= colW - 2 * pillPad - 2 ? full : full.map((p) => ({ ...p, time: p.time.replace(/\s(ص|م|AM|PM)$/, '') }));
   // One size for all the names and one for all the times: the longest decides.
   const nameFs = Math.min(...cols.map((p) => fitSize(p.name, colW - 4, nameSize - shrink)));
-  const timeFs = Math.min(...cols.map((p) => fitSize(p.time, colW - 2 * pillPad - 4, timeSize - shrink)));
+  const timeFs = Math.min(...cols.map((p) => Math.max(9, Math.min(timeSize - shrink, Math.floor((colW - 2 * pillPad - 2) / timeEms(p.time))))));
   const cell = (p: (typeof rows)[number]) => {
     const quiet = p.id === 'sunrise';
     const flashing = urgentOf(snapshot) && p.id === snapshot.azkarAlert.endsAt;

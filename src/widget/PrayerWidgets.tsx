@@ -24,7 +24,7 @@ import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
 import { sunReach } from '../art/discPlace';
 import { ARC_MIN_H, arcGeometry, arcPoint, discFor, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
-import { AMBER, cardBackground, countEms, datesFit, datesH, DatesLines, fitSize, LINE_EM, textEms, type DatesFit, type WidgetSize } from './ShieldWidgets';
+import { AMBER, cardBackground, countEms, datesFit, datesH, DatesLines, fitSize, LINE_EM, textEms, timeEms, type DatesFit, type WidgetSize } from './ShieldWidgets';
 
 export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
 
@@ -126,7 +126,7 @@ const showOf = (s: Snapshot) => s.show ?? { temp: true, seconds: true, azkar: tr
 
 /** The name and, beside it, its time (Mohamed, 20 Dec 23:14), in em of the name's size. */
 function nameEms(s: Snapshot): number {
-  return textEms(s.next.name, 0.5) + (showOf(s).next ? 0.4 + 0.6 * textEms(s.next.time, 0.5) : 0);
+  return textEms(s.next.name, 0.5) + (showOf(s).next ? 0.4 + 0.6 * timeEms(s.next.time) : 0);
 }
 
 /**
@@ -480,7 +480,7 @@ function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: 
   // then «ص»/«م», then the gaps between the chips narrow. Names in Latin letters at 0.55 em (measured).
   const colOf = (n: number, gap: number) => (width - gap * (Math.ceil(n / rows) - 1)) / Math.ceil(n / rows);
   const ems = (t: string) => (/[\u0600-\u06FF]/.test(t) ? textEms(t, 0.5) : t.length * 0.55);
-  const fits = (list: Row[], gap: number) => list.every((r) => textEms(r.time, 0.5) * 9 <= colOf(list.length, gap) - 2 && ems(r.name) * 9 <= colOf(list.length, gap) - 2);
+  const fits = (list: Row[], gap: number) => list.every((r) => timeEms(r.time) * 9 <= colOf(list.length, gap) - 2 && ems(r.name) * 9 <= colOf(list.length, gap) - 2);
   const bare = (list: Row[]) => list.map((r) => ({ ...r, time: r.time.replace(/\s(ص|م|AM|PM)$/, '') }));
   const tries = [3, 1].flatMap((gap) => [rowsOf(s, sunrise), rowsOf(s, false)].flatMap((l) => [{ l, gap }, { l: bare(l), gap }]));
   const found = tries.find((t) => fits(t.l, t.gap));
@@ -493,7 +493,8 @@ function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: 
   const f = s.font ?? 1;
   const room = (chipH - 4) / LINE_EM;
   const nameFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.name, colW - 4, 99)), Math.floor(room * 0.45), Math.round(17 * f)));
-  const timeFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.time, colW - 4, 99)), Math.floor(room * 0.55), Math.round(20 * f)));
+  // The times by their own glyphs' widths (21 Dec: «٧:٥٨ ص» in Frankfurt overran its chip).
+  const timeFs = Math.max(9, Math.min(...all.map((r) => Math.floor((colW - 4) / timeEms(r.time))), Math.floor(room * 0.55), Math.round(20 * f)));
   const radius = clamp(Math.round(chipH * 0.22), 8, 14);
   const c = pal(s);
   const chip = (r: Row, i: number) => (
@@ -778,7 +779,7 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
     const side = level && level < 3 && show.azkar ? SIDE_SHIELD_W + 4 : 0;
     const hw = iw - side;
     // The row as drawn: the name, its time (never under 10 dp, timeOf), the countdown at 0.9 of the name.
-    const rowW = (h: number) => textEms(s.next.name, 0.5) * h + 4 + textEms(s.next.time, 0.5) * timeOf(h) + (show.next ? Math.round(h * 0.9) * countEms(s) + 6 : 0);
+    const rowW = (h: number) => textEms(s.next.name, 0.5) * h + 4 + timeEms(s.next.time) * timeOf(h) + (show.next ? Math.round(h * 0.9) * countEms(s) + 6 : 0);
     const withTime = show.next && Math.floor(hw / (nameEms(s) + cdEms)) >= 10 && rowW(clamp(Math.floor(hw / (nameEms(s) + cdEms)), 10, 24)) <= hw;
     const ems = withTime ? nameEms(s) + cdEms : textEms(s.next.name, 0.5) + cdEms;
     const hn = clamp(Math.min(Math.floor(hw / ems), Math.floor((ih * 0.13) / LINE_EM), Math.round(17 * f)), 10, 24);
