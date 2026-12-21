@@ -4,9 +4,8 @@
  * redrawn on the home screen as soon as it changes (AppState → updateWidgets).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { WidgetPreview } from 'react-native-android-widget';
-import { WIDGET_FONT, WIDGET_OPACITY, cleanWidgetFont, cleanWidgetOpacity } from '../../../domain/settings';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { WIDGET_FONT, WIDGET_OPACITY, cleanWidgetFont, stepWidgetTransparency, widgetTransparency } from '../../../domain/settings';
 import { withWeather } from '../../../domain/snapshot';
 import { LOOK_COLOURS, type LookId } from '../../../domain/widgetLook';
 import { WIDGET_STYLES, type WidgetShow, type WidgetStyle, type WidgetTheme } from '../../../domain/types';
@@ -16,6 +15,7 @@ import { WIDGET_SETTINGS_TEXT } from '../../../i18n/widgetSettings';
 import { loadWeather } from '../../../services/weather';
 import { TimesWidget } from '../../../widget/ShieldWidgets';
 import { PrayerWide } from '../../../widget/PrayerWidgets';
+import { LiveWidgetPreview } from '../../components/LiveWidgetPreview';
 import { SwitchRow } from '../../components/SettingsKit';
 import { Segmented } from '../../components/Segmented';
 import { FONTS, MIN_TOUCH } from '../../theme';
@@ -60,11 +60,16 @@ export function WidgetSection() {
   const ph = Math.round(pw * 0.5);
   const dash = useCallback(() => <TimesWidget snapshot={shown} size={{ width: pw, height: ph }} />, [shown, pw, ph]);
   const wide = useCallback(() => <PrayerWide snapshot={shown} size={{ width: pw, height: ph }} />, [shown, pw, ph]);
+  // A row's words stay whole: when the title and its hint would be narrower than this (a small phone,
+  // large text, a long German word), the control moves under them instead of squeezing them.
+  const { fontScale } = useWindowDimensions();
+  const fold = [row, local.fold];
+  const foldText = [local.foldText, { flexBasis: Math.round(140 * Math.max(1, fontScale)) }];
   const show = settings.widgetShow;
   const setShow = (patch: Partial<WidgetShow>) => updateSettings((s) => ({ ...s, widgetShow: { ...s.widgetShow, ...patch } }));
   const style = settings.widgetStyle;
   const stepper = (testID: string, value: string, down: () => void, up: () => void, downOff: boolean, upOff: boolean, downLabel: string, upLabel: string) => (
-    <View style={styles.stepper}>
+    <View style={[styles.stepper, local.control]}>
       <Pressable testID={`${testID}-down`} accessibilityRole="button" accessibilityLabel={downLabel} disabled={downOff} onPress={down} style={[stepBtn, downOff && styles.stepOff]}>
         <Text style={stepText}>−</Text>
       </Pressable>
@@ -81,8 +86,8 @@ export function WidgetSection() {
       <Text style={h2}>{W.title}</Text>
       {Platform.OS === 'android' ? (
         <View testID="widget-preview" accessibilityLabel={W.preview} style={local.preview}>
-          <WidgetPreview renderWidget={dash} width={pw} height={ph} />
-          <WidgetPreview renderWidget={wide} width={pw} height={ph} />
+          <LiveWidgetPreview testID="widget-preview-dash" renderWidget={dash} width={pw} height={ph} />
+          <LiveWidgetPreview testID="widget-preview-wide" renderWidget={wide} width={pw} height={ph} />
         </View>
       ) : null}
       <View style={card}>
@@ -112,24 +117,26 @@ export function WidgetSection() {
           </Text>
         </View>
         {style === 'default' || style === 'base' ? (
-          <View style={[row, divider]}>
-            <View style={styles.grow}>
+          <View style={[fold, divider]}>
+            <View style={foldText}>
               <Text style={title}>{t.settings.widgetColor}</Text>
               <Text style={hint}>{t.settings.widgetHint}</Text>
             </View>
-            <Segmented
-              testID="widget-theme"
-              label={t.settings.widgetColor}
-              compact
-              value={settings.widgetTheme}
-              onChange={(v: WidgetTheme) => updateSettings((s) => ({ ...s, widgetTheme: v }))}
-              options={[{ value: 'dark', label: t.settings.dark }, { value: 'light', label: t.settings.light }]}
-              colors={seg}
-            />
+            <View style={local.control}>
+              <Segmented
+                testID="widget-theme"
+                label={t.settings.widgetColor}
+                compact
+                value={settings.widgetTheme}
+                onChange={(v: WidgetTheme) => updateSettings((s) => ({ ...s, widgetTheme: v }))}
+                options={[{ value: 'dark', label: t.settings.dark }, { value: 'light', label: t.settings.light }]}
+                colors={seg}
+              />
+            </View>
           </View>
         ) : null}
-        <View style={[row, divider]}>
-          <View style={styles.grow}>
+        <View style={[fold, divider]}>
+          <View style={foldText}>
             <Text style={title}>{t.settings.widgetFont}</Text>
             <Text style={hint}>{t.settings.widgetFontHint}</Text>
           </View>
@@ -144,17 +151,18 @@ export function WidgetSection() {
             t.settings.widgetFontUp,
           )}
         </View>
-        <View style={row}>
-          <View style={styles.grow}>
+        <View style={fold}>
+          <View style={foldText}>
             <Text style={title}>{W.opacity}</Text>
           </View>
           {stepper(
             'widget-opacity',
-            fmt(lang).percent(Math.round(settings.widgetOpacity * 100)),
-            () => updateSettings((s) => ({ ...s, widgetOpacity: cleanWidgetOpacity(s.widgetOpacity - WIDGET_OPACITY.step) })),
-            () => updateSettings((s) => ({ ...s, widgetOpacity: cleanWidgetOpacity(s.widgetOpacity + WIDGET_OPACITY.step) })),
-            settings.widgetOpacity <= WIDGET_OPACITY.min,
+            // The transparency (0% solid, 60% the most see-through): «+» makes the background clearer.
+            fmt(lang).percent(widgetTransparency(settings.widgetOpacity)),
+            () => updateSettings((s) => ({ ...s, widgetOpacity: stepWidgetTransparency(s.widgetOpacity, false) })),
+            () => updateSettings((s) => ({ ...s, widgetOpacity: stepWidgetTransparency(s.widgetOpacity, true) })),
             settings.widgetOpacity >= WIDGET_OPACITY.max,
+            settings.widgetOpacity <= WIDGET_OPACITY.min,
             W.opacityDown,
             W.opacityUp,
           )}
@@ -182,6 +190,9 @@ export function WidgetSection() {
 const local = StyleSheet.create({
   preview: { alignItems: 'center', gap: 10, marginVertical: 6 },
   block: { paddingVertical: 12, gap: 8 },
+  fold: { flexWrap: 'wrap', rowGap: 10, paddingVertical: 8 },
+  foldText: { flexGrow: 1, flexShrink: 1, gap: 2 },
+  control: { marginStart: 'auto' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5 },
   chipText: { fontSize: 13 },

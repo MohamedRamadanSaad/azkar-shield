@@ -4,6 +4,7 @@
  * temperature (drawn over it as text, so Arabic shapes as it should). Seen facing south like the
  * home card: it rises on the left and sets on the right.
  */
+import { chooseArc, moonReach, sunReach } from '../art/discPlace';
 import { moonIcon, SKY_COLORS, SUN_GOLD, sunIcon } from '../art/sky';
 import { weatherOver, wordsClip, type Rect, type WxKind, type WxTone } from '../art/weatherOver';
 import type { SkyState } from '../domain/sky';
@@ -17,6 +18,11 @@ export const PW_GOLD = '#E8C97A';
 export const GROUND_SHARE = 0.2;
 /** …and never less than a 9-dp label needs, its letters whole under the line (21 Dec). */
 export const GROUND_MIN = 15;
+/**
+ * The lowest an arc's drawing may be: its deepest band under the horizon (16, when the temperature
+ * goes down there) and over it room for the smallest whole disc, glow included (21 Dec 07:23).
+ */
+export const ARC_MIN_H = 16 + Math.ceil(2 * sunReach(2)) + 1;
 
 export interface ArcGeometry {
   readonly width: number;
@@ -26,13 +32,16 @@ export interface ArcGeometry {
   readonly left: number;
   readonly right: number;
   readonly top: number;
+  /** How square the arch is: 2 an ellipse's half, more a flatter top (a superellipse). */
+  readonly square?: number;
 }
 
 /** `ground`: the band under the horizon, when the words need more than the usual share. */
-export function arcGeometry(width: number, height: number, ground?: number): ArcGeometry {
+export function arcGeometry(width: number, height: number, ground?: number, disc = discRadius(height), square = 2, reach?: number): ArcGeometry {
   const base = height - Math.max(ground ?? 0, GROUND_MIN, Math.round(height * GROUND_SHARE));
-  const r = Math.max(6, Math.round(height * 0.12));
-  return { width, height, base, left: r + 2, right: width - r - 2, top: r + 2 };
+  // The ends and the top stand a disc's whole reach (glow and rays) inside, so it is never cut (21 Dec 07:23).
+  const inset = (reach ?? Math.max(sunReach(disc), moonReach(disc + 1))) + 0.5;
+  return { width, height, base, left: inset, right: width - inset, top: inset, square };
 }
 
 /** A point on the arch at progress p (0 rise, 1 set). */
@@ -42,7 +51,9 @@ export function arcPoint(g: ArcGeometry, p: number): { x: number; y: number } {
   const rx = (g.right - g.left) / 2;
   const ry = g.base - g.top;
   const a = Math.PI * (1 - q);
-  return { x: cx + rx * Math.cos(a), y: g.base - ry * Math.sin(a) };
+  const e = 2 / (g.square ?? 2);
+  const co = Math.cos(a);
+  return { x: cx + rx * Math.sign(co) * Math.abs(co) ** e, y: g.base - ry * Math.abs(Math.sin(a)) ** e };
 }
 
 function arcPath(g: ArcGeometry, from: number, to: number, steps = 40): string {
@@ -84,7 +95,21 @@ export interface ArcWords {
 }
 
 export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number, height: number, ink: ArcInk = NAVY_INK, wx: WxKind = 'clear', words: ArcWords = {}): string {
-  const g = arcGeometry(width, height, words.ground);
+  const r0 = discRadius(height);
+  const reachOf = sky.moon && !sky.sun ? (rr: number) => moonReach(rr + 1) : sunReach;
+  const body0 = sky.sun ?? sky.moon;
+  // The sun or the moon is drawn whole, never cut: it travels the stretch of the arch where it stands
+  // above the horizon, inside the drawing and clear of every word; on an arc too small for it the disc,
+  // and the arch with it, is smaller (21 Dec 07:23).
+  let g = arcGeometry(width, height, words.ground, r0);
+  let placed: { r: number; at: { t: number; x: number; y: number } } | null = null;
+  const chosen = body0
+    ? chooseArc(r0, (rr, shape) => ((gg) => (t: number) => arcPoint(gg, t))(arcGeometry(width, height, words.ground, rr, shape || 2, reachOf(rr))), reachOf, body0.progress, width, g.base, words.avoid ?? [], sky.sun ? 2 : 1.5)
+    : null;
+  if (chosen) {
+    placed = { r: chosen.r, at: chosen.at };
+    g = arcGeometry(width, height, words.ground, chosen.r, chosen.shape || 2, reachOf(chosen.r));
+  }
   const avoid = words.avoid ?? [];
   const body = sky.sun ?? sky.moon;
   const lit = sky.sun ? SUN_GOLD : SKY_COLORS.moon;
@@ -92,24 +117,19 @@ export function prayerArcSvg(sky: Pick<SkyState, 'sun' | 'moon'>, width: number,
   if (!sky.sun) for (const [x, y, r] of STARS) s += `<circle cx="${(x * width).toFixed(1)}" cy="${(y * g.base).toFixed(1)}" r="${r}" fill="${ink.line}" opacity="0.5"/>`;
   // The ground: a soft band under the horizon, and the horizon itself, a clear line.
   s += `<rect x="0" y="${g.base}" width="${width}" height="${height - g.base}" rx="4" fill="${ink.ground}"${ink === NAVY_INK ? ' opacity="0.6"' : ''}/>`;
+  s += `<!--bounds ${width} ${g.base}-->`;
   s += `<path d="${arcPath(g, 0, 1)}" stroke="${ink.line}" stroke-opacity="0.3" stroke-width="1.3" stroke-dasharray="3 4" fill="none"/>`;
-  if (body) s += `<path d="${arcPath(g, 0, body.progress)}" stroke="${lit}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+  if (body && placed && placed.at.t > 0) s += `<!--elapsed ${placed.at.t.toFixed(3)}--><path d="${arcPath(g, 0, placed.at.t)}" stroke="${lit}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="1" y="${g.base - 0.8}" width="${width - 2}" height="1.6" fill="${ink.horizon}" opacity="0.85"/>`;
-  const r = discRadius(height);
-  // The sun or the moon and its weather sink behind the horizon and pass behind no word: they are
-  // drawn clipped to the sky above the line, less the words' boxes (21 Dec 00:20).
+  if (!placed) return `${s}</svg>`;
+  const r = placed.r;
+  const p = placed.at;
+  // The weather alone keeps out of the words by being cut, where only its small cloud is left (21 Dec 00:20).
   const fit = { box: { w: width, h: g.base }, avoid, tone: words.tone ?? 'white', tuck: true };
   const clip = wordsClip('wd', width, g.base, avoid);
-  const at = (p: number, rr: number) => {
-    const q = arcPoint(g, p);
-    return `<!--disc ${[q.x - rr, q.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}-->`;
-  };
-  if (sky.sun) {
-    const p = arcPoint(g, sky.sun.progress);
-    s += `<defs>${clip.def}</defs>${clip.open}${at(sky.sun.progress, r)}${sunIcon(p.x, p.y, r)}${weatherOver(wx, p.x, p.y, r, fit)}</g>`;
-  } else if (sky.moon) {
-    const p = arcPoint(g, sky.moon.progress);
-    s += `<defs>${clip.def}</defs>${clip.open}${at(sky.moon.progress, r + 1)}${moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing)}${weatherOver(wx, p.x, p.y, r + 1, fit)}</g>`;
-  }
+  const mark = (rr: number, reach: number) =>
+    `<!--disc ${[p.x - rr, p.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}--><!--reach ${[p.x - reach, p.y - reach, 2 * reach, 2 * reach].map((v) => v.toFixed(2)).join(',')}-->`;
+  if (sky.sun) s += `${mark(r, sunReach(r))}${sunIcon(p.x, p.y, r)}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, p.x, p.y, r, fit)}</g>`;
+  else if (sky.moon) s += `${mark(r + 1, moonReach(r + 1))}${moonIcon(p.x, p.y, r + 1, sky.moon.fraction, sky.moon.waxing)}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, p.x, p.y, r + 1, fit)}</g>`;
   return `${s}</svg>`;
 }

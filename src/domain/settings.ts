@@ -144,6 +144,20 @@ export function cleanWidgetOpacity(n: unknown): number {
   return Math.round(Math.max(WIDGET_OPACITY.min, Math.min(WIDGET_OPACITY.max, v)) * 10) / 10;
 }
 
+/**
+ * The background transparency shown in Settings (Mohamed, 21 Dec 07:33: «شفافية الخلفية» must rise as the
+ * background gets more see-through): the stored value stays the opacity, the control shows and steps the
+ * transparency, 0% (solid) to 60% (the most see-through the widgets allow).
+ */
+export function widgetTransparency(opacity: number): number {
+  return Math.round((1 - cleanWidgetOpacity(opacity)) * 100);
+}
+
+/** One step of the transparency control: `more` makes the background more see-through. */
+export function stepWidgetTransparency(opacity: number, more: boolean): number {
+  return cleanWidgetOpacity(cleanWidgetOpacity(opacity) + (more ? -WIDGET_OPACITY.step : WIDGET_OPACITY.step));
+}
+
 /** What the widgets show; the temperature follows the older «showWeather» for settings saved before it. */
 function cleanWidgetShow(raw: unknown, showWeather: boolean): WidgetShow {
   const w = (raw ?? {}) as Partial<WidgetShow>;

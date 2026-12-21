@@ -95,5 +95,20 @@ it('dumps the widget looks', () => {
       widgets: [0.25, 0.5, 0.75].map((p) => ((z) => one(name, at(false, p, kind), z.width, z.height))(sizeOf(name, PHONE))),
     })),
   );
-  writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-themes.json', JSON.stringify({ rows, wx, fit, zoom }));
+  // The sun drawn whole at every place on its arc (21 Dec 07:23): the dashboard, the board and the
+  // four prayer widgets at a phone's size and at their smallest, from sunrise to sunset and at night
+  // (scripts/screens/widget-sun-check.py).
+  const SUN_AT = [0, 0.05, 0.15, 0.5, 0.85, 0.95, 1];
+  const sunSizes = (name: string) => [
+    sizeOf(name, PHONE),
+    ...SMALL.filter((z) => z.name === name && z.w < 300).map((z) => ({ width: z.w, height: z.h })),
+    ...(name === WIDGET_NAMES.board ? [{ width: 250, height: 180 }] : []),
+  ];
+  const sun = [WIDGET_NAMES.times, WIDGET_NAMES.board, PRAYER_WIDGET_NAMES.wide, PRAYER_WIDGET_NAMES.list, PRAYER_WIDGET_NAMES.arc, PRAYER_WIDGET_NAMES.times].flatMap((name) =>
+    sunSizes(name).map((z) => ({
+      label: `${name} ${z.width}×${z.height}`,
+      widgets: [...SUN_AT.map((p) => one(name, at(false, p, 'clear'), z.width, z.height)), one(name, at(true, 0.4, 'clear'), z.width, z.height)],
+    })),
+  );
+  writeFileSync(process.env.WIDGET_DUMP ?? '/tmp/widget-themes.json', JSON.stringify({ rows, wx, fit, zoom, sun }));
 });
