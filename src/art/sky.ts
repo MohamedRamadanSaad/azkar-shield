@@ -1,4 +1,5 @@
 /** Geometry of the small sky on the next-prayer card (pure; shared by the app and any picture of it). */
+import { chooseArc, moonHalo, moonReach, placeDisc, sunGlow, sunReach } from './discPlace';
 import { weatherOver, wordsClip, type Rect, type WxKind, type WxTone } from './weatherOver';
 
 export const SKY_W = 150;
@@ -63,22 +64,23 @@ export function glowCenter(side: 'dawn' | 'dusk'): { cx: number; cy: number } {
 
 /** A friendly sun: a disc with eight short round-capped rays. */
 export function sunIcon(cx: number, cy: number, r: number, color = SUN_GOLD): string {
+  const glow = sunGlow(r);
   let rays = '';
   for (let i = 0; i < 8; i += 1) {
     const a = (i * Math.PI) / 4;
-    const x1 = cx + Math.cos(a) * (r + 2.2);
-    const y1 = cy + Math.sin(a) * (r + 2.2);
-    const x2 = cx + Math.cos(a) * (r + 4.6);
-    const y2 = cy + Math.sin(a) * (r + 4.6);
+    const x1 = cx + Math.cos(a) * (r + glow * 0.37);
+    const y1 = cy + Math.sin(a) * (r + glow * 0.37);
+    const x2 = cx + Math.cos(a) * (r + glow * 0.77);
+    const y2 = cy + Math.sin(a) * (r + glow * 0.77);
     rays += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>`;
   }
-  return `<circle cx="${cx}" cy="${cy}" r="${r + 6}" fill="${color}" opacity="0.18"/>${rays}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`;
+  return `<circle cx="${cx}" cy="${cy}" r="${r + glow}" fill="${color}" opacity="0.18"/>${rays}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`;
 }
 
 /** The moon with its real phase and a soft halo. */
 export function moonIcon(cx: number, cy: number, r: number, fraction: number, waxing: boolean, color: string = SKY_COLORS.moon): string {
   return (
-    `<circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="${color}" opacity="0.16"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${r + moonHalo(r)}" fill="${color}" opacity="0.16"/>` +
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0.22"/>` +
     `<path d="${moonLitPath(cx, cy, r, fraction, waxing)}" fill="${color}"/>`
   );
@@ -106,7 +108,22 @@ export function skySvg(
   tone: WxTone = 'white',
 ): string {
   const body = sky.sun ?? sky.moon;
-  const at = body ? archPoint(body.progress) : null;
+  // On a widget the sun or the moon is drawn whole, never cut (21 Dec 07:23): the arch stands its glow's
+  // reach inside the drawing and above the horizon, and the disc travels the stretch where it fits.
+  const r = sky.sun ? 5.2 : 6.5;
+  const reach = sky.sun ? sunReach(r) : moonReach(r);
+  const ix = reach + 0.5;
+  const point = (p: number) => ({ x: ix + p * (SKY_W - 2 * ix), y: BASE - (BASE - ix) * Math.sin(Math.PI * Math.max(0, Math.min(1, p))) });
+  const path = (from: number, to: number, steps = 32) => {
+    let d = '';
+    for (let i = 0; i <= steps; i += 1) {
+      const q = point(from + ((to - from) * i) / steps);
+      d += `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+    }
+    return d;
+  };
+  const placed = body ? placeDisc(point, body.progress, reach, SKY_W, BASE, []) : null;
+  const at = placed ? { x: placed.x, y: placed.y } : null;
   // Nothing is written over this small sky: the weather only keeps inside it.
   const fit = { box: { w: SKY_W, h: SKY_H }, tone };
   const glow = (side: 'dawn' | 'dusk', o: number) => {
@@ -116,18 +133,20 @@ export function skySvg(
   const stops = GLOW_STOPS.map((g) => `<stop offset="${g.offset}" stop-color="${SUN_GOLD}" stop-opacity="${g.opacity}"/>`).join('');
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${SKY_W} ${SKY_H}">`;
   s += `<defs><radialGradient id="g" cx="50%" cy="50%" r="50%">${stops}</radialGradient><clipPath id="above"><rect x="0" y="0" width="${SKY_W}" height="${BASE}"/></clipPath><linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${ink}" stop-opacity="0"/><stop offset="0.12" stop-color="${ink}" stop-opacity="0.55"/><stop offset="0.88" stop-color="${ink}" stop-opacity="0.55"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient></defs>`;
+  s += `<!--bounds ${SKY_W} ${BASE}-->`;
   if (!sky.sun) {
     const o = 0.55 * (1 - Math.max(sky.dawn, sky.dusk));
-    for (const [x, y, r] of STAR_POINTS) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}" opacity="${o.toFixed(2)}"/>`;
+    for (const [x, y, rr] of STAR_POINTS) s += `<circle cx="${x}" cy="${y}" r="${rr}" fill="${ink}" opacity="${o.toFixed(2)}"/>`;
   }
   if (sky.dawn > 0) s += glow('dawn', sky.dawn);
   if (sky.dusk > 0) s += glow('dusk', sky.dusk);
-  s += `<path d="${archPath()}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
-  if (body) s += `<path d="${archPath(0, body.progress)}" stroke="${sky.sun ? SUN_GOLD : SKY_COLORS.moon}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+  s += `<path d="${path(0, 1)}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
+  if (body && placed && placed.t > 0) s += `<!--elapsed ${placed.t.toFixed(3)}--><path d="${path(0, placed.t)}" stroke="${sky.sun ? SUN_GOLD : SKY_COLORS.moon}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
   // The horizon fades out at both ends too, so no edge of the drawing shows.
   s += `<rect x="0" y="${BASE - 0.6}" width="${SKY_W}" height="1.2" fill="url(#h)"/>`;
-  if (sky.sun && at) s += sunIcon(at.x, at.y, 5.2) + weatherOver(wx, at.x, at.y, 5.2, fit);
-  if (sky.moon && at) s += moonIcon(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, at.x, at.y, 6.5, fit);
+  const mark = (q: { x: number; y: number }) => `<!--reach ${[q.x - reach, q.y - reach, 2 * reach, 2 * reach].map((v) => v.toFixed(2)).join(',')}-->`;
+  if (sky.sun && at) s += mark(at) + sunIcon(at.x, at.y, r) + weatherOver(wx, at.x, at.y, r, fit);
+  if (sky.moon && at) s += mark(at) + moonIcon(at.x, at.y, r, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, at.x, at.y, r, fit);
   return `${s}</svg>`;
 }
 
@@ -146,41 +165,82 @@ export function arcSvg(
   avoid: readonly Rect[] = [],
   tone: WxTone = 'white',
 ): string {
-  const r = Math.max(4, Math.round(height * 0.09));
+  const r0 = Math.max(4, Math.round(height * 0.09));
   const fit = { box: { w: width, h: height - 2 }, avoid, tone, tuck: true };
-  const x0 = r + 1;
-  const x1 = width - r - 1;
   const base = height - 2;
-  const top = r + 1;
-  // A dome: its legs rise straight from the horizon, so the text under it has room.
-  const c = (top - 0.25 * base) / 0.75; // both control points at this height put the apex at `top`
+  const body = sky.sun ?? sky.moon;
+  const reachOf = sky.moon && !sky.sun ? (rr: number) => moonReach(rr + 1) : sunReach;
+  // The dome keeps the whole disc, glow included, inside the drawing at its ends and at its top
+  // (21 Dec 07:23: the sun was cut at the left end): its legs and apex stand a glow's reach inside.
+  // A dome: its legs rise straight from the horizon, so the text under it has room. Where the next
+  // prayer stands high under it, the dome's top is flatter (a squarer arch) so a small sun passes over
+  // the name instead of jumping it (21 Dec 07:23).
   type P = { x: number; y: number };
-  const P0: P = { x: x0, y: base };
-  const P1: P = { x: x0, y: c };
-  const P2: P = { x: x1, y: c };
-  const P3: P = { x: x1, y: base };
   const lerp = (a: P, b: P, t: number): P => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
   const n = (v: number) => v.toFixed(1);
-  const body = sky.sun ?? sky.moon;
-  const t = body ? Math.max(0, Math.min(1, body.progress)) : 0;
-  // de Casteljau: the curve's first part, up to t, and the point there.
-  const a1 = lerp(P0, P1, t);
-  const b1 = lerp(P1, P2, t);
-  const c1 = lerp(P2, P3, t);
-  const a2 = lerp(a1, b1, t);
-  const b2 = lerp(b1, c1, t);
-  const at = lerp(a2, b2, t);
+  const dome = (rr: number, square: number) => {
+    const inset = reachOf(rr) + 0.5;
+    const x0 = inset;
+    const x1 = width - inset;
+    if (!square) {
+      const c = (inset - 0.25 * base) / 0.75; // both control points at this height put the apex at the inset
+      const P0: P = { x: x0, y: base };
+      const P1: P = { x: x0, y: c };
+      const P2: P = { x: x1, y: c };
+      const P3: P = { x: x1, y: base };
+      return (t: number): P => {
+        const a1 = lerp(P0, P1, t);
+        const b1 = lerp(P1, P2, t);
+        const c1 = lerp(P2, P3, t);
+        return lerp(lerp(a1, b1, t), lerp(b1, c1, t), t);
+      };
+    }
+    // A superellipse: as square as `square` (3 … 6), its legs upright, its apex at the inset.
+    const cx = (x0 + x1) / 2;
+    const rx = (x1 - x0) / 2;
+    const ry = base - inset;
+    const e = 2 / square;
+    return (t: number): P => {
+      const a = Math.PI * (1 - Math.max(0, Math.min(1, t)));
+      const co = Math.cos(a);
+      return { x: cx + rx * Math.sign(co) * Math.abs(co) ** e, y: base - ry * Math.abs(Math.sin(a)) ** e };
+    };
+  };
+  const trace = (point: (t: number) => P, to: number, steps = 64) => {
+    let d = '';
+    const k = Math.max(2, Math.round(steps * to));
+    for (let i = 0; i <= k; i += 1) {
+      const q = point((to * i) / k);
+      d += `${i ? 'L' : 'M'}${n(q.x)} ${n(q.y)}`;
+    }
+    return d;
+  };
+  // The layout stays as it is (Mohamed, 20 Dec: only the colours change). The sun or the moon is drawn
+  // whole, never cut: it travels the stretch of the dome where it stands clear of the drawing's edges,
+  // of the horizon and of the next prayer and its countdown, so by the horizon it rises from behind
+  // them (21 Dec 07:23); on a sky too small for it, the disc is smaller.
+  let point = dome(r0, 0);
+  let placed: { r: number; at: { t: number; x: number; y: number } } | null = null;
+  const chosen = body ? chooseArc(r0, dome, reachOf, body.progress, width, base, avoid, sky.sun ? 2 : 1.5) : null;
+  if (chosen) {
+    point = chosen.point;
+    placed = { r: chosen.r, at: chosen.at };
+  }
+  const t = placed ? placed.at.t : 0;
+  const at = point(t);
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
   s += `<defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${ink}" stop-opacity="0"/><stop offset="0.12" stop-color="${ink}" stop-opacity="0.55"/><stop offset="0.88" stop-color="${ink}" stop-opacity="0.55"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></linearGradient></defs>`;
-  s += `<path d="M${n(x0)} ${n(base)} C${n(x0)} ${n(c)} ${n(x1)} ${n(c)} ${n(x1)} ${n(base)}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
-  if (body) s += `<path d="M${n(x0)} ${n(base)} C${n(a1.x)} ${n(a1.y)} ${n(a2.x)} ${n(a2.y)} ${n(at.x)} ${n(at.y)}" stroke="${sky.sun ? SUN_GOLD : moonColor}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+  s += `<!--bounds ${width} ${base}-->`;
+  s += `<path d="${trace(point, 1)}" stroke="${ink}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 4" fill="none"/>`;
+  if (body && t > 0) s += `<!--elapsed ${t.toFixed(3)}--><path d="${trace(point, t)}" stroke="${sky.sun ? SUN_GOLD : moonColor}" stroke-opacity="0.9" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
   s += `<rect x="0" y="${base - 0.6}" width="${width}" height="1.2" fill="url(#h)"/>`;
-  // The layout stays as it is (Mohamed, 20 Dec: only the colours change); near the horizon the sun or
-  // the moon passes behind the next prayer and its countdown: it is drawn clipped out of their boxes,
-  // and below the horizon (21 Dec 00:20).
+  if (!placed) return `${s}</svg>`;
+  const r = placed.r;
+  // The weather alone keeps out of the words by being cut (where only its small cloud is left).
   const clip = wordsClip('wd', width, base, avoid);
-  const disc = (rr: number) => `<!--disc ${[at.x - rr, at.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}-->`;
-  if (sky.sun) s += `<defs>${clip.def}</defs>${clip.open}${disc(r)}${sunIcon(at.x, at.y, r)}${weatherOver(wx, at.x, at.y, r, fit)}</g>`;
-  else if (sky.moon) s += `<defs>${clip.def}</defs>${clip.open}${disc(r + 1)}${moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor)}${weatherOver(wx, at.x, at.y, r + 1, fit)}</g>`;
+  const disc = (rr: number, reach: number) =>
+    `<!--disc ${[at.x - rr, at.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}--><!--reach ${[at.x - reach, at.y - reach, 2 * reach, 2 * reach].map((v) => v.toFixed(2)).join(',')}-->`;
+  if (sky.sun) s += `${disc(r, sunReach(r))}${sunIcon(at.x, at.y, r)}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, at.x, at.y, r, fit)}</g>`;
+  else if (sky.moon) s += `${disc(r + 1, moonReach(r + 1))}${moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor)}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, at.x, at.y, r + 1, fit)}</g>`;
   return `${s}</svg>`;
 }

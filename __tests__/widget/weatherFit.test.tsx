@@ -4,10 +4,8 @@
  * seven kinds, by day and by night, wherever the sun or the moon stands on its arc:
  *   - the drawing never touches a word written over the arc nor leaves its drawing (where only the
  *     small cloud on the disc is left, it is drawn clipped out of the words);
- *   - on the prayer widgets the disc itself never lies on a word: the temperature sits under the
- *     sun's path (or under the horizon on a low arc), and the disc sinks behind the horizon;
- *   - on the dashboard, whose layout stays as it is, the disc passes behind the next prayer and its
- *     countdown: it is drawn clipped out of them;
+ *   - the disc itself never lies on a word and is never cut (21 Dec 07:23; widgetSun.test.tsx checks
+ *     it whole on every widget): it travels the stretch of its arc where it fits whole;
  *   - and there is always weather on the disc when the weather is not clear.
  */
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
