@@ -133,7 +133,7 @@ export const de: Strings = {
     reset: 'Neu beginnen',
     resetMenu: 'Was möchtest du neu beginnen?',
     resetOne: 'Diesen Dhikr neu beginnen',
-    resetOneHint: (name: string, done: string, total: string) => `Der Zähler von „${name}“ wird auf null gesetzt (${done} von ${total})`,
+    resetOneHint: (name: string, done: string, total: string) => `Der Zähler von „${name}“ wird auf null gesetzt (${done}\u00A0von\u00A0${total})`,
     resetSession: (k: 'm' | 'e'): string => (k === 'm' ? 'Morgen-Adhkar neu beginnen' : 'Abend-Adhkar neu beginnen'),
     resetSessionHint: (k: 'm' | 'e'): string => (k === 'm' ? 'Alle Morgenzähler von heute werden auf null gesetzt, ab dem ersten Dhikr' : 'Alle Abendzähler von heute werden auf null gesetzt, ab dem ersten Dhikr'),
     resetDay: 'Den ganzen Tag neu beginnen',

@@ -147,7 +147,7 @@ export const pt: Strings = {
     reset: 'Recomeçar',
     resetMenu: 'O que deseja recomeçar?',
     resetOne: 'Recomeçar este dhikr',
-    resetOneHint: (name: string, done: string, total: string) => `A contagem de «${name}» volta a zero (${done} de ${total})`,
+    resetOneHint: (name: string, done: string, total: string) => `A contagem de «${name}» volta a zero (${done}\u00A0de\u00A0${total})`,
     resetSession: (k: 'm' | 'e'): string => (k === 'm' ? 'Recomeçar os adhkar da manhã' : 'Recomeçar os adhkar da tarde'),
     resetSessionHint: (k: 'm' | 'e'): string => (k === 'm' ? 'Todas as contagens da manhã de hoje voltam a zero, desde o primeiro dhikr' : 'Todas as contagens da tarde de hoje voltam a zero, desde o primeiro dhikr'),
     resetDay: 'Recomeçar o dia inteiro',

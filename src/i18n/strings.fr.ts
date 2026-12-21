@@ -138,7 +138,7 @@ export const fr: Strings = {
     reset: 'Recommencer',
     resetMenu: 'Que voulez-vous recommencer ?',
     resetOne: 'Recommencer ce dhikr',
-    resetOneHint: (name: string, done: string, total: string) => `Le compteur de « ${name} » revient à zéro (${done} sur ${total})`,
+    resetOneHint: (name: string, done: string, total: string) => `Le compteur de « ${name} » revient à zéro (${done}\u00A0sur\u00A0${total})`,
     resetSession: (k: 'm' | 'e'): string => (k === 'm' ? 'Recommencer les adhkar du matin' : 'Recommencer les adhkar du soir'),
     resetSessionHint: (k: 'm' | 'e'): string => (k === 'm' ? 'Tous les compteurs du matin d’aujourd’hui reviennent à zéro, depuis le premier dhikr' : 'Tous les compteurs du soir d’aujourd’hui reviennent à zéro, depuis le premier dhikr'),
     resetDay: 'Recommencer toute la journée',

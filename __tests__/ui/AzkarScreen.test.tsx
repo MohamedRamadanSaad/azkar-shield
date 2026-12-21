@@ -185,7 +185,8 @@ describe('AzkarScreen', () => {
     const { services } = await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />, { progress: progressWith({ 'm:2026-11-19': counts }) });
     await screen.findByTestId('azkar-screen');
     await fireEvent.press(screen.getByTestId('reset'));
-    expect(screen.getByText(/\(١ من ٣\)/)).toBeTruthy();
+    // The count never splits across lines: no-break spaces inside «(١ من ٣)».
+    expect(screen.getByText(/\(١.من.٣\)/, { normalizer: (x) => x }).props.children).toContain('(١\u00A0من\u00A0٣)');
     await fireEvent.press(screen.getByTestId('reset-one'));
     expect(screen.getByTestId('reset-toast').props.children).toBe('أُعيد هذا الذكر');
     await act(() => jest.advanceTimersByTime(1000));

@@ -151,7 +151,8 @@ export const ar = {
     /** The restart menu (Mohamed, 21 Dec 07:19): this dhikr, this list, or the whole day. */
     resetMenu: 'ماذا تريد أن تُعيد؟',
     resetOne: 'إعادة هذا الذكر',
-    resetOneHint: (name: string, done: string, total: string) => `يُصفَّر عدّ «${name}» (${done} من ${total})`,
+    // The count stays on one line: a no-break space inside «(٠ من ١)».
+    resetOneHint: (name: string, done: string, total: string) => `يُصفَّر عدّ «${name}» (${done}\u00A0من\u00A0${total})`,
     resetSession: (k: SessionKind): string => (k === 'm' ? 'إعادة أذكار الصباح' : 'إعادة أذكار المساء'),
     resetSessionHint: (k: SessionKind): string => (k === 'm' ? 'يُصفَّر عدّ أذكار الصباح كلها لهذا اليوم، وتبدأ من أولها' : 'يُصفَّر عدّ أذكار المساء كلها لهذا اليوم، وتبدأ من أولها'),
     resetDay: 'إعادة اليوم كاملًا',

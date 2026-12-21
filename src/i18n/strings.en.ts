@@ -127,7 +127,7 @@ export const en: Strings = {
     reset: 'Start over',
     resetMenu: 'What would you like to start over?',
     resetOne: 'Restart this dhikr',
-    resetOneHint: (name: string, done: string, total: string) => `«${name}» goes back to zero (${done} of ${total})`,
+    resetOneHint: (name: string, done: string, total: string) => `«${name}» goes back to zero (${done}\u00A0of\u00A0${total})`,
     resetSession: (k: SessionKind): string => (k === 'm' ? 'Restart the morning adhkar' : 'Restart the evening adhkar'),
     resetSessionHint: (k: SessionKind): string => (k === 'm' ? 'Every morning count for today goes back to zero, from the first dhikr' : 'Every evening count for today goes back to zero, from the first dhikr'),
     resetDay: 'Restart the whole day',
