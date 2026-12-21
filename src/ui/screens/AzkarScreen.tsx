@@ -120,6 +120,13 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const settingsInTop = screenW >= 360;
   // Short phones: a smaller counter leaves the text more room.
   const shortScreen = screenH < 700;
+  // A short phone with large system text: the line under the dhikr's name (its reward, which stays in
+  // the «الفضل» tab, and its kind) steps aside so the dhikr's own text keeps a few lines (audit, 21 Dec:
+  // 320×568, font 1.3, one line of it showed).
+  const tight = shortScreen && fontScale > 1.15;
+  // The Dhikr / Reward tabs drop under the dhikr's name on narrow phones, and with large text where
+  // beside them a long French or Portuguese name was cut (audit, 21 Dec: 360 and 393, font 1.3).
+  const stackHead = screenW < 360 || screenW / fontScale < 310;
   // A soft fade at the card's foot while more text lies below.
   const [moreBelow, setMoreBelow] = useState(false);
   const scrollBox = useRef({ box: 0, content: 0, y: 0 });
@@ -273,15 +280,24 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
 
   const settingsButton = <IconButton testID="azkar-settings" icon="sliders" label={t.azkar.settingsBtn} onPress={openCounts} background={pal.accent} color={pal.onAccent} />;
   // Points at the button until the first tap: second from the end in the top bar, last in the filter row.
-  const callout = !settings.azkarSettingsSeen ? (
+  // On the shortest phones (4", 568 dp) it floats over the card's top, hiding the name until tapped,
+  // instead of pushing the card down: in the flow it pushed the counter below the card's foot (audit,
+  // 21 Dec: pt, font 1.3, 320×568). From 640 dp the flow has room, and a float would half-cover the name.
+  const floatCallout = screenH < 600;
+  const calloutBody = (
     <Pressable testID="azkar-settings-callout" accessibilityRole="button" accessibilityLabel={t.azkar.settingsHint} onPress={openCounts} style={styles.calloutRow}>
-      <View style={[styles.callout, { backgroundColor: pal.accent }]}>
+      <View style={[styles.callout, { backgroundColor: pal.accent }, floatCallout && styles.calloutFloat]}>
         <Icon name="sliders" size={16} color={pal.onAccent} strokeWidth={2.1} />
         <Text style={[styles.calloutText, { color: pal.onAccent }]}>{t.azkar.settingsHint}</Text>
       </View>
       <View style={[styles.calloutTip, { borderBottomColor: pal.accent, end: HEADER_PAD.x + 14 + (settingsInTop ? MIN_TOUCH + 8 : 0) }]} />
     </Pressable>
-  ) : null;
+  );
+  const callout = settings.azkarSettingsSeen ? null : floatCallout ? (
+    <View testID="azkar-settings-callout-float" style={styles.calloutAnchor}>
+      <View style={styles.calloutOver}>{calloutBody}</View>
+    </View>
+  ) : calloutBody;
 
   return (
     <View style={[styles.screen, { backgroundColor: pal.bg }]} testID="azkar-screen">
@@ -425,14 +441,16 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
           <View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }]}>
             {/* One compact row: the dhikr's name, reward and kind on the start side (they slide
                 with the dhikr), the small Dhikr / Reward tabs on the end side (they stay put). */}
-            <View style={[styles.headRow, screenW < 360 && styles.headStack]}>
+            <View testID="zikr-head" style={[styles.headRow, stackHead && styles.headStack]}>
               <Animated.View style={[styles.headInfo, swipe.style]}>
                 <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
                   <Text testID="zikr-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{title}</Text>
-                  <View style={styles.metaRow}>
-                    <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
-                    <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
-                  </View>
+                  {tight ? null : (
+                    <View style={styles.metaRow}>
+                      <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
+                      <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
+                    </View>
+                  )}
                 </Pressable>
               </Animated.View>
               {/* The opening line (z00) has no narrated reward: no «الفضل» tab for it. */}
@@ -596,6 +614,10 @@ const styles = StyleSheet.create({
   calloutTip: { position: 'absolute', top: 0, width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
   callout: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingHorizontal: 12, paddingVertical: 8, borderRadius: RADIUS.control },
   calloutText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 19 },
+  // Short phones: no height in the flow; the bubble is drawn over the card's top, above its shadow.
+  calloutAnchor: { height: 0, zIndex: 10, elevation: 10 },
+  calloutOver: { position: 'absolute', top: 0, start: 0, end: 0 },
+  calloutFloat: { elevation: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   browseBack: { alignSelf: 'center', marginBottom: 6, paddingHorizontal: 14, minHeight: 32, justifyContent: 'center', borderRadius: RADIUS.pill },
   browseBackText: { fontFamily: FONTS.semibold, fontSize: 13 },
   lockHint: { position: 'absolute', bottom: 134, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
