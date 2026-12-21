@@ -1125,6 +1125,10 @@ export const de: Strings = {
   more: {
     title: 'Mehr',
     close: 'Schließen',
+    search: 'Bereiche durchsuchen',
+    closeSearch: 'Suche schließen',
+    noMatch: 'Kein Bereich mit diesem Namen',
+    sections: { ibada: 'Anbetung', ilm: 'Lesen und Wissen', tools: 'Werkzeuge', app: 'Die App', toolsApp: 'Werkzeuge und App' },
   },
   counts: {
     open: 'Reihenfolge und Anzahl',

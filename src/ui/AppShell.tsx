@@ -145,25 +145,26 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const fromWird = route.name === 'mushaf' && !!route.portion;
   const moreItems = [
-    { key: 'wird', label: t.wird.title, icon: 'quran' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
+    { key: 'wird', label: t.wird.title, icon: 'quran' as const, group: 'ibada' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
       markSeen('wird');
       go({ name: 'wird' });
     } },
-    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, color: SECTION_COLORS.hadith, selected: HADITH_ROUTES.includes(route.name), onPress: () => go({ name: 'hadith' }) },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, group: 'ilm' as const, color: SECTION_COLORS.hadith, selected: HADITH_ROUTES.includes(route.name), onPress: () => go({ name: 'hadith' }) },
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
-    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
+    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, group: 'ilm' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
       markSeen('riyadh');
       go({ name: 'riyadh' });
     } },
-    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
-    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
-    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
+    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'ibada' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
+    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'ibada' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
+    { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     // About the app (no developer's name: made for the reward, asking for a dua) and sharing it (Mohamed, 8 Dec).
-    { key: 'about', label: t.about.title, icon: 'heart' as const, color: SECTION_COLORS.heart, selected: route.name === 'about', onPress: () => go({ name: 'about' }) },
+    { key: 'about', label: t.about.title, icon: 'heart' as const, group: 'app' as const, color: SECTION_COLORS.heart, selected: route.name === 'about', onPress: () => go({ name: 'about' }) },
     {
       key: 'share',
       label: t.about.share,
       icon: 'share' as const,
+      group: 'app' as const,
       color: SECTION_COLORS.share,
       selected: false,
       onPress: () => {
@@ -172,7 +173,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       },
     },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
-    { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
+    { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, group: 'app' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
   const title = titleOf(route, t, settings);
   const ownHeader = hasOwnHeader(route);
@@ -261,7 +262,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               onEnded={() => setRoute(settings.talibPrograms.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'home' })}
             />
           ) : null}
-          {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
+          {moreOpen ? <MoreSheet items={moreItems} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}

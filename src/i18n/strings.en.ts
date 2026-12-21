@@ -1118,6 +1118,10 @@ export const en: Strings = {
   more: {
     title: 'More',
     close: 'Close',
+    search: 'Search the sections',
+    closeSearch: 'Close search',
+    noMatch: 'No section by that name',
+    sections: { ibada: 'Worship', ilm: 'Reading and learning', tools: 'Tools', app: 'The app', toolsApp: 'Tools and the app' },
   },
   counts: {
     open: 'Order and counts of the azkar',

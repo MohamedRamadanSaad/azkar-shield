@@ -1170,6 +1170,10 @@ export const ar = {
   more: {
     title: 'المزيد',
     close: 'إغلاق',
+    search: 'ابحث في الأقسام',
+    closeSearch: 'إغلاق البحث',
+    noMatch: 'لا قسم بهذا الاسم',
+    sections: { ibada: 'العبادة', ilm: 'القراءة والعلم', tools: 'الأدوات', app: 'التطبيق', toolsApp: 'الأدوات والتطبيق' },
   },
   counts: {
     open: 'ترتيب الأذكار وعددها وما يظهر منها',

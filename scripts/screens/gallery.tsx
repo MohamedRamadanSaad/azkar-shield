@@ -393,7 +393,7 @@ const galleryWeather = {
   },
 };
 
-function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
+function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
@@ -432,20 +432,21 @@ function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azk
         {top && tab !== 'calendar' && tab !== 'hisn' ? <HeaderFade color={tokens.bg} /> : null}
         {more ? (
           <MoreSheet
-            title={t.more.title}
-            closeLabel={t.more.close}
+            labels={t.more}
+            rtl={rtl}
+            initialQuery={moreQuery}
             onClose={noop}
             tokens={tokens}
             items={[
-              { key: 'wird', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
-              { key: 'hadith', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
-              { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
-              { key: 'calendar', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
-              { key: 'qibla', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
-              { key: 'stats', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
-              { key: 'about', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
-              { key: 'share', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
-              { key: 'settings', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
+              { key: 'wird', group: 'ibada', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
+              { key: 'hadith', group: 'ilm', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
+              { key: 'riyadh', group: 'ilm', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
+              { key: 'calendar', group: 'ibada', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
+              { key: 'qibla', group: 'ibada', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
+              { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
+              { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
+              { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
+              { key: 'settings', group: 'app', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
             ]}
           />
         ) : null}
@@ -733,6 +734,9 @@ function Page() {
     case 'hadith-read-tr':
       // Translated in all four other languages (2952 has no German one, so hadith-read shows the note there).
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
+    case 'more-search':
+    case 'more-nomatch':
+      return <Frame tab="home" more moreQuery={page === 'more-search' ? (uiLang === 'ar' ? 'ال' : 'a') : 'zzz'}><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'more':
       return <Frame tab="home" more><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'home-wird':
