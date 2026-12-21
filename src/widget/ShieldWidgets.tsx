@@ -848,7 +848,9 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
   const H = size && size.height > 0 ? size.height : 150;
   const date = snapshot.show?.date !== false;
   const dates = datesFit(snapshot, (size?.width ?? 340) - 2 * Math.round(16 * k), Math.round(12 * kf), true);
-  const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * Math.round(12 * k) + Math.max(line(Math.round(15 * kf)), Math.round((16 * k * 134) / 120)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
+  // The small shield by the title, never under 27 dp so its percentage reads (21 Dec 07:31).
+  const wirdShield = Math.max(27, Math.round(16 * k));
+  const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * Math.round(12 * k) + Math.max(line(Math.round(15 * kf)), Math.round((wirdShield * 134) / 120)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
   const lineSize = Math.max(10, Math.min(Math.round(18 * kf), Math.floor((H - fixedH - 2) / (2 * LINE_EM))));
   const align = snapshot.lang === 'ar' ? ('flex-end' as const) : ('flex-start' as const);
   const fill = Math.round(Math.max(0, Math.min(1, w.progress)) * 1000);
@@ -875,7 +877,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
                 ? []
                 : [
                     <FlexWidget key="s" clickAction="OPEN_URI" clickActionData={{ uri: `muslimshield://azkar/${snapshot.session.kind}` }} accessibilityLabel={`${snapshot.title} ${snapshot.percentLabel}`}>
-                      <SvgWidget svg={shieldSvg(snapshot.summary.percent, Math.round(16 * k), snapshot.theme, '')} style={{ width: Math.round(16 * k), height: Math.round((16 * k * 134) / 120) }} />
+                      <SvgWidget svg={shieldSvg(snapshot.summary.percent, wirdShield, snapshot.theme, snapshot.percentLabel)} style={{ width: wirdShield, height: Math.round((wirdShield * 134) / 120) }} />
                     </FlexWidget>,
                     <FlexWidget key="g" style={{ width: 6 }} />,
                   ]),

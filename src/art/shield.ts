@@ -99,6 +99,11 @@ export function shieldSvg(percent: number, size = 120, tone: ShieldTone = 'dark'
   const amp = waveAmplitude(p);
   const h = Math.round((size * SHIELD_VIEWBOX.height) / SHIELD_VIEWBOX.width);
   const text = label ?? `${p}%`;
+  // The percentage in every shield (Mohamed, 21 Dec 07:31): on a small shield the figure grows
+  // inside it so it never reads under 9 dp (40 units still fit «١٠٠٪» between the rims).
+  const fs = size < 34 ? Math.min(40, Math.max(SHIELD_LABEL.size, Math.ceil((9 * 120) / size))) : SHIELD_LABEL.size;
+  const halo = fs > SHIELD_LABEL.size ? Math.round((SHIELD_LABEL.halo.width * fs) / SHIELD_LABEL.size) : SHIELD_LABEL.halo.width;
+  const ty = SHIELD_LABEL.y + Math.round((fs - SHIELD_LABEL.size) * 0.35);
   const water = wavePath(y, amp);
   const facet = (id: string, top: string, bottom: string) =>
     `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${SHIELD_TOP}" x2="0" y2="${SHIELD_BOTTOM}">` +
@@ -124,8 +129,10 @@ export function shieldSvg(percent: number, size = 120, tone: ShieldTone = 'dark'
       : '') +
     `<path d="${SHIELD_PATH}" fill="none" stroke="${EMERALD.edge}" stroke-width="3.5" stroke-linejoin="round"/>` +
     `<path d="${SHIELD_RIM}" fill="none" stroke="url(#sg)" stroke-width="1.8" stroke-linejoin="round"/>` +
-    `<text x="${SHIELD_LABEL.x}" y="${SHIELD_LABEL.y}" text-anchor="middle" font-family="${SHIELD_LABEL.family}" font-size="${SHIELD_LABEL.size}" font-weight="${SHIELD_LABEL.weight}" fill="${SHIELD_LABEL.halo.color}" stroke="${SHIELD_LABEL.halo.color}" stroke-opacity="${SHIELD_LABEL.halo.opacity}" stroke-width="${SHIELD_LABEL.halo.width}" stroke-linejoin="round">${text}</text>` +
-    `<text x="${SHIELD_LABEL.x}" y="${SHIELD_LABEL.y}" text-anchor="middle" font-family="${SHIELD_LABEL.family}" font-size="${SHIELD_LABEL.size}" font-weight="${SHIELD_LABEL.weight}" fill="${SHIELD_LABEL.fill}">${text}</text>` +
+    (text
+      ? `<text x="${SHIELD_LABEL.x}" y="${ty}" text-anchor="middle" font-family="${SHIELD_LABEL.family}" font-size="${fs}" font-weight="${SHIELD_LABEL.weight}" fill="${SHIELD_LABEL.halo.color}" stroke="${SHIELD_LABEL.halo.color}" stroke-opacity="${SHIELD_LABEL.halo.opacity}" stroke-width="${halo}" stroke-linejoin="round">${text}</text>` +
+        `<text x="${SHIELD_LABEL.x}" y="${ty}" text-anchor="middle" font-family="${SHIELD_LABEL.family}" font-size="${fs}" font-weight="${SHIELD_LABEL.weight}" fill="${SHIELD_LABEL.fill}">${text}</text>`
+      : '') +
     `</svg>`
   );
 }

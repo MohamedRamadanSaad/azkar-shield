@@ -186,7 +186,11 @@ export function azkarValue(s: Snapshot, l: AzkarDayLine): string {
 
 const azkarLines = (s: Snapshot, compact: boolean) => (compact ? [s.azkarDay.show] : [s.azkarDay.m, s.azkarDay.e]);
 /** The shield as tall as its lines. */
-const shieldH = (fs: number, compact: boolean) => (compact ? Math.round(line(fs) * 1.05) : 2 * line(fs));
+/** The day's azkar as a percentage, written inside every shield (Mohamed, 21 Dec 07:31). */
+const dayPercent = (s: Snapshot) => fmt(s.lang).percent(s.azkarDay.percent);
+/** A shield is never under 27 × 30 dp, so its percentage reads at 9 dp or more. */
+const SHIELD_MIN_H = 30;
+const shieldH = (fs: number, compact: boolean) => Math.max(SHIELD_MIN_H, compact ? Math.round(line(fs) * 1.05) : 2 * line(fs));
 const shieldW = (fs: number, compact: boolean) => Math.round((shieldH(fs, compact) * 120) / 134);
 
 /** The biggest size (never above `cap`, never under 10) at which the shield and its azkar lines fit `width` × `height`. */
@@ -233,7 +237,7 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
     <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(s, [
         <FlexWidget key="s" clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={T.openAzkar(T.session[d.show.kind], azkarValue(s, d.show))}>
-          <SvgWidget svg={shieldSvg(d.percent, w, s.theme, '')} style={{ width: w, height: Math.round((w * 134) / 120) }} />
+          <SvgWidget svg={shieldSvg(d.percent, w, s.theme, dayPercent(s))} style={{ width: w, height: Math.round((w * 134) / 120) }} />
         </FlexWidget>,
         <FlexWidget key="g" style={{ width: 6 }} />,
         <FlexWidget key="l" style={{ flexDirection: 'column', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
@@ -253,9 +257,9 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
  * «شروق» and «غروب». The labels' letters stay whole under the horizon line, which the sun and the
  * moon never pass below, so no word is ever under the disc.
  */
-export function skyWords(s: Snapshot, width: number, height: number, noTemp = false) {
+export function skyWords(s: Snapshot, width: number, height: number) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
-  const w = noTemp ? undefined : s.weather;
+  const w = s.weather;
   // A letter's ink is about 1.2 em tall, centred in its line (LINE_EM, with the font's padding).
   const ink = (size: number, mid: number, x: number, wd: number): Rect => ({ x: x - 2, y: mid - 0.6 * size - 1, w: wd + 4, h: 1.2 * size + 2 });
   // Digits and the degree sign run about 0.62 em each in bold; the condition is 0.78 of their size.
@@ -322,11 +326,14 @@ export function skyWords(s: Snapshot, width: number, height: number, noTemp = fa
 }
 
 /** The arc over its ground, the temperature in its arch (or under the horizon), «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
-function Sky({ s, width, height, over = [], noTemp = false }: { s: Snapshot; width: number; height: number; over?: readonly Rect[]; noTemp?: boolean }) {
+function Sky({ s, width, height, over = [] }: { s: Snapshot; width: number; height: number; over?: readonly Rect[] }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
   const c = pal(s);
-  const { inArch, g, ground, labelSize, tempSize, condSize, cond, pad, rects } = skyWords(s, width, height, noTemp);
-  const w = noTemp ? undefined : s.weather;
+  const { inArch, g, ground, labelSize, tempSize, condSize, cond: condFits, pad, rects } = skyWords(s, width, height);
+  const w = s.weather;
+  const hits = (r: Rect) => over.some((o) => o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h);
+  // The condition gives way when the shield in the corner would touch it (the degrees, narrower, stay).
+  const cond = condFits && !(w && rects.length && hits(rects[0]));
   const temp = w ? (
     <FlexWidget accessibilityLabel={w.a11y} style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(s, [
@@ -340,8 +347,14 @@ function Sky({ s, width, height, over = [], noTemp = false }: { s: Snapshot; wid
       ])}
     </FlexWidget>
   ) : null;
+  // A word at the horizon's end under the shield (a short arc with the shield in its corner) is left out.
+  const clear = (text: string, atStart: boolean) => {
+    const w = textEms(text, 0.5) * labelSize;
+    const r = { x: atStart ? 4 : width - 4 - w, y: g.base, w, h: height - g.base };
+    return !hits(r);
+  };
   const label = (text: string) =>
-    labelSize ? <TextWidget allowFontScaling={false} text={text} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} /> : <FlexWidget style={{ width: 1, height: 1 }} />;
+    labelSize && clear(text, text === T.sunrise) ? <TextWidget allowFontScaling={false} text={text} maxLines={1} style={{ fontSize: labelSize, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} /> : <FlexWidget style={{ width: 1, height: 1 }} />;
   return (
     <OverlapWidget style={{ width, height }}>
       <SvgWidget
@@ -375,46 +388,31 @@ function SideShield({ s }: { s: Snapshot }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
   return (
     <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={T.openAzkar(T.session[d.show.kind], azkarValue(s, d.show))}>
-      <SvgWidget svg={shieldSvg(d.percent, SIDE_SHIELD_W, s.theme, '')} style={{ width: SIDE_SHIELD_W, height: Math.round((SIDE_SHIELD_W * 134) / 120) }} />
+      <SvgWidget svg={shieldSvg(d.percent, SIDE_SHIELD_W, s.theme, dayPercent(s))} style={{ width: SIDE_SHIELD_W, height: Math.round((SIDE_SHIELD_W * 134) / 120) }} />
     </FlexWidget>
   );
 }
 
 /** The small shield's width in a sky `height` tall (its height is 134/120 of it). */
-const skyShieldW = (height: number) => clamp(Math.round(height * 0.3), 16, 30);
+const skyShieldW = (height: number) => clamp(Math.round(height * 0.3), 27, 30);
 
 /**
  * The sky, with the azkar's small shield in its top start corner when `shield` (as «المواقيت
  * والقوس» has it, and the other widgets when their head has no room for the azkar line beside the
  * dates and the countdown): half per session, full when both are read; a tap opens the azkar.
  */
-function SkyShield({ s, width, height, shield, middle = false }: { s: Snapshot; width: number; height: number; shield: boolean; middle?: boolean }) {
+function SkyShield({ s, width, height, shield }: { s: Snapshot; width: number; height: number; shield: boolean }) {
   if (!shield) return <Sky s={s} width={width} height={height} />;
   const d = s.azkarDay;
   const sw = skyShieldW(height);
   const sh = Math.round((sw * 134) / 120);
-  if (middle) {
-    // A narrow arc has no corner to spare: the shield stands in the arch, on its floor, where the
-    // temperature would be (the sun passes over it).
-    const base = arcGeometry(width, height).base;
-    return (
-      <OverlapWidget style={{ width, height }}>
-        <Sky s={s} noTemp width={width} height={height} over={[{ x: (width - sw) / 2, y: base - sh, w: sw, h: sh }]} />
-        <FlexWidget style={{ width, height: base, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' }}>
-          <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>
-            <SvgWidget svg={shieldSvg(d.percent, sw, s.theme, '')} style={{ width: sw, height: sh }} />
-          </FlexWidget>
-        </FlexWidget>
-      </OverlapWidget>
-    );
-  }
   return (
     <OverlapWidget style={{ width, height }}>
       {/* The sun and the moon keep clear of the shield too. */}
       <Sky s={s} width={width} height={height} over={[{ x: rtlOf(s) ? width - sw : 0, y: 0, w: sw, h: sh }]} />
       <FlexWidget style={{ width, flexDirection: 'row', justifyContent: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
         <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>
-          <SvgWidget svg={shieldSvg(d.percent, sw, s.theme, '')} style={{ width: sw, height: sh }} />
+          <SvgWidget svg={shieldSvg(d.percent, sw, s.theme, dayPercent(s))} style={{ width: sw, height: sh }} />
         </FlexWidget>
       </FlexWidget>
     </OverlapWidget>
@@ -566,31 +564,34 @@ export function PrayerWide({ snapshot: s, size }: { snapshot: Snapshot; size?: W
   const show = showOf(s);
   const plan = (tight: number) => {
     // On a small widget the dates, the next prayer and its countdown come first (21 Dec 07:31): the
-    // margins, the chips and the arc's width give way a step at a time until all three fit.
+    // chips and the margins give way a step at a time; on a widget too narrow for the arc with them
+    // (a 4×2 squeezed to 180 dp) the arc gives way (3), the shield standing at the head's end.
     const pad = box.pad - (tight >= 2 ? 1 : 0);
     const iw = box.W - 2 * pad;
     const ih = box.H - 2 * pad;
     const gapV = tight >= 1 ? 2 : clamp(Math.round(ih * 0.04), 4, 8);
     const chipsH = tight >= 1 ? 34 : clamp(Math.round(ih * 0.38), 34, 130);
     const topH = ih - chipsH - gapV;
-    const skyW = tight >= 3 ? Math.round(iw * 0.3) : clamp(Math.round(topH * 2.1), Math.round(iw * 0.3), Math.round(iw * 0.46));
+    const noSky = tight >= 3;
+    const skyW = noSky ? 0 : clamp(Math.round(topH * 2.1), Math.round(iw * 0.3), Math.round(iw * 0.46));
     const skyH = Math.max(ARC_MIN_H, Math.min(topH, Math.round(skyW * 0.72)));
-    const headW = iw - skyW - 8;
-    const az = azkarFs(s, headW, Math.round(topH * 0.3), Math.round(clamp(topH * 0.15, 10, 15) * f), true);
-    const withAz = headFit(s, headW, topH - (show.azkar ? shieldH(az, true) + 2 : 0), Math.round(34 * f));
-    // Too short for the azkar line beside the dates and the countdown: the azkar go to the sky's corner.
-    const azInSky = show.azkar && (!withAz.full || !azkarFits(s, headW, az, true));
-    const fit = azInSky ? headFit(s, headW, topH, Math.round(34 * f)) : withAz;
-    // An arc under 96 dp has no corner to spare (the sun would have no room to travel): there the
-    // shield takes the temperature's place in the arch (a 4×2 squeezed to 180 dp).
-    const skyMiddle = azInSky && skyW < 96;
-    return { pad, iw, gapV, chipsH, topH, skyW, skyH, headW, az, azInSky, skyMiddle, fit };
+    const headW0 = noSky ? iw : iw - skyW - 8;
+    const az = azkarFs(s, headW0, Math.round(topH * 0.3), Math.round(clamp(topH * 0.15, 10, 15) * f), true);
+    const withAz = headFit(s, headW0, topH - (show.azkar ? shieldH(az, true) + 2 : 0), Math.round(34 * f));
+    // Too short for the azkar line beside the dates and the countdown: the shield goes to the arc's
+    // corner (an arc of 96 dp or more, where the sun keeps its room), or beside the head with no arc.
+    const azAside = show.azkar && (!withAz.full || !azkarFits(s, headW0, az, true));
+    const side = azAside && noSky ? SIDE_SHIELD_W + 6 : 0;
+    const headW = headW0 - side;
+    const fit = azAside ? headFit(s, headW, topH, Math.round(34 * f)) : withAz;
+    const ok = fit.full && (!azAside || noSky || skyW >= 96);
+    return { pad, iw, gapV, chipsH, topH, noSky, skyW, skyH, headW, side, az, azAside, fit, ok };
   };
   const plans = [0, 1, 2, 3].map(plan);
-  // The azkar line in the head where any step allows it (a shield in a small arc's corner leaves the sun little room).
-  const { pad, iw, gapV, chipsH, topH, skyW, skyH, headW, az, azInSky, skyMiddle, fit } = plans.find((p) => p.fit.full && !p.azInSky) ?? plans.find((p) => p.fit.full) ?? plans[3];
+  // The first step at which the dates, the next prayer and its countdown fit (the azkar line in the head, else the shield aside).
+  const { pad, iw, gapV, chipsH, topH, noSky, skyW, skyH, headW, side, az, azAside, fit } = plans.find((p) => p.ok) ?? plans[3];
   const head: ReactElement[] = [<Head key="h" s={s} width={headW} fit={fit} />];
-  if (show.azkar && !azInSky) head.push(<Azkar key="a" s={s} fs={az} compact />);
+  if (show.azkar && !azAside) head.push(<Azkar key="a" s={s} fs={az} compact />);
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       <FlexWidget style={{ flexDirection: 'row', width: iw, height: topH, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -598,7 +599,17 @@ export function PrayerWide({ snapshot: s, size }: { snapshot: Snapshot; size?: W
           <FlexWidget key="h" style={{ flexDirection: 'column', width: headW, height: topH, justifyContent: 'space-between', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
             {head}
           </FlexWidget>,
-          <SkyShield key="sky" s={s} width={skyW} height={skyH} shield={azInSky} middle={skyMiddle} />,
+          noSky ? (
+            side ? (
+              <FlexWidget key="sky" style={{ height: topH, justifyContent: 'flex-start' }}>
+                <SideShield s={s} />
+              </FlexWidget>
+            ) : (
+              <FlexWidget key="sky" style={{ width: 1, height: 1 }} />
+            )
+          ) : (
+            <SkyShield key="sky" s={s} width={skyW} height={skyH} shield={azAside} />
+          ),
         ])}
       </FlexWidget>
       <FlexWidget style={{ width: iw, height: gapV }} />
@@ -699,14 +710,14 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
   // time gives way when the row is too narrow for it (it is on its row in the list below).
   // The countdown is drawn at 0.9 of the name (cd below), with a little gap.
   const cdEms = show.next ? countEms(s) * 0.9 + 0.6 : 0;
-  const plan = (level: 0 | 1 | 2) => {
+  const plan = (level: 0 | 1 | 2 | 3) => {
     // On a short widget the dates and the times come first (21 Dec 07:31): the arc gives way (1),
     // the shield moving beside the header; then the next prayer's own line, its row in the list
-    // counting down instead (2).
+    // counting down instead (2); then the shield (3).
     const pad = level ? Math.min(box.pad, 5) : box.pad;
     const iw = box.W - 2 * pad;
     const ih = box.H - 2 * pad;
-    const side = level && show.azkar ? SIDE_SHIELD_W + 4 : 0;
+    const side = level && level < 3 && show.azkar ? SIDE_SHIELD_W + 4 : 0;
     const hw = iw - side;
     // The row as drawn: the name, its time (never under 10 dp, timeOf), the countdown at 0.9 of the name.
     const rowW = (h: number) => textEms(s.next.name, 0.5) * h + 4 + textEms(s.next.time, 0.5) * timeOf(h) + (show.next ? Math.round(h * 0.9) * countEms(s) + 6 : 0);
@@ -718,10 +729,12 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
     const dates = show.date ? datesFit(s, hw, dateFs) : null;
     const headH = Math.max((dates ? datesH(dates) : 0) + (level < 2 ? line(hn) : 0), side ? Math.round((SIDE_SHIELD_W * 134) / 120) : 0) + 2;
     const list = level ? { ...timesOnly(s, iw, ih - headH), skyH: 0, top: 0 } : arcOverTimes(s, iw, ih - headH);
-    return { level, pad, iw, hw, side, withTime, hn, dates, list };
+    return { level, pad, iw, hw, side, withTime, hn, dates, list, room: ih - headH };
   };
-  const plans = ([0, 1, 2] as const).map(plan);
-  const { level, pad, iw, hw, side, withTime, hn, dates, list } = plans.find((p) => p.list.fits || !s.locationSet) ?? plans[2];
+  const plans = ([0, 1, 2, 3] as const).map(plan);
+  // None fits: the least step that leaves the times the most room (a step that gains nothing is not taken).
+  const most = Math.max(...plans.map((p) => p.room));
+  const { level, pad, iw, hw, side, withTime, hn, dates, list } = plans.find((p) => p.list.fits || !s.locationSet) ?? plans.find((p) => p.level > 0 && p.room >= most)!;
   const cd = Math.round(hn * 0.9);
   const name = (
     <FlexWidget key="n" style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -765,7 +778,7 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
       {header}
       {level === 0 ? <SkyShield s={s} width={iw} height={list.skyH} shield={show.azkar} /> : <FlexWidget style={{ width: 1, height: 1 }} />}
       {s.locationSet ? (
-        <TimesList s={s} width={iw} rowFs={list.rowFs} top={list.top} sunrise={list.sunrise} countdown={level === 2 && show.next} />
+        <TimesList s={s} width={iw} rowFs={list.rowFs} top={list.top} sunrise={list.sunrise} countdown={level >= 2 && show.next} />
       ) : (
         <SetPlace s={s} width={iw} fs={Math.round(15 * f)} />
       )}

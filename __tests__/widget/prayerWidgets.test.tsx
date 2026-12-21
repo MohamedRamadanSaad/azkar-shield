@@ -228,9 +228,11 @@ describe('fitting the box (small, usual and large phones)', () => {
       const t = texts(tree);
       // The dates in every widget (21 Dec 07:31): on «المواقيت والقوس» squeezed to 2×2 the arc (with the
       // temperature and «شروق»/«غروب») gives way to them; the times, the countdown and the shield stay.
-      // On «أ» squeezed to 180 dp the shield takes the temperature's place in the arch.
-      const sky = Widget === PrayerTimes ? [] : Widget === PrayerWide ? ['شروق', 'غروب'] : ['شروق', 'غروب', '١٥°'];
+      // «أ» squeezed to 180 dp likewise: the arc gives way, the shield stands at the head's end.
+      const sky = Widget === PrayerTimes || Widget === PrayerWide ? [] : ['١٥°'];
       for (const x of ['المغرب', 'العشاء', ...sky]) expect(t).toContain(x);
+      // On a short arc the shield with its percentage stands in a corner: the end word under it gives way.
+      if (sky.length) expect(t.includes('شروق') || t.includes('غروب')).toBe(true);
       expect(t.join(' ')).toContain('١٨ جمادى الآخرة');
       expect(uris(tree)).toContain('muslimshield://azkar/e'); // the shield
       for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(size.width);
