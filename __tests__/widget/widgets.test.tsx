@@ -8,7 +8,7 @@ import { roundCoord, type Weather } from '../../src/domain/weather';
 import { loadWeather, WEATHER_KEY } from '../../src/services/weather';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
-import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, textEms, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { skySvg } from '../../src/art/sky';
 import { currentSnapshot, renderWidgetFor, widgetTaskHandler } from '../../src/widget/widgetTaskHandler';
 
@@ -269,7 +269,11 @@ describe('temperature in the medium widget (17 Dec)', () => {
       const tree = buildWidgetTree(<TimesWidget snapshot={snap} size={{ width, height: 150 }} />);
       expect(degText(tree)).toBe('-١٢°');
       const placeW = (t: Node) => flatten(t).find((n) => n.type === 'TextWidget' && n.props.text === snap.place)!.props.width as number;
-      expect(placeW(tree)).toBeLessThanOrEqual(placeW(plain));
+      // Beside the degrees the place narrows; where it cannot stay whole there (21 Dec) it takes its own line over them.
+      const row = flatten(tree).find((n) => (n.children ?? []).some((c) => c.type === 'TextWidget' && c.props.text === snap.place))!;
+      const beside = flatten(row).some((n) => n.type === 'TextWidget' && n.props.text === '-١٢°');
+      if (beside) expect(placeW(tree)).toBeLessThanOrEqual(placeW(plain));
+      else expect(placeW(tree)).toBeGreaterThan(textEms(snap.place) * 9);
     }
   });
 

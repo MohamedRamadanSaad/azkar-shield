@@ -226,7 +226,14 @@ describe('fitting the box (small, usual and large phones)', () => {
     for (const [Widget, size] of [[PrayerTimes, { width: 110, height: 110 }], [PrayerWide, { width: 180, height: 110 }], [PrayerList, { width: 250, height: 110 }], [PrayerArc, { width: 250, height: 110 }]] as const) {
       const tree = buildWidgetTree(<Widget snapshot={snap(DAY, { 'm:2026-11-28': FULL })} size={size} />);
       const t = texts(tree);
-      for (const x of ['المغرب', 'العشاء', 'شروق', 'غروب', '١٥°']) expect(t).toContain(x);
+      // The dates in every widget (21 Dec 07:31): on «المواقيت والقوس» squeezed to 2×2 the arc (with the
+      // temperature and «شروق»/«غروب») gives way to them; the times, the countdown and the shield stay.
+      // «أ» squeezed to 180 dp likewise: the arc gives way, the shield stands at the head's end.
+      const sky = Widget === PrayerTimes || Widget === PrayerWide ? [] : ['١٥°'];
+      for (const x of ['المغرب', 'العشاء', ...sky]) expect(t).toContain(x);
+      // On a short arc the shield with its percentage stands in a corner: the end word under it gives way.
+      if (sky.length) expect(t.includes('شروق') || t.includes('غروب')).toBe(true);
+      expect(t.join(' ')).toContain('١٨ جمادى الآخرة');
       expect(uris(tree)).toContain('muslimshield://azkar/e'); // the shield
       for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(size.width);
     }

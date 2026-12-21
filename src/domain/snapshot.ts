@@ -76,6 +76,8 @@ export interface Snapshot {
     line: string;
     /** The same, short, for small widgets: «١١ رجب، ٢٠ ديسمبر». */
     short: string;
+    /** The Gregorian day and month alone («٢٠ ديسمبر»): the short date's second line where it takes two. */
+    dayMonth: string;
   };
   readonly place: string;
   /** The region the place lies in (empty when unknown), shown after it in the medium widget. */
@@ -225,6 +227,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       hijriYear: `${hijriNum} ${ERA[lang].hijri}`,
       line: `${f.hijriShort(now)} ${hijriNum}${lang === 'ar' ? '، ' : ', '}${f.gregorian(now)}`,
       short: `${f.hijriShort(now)}${lang === 'ar' ? '، ' : ', '}${f.dayMonth(now)}`,
+      dayMonth: f.dayMonth(now),
     },
     place: locationLabel(settings.location, lang),
     area: locationArea(settings.location, lang),

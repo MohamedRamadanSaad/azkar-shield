@@ -113,19 +113,21 @@ export const BOARD_CELL_MIN = 22;
 export const BOARD_CELL_DEFAULT = 28;
 
 /** Height of the big widget's header row (shield and title, next prayer and countdown) at widget text size f. */
-function boardHeaderH(kb: number, f: number): number {
-  return Math.max(sc(56, kb), line(sc(17, kb * f)) + line(sc(15, kb * f)), line(sc(13, kb * f)) + Math.max(sc(26, kb), line(sc(18, kb * f))) + Math.max(sc(26, kb), Math.round(sc(20, kb * f) * 1.3)));
+function boardHeaderH(kb: number, f: number, dateLines = 1, strip = false): number {
+  // A date too long for the next prayer's column runs the whole width over the header instead.
+  if (strip) return dateLines * line(sc(13, kb * f)) + boardHeaderH(kb, f, 0);
+  return Math.max(sc(56, kb), line(sc(17, kb * f)) + line(sc(15, kb * f)), dateLines * line(sc(13, kb * f)) + Math.max(sc(26, kb), line(sc(18, kb * f))) + Math.max(sc(26, kb), Math.round(sc(20, kb * f) * 1.3)));
 }
 
 /**
  * Medallion size for the big widget: as large as fits the room left under the
  * header, sky and times, so adding the sky never pushes the medallions out.
  */
-export function boardCell(size?: WidgetSize, font = 1): number {
+export function boardCell(size?: WidgetSize, font = 1, dateLines = 1, strip = false): number {
   if (!size || !(size.width > 0) || !(size.height > 0)) return BOARD_CELL_DEFAULT;
   // Larger widget text (Settings → Widget) makes the times panel taller: the medallions give way.
   const kb = widgetScale(size);
-  const header = (f: number) => boardHeaderH(kb, f);
+  const header = (f: number) => boardHeaderH(kb, f, dateLines, strip);
   // The header was planned 68 dp tall (BOARD_FIXED_H); its text rows may need more.
   const grow = (font > 1 ? panelHeight(sc(18, kb * font), sc(19, kb * font)) - panelHeight(sc(18, kb), sc(19, kb)) : 0) + Math.max(0, header(font) - 68);
   const byHeight = (size.height - BOARD_FIXED_H - grow - 6 - (BOARD_ROWS - 1) * BOARD_GAP) / BOARD_ROWS;
@@ -269,16 +271,20 @@ export function AlertMark({ snapshot, size = 18 }: { snapshot: Snapshot; size?: 
 function HijriLine({ snapshot, width, size, color }: { snapshot: Snapshot; width: number; size: number; color?: ColorProp }) {
   const C = paletteOf(snapshot);
   const { hijri, hijriYear } = snapshot.dates;
+  // The year beside the day and month when both fit at 9 dp or more; else the day and month alone,
+  // whole: a month name is never cut (Mohamed, 21 Dec 07:31).
+  const withYear = Math.floor((width - 10) / textEms(`${hijri} ${hijriYear}`, 0.5)) >= 9;
+  if (!withYear) {
+    const lines = splitFit(hijri, width);
+    const fs = Math.min(...lines.map((t) => fitSize(t, width, size)));
+    return <DatesLines d={{ lines, fs }} color={color ?? C.muted} align={snapshot.lang === 'ar' ? 'flex-end' : 'flex-start'} />;
+  }
   // Less the gap between the two parts, so the pair never runs past its width.
   const fs = fitSize(`${hijri} ${hijriYear}`, width - 10, size);
-  // At the smallest size a long month name is cut short, so the year never runs into the arc.
-  const yearW = Math.ceil(textEms(hijriYear, 0.5) * fs) + 2;
-  const dayW = Math.max(20, width - yearW - Math.round(fs * 0.3) - 2);
-  const dayFits = textEms(hijri, 0.5) * fs <= dayW;
   return (
     <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
-        <TextWidget allowFontScaling={false} key="d" text={hijri} maxLines={1} truncate="END" style={{ ...(dayFits ? {} : { width: dayW }), fontSize: fs, color: color ?? C.muted, fontFamily: FONT, fontWeight: 'bold' }} />,
+        <TextWidget allowFontScaling={false} key="d" text={hijri} maxLines={1} style={{ fontSize: fs, color: color ?? C.muted, fontFamily: FONT, fontWeight: 'bold' }} />,
         <FlexWidget key="gap" style={{ width: Math.round(fs * 0.3) }} />,
         <TextWidget allowFontScaling={false} key="y" text={hijriYear} maxLines={1} style={{ fontSize: fs, color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />,
       ])}
@@ -302,6 +308,60 @@ export function fitSize(text: string, width: number, base: number): number {
  */
 export function textEms(text: string, arabic = 0.42): number {
   return Math.max(1, text.length) * (/[\u0600-\u06FF]/.test(text) ? arabic : 0.6);
+}
+
+/** The dates as a widget draws them: their lines and one size for all. */
+export interface DatesFit {
+  readonly lines: readonly string[];
+  readonly fs: number;
+}
+
+/**
+ * The Hijri and the Gregorian date fitted to `width` (Mohamed, 21 Dec 07:31: the dates shown in every
+ * widget, never cut and never left out): the long line when allowed and it fits at `cap`, else the
+ * short one at `cap` or as near it as stays readable; else the Hijri day and month over the Gregorian
+ * day and month, two lines. Never below 9 dp.
+ */
+/**
+ * A date's width in em: Arabic as `textEms` counts it; Latin letters at 0.55 em, measured on the Bold
+ * face (0.52 for «18 Jumada al-Akhirah, 28 November»), so a long month name is not broken needlessly.
+ */
+export const dateEms = (t: string) => (/[\u0600-\u06FF]/.test(t) ? textEms(t, 0.5) : Math.max(1, t.length) * 0.55);
+
+export function datesFit(s: Snapshot, width: number, cap: number, long = false): DatesFit {
+  const top = Math.max(9, Math.round(cap));
+  const at = (t: string) => Math.min(top, Math.floor(width / dateEms(t)));
+  if (long && at(s.dates.line) >= top) return { lines: [s.dates.line], fs: top };
+  const least = Math.max(9, Math.round(top * 0.7));
+  if (at(s.dates.short) >= least) return { lines: [s.dates.short], fs: at(s.dates.short) };
+  const two = [s.dates.hijri, s.dates.dayMonth].flatMap((t) => splitFit(t, width));
+  return { lines: two, fs: Math.max(9, Math.min(...two.map(at))) };
+}
+
+/**
+ * `text` as one line when it fits `width` at 9 dp or more; else broken at the space nearest its middle
+ * into two (a long month name in Latin letters, «15. Dschumada al-Achira», on a narrow widget).
+ */
+export function splitFit(text: string, width: number): string[] {
+  if (Math.floor(width / dateEms(text)) >= 9) return [text];
+  const spaces = [...text].flatMap((ch, i) => (ch === ' ' ? [i] : []));
+  if (!spaces.length) return [text];
+  const cut = spaces.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, cut), text.slice(cut + 1)];
+}
+
+/** Height (dp) the dates take as `datesFit` lays them out. */
+export const datesH = (d: DatesFit) => d.lines.length * line(d.fs);
+
+/** The dates, one TextWidget a line, in the accent colour unless `color` says otherwise. */
+export function DatesLines({ d, color, align }: { d: DatesFit; color: ColorProp; align: 'flex-start' | 'flex-end' | 'center' }) {
+  return (
+    <FlexWidget style={{ flexDirection: 'column', alignItems: align }}>
+      {d.lines.map((t, i) => (
+        <TextWidget key={i} allowFontScaling={false} text={t} maxLines={1} style={{ fontSize: d.fs, color, fontFamily: FONT, fontWeight: 'bold' }} />
+      ))}
+    </FlexWidget>
+  );
 }
 
 /**
@@ -427,28 +487,51 @@ export function ShieldWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wi
   const H = size && size.height > 0 ? size.height : 170;
   const W = size && size.width > 0 ? size.width : 170;
   const date = snapshot.show?.date !== false;
-  const textOf = (f: number) => (date ? line(Math.round(12 * f)) : 0) + line(Math.round(17 * f)) + Math.max(line(Math.round(15 * f)), alert ? 22 : 0);
-  // A small square (2x2 on a narrow launcher) with large widget text: the text steps down so
-  // the smallest shield and both lines still fit (17 Dec).
-  let f = snapshot.font ?? 1;
-  while (f > 0.8 && 16 + 6 + Math.round((40 * 96) / 86) + textOf(f) > H) f -= 0.05;
+  const datesAt = (f: number) => datesFit(snapshot, W - 20, Math.round(12 * f));
+  // The title over the count, or (a small square with the dates on two lines) side by side in one row.
+  const textOf = (f: number, row: boolean) =>
+    (date ? datesH(datesAt(f)) : 0) + (row ? Math.max(line(Math.round(17 * f)), line(Math.round(15 * f)), alert ? 22 : 0) : line(Math.round(17 * f)) + Math.max(line(Math.round(15 * f)), alert ? 22 : 0));
+  const need = (f: number, row: boolean, least: number) => 16 + 6 + Math.round((least * 96) / 86) + textOf(f, row);
+  // A small square (2x2 on a narrow launcher) with large widget text: the text steps down so the
+  // smallest shield and every line still fit (17 Dec); then the title and the count share a row,
+  // and the shield may be smaller still, so the dates are never left out (21 Dec 07:31).
+  const font = snapshot.font ?? 1;
+  const step = (row: boolean, least: number) => {
+    let f = font;
+    while (f > 0.8 && need(f, row, least) > H) f -= 0.05;
+    return { f, row, least, ok: need(f, row, least) <= H };
+  };
+  const tries = [step(false, 40), step(true, 40), step(true, 28)];
+  const { f, row, least } = tries.find((t) => t.ok) ?? tries[2];
   const titleSize = Math.round(17 * f);
   const countSize = Math.round(15 * f);
-  const textH = textOf(f);
-  const shieldW = Math.max(40, Math.min(140, Math.floor((H - 16 - 6 - textH) / (96 / 86)), W - 16));
+  const textH = textOf(f, row);
+  const shieldW = Math.max(least, Math.min(140, Math.floor((H - 16 - 6 - textH) / (96 / 86)), W - 16));
+  const countW = Math.ceil(textEms(snapshot.count, 0.5) * countSize) + (alert ? 22 : 0) + 6;
+  const title = (w: number) => <TextWidget key="t" allowFontScaling={false} text={snapshot.title} maxLines={1} style={{ fontSize: fitSize(snapshot.title, w, titleSize), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />;
+  const count = (
+    <FlexWidget key="c" style={{ flexDirection: 'row', alignItems: 'center' }}>
+      {ordered(snapshot, [
+        <TextWidget allowFontScaling={false} key="n" text={snapshot.count} style={{ fontSize: countSize, color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />,
+        ...(alert ? [<FlexWidget key="gap" style={{ width: 6 }} />, <AlertMark key="a" snapshot={snapshot} size={16} />] : []),
+      ])}
+    </FlexWidget>
+  );
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(snapshot), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
-      {date ? <TextWidget allowFontScaling={false} text={snapshot.dates.short} maxLines={1} style={{ fontSize: fitSize(snapshot.dates.short, W - 20, Math.round(12 * f)), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} /> : <FlexWidget style={{ height: 1 }} />}
+      {date ? <DatesLines d={datesAt(f)} color={C.accent} align="center" /> : <FlexWidget style={{ height: 1 }} />}
       <Flash snapshot={snapshot} kind="halo" size={{ width: shieldW, height: Math.round((shieldW * 96) / 86) }}>
         <SvgWidget svg={shieldSvg(snapshot.summary.percent, shieldW, snapshot.theme, snapshot.percentLabel)} style={{ height: Math.round((shieldW * 96) / 86), width: shieldW }} />
       </Flash>
-      <TextWidget allowFontScaling={false} text={snapshot.title} maxLines={1} style={{ fontSize: fitSize(snapshot.title, W - 20, titleSize), color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />
-      <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {ordered(snapshot, [
-          <TextWidget allowFontScaling={false} key="n" text={snapshot.count} style={{ fontSize: countSize, color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} />,
-          ...(alert ? [<FlexWidget key="gap" style={{ width: 6 }} />, <AlertMark key="a" snapshot={snapshot} size={16} />] : []),
-        ])}
-      </FlexWidget>
+      {row ? (
+        // The title beside the count when it fits there at 9 dp; else the count alone (the dates and the shield stay).
+        <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {ordered(snapshot, Math.floor((W - 20 - countW - 6) / textEms(snapshot.title, 0.5)) >= 9 ? [title(W - 20 - countW - 6), <FlexWidget key="g" style={{ width: 6 }} />, count] : [count])}
+        </FlexWidget>
+      ) : (
+        title(W - 20)
+      )}
+      {row ? <FlexWidget style={{ height: 1 }} /> : count}
     </FlexWidget>
   );
 }
@@ -496,7 +579,8 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
   const placeText = snapshot.area ? `${snapshot.place}${rtl ? '، ' : ', '}${snapshot.area}` : snapshot.place;
 
   // g scales the drawings (shield, arc, spacing), t the text.
-  const plan = (g: number, t: number) => {
+  // `lean`: a widget too short for every line drops the place (the temperature stays) before the dates.
+  const plan = (g: number, t: number, lean: 0 | 1 | 2 = 0) => {
     const k = g;
     const iconW = show.azkar ? Math.round(Math.min(56 * k, (72 * kW) / Math.sqrt(Math.max(1, f)))) : 0;
     const alertW = alert ? Math.round(Math.min(22 * k, 26 * kW)) : 0;
@@ -512,49 +596,64 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
     const skyH = Math.round(Math.min(68 * k, skyW * 0.8));
     const colW = inner - iconW - alertW - skyW - gap * 2 - (alert ? 4 : 0);
     const dateSize = Math.max(9, Math.min(Math.round(15 * t), Math.floor((colW - 10) / textEms(hijriText))));
-    const gregSize = Math.max(9, Math.min(dateSize, Math.floor(colW / textEms(snapshot.dates.gregorian))));
+    // The weekday gives way before the Gregorian date is cut, then the day and month take two lines (21 Dec 07:31).
+    const gregText = Math.floor(colW / textEms(snapshot.dates.gregorian, 0.5)) >= 9 ? snapshot.dates.gregorian : snapshot.dates.dayMonth;
+    const greg = splitFit(gregText, colW);
+    const gregSize = Math.max(9, Math.min(dateSize, Math.floor(colW / textEms(snapshot.dates.gregorian)), ...greg.map((g) => fitSize(g, colW, 99))));
     const pin = { w: Math.round(10 * Math.min(k, 1.3)), h: Math.round(13 * Math.min(k, 1.3)) };
     // The temperature ends the place line (Mohamed, 17 Dec): picture and degrees, as big as
     // the Gregorian date but never bigger than 14 at the designed size; the place gives way first.
-    const tempSize = snapshot.weather ? Math.min(gregSize, Math.round(14 * t)) : 0;
-    const tempIcon = snapshot.weather ? Math.round(tempSize * 1.35) : 0;
+    const tempSize = snapshot.weather && lean < 2 ? Math.min(gregSize, Math.round(14 * t)) : 0;
+    const tempIcon = tempSize ? Math.round(tempSize * 1.35) : 0;
     // Digits and the degree sign, Arabic-Indic too, run about 0.62 em each in bold (textEms counts Arabic digits as letters).
-    const tempW = snapshot.weather ? tempIcon + 3 + Math.ceil(snapshot.weather.deg.length * 0.62 * tempSize) + 2 : 0;
-    const placeW = colW - pin.w - 5 - (tempW ? tempW + 6 : 0);
+    const tempW = tempSize && snapshot.weather ? tempIcon + 3 + Math.ceil(snapshot.weather.deg.length * 0.62 * tempSize) + 2 : 0;
+    // The place beside the temperature when it fits there at 9 dp; else on its own line, over the temperature (21 Dec).
+    const beside = Math.floor((colW - pin.w - 5 - (tempW ? tempW + 6 : 0)) / textEms(placeText)) >= 9;
+    const placeMode: 'inline' | 'split' | 'none' = lean > 0 ? 'none' : beside || !tempW ? 'inline' : 'split';
+    const placeW = colW - pin.w - 5 - (tempW && placeMode === 'inline' ? tempW + 6 : 0);
     // The place never outgrows the dates above it.
     const placeSize = Math.min(fitSize(placeText, placeW, Math.round(13 * t)), gregSize);
     // With the temperature the place takes only its own width, so the degrees sit right after it
     // rather than at the far end of the column.
-    const placeBox = snapshot.weather ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
+    const placeBox = snapshot.weather && placeMode === 'inline' ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
     const nextSize = fitSize(snapshot.next.name, Math.round(skyW * 0.5), Math.round(Math.min(13 * t, skyW / 6)));
     const countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
     const nameSize = Math.round(15 * t);
     const timeSize = Math.round(16 * t);
     const padV = Math.max(5, Math.round(7 * k));
-    const datesH = line(dateSize) + line(gregSize) + 2 + Math.max(line(placeSize), pin.h, tempSize ? line(tempSize) : 0);
+    // The Hijri date on two lines where its month name is too long for the column at 9 dp.
+    const hijriLines = Math.floor((colW - 10) / textEms(hijriText, 0.5)) >= 9 ? 1 : splitFit(snapshot.dates.hijri, colW).length;
+    const colH = hijriLines * line(dateSize) + greg.length * line(gregSize) + 2 + (placeMode === 'split' ? Math.max(line(placeSize), pin.h) + Math.max(line(tempSize), tempIcon) : placeMode === 'none' ? (tempSize ? Math.max(line(tempSize), tempIcon) : 0) : Math.max(line(placeSize), pin.h, tempSize ? line(tempSize) : 0));
     // The arc holds the next prayer and the countdown on its horizon.
     const skyNeed = Math.ceil((line(nextSize) + Math.round(countSize * 1.3) + 3) / 0.8);
-    const topH = Math.max(Math.round(iconW * 1.1), skyH, datesH, skyNeed);
+    const topH = Math.max(Math.round(iconW * 1.1), skyH, colH, skyNeed);
     const marginTop = Math.round(8 * Math.min(k, 1.4));
     const total = 20 + topH + marginTop + panelHeight(nameSize, timeSize, padV);
-    return { iconW, alertW, skyW, skyH: Math.max(skyH, skyNeed), colW, dateSize, gregSize, pin, placeW, placeBox, placeSize, tempSize, tempIcon, tempW, nextSize, countSize, nameSize, timeSize, padV, marginTop, total };
+    // The column's rows: the design has three (the Hijri date, the Gregorian, the place with the temperature).
+    const colRows = hijriLines + greg.length + (placeMode === 'split' ? 2 : placeMode === 'inline' ? 1 : tempSize ? 1 : 0);
+    return { colRows, iconW, alertW, skyW, skyH: Math.max(skyH, skyNeed), colW, dateSize, gregSize, greg, placeMode, pin, placeW, placeBox, placeSize, tempSize, tempIcon, tempW, nextSize, countSize, nameSize, timeSize, padV, marginTop, total };
   };
   // First the largest scale at which everything fits the height at the designed text size;
   // then the widget's own text size (Settings → Widget) scales the text from there, and the
   // drawings give way for larger text, or grow into the room smaller text leaves.
-  const fit = (t: (g: number) => number) => {
+  const fit = (t: (g: number) => number, lean: 0 | 1 | 2 = 0) => {
     for (let g = 1.8; g > 0.72; g -= 0.02) {
-      const p = plan(g, t(g));
+      const p = plan(g, t(g), lean);
       if (p.total <= H) return { ...p, g };
     }
     return null;
   };
-  const base = fit((g) => g) ?? { ...plan(0.72, 0.72), g: 0.72 };
+  // Nothing fits the height (a 4×2 on a small launcher): the drawings at their smallest, and the place
+  // (then the temperature) left out only when the dates take more than their usual rows.
+  const least = (t: number) => ({ ...(([0, 1, 2] as const).map((l) => plan(0.72, t, l)).find((p) => p.colRows <= 3) ?? plan(0.72, t, 2)), g: 0.72 });
+  const base = fit((g) => g) ?? fit((g) => g, 1) ?? fit((g) => g, 2) ?? least(0.72);
   let L = f === 1 ? base : fit(() => base.g * f);
   // Text too large even with the smallest drawings: shrink the text until it fits.
   for (let t = base.g * f; !L && t > 0.6; t -= 0.03) L = fit(() => t);
-  L = L ?? { ...plan(0.72, 0.6), g: 0.72 };
+  for (let t = base.g * f; !L && t > 0.6; t -= 0.03) L = fit(() => t, 1);
+  for (let t = base.g * f; !L && t > 0.6; t -= 0.03) L = fit(() => t, 2);
+  L = L ?? least(0.6);
   // Height still left (the text is held back by the width): between the rows and inside the
   // times panel, never as empty bands at the top and bottom edges.
   const extra = Math.max(0, H - L.total - 2);
@@ -564,6 +663,17 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
   const countW = Math.round(Math.max(96 * kW, L.countSize * 5));
   const align = rtl ? 'flex-end' : 'flex-start';
 
+  const temp = snapshot.weather ? (
+    <FlexWidget key="temp" accessibilityLabel={snapshot.weather.a11y} style={{ width: L.tempW, flexDirection: 'row', alignItems: 'center' }}>
+      {ordered(snapshot, [
+        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light')} style={{ width: L.tempIcon, height: L.tempIcon }} />,
+        <FlexWidget key="g" style={{ width: 3 }} />,
+        <TextWidget key="deg" allowFontScaling={false} text={snapshot.weather.deg} maxLines={1} style={{ fontSize: L.tempSize, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />,
+      ])}
+    </FlexWidget>
+  ) : (
+    <FlexWidget key="temp" style={{ width: 1, height: 1 }} />
+  );
   const top = (
     <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: topH, alignItems: 'center' }}>
       {ordered(snapshot, [
@@ -586,33 +696,25 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
           : []),
         <FlexWidget key="dates" style={{ width: L.colW, marginLeft: gap, marginRight: gap, flexDirection: 'column', alignItems: align }}>
           {show.date ? <HijriLine snapshot={snapshot} width={L.colW} size={L.dateSize} color={C.text} /> : <FlexWidget style={{ height: 1 }} />}
-          {show.date ? <TextWidget allowFontScaling={false} text={snapshot.dates.gregorian} maxLines={1} truncate="END" style={{ fontSize: L.gregSize, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} /> : <FlexWidget style={{ height: 1 }} />}
-          <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
-            {ordered(snapshot, [
-              <SvgWidget key="pin" svg={pinSvg(C.muted)} style={{ width: L.pin.w, height: L.pin.h }} />,
-              <FlexWidget key="gap" style={{ width: 5 }} />,
-              <TextWidget
-                allowFontScaling={false}
-                key="place"
-                text={placeText}
-                maxLines={1}
-                truncate="END"
-                style={{ width: L.placeBox, fontSize: L.placeSize, color: C.muted, fontFamily: FONT, fontWeight: 'bold', textAlign: rtl ? 'right' : 'left' }}
-              />,
-              ...(snapshot.weather
-                ? [
-                    <FlexWidget key="tgap" style={{ width: 6 }} />,
-                    <FlexWidget key="temp" accessibilityLabel={snapshot.weather.a11y} style={{ width: L.tempW, flexDirection: 'row', alignItems: 'center' }}>
-                      {ordered(snapshot, [
-                        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light')} style={{ width: L.tempIcon, height: L.tempIcon }} />,
-                        <FlexWidget key="g" style={{ width: 3 }} />,
-                        <TextWidget key="deg" allowFontScaling={false} text={snapshot.weather.deg} maxLines={1} style={{ fontSize: L.tempSize, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />,
-                      ])}
-                    </FlexWidget>,
-                  ]
-                : []),
-            ])}
-          </FlexWidget>
+          {show.date ? <DatesLines d={{ lines: L.greg, fs: L.gregSize }} color={C.text} align={align} /> : <FlexWidget style={{ height: 1 }} />}
+          {L.placeMode === 'none' ? <FlexWidget style={{ height: 1 }} /> : (
+            <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+              {ordered(snapshot, [
+                <SvgWidget key="pin" svg={pinSvg(C.muted)} style={{ width: L.pin.w, height: L.pin.h }} />,
+                <FlexWidget key="gap" style={{ width: 5 }} />,
+                <TextWidget
+                  allowFontScaling={false}
+                  key="place"
+                  text={placeText}
+                  maxLines={1}
+                  truncate="END"
+                  style={{ width: L.placeBox, fontSize: L.placeSize, color: C.muted, fontFamily: FONT, fontWeight: 'bold', textAlign: rtl ? 'right' : 'left' }}
+                />,
+                ...(snapshot.weather && L.placeMode === 'inline' ? [<FlexWidget key="tgap" style={{ width: 6 }} />, temp] : []),
+              ])}
+            </FlexWidget>
+          )}
+          {snapshot.weather && L.tempSize && L.placeMode !== 'inline' ? <FlexWidget style={{ flexDirection: 'row', marginTop: 2 }}>{temp}</FlexWidget> : <FlexWidget style={{ height: 1 }} />}
         </FlexWidget>,
         <OverlapWidget key="sky" style={{ width: L.skyW, height: L.skyH }}>
           <SvgWidget svg={arcSvg(snapshot.sky, C.text, L.skyW, L.skyH, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind), dashSkyWords(snapshot, L, show.next), wxToneOf(snapshot.look?.id, snapshot.theme))} style={{ width: L.skyW, height: L.skyH }} />
@@ -642,19 +744,25 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
  */
 export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
-  const cell = boardCell(size, snapshot.font ?? 1);
   const kb = widgetScale(size);
+  const dateOn = snapshot.show?.date !== false;
+  // The dates over the next prayer; when they would take two lines there, one line the whole width
+  // over the header (21 Dec 07:31), so the medallions keep their room.
+  const inCol = (f: number) => datesFit(snapshot, sc(NEXT_W, kb) - 4, sc(13, kb * f));
+  const strip = dateOn && inCol(snapshot.font ?? 1).lines.length > 1;
+  const datesAt = (f: number) => (strip ? datesFit(snapshot, (size?.width ?? 340) - 24, sc(13, kb * f)) : inCol(f));
+  const dateLines = (f: number) => (dateOn ? datesAt(f).lines.length : 1);
+  const cell = boardCell(size, snapshot.font ?? 1, dateLines(snapshot.font ?? 1), strip);
   // Too short for the chosen widget text even without the medallions (a 4x2 board on a narrow
   // launcher with large text): the text steps down until the header and the times fit (17 Dec).
   let font = snapshot.font ?? 1;
   if (cell === 0 && size && size.height > 0)
-    while (font > 0.8 && 24 + boardHeaderH(kb, font) + 8 + panelHeight(sc(18, kb * font), sc(19, kb * font)) > size.height) font -= 0.05;
+    while (font > 0.8 && 24 + boardHeaderH(kb, font, dateLines(font), strip) + 8 + panelHeight(sc(18, kb * font), sc(19, kb * font)) > size.height) font -= 0.05;
   const fb = kb * font;
   const rtl = snapshot.lang === 'ar';
   const align = rtl ? 'flex-end' : 'flex-start';
   const nextW = sc(NEXT_W, kb);
   const showNext = snapshot.show?.next !== false;
-  const topLine = snapshot.show?.date === false ? snapshot.place : snapshot.dates.short;
   const nextText = showNext ? `${snapshot.next.name} ${snapshot.next.time}` : snapshot.next.name;
   const nextSize = fitSize(nextText, nextW - 6, sc(18, fb));
   // Rows as tall as their text (larger widget text makes them taller), so the countdown never sits on the prayer.
@@ -665,7 +773,13 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const nextBlock = (
     <FlexWidget key="next" style={{ width: nextW, flexDirection: 'column', alignItems: 'flex-end' }}>
       {/* The short date at the top (Mohamed, 20 Dec 23:14), in the place line's room; the place when the date is off. */}
-      <TextWidget allowFontScaling={false} text={topLine} maxLines={1} style={{ fontSize: fitSize(topLine, nextW - 4, sc(13, fb)), color: snapshot.show?.date === false ? C.muted : C.accent, fontFamily: FONT, fontWeight: 'bold' }} />
+      {strip ? (
+        <FlexWidget style={{ height: 1 }} />
+      ) : dateOn ? (
+        <DatesLines d={datesAt(font)} color={C.accent} align="flex-end" />
+      ) : (
+        <TextWidget allowFontScaling={false} text={snapshot.place} maxLines={1} style={{ fontSize: fitSize(snapshot.place, nextW - 4, sc(13, fb)), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
+      )}
       <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={2}>
         <TextWidget allowFontScaling={false} text={nextText} maxLines={1} style={{ adjustsFontSizeToFit: true, width: nextW - 4, height: nextH, fontSize: nextSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: 'right' }} />
       </Flash>
@@ -699,6 +813,11 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   );
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(snapshot), padding: 12, flexDirection: 'column', justifyContent: 'space-between' }}>
+      {strip ? (
+        <FlexWidget style={{ width: 'match_parent', flexDirection: 'column', alignItems: align }}>
+          <DatesLines d={datesAt(font)} color={C.accent} align={align} />
+        </FlexWidget>
+      ) : null}
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', alignItems: 'center' }}>
         {rtl ? [nextBlock, shieldBlock] : [shieldBlock, nextBlock]}
       </FlexWidget>
@@ -728,7 +847,10 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
   // The portion line may wrap to two lines: shrink it until the whole card fits the height.
   const H = size && size.height > 0 ? size.height : 150;
   const date = snapshot.show?.date !== false;
-  const fixedH = (date ? line(Math.round(12 * kf)) + 2 : 0) + 2 * Math.round(12 * k) + Math.max(line(Math.round(15 * kf)), Math.round((16 * k * 134) / 120)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
+  const dates = datesFit(snapshot, (size?.width ?? 340) - 2 * Math.round(16 * k), Math.round(12 * kf), true);
+  // The small shield by the title, never under 27 dp so its percentage reads (21 Dec 07:31).
+  const wirdShield = Math.max(27, Math.round(16 * k));
+  const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * Math.round(12 * k) + Math.max(line(Math.round(15 * kf)), Math.round((wirdShield * 134) / 120)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
   const lineSize = Math.max(10, Math.min(Math.round(18 * kf), Math.floor((H - fixedH - 2) / (2 * LINE_EM))));
   const align = snapshot.lang === 'ar' ? ('flex-end' as const) : ('flex-start' as const);
   const fill = Math.round(Math.max(0, Math.min(1, w.progress)) * 1000);
@@ -739,7 +861,13 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
       accessibilityLabel={`${w.title} ${w.line}`}
       style={{ ...card(snapshot), flexDirection: 'column', justifyContent: 'center', alignItems: align, paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round(12 * k) }}
     >
-      {date ? <TextWidget allowFontScaling={false} text={snapshot.dates.line} maxLines={1} style={{ marginBottom: 2, fontSize: fitSize(snapshot.dates.line, (size?.width ?? 340) - 2 * Math.round(16 * k), Math.round(12 * kf)), color: C.accent, fontFamily: FONT, fontWeight: 'bold' }} /> : <FlexWidget style={{ height: 1 }} />}
+      {date ? (
+        <FlexWidget style={{ marginBottom: 2 }}>
+          <DatesLines d={dates} color={C.accent} align={align} />
+        </FlexWidget>
+      ) : (
+        <FlexWidget style={{ height: 1 }} />
+      )}
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', justifyContent: 'space-between', alignItems: 'center' }}>
         {ordered(snapshot, [
           // The shield in every widget (Mohamed, 20 Dec): small, beside the title; a tap opens the session's azkar.
@@ -749,7 +877,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
                 ? []
                 : [
                     <FlexWidget key="s" clickAction="OPEN_URI" clickActionData={{ uri: `muslimshield://azkar/${snapshot.session.kind}` }} accessibilityLabel={`${snapshot.title} ${snapshot.percentLabel}`}>
-                      <SvgWidget svg={shieldSvg(snapshot.summary.percent, Math.round(16 * k), snapshot.theme, '')} style={{ width: Math.round(16 * k), height: Math.round((16 * k * 134) / 120) }} />
+                      <SvgWidget svg={shieldSvg(snapshot.summary.percent, wirdShield, snapshot.theme, snapshot.percentLabel)} style={{ width: wirdShield, height: Math.round((wirdShield * 134) / 120) }} />
                     </FlexWidget>,
                     <FlexWidget key="g" style={{ width: 6 }} />,
                   ]),
