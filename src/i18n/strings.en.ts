@@ -1133,7 +1133,7 @@ export const en: Strings = {
     search: 'Search the sections',
     closeSearch: 'Close search',
     noMatch: 'No section by that name',
-    sections: { ibada: 'Worship', ilm: 'Reading and learning', tools: 'Tools', app: 'The app', toolsApp: 'Tools and the app' },
+    sections: { reading: 'Reading', tools: 'Tools', app: 'The app' },
   },
   counts: {
     open: 'Order and counts of the azkar',

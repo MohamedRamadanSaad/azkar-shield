@@ -1,8 +1,7 @@
 /**
  * «المزيد»: a panel just above the tab bar with the pages that don't fit in it,
  * over a dimmed screen (design «أ», Mohamed 21 Dec):
- *  - the items in small sections (العبادة، القراءة والعلم، الأدوات والتطبيق; the last splits in two
- *    past ten items) so it stays tidy as it grows;
+ *  - the items in small sections, three in each (القراءة، الأدوات، التطبيق; Mohamed's pick «أ», 21 Dec 23:39);
  *  - it rises with a light spring and the icons come in a wave in reading order, each one growing a
  *    little and settling, at the board's «×4 slower» pace so the motion is seen (≈1.5 s); nothing
  *    moves under the system's reduced motion, and the icons answer taps while the wave still plays;
@@ -20,7 +19,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 const SECTION_LOOK = SECTION_COLORS as Record<string, string | undefined>;
 
-export type MoreGroup = 'ibada' | 'ilm' | 'tools' | 'app';
+export type MoreGroup = 'reading' | 'tools' | 'app';
 
 export interface MoreItem {
   key: string;
@@ -44,7 +43,7 @@ export interface MoreLabels {
   search: string;
   closeSearch: string;
   noMatch: string;
-  sections: { ibada: string; ilm: string; tools: string; app: string; toolsApp: string };
+  sections: Record<MoreGroup, string>;
 }
 
 interface Props {
@@ -58,13 +57,11 @@ interface Props {
   initialQuery?: string;
 }
 
-/** Up to this many items the tools and the app share one section. */
-export const MERGE_UNTIL = 10;
 /** The board's pace times four (Mohamed: «خلي الطبيعي إنه يكون أبطأ ٤ علشان الحركة تبان»). */
 export const PACE = 4;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 
-type SectionKey = 'ibada' | 'ilm' | 'tools' | 'app' | 'toolsApp';
+const SECTION_ORDER: readonly MoreGroup[] = ['reading', 'tools', 'app'];
 
 /** Letters as one types them: no marks, one alif, ى as ي, ة as ه, any case. */
 export function foldForSearch(s: string): string {
@@ -78,12 +75,8 @@ export function foldForSearch(s: string): string {
 }
 
 /** The sections in order, each with its items in reading order. */
-export function moreSections(items: readonly MoreItem[]): { key: SectionKey; items: MoreItem[] }[] {
-  const merge = items.length <= MERGE_UNTIL;
-  const order: { key: SectionKey; groups: MoreGroup[] }[] = merge
-    ? [{ key: 'ibada', groups: ['ibada'] }, { key: 'ilm', groups: ['ilm'] }, { key: 'toolsApp', groups: ['tools', 'app'] }]
-    : [{ key: 'ibada', groups: ['ibada'] }, { key: 'ilm', groups: ['ilm'] }, { key: 'tools', groups: ['tools'] }, { key: 'app', groups: ['app'] }];
-  return order.map((o) => ({ key: o.key, items: items.filter((it) => o.groups.includes(it.group)) })).filter((s) => s.items.length > 0);
+export function moreSections(items: readonly MoreItem[]): { key: MoreGroup; items: MoreItem[] }[] {
+  return SECTION_ORDER.map((key) => ({ key, items: items.filter((it) => it.group === key) })).filter((s) => s.items.length > 0);
 }
 
 /** The system's reduced motion, or null until it is known (the wave waits for it, so it never starts then stops). */
@@ -264,7 +257,8 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
                     onPress={it.onPress}
                     style={[styles.tile, tight && styles.tileTight, it.selected && { backgroundColor: c.accentSoft }]}
                   >
-                    {it.art ??
+                    {/* A drawing takes the same box as the line icons, so its label sits level with its neighbours'. */}
+                    {it.art ? <View testID={`more-${it.key}-art`} style={[styles.art, { height: tight ? 30 : 34 }]}>{it.art}</View> :
                       ((it.color ?? SECTION_LOOK[it.icon]) ? (
                         <ColorTile icon={it.icon} color={(it.color ?? SECTION_LOOK[it.icon])!} size={tight ? 30 : 34} iconSize={tight ? 23 : 26} />
                       ) : (
@@ -405,6 +399,7 @@ const styles = StyleSheet.create({
   measureWord: { position: 'absolute', top: 0, start: 0 },
   tile: { alignItems: 'center', gap: 5, paddingVertical: 10, paddingHorizontal: 2, borderRadius: 14 },
   tileTight: { paddingVertical: 4, gap: 2 },
+  art: { alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: FONTS.semibold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   badge: { position: 'absolute', top: 4, end: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeText: { fontFamily: FONTS.bold, fontSize: 10 },

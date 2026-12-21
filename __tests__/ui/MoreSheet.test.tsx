@@ -4,18 +4,18 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
-import { MoreSheet, MERGE_UNTIL, PACE, columnsFor, foldForSearch, listRoom, moreSections, type MoreItem, type MoreGroup } from '../../src/ui/components/MoreSheet';
+import { MoreSheet, PACE, columnsFor, foldForSearch, listRoom, moreSections, type MoreItem, type MoreGroup } from '../../src/ui/components/MoreSheet';
 import { tokensFor } from '../../src/ui/theme';
 import { ar } from '../../src/i18n/strings.ar';
 
 const tokens = tokensFor('emerald', 'light');
 const item = (key: string, label: string, group: MoreGroup, onPress = jest.fn()): MoreItem => ({ key, label, icon: 'stats', group, selected: false, onPress });
 const NINE: MoreItem[] = [
-  item('wird', 'ورد الختمة', 'ibada'),
-  item('hadith', 'الأحاديث', 'ilm'),
-  item('riyadh', 'رياض الصالحين', 'ilm'),
-  item('calendar', 'التقويم', 'ibada'),
-  item('qibla', 'القبلة', 'ibada'),
+  item('wird', 'ورد الختمة', 'reading'),
+  item('hadith', 'الأحاديث', 'reading'),
+  item('riyadh', 'رياض الصالحين', 'reading'),
+  item('calendar', 'التقويم', 'tools'),
+  item('qibla', 'القبلة', 'tools'),
   item('stats', 'الإحصائيات', 'tools'),
   item('about', 'عن التطبيق', 'app'),
   item('share', 'مشاركة التطبيق', 'app'),
@@ -29,21 +29,22 @@ const shownKeys = () => screen.getAllByTestId(/^more-[a-z]+$/).map((n) => n.prop
 afterEach(() => jest.restoreAllMocks());
 
 describe('«المزيد» sections', () => {
-  it('groups the items in reading order, tools and the app together up to ten items', async () => {
+  it('groups the items three by three: reading, tools, the app (Mohamed, 21 Dec)', async () => {
     await render(sheet());
     await act(async () => undefined);
-    expect(screen.getByText('العبادة')).toBeTruthy();
-    expect(screen.getByText('القراءة والعلم')).toBeTruthy();
-    expect(screen.getByText('الأدوات والتطبيق')).toBeTruthy();
-    expect(screen.queryByText('الأدوات')).toBeNull();
-    expect(shownKeys()).toEqual(['more-wird', 'more-calendar', 'more-qibla', 'more-hadith', 'more-riyadh', 'more-stats', 'more-about', 'more-share', 'more-settings']);
+    for (const title of ['القراءة', 'الأدوات', 'التطبيق']) expect(screen.getByText(title)).toBeTruthy();
+    expect(shownKeys()).toEqual(['more-wird', 'more-hadith', 'more-riyadh', 'more-calendar', 'more-qibla', 'more-stats', 'more-about', 'more-share', 'more-settings']);
+    expect(moreSections(NINE).map((s) => [s.key, s.items.length])).toEqual([['reading', 3], ['tools', 3], ['app', 3]]);
   });
 
-  it('splits the tools from the app past ten items', () => {
-    const many = [...NINE, item('a', 'أ', 'tools'), item('b', 'ب', 'app')];
-    expect(many.length).toBeGreaterThan(MERGE_UNTIL);
-    expect(moreSections(many).map((s) => s.key)).toEqual(['ibada', 'ilm', 'tools', 'app']);
-    expect(moreSections(NINE).map((s) => s.key)).toEqual(['ibada', 'ilm', 'toolsApp']);
+  it('leaves out a section with nothing in it', () => {
+    expect(moreSections(NINE.filter((it) => it.group !== 'tools')).map((s) => s.key)).toEqual(['reading', 'app']);
+  });
+
+  it('gives a drawing the same box as the line icons, so the labels are level', async () => {
+    await render(sheet([{ ...NINE[0]!, art: <></> }, ...NINE.slice(1)]));
+    await act(async () => undefined);
+    expect([screen.getByTestId('more-wird-art').props.style].flat(Infinity)).toEqual(expect.arrayContaining([expect.objectContaining({ height: 34 })]));
   });
 });
 
@@ -60,8 +61,8 @@ describe('«المزيد» search', () => {
       fireEvent.changeText(input, 'الاحاديث'); // typed without the hamza: still found
     });
     expect(shownKeys()).toEqual(['more-hadith']);
-    expect(screen.queryByText('العبادة')).toBeNull();
-    expect(screen.getByText('القراءة والعلم')).toBeTruthy();
+    expect(screen.queryByText('الأدوات')).toBeNull();
+    expect(screen.getByText('القراءة')).toBeTruthy();
     await act(async () => {
       fireEvent.changeText(input, 'لا شيء');
     });
@@ -94,7 +95,7 @@ describe('«المزيد» size', () => {
 
   it('leaves the first title as it is when its row has room for the search button', async () => {
     await render(sheet());
-    const firstTitle = screen.getByText(ar.more.sections.ibada);
+    const firstTitle = screen.getByText(ar.more.sections.reading);
     expect([firstTitle.props.style].flat(Infinity)).not.toEqual(expect.arrayContaining([expect.objectContaining({ minHeight: 44 })]));
   });
 
@@ -122,7 +123,7 @@ describe('«المزيد» size', () => {
     expect(cellWidth('settings')).toBe('33.333%');
     expect(cellWidth('wird')).toBe('33.333%');
     // Three to a row fill the first one, under the floating search button: its title grows to the button's height.
-    const firstTitle = screen.getByText(ar.more.sections.ibada);
+    const firstTitle = screen.getByText(ar.more.sections.reading);
     expect([firstTitle.props.style].flat(Infinity)).toEqual(expect.arrayContaining([expect.objectContaining({ minHeight: 44 })]));
   });
 
@@ -145,7 +146,7 @@ describe('«المزيد» motion', () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const timing = jest.spyOn(Animated, 'timing');
     const onWird = jest.fn();
-    const view = await render(sheet([item('wird', 'ورد الختمة', 'ibada', onWird), ...NINE.slice(1)]));
+    const view = await render(sheet([item('wird', 'ورد الختمة', 'reading', onWird), ...NINE.slice(1)]));
     const calls = timing.mock.calls.map(([, cfg]) => cfg);
     expect(calls.length).toBeGreaterThanOrEqual(NINE.length + 2);
     expect(calls.every((cfg) => cfg.useNativeDriver)).toBe(true);

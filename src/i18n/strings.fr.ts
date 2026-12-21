@@ -1146,7 +1146,7 @@ export const fr: Strings = {
     search: 'Chercher une rubrique',
     closeSearch: 'Fermer la recherche',
     noMatch: 'Aucune rubrique de ce nom',
-    sections: { ibada: 'Adoration', ilm: 'Lecture et science', tools: 'Outils', app: 'L’application', toolsApp: 'Outils et application' },
+    sections: { reading: 'Lecture', tools: 'Outils', app: 'L’application' },
   },
   counts: {
     open: 'Ordre et nombre des adhkar',

@@ -457,11 +457,11 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
             onClose={noop}
             tokens={tokens}
             items={[
-              { key: 'wird', group: 'ibada', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
-              { key: 'hadith', group: 'ilm', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
-              { key: 'riyadh', group: 'ilm', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
-              { key: 'calendar', group: 'ibada', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
-              { key: 'qibla', group: 'ibada', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
+              { key: 'wird', group: 'reading', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
+              { key: 'hadith', group: 'reading', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
+              { key: 'riyadh', group: 'reading', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
+              { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
+              { key: 'qibla', group: 'tools', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
               { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
               { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },

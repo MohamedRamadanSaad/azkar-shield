@@ -1154,7 +1154,7 @@ export const pt: Strings = {
     search: 'Procurar uma secção',
     closeSearch: 'Fechar a pesquisa',
     noMatch: 'Nenhuma secção com esse nome',
-    sections: { ibada: 'Adoração', ilm: 'Leitura e conhecimento', tools: 'Ferramentas', app: 'A aplicação', toolsApp: 'Ferramentas e aplicação' },
+    sections: { reading: 'Leitura', tools: 'Ferramentas', app: 'A aplicação' },
   },
   counts: {
     open: 'Ordem e número dos adhkar',

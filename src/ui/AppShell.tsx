@@ -144,18 +144,18 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const fromWird = route.name === 'mushaf' && !!route.portion;
   const moreItems = [
-    { key: 'wird', label: t.wird.title, icon: 'quran' as const, group: 'ibada' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
+    { key: 'wird', label: t.wird.title, icon: 'quran' as const, group: 'reading' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
       markSeen('wird');
       go({ name: 'wird' });
     } },
-    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, group: 'ilm' as const, color: SECTION_COLORS.hadith, selected: HADITH_ROUTES.includes(route.name), onPress: () => go({ name: 'hadith' }) },
+    { key: 'hadith', label: t.tabs.hadith, icon: 'hadith' as const, group: 'reading' as const, color: SECTION_COLORS.hadith, selected: HADITH_ROUTES.includes(route.name), onPress: () => go({ name: 'hadith' }) },
     // رياض الصالحين (Mohamed, 11 Dec): beside the hadith encyclopedia.
-    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, group: 'ilm' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
+    { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, group: 'reading' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
       markSeen('riyadh');
       go({ name: 'riyadh' });
     } },
-    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'ibada' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
-    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'ibada' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
+    { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
+    { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
     // About the app (no developer's name: made for the reward, asking for a dua) and sharing it (Mohamed, 8 Dec).
     { key: 'about', label: t.about.title, icon: 'heart' as const, group: 'app' as const, color: SECTION_COLORS.heart, selected: route.name === 'about', onPress: () => go({ name: 'about' }) },

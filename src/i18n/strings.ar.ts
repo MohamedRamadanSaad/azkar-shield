@@ -1186,7 +1186,7 @@ export const ar = {
     search: 'ابحث في الأقسام',
     closeSearch: 'إغلاق البحث',
     noMatch: 'لا قسم بهذا الاسم',
-    sections: { ibada: 'العبادة', ilm: 'القراءة والعلم', tools: 'الأدوات', app: 'التطبيق', toolsApp: 'الأدوات والتطبيق' },
+    sections: { reading: 'القراءة', tools: 'الأدوات', app: 'التطبيق' },
   },
   counts: {
     open: 'ترتيب الأذكار وعددها وما يظهر منها',
