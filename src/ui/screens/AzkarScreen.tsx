@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrTranslation } from '../../data/azkarI18n';
@@ -22,6 +22,7 @@ import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { CountsEditor } from '../components/CountsEditor';
+import { AzkarResetSheet, type ResetChoice } from '../components/AzkarResetSheet';
 import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { HEADER_PAD } from '../components/TopBar';
@@ -41,6 +42,8 @@ import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
 
 export const ADVANCE_DELAY_MS = 350;
 export const LOCK_HINT_MS = 2200;
+/** How long «أُعيد…» stays after a restart. */
+export const RESET_TOAST_MS = 2400;
 const TAHLIL_INDEX = AZKAR.findIndex((z) => z.id === 'z32');
 
 interface Props {
@@ -52,7 +55,7 @@ interface Props {
 }
 
 export function AzkarScreen({ initialKind, initialEssential = false, initialAt }: Props) {
-  const { summaryFor, tap, reset, settings, updateSettings, extraToday, addExtra, snapshot, clock, openedAzkar } = useApp();
+  const { summaryFor, tap, reset, resetOne, resetDay, settings, updateSettings, extraToday, addExtra, snapshot, clock, openedAzkar } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
   const [essentialOnly, setEssentialOnly] = useState(initialEssential);
@@ -246,12 +249,18 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
     setIndex(firstOpen(k, essentialOnly));
   };
 
-  // Restart asks first: it clears every count of this list for today.
-  const confirmRestart = () =>
-    Alert.alert(t.azkar.resetTitle(kind), t.azkar.resetText, [
-      { text: t.azkar.resetNo, style: 'cancel' },
-      { text: t.azkar.resetYes, style: 'destructive', onPress: restart },
-    ]);
+  // Restart opens a menu: this dhikr, this list, or the whole day (Mohamed, 21 Dec).
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetToast, setResetToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
+  const showToast = (text: string) => {
+    setResetToast(text);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setResetToast(null), RESET_TOAST_MS);
+  };
 
   const browseAgain = () => {
     setBrowsing(true);
@@ -269,6 +278,25 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
     setExtraMode(false);
     setBrowsing(false);
     setIndex(visible[0]);
+  };
+
+  const onResetPick = (choice: ResetChoice) => {
+    setResetOpen(false);
+    if (timer.current) clearTimeout(timer.current);
+    pendingNext.current = null;
+    if (choice === 'one') {
+      resetOne(kind, index);
+      showToast(t.azkar.resetDoneOne);
+    } else if (choice === 'session') {
+      restart();
+      showToast(t.azkar.resetDoneSession(kind));
+    } else {
+      resetDay();
+      setExtraMode(false);
+      setBrowsing(false);
+      setIndex(visible[0]);
+      showToast(t.azkar.resetDoneDay);
+    }
   };
 
   const settingsButton = <IconButton testID="azkar-settings" icon="sliders" label={t.azkar.settingsBtn} onPress={openCounts} background={pal.accent} color={pal.onAccent} />;
@@ -304,7 +332,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
         <View style={styles.spacer}>
           {timeLeft !== null && pillFits ? <AzkarTimeLeft endsAtMs={timeLeft} label={t.azkar.untilEnd(kind)} clock={clock} f={f} dark={tokens.mode === 'dark'} /> : null}
         </View>
-        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={confirmRestart} background={pal.card} color={pal.ink} />
+        <IconButton testID="reset" icon="restart" label={t.azkar.reset} onPress={() => setResetOpen(true)} background={pal.card} color={pal.ink} />
         {/* «إعدادات الأذكار»: order, counts and what shows. Accent-filled with a sliders
             icon so it is not mistaken for the app's gear; a callout points at it until
             the first tap. */}
@@ -583,6 +611,21 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
         </>
       )}
       <CountsEditor visible={countsOpen} onClose={() => setCountsOpen(false)} />
+      <AzkarResetSheet
+        visible={resetOpen}
+        kind={kind}
+        palette={pal}
+        current={!showDone && !extraMode && !opening ? { name: title, done: summary.counts[index], total: zikr.repeat } : null}
+        onPick={onResetPick}
+        onClose={() => setResetOpen(false)}
+      />
+      {resetToast ? (
+        <View pointerEvents="none" style={styles.toastWrap}>
+          <Text testID="reset-toast" accessibilityLiveRegion="polite" numberOfLines={2} style={[styles.toast, { backgroundColor: pal.ink, color: pal.bg }]}>
+            {resetToast}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -598,6 +641,8 @@ const styles = StyleSheet.create({
   calloutText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 19 },
   browseBack: { alignSelf: 'center', marginBottom: 6, paddingHorizontal: 14, minHeight: 32, justifyContent: 'center', borderRadius: RADIUS.pill },
   browseBackText: { fontFamily: FONTS.semibold, fontSize: 13 },
+  toastWrap: { position: 'absolute', left: 16, right: 16, bottom: 24, alignItems: 'center' },
+  toast: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 21, paddingHorizontal: 16, paddingVertical: 9, borderRadius: RADIUS.pill, overflow: 'hidden', maxWidth: 340, textAlign: 'center' },
   lockHint: { position: 'absolute', bottom: 134, alignSelf: 'center', width: 220, textAlign: 'center', fontFamily: FONTS.regular, fontSize: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.pill, overflow: 'hidden' },
   // The morning/evening switch is 50 tall (44 and its 3 padding), the buttons 44 and centred: 3 less on top puts them where the top bar puts its own.
   screen: { flex: 1, paddingTop: HEADER_PAD.top - 3 },

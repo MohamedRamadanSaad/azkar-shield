@@ -75,6 +75,16 @@ describe('progress reducer', () => {
     expect(summarize(s, 'e:2026-11-19', AZKAR).doneCount).toBe(1);
   });
 
+  it('resets one dhikr only, and leaves an empty state alone', () => {
+    let s = tapN(EMPTY_PROGRESS, 0, 1);
+    s = tapN(s, 2, 2);
+    s = reduce(s, { type: 'resetOne', key: KEY, index: 2 });
+    expect(summarize(s, KEY, AZKAR).counts[2]).toBe(0);
+    expect(summarize(s, KEY, AZKAR).counts[0]).toBe(1);
+    expect(reduce(EMPTY_PROGRESS, { type: 'resetOne', key: KEY, index: 2 })).toBe(EMPTY_PROGRESS);
+    expect(reduce(s, { type: 'resetOne', key: KEY, index: 2 })).toBe(s); // already zero
+  });
+
   it('prunes old buckets', () => {
     let s = tapN(EMPTY_PROGRESS, 0, 1, 'm:2026-11-01');
     s = tapN(s, 0, 1);
