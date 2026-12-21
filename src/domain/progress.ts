@@ -9,6 +9,8 @@ export type ProgressAction =
   | { type: 'tap'; key: SessionKey; index: number; max?: number }
   | { type: 'undo'; key: SessionKey; index: number }
   | { type: 'reset'; key: SessionKey }
+  /** One dhikr's count back to zero (the reset menu's «إعادة هذا الذكر»). */
+  | { type: 'resetOne'; key: SessionKey; index: number }
   | { type: 'prune'; keep: ReadonlySet<SessionKey> }
   | { type: 'hydrate'; state: ProgressState };
 
@@ -36,6 +38,13 @@ export function createProgressReducer(azkar: readonly Zikr[]) {
         const counts = countsOf(state, action.key);
         if (counts[action.index] === 0) return state;
         counts[action.index] -= 1;
+        return { buckets: { ...state.buckets, [action.key]: counts } };
+      }
+      case 'resetOne': {
+        if (action.index < 0 || action.index >= size || !(action.key in state.buckets)) return state;
+        const counts = countsOf(state, action.key);
+        if (counts[action.index] === 0) return state;
+        counts[action.index] = 0;
         return { buckets: { ...state.buckets, [action.key]: counts } };
       }
       case 'reset': {

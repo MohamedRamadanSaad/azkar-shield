@@ -362,5 +362,25 @@ function __audit({ lang, mode }) {
       add('small-target', el, `${Math.round(r.width)}×${Math.round(r.height)} ${label.slice(0, 30)}`, 'warn');
     }
   }
+  // Once every check has run, the screenshot draws each fitted text at the size Android shrinks it
+  // to (it showed the web's «…» instead: «Le Bouclier du …», «Citad…», 21 Dec).
+  for (const [el, scale] of fitted) {
+    const cs = getComputedStyle(el);
+    const fontPx = parseFloat(cs.fontSize);
+    const lineH = cs.lineHeight === 'normal' ? fontPx * 1.5 : parseFloat(cs.lineHeight);
+    const min = Number(el.getAttribute('data-fit-min')) || 0.5;
+    // The probe and the drawn text can differ by a pixel or two: shrink on (not below the minimum)
+    // until the browser's own «…» goes, as Android's fit leaves none.
+    for (let k = scale; k >= min - 0.001; k -= 0.02) {
+      el.style.fontSize = `${fontPx * k}px`;
+      el.style.lineHeight = `${lineH * k}px`;
+      // scrollWidth rounds away a part-pixel overflow that still draws «…»: measure the text itself.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const inkW = range.getBoundingClientRect().width;
+      const boxW = el.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      if (inkW <= boxW + 0.01 && el.scrollHeight <= el.clientHeight + 2) break;
+    }
+  }
   return issues;
 }

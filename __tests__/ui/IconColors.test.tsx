@@ -37,4 +37,13 @@ describe('section icon colours (design A)', () => {
     });
     expect(StyleSheet.flatten(r.getByTestId('tab-pill').props.style).backgroundColor).toBe(bg);
   });
+  it('a long label («Citadelle») gets the whole tab width and shrinks only to fit, never cut', async () => {
+    const r = await render(<TabBar items={[...items, { key: 'hisn' as const, icon: 'hisn' as const, label: 'Citadelle' }]} active="home" onChange={jest.fn()} tokens={LIGHT} rtl={false} bottomInset={0} />);
+    const label = r.getByText('Citadelle');
+    const style = StyleSheet.flatten(label.props.style);
+    expect(style.paddingHorizontal).toBeLessThanOrEqual(1);
+    expect(style.alignSelf).toBe('stretch');
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.numberOfLines).toBe(1);
+  });
 });
