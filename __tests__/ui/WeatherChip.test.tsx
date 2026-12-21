@@ -62,7 +62,7 @@ describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
       for (const id of ids) {
         fireEvent(screen.getByTestId(`prayer-weather-${id}`).parent!, 'layout', { nativeEvent: { layout: { width: widths[id][0], height: 20 } } });
         fireEvent(screen.getByTestId(`home-bell-${id}`).parent!, 'layout', { nativeEvent: { layout: { width: widths[id][1], height: 40 } } });
-        fireEvent(screen.getByTestId(`prayer-name-cell-${id}`).children[0] as never, 'layout', { nativeEvent: { layout: { width: 50 + widths[id][0], height: 40 } } });
+        fireEvent(screen.getByTestId(`prayer-name-measure-${id}`, { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { width: 50 + widths[id][0], height: 40 } } });
       }
     });
     const flat = (id: string) => Object.assign({}, ...[screen.getByTestId(id).props.style].flat(3).filter(Boolean));
