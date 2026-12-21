@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { allPrograms, newProgram, renameProgram, switchProgram, waitsToday, type TalibState } from '../../domain/talib';
+import { allPrograms, endProgram, newProgram, renameProgram, switchProgram, waitsToday, type TalibState } from '../../domain/talib';
 import { dateKey } from '../../domain/sessions';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -63,6 +63,37 @@ export function TalibTile({ onPress }: { onPress: () => void }) {
   );
 }
 
+/**
+ * Ending a programme (Mohamed, 21 Dec): the confirm sheet opened from «إنهاء البرنامج» beside «تعديل»
+ * in «برامجي» and from the bin at the top of the programme, beside the dark-mode button.
+ */
+export function TalibEndSheet({ program, onClose, onEnded }: { program: TalibState; onClose: () => void; onEnded?: () => void }) {
+  const { t, tokens: c, lang } = useUi();
+  const { updateSettings } = useApp();
+  return (
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-program-ending">
+      <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{t.talib.endProgram}</Text>
+      <Text style={[styles.hint, { color: c.ink }]}>{t.talib.endConfirm(program.title || t.talib.title)}</Text>
+      <Pressable
+        testID="talib-program-end-yes"
+        accessibilityRole="button"
+        onPress={() => {
+          const id = program.id;
+          updateSettings((x) => ({ ...x, ...endProgram(x.talib, x.talibPrograms, id) }));
+          onClose();
+          onEnded?.();
+        }}
+        style={[styles.btn, { backgroundColor: '#B3261E' }]}
+      >
+        <Text style={[styles.btnText, { color: '#FFFFFF' }]}>{t.talib.endProgram}</Text>
+      </Pressable>
+      <Pressable testID="talib-program-end-no" accessibilityRole="button" onPress={onClose} style={[styles.btn, { backgroundColor: c.chip }]}>
+        <Text style={[styles.btnText, { color: c.ink }]}>{t.talib.cancel}</Text>
+      </Pressable>
+    </BottomSheet>
+  );
+}
+
 /** «برامجي»: open a programme, or make a new one with its name. */
 export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: () => void }) {
   const { t, tokens: c, rtl, lang } = useUi();
@@ -72,6 +103,8 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
   // the name sheet: a new programme, or renaming one (its id)
   const [naming, setNaming] = useState<false | 'new' | { id: string }>(false);
   const [name, setName] = useState('');
+  // the programme whose end waits to be confirmed
+  const [ending, setEnding] = useState<TalibState | null>(null);
   const list = allPrograms(settings.talib, settings.talibPrograms);
   const dark = c.mode === 'dark';
   return (
@@ -112,20 +145,34 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
                   <Text maxFontSizeMultiplier={1.3} style={styles.dueText}>{t.talib.todayWaits}</Text>
                 </View>
               ) : null}
+              <View style={styles.actions}>
+                <Pressable
+                  testID={`talib-program-${p.id}-rename`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.talib.renameProgram}${t.common.comma}${title}`}
+                  hitSlop={4}
+                  onPress={() => {
+                    setName(p.title || t.talib.title);
+                    setNaming({ id: p.id });
+                  }}
+                  style={[styles.action, { backgroundColor: c.accentSoft }]}
+                >
+                  <Icon name="edit" size={15} color={c.accent} />
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.actionText, { color: c.accent }]}>{t.talib.editProgram}</Text>
+                </Pressable>
+                <Pressable
+                  testID={`talib-program-${p.id}-end`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.talib.endProgram}${t.common.comma}${title}`}
+                  hitSlop={4}
+                  onPress={() => setEnding(p)}
+                  style={[styles.action, { backgroundColor: dark ? 'rgba(242,184,181,0.14)' : '#FCEDEC' }]}
+                >
+                  <Icon name="trash" size={15} color={dark ? '#F2B8B5' : '#B3261E'} />
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.actionText, { color: dark ? '#F2B8B5' : '#B3261E' }]}>{t.talib.endProgram}</Text>
+                </Pressable>
+              </View>
             </View>
-            <Pressable
-              testID={`talib-program-${p.id}-rename`}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.talib.renameProgram}${t.common.comma}${title}`}
-              hitSlop={6}
-              onPress={() => {
-                setName(p.title || t.talib.title);
-                setNaming({ id: p.id });
-              }}
-              style={[styles.pen, { backgroundColor: c.accentSoft }]}
-            >
-              <Icon name="edit" size={18} color={c.accent} />
-            </Pressable>
             <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
           </Pressable>
         );
@@ -141,6 +188,7 @@ export function TalibPrograms({ onOpen, onNew }: { onOpen: () => void; onNew: ()
       ) : null}
       <Text style={[styles.hint, { color: c.muted }]}>{t.talib.lessonsShared}</Text>
 
+      {ending ? <TalibEndSheet program={ending} onClose={() => setEnding(null)} /> : null}
       {naming ? (
         <BottomSheet visible onClose={() => setNaming(false)} background={c.card} rtl={lang === 'ar'} testID="talib-program-naming">
           <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{naming === 'new' ? t.talib.newProgram : t.talib.renameProgram}</Text>
@@ -208,7 +256,9 @@ const styles = StyleSheet.create({
   bang: { width: 16, height: 16, borderRadius: 8, backgroundColor: K.programmes.bang, alignItems: 'center', justifyContent: 'center' },
   bangText: { fontFamily: FONTS.bold, fontSize: 11, lineHeight: 14, color: K.onBadge },
   dueText: { fontFamily: FONTS.bold, fontSize: 11.5, lineHeight: 16, color: K.programmes.dueInk },
-  pen: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  action: { minHeight: 34, borderRadius: 999, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actionText: { fontFamily: FONTS.bold, fontSize: 12.5 },
   newCard: { minHeight: MIN_TOUCH + 12, borderRadius: RADIUS.card, borderWidth: 2, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   newText: { fontFamily: FONTS.bold, fontSize: 15 },
   hint: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20 },

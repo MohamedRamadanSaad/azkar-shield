@@ -114,25 +114,33 @@ describe('«طالب العلم»: lessons spread over the whole sura or chapter
   });
 });
 
-describe('«طالب العلم»: the Quran goes sura by sura, each spread and in order', () => {
+describe('«طالب العلم»: the chosen juz are one range, spread over and in order (Mohamed, 21 Dec 05:22)', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { sourcePools } = require('../../src/domain/talibSources');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { refOf } = require('../../src/domain/wird');
   const lessons = (j: number) => juzVerses(j, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0);
   const data = { index: { inCategory: () => [] }, nawawi: [], hadith: () => undefined, riyadh: () => new Map(), books: [], juzVerses: lessons };
+  const pool = (juz: number[], seed = seedOf('main')) => sourcePools(data, [], { quran: juz, nawawi: [], riyadh: [] }, new Set(), seed).quran.map((id: number) => ayahOf(id));
 
-  it('takes a sura\'s lessons from its whole length, in its order, before the next sura', () => {
-    const q = sourcePools(data, [], { quran: [1], nawawi: [], riyadh: [] }, new Set(), seedOf('main')).quran.map((id: number) => ayahOf(id));
-    const baqarah = lessons(1).filter((g) => refOf(g).sura === 2);
-    // al-Fatiha's few lessons first, whole and in order; then al-Baqarah's first round of ten.
-    const fatiha = q.filter((g: number) => refOf(g).sura === 1);
-    expect(q.slice(0, fatiha.length)).toEqual(lessons(1).filter((g) => refOf(g).sura === 1));
-    const first = q.slice(fatiha.length, fatiha.length + 10);
-    expect(first.every((g: number) => refOf(g).sura === 2)).toBe(true);
+  it('takes the first ten from the whole juz, beginning to end, in its order', () => {
+    const all = lessons(1);
+    const q = pool([1]);
+    const first = q.slice(0, 10).map((g: number) => all.indexOf(g));
     expect([...first].sort((a, b) => a - b)).toEqual(first);
-    expect(baqarah.indexOf(first[0])).toBeLessThan(baqarah.length * 0.1);
-    expect(baqarah.indexOf(first[9])).toBeGreaterThanOrEqual(baqarah.length * 0.9 - 1);
-    expect([...q].sort((a: number, b: number) => a - b)).toEqual(lessons(1));
+    expect(first[0]).toBeLessThan(all.length * 0.1);
+    expect(first[9]).toBeGreaterThanOrEqual(all.length * 0.9 - 1);
+    expect([...q].sort((a: number, b: number) => a - b)).toEqual(all);
+  });
+
+  it('does not go sura after sura in juz عمّ: the first ten reach its last suras too', () => {
+    const all = lessons(30);
+    const first = pool([30]).slice(0, 10);
+    const suras = first.map((g: number) => refOf(g).sura);
+    expect(new Set(suras).size).toBeGreaterThanOrEqual(8);
+    expect(Math.max(...suras)).toBeGreaterThanOrEqual(refOf(all[Math.floor(all.length * 0.9)]).sura);
+    expect([...suras].sort((a, b) => a - b)).toEqual(suras);
+    // Another programme, another draw.
+    expect(pool([30], seedOf('b2')).slice(0, 10)).not.toEqual(first);
   });
 });

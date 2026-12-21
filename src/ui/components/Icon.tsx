@@ -30,6 +30,8 @@ export const ICONS = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+  /** Ending a Talib programme (Mohamed, 21 Dec). */
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   restart: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7',
   close: 'M6 6l12 12M18 6 6 18',
   /** Chevrons for «go» affordances; `back`/`forward` are logical and flipped for RTL by the caller. */

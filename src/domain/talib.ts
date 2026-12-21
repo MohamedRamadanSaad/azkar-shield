@@ -222,6 +222,12 @@ export function deleteProgram(active: TalibState, others: readonly TalibState[])
   return { talib: rest[0], talibPrograms: rest.slice(1) };
 }
 
+/** Ends programme `id` (Mohamed, 21 Dec: «إنهاء البرنامج»): the open one as deleteProgram does, another simply leaves the list. */
+export function endProgram(active: TalibState, others: readonly TalibState[], id: string): { talib: TalibState; talibPrograms: TalibState[] } {
+  if (id === active.id) return deleteProgram(active, others);
+  return { talib: active, talibPrograms: others.filter((p) => p.id !== id) };
+}
+
 /** Gives programme `id` a new name (Mohamed, 16 Dec); an empty name is left as it was. */
 export function renameProgram(active: TalibState, others: readonly TalibState[], id: string, title: string): { talib: TalibState; talibPrograms: TalibState[] } {
   const name = title.trim().slice(0, 40);
@@ -322,7 +328,7 @@ export function poolOf(index: HadithIndex, chapters: readonly number[], done: Re
     }
     byChapter.push(mine);
   }
-  return spreadGroups(byChapter, seedOf(programme) + HADITH_SEED).filter((h) => !done.has(h.id));
+  return spreadGroups([byChapter.flat()], seedOf(programme) + HADITH_SEED).filter((h) => !done.has(h.id));
 }
 
 // ---------- where the student is ----------
