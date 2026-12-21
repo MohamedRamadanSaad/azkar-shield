@@ -1082,6 +1082,17 @@ export const pt: Strings = {
     report: 'Encontrou um erro num texto? Comunicamo-lo à própria fonte e nunca alteramos os seus textos dentro da app.',
     open: 'Fontes',
   },
+  review: {
+    title: 'Avalie o Escudo do Muçulmano',
+    body: 'A sua avaliação encoraja os outros: avalie a aplicação para que os muçulmanos beneficiem dela. E se encontrar um defeito, envie-o para nós: relata-se que ʿUmar ibn al-Khaṭṭāb, que Allah esteja satisfeito com ele, disse: «Que Allah tenha misericórdia de quem me oferece os meus defeitos.»',
+    source: 'Citado por ad-Dārimī na introdução das suas Sunan (649), na carta de ʿAbbād ibn ʿAbbād al-Khawwāṣ, que o relata de ʿUmar sem cadeia de transmissão.',
+    rate: 'Avaliar na loja',
+    feedback: 'Enviar uma nota',
+    later: 'Mais tarde',
+    never: 'Não perguntar mais',
+    feedbackSubject: 'Nota sobre a aplicação Escudo do Muçulmano',
+    feedbackBody: (version) => `\n\n\nVersão: ${version}`,
+  },
   about: {
     title: 'Sobre',
     intention: 'Esta aplicação foi feita buscando a satisfação de Allah, como uma caridade contínua para o seu autor e os seus pais, se Allah quiser.',

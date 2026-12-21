@@ -21,6 +21,7 @@ import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScree
 import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import { RiyadhDrawer } from '../../src/ui/components/RiyadhDrawer';
 import { ForceUpdate } from '../../src/ui/components/ForceUpdate';
+import { ReviewPrompt } from '../../src/ui/components/ReviewPrompt';
 import { IntroSplash } from '../../src/ui/components/IntroSplash';
 import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
@@ -607,6 +608,9 @@ function Page() {
       return <IntroSplash frozenAt={1} onDone={noop} />;
     case 'force-update':
       return <ForceUpdate onUpdate={noop} />;
+    // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب).
+    case 'review-prompt':
+      return <ReviewPrompt visible onRate={noop} onFeedback={noop} onLater={noop} onNever={noop} />;
     // The adhan screen: Fajr with the Haram (Mulla), Maghrib with Madinah (Surayhi), Dhuhr with
     // Cairo (Abdulbasit), Isha from the user's own file (a plain mosque, the sound already over).
     case 'adhan-screen':

@@ -1074,6 +1074,17 @@ export const fr: Strings = {
     report: 'Vous avez repéré une erreur dans un texte ? Nous la signalons à la source elle-même, et nous ne modifions jamais ses textes dans l’application.',
     open: 'Sources',
   },
+  review: {
+    title: 'Notez le Bouclier du musulman',
+    body: 'Votre note encourage les autres : notez l’application afin que les musulmans en profitent. Et si vous y trouvez un défaut, signalez-le-nous : on rapporte que ʿUmar ibn al-Khaṭṭāb, qu’Allah l’agrée, a dit : « Qu’Allah fasse miséricorde à celui qui m’offre mes défauts. »',
+    source: 'Cité par ad-Dārimī dans l’introduction de ses Sunan (649), dans la lettre de ʿAbbād ibn ʿAbbād al-Khawwāṣ, qui le rapporte de ʿUmar sans chaîne de transmission.',
+    rate: 'Noter dans le Store',
+    feedback: 'Envoyer une remarque',
+    later: 'Plus tard',
+    never: 'Ne plus me demander',
+    feedbackSubject: 'Remarque sur l’application Bouclier du musulman',
+    feedbackBody: (version) => `\n\n\nVersion : ${version}`,
+  },
   about: {
     title: 'À propos',
     intention: 'Cette application est faite en recherchant l’agrément d’Allah, comme une aumône continue pour son auteur et ses parents, si Allah le veut.',

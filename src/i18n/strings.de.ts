@@ -1068,6 +1068,17 @@ export const de: Strings = {
     report: 'Einen Fehler in einem Text entdeckt? Wir melden ihn der Quelle selbst und ändern ihre Texte nie in der App.',
     open: 'Quellen',
   },
+  review: {
+    title: 'Schild des Muslims bewerten',
+    body: 'Deine Bewertung ermutigt andere, also bewerte die App, damit die Muslime von ihr profitieren. Und wenn du einen Fehler findest, schick ihn uns: Von ʿUmar ibn al-Khaṭṭāb, möge Allah mit ihm zufrieden sein, wird überliefert, dass er sagte: „Allah erbarme sich dessen, der mir meine Fehler schenkt.“',
+    source: 'Von ad-Dārimī in der Einleitung seiner Sunan (649) angeführt, im Brief von ʿAbbād ibn ʿAbbād al-Khawwāṣ, der es von ʿUmar ohne Überlieferungskette wiedergibt.',
+    rate: 'Im Store bewerten',
+    feedback: 'Hinweis senden',
+    later: 'Später',
+    never: 'Nicht mehr fragen',
+    feedbackSubject: 'Hinweis zur App Schild des Muslims',
+    feedbackBody: (version) => `\n\n\nVersion: ${version}`,
+  },
   about: {
     title: 'Über die App',
     intention: 'Diese App ist in der Hoffnung auf Allahs Wohlgefallen entstanden, als fortdauernde Spende für ihren Urheber und seine Eltern, so Allah will.',

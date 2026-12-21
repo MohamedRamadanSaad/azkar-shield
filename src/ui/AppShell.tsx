@@ -35,6 +35,10 @@ import { RouteView } from './shell/RouteView';
 import { ScreenFade, pageMoveOf, type PageMove } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
+import { ReviewPrompt } from './components/ReviewPrompt';
+import { useReviewPrompt } from './shell/useReviewPrompt';
+import { rateInStore, sendFeedback } from '../services/reviewPrompt';
+import VERSION from '../../version.json';
 
 export type { Route, TabKey } from './routes';
 
@@ -104,6 +108,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan);
   useAppLinks(toNudge, setRoute, showAdhan);
   useCrashReportPrompt(t);
+  // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب): on the home page only, with nothing else up.
+  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded);
+  const feedback = () => sendFeedback(t.review.feedbackSubject, t.review.feedbackBody(`${VERSION.name} (${installedBuild() ?? '-'})`));
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
@@ -160,6 +167,18 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       onPress: () => {
         setMoreOpen(false);
         void shareApp(t.about.shareMessage);
+      },
+    },
+    // Rating the app, always at hand (Mohamed, 21 Dec).
+    {
+      key: 'rate',
+      label: t.about.rate,
+      icon: 'star' as const,
+      color: SECTION_COLORS.sun,
+      selected: false,
+      onPress: () => {
+        setMoreOpen(false);
+        void rateInStore();
       },
     },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
@@ -245,6 +264,19 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
+        <ReviewPrompt
+          visible={review.visible}
+          onRate={() => {
+            review.answer('rate');
+            void rateInStore();
+          }}
+          onFeedback={() => {
+            review.answer('later');
+            feedback();
+          }}
+          onLater={() => review.answer('later')}
+          onNever={() => review.answer('never')}
+        />
         <AdhanScreen
           prayer={adhanFor}
           onClose={closeAdhan}
