@@ -12,7 +12,8 @@ import type { SkyNode } from './skyIcon';
 /** Its colours on a dark card and on a light one (where the pale moon would not show: a deeper gold with a rim). */
 export const MOON_INK = {
   dark: { lit: '#F4ECCF', shade: '#55607A', sea: '#B9B39C', rim: null },
-  light: { lit: '#EDBE45', shade: '#9AA3B3', sea: '#B98F25', rim: '#A07A22' },
+  // On a light card the moon is silver with a grey rim, never gold: gold read as the sun (Mohamed, 21 Dec).
+  light: { lit: '#DDE2EA', shade: '#B4BCC9', sea: '#B3BBC8', rim: '#6F7A8E' },
 } as const;
 
 /** A moon whose phase is not known (an old picture): a full disc, which has no direction to get wrong. */
