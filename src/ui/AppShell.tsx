@@ -32,6 +32,7 @@ import { shareApp } from './screens/AboutScreen';
 import { RIYADH_BOOKS } from './screens/RiyadhScreen';
 import type { ExactAlarmControl } from './screens/SettingsScreen';
 import { RouteView } from './shell/RouteView';
+import { TalibEndSheet } from './screens/TalibPrograms';
 import { ScreenFade, pageMoveOf, type PageMove } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
@@ -82,6 +83,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const [moreOpen, setMoreOpen] = useState(false);
   const [riyadhMenu, setRiyadhMenu] = useState(false);
   const [misbahaOptions, setMisbahaOptions] = useState(false);
+  const [talibEnding, setTalibEnding] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   const go = (r: Route) => {
     setMoreOpen(false);
@@ -194,7 +196,11 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               // The programme's own settings beside the dark-mode button, coloured like the azkar
               // settings button so it does not look like the app's gear (Mohamed, 16 Dec).
               route.name === 'talib' && settings.talib.on ? (
-                <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={() => go({ name: 'talibSetup', back: route })} background={tokens.accent} color={tokens.onAccent} />
+                <>
+                  {/* Ending the programme, at the top beside the dark-mode button (Mohamed, 21 Dec). */}
+                  <IconButton testID="talib-end" icon="trash" label={t.talib.endProgram} onPress={() => setTalibEnding(true)} background={tokens.card} color={tokens.mode === 'dark' ? '#F2B8B5' : '#B3261E'} />
+                  <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={() => go({ name: 'talibSetup', back: route })} background={tokens.accent} color={tokens.onAccent} />
+                </>
               ) : route.name === 'home' ? (
                 // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
                 <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
@@ -241,6 +247,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           </ScreenFade>
           {/* The header does not cut the page: what scrolls up fades into it (Mohamed, 16 Dec). */}
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
+          {talibEnding && route.name === 'talib' ? (
+            <TalibEndSheet
+              program={settings.talib}
+              onClose={() => setTalibEnding(false)}
+              onEnded={() => setRoute(settings.talibPrograms.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'home' })}
+            />
+          ) : null}
           {moreOpen ? <MoreSheet items={moreItems} title={t.more.title} closeLabel={t.more.close} onClose={closeMore} tokens={tokens} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}

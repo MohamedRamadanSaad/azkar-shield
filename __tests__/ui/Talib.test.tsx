@@ -413,6 +413,33 @@ describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', ()
     expect(within(screen.getByTestId('talib-program-x1')).getByText('حفظ الأبناء')).toBeTruthy();
   });
 
+  it('ends a programme from «إنهاء البرنامج» beside «تعديل», after a confirm (Mohamed, 21 Dec)', async () => {
+    const { services } = await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'x1', title: 'برنامج الأسرة' }] }, now: NOW });
+    await openTalibCard();
+    expect(within(screen.getByTestId('talib-program-x1-end')).getByText('إنهاء البرنامج')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-program-x1-end'));
+    expect(screen.getByTestId('talib-program-ending')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('talib-program-end-no'));
+    expect(screen.queryByTestId('talib-program-ending')).toBeNull();
+    await fireEvent.press(screen.getByTestId('talib-program-x1-end'));
+    await fireEvent.press(screen.getByTestId('talib-program-end-yes'));
+    const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talibPrograms.some((p) => p.id === 'x1')).toBe(false);
+    expect(saved.talib.title).toBe('الأول');
+  });
+
+  it('ends the open programme from the bin at the top, beside the dark-mode button', async () => {
+    const { services } = await renderWithApp(shell, { settings: { ...withTalib({ popupDay: TODAY, title: 'الأول' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'x1', on: true, title: 'برنامج الأسرة' }] }, now: NOW });
+    await openTalibCard();
+    await fireEvent.press(await screen.findByTestId('talib-program-main'));
+    await fireEvent.press(await screen.findByTestId('talib-end'));
+    await fireEvent.press(screen.getByTestId('talib-program-end-yes'));
+    const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talib.id).toBe('x1');
+    expect(saved.talibPrograms).toHaveLength(0);
+    expect(await screen.findByTestId('talib-programs')).toBeTruthy();
+  });
+
   it('shows the real certificate locked at the road\'s end, with nothing to share or save', async () => {
     await renderWithApp(<TalibScreen {...road} />, { settings: withTalib({ items: tenItems.slice(0, 4) }), now: NOW });
     await fireEvent.press(await screen.findByTestId('talib-gate'));

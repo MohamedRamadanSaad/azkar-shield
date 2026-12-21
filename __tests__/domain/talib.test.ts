@@ -49,7 +49,7 @@ describe('«طالب العلم»: which hadiths', () => {
     expect(matnOf({ text: 'عن أنس عن النبي ﷺ قال: «يسروا ولا تعسروا، وبشروا ولا تنفروا».', grade: 'حسن لغيره' })).not.toBeNull();
   });
 
-  it('finds hundreds in the encyclopedia, spread over each topic and in its order, without the ones already learned', () => {
+  it('finds hundreds in the encyclopedia, spread over the chosen topics and in their order, without the ones already learned', () => {
     const all = poolOf(index, ROOTS, new Set());
     expect(all.length).toBeGreaterThan(200);
     const five = poolOf(index, [5], new Set());
@@ -60,6 +60,13 @@ describe('«طالب العلم»: which hadiths', () => {
     expect([...round].sort((a, b) => a - b)).toEqual(round);
     expect(round[0]).toBeLessThan(book.length / 10);
     expect(round[9]).toBeGreaterThanOrEqual((book.length * 9) / 10 - 1);
+    // Several topics are one range: the first ten reach from the first topic to the end of the last.
+    const pair = [5, ROOTS.find((r) => r !== 5 && !index.inCategory(5).some((h) => index.inCategory(r).includes(h)))!];
+    const range: number[] = [];
+    for (const c of pair) for (const h of index.inCategory(c)) if (matnOf(h) && !range.includes(h.id)) range.push(h.id);
+    const two = poolOf(index, pair, new Set()).slice(0, 10).map((h) => range.indexOf(h.id));
+    expect([...two].sort((a, b) => a - b)).toEqual(two);
+    expect(two[9]).toBeGreaterThanOrEqual(range.length * 0.9 - 1);
     // Learning one leaves the rest of the order as it was.
     expect(poolOf(index, [5], new Set([five[0].id])).map((h) => h.id)).toEqual(five.slice(1).map((h) => h.id));
     // Another programme, another draw.

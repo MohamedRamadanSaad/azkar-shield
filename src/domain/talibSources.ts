@@ -12,7 +12,6 @@
 import type { Hadith, HadithIndex } from './hadith';
 import type { RiyadhPage } from './riyadh';
 import { STAGE_SIZE, matnOf, prophetWords, rng } from './talib';
-import { refOf } from './wird';
 
 export const RIYADH_BASE = 20_000_000;
 export const QURAN_BASE = 30_000_000;
@@ -173,19 +172,6 @@ export function seedOf(programme: string): number {
   return h >>> 0 || 1;
 }
 
-/** Splits a list into runs of the same key, keeping its order. */
-function runsBy<T>(list: readonly T[], key: (x: T) => number | string): T[][] {
-  const out: T[][] = [];
-  let last: number | string | undefined;
-  for (const x of list) {
-    const kx = key(x);
-    if (!out.length || kx !== last) out.push([]);
-    out[out.length - 1].push(x);
-    last = kx;
-  }
-  return out;
-}
-
 // ---------- the pool ----------
 
 export interface SourceData {
@@ -200,10 +186,12 @@ export interface SourceData {
 }
 
 /**
- * Each source's next ones. Every sura, chapter, book of Riyadh and half of the Forty is spread
- * evenly from its beginning to its end (spreadGroups), each round in its own order; the juz are
- * taken from juz 30 down, the topics and books in the order chosen. The order is made over the
- * whole source before what is learned is left out, so it stays the same from one day to the next.
+ * Each source's next ones. Each source is spread as ONE range from its beginning to its end: all the
+ * chosen juz (from juz 30 down), all the chosen topics, all the chosen books of Riyadh, the chosen
+ * halves of the Forty (Mohamed, 21 Dec 05:22: on 257 a juz of short suras still came sura after
+ * sura, in order, because a sura of fewer than ten lessons was a round of its own). Every round of
+ * ten reaches the whole range evenly and is given in its order. The order is made over the whole
+ * source before what is learned is left out, so it stays the same from one day to the next.
  */
 export function sourcePools(d: SourceData, chapters: readonly number[], src: TalibSources, done: ReadonlySet<number>, seed = seedOf('main')) {
   // A verse lesson is a group of التفسير الميسر. A lesson learned under the earlier copy's groups
@@ -217,20 +205,19 @@ export function sourcePools(d: SourceData, chapters: readonly number[], src: Tal
       const after = j < 30 ? (d.juzVerses(j + 1)[0] ?? 6236) : 6236;
       return starts.map((g, i) => ({ g, learned: learnedVerses.some((x) => x >= g && x < (starts[i + 1] ?? after)) }));
     });
-  const quran = spreadGroups(runsBy(verses, (v) => refOf(v.g).sura), seed)
+  const quran = spreadGroups([verses], seed)
     .filter((v) => !v.learned)
     .map((v) => quranId(v.g))
     .filter((id) => !done.has(id));
   const fortyAll = d.nawawi.filter((id, i) => src.nawawi.includes(i < 20 ? 1 : 2) && !!d.hadith(id) && !!matnOf({ ...d.hadith(id)!, id }));
-  const half = new Map(d.nawawi.map((id, i) => [id, i < 20 ? 1 : 2]));
-  const forty = spreadGroups(runsBy(fortyAll, (id) => half.get(id) ?? 0), seed + 1).filter((id) => !done.has(id));
+  const forty = spreadGroups([fortyAll], seed + 1).filter((id) => !done.has(id));
   const seen = new Set<number>(fortyAll);
   let riyadh: number[] = [];
   if (src.riyadh.length) {
     const sayings = d.riyadh();
     const nums = [...sayings.keys()].sort((a, b) => a - b);
     const books = src.riyadh.map((i) => d.books[i]).filter((b) => b?.first !== undefined && b.last !== undefined);
-    riyadh = spreadGroups(books.map((b) => nums.filter((n) => n >= b!.first! && n <= b!.last!)), seed + 2)
+    riyadh = spreadGroups([books.flatMap((b) => nums.filter((n) => n >= b!.first! && n <= b!.last!))], seed + 2)
       .filter((n) => !done.has(riyadhId(n)))
       .map(riyadhId);
   }
@@ -244,7 +231,7 @@ export function sourcePools(d: SourceData, chapters: readonly number[], src: Tal
     }
     byChapter.push(mine);
   }
-  const hadith = spreadGroups(byChapter, seed + HADITH_SEED).filter((id) => !done.has(id));
+  const hadith = spreadGroups([byChapter.flat()], seed + HADITH_SEED).filter((id) => !done.has(id));
   return { quran, nawawi: forty, riyadh, hadith };
 }
 
