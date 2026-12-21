@@ -1299,7 +1299,7 @@ export const ar = {
     version: (name: string, build: string | null) => (build ? `الإصدار ${name} (${build})` : `الإصدار ${name}`),
     weather: 'درجة الحرارة في الرئيسية',
     weatherHint: 'في مربع الصلاة القادمة، من خدمة طقس مجانية بموقعك المحفوظ',
-    weatherKinds: { sun: 'مشمس', moon: 'صافٍ', partly: 'غائم جزئيًا', cloud: 'غائم', fog: 'ضباب', rain: 'مطر', snow: 'ثلج', storm: 'عاصفة', dust: 'غبار' },
+    weatherKinds: { sun: 'مشمس', moon: 'صافٍ', mostly: 'قليل السحاب', partly: 'غائم جزئيًا', cloud: 'غائم', dark: 'غائم كثيف', fog: 'ضباب', drizzle: 'رذاذ', rain: 'مطر', showers: 'زخات', snow: 'ثلج', storm: 'عاصفة رعدية', dust: 'غبار' },
     weatherA11y: (temp: string, kind: string, max: string, min: string) => `درجة الحرارة ${temp}، ${kind}، العظمى ${max} والصغرى ${min}`,
     sunriseInWidget: 'إظهار الشروق في أدوات الشاشة الرئيسية',
     azkarSettings: 'إعدادات الأذكار',

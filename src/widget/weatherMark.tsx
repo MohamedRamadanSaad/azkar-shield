@@ -38,7 +38,7 @@ export function withWeatherMark(el: ReactElement, s: Snapshot, size: WidgetSize 
   const radius = typeof st.borderRadius === 'number' ? st.borderRadius : 24;
   const light = s.look ? s.look.id === 'base-light' : s.theme === 'light';
   const text = s.look?.text ?? (light ? '#1B1F27' : '#FFFFFF');
-  const svg = weatherMarkSvg(kind, W, H, radius, s.lang === 'ar', markInk(light, text, style), style);
+  const svg = weatherMarkSvg(kind, W, H, radius, s.lang === 'ar', markInk(light, text, style), style, !!s.wxNight, !!s.wxDim);
   const back: Style = { width: 'match_parent', height: 'match_parent', borderRadius: radius };
   for (const k of BACKGROUND) if (st[k] !== undefined) back[k] = st[k];
   const front: Style = { ...st };

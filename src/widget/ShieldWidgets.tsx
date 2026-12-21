@@ -24,7 +24,8 @@ import { asDashboard, type Snapshot } from '../domain/snapshot';
 import type { WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
 import { weatherSvg } from '../art/weather';
-import { arcSvg, skySvg } from '../art/sky';
+import { arcSvg } from '../art/sky';
+import { discFor, sunReach } from '../art/discPlace';
 import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import { boardSvg, shieldSvg } from './svg';
 
@@ -93,8 +94,11 @@ const rootData = (s: Snapshot) => ({ refreshAt: s.refreshAtMs + 1500 });
 /** The sky picture in the times widget, the app's 150×62 drawing scaled down. */
 /** Width of the next-prayer block (place, prayer and time, countdown) before scaling. */
 const NEXT_W = 124;
-/** The sky in the big widget: small, centred in the header between the shield and the next prayer. */
-export const SKY_BOARD = { w: 68, h: 28 } as const;
+/**
+ * The sky in the big widget, centred under the header: drawn at its own size (it was drawn at 150 × 62
+ * and shrunk to 68 × 28, its sun a speck; board «weathericons», 21 Dec), the sun as on every widget.
+ */
+export const SKY_BOARD = { w: 96, h: 34 } as const;
 
 /** A placed widget's size in dp, as Android reports it. */
 export interface WidgetSize {
@@ -618,7 +622,11 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
     const placeBox = snapshot.weather && placeMode === 'inline' ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
     const nextSize = fitSize(snapshot.next.name, Math.round(skyW * 0.5), Math.round(Math.min(13 * t, skyW / 6)));
-    const countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
+    // The sun keeps its size over the next prayer (board «weathericons», 21 Dec): the countdown is a
+    // size or two smaller where the arch has no room above the prayer's name for the whole disc.
+    const skyRoom = (cs: number) => Math.round(Math.min(68 * k, skyW * 0.8)) - 3 - Math.round(cs * 1.3) - 1 - line(nextSize) - 1;
+    let countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
+    while (countSize > 13 && skyRoom(countSize) < 2 * sunReach(discFor(H))) countSize -= 1;
     const nameSize = Math.round(15 * t);
     const timeSize = Math.round(16 * t);
     const padV = Math.max(5, Math.round(7 * k));
@@ -666,7 +674,7 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
   const temp = snapshot.weather ? (
     <FlexWidget key="temp" accessibilityLabel={snapshot.weather.a11y} style={{ width: L.tempW, flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
-        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light')} style={{ width: L.tempIcon, height: L.tempIcon }} />,
+        <SvgWidget key="sky" svg={weatherSvg(snapshot.weather.kind, snapshot.theme === 'light', snapshot.weather.night, snapshot.weather.dim)} style={{ width: L.tempIcon, height: L.tempIcon }} />,
         <FlexWidget key="g" style={{ width: 3 }} />,
         <TextWidget key="deg" allowFontScaling={false} text={snapshot.weather.deg} maxLines={1} style={{ fontSize: L.tempSize, color: C.text, fontFamily: FONT, fontWeight: 'bold' }} />,
       ])}
@@ -717,7 +725,7 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
           {snapshot.weather && L.tempSize && L.placeMode !== 'inline' ? <FlexWidget style={{ flexDirection: 'row', marginTop: 2 }}>{temp}</FlexWidget> : <FlexWidget style={{ height: 1 }} />}
         </FlexWidget>,
         <OverlapWidget key="sky" style={{ width: L.skyW, height: L.skyH }}>
-          <SvgWidget svg={arcSvg(snapshot.sky, C.text, L.skyW, L.skyH, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind), dashSkyWords(snapshot, L, show.next), wxToneOf(snapshot.look?.id, snapshot.theme))} style={{ width: L.skyW, height: L.skyH }} />
+          <SvgWidget svg={arcSvg(snapshot.sky, C.text, L.skyW, L.skyH, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind, snapshot.weather?.dim), dashSkyWords(snapshot, L, show.next), wxToneOf(snapshot.look?.id, snapshot.theme), discFor(H))} style={{ width: L.skyW, height: L.skyH }} />
           {/* The next prayer and its countdown sit under the arch, on the horizon. */}
           <FlexWidget style={{ width: L.skyW, height: L.skyH, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 }}>
             <Flash snapshot={snapshot} kind="glow" on={snapshot.next.id === snapshot.azkarAlert.endsAt} padding={1}>
@@ -808,7 +816,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   // header's width to the large, bold text.
   const sky = (
     <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 4 }}>
-      <SvgWidget svg={skySvg(snapshot.sky, C.text, undefined, undefined, wxOf(snapshot.weather?.kind), wxToneOf(snapshot.look?.id, snapshot.theme))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+      <SvgWidget svg={arcSvg(snapshot.sky, C.text, SKY_BOARD.w, SKY_BOARD.h, snapshot.theme === 'light' ? '#7C869A' : undefined, wxOf(snapshot.weather?.kind, snapshot.weather?.dim), [], wxToneOf(snapshot.look?.id, snapshot.theme), discFor(size?.height ?? 330))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
     </FlexWidget>
   );
   return (

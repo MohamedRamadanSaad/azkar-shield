@@ -23,7 +23,7 @@ import { fmt } from '../i18n/format';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
 import { sunReach } from '../art/discPlace';
-import { ARC_MIN_H, arcGeometry, arcPoint, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
+import { ARC_MIN_H, arcGeometry, arcPoint, discFor, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
 import { AMBER, cardBackground, countEms, datesFit, datesH, DatesLines, fitSize, LINE_EM, textEms, type DatesFit, type WidgetSize } from './ShieldWidgets';
 
 export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes' } as const;
@@ -301,7 +301,7 @@ function Azkar({ s, fs, compact = false }: { s: Snapshot; fs: number; compact?: 
  * «شروق» and «غروب». The labels' letters stay whole under the horizon line, which the sun and the
  * moon never pass below, so no word is ever under the disc.
  */
-export function skyWords(s: Snapshot, width: number, height: number) {
+export function skyWords(s: Snapshot, width: number, height: number, disc = discRadius(height)) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
   const w = s.weather;
   // A letter's ink is about 1.2 em tall, centred in its line (LINE_EM, with the font's padding).
@@ -317,7 +317,7 @@ export function skyWords(s: Snapshot, width: number, height: number) {
   const labelOf = (g: ArcGeometry) => clamp(Math.floor((height - g.base - 4) / 1.2), 9, 14);
 
   // In the arch: as large as fits under the path, a disc's ink (with the sun's rays) and a little room away.
-  const g = arcGeometry(width, height);
+  const g = arcGeometry(width, height, undefined, disc);
   const tall = Math.min(26, Math.round(height * 0.22));
   // The disc's whole reach (its glow included) and a dp of air: the sun passes over the words, never on
   // them; failing that at its full size, a smaller sun (radius 3) passes over them (21 Dec 07:23).
@@ -345,7 +345,7 @@ export function skyWords(s: Snapshot, width: number, height: number) {
   };
   // «شروق» and «غروب» only where both fit whole at the horizon's ends (a narrow arc leaves them out rather than cut them).
   const endsFit = (size: number, middle: number) => (textEms(T.sunrise, 0.5) + textEms(T.sunset, 0.5)) * size + middle + 16 <= width;
-  const pick = choose(discRadius(height)) ?? choose(Math.min(3, discRadius(height)));
+  const pick = choose(disc) ?? choose(Math.min(3, disc));
   if (pick) {
     const labelSize = endsFit(labelOf(g), 0) ? labelOf(g) : 0;
     return { inArch: true, g, ground: height - g.base, labelSize, tempSize: pick.size, condSize: Math.max(9, Math.round(pick.size * 0.78)), cond: pick.cond, pad: pick.pad, rects: [pick.rect, ...(labelSize ? labels(g, labelSize) : [])] };
@@ -370,10 +370,10 @@ export function skyWords(s: Snapshot, width: number, height: number) {
 }
 
 /** The arc over its ground, the temperature in its arch (or under the horizon), «شروق» and «غروب» at the horizon's ends; all sized from the arc's box. */
-function Sky({ s, width, height, over = [] }: { s: Snapshot; width: number; height: number; over?: readonly Rect[] }) {
+function Sky({ s, width, height, disc, over = [] }: { s: Snapshot; width: number; height: number; disc: number; over?: readonly Rect[] }) {
   const T = PRAYER_WIDGET_TEXT[s.lang];
   const c = pal(s);
-  const { inArch, g, ground, labelSize, tempSize, condSize, cond: condFits, pad, rects } = skyWords(s, width, height);
+  const { inArch, g, ground, labelSize, tempSize, condSize, cond: condFits, pad, rects } = skyWords(s, width, height, disc);
   const w = s.weather;
   const hits = (r: Rect) => over.some((o) => o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h);
   // The condition gives way when the shield in the corner would touch it (the degrees, narrower, stay).
@@ -402,7 +402,7 @@ function Sky({ s, width, height, over = [] }: { s: Snapshot; width: number; heig
   return (
     <OverlapWidget style={{ width, height }}>
       <SvgWidget
-        svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind), { avoid: [...rects, ...over], ground, tone: wxToneOf(s.look.id, s.theme) })}
+        svg={prayerArcSvg(s.sky, width, height, { line: s.look.line, ground: s.look.ground, horizon: s.look.accent }, wxOf(s.weather?.kind, s.weather?.dim), { avoid: [...rects, ...over], ground, tone: wxToneOf(s.look.id, s.theme), disc })}
         style={{ width, height }}
       />
       {/* The temperature in the arch, on the ground line, under the sun's path. */}
@@ -445,15 +445,15 @@ const skyShieldW = (height: number) => clamp(Math.round(height * 0.3), 27, 30);
  * والقوس» has it, and the other widgets when their head has no room for the azkar line beside the
  * dates and the countdown): half per session, full when both are read; a tap opens the azkar.
  */
-function SkyShield({ s, width, height, shield }: { s: Snapshot; width: number; height: number; shield: boolean }) {
-  if (!shield) return <Sky s={s} width={width} height={height} />;
+function SkyShield({ s, width, height, shield, disc }: { s: Snapshot; width: number; height: number; shield: boolean; disc: number }) {
+  if (!shield) return <Sky s={s} width={width} height={height} disc={disc} />;
   const d = s.azkarDay;
   const sw = skyShieldW(height);
   const sh = Math.round((sw * 134) / 120);
   return (
     <OverlapWidget style={{ width, height }}>
       {/* The sun and the moon keep clear of the shield too. */}
-      <Sky s={s} width={width} height={height} over={[{ x: rtlOf(s) ? width - sw : 0, y: 0, w: sw, h: sh }]} />
+      <Sky s={s} width={width} height={height} disc={disc} over={[{ x: rtlOf(s) ? width - sw : 0, y: 0, w: sw, h: sh }]} />
       <FlexWidget style={{ width, flexDirection: 'row', justifyContent: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
         <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: azkarUri(d.show.kind) }} accessibilityLabel={PRAYER_WIDGET_TEXT[s.lang].openAzkar(PRAYER_WIDGET_TEXT[s.lang].session[d.show.kind], azkarValue(s, d.show))}>
           <SvgWidget svg={shieldSvg(d.percent, sw, s.theme, dayPercent(s))} style={{ width: sw, height: sh }} />
@@ -652,7 +652,7 @@ export function PrayerWide({ snapshot: s, size }: { snapshot: Snapshot; size?: W
               <FlexWidget key="sky" style={{ width: 1, height: 1 }} />
             )
           ) : (
-            <SkyShield key="sky" s={s} width={skyW} height={skyH} shield={azAside} />
+            <SkyShield key="sky" s={s} width={skyW} height={skyH} shield={azAside} disc={discFor(box.H)} />
           ),
         ])}
       </FlexWidget>
@@ -689,7 +689,7 @@ export function PrayerList({ snapshot: s, size }: { snapshot: Snapshot; size?: W
           {right}
         </FlexWidget>,
         <FlexWidget key="l" style={{ width: leftW, height: 'match_parent', flexDirection: 'column' }}>
-          <SkyShield s={s} width={leftW} height={skyH} shield={azInSky} />
+          <SkyShield s={s} width={leftW} height={skyH} shield={azInSky} disc={discFor(ih + 2 * pad)} />
           {s.locationSet ? <TimesList s={s} width={leftW} rowFs={rowFs} top={top} sunrise={sunrise} /> : <SetPlace s={s} width={leftW} fs={Math.round(15 * f)} />}
         </FlexWidget>,
       ])}
@@ -743,7 +743,7 @@ export function PrayerArc({ snapshot: s, size }: { snapshot: Snapshot; size?: Wi
     );
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
-      <SkyShield s={s} width={iw} height={skyH} shield={azInSky} />
+      <SkyShield s={s} width={iw} height={skyH} shield={azInSky} disc={discFor(ih + 2 * pad)} />
       <FlexWidget style={{ flexDirection: 'row', width: iw, height: midH, marginTop: gapV, alignItems: 'center', justifyContent: 'space-between' }}>
         {ordered(s, mid)}
       </FlexWidget>
@@ -834,7 +834,7 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       {header}
-      {level === 0 ? <SkyShield s={s} width={iw} height={list.skyH} shield={show.azkar} /> : <FlexWidget style={{ width: 1, height: 1 }} />}
+      {level === 0 ? <SkyShield s={s} width={iw} height={list.skyH} shield={show.azkar} disc={discFor(box.H)} /> : <FlexWidget style={{ width: 1, height: 1 }} />}
       {s.locationSet ? (
         <TimesList s={s} width={iw} rowFs={list.rowFs} top={list.top} sunrise={list.sunrise} countdown={level >= 2 && show.next} />
       ) : (

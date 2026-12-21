@@ -8,8 +8,7 @@ import { roundCoord, type Weather } from '../../src/domain/weather';
 import { loadWeather, WEATHER_KEY } from '../../src/services/weather';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
-import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, textEms, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
-import { skySvg } from '../../src/art/sky';
+import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, SKY_BOARD, textEms, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { currentSnapshot, renderWidgetFor, widgetTaskHandler } from '../../src/widget/widgetTaskHandler';
 
 // The library's internal tree builder turns widget JSX into the JSON that Android draws.
@@ -127,7 +126,9 @@ describe('widget layouts', () => {
     expect(slots(tree)).toHaveLength(1);
     const [shield, sky, board] = svgs(tree);
     expect(shield).toContain('>١٠٠٪<');
-    expect(sky).toBe(skySvg(snap.sky, '#FFFFFF'));
+    // Its sky at its own size (board «weathericons»): the sun 13 dp across, not a 150-wide drawing shrunk.
+    expect(sky).toContain(`viewBox="0 0 ${SKY_BOARD.w} ${SKY_BOARD.h}"`);
+    expect(sky).toMatch(/<!--disc [\d.]+,[\d.]+,13\.00,13\.00-->/);
     expect(board.match(/fill="#E9C35A" fill-opacity="1"/g)).toHaveLength(32);
     // Same order as the medium widget (rows draw left to right): next prayer on
     // the left, the shield and its title on the right; the sky has its own row
@@ -150,7 +151,8 @@ describe('widget layouts', () => {
     const [slot] = slots(buildWidgetTree(<TimesWidget snapshot={snap} />));
     expect(slot.props.clickAction).toBe('OPEN_APP');
     expect(slot.props.clickActionData).toEqual({ countdownTo: snap.next.atMs, color: '#FFFFFF', size: expect.any(Number), refreshAt: snap.refreshAtMs + 1500 });
-    expect((slot.props.clickActionData as { size: number }).size).toBeGreaterThanOrEqual(19);
+    // A size or two under 19 where the arch needs the room above the prayer's name for the whole sun (board «weathericons»).
+    expect((slot.props.clickActionData as { size: number }).size).toBeGreaterThanOrEqual(15);
   });
 
   it('the live countdown fits its slot with hours left, on narrow launchers too (17 Dec «٥:٢…»)', () => {
@@ -245,7 +247,7 @@ describe('temperature in the medium widget (17 Dec)', () => {
     expect(snap.weather?.kind).toBe('sun');
     const tree = buildWidgetTree(<TimesWidget snapshot={snap} size={{ width: 368, height: 170 }} />);
     expect(degText(tree)).toBe('٢٤°');
-    expect(svgs(tree).some((x) => x.includes('#F5B92E'))).toBe(true);
+    expect(svgs(tree).some((x) => x.includes('#FDB813'))).toBe(true);
     expect(flatten(tree).some((n) => typeof n.props.accessibilityLabel === 'string' && (n.props.accessibilityLabel as string).includes('٢٤°'))).toBe(true);
     // English digits in English.
     const en = withWeather(buildSnapshot(at, { ...DEFAULT_SETTINGS, language: 'en' }, EMPTY_PROGRESS), reading({ temp: -3 }), at.getTime());

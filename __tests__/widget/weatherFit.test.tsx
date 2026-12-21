@@ -11,9 +11,9 @@
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { EMPTY_PROGRESS } from '../../src/domain/progress';
 import { buildSnapshot, withWeather, type Snapshot } from '../../src/domain/snapshot';
-import { roundCoord, type WeatherKind } from '../../src/domain/weather';
+import { roundCoord } from '../../src/domain/weather';
 import type { Settings } from '../../src/domain/types';
-import { CLOUD_W, overlaps, placeWeather, WX_KINDS, type Rect } from '../../src/art/weatherOver';
+import { CLOUD_W, kindOfWx, overlaps, placeWeather, WX_KINDS, type Rect } from '../../src/art/weatherOver';
 import { PRAYER_WIDGET_NAMES } from '../../src/widget/PrayerWidgets';
 import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
@@ -30,7 +30,6 @@ function base(lang: Settings['language'] = 'ar'): Snapshot {
   const reading = { at: DAY.getTime() - 60_000, lat: roundCoord(s.location.latitude), lon: roundCoord(s.location.longitude), temp: 24, max: 26, min: 15, code: 61, day: true };
   return withWeather(buildSnapshot(DAY, s, EMPTY_PROGRESS), reading, DAY.getTime());
 }
-const KIND_OF: Record<string, WeatherKind> = { clear: 'sun', cloud: 'partly', rain: 'rain', storm: 'storm', fog: 'fog', dust: 'dust', snow: 'snow' };
 const PRAYER = Object.values(PRAYER_WIDGET_NAMES) as string[];
 const NAMES = [...Object.values(WIDGET_NAMES), ...PRAYER];
 // From the smallest each can be (2×2, 3×2, 4×2 on a 320-wide phone) to a large tablet cell.
@@ -102,7 +101,7 @@ describe('the weather on the sun and the moon, in proportion and clear of the wo
               const s: Snapshot = {
                 ...b,
                 font,
-                weather: { ...b.weather!, kind: KIND_OF[kind] },
+                weather: { ...b.weather!, ...kindOfWx(kind) },
                 sky: { ...b.sky, sun: night ? null : { progress: at }, moon: night ? { progress: at, fraction: 0.6, waxing: true } : null } as Snapshot['sky'],
               };
               for (const name of NAMES)
@@ -115,7 +114,7 @@ describe('the weather on the sun and the moon, in proportion and clear of the wo
                     const clip = a.clip!;
                     // The disc: on the prayer widgets never on a word (above the horizon, where it is drawn).
                     if (PRAYER.includes(name)) for (const h of clip.holes) if (overlaps(above(a.disc, clip.bottom), h, -1.01)) throw new Error(JSON.stringify({ where, disc: a.disc, bottom: clip.bottom, h, holes: clip.holes, box: a.box }));
-                    if (kind === 'clear') {
+                    if (kind === 'clear' || kind === 'dim') {
                       expect(a.wx).toBeNull();
                       continue;
                     }

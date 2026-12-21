@@ -9,10 +9,20 @@
  */
 import type { Rect } from './weatherOver';
 
-/** The sun's glow beyond its disc: 6 dp, less on a small sun so a tight sky still holds it whole. */
-export const sunGlow = (r: number) => Math.min(6, 1.5 * r);
-/** The moon's halo beyond its disc: 4 dp, less on a small moon. */
-export const moonHalo = (r: number) => Math.min(4, r);
+/**
+ * The sun's glow beyond its disc, and the moon's halo: never more than ¾ of its radius (board
+ * «weathericons», 21 Dec: one size of sun on every widget, its light no longer taking the room a
+ * fixed 6 dp took, which made the disc shrink to a speck on the small arcs).
+ */
+export const sunGlow = (r: number) => 0.6 * r;
+export const moonHalo = (r: number) => Math.min(4, 0.6 * r);
+/**
+ * The sun's radius on every widget's arc (board «weathericons», 21 Dec: «ليه حجم الشمس مختلف»): a disc
+ * 13 dp across, 10 on a widget 130 dp tall or less, never smaller where it fits at all.
+ */
+export const DISC = { r: 6.5, small: 5 } as const;
+export const discFor = (widgetHeight: number) => (widgetHeight <= 130 ? DISC.small : DISC.r);
+
 /** How far the drawing of a disc of radius r reaches: the sun's glow, the moon's halo, and a little air. */
 export const sunReach = (r: number) => r + sunGlow(r) + 0.5;
 export const moonReach = (r: number) => r + moonHalo(r) + 0.5;
@@ -135,4 +145,30 @@ export function chooseArc<P extends { x: number; y: number }>(
     if (placeDisc(point, p, reachOf(r), w, bottom, words)) return done(r, 0, point, false);
   }
   return null;
+}
+
+/**
+ * `chooseArc` keeping the disc at its size `r0` (board «weathericons»: one size of sun on every
+ * widget) as long as it still travels at least half the drawing's width; only where it cannot is it
+ * smaller (down to `rMin`), as before, so it never stands still.
+ */
+export function chooseArcAt<P extends { x: number; y: number }>(
+  r0: number,
+  arch: (r: number, shape: number) => (t: number) => P,
+  reachOf: (r: number) => number,
+  p: number,
+  w: number,
+  bottom: number,
+  words: readonly Rect[],
+  rMin = 2,
+): ReturnType<typeof chooseArc<P>> {
+  // The largest disc, from r0 down half a dp at a time, that still travels half the width.
+  for (let r = r0; r >= rMin; r -= 0.5) {
+    const kept = chooseArc(r, arch, reachOf, p, w, bottom, words, r);
+    if (!kept) continue;
+    const a = placeDisc(kept.point, 0, reachOf(kept.r), w, bottom, words, true);
+    const b = placeDisc(kept.point, 1, reachOf(kept.r), w, bottom, words, true);
+    if (a && b && b.x - a.x >= 0.52 * w) return kept;
+  }
+  return chooseArc(r0, arch, reachOf, p, w, bottom, words, rMin);
 }

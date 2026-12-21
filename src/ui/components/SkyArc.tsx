@@ -7,6 +7,10 @@
  */
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { SkyState } from '../../domain/sky';
+import { skyNodes } from '../../art/skyIcon';
+import type { WeatherLook } from '../../domain/weather';
+import { useSkyMorph } from '../useSkyMorph';
+import { SkyShapes } from './WeatherChip';
 import { GOLD } from '../theme';
 import { BASE, GLOW, GLOW_STOPS, SKY_COLORS, SKY_H, SKY_W, SUN_GOLD, archPath, archPoint, glowCenter, moonLitPath } from '../../art/sky';
 
@@ -21,9 +25,27 @@ const STARS = [
   [138, 6, 1],
 ] as const;
 
-type Props = { sky: SkyState; ink: string; testID?: string; label: string; /** Drawn smaller on narrow phones. */ scale?: number };
+type Props = {
+  sky: SkyState;
+  ink: string;
+  testID?: string;
+  label: string;
+  /** Drawn smaller on narrow phones. */
+  scale?: number;
+  /** The weather on the sun or the moon (board «weathericons»), and the card under it. */
+  look?: WeatherLook;
+  surface?: 'dark' | 'light';
+};
 
-export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1 }: Props) {
+const CLEAR: WeatherLook = { kind: 'sun', night: false, dim: false };
+/** The sun's radius here; the cloud is drawn round a disc of 9 (art/skyIcon), so it is scaled by this over 9. */
+const SUN_R = 5.2;
+
+export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1, look, surface = 'dark' }: Props) {
+  // The weather moves softly from one sky to the next, as the chip beside it does.
+  const wx = useSkyMorph(look ?? CLEAR);
+  const lit = look ? wx.rays : 1;
+  const body0 = look ? Math.max(wx.sun, 0.35) : 1;
   const night = sky.phase === 'night' || sky.phase === 'dusk' || sky.phase === 'dawn';
   const body = sky.sun ?? sky.moon;
   const at = body ? archPoint(body.progress) : null;
@@ -61,8 +83,8 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1 }: Props
       <Rect testID="sky-horizon" x={0} y={BASE - 0.6} width={SKY_W} height={1.2} fill="url(#horizon)" />
 
       {sky.sun && at ? (
-        <G testID="sky-sun">
-          <Circle cx={at.x} cy={at.y} r={11.2} fill={SUN_GOLD} opacity={0.18} />
+        <G testID="sky-sun" opacity={body0}>
+          <Circle cx={at.x} cy={at.y} r={11.2} fill={SUN_GOLD} opacity={0.18 * lit} />
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
             const a = (i * Math.PI) / 4;
             return (
@@ -70,9 +92,10 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1 }: Props
                 key={i}
                 x1={at.x + Math.cos(a) * 7.4}
                 y1={at.y + Math.sin(a) * 7.4}
-                x2={at.x + Math.cos(a) * 9.8}
-                y2={at.y + Math.sin(a) * 9.8}
+                x2={at.x + Math.cos(a) * (7.4 + 2.4 * lit)}
+                y2={at.y + Math.sin(a) * (7.4 + 2.4 * lit)}
                 stroke={SUN_GOLD}
+                opacity={Math.min(1, lit * 1.6)}
                 strokeWidth={1.6}
                 strokeLinecap="round"
               />
@@ -83,10 +106,17 @@ export function SkyArc({ sky, ink, testID = 'sky-arc', label, scale = 1 }: Props
       ) : null}
 
       {sky.moon && at ? (
-        <G testID="sky-moon">
+        <G testID="sky-moon" opacity={body0}>
           <Circle cx={at.x} cy={at.y} r={10.5} fill={MOON_SILVER} opacity={0.16} />
           <Circle cx={at.x} cy={at.y} r={6.5} fill={MOON_SILVER} opacity={0.22} />
           <Path d={moonLitPath(at.x, at.y, 6.5, sky.moon.fraction, sky.moon.waxing)} fill={MOON_SILVER} />
+        </G>
+      ) : null}
+
+      {/* The weather on the sun or the moon: towards the open middle of the sky. */}
+      {look && at && wx.cloud > 0.02 ? (
+        <G testID="sky-weather" transform={`translate(${(at.x - 24 * (SUN_R / 9)).toFixed(2)} ${(at.y - 24 * (SUN_R / 9)).toFixed(2)}) scale(${(SUN_R / 9).toFixed(4)})`}>
+          <SkyShapes nodes={skyNodes(wx, { arc: true, flip: at.x > SKY_W / 2, night: !sky.sun, surface })} />
         </G>
       ) : null}
     </Svg>

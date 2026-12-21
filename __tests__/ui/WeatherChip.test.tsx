@@ -87,3 +87,28 @@ describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
     expect((await screen.findByTestId('weather-chip')).props.accessibilityLabel).toContain('مشمس');
   });
 });
+
+describe('the sky as it is, on the card (board «weathericons», 21 Dec)', () => {
+  const noon = new Date(2026, 11, 16, 12, 0);
+  it('code 3 under thin high cloud and full sunshine: «غائم جزئيًا», with the weather on the sun of the card\'s arc', async () => {
+    const thin = { ...reading, at: noon.getTime() - 60_000, code: 3, day: true, clouds: { low: 0, mid: 0, high: 100, sun: 1 } };
+    const d = { load: jest.fn(async () => thin), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={d} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
+    await waitFor(() => expect(screen.getByTestId('weather-chip').props.accessibilityLabel).toContain('غائم جزئيًا'));
+    expect(await screen.findByTestId('sky-weather')).toBeTruthy();
+  });
+
+  it('a reading kept from before (no clouds) stays as it was drawn: code 3 «غائم»', async () => {
+    const old = { ...reading, at: noon.getTime() - 60_000, code: 3, day: true };
+    const d = { load: jest.fn(async () => old), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={d} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
+    await waitFor(() => expect(screen.getByTestId('weather-chip').props.accessibilityLabel).toContain('، غائم،'));
+  });
+
+  it('no weather on the arc without a reading', async () => {
+    const none = { load: jest.fn(async () => null), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={none} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
+    expect(await screen.findByTestId('next-card')).toBeTruthy();
+    expect(screen.queryByTestId('sky-weather')).toBeNull();
+  });
+});

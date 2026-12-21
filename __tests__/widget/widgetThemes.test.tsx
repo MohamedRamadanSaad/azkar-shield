@@ -147,7 +147,9 @@ describe('what the widgets show', () => {
 
 describe('the weather over the sun and the moon (Mohamed, 20 Dec 23:19)', () => {
   it('maps the app’s weather to the seven drawings, clear when unknown', () => {
-    expect([wxOf('sun'), wxOf('moon'), wxOf('partly'), wxOf('cloud'), wxOf('rain'), wxOf('storm'), wxOf('fog'), wxOf('dust'), wxOf('snow'), wxOf(undefined)]).toEqual(['clear', 'clear', 'cloud', 'cloud', 'rain', 'storm', 'fog', 'dust', 'snow', 'clear']);
+    // The app's own kinds (board «weathericons», 21 Dec): the arc and the small picture beside the place agree.
+    expect([wxOf('sun'), wxOf('moon'), wxOf('partly'), wxOf('cloud'), wxOf('rain'), wxOf('storm'), wxOf('fog'), wxOf('dust'), wxOf('snow'), wxOf(undefined)]).toEqual(['clear', 'clear', 'partly', 'cloud', 'rain', 'storm', 'fog', 'dust', 'snow', 'clear']);
+    expect([wxOf('sun', true), wxOf('mostly'), wxOf('mostly', true), wxOf('dark'), wxOf('showers'), wxOf('drizzle')]).toEqual(['dim', 'mostly', 'mostlyDim', 'dark', 'showers', 'drizzle']);
     expect(weatherOver('clear', 10, 10, 5)).toBe('');
     expect(weatherOver('rain', 10, 10, 5)).toContain('#8FD0FF'); // slanted drops
     expect(weatherOver('rain', 10, 10, 5, { box: { w: 99, h: 99 }, tone: 'muted' })).toContain('#7CC4FF');

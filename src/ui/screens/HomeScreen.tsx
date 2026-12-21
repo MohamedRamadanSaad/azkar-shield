@@ -20,7 +20,7 @@ import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { HourChip, WeatherChip } from '../components/WeatherChip';
-import { hourAt, isDayAt, weatherKind } from '../../domain/weather';
+import { hourAt, isDayAt, weatherLook } from '../../domain/weather';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
 import { TalibMark } from '../components/TalibScene';
 import { QuranStarIcon } from '../components/ColorIcons';
@@ -199,11 +199,14 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // The temperature (Mohamed, 16 Dec): at the saved place, unless switched off in Settings.
   const reading = useWeather(settings.showWeather, settings.location.latitude, settings.location.longitude, now.getTime(), weather);
   const maghribMs = snapshot.prayers.find((p) => p.id === 'maghrib')?.atMs;
+  const dayNow = reading ? isDayAt(reading, now.getTime(), snapshot.sunrise.atMs, maghribMs) : undefined;
+  // White text on the card: a dark card (soft shadows under the clouds); dark text: a light one (a thin grey edge).
+  const cardSurface: 'dark' | 'light' = c.onAccent.toUpperCase() === '#FFFFFF' ? 'dark' : 'light';
   // Beside each prayer: that hour's forecast, sun or moon by the sun at that hour (Mohamed, 21 Dec, design أ).
   const hourOf = (atMs?: number) => {
     if (!reading || atMs === undefined) return null;
     const h = hourAt(reading, atMs);
-    return h ? { temp: h.temp, kind: weatherKind(h.code, isDayAt(reading, atMs, snapshot.sunrise.atMs, maghribMs)) } : null;
+    return h ? { temp: h.temp, look: weatherLook(h.code, isDayAt(reading, atMs, snapshot.sunrise.atMs, maghribMs), h.clouds) } : null;
   };
 
   return (
@@ -267,10 +270,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
             <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
             <NextCount testID="next-countdown" show="phrase" target={snapshot.next.atMs} clock={clock} f={f} style={[s.nextLabel, { color: c.onAccent }]} />
-            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} day={isDayAt(reading, now.getTime(), snapshot.sunrise.atMs, maghribMs)} /></View> : null}
+            {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} day={dayNow} surface={cardSurface} room={screenW - 100 - Math.round(150 * skyScale)} /></View> : null}
           </View>
           <View style={[s.nextCol, s.nextEnd]}>
-            <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
+            <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} look={reading ? weatherLook(reading.code, dayNow ?? reading.day, reading.clouds) : undefined} surface={cardSurface} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
             <Text maxFontSizeMultiplier={1.15} style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
             <NextCount testID="next-clock" show="clock" target={snapshot.next.atMs} clock={clock} f={f} style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]} />
           </View>
@@ -311,11 +314,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                   <HourChip
                     testID={`prayer-weather-${p.id}`}
                     temp={h.temp}
-                    kind={h.kind}
+                    look={h.look}
                     ink={c.ink}
-                    cloud={c.mode === 'dark' ? '#E5E9F0' : '#9AA6B8'}
+                    surface={c.mode === 'dark' ? 'dark' : 'light'}
                     dim={!p.isNext && !leftOf(p.id)}
-                    label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.kind]}`}
+                    label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.look.kind]}`}
                   />
                   </View>
                   </View>

@@ -10,7 +10,7 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import { WIDGET_STYLES, type Settings, type WidgetStyle } from '../../src/domain/types';
-import { WX_KINDS } from '../../src/art/weatherOver';
+import { kindOfWx, WX_KINDS, type WxKind } from '../../src/art/weatherOver';
 import { PRAYER_WIDGET_NAMES } from '../../src/widget/PrayerWidgets';
 import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
@@ -52,12 +52,11 @@ it('dumps the widget looks', () => {
   add('off', 'sky', day, { widgetShow: { temp: false, seconds: false, azkar: false, date: false, next: true, mark: false } });
   // The weather over the sun (by day) and the moon (at night), close up on the widgets themselves:
   // the next-prayer widget and the dashboard, in their default looks (21 Dec 00:20).
-  const KIND_OF = { clear: 'sun', cloud: 'partly', rain: 'rain', storm: 'storm', fog: 'fog', dust: 'dust', snow: 'snow' } as const;
-  const at = (night: boolean, progress: number, kind: keyof typeof KIND_OF, extra: Partial<Settings> = {}) => {
+  const at = (night: boolean, progress: number, kind: WxKind, extra: Partial<Settings> = {}) => {
     const s = snap('default', day, extra);
     return {
       ...s,
-      weather: { ...s.weather!, kind: KIND_OF[kind] },
+      weather: { ...s.weather!, ...kindOfWx(kind), night },
       sky: { ...s.sky, sun: night ? null : { progress }, moon: night ? { progress, fraction: 0.7, waxing: true } : null },
     } as typeof s;
   };

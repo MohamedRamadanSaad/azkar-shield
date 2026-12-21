@@ -1,6 +1,6 @@
 /** Geometry of the small sky on the next-prayer card (pure; shared by the app and any picture of it). */
-import { chooseArc, moonHalo, moonReach, placeDisc, sunGlow, sunReach } from './discPlace';
-import { weatherOver, wordsClip, type Rect, type WxKind, type WxTone } from './weatherOver';
+import { chooseArcAt, moonHalo, moonReach, placeDisc, sunGlow, sunReach } from './discPlace';
+import { weatherOver, wordsClip, wxFaint, wxRays, type Rect, type WxKind, type WxTone } from './weatherOver';
 
 export const SKY_W = 150;
 export const SKY_H = 62;
@@ -62,28 +62,34 @@ export function glowCenter(side: 'dawn' | 'dusk'): { cx: number; cy: number } {
   return { cx: side === 'dawn' ? GLOW.rx : SKY_W - GLOW.rx, cy: BASE };
 }
 
-/** A friendly sun: a disc with eight short round-capped rays. */
-export function sunIcon(cx: number, cy: number, r: number, color = SUN_GOLD): string {
+/**
+ * A friendly sun: a disc with eight short round-capped rays while it is bright (`rays`); a plain disc
+ * when it is not; and faint (`faint`) behind a cloud that covers the sky, so its place still shows.
+ */
+export function sunIcon(cx: number, cy: number, r: number, color = SUN_GOLD, look: { rays?: boolean; faint?: boolean } = {}): string {
   const glow = sunGlow(r);
-  let rays = '';
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i * Math.PI) / 4;
-    const x1 = cx + Math.cos(a) * (r + glow * 0.37);
-    const y1 = cy + Math.sin(a) * (r + glow * 0.37);
-    const x2 = cx + Math.cos(a) * (r + glow * 0.77);
-    const y2 = cy + Math.sin(a) * (r + glow * 0.77);
-    rays += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>`;
-  }
-  return `<circle cx="${cx}" cy="${cy}" r="${r + glow}" fill="${color}" opacity="0.18"/>${rays}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`;
+  const rays = look.rays ?? true;
+  let lines = '';
+  if (rays)
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      const x1 = cx + Math.cos(a) * (r + glow * 0.25);
+      const y1 = cy + Math.sin(a) * (r + glow * 0.25);
+      const x2 = cx + Math.cos(a) * (r + glow * 0.8);
+      const y2 = cy + Math.sin(a) * (r + glow * 0.8);
+      lines += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="${color}" stroke-width="${Math.max(1.2, Math.min(1.8, 0.24 * r)).toFixed(2)}" stroke-linecap="round"/>`;
+    }
+  const body = `${rays ? `<circle cx="${cx}" cy="${cy}" r="${r + glow}" fill="${color}" opacity="0.18"/>` : ''}${lines}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`;
+  return look.faint ? `<g opacity="0.35">${body}</g>` : body;
 }
 
-/** The moon with its real phase and a soft halo. */
-export function moonIcon(cx: number, cy: number, r: number, fraction: number, waxing: boolean, color: string = SKY_COLORS.moon): string {
-  return (
+/** The moon with its real phase and a soft halo (faint behind a cloud that covers the sky). */
+export function moonIcon(cx: number, cy: number, r: number, fraction: number, waxing: boolean, color: string = SKY_COLORS.moon, faint = false): string {
+  const body =
     `<circle cx="${cx}" cy="${cy}" r="${r + moonHalo(r)}" fill="${color}" opacity="0.16"/>` +
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" opacity="0.22"/>` +
-    `<path d="${moonLitPath(cx, cy, r, fraction, waxing)}" fill="${color}"/>`
-  );
+    `<path d="${moonLitPath(cx, cy, r, fraction, waxing)}" fill="${color}"/>`;
+  return faint ? `<g opacity="0.35">${body}</g>` : body;
 }
 
 const STAR_POINTS = [
@@ -145,8 +151,8 @@ export function skySvg(
   // The horizon fades out at both ends too, so no edge of the drawing shows.
   s += `<rect x="0" y="${BASE - 0.6}" width="${SKY_W}" height="1.2" fill="url(#h)"/>`;
   const mark = (q: { x: number; y: number }) => `<!--reach ${[q.x - reach, q.y - reach, 2 * reach, 2 * reach].map((v) => v.toFixed(2)).join(',')}-->`;
-  if (sky.sun && at) s += mark(at) + sunIcon(at.x, at.y, r) + weatherOver(wx, at.x, at.y, r, fit);
-  if (sky.moon && at) s += mark(at) + moonIcon(at.x, at.y, r, sky.moon.fraction, sky.moon.waxing) + weatherOver(wx, at.x, at.y, r, fit);
+  if (sky.sun && at) s += mark(at) + sunIcon(at.x, at.y, r, SUN_GOLD, { rays: wxRays(wx), faint: wxFaint(wx) }) + weatherOver(wx, at.x, at.y, r, fit);
+  if (sky.moon && at) s += mark(at) + moonIcon(at.x, at.y, r, sky.moon.fraction, sky.moon.waxing, SKY_COLORS.moon, wxFaint(wx)) + weatherOver(wx, at.x, at.y, r, fit);
   return `${s}</svg>`;
 }
 
@@ -164,8 +170,10 @@ export function arcSvg(
   wx: WxKind = 'clear',
   avoid: readonly Rect[] = [],
   tone: WxTone = 'white',
+  /** The disc's radius (discFor: one size on every widget); the old share of the height without it. */
+  discR?: number,
 ): string {
-  const r0 = Math.max(4, Math.round(height * 0.09));
+  const r0 = discR ?? Math.max(4, Math.round(height * 0.09));
   const fit = { box: { w: width, h: height - 2 }, avoid, tone, tuck: true };
   const base = height - 2;
   const body = sky.sun ?? sky.moon;
@@ -221,7 +229,8 @@ export function arcSvg(
   // them (21 Dec 07:23); on a sky too small for it, the disc is smaller.
   let point = dome(r0, 0);
   let placed: { r: number; at: { t: number; x: number; y: number } } | null = null;
-  const chosen = body ? chooseArc(r0, dome, reachOf, body.progress, width, base, avoid, sky.sun ? 2 : 1.5) : null;
+  // The disc keeps its size (board «weathericons»); only where it fits nowhere at all is it smaller.
+  const chosen = body ? chooseArcAt(r0, dome, reachOf, body.progress, width, base, avoid, sky.sun ? 2 : 1.5) : null;
   if (chosen) {
     point = chosen.point;
     placed = { r: chosen.r, at: chosen.at };
@@ -240,7 +249,7 @@ export function arcSvg(
   const clip = wordsClip('wd', width, base, avoid);
   const disc = (rr: number, reach: number) =>
     `<!--disc ${[at.x - rr, at.y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',')}--><!--reach ${[at.x - reach, at.y - reach, 2 * reach, 2 * reach].map((v) => v.toFixed(2)).join(',')}-->`;
-  if (sky.sun) s += `${disc(r, sunReach(r))}${sunIcon(at.x, at.y, r)}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, at.x, at.y, r, fit)}</g>`;
-  else if (sky.moon) s += `${disc(r + 1, moonReach(r + 1))}${moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor)}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, at.x, at.y, r + 1, fit)}</g>`;
+  if (sky.sun) s += `${disc(r, sunReach(r))}${sunIcon(at.x, at.y, r, SUN_GOLD, { rays: wxRays(wx), faint: wxFaint(wx) })}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, at.x, at.y, r, fit)}</g>`;
+  else if (sky.moon) s += `${disc(r + 1, moonReach(r + 1))}${moonIcon(at.x, at.y, r + 1, sky.moon.fraction, sky.moon.waxing, moonColor, wxFaint(wx))}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, at.x, at.y, r + 1, fit)}</g>`;
   return `${s}</svg>`;
 }

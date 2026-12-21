@@ -1267,7 +1267,7 @@ export const pt: Strings = {
     version: (name: string, build: string | null) => (build ? `Versão ${name} (${build})` : `Versão ${name}`),
     weather: 'Temperatura no início',
     weatherHint: 'No cartão da próxima oração, via Open-Meteo, para o local guardado',
-    weatherKinds: { sun: 'Sol', moon: 'Céu limpo', partly: 'Pouco nublado', cloud: 'Nublado', fog: 'Nevoeiro', rain: 'Chuva', snow: 'Neve', storm: 'Trovoada', dust: 'Poeira' },
+    weatherKinds: { sun: 'Sol', moon: 'Céu limpo', mostly: 'Quase limpo', partly: 'Pouco nublado', cloud: 'Nublado', dark: 'Encoberto', fog: 'Nevoeiro', drizzle: 'Chuvisco', rain: 'Chuva', showers: 'Aguaceiros', snow: 'Neve', storm: 'Trovoada', dust: 'Poeira' },
     weatherA11y: (temp: string, kind: string, max: string, min: string) => `Temperatura ${temp}, ${kind}, máxima ${max}, mínima ${min}`,
     sunriseInWidget: 'Mostrar o nascer do sol no widget',
     azkarSettings: 'Definições dos adhkar',

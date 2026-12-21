@@ -1246,7 +1246,7 @@ export const en: Strings = {
     version: (name: string, build: string | null) => (build ? `Version ${name} (${build})` : `Version ${name}`),
     weather: 'Temperature on home',
     weatherHint: 'In the next-prayer card, from Open-Meteo at your saved place',
-    weatherKinds: { sun: 'Sunny', moon: 'Clear', partly: 'Partly cloudy', cloud: 'Cloudy', fog: 'Fog', rain: 'Rain', snow: 'Snow', storm: 'Storm', dust: 'Dust' },
+    weatherKinds: { sun: 'Sunny', moon: 'Clear', mostly: 'Mostly clear', partly: 'Partly cloudy', cloud: 'Cloudy', dark: 'Overcast', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', showers: 'Showers', snow: 'Snow', storm: 'Storm', dust: 'Dust' },
     weatherA11y: (temp: string, kind: string, max: string, min: string) => `Temperature ${temp}, ${kind}, high ${max}, low ${min}`,
     sunriseInWidget: 'Show sunrise on the widget',
     azkarSettings: 'Azkar settings',

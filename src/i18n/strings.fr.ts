@@ -1259,7 +1259,7 @@ export const fr: Strings = {
     version: (name: string, build: string | null) => (build ? `Version ${name} (${build})` : `Version ${name}`),
     weather: 'Température à l’accueil',
     weatherHint: 'Dans la carte de la prochaine prière, via Open-Meteo, pour votre lieu enregistré',
-    weatherKinds: { sun: 'Ensoleillé', moon: 'Dégagé', partly: 'Peu nuageux', cloud: 'Nuageux', fog: 'Brouillard', rain: 'Pluie', snow: 'Neige', storm: 'Orage', dust: 'Poussière' },
+    weatherKinds: { sun: 'Ensoleillé', moon: 'Dégagé', mostly: 'Plutôt dégagé', partly: 'Peu nuageux', cloud: 'Nuageux', dark: 'Couvert', fog: 'Brouillard', drizzle: 'Bruine', rain: 'Pluie', showers: 'Averses', snow: 'Neige', storm: 'Orage', dust: 'Poussière' },
     weatherA11y: (temp: string, kind: string, max: string, min: string) => `Température ${temp}, ${kind}, maximale ${max}, minimale ${min}`,
     sunriseInWidget: 'Afficher le Chourouq sur le widget',
     azkarSettings: 'Réglages des adhkar',

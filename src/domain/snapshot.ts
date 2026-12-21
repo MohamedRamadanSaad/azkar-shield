@@ -20,7 +20,7 @@ import { RIYADH } from './settings';
 import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetShow, WidgetTheme } from './types';
 import { autoPhase, styleFor, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
-import { isDayAt, shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
+import { isDayAt, shownWeather, weatherDim, weatherKind, type Weather, type WeatherKind } from './weather';
 import { sunnahNow } from './sunnah';
 import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
 
@@ -117,7 +117,7 @@ export interface Snapshot {
   /** Where the temperature is read (the saved place), or absent when it is switched off in Settings. */
   readonly weatherSpot?: { readonly lat: number; readonly lon: number };
   /** The temperature in the medium widget (Mohamed, 17 Dec), added by withWeather. */
-  readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string; readonly cond: string };
+  readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string; readonly cond: string; /** Night: the moon. */ readonly night?: boolean; /** A sun that is not bright: no rays. */ readonly dim?: boolean };
   /**
    * The regular sunnah of the prayer whose adhan has gone (Mohamed, 21 Dec), as the reminder words it
    * («سنة الظهر: أربع قبلها وركعتان بعدها»), on one line or as its title over its words; absent for
@@ -126,6 +126,9 @@ export interface Snapshot {
   readonly rawatib?: { readonly line: string; readonly title: string; readonly body: string };
   /** The weather drawn faintly behind the content (widget/weatherMark), added by withWeather when it is on. */
   readonly wxMark?: WeatherKind;
+  /** The picture behind the content at night (the moon) and with a sun that is not bright. */
+  readonly wxNight?: boolean;
+  readonly wxDim?: boolean;
   /** Sun or moon on their arc, for the sky picture. */
   readonly sky: SkyState;
   /** The wird card of the khatma widget. */
@@ -290,15 +293,18 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
 export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: number): Snapshot {
   const spot = snapshot.weatherSpot;
   const w = spot ? shownWeather(kept, nowMs, spot.lat, spot.lon) : null;
-  if (!w) return snapshot.weather || snapshot.wxMark ? { ...snapshot, weather: undefined, wxMark: undefined } : snapshot;
+  if (!w) return snapshot.weather || snapshot.wxMark ? { ...snapshot, weather: undefined, wxMark: undefined, wxNight: undefined, wxDim: undefined } : snapshot;
   const f = fmt(snapshot.lang);
   const t = strings(snapshot.lang);
   const maghrib = snapshot.prayers.find((p) => p.id === 'maghrib')?.atMs;
-  const kind = weatherKind(w.code, isDayAt(w, nowMs, snapshot.sunrise.atMs, maghrib));
+  const day = isDayAt(w, nowMs, snapshot.sunrise.atMs, maghrib);
+  const kind = weatherKind(w.code, day, w.clouds);
+  const dim = weatherDim(w.code, day, w.clouds);
   const deg = (n: number) => `${f.num(n)}°`;
   // The temperature (and the weather over the sun) only when it is on; the picture behind the content only when that is.
-  const weather = snapshot.show?.temp !== false ? { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } : undefined;
-  return { ...snapshot, weather, wxMark: snapshot.show?.mark !== false ? kind : undefined };
+  const weather = snapshot.show?.temp !== false ? { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)), night: !day, dim } : undefined;
+  const mark = snapshot.show?.mark !== false;
+  return { ...snapshot, weather, wxMark: mark ? kind : undefined, wxNight: mark ? !day : undefined, wxDim: mark ? dim : undefined };
 }
 
 /** The snapshot as the dashboard (AzkarTimes) draws it: its own look under «الافتراضي». */

@@ -1253,7 +1253,7 @@ export const de: Strings = {
     version: (name: string, build: string | null) => (build ? `Version ${name} (${build})` : `Version ${name}`),
     weather: 'Temperatur auf der Startseite',
     weatherHint: 'In der Karte des nächsten Gebets, über Open-Meteo für deinen gespeicherten Ort',
-    weatherKinds: { sun: 'Sonnig', moon: 'Klar', partly: 'Teils bewölkt', cloud: 'Bewölkt', fog: 'Nebel', rain: 'Regen', snow: 'Schnee', storm: 'Gewitter', dust: 'Staub' },
+    weatherKinds: { sun: 'Sonnig', moon: 'Klar', mostly: 'Meist klar', partly: 'Teils bewölkt', cloud: 'Bewölkt', dark: 'Bedeckt', fog: 'Nebel', drizzle: 'Nieselregen', rain: 'Regen', showers: 'Schauer', snow: 'Schnee', storm: 'Gewitter', dust: 'Staub' },
     weatherA11y: (temp: string, kind: string, max: string, min: string) => `Temperatur ${temp}, ${kind}, Höchstwert ${max}, Tiefstwert ${min}`,
     sunriseInWidget: 'Sonnenaufgang im Widget zeigen',
     azkarSettings: 'Adhkar-Einstellungen',

@@ -396,10 +396,14 @@ const asyncNoop = async () => undefined;
 const galleryWeather = {
   load: async () => null,
   fetch: async (lat: number, lon: number) => {
-    // Today's hours, so every prayer row shows its weather (Mohamed, 21 Dec): clear, clouds at Asr, rain at Isha.
+    // Today's hours, so every prayer row shows its weather (Mohamed, 21 Dec; board «weathericons»): a
+    // clear Fajr, the sun behind a cloud at Dhuhr (code 3 under thin high cloud, the sun shining), a
+    // white-grey overcast at Asr, a few clouds at Maghrib, thunder at Isha; the card now: the sun behind a cloud.
     const d0 = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate()).getTime();
-    const hours = Array.from({ length: 48 }, (_, i) => ({ t: d0 + i * 3_600_000, temp: 12 + Math.round(8 * Math.sin(((i % 24) - 8) / 4)), code: i % 24 === 15 ? 3 : i % 24 === 19 ? 61 : i % 24 === 12 ? 2 : 0 }));
-    return { at: NOW.getTime(), lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, temp: 24, max: 27, min: 14, code: 0, day: true, hours };
+    const thin = { low: 0, mid: 0, high: 100, sun: 1 };
+    const sky = (h: number) => (h === 12 ? { code: 3, clouds: thin } : h === 15 ? { code: 3, clouds: { low: 70, mid: 10, high: 90, sun: 0 } } : h === 17 ? { code: 1 } : h === 19 ? { code: 95 } : { code: 0, clouds: { low: 0, mid: 0, high: 0, sun: 1 } });
+    const hours = Array.from({ length: 48 }, (_, i) => ({ t: d0 + i * 3_600_000, temp: 12 + Math.round(8 * Math.sin(((i % 24) - 8) / 4)), ...sky(i % 24) }));
+    return { at: NOW.getTime(), lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, temp: 24, max: 27, min: 14, code: 3, day: true, hours, clouds: thin };
   },
 };
 
