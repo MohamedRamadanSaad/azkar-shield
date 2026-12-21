@@ -4,23 +4,41 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
 {
   "children": [
     {
-      "children": [],
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "props": {
+                "allowFontScaling": false,
+                "color": "#FFEDB5",
+                "fontFamily": "IBMPlexSansArabicBold",
+                "fontSize": 10,
+                "fontWeight": "bold",
+                "maxLines": 1,
+                "text": "٩ جمادى الآخرة ١٤٤٨، الخميس، ١٩ نوفمبر",
+              },
+              "type": "TextWidget",
+            },
+          ],
+          "props": {
+            "gravity": 8388613,
+            "orientation": "VERTICAL",
+          },
+          "type": "LinearLayoutWidget",
+        },
+      ],
       "props": {
-        "allowFontScaling": false,
-        "color": "#FFEDB5",
-        "fontFamily": "IBMPlexSansArabicBold",
-        "fontSize": 10,
-        "fontWeight": "bold",
+        "gravity": 8388611,
         "margin": {
           "bottom": 2,
           "left": 0,
           "right": 0,
           "top": 0,
         },
-        "maxLines": 1,
-        "text": "٩ جمادى الآخرة ١٤٤٨، الخميس، ١٩ نوفمبر",
+        "orientation": "VERTICAL",
       },
-      "type": "TextWidget",
+      "type": "LinearLayoutWidget",
     },
     {
       "children": [
