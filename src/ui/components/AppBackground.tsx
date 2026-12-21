@@ -82,6 +82,9 @@ export function HeaderFade({ color }: { color: string }) {
 }
 
 const styles = StyleSheet.create({
-  fade: { position: 'absolute', top: 0, left: 0, right: 0, height: 28 },
+  // It sits in the header's own bottom room (TopBar paddingBottom 12) and ends 6 dp into the page, so the page
+  // at rest is never under it: a button at the top keeps its whole edge (Mohamed, 21 Dec, stats tabs). What
+  // scrolls up still fades into the header instead of a hard cut.
+  fade: { position: 'absolute', top: -12, left: 0, right: 0, height: 18 },
   layer: { position: 'absolute', top: 0, left: 0, right: 0 },
 });
