@@ -8,4 +8,4 @@ export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
 /** The app's Facebook page (Mohamed, 17 Dec). */
 export const FACEBOOK_URL = 'https://www.facebook.com/share/1CvLGZcuZm/';
 /** Where «أرسل ملاحظة» writes: the developer's contact address shown on the Google Play listing. */
-export const SUPPORT_EMAIL = 'm.ramadansaad@gmail.com';
+export const SUPPORT_EMAIL = 'support@sabil-elmomneen.org';
