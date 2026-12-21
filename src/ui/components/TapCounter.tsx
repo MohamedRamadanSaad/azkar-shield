@@ -98,7 +98,7 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
             {labels.num(up ? total - remaining : remaining)}
           </Text>
         )}
-        {word ? null : <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12, maxWidth: Math.round(size * 0.74) }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>}
+        {word ? null : <Text maxFontSizeMultiplier={1.1} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12, maxWidth: Math.round(size * 0.74) }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>}
       </View>
     </Pressable>
   );

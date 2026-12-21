@@ -18,7 +18,7 @@ import { TimesWidget } from '../../../widget/ShieldWidgets';
 import { PrayerWide } from '../../../widget/PrayerWidgets';
 import { SwitchRow } from '../../components/SettingsKit';
 import { Segmented } from '../../components/Segmented';
-import { FONTS } from '../../theme';
+import { FONTS, MIN_TOUCH } from '../../theme';
 import { styles, useSettingsLook } from './look';
 
 /** The colours a chip shows: one for a single look, two or three for «الافتراضي» and «تلقائي». */
@@ -183,7 +183,7 @@ const local = StyleSheet.create({
   preview: { alignItems: 'center', gap: 10, marginVertical: 6 },
   block: { paddingVertical: 12, gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5 },
   chipText: { fontSize: 13 },
   swatch: { width: 18, height: 18, borderRadius: 9, overflow: 'hidden', flexDirection: 'row' },
 });
