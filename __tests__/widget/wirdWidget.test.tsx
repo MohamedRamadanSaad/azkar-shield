@@ -38,4 +38,22 @@ describe('wird widget', () => {
     expect(texts(tree(settings(null)))).toEqual([DATE(), '', 'ورد الختمة', 'ابدأ ختمة']);
     expect(texts(tree(settings(plan, 'en')))).toEqual([DATE('en'), "Today's portion", '0%', 'Al-Faatiha 1 – Al-Baqara 141', 'Pages 1–21']);
   });
+
+  it('fits a 4×2 of 250 × 110 (21 Dec: the pages line ran 3 dp past its room)', () => {
+    const at = (font: number, lang: Settings['language'] = 'ar') =>
+      buildWidgetTree(renderWidgetFor(WIDGET_NAMES.wird, { ...buildSnapshot(NOW, settings(plan, lang), EMPTY_PROGRESS), font }, { width: 250, height: 110 })) as Node;
+    const portion = (t: Node) => flatten(t).find((n) => n.type === 'TextWidget' && String(n.props.text).includes('–') && String(n.props.text).includes('١٤١'))!;
+    // At the usual text size: the portion on one line, the pages under it, all within the card.
+    const t1 = at(1);
+    expect(texts(t1)).toEqual([DATE(), '٠٪', 'ورد اليوم', 'الفاتحة ١ – البقرة ١٤١', 'الصفحات ١–٢١']);
+    expect(portion(t1).props.maxLines).toBe(1);
+    expect(portion(t1).props.fontSize).toBeGreaterThanOrEqual(10);
+    // At 1.3: the spacing tightens and the pages line gives way; the portion stays whole.
+    for (const lang of ['ar', 'en', 'de'] as const) {
+      const t = at(1.3, lang);
+      expect(texts(t).some((x) => /١–٢١|1–21/.test(String(x)))).toBe(false);
+      const line = flatten(t).find((n) => n.type === 'TextWidget' && /141|١٤١/.test(String(n.props.text)))!;
+      expect([lang, (line.props.fontSize as number) >= 10]).toEqual([lang, true]);
+    }
+  });
 });

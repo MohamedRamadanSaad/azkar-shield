@@ -852,14 +852,37 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
   const w = snapshot.wird;
   const k = widgetScale(size, 150);
   const kf = k * (snapshot.font ?? 1);
-  // The portion line may wrap to two lines: shrink it until the whole card fits the height.
+  // Everything fits the height (21 Dec: on a 4×2 of 250 × 110 the pages line ran 3 dp past its room):
+  // the portion on one line when it fits the width, else two; then tighter spacing; then the pages
+  // line gives way (the portion keeps its from–to); then the dates.
   const H = size && size.height > 0 ? size.height : 150;
-  const date = snapshot.show?.date !== false;
-  const dates = datesFit(snapshot, (size?.width ?? 340) - 2 * Math.round(16 * k), Math.round(12 * kf), true);
+  const W = size && size.width > 0 ? size.width : 340;
+  const showDate = snapshot.show?.date !== false;
+  const dates = datesFit(snapshot, W - 2 * Math.round(16 * k), Math.round(12 * kf), true);
   // The small shield by the title, never under 27 dp so its percentage reads (21 Dec 07:31).
   const wirdShield = Math.max(27, Math.round(16 * k));
-  const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * Math.round(12 * k) + Math.max(line(Math.round(15 * kf)), Math.round((wirdShield * 134) / 120)) + Math.round(6 * k) + (w.sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : Math.round(10 * k) + 6);
-  const lineSize = Math.max(10, Math.min(Math.round(18 * kf), Math.floor((H - fixedH - 2) / (2 * LINE_EM))));
+  const innerW = W - 2 * Math.round(16 * k);
+  const plan = (level: number) => {
+    const tight = level >= 1;
+    const date = showDate && level < 3;
+    const sub = !!w.sub && level < 2;
+    const padV = tight ? Math.min(6, Math.round(12 * k)) : Math.round(12 * k);
+    const lineGap = tight ? 3 : Math.round(6 * k);
+    const barGap = tight ? 5 : Math.round(10 * k);
+    const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * padV + Math.max(line(Math.round(15 * kf)), Math.round((wirdShield * 134) / 120)) + lineGap + (sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : barGap + 6);
+    const room = H - fixedH - 2;
+    const want = Math.round(18 * kf);
+    // One line when the portion fits the width at the size the height allows; else two lines.
+    const one = Math.min(want, Math.floor(room / LINE_EM), Math.floor(innerW / Math.max(1, textEms(w.line))));
+    const two = Math.min(want, Math.floor(room / (2 * LINE_EM)));
+    const oneFits = one >= 10 && textEms(w.line) * one <= innerW;
+    const lineSize = oneFits ? one : two;
+    const lines = oneFits ? 1 : 2;
+    return { date, sub, padV, lineGap, barGap, lineSize, lines, fits: lineSize >= 10 && fixedH + lines * line(lineSize) <= H };
+  };
+  const p = [0, 1, 2, 3].map(plan).find((x) => x.fits) ?? { ...plan(3), lineSize: 10 };
+  const date = p.date;
+  const lineSize = p.lineSize;
   const align = snapshot.lang === 'ar' ? ('flex-end' as const) : ('flex-start' as const);
   const fill = Math.round(Math.max(0, Math.min(1, w.progress)) * 1000);
   return (
@@ -867,7 +890,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
       clickAction="OPEN_URI"
       clickActionData={{ uri: WIRD_URI }}
       accessibilityLabel={`${w.title} ${w.line}`}
-      style={{ ...card(snapshot), flexDirection: 'column', justifyContent: 'center', alignItems: align, paddingHorizontal: Math.round(16 * k), paddingVertical: Math.round(12 * k) }}
+      style={{ ...card(snapshot), flexDirection: 'column', justifyContent: 'center', alignItems: align, paddingHorizontal: Math.round(16 * k), paddingVertical: p.padV }}
     >
       {date ? (
         <FlexWidget style={{ marginBottom: 2 }}>
@@ -895,12 +918,12 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
           <TextWidget allowFontScaling={false} key="p" text={w.percentLabel} maxLines={1} style={{ fontSize: Math.round(13 * kf), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />,
         ])}
       </FlexWidget>
-      <TextWidget allowFontScaling={false} text={w.line} maxLines={2} style={{ marginTop: Math.round(6 * k), fontSize: lineSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: snapshot.lang === 'ar' ? 'right' : 'left' }} />
-      {w.sub ? <TextWidget allowFontScaling={false} text={w.sub} maxLines={1} style={{ marginTop: 2, fontSize: Math.round(13 * kf), color: C.muted, fontFamily: FONT }} /> : <FlexWidget style={{ height: 1 }} />}
+      <TextWidget allowFontScaling={false} text={w.line} maxLines={p.lines} style={{ marginTop: p.lineGap, fontSize: lineSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: snapshot.lang === 'ar' ? 'right' : 'left' }} />
+      {w.sub && p.sub ? <TextWidget allowFontScaling={false} text={w.sub} maxLines={1} style={{ marginTop: 2, fontSize: Math.round(13 * kf), color: C.muted, fontFamily: FONT }} /> : <FlexWidget style={{ height: 1 }} />}
       {w.state === 'none' ? (
         <FlexWidget style={{ height: 1 }} />
       ) : (
-        <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: 6, marginTop: Math.round(10 * k), borderRadius: 3, backgroundColor: C.panel }}>
+        <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: 6, marginTop: p.barGap, borderRadius: 3, backgroundColor: C.panel }}>
           {ordered(snapshot, [
             <FlexWidget key="f" style={{ flex: Math.max(1, fill), height: 6, borderRadius: 3, backgroundColor: C.accent }} />,
             <FlexWidget key="r" style={{ flex: Math.max(1, 1000 - fill), height: 6 }} />,

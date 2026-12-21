@@ -132,7 +132,7 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
         "allowFontScaling": false,
         "color": "#FFFFFF",
         "fontFamily": "IBMPlexSansArabicBold",
-        "fontSize": 11,
+        "fontSize": 16,
         "fontWeight": "bold",
         "margin": {
           "bottom": 0,
@@ -140,7 +140,7 @@ exports[`wird widget shows today's portion and progress, and opens the wird 1`] 
           "right": 0,
           "top": 5,
         },
-        "maxLines": 2,
+        "maxLines": 1,
         "text": "الفاتحة ١ – البقرة ١٤١",
         "textAlign": "right",
       },
