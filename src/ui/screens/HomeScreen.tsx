@@ -147,6 +147,15 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // The scroll hint shows until the first scroll down, then not again while the app runs.
   const [hintOff, setHintOff] = useState(hintGone);
   const [viewH, setViewH] = useState(0);
+  // The temperatures stand in one column under each other (Mohamed, 21 Dec): the name, hour and
+  // time cells take the widest of their kind, measured from their content, in every row.
+  const [nameW, setNameW] = useState(0);
+  const [hourW, setHourW] = useState(0);
+  const [timeW, setTimeW] = useState(0);
+  const grow = (set: (f: (n: number) => number) => void) => (e: { nativeEvent: { layout: { width: number } } }) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    set((n) => (w > n ? w : n));
+  };
   const [contentH, setContentH] = useState(0);
   const lastPage = settings.quran.page;
   const lastRef = refOf(PAGE_STARTS[lastPage - 1]);
@@ -281,7 +290,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
           >
             {rowFlash(p.id)}
-            <View style={s.nameCell}>
+            <View testID={`prayer-name-cell-${p.id}`} style={[s.nameCell, nameW > 0 && { flexBasis: nameW + 4 }]}>
+              <View style={s.nameBox} onLayout={grow(setNameW)}>
               <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
               {/* How long is left until it, on its own line under the name (Mohamed, 15 Dec, design أ);
                   nothing once it has passed. */}
@@ -290,11 +300,14 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                   {t.home.leftBadge(f.duration(leftOf(p.id) as number))}
                 </Text>
               ) : null}
+              </View>
             </View>
             {(() => {
               const h = hourOf(p.atMs);
               return h ? (
-                <View style={s.hourCell}>
+                <View style={[s.hourCell, hourW > 0 && { minWidth: hourW + 12 }]}>
+                  <View testID={`prayer-weather-cell-${p.id}`} style={[s.hourBox, hourW > 0 && { minWidth: hourW }]}>
+                  <View onLayout={grow(setHourW)}>
                   <HourChip
                     testID={`prayer-weather-${p.id}`}
                     temp={h.temp}
@@ -304,10 +317,13 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                     dim={!p.isNext && !leftOf(p.id)}
                     label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.kind]}`}
                   />
+                  </View>
+                  </View>
                 </View>
               ) : null;
             })()}
-            <View style={s.timeCell}>
+            <View testID={`prayer-time-cell-${p.id}`} style={[s.timeCol, timeW > 0 && { minWidth: timeW }]}>
+            <View style={s.timeCell} onLayout={grow(setTimeW)}>
               <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
               {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
               <AlarmBell
@@ -317,6 +333,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                 label={t.settings.preAlarm.bellA11y(p.name)}
                 testID={`home-bell-${p.id}`}
               />
+            </View>
             </View>
           </Pressable>
         )).flatMap((row, i) =>
@@ -540,10 +557,13 @@ const styles = StyleSheet.create({
   // The words give way (wrap) so the live clock beside them always stays inside the card.
   shrink: { flexShrink: 1, minWidth: 0, marginEnd: 8 },
   list: { paddingHorizontal: 8, paddingVertical: 6 },
-  prayerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingHorizontal: 12, borderRadius: 12 },
+  // Every row keeps the next prayer's start border (clear), so the columns line up with its row too.
+  prayerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderStartWidth: 4, borderStartColor: 'transparent' },
   nextRow: { borderStartWidth: 4, marginVertical: 2 },
   prayerName: { fontFamily: FONTS.medium, fontSize: 16 },
-  nameCell: { flexShrink: 1, gap: 1, paddingVertical: 4 },
+  // As wide as the widest name in the list (the same in every row); it gives way first on a narrow phone.
+  nameCell: { flexGrow: 0, flexShrink: 1, minWidth: 0, paddingVertical: 4 },
+  nameBox: { alignSelf: 'flex-start', maxWidth: '100%', gap: 1 },
   leftLine: { fontFamily: FONTS.regular, fontSize: 12.5 },
   prayerTime: { fontFamily: FONTS.medium, fontSize: 16 },
   bold: { fontFamily: FONTS.bold },
@@ -568,7 +588,12 @@ const styles = StyleSheet.create({
   placeTap: { flexShrink: 1 },
   timeCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   // Its own width always (never under the time on narrow phones with large text): the name wraps first.
-  hourCell: { flexGrow: 1, flexShrink: 0, alignItems: 'center', paddingHorizontal: 6 },
+  // Every row gives the weather the same middle band, and inside it one box as wide as the
+  // widest reading, so the icons and the degrees stand under each other.
+  hourCell: { flexGrow: 1, flexShrink: 0, flexBasis: 0, alignItems: 'center', paddingHorizontal: 6 },
+  hourBox: { alignItems: 'flex-start' },
+  // The bells stay at the row's end and the times sit beside them.
+  timeCol: { flexShrink: 0, flexDirection: 'row', justifyContent: 'flex-end' },
   badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   azkarTitle: { fontFamily: FONTS.bold, fontSize: 17 },
   azkarSub: { fontFamily: FONTS.regular, fontSize: 13 },

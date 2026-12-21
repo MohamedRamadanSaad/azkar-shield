@@ -1,5 +1,5 @@
 /** The temperature on home, and its switch (Mohamed, 16 Dec). */
-import { screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { Weather } from '../../src/domain/weather';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -48,6 +48,29 @@ describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
     expect(style('isha').some((x: { opacity?: number } | undefined) => x?.opacity === 0.55)).toBe(false);
     // The hour forecasts a number, and the label says the sky in words.
     expect(screen.getByTestId('prayer-weather-dhuhr').props.accessibilityLabel).toMatch(/°/);
+  });
+
+  it('stands the degrees under each other: every row takes the widest reading and the widest time (Mohamed, 21 Dec)', async () => {
+    const noon = new Date(2026, 11, 16, 13, 0);
+    const d = { load: jest.fn(async () => ({ ...withHours, at: noon.getTime() - 60_000 })), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={d} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
+    const ids = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    for (const id of ids) await screen.findByTestId(`prayer-weather-${id}`);
+    // Each reading and each time reports its own width; the widest wins for all rows.
+    const widths: Record<string, [number, number]> = { fajr: [40, 60], dhuhr: [52, 70], asr: [46, 64], maghrib: [44, 62], isha: [48, 66] };
+    await act(async () => {
+      for (const id of ids) {
+        fireEvent(screen.getByTestId(`prayer-weather-${id}`).parent!, 'layout', { nativeEvent: { layout: { width: widths[id][0], height: 20 } } });
+        fireEvent(screen.getByTestId(`home-bell-${id}`).parent!, 'layout', { nativeEvent: { layout: { width: widths[id][1], height: 40 } } });
+        fireEvent(screen.getByTestId(`prayer-name-cell-${id}`).children[0] as never, 'layout', { nativeEvent: { layout: { width: 50 + widths[id][0], height: 40 } } });
+      }
+    });
+    const flat = (id: string) => Object.assign({}, ...[screen.getByTestId(id).props.style].flat(3).filter(Boolean));
+    for (const id of ids) {
+      expect(flat(`prayer-weather-cell-${id}`).minWidth).toBe(52);
+      expect(flat(`prayer-time-cell-${id}`).minWidth).toBe(70);
+      expect(flat(`prayer-name-cell-${id}`).flexBasis).toBe(106);
+    }
   });
 
   it('shows nothing beside the prayers when the reading has no hours (offline or an old reading)', async () => {
