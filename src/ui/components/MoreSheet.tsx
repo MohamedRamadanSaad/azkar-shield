@@ -255,7 +255,7 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
                     accessibilityRole="button"
                     accessibilityState={{ selected: it.selected }}
                     onPress={it.onPress}
-                    style={[styles.tile, tight && styles.tileTight, it.selected && { backgroundColor: c.accentSoft }]}
+                    style={[styles.tile, tight && styles.tileTight, tight && s.items.some((x) => x.badge) && styles.tileUnderBadge, it.selected && { backgroundColor: c.accentSoft }]}
                   >
                     {/* A drawing takes the same box as the line icons, so its label sits level with its neighbours'. */}
                     {it.art ? <View testID={`more-${it.key}-art`} style={[styles.art, { height: tight ? 30 : 34 }]}>{it.art}</View> :
@@ -268,7 +268,7 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
                       {it.label}
                     </Text>
                     {it.badge ? (
-                      <View testID={`more-${it.key}-badge`} style={[styles.badge, { backgroundColor: c.accent }]}>
+                      <View testID={`more-${it.key}-badge`} style={[styles.badge, tight && styles.badgeTight, { backgroundColor: c.accent }]}>
                         <Text maxFontSizeMultiplier={1.15} style={[styles.badgeText, { color: c.onAccent }]}>{it.badge}</Text>
                       </View>
                     ) : null}
@@ -399,9 +399,12 @@ const styles = StyleSheet.create({
   measureWord: { position: 'absolute', top: 0, start: 0 },
   tile: { alignItems: 'center', gap: 5, paddingVertical: 10, paddingHorizontal: 2, borderRadius: 14 },
   tileTight: { paddingVertical: 4, gap: 2 },
+  // On a short phone the tiles are close-set: a row with a badge keeps a little room for it above the drawings.
+  tileUnderBadge: { paddingTop: 13 },
   art: { alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: FONTS.semibold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   badge: { position: 'absolute', top: 4, end: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
+  badgeTight: { top: 0, end: 0, paddingHorizontal: 4, paddingVertical: 0 },
   badgeText: { fontFamily: FONTS.bold, fontSize: 10 },
   none: { fontFamily: FONTS.regular, fontSize: 13, textAlign: 'center', paddingVertical: 14 },
 });
