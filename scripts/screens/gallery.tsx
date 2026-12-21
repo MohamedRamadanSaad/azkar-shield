@@ -385,7 +385,12 @@ const asyncNoop = async () => undefined;
 /** The temperature on home: a fixed reading at the gallery's place, never the network. */
 const galleryWeather = {
   load: async () => null,
-  fetch: async (lat: number, lon: number) => ({ at: NOW.getTime(), lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, temp: 24, max: 27, min: 14, code: 0, day: true }),
+  fetch: async (lat: number, lon: number) => {
+    // Today's hours, so every prayer row shows its weather (Mohamed, 21 Dec): clear, clouds at Asr, rain at Isha.
+    const d0 = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate()).getTime();
+    const hours = Array.from({ length: 48 }, (_, i) => ({ t: d0 + i * 3_600_000, temp: 12 + Math.round(8 * Math.sin(((i % 24) - 8) / 4)), code: i % 24 === 15 ? 3 : i % 24 === 19 ? 61 : i % 24 === 12 ? 2 : 0 }));
+    return { at: NOW.getTime(), lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, temp: 24, max: 27, min: 14, code: 0, day: true, hours };
+  },
 };
 
 function Frame({ tab, children, top = true, more = false }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean }) {
