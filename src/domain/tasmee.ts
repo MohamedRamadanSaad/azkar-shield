@@ -128,8 +128,12 @@ export interface LiveState {
   readonly back?: { readonly from: WordAt; readonly at: WordAt; readonly near: WordAt | null } | null;
 }
 
-/** How far ahead of the furthest word reached a note may stand and still show, inside the ayah being read (in words). */
-export const NOTE_AHEAD = 3;
+/**
+ * How far ahead of the furthest word reached a note may stand and still show, inside the ayah being read (in words):
+ * only the very next word, the one the reader is saying (Mohamed, 21 Dec: «لقيت علامة ظهرت على كلمة لسه مقرتهاش
+ * بس في نفس الآية»; it was three). A note further on waits until the reader gets there.
+ */
+export const NOTE_AHEAD = 1;
 /**
  * How far past the next expected word the engine may start its span when it moves into a later ayah and still
  * count as going on in order (a word or two it did not place, as at a breath before the next ayah).
@@ -295,7 +299,9 @@ export function applyEvents(
    * reached, or the passage's first word before anything is heard): the engine cannot have heard it yet.
    */
   const ahead = (at: WordAt, leftOut = false) => {
-    const base = furthest ?? (scope.kind === 'range' ? { g: scope.from, w: 0 } : null);
+    // While a stop holds the place back, the reader has still been heard up to the word kept aside.
+    const reached = pendingFurthest && (!furthest || before(furthest, pendingFurthest)) ? pendingFurthest : furthest;
+    const base = reached ?? (scope.kind === 'range' ? { g: scope.from, w: 0 } : null);
     if (!base || !before(base, at)) return false;
     // A word left out right after the furthest one reached is never ahead, even the next ayah's first
     // word: a skip is caught there (an ayah left out whole). Any other note there waits for the reader.
