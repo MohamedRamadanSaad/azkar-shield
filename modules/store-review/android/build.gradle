@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.storereview'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.storereview"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Google Play In-App Review: Play's own rating sheet over the app (Mohamed, 21 Dec).
+  implementation "com.google.android.play:review:2.0.2"
+}

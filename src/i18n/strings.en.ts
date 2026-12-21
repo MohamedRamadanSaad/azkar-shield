@@ -1061,6 +1061,17 @@ export const en: Strings = {
     report: 'Spotted an error in a text? We report it to the source itself and never edit its texts inside the app.',
     open: 'Sources',
   },
+  review: {
+    title: 'Rate Muslim Shield',
+    body: 'Your rating encourages others, so rate the app so that Muslims may benefit from it. And if you find a flaw, send it to us: it is reported that ʿUmar ibn al-Khaṭṭāb, may Allah be pleased with him, said: “May Allah have mercy on whoever gifts me my faults.”',
+    source: 'Cited by al-Dārimī in the introduction of his Sunan (649), in the letter of ʿAbbād ibn ʿAbbād al-Khawwāṣ, who relates it from ʿUmar without a chain.',
+    rate: 'Rate in the store',
+    feedback: 'Send a note',
+    later: 'Later',
+    never: 'Don’t ask me again',
+    feedbackSubject: 'A note on the Muslim Shield app',
+    feedbackBody: (version) => `\n\n\nVersion: ${version}`,
+  },
   about: {
     title: 'About',
     intention: 'This app is made seeking the pleasure of Allah, as an ongoing charity for its maker and his parents, God willing.',
