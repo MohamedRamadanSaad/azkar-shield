@@ -438,7 +438,8 @@ const styles = StyleSheet.create({
   sheetFields: { flexShrink: 1 },
   sheetFieldsBody: { gap: 10 },
   root: { flex: 1 },
-  segWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
+  // The same room under the header as the other screens' tabs (Mohamed, 21 Dec: it sat into the header).
+  segWrap: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   counterView: { flex: 1 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6 },
   navBtn: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
