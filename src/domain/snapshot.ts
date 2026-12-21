@@ -21,6 +21,7 @@ import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, Sessio
 import { autoPhase, styleFor, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
 import { isDayAt, shownWeather, weatherKind, type Weather, type WeatherKind } from './weather';
+import { sunnahNow } from './sunnah';
 import { describe, nextPortion, todayOf, wirdDay, type WirdSettings } from './wird';
 
 export interface PrayerRow {
@@ -117,6 +118,12 @@ export interface Snapshot {
   readonly weatherSpot?: { readonly lat: number; readonly lon: number };
   /** The temperature in the medium widget (Mohamed, 17 Dec), added by withWeather. */
   readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string; readonly cond: string };
+  /**
+   * The regular sunnah of the prayer whose adhan has gone (Mohamed, 21 Dec), as the reminder words it
+   * («سنة الظهر: أربع قبلها وركعتان بعدها»), on one line or as its title over its words; absent for
+   * Asr and between sunrise and Dhuhr (a widget with no room for it leaves it out).
+   */
+  readonly rawatib?: { readonly line: string; readonly title: string; readonly body: string };
   /** The weather drawn faintly behind the content (widget/weatherMark), added by withWeather when it is on. */
   readonly wxMark?: WeatherKind;
   /** Sun or moon on their arc, for the sky picture. */
@@ -173,6 +180,12 @@ export function cheerFor(summary: SessionSummary, lang: Lang = 'ar'): string {
   return c.begun;
 }
 
+/** «سنة الظهر: أربع قبلها وركعتان بعدها»: the reminder's title and words in one line (French puts a space before the colon; the words go on in lower case). */
+function rawatibLine(lang: Lang, title: string, body: string): { line: string; title: string; body: string } {
+  if (lang === 'ar') return { line: `${title}: ${body}`, title, body };
+  return { line: `${title}${lang === 'fr' ? '\u00A0:' : ':'} ${body.charAt(0).toLowerCase()}${body.slice(1)}`, title, body };
+}
+
 export function buildSnapshot(now: Date, settings: Settings, progress: ProgressState): Snapshot {
   const lang = settings.language ?? 'ar';
   const f = fmt(lang);
@@ -197,8 +210,11 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const look = widgetLook(styleFor(style, false), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
   const dashLook = widgetLook(styleFor(style, true), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
   const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true, mark: true };
+  const sunnah = sunnahNow(now, today);
   const refreshAtMs = Math.min(
     upcoming.at.getTime(),
+    // Fajr's sunnah leaves the widgets at sunrise.
+    sunnah === 'fajr' ? today.sunrise.getTime() : Infinity,
     alert.changesAt?.getTime() ?? Infinity,
     now.getTime() + SKY_REFRESH_MS,
     // «تلقائي» changes colour at its own times.
@@ -260,6 +276,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     refreshAtMs,
     builtAtMs: now.getTime(),
     weatherSpot: settings.showWeather && (show.temp || show.mark) ? { lat: settings.location.latitude, lon: settings.location.longitude } : undefined,
+    rawatib: sunnah ? rawatibLine(lang, t.sunnah.notifTitle[sunnah], t.sunnah.notifBody[sunnah]) : undefined,
     sky: skyState(now, settings.location, today),
     wird: wirdCard(now, settings.wird, today.fajr, lang),
   };

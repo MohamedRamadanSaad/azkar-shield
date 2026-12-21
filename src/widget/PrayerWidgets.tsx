@@ -111,8 +111,11 @@ function Countdown({ s, width, size, color }: { s: Snapshot; width: number; size
   );
 }
 
-/** How the next prayer's block fits its box: the name's size, and whether the date over it and the countdown under it fit too. */
-type HeadFit = { readonly n: number; readonly date: DatesFit | null; readonly sub: boolean; readonly full: boolean };
+/**
+ * How the next prayer's block fits its box: the name's size, and whether the date over it and the
+ * countdown under it fit too; `raw` how the rawatib line goes under them.
+ */
+type HeadFit = { readonly n: number; readonly date: DatesFit | null; readonly sub: boolean; readonly full: boolean; readonly raw: RawFit };
 
 const smOf = (n: number) => clamp(Math.round(n * 0.46), 10, 17);
 /** The live countdown under the name: bold, a little over half the name's size. */
@@ -141,11 +144,51 @@ function headFit(s: Snapshot, width: number, height: number, cap: number): HeadF
   const best = (sub: boolean, least: number, small = false): HeadFit | null => {
     let n = fitN;
     while (n > least && need(n, sub, small) > height) n -= 1;
-    return n >= least && need(n, sub, small) <= height ? { n, date: dateAt(n, small), sub, full: sub === show.next } : null;
+    return n >= least && need(n, sub, small) <= height ? { n, date: dateAt(n, small), sub, full: sub === show.next, raw: NO_RAW } : null;
   };
   const d9 = dateAt(10, true);
   const forced = clamp(Math.min(fitN, Math.floor((height - (d9 ? datesH(d9) : 0)) / LINE_EM)), 10, 99);
-  return best(show.next, 13) ?? best(show.next, 10) ?? best(show.next, 10, true) ?? best(false, 10, true) ?? { n: forced, date: d9, sub: false, full: !show.next };
+  const fit = best(show.next, 13) ?? best(show.next, 10) ?? best(show.next, 10, true) ?? best(false, 10, true) ?? { n: forced, date: d9, sub: false, full: !show.next, raw: NO_RAW };
+  // The rawatib line in the room left once everything else fits (21 Dec): the name gives up to a
+  // fifth of its size for it, never under 13; else it is left out.
+  if (!fit.full || !s.rawatib) return fit;
+  const used = (n: number) => line(n) + (fit.date ? datesH(fit.date) : 0) + (fit.sub ? Math.round(liveOf(n) * 1.3) : 0);
+  for (let n = fit.n; n >= Math.max(13, Math.round(fit.n * 0.8)); n -= 1) {
+    const raw = rawatibFit(s, width, height - used(n), n);
+    if (raw.fs) return { ...fit, n, raw };
+  }
+  return fit;
+}
+
+/** How the rawatib line is drawn: its size and its lines (0 and none: left out). */
+type RawFit = { readonly fs: number; readonly lines: readonly string[] };
+const NO_RAW: RawFit = { fs: 0, lines: [] };
+
+/**
+ * The rawatib line in `width` × `room`: as large as the dates (never under 10), on one line, else its
+ * title over its words; left out when neither fits whole.
+ */
+function rawatibFit(s: Snapshot, width: number, room: number, n: number): RawFit {
+  const r = s.rawatib;
+  if (!r) return NO_RAW;
+  const fits = (lines: string[], fs: number) => lines.every((l) => textEms(l, 0.5) * fs + 2 <= width) && lines.length * line(fs) <= room;
+  for (let fs = smOf(n); fs >= 10; fs -= 1) {
+    if (fits([r.line], fs)) return { fs, lines: [r.line] };
+    if (fits([r.title, r.body], fs)) return { fs, lines: [r.title, r.body] };
+  }
+  return NO_RAW;
+}
+
+/** The rawatib line («سنة الظهر: أربع قبلها وركعتان بعدها»), muted, each of its lines whole. */
+function RawatibLines({ s, fit }: { s: Snapshot; fit: RawFit }) {
+  const c = pal(s);
+  return (
+    <FlexWidget style={{ flexDirection: 'column', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
+      {fit.lines.map((l, i) => (
+        <TextWidget key={i} allowFontScaling={false} text={l} maxLines={1} style={{ fontSize: fit.fs, color: c.soft, fontFamily: BOLD, fontWeight: 'bold' }} />
+      ))}
+    </FlexWidget>
+  );
 }
 
 /** The dates, then the next prayer's name (bold, as big as the box allows) with its time, then the live countdown. */
@@ -172,6 +215,7 @@ function Head({ s, width, fit }: { s: Snapshot; width: number; fit: HeadFit }) {
     const cd = Math.max(10, Math.min(liveOf(fit.n), Math.floor(width / countEms(s))));
     items.push(<Countdown key="c" s={s} width={Math.min(width, Math.round(cd * countEms(s)))} size={cd} />);
   }
+  if (fit.raw.fs) items.push(<RawatibLines key="r" s={s} fit={fit.raw} />);
   return <FlexWidget style={{ flexDirection: 'column', alignItems: rtlOf(s) ? 'flex-end' : 'flex-start', width }}>{items}</FlexWidget>;
 }
 
@@ -673,8 +717,8 @@ export function PrayerArc({ snapshot: s, size }: { snapshot: Snapshot; size?: Wi
   while (!headOk() && chipsH > chipsMin) chipsH -= 1;
   while (!headOk() && skyH > ARC_MIN_H) skyH -= 1;
   if (!headOk()) return <PrayerWide snapshot={s} size={size} />;
-  const midH = ih - skyH - chipsH - 2 * gapV;
   const headW = show.azkar ? Math.round((iw - 10) * 0.56) : iw;
+  const midH = ih - skyH - chipsH - 2 * gapV;
   const compactAz = midH < shieldH(10, false);
   const az = show.azkar ? azkarFs(s, iw - headW - 10, midH, Math.round(15 * f), compactAz) : 0;
   const withAz = headFit(s, headW, midH, Math.round(34 * f));
@@ -682,7 +726,21 @@ export function PrayerArc({ snapshot: s, size }: { snapshot: Snapshot; size?: Wi
   const azInSky = show.azkar && (!withAz.full || !azkarFits(s, iw - headW - 10, az, compactAz));
   const fit = azInSky ? headFit(s, iw, midH, Math.round(34 * f)) : withAz;
   const mid: ReactElement[] = [<Head key="h" s={s} width={azInSky ? iw : headW} fit={fit} />];
-  if (show.azkar && !azInSky) mid.push(<Azkar key="a" s={s} fs={az} compact={compactAz} />);
+  // With no room under the countdown, the rawatib line goes under the azkar beside it, when it fits there whole.
+  const azW = iw - headW - 10;
+  const raw = show.azkar && !azInSky && !fit.raw.fs ? rawatibFit(s, azW, midH - shieldH(az, compactAz) - 4, Math.round(24 * f)) : NO_RAW;
+  if (show.azkar && !azInSky)
+    mid.push(
+      raw.fs ? (
+        <FlexWidget key="a" style={{ flexDirection: 'column', width: azW, alignItems: rtlOf(s) ? 'flex-end' : 'flex-start' }}>
+          <Azkar s={s} fs={az} compact={compactAz} />
+          <FlexWidget style={{ height: 4 }} />
+          <RawatibLines s={s} fit={raw} />
+        </FlexWidget>
+      ) : (
+        <Azkar key="a" s={s} fs={az} compact={compactAz} />
+      ),
+    );
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ refreshAt: prayerRefreshAt(s) }} style={{ ...card(s, pad), flexDirection: 'column' }}>
       <SkyShield s={s} width={iw} height={skyH} shield={azInSky} />
