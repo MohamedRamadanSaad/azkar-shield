@@ -727,12 +727,13 @@ function dayLineSvg(s: Snapshot, all: readonly Row[], width: number, height: num
   let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><!--bounds ${width} ${height}-->`;
   o += `<path d="M2 ${n(y)}H${width - 2}" stroke="${s.look.line}" stroke-opacity="0.32" stroke-width="3" stroke-linecap="round" fill="none"/>`;
   if (at > 0.5) o += `<!--elapsed ${(at / all.length).toFixed(3)}--><path d="M${n(start)} ${n(y)}H${n(x)}" stroke="${lit}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
-  all.forEach((r, i) => {
+  const dot = (r: Row, i: number) => {
     const cx = along(i + 0.5);
     const past = at > 0.5 && i + 0.5 < at;
     const rr = r.isNext ? 5 : r.quiet ? 2.5 : 3.5;
     o += `<circle cx="${n(cx)}" cy="${n(y)}" r="${rr}" fill="${r.isNext ? s.look.accent : past ? lit : s.look.line}"${r.isNext || past ? '' : ' opacity="0.75"'}/>`;
-  });
+  };
+  all.forEach(dot);
   if (!body) return `${o}<circle cx="${n(x)}" cy="${n(y)}" r="4" fill="none" stroke="${s.look.accent}" stroke-width="2"/></svg>`;
   const wx = wxOf(s.weather?.kind, s.weather?.dim);
   const mark = (rr: number) => [x - rr, y - rr, 2 * rr, 2 * rr].map((v) => v.toFixed(2)).join(',');
@@ -746,7 +747,12 @@ function dayLineSvg(s: Snapshot, all: readonly Row[], width: number, height: num
   });
   const fit = { box: { w: width, h: height }, avoid, tone: wxToneOf(s.look.id, s.theme), tuck: true };
   const clip = wordsClip('wd', width, height, avoid);
-  return `${o}<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, x, y, disc, fit)}</g></svg>`;
+  o += `<defs>${clip.def}</defs>${clip.open}${weatherOver(wx, x, y, disc, fit)}</g>`;
+  // The next prayer's dot stays in sight: over the cloud as the sun comes near it.
+  all.forEach((r, i) => {
+    if (r.isNext && Math.abs(along(i + 0.5) - x) >= disc + 5) dot(r, i);
+  });
+  return `${o}</svg>`;
 }
 
 /**
