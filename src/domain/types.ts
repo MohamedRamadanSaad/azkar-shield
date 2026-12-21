@@ -219,6 +219,8 @@ export interface Settings {
   readonly talib: import('./talib').TalibState;
   /** The other «طالب العلم» programmes, kept while `talib` is the one open (Mohamed, 16 Dec). */
   readonly talibPrograms: readonly import('./talib').TalibState[];
+  /** «المهملات» of «برامجي» (Mohamed, 21 Dec): the programmes ended, newest first, to restore. */
+  readonly talibTrash: readonly import('./talib').TalibTrashed[];
   /** «ورد الختمة»: the active plan, finished khatmas and the wird's own settings (domain/wird). */
   readonly wird: import('./wird').WirdSettings;
   /** Notes and marks on ayahs (domain/quranNotes). */

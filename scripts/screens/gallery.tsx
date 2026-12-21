@@ -154,12 +154,22 @@ const talibPrograms: TalibState[] = severalPrograms
   ? [
       { ...DEFAULT_TALIB, id: 'k1', title: uiLang === 'ar' ? 'فهم جزء عمّ مع ابني' : 'Juz ʿAmma with my son', on: true, guided: true, chapters: [], sources: { quran: [30], nawawi: [], riyadh: [] }, items: [] },
       { ...DEFAULT_TALIB, id: 'k2', title: uiLang === 'ar' ? 'رياض الصالحين' : 'Riyad as-Salihin', guided: true },
+      // «برامجي» full (ten): «استعادة» waits, with its line.
+      ...(page === 'talib-programs-trash-full' ? Array.from({ length: 7 }, (_, i) => ({ ...DEFAULT_TALIB, id: `f${i}`, title: `${uiLang === 'ar' ? 'برنامج' : 'Programme'} ${i + 3}`, guided: true })) : []),
+    ]
+  : [];
+/** «المهملات» of «برامجي» (21 Dec): two programmes ended, one well on, one never started. */
+const talibTrash = page === 'talib-programs-trash' || page === 'talib-programs-trash-full'
+  ? [
+      { program: { ...DEFAULT_TALIB, id: 't1', on: true, guided: true, title: uiLang === 'ar' ? 'حفظ الأربعين النووية مع الأسرة' : 'The Forty Hadith with the whole family', chapters: [5], items: talibPool.slice(0, 7).map((h) => ({ id: h.id, learned: '2026-11-20', reviews: [] })) }, endedAt: new Date(2026, 10, 27, 9).getTime() },
+      { program: { ...DEFAULT_TALIB, id: 't2', guided: true, title: uiLang === 'ar' ? 'برنامج الأسرة' : 'Family programme' }, endedAt: new Date(2026, 8, 30, 9).getTime() },
     ]
   : [];
 const settings = {
   ...DEFAULT_SETTINGS,
   talib,
   talibPrograms,
+  talibTrash,
   ...(page.startsWith('adhan-screen') ? { prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, [ADHAN_PAGE.prayer]: ADHAN_PAGE.own } } : {}),
   // The first-launch tour covers the app shell; only the onboarding pages show it.
   onboarded: !page.startsWith('onboarding'),
@@ -399,6 +409,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
   const insets = useSafeAreaInsets();
   const mushafPage = page.startsWith('mushaf') || page.startsWith('app-mushaf');
   const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
+  // As AppShell: «برامجي» has its title, the back button and «المهملات» beside dark mode (21 Dec).
+  const talibList = page.startsWith('talib-programs');
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* As AppShell: the pattern behind every page but the mushaf's paper. */}
@@ -406,10 +418,12 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
+          title={talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
-            talibRoad && settings.talib.on ? (
+            talibList ? (
+              <IconButton testID="talib-trash" icon="trash" label={t.talib.trash} onPress={noop} background={tokens.card} color={tokens.mode === 'dark' ? '#F2B8B5' : '#B3261E'} />
+            ) : talibRoad && settings.talib.on ? (
               <IconButton testID="talib-settings" icon="sliders" label={t.talib.settings} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
             ) : tab === 'misbaha' ? (
               <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
@@ -418,7 +432,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               <HomeBell onOpenAzkar={noop} onOpenTalib={noop} />
             ) : undefined
           }
-          extraFits={talibRoad || tab === 'misbaha' || tab === 'home'}
+          extraFits={talibList ? rtl : talibRoad || tab === 'misbaha' || tab === 'home'}
+          onBack={talibList ? noop : undefined}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -681,6 +696,12 @@ function Page() {
       return <Frame tab="home"><TalibQuiz pick={1} onRoad={noop} /></Frame>;
     case 'talib-programs':
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /></Frame>;
+    case 'talib-programs-end':
+      return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-k1-end" /></Frame>;
+    case 'talib-programs-trash':
+    case 'talib-programs-trash-empty':
+    case 'talib-programs-trash-full':
+      return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} trashOpen onCloseTrash={noop} /></Frame>;
     case 'talib-cert-peek':
       return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-gate" /></Frame>;
     case 'talib-programs-rename':

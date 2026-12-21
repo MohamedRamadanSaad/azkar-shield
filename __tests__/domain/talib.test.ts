@@ -2,6 +2,10 @@ import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex } from '../../src/domain/hadith';
 import { mergeSettings } from '../../src/domain/settings';
 import {
+  cleanTrash,
+  endToTrash,
+  restoreProgram,
+  TRASH_MAX,
   DEFAULT_TALIB,
   STAGE_SIZE,
   buildTest,
@@ -191,5 +195,54 @@ describe('«طالب العلم»: the test', () => {
     const g = gapsOf('لا يدخل الجنة قاطع رحم');
     expect(g).toHaveLength(2);
     expect(g.map((i) => wordsOf('لا يدخل الجنة قاطع رحم')[i])).not.toContain('لا');
+  });
+});
+
+describe('«طالب العلم»: «المهملات» of «برامجي» (Mohamed, 21 Dec)', () => {
+  const D = DEFAULT_TALIB;
+  const a = { ...D, id: 'main', on: true, title: 'الأول' };
+  const b = { ...D, id: 'x1', on: true, title: 'برنامج الأسرة', items: [{ id: 7, learned: '2026-12-01', reviews: [] }] };
+
+  it('settings saved before the bin load with it empty, and odd entries are dropped', () => {
+    expect(mergeSettings({ talib: a }).talibTrash).toEqual([]);
+    expect(mergeSettings({ talibTrash: 'x' }).talibTrash).toEqual([]);
+    const kept = mergeSettings({ talibTrash: [{ program: b, endedAt: 5 }, { program: b }, null, { endedAt: 3 }] }).talibTrash;
+    expect(kept).toHaveLength(1);
+    expect(kept[0].program.title).toBe('برنامج الأسرة');
+    expect(cleanTrash(Array.from({ length: TRASH_MAX + 5 }, (_, i) => ({ program: b, endedAt: i })))).toHaveLength(TRASH_MAX);
+  });
+
+  it('ending moves the programme whole into the bin, newest first', () => {
+    const r = endToTrash(a, [b], [{ program: { ...D, id: 'old' }, endedAt: 1 }], 'x1', 99);
+    expect(r.talibPrograms).toEqual([]);
+    expect(r.talib.id).toBe('main');
+    expect(r.talibTrash.map((e) => [e.program.id, e.endedAt])).toEqual([['x1', 99], ['old', 1]]);
+    expect(r.talibTrash[0].program.items).toHaveLength(1);
+    // The open one: the next opens, as before.
+    const r2 = endToTrash(a, [b], [], 'main', 50);
+    expect(r2.talib.id).toBe('x1');
+    expect(r2.talibTrash[0].program.title).toBe('الأول');
+  });
+
+  it('restoring brings it back as it was; the empty programme left after ending all gives way', () => {
+    const r = restoreProgram(a, [], [{ program: b, endedAt: 9 }], 0);
+    expect(r.talib.id).toBe('main');
+    expect(r.talibPrograms).toEqual([b]);
+    expect(r.talibTrash).toEqual([]);
+    const ended = endToTrash(a, [], [], 'main', 9);
+    expect(ended.talib.on).toBe(false);
+    const back = restoreProgram(ended.talib, ended.talibPrograms, ended.talibTrash, 0);
+    expect(back.talib).toEqual(a);
+    expect(back.talibPrograms).toEqual([]);
+  });
+
+  it('a restored programme whose id was taken meanwhile gets a new one; a full list restores nothing', () => {
+    const r = restoreProgram(a, [b], [{ program: { ...b, title: 'قديم' }, endedAt: 1000 }], 0);
+    expect(r.talibPrograms).toHaveLength(2);
+    expect(new Set([r.talib.id, ...r.talibPrograms.map((p) => p.id)]).size).toBe(3);
+    const nine = Array.from({ length: 9 }, (_, i) => ({ ...D, id: `p${i}` }));
+    const full = restoreProgram(a, nine, [{ program: b, endedAt: 1 }], 0);
+    expect(full.talibPrograms).toHaveLength(9);
+    expect(full.talibTrash).toHaveLength(1);
   });
 });
