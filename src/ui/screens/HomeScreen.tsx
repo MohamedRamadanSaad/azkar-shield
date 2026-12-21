@@ -282,6 +282,16 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
       <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
       <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
+        {/* Each name and its countdown measured at their natural width, off the row, so the name column is
+            as wide as the widest of them and «بعد ١٤ س ٢٩ د» never breaks (Mohamed, 21 Dec). */}
+        <View testID="prayer-name-measure" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.measure}>
+          {snapshot.prayers.map((p) => (
+            <View key={p.id} testID={`prayer-name-measure-${p.id}`} style={s.nameBox} onLayout={grow(setNameW)}>
+              <Text style={[s.prayerName, p.isNext && s.bold]}>{p.name}</Text>
+              {leftOf(p.id) ? <Text style={[s.leftLine, p.isNext && s.bold]}>{t.home.leftBadge(f.duration(leftOf(p.id) as number))}</Text> : null}
+            </View>
+          ))}
+        </View>
         {snapshot.prayers.map((p, i) => (
           <Pressable
             key={p.id}
@@ -294,7 +304,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           >
             {rowFlash(p.id)}
             <View testID={`prayer-name-cell-${p.id}`} style={[s.nameCell, nameW > 0 && { flexBasis: nameW + 4 }]}>
-              <View style={s.nameBox} onLayout={grow(setNameW)}>
+              <View style={s.nameBox}>
               <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
               {/* How long is left until it, on its own line under the name (Mohamed, 15 Dec, design أ);
                   nothing once it has passed. */}
@@ -567,6 +577,8 @@ const styles = StyleSheet.create({
   // As wide as the widest name in the list (the same in every row); it gives way first on a narrow phone.
   nameCell: { flexGrow: 0, flexShrink: 1, minWidth: 0, paddingVertical: 4 },
   nameBox: { alignSelf: 'flex-start', maxWidth: '100%', gap: 1 },
+  // Lays the names out at their own width, unseen and taking no room.
+  measure: { position: 'absolute', top: 0, start: 0, width: 2000, height: 0, overflow: 'hidden', opacity: 0, alignItems: 'flex-start' },
   leftLine: { fontFamily: FONTS.regular, fontSize: 12.5 },
   prayerTime: { fontFamily: FONTS.medium, fontSize: 16 },
   bold: { fontFamily: FONTS.bold },
