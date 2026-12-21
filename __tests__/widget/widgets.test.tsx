@@ -299,7 +299,11 @@ describe('temperature in the medium widget (17 Dec)', () => {
     await AsyncStorage.setItem(WEATHER_KEY, JSON.stringify({ ...reading(), at: Date.now() - 60_000 }));
     await updateWidgets(buildSnapshot(new Date(), DEFAULT_SETTINGS, EMPTY_PROGRESS), 'android');
     const times = (requestWidgetUpdate as jest.Mock).mock.calls.map((c) => c[0]).find((c) => c.widgetName === WIDGET_NAMES.times);
-    expect(times.renderWidget().props.snapshot.weather?.deg).toBe('٢٤°');
+    // The weather now behind the content too (Settings → «رسم الطقس في الخلفية», on by default).
+    const tree = buildWidgetTree(times.renderWidget());
+    const all = (n: { type: string; props: Record<string, unknown>; children?: unknown[] }): { type: string; props: Record<string, unknown> }[] => [n, ...((n.children ?? []) as (typeof n)[]).flatMap(all)];
+    expect(all(tree).some((n) => n.type === 'TextWidget' && n.props.text === '٢٤°')).toBe(true);
+    expect(tree.type).toBe('FrameLayoutWidget');
   });
 });
 

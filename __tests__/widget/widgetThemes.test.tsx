@@ -57,7 +57,7 @@ describe('the looks', () => {
     expect(mergeSettings({ widgetOpacity: 'x' }).widgetOpacity).toBe(1);
     // The temperature follows the older switch for settings saved before this one existed.
     expect(mergeSettings({ showWeather: false }).widgetShow.temp).toBe(false);
-    expect(mergeSettings({}).widgetShow).toEqual({ temp: true, seconds: true, azkar: true, date: true, next: true });
+    expect(mergeSettings({}).widgetShow).toEqual({ temp: true, seconds: true, azkar: true, date: true, next: true, mark: true });
   });
 
   it('«الافتراضي»: the dashboard «الأساسي» (dark or light), every other widget «سماوي»', () => {
@@ -120,7 +120,7 @@ describe('what the widgets show', () => {
   });
 
   it('leave out what is switched off, all at once', () => {
-    const off = snap({ widgetShow: { temp: false, seconds: true, azkar: false, date: false, next: false } });
+    const off = snap({ widgetShow: { temp: false, seconds: true, azkar: false, date: false, next: false, mark: false } });
     for (const W of PRAYER) {
       const tree: Node = buildWidgetTree(<W snapshot={off} size={sizeOf(W)} />);
       const t = texts(tree);
@@ -133,7 +133,7 @@ describe('what the widgets show', () => {
   });
 
   it('without the seconds: the time left in hours and minutes, redrawn each minute', () => {
-    const s = snap({ widgetShow: { temp: true, seconds: false, azkar: true, date: true, next: true } });
+    const s = snap({ widgetShow: { temp: true, seconds: false, azkar: true, date: true, next: true, mark: true } });
     expect(s.refreshAtMs).toBeLessThanOrEqual(DAY.getTime() + 60_000);
     for (const W of PRAYER) {
       const tree: Node = buildWidgetTree(<W snapshot={s} size={sizeOf(W)} />);

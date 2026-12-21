@@ -13,8 +13,9 @@ import type { Weather } from '../../../domain/weather';
 import { fmt } from '../../../i18n/format';
 import { WIDGET_SETTINGS_TEXT } from '../../../i18n/widgetSettings';
 import { loadWeather } from '../../../services/weather';
-import { TimesWidget } from '../../../widget/ShieldWidgets';
-import { PrayerWide } from '../../../widget/PrayerWidgets';
+import { WIDGET_NAMES } from '../../../widget/ShieldWidgets';
+import { PRAYER_WIDGET_NAMES } from '../../../widget/PrayerWidgets';
+import { renderWidgetFor } from '../../../widget/widgetTaskHandler';
 import { LiveWidgetPreview } from '../../components/LiveWidgetPreview';
 import { SwitchRow } from '../../components/SettingsKit';
 import { Segmented } from '../../components/Segmented';
@@ -58,8 +59,8 @@ export function WidgetSection() {
   const shown = useMemo(() => withWeather(snapshot, kept, Date.now()), [snapshot, kept]);
   const pw = Math.min(380, Math.round(screenW - 60));
   const ph = Math.round(pw * 0.5);
-  const dash = useCallback(() => <TimesWidget snapshot={shown} size={{ width: pw, height: ph }} />, [shown, pw, ph]);
-  const wide = useCallback(() => <PrayerWide snapshot={shown} size={{ width: pw, height: ph }} />, [shown, pw, ph]);
+  const dash = useCallback(() => renderWidgetFor(WIDGET_NAMES.times, shown, { width: pw, height: ph }), [shown, pw, ph]);
+  const wide = useCallback(() => renderWidgetFor(PRAYER_WIDGET_NAMES.wide, shown, { width: pw, height: ph }), [shown, pw, ph]);
   // A row's words stay whole: when the title and its hint would be narrower than this (a small phone,
   // large text, a long German word), the control moves under them instead of squeezing them.
   const { fontScale } = useWindowDimensions();
@@ -171,6 +172,7 @@ export function WidgetSection() {
       <Text style={h2}>{W.shows}</Text>
       <View style={card}>
         <SwitchRow tokens={c} title={W.temp} value={show.temp} onChange={(v) => setShow({ temp: v })} testID="widget-show-temp" />
+        <SwitchRow tokens={c} title={W.mark} value={show.mark} onChange={(v) => setShow({ mark: v })} testID="widget-show-mark" />
         <SwitchRow tokens={c} title={W.seconds} hint={show.seconds ? undefined : W.secondsHint} value={show.seconds} onChange={(v) => setShow({ seconds: v })} testID="widget-show-seconds" />
         <SwitchRow tokens={c} title={W.azkar} value={show.azkar} onChange={(v) => setShow({ azkar: v })} testID="widget-show-azkar" />
         <SwitchRow

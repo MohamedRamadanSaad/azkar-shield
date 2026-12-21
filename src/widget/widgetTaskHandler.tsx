@@ -15,8 +15,22 @@ import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
 import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, WirdWidget, type WidgetSize } from './ShieldWidgets';
 import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerList, PrayerTimes, PrayerWide } from './PrayerWidgets';
+import { withWeatherMark } from './weatherMark';
+import type { MarkStyle } from '../art/weatherMark';
 
-export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
+/** The size each widget draws at when the launcher gives none. */
+const DESIGN: Record<string, { width: number; height: number }> = {
+  [WIDGET_NAMES.board]: { width: 368, height: 340 },
+  [WIDGET_NAMES.times]: { width: 368, height: 183 },
+  [WIDGET_NAMES.wird]: { width: 368, height: 183 },
+  [PRAYER_WIDGET_NAMES.wide]: { width: 368, height: 183 },
+  [PRAYER_WIDGET_NAMES.list]: { width: 368, height: 262 },
+  [PRAYER_WIDGET_NAMES.arc]: { width: 368, height: 262 },
+  [PRAYER_WIDGET_NAMES.times]: { width: 176, height: 262 },
+  [WIDGET_NAMES.shield]: { width: 170, height: 170 },
+};
+
+function widgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={asDashboard(snapshot)} size={size} />;
   if (name === WIDGET_NAMES.wird) return <WirdWidget snapshot={snapshot} size={size} />;
@@ -25,6 +39,15 @@ export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetS
   if (name === PRAYER_WIDGET_NAMES.arc) return <PrayerArc snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.times) return <PrayerTimes snapshot={snapshot} size={size} />;
   return <ShieldWidget snapshot={snapshot} size={size} />;
+}
+
+/** The widget `name` for the snapshot, with the weather faintly behind it when that is on (widget/weatherMark). */
+export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize, markStyle?: MarkStyle): React.JSX.Element {
+  const el = widgetFor(name, snapshot, size);
+  if (!snapshot.wxMark) return el;
+  // The dashboard draws its own look under «الافتراضي»: the picture takes that look's ink.
+  const shown = name === WIDGET_NAMES.times ? asDashboard(snapshot) : snapshot;
+  return withWeatherMark(el, shown, size, DESIGN[name] ?? DESIGN[WIDGET_NAMES.shield], markStyle);
 }
 
 /**

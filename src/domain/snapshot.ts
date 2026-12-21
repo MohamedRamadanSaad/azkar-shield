@@ -117,6 +117,8 @@ export interface Snapshot {
   readonly weatherSpot?: { readonly lat: number; readonly lon: number };
   /** The temperature in the medium widget (Mohamed, 17 Dec), added by withWeather. */
   readonly weather?: { readonly deg: string; readonly kind: WeatherKind; readonly a11y: string; readonly cond: string };
+  /** The weather drawn faintly behind the content (widget/weatherMark), added by withWeather when it is on. */
+  readonly wxMark?: WeatherKind;
   /** Sun or moon on their arc, for the sky picture. */
   readonly sky: SkyState;
   /** The wird card of the khatma widget. */
@@ -194,7 +196,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const style = settings.widgetStyle ?? 'default';
   const look = widgetLook(styleFor(style, false), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
   const dashLook = widgetLook(styleFor(style, true), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
-  const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true };
+  const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true, mark: true };
   const refreshAtMs = Math.min(
     upcoming.at.getTime(),
     alert.changesAt?.getTime() ?? Infinity,
@@ -257,7 +259,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     },
     refreshAtMs,
     builtAtMs: now.getTime(),
-    weatherSpot: settings.showWeather && show.temp ? { lat: settings.location.latitude, lon: settings.location.longitude } : undefined,
+    weatherSpot: settings.showWeather && (show.temp || show.mark) ? { lat: settings.location.latitude, lon: settings.location.longitude } : undefined,
     sky: skyState(now, settings.location, today),
     wird: wirdCard(now, settings.wird, today.fajr, lang),
   };
@@ -271,13 +273,15 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
 export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: number): Snapshot {
   const spot = snapshot.weatherSpot;
   const w = spot ? shownWeather(kept, nowMs, spot.lat, spot.lon) : null;
-  if (!w) return snapshot.weather ? { ...snapshot, weather: undefined } : snapshot;
+  if (!w) return snapshot.weather || snapshot.wxMark ? { ...snapshot, weather: undefined, wxMark: undefined } : snapshot;
   const f = fmt(snapshot.lang);
   const t = strings(snapshot.lang);
   const maghrib = snapshot.prayers.find((p) => p.id === 'maghrib')?.atMs;
   const kind = weatherKind(w.code, isDayAt(w, nowMs, snapshot.sunrise.atMs, maghrib));
   const deg = (n: number) => `${f.num(n)}°`;
-  return { ...snapshot, weather: { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } };
+  // The temperature (and the weather over the sun) only when it is on; the picture behind the content only when that is.
+  const weather = snapshot.show?.temp !== false ? { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)) } : undefined;
+  return { ...snapshot, weather, wxMark: snapshot.show?.mark !== false ? kind : undefined };
 }
 
 /** The snapshot as the dashboard (AzkarTimes) draws it: its own look under «الافتراضي». */

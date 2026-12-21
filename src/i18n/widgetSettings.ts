@@ -16,6 +16,8 @@ export interface WidgetSettingsText {
   readonly opacityUp: string;
   readonly shows: string;
   readonly temp: string;
+  /** The weather drawn faintly behind the widgets' content (widget/weatherMark). */
+  readonly mark: string;
   readonly seconds: string;
   readonly secondsHint: string;
   readonly azkar: string;
@@ -44,6 +46,7 @@ export const WIDGET_SETTINGS_TEXT: Record<Lang, WidgetSettingsText> = {
     opacityUp: 'خلفية أشف',
     shows: 'ما يظهر',
     temp: 'درجة الحرارة',
+    mark: 'رسم الطقس في الخلفية',
     seconds: 'الثواني في العدّ التنازلي',
     secondsHint: 'بلا ثوانٍ يظهر الباقي بالساعات والدقائق، ويتجدّد كل دقيقة',
     azkar: 'الدرع وأذكار الصباح والمساء',
@@ -70,6 +73,7 @@ export const WIDGET_SETTINGS_TEXT: Record<Lang, WidgetSettingsText> = {
     opacityUp: 'More see-through',
     shows: 'What shows',
     temp: 'Temperature',
+    mark: 'Weather picture in the background',
     seconds: 'Seconds in the countdown',
     secondsHint: 'Without seconds the time left shows in hours and minutes, updated every minute',
     azkar: 'The shield and the morning and evening azkar',
@@ -96,6 +100,7 @@ export const WIDGET_SETTINGS_TEXT: Record<Lang, WidgetSettingsText> = {
     opacityUp: 'Plus transparent',
     shows: 'Ce qui s’affiche',
     temp: 'Température',
+    mark: 'Illustration de la météo en arrière-plan',
     seconds: 'Secondes dans le compte à rebours',
     secondsHint: 'Sans les secondes, le temps restant s’affiche en heures et minutes, mis à jour chaque minute',
     azkar: 'Le bouclier et les adhkar du matin et du soir',
@@ -122,6 +127,7 @@ export const WIDGET_SETTINGS_TEXT: Record<Lang, WidgetSettingsText> = {
     opacityUp: 'Durchsichtiger',
     shows: 'Was angezeigt wird',
     temp: 'Temperatur',
+    mark: 'Wetterbild im Hintergrund',
     seconds: 'Sekunden im Countdown',
     secondsHint: 'Ohne Sekunden erscheint die Restzeit in Stunden und Minuten, jede Minute aktualisiert',
     azkar: 'Der Schild und die Morgen- und Abend-Adhkar',
@@ -148,6 +154,7 @@ export const WIDGET_SETTINGS_TEXT: Record<Lang, WidgetSettingsText> = {
     opacityUp: 'Mais transparente',
     shows: 'O que aparece',
     temp: 'Temperatura',
+    mark: 'Ilustração do tempo ao fundo',
     seconds: 'Segundos na contagem decrescente',
     secondsHint: 'Sem segundos, o tempo restante aparece em horas e minutos, atualizado a cada minuto',
     azkar: 'O escudo e os adhkar da manhã e da tarde',

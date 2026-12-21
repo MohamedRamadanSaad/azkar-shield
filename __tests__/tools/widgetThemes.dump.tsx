@@ -49,7 +49,7 @@ it('dumps the widget looks', () => {
   add('opacity-60', 'sky', day, { widgetOpacity: 0.6 });
   add('small-font13', 'default', day, { widgetFont: 1.3 }, { w: 250, medium: 110, large: 180 });
   add('large-font13', 'default', day, { widgetFont: 1.3 }, { w: 345, medium: 215, large: 440 });
-  add('off', 'sky', day, { widgetShow: { temp: false, seconds: false, azkar: false, date: false, next: true } });
+  add('off', 'sky', day, { widgetShow: { temp: false, seconds: false, azkar: false, date: false, next: true, mark: false } });
   // The weather over the sun (by day) and the moon (at night), close up on the widgets themselves:
   // the next-prayer widget and the dashboard, in their default looks (21 Dec 00:20).
   const KIND_OF = { clear: 'sun', cloud: 'partly', rain: 'rain', storm: 'storm', fog: 'fog', dust: 'dust', snow: 'snow' } as const;

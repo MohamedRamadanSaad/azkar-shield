@@ -572,7 +572,7 @@ export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; siz
   const kW = Math.max(0.72, Math.min(1.25, W / REF_W));
   const inner = W - 24;
   // What the widgets show (Settings → الودجتات): the layout stays, a part switched off is left out.
-  const show = snapshot.show ?? { temp: true, seconds: true, azkar: true, date: true, next: true };
+  const show = snapshot.show ?? { temp: true, seconds: true, azkar: true, date: true, next: true, mark: true };
   const alert = show.azkar && snapshot.azkarAlert.level !== 'none';
   const gap = 8;
   const hijriText = `${snapshot.dates.hijri} ${snapshot.dates.hijriYear}`;
