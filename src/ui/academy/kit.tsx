@@ -96,7 +96,8 @@ export function Tile({ icon, hue, size = 40 }: { icon: IconName; hue: string; si
     </View>
   );
 }
-const AVATARS = [HUES.green, HUES.blue, HUES.violet, HUES.amber];
+/** A step darker than the tiles, for a letter on its own tint. */
+const AVATARS = ['#0A5F40', '#17568D', '#5B4190', '#7A4E0C'];
 export function Avatar({ name }: { name: string }) {
   const { tokens: c } = useUi();
   const dark = c.mode === 'dark';

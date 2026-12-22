@@ -79,8 +79,8 @@ function AyahSheet({ visible, start, onClose, onPick, end }: { visible: boolean;
             initialScrollIndex={query ? 0 : Math.max(0, Math.min(start[0] - 3, 100))}
             renderItem={({ item }) => (
               <Pressable testID={`sura-${item.n}`} accessibilityRole="button" accessibilityState={{ selected: item.n === start[0] }} onPress={() => { setSura(item.n); setAya(String(item.n === start[0] ? start[1] : end ? item.ayas : 1)); }} style={({ pressed }) => [p.option, { height: 50, borderBottomColor: c.line }, item.n === start[0] && { backgroundColor: c.accentSoft }, pressed && k.pressed]}>
-                <Text style={[k.rowTitle, k.words, { color: c.ink }]}>{`${f.num(item.n)}. ${item.name}`}</Text>
-                <Text style={[k.rowSub, { color: c.muted }]}>{A.ayahs(item.ayas, f.num(item.ayas))}</Text>
+                <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{`${f.num(item.n)}. ${item.name}`}</Text>
+                <Text style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{A.ayahs(item.ayas, f.num(item.ayas))}</Text>
               </Pressable>
             )}
           />

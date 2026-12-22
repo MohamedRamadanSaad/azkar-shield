@@ -246,7 +246,7 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
   const step = (on: boolean, text: string) => (
     <View style={s.step}>
       <Check on={on} />
-      <Text style={[k.rowTitle, { color: on ? c.ink : c.muted }]}>{text}</Text>
+      <Text style={[k.rowTitle, k.words, { color: on ? c.ink : c.muted, alignSelf: 'center' }]}>{text}</Text>
     </View>
   );
   return (

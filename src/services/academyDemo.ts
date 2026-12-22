@@ -139,7 +139,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       const teacher = TEACHERS.find((x) => x.id === b.teacher) ?? fail('bad_teacher');
       const old = students.findIndex((s) => s.mine && s.name === b.name);
       if (old >= 0) students.splice(old, 1);
-      students.push(student(String(b.name), 0, Number(b.juz), 'waiting', { ...(b as Partial<Row>), teacherId: teacher.id, teacher: teacher.name, mine: true, createdAt: now(), azkarDays: 0, dhikr: 0 }));
+      students.push(student(String(b.name), 0, Number(b.juz), 'waiting', { ...(b as Partial<Row>), academy: ACADEMY.name, teacherId: teacher.id, teacher: teacher.name, mine: true, createdAt: now(), azkarDays: 0, dhikr: 0 }));
       return me();
     }
     if (at === 'requests') {

@@ -127,9 +127,9 @@ export function Join({ nav }: { nav: AcademyNav }) {
             <Input testID="join-guardian" value={form.guardian} onChangeText={(guardian) => edit({ guardian })} maxLength={80} accessibilityLabel={A.join.guardian} bad={!!wrong('guardian')} />
           </Field>
           <Card>
-            <Pressable testID="join-guardian-ok" accessibilityRole="checkbox" accessibilityState={{ checked: form.guardianOk }} accessibilityLabel={A.join.guardianOk} onPress={() => edit({ guardianOk: !form.guardianOk })} style={p.line}>
+            <Pressable testID="join-guardian-ok" accessibilityRole="checkbox" accessibilityState={{ checked: form.guardianOk }} accessibilityLabel={A.join.guardianOk} onPress={() => edit({ guardianOk: !form.guardianOk })} style={[p.line, { minHeight: 44 }]}>
               <Check on={form.guardianOk} />
-              <Text style={[k.rowTitle, k.words, { color: c.ink }]}>{A.join.guardianOk}</Text>
+              <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{A.join.guardianOk}</Text>
             </Pressable>
             {wrong('guardianOk') ? <Wrong>{A.join.problems.guardianOk}</Wrong> : null}
           </Card>

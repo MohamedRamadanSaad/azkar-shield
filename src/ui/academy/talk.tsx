@@ -71,10 +71,12 @@ export function Recorder({ take, onTake, testID = 'recorder', label = A.send.rec
   return (
     <Card testID={testID}>
       <View style={k.gap}>
-        <View style={p.scoreHead}>
-          <Text style={[k.rowTitle, { color: c.ink }]}>{on ? A.send.recording : take ? A.send.yours : label}</Text>
-          {on || take ? <Text testID={`${testID}-time`} style={[p.time, { color: on ? red : c.muted }]}>{f.num(clockOf(on ? secs : take!.secs))}</Text> : null}
-        </View>
+        {on || take ? (
+          <View style={p.scoreHead}>
+            <Text style={[k.rowTitle, { color: c.ink, alignSelf: 'center' }]}>{on ? A.send.recording : A.send.yours}</Text>
+            <Text testID={`${testID}-time`} style={[p.time, { color: on ? red : c.muted }]}>{f.num(clockOf(on ? secs : take!.secs))}</Text>
+          </View>
+        ) : null}
         {on ? (
           <View style={p.waves} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             {Array.from({ length: BARS }, (_, i) => <View key={i} style={[p.wave, { height: Math.round(42 * (levels[levels.length - BARS + i] ?? 0.12)), backgroundColor: c.accent }]} />)}
@@ -93,7 +95,8 @@ export function Player({ id, source, secs, marks = [] }: { id: string; source: {
   const { tokens: c, f } = useUi();
   const now = useSyncExternalStore(voice.subscribe, voice.get, voice.get);
   const mine = now.key === id;
-  if (!source) return <Hint>{A.replies.gone}</Hint>;
+  const { api } = useAcademy();
+  if (!source) return <Hint>{api.demo ? A.replies.demo : A.replies.gone}</Hint>;
   return (
     <View style={p.line}>
       <Pressable testID={`play-${id.split(':')[0]}`} accessibilityRole="button" accessibilityLabel={mine && now.playing ? A.send.pause : A.send.play} onPress={() => void voice.toggle(id, source)} style={[p.small, { backgroundColor: c.accent, borderColor: c.accent }]}>

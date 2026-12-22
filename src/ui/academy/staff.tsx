@@ -134,8 +134,8 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
     });
   const fact = (label: string, value: string, last = false) => (
     <View key={label} style={[p.scoreHead, { minHeight: 42, paddingVertical: 8 }, !last && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
-      <Text style={[k.rowSub, { color: c.muted }]}>{label}</Text>
-      <Text style={[k.rowTitle, { color: c.ink, flexShrink: 1 }]}>{value}</Text>
+      <Text style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{label}</Text>
+      <Text style={[k.rowTitle, { color: c.ink, flexShrink: 1, alignSelf: 'center' }]}>{value}</Text>
     </View>
   );
   return (

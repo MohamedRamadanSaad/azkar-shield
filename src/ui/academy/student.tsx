@@ -195,7 +195,7 @@ export function PrayersPage() {
   );
   return (
     <Page testID="academy-prayers">
-      <View style={[p.three, { gap: 5 }]}>
+      <View style={[p.three, { gap: 3 }]}>
         {Array.from({ length: 7 }, (_, i) => addDaysToKey(from, i)).map((d) => (
           <Pressable key={d} testID={`prayers-day-${d}`} accessibilityRole="radio" accessibilityState={{ selected: d === day }} accessibilityLabel={f.gregorian(dayOf(d))} onPress={() => setDay(d)} style={[p.small, p.third, { paddingHorizontal: 2, backgroundColor: d === day ? c.accent : c.card, borderColor: d === day ? c.accent : c.line }]}>
             <Text maxFontSizeMultiplier={1.2} style={[p.smallText, { color: d === day ? c.onAccent : c.ink }]}>{f.num(dayOf(d).getDate())}</Text>

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { FONTS } from '../theme';
 
 export const entryStyles = StyleSheet.create({
-  mark: { borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  mark: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   white: { backgroundColor: '#FFFFFF' },
   faint: { opacity: 0.35 },
@@ -47,7 +47,7 @@ export const pageStyles = StyleSheet.create({
   scoreRow: { gap: 6, paddingVertical: 11 },
   scoreHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   scoreN: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
-  prayer: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, minHeight: 60, paddingVertical: 8 },
+  prayer: { flexDirection: 'row', alignItems: 'center', alignContent: 'center', flexWrap: 'wrap', gap: 8, minHeight: 60, paddingVertical: 8 },
   prayerName: { width: 58, fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 23 },
   small: { minHeight: 44, minWidth: 44, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 },
   smallText: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 21 },
