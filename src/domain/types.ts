@@ -213,6 +213,8 @@ export interface Settings {
   readonly hadithFavorites: readonly number[];
   /** موسوعة الأحاديث: the hadith opened last («أكمل من حيث توقفت»). */
   readonly hadithLast: number | null;
+  /** «كنوز إسلامية»: the saved sites, by address, oldest first (domain/kunuz). */
+  readonly kunuzSaved: readonly string[];
   /** «الأربعون النووية»: memorisation by hadith id (domain/nawawi). */
   readonly nawawiMemo: import('./nawawi').NawawiMemo;
   /** «طالب العلم»: hadiths memorised in stages, with a test and a certificate each (domain/talib). */

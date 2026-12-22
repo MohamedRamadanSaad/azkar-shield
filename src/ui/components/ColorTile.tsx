@@ -18,6 +18,7 @@ export const SECTION_COLORS = {
   stats: '#6366F1',
   qibla: '#14B8A6',
   settings: '#64748B',
+  kunuz: '#B7791F',
   share: '#0891B2',
   heart: '#E11D48',
   moon: '#7C3AED',

@@ -54,6 +54,7 @@ import { HadithReaderScreen } from '../../src/ui/screens/HadithReaderScreen';
 import type { Settings } from '../../src/domain/types';
 import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
+import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { IconButton } from '../../src/ui/components/IconButton';
@@ -407,7 +408,7 @@ const galleryWeather = {
   },
 };
 
-function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
+function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
@@ -422,7 +423,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : t.tabs[tab]}
+          title={talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
             talibList ? (
@@ -463,6 +464,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'qibla', group: 'tools', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
+              { key: 'kunuz', group: 'tools', label: t.kunuz.title, icon: 'gem', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
               { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
               { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
               { key: 'settings', group: 'app', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
@@ -479,7 +481,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -617,6 +619,24 @@ function Page() {
       return <Frame tab="hisn"><HisnScreen onOpen={noop} initialSearch="الكرب" /></Frame>;
     case 'hisn-chapter':
       return <Frame tab="hisn" top={false}><HisnChapterScreen id={36} onOpen={noop} /></Frame>;
+    case 'kunuz':
+      return (
+        <Frame tab="kunuz">
+          <KunuzScreen onOpen={noop} />
+        </Frame>
+      );
+    case 'kunuz-search':
+      return (
+        <Frame tab="kunuz">
+          <KunuzScreen onOpen={noop} initialQuery={'موسوعة'} />
+        </Frame>
+      );
+    case 'kunuz-sites':
+      return (
+        <Frame tab="kunuz-sites">
+          <KunuzSectionScreen id="aqeedah" />
+        </Frame>
+      );
     case 'riyadh':
     case 'riyadh-fav':
     case 'riyadh-notes':

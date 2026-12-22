@@ -6,6 +6,7 @@
 import type { Portion } from '../domain/wird';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import type { Strings } from '../i18n/strings';
+import type { KunuzId } from '../data/kunuz';
 import { SURAS } from '../data/quranMeta';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 
@@ -45,6 +46,8 @@ export type Route =
   | { name: 'mushaf'; page?: number; at?: number; mark?: boolean; portion?: Portion; recite?: { id: string; fromStart?: boolean }; listen?: boolean; tasmee?: number; back: Route }
   | { name: 'quranNotes' }
   | { name: 'sources'; back: Route }
+  | { name: 'kunuz' }
+  | { name: 'kunuzSection'; id: KunuzId | 'saved' }
   | { name: 'about' }
   | { name: 'settings'; back?: Route };
 
@@ -97,6 +100,8 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
     case 'wirdSetup':
     case 'quranNotes':
       return { name: 'wird' };
+    case 'kunuzSection':
+      return { name: 'kunuz' };
     default:
       return undefined;
   }
@@ -138,6 +143,8 @@ export function tabOf(r: Route): TabKey {
     case 'wirdSetup':
     case 'quranNotes':
     case 'sources':
+    case 'kunuz':
+    case 'kunuzSection':
     case 'about':
       return 'more';
     default:
@@ -188,6 +195,10 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
       return t.sources.title;
     case 'about':
       return t.about.title;
+    case 'kunuz':
+      return t.kunuz.title;
+    case 'kunuzSection':
+      return route.id === 'saved' ? t.kunuz.saved : t.kunuz.sections[route.id];
     case 'riyadh':
     case 'riyadhBook':
     case 'riyadhChapter':

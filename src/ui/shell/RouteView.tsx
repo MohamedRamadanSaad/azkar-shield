@@ -21,6 +21,7 @@ import { TalibCert, TalibFree, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, T
 import { TalibPrograms } from '../screens/TalibPrograms';
 import { HadithReaderScreen } from '../screens/HadithReaderScreen';
 import { HadithScreen } from '../screens/HadithScreen';
+import { KunuzScreen, KunuzSectionScreen } from '../screens/KunuzScreen';
 import { HisnChapterScreen } from '../screens/HisnChapterScreen';
 import { HisnScreen } from '../screens/HisnScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -125,6 +126,8 @@ export function RouteView(props: RouteViewProps) {
       />
       {route.name === 'riyadhBook' && <RiyadhBookScreen book={route.book} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
       {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
+      {route.name === 'kunuz' && <KunuzScreen onOpen={(id) => go({ name: 'kunuzSection', id })} />}
+      {route.name === 'kunuzSection' && <KunuzSectionScreen key={route.id} id={route.id} />}
       {route.name === 'hadith' && (
         <HadithScreen
           onOpenCategory={(id) => go({ name: 'hadithCat', id, back: route })}

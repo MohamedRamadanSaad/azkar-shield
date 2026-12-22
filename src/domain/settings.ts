@@ -4,6 +4,7 @@ import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { DEFAULT_HIDDEN, LEGACY_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
+import { cleanKunuz } from './kunuz';
 import { cleanNawawiMemo } from './nawawi';
 import { DEFAULT_TALIB, cleanPrograms, cleanTalib, cleanTrash } from './talib';
 import { cleanMarks, cleanNotes } from './quranNotes';
@@ -101,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hisnLast: null,
   riyadh: DEFAULT_RIYADH,
   hadithFavorites: [],
+  kunuzSaved: [],
   hadithLast: null,
   nawawiMemo: {},
   talib: DEFAULT_TALIB,
@@ -233,6 +235,7 @@ export function mergeSettings(raw: unknown): Settings {
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
     riyadh: cleanRiyadh(s.riyadh),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),
+    kunuzSaved: cleanKunuz(s.kunuzSaved),
     hadithLast: cleanHadithIds([s.hadithLast])[0] ?? null,
     nawawiMemo: cleanNawawiMemo(s.nawawiMemo),
     talib: cleanTalib(s.talib),
