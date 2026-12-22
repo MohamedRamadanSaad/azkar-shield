@@ -1,5 +1,5 @@
 /**
- * «كنوز إسلامية» (Mohamed, 22 Dec; board «kunuz», design أ «الخزائن»): Arabic Islamic sites in
+ * «مكتبة المواقع الإسلامية» (Mohamed, 22 Dec; board «kunuz», design أ «الخزائن»): Arabic Islamic sites in
  * fourteen sections under four headings, two tiles a row, each with its count; a section opens its
  * list. A search over every site stays on top. A tap opens the site in the browser; the bookmark
  * keeps it under «المحفوظة», the first tile once anything is saved.

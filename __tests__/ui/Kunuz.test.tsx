@@ -1,4 +1,4 @@
-/** «كنوز إسلامية» (Mohamed, 22 Dec, board «kunuz», design أ): the sites by section, the search, opening and saving. */
+/** «مكتبة المواقع الإسلامية» (Mohamed, 22 Dec, board «kunuz», design أ): the sites by section, the search, opening and saving. */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { KUNUZ } from '../../src/data/kunuz';

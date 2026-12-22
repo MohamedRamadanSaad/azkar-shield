@@ -1137,7 +1137,7 @@ export const pt: Strings = {
     feedbackBody: (version) => `\n\n\nVersão: ${version}`,
   },
   kunuz: {
-    title: 'Tesouros islâmicos',
+    title: 'Sites islâmicos',
     search: 'Procurar um site',
     saved: 'Guardados',
     count: (n: number, s: string) => (n === 1 ? '1 site' : `${s} sites`),

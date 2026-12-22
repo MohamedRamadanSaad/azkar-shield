@@ -57,8 +57,8 @@ interface Props {
   initialQuery?: string;
 }
 
-/** The board's pace times four (Mohamed: «خلي الطبيعي إنه يكون أبطأ ٤ علشان الحركة تبان»). */
-export const PACE = 4;
+/** The board's pace times two and a half: times four first, then «عاوزها أسرع شوية» (Mohamed, 22 Dec). */
+export const PACE = 2.5;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 
 const SECTION_ORDER: readonly MoreGroup[] = ['reading', 'tools', 'app'];

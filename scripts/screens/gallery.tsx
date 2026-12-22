@@ -464,7 +464,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'qibla', group: 'tools', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
-              { key: 'kunuz', group: 'tools', label: t.kunuz.title, icon: 'gem', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
+              { key: 'kunuz', group: 'tools', label: t.kunuz.title, icon: 'world', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
               { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
               { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
               { key: 'settings', group: 'app', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },

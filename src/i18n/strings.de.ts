@@ -1123,7 +1123,7 @@ export const de: Strings = {
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
   kunuz: {
-    title: 'Islamische Schätze',
+    title: 'Islamische Webseiten',
     search: 'Seiten suchen',
     saved: 'Gespeichert',
     count: (n: number, s: string) => (n === 1 ? '1 Seite' : `${s} Seiten`),

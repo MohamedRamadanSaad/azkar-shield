@@ -1,4 +1,4 @@
-/** «كنوز إسلامية»: finding a site and keeping the saved ones. Pure. */
+/** «مكتبة المواقع الإسلامية»: finding a site and keeping the saved ones. Pure. */
 import { KUNUZ, type KunuzSection, type KunuzSite } from '../data/kunuz';
 
 export interface KunuzHit extends KunuzSite {

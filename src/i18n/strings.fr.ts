@@ -1129,7 +1129,7 @@ export const fr: Strings = {
     feedbackBody: (version) => `\n\n\nVersion : ${version}`,
   },
   kunuz: {
-    title: 'Trésors islamiques',
+    title: 'Sites islamiques',
     search: 'Chercher un site',
     saved: 'Enregistrés',
     count: (n: number, s: string) => (n === 1 ? '1 site' : `${s} sites`),

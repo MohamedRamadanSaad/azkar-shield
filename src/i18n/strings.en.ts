@@ -1116,7 +1116,7 @@ export const en: Strings = {
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
   kunuz: {
-    title: 'Islamic treasures',
+    title: 'Islamic sites library',
     search: 'Search the sites',
     saved: 'Saved',
     count: (n: number, s: string) => (n === 1 ? '1 site' : `${s} sites`),

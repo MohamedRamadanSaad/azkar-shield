@@ -142,7 +142,7 @@ describe('«المزيد» size', () => {
 });
 
 describe('«المزيد» motion', () => {
-  it('rises and waves in on the native driver at four times the board pace, and answers taps at once', async () => {
+  it('rises and waves in on the native driver at two and a half times the board pace, and answers taps at once', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const timing = jest.spyOn(Animated, 'timing');
     const onWird = jest.fn();
@@ -150,8 +150,8 @@ describe('«المزيد» motion', () => {
     const calls = timing.mock.calls.map(([, cfg]) => cfg);
     expect(calls.length).toBeGreaterThanOrEqual(NINE.length + 2);
     expect(calls.every((cfg) => cfg.useNativeDriver)).toBe(true);
-    expect(PACE).toBe(4);
-    expect(Math.max(...calls.map((cfg) => (cfg.duration ?? 0) + (cfg.delay ?? 0)))).toBeGreaterThanOrEqual(1400);
+    expect(PACE).toBe(2.5);
+    expect(Math.max(...calls.map((cfg) => (cfg.duration ?? 0) + (cfg.delay ?? 0)))).toBeLessThanOrEqual(900);
     // The wave is still playing: the first icon is tappable all the same.
     await fireEvent.press(screen.getByTestId('more-wird'));
     expect(onWird).toHaveBeenCalledTimes(1);

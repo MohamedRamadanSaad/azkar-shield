@@ -157,8 +157,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
-    // «كنوز إسلامية» (Mohamed, 22 Dec): the fourth of «الأدوات».
-    { key: 'kunuz', label: t.kunuz.title, icon: 'gem' as const, group: 'tools' as const, color: SECTION_COLORS.kunuz, selected: route.name === 'kunuz' || route.name === 'kunuzSection', onPress: () => go({ name: 'kunuz' }) },
+    // «مكتبة المواقع الإسلامية» (Mohamed, 22 Dec): the fourth of «الأدوات».
+    { key: 'kunuz', label: t.kunuz.title, icon: 'world' as const, group: 'tools' as const, color: SECTION_COLORS.kunuz, selected: route.name === 'kunuz' || route.name === 'kunuzSection', onPress: () => go({ name: 'kunuz' }) },
     // About the app (no developer's name: made for the reward, asking for a dua) and sharing it (Mohamed, 8 Dec).
     { key: 'about', label: t.about.title, icon: 'heart' as const, group: 'app' as const, color: SECTION_COLORS.heart, selected: route.name === 'about', onPress: () => go({ name: 'about' }) },
     {
