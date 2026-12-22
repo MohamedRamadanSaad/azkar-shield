@@ -1146,7 +1146,7 @@ export const fr: Strings = {
       hifz: 'Mémorisation et tajwid',
       sunnah: 'Hadith et Sunna',
       fiqh: 'Fiqh et fatwas',
-      aqeedah: 'Croyance et découverte de l’islam',
+      aqeedah: 'Foi et découverte de l’islam',
       seerah: 'Sîra et histoire',
       library: 'Bibliothèques et encyclopédies',
       scholars: 'Savants et cours',

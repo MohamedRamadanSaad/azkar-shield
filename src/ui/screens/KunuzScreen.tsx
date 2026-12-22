@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   site: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 10, paddingStart: 12, minHeight: 60 },
   texts: { flex: 1, minWidth: 0 },
-  name: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 23 },
-  host: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
+  name: { alignSelf: 'flex-start', fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 23 },
+  host: { alignSelf: 'flex-start', fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 19 },
   save: { width: 50, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
 });
