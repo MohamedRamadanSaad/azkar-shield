@@ -28,14 +28,14 @@ export function KunuzScreen({ onOpen, initialQuery = '' }: { onOpen: (id: KunuzI
   // Two tiles a row; one where long translated names with large text would break inside a word.
   const one = lang !== 'ar' && fontScale > 1.15 && width < 380;
   const saved = savedKunuz(settings.kunuzSaved);
-  const tile = (id: KunuzId | 'saved', icon: IconName, color: string, title: string, n: number) => (
+  const tile = (id: KunuzId | 'saved', icon: IconName, color: string, title: string, n: number, wide = one) => (
     <Pressable
       key={id}
       testID={`kunuz-${id}`}
       accessibilityRole="button"
       accessibilityLabel={`${title}${lang === 'ar' ? '، ' : ', '}${k.count(n, f.num(n))}`}
       onPress={() => onOpen(id)}
-      style={({ pressed }) => [softCard(c, 20), styles.tile, one ? styles.full : styles.half, pressed && styles.pressed]}
+      style={({ pressed }) => [softCard(c, 20), styles.tile, wide ? styles.full : styles.half, pressed && styles.pressed]}
     >
       <ColorTile icon={icon} color={color} size={40} iconSize={24} />
       <Text style={[styles.tileTitle, { color: c.ink }]}>{title}</Text>
@@ -66,13 +66,17 @@ export function KunuzScreen({ onOpen, initialQuery = '' }: { onOpen: (id: KunuzI
         <SiteList sites={found} testID="kunuz-results" empty={k.noResults} withSection />
       ) : (
         <ScrollView testID="kunuz-screen" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {saved.length ? <View style={styles.grid}>{tile('saved', 'bookmark', SECTION_COLORS.kunuz, k.saved, saved.length)}</View> : null}
-          {GROUPS.map((g) => (
-            <View key={g} style={styles.group}>
-              <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{k.groups[g]}</Text>
-              <View style={styles.grid}>{KUNUZ.filter((s) => s.group === g).map((s) => tile(s.id, s.icon, s.color, name(s), s.sites.length))}</View>
-            </View>
-          ))}
+          {saved.length ? <View style={styles.grid}>{tile('saved', 'bookmark', SECTION_COLORS.kunuz, k.saved, saved.length, true)}</View> : null}
+          {GROUPS.map((g) => {
+            const own = KUNUZ.filter((s) => s.group === g);
+            return (
+              <View key={g} style={styles.group}>
+                <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{k.groups[g]}</Text>
+                {/* The last of an odd number takes the whole row, so no hole is left beside it. */}
+                <View style={styles.grid}>{own.map((s, i) => tile(s.id, s.icon, s.color, name(s), s.sites.length, one || (i === own.length - 1 && i % 2 === 0)))}</View>
+              </View>
+            );
+          })}
           <Text testID="kunuz-source" style={[styles.note, { color: c.muted }]}>{k.source}</Text>
         </ScrollView>
       )}
@@ -115,7 +119,7 @@ function SiteList({ sites, testID, empty, withSection = false }: { sites: readon
               <ColorTile icon={item.section.icon} color={item.section.color} size={38} iconSize={22} />
               <View style={styles.texts}>
                 <Text testID="kunuz-name-arabic" style={[styles.name, { color: c.ink }]}>{item.name}</Text>
-                <Text style={[styles.host, { color: c.muted }]}>{withSection ? k.sections[item.section.id] : kunuzHost(item)}</Text>
+                <Text testID={withSection ? undefined : 'kunuz-host'} style={[styles.host, { color: c.muted }]}>{withSection ? k.sections[item.section.id] : kunuzHost(item)}</Text>
               </View>
               <Icon name="external" size={18} color={c.muted} />
             </Pressable>

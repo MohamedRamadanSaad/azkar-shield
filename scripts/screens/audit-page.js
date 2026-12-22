@@ -29,7 +29,7 @@ function __audit({ lang, mode }) {
   // and the hadith encyclopedia's own name (its terms ask to name it).
   const LATIN_OK_TOKENS = /\b(GPS|N|E|S|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|English|Français|Deutsch|Português|EN|FR|DE|PT|HadeethEnc\.com|QuranEnc\.com|corpus\.quran\.com|quran-tajweed|Collin Fair|CC BY|496f71c|creativecommons\.org\/licenses\/by\/4\.0)\b/g;
   // The language list names each language in its own script.
-  const LATIN_OK_CONTAINER = /language|lang-|muezzin-name/i;
+  const LATIN_OK_CONTAINER = /language|lang-|muezzin-name|kunuz-host/i;
 
   const testPath = (el) => {
     const ids = [];
