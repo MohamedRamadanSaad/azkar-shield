@@ -21,6 +21,7 @@ import { TalibCert, TalibFree, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, T
 import { TalibPrograms } from '../screens/TalibPrograms';
 import { HadithReaderScreen } from '../screens/HadithReaderScreen';
 import { HadithScreen } from '../screens/HadithScreen';
+import { AcademyScreen } from '../academy/AcademyScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../screens/KunuzScreen';
 import { HisnChapterScreen } from '../screens/HisnChapterScreen';
 import { HisnScreen } from '../screens/HisnScreen';
@@ -47,6 +48,8 @@ export interface RouteViewProps {
   setRoute: (r: Route) => void;
   /** Leaves a finished page (a lesson, a test, a quiz) without keeping it for the back button. */
   finishTo: (r: Route) => void;
+  /** The academies' first page, with nothing of the finished flow behind it. */
+  academyHome: () => void;
   openAzkar: (kind: SessionKind, essential?: boolean, at?: number) => void;
   openTalib: () => void;
   showUpdate: boolean;
@@ -72,7 +75,7 @@ export interface RouteViewProps {
 }
 
 export function RouteView(props: RouteViewProps) {
-  const { route, go, setRoute, finishTo, openAzkar, openTalib, showUpdate, storeBuild, adhanShown, riyadhMenu, setRiyadhMenu, misbahaOptions, setMisbahaOptions, talibTrash, setTalibTrash, setFullScreen, markSeen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
+  const { route, go, setRoute, finishTo, academyHome, openAzkar, openTalib, showUpdate, storeBuild, adhanShown, riyadhMenu, setRiyadhMenu, misbahaOptions, setMisbahaOptions, talibTrash, setTalibTrash, setFullScreen, markSeen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
   const { settings, updateSettings, now } = useApp();
   return (
     <>
@@ -126,6 +129,18 @@ export function RouteView(props: RouteViewProps) {
       />
       {route.name === 'riyadhBook' && <RiyadhBookScreen book={route.book} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
       {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
+      {route.name === 'academy' && (
+        <AcademyScreen
+          view={route.view}
+          nav={{
+            go: (view) => go({ name: 'academy', view, back: route }),
+            back: () => setRoute(route.back),
+            home: academyHome,
+            openMushaf: (g) => go({ name: 'mushaf', at: g, mark: true, back: route }),
+            openAzkar: (kind) => openAzkar(kind),
+          }}
+        />
+      )}
       {route.name === 'kunuz' && <KunuzScreen onOpen={(id) => go({ name: 'kunuzSection', id })} />}
       {route.name === 'kunuzSection' && <KunuzSectionScreen key={route.id} id={route.id} />}
       {route.name === 'hadith' && (

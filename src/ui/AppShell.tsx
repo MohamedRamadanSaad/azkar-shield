@@ -14,7 +14,11 @@ import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notificati
 import type { TiltSource } from '../services/tilt';
 import { installedBuild } from '../services/appUpdate';
 import { useApp } from '../state/AppState';
-import { goBack, navigate, replaceWith, type Nav } from './navHistory';
+import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
+import { useAcademy } from './academy/store';
+import { academyTitle } from './academy/views';
+import { ACADEMY_URL } from '../domain/academy';
+import { useTestBuild } from './useTestBuild';
 import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
@@ -61,7 +65,7 @@ const riyadhBookOf = (page: number) => bookIndexOf(RIYADH_BOOKS, page);
 
 export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals }: Props) {
   const { snapshot, settings, updateSettings, now } = useApp();
-  const { t, rtl, tokens } = useUi();
+  const { t, rtl, tokens, lang } = useUi();
   // The page shown, and the pages behind it for the phone's back button.
   const [nav, setNav] = useState<Nav<Route>>({ route: { name: 'home' }, history: [] });
   const route = nav.route;
@@ -81,6 +85,18 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     moveHint.current = { kind: 'replace', at: Date.now() };
     setNav((n) => replaceWith(n, r));
   }, []);
+  /** A flow of the academies is over: its pages are not kept for back. */
+  const academyHome = useCallback(() => {
+    moveHint.current = { kind: 'replace', at: Date.now() };
+    setNav((n) => {
+      const rest = restartAt(n, n.route, (r) => r.name === 'academy');
+      return { ...rest, route: { name: 'academy', view: { at: 'home' }, back: rest.history[rest.history.length - 1] ?? { name: 'home' } } };
+    });
+  }, []);
+  const academyState = useAcademy();
+  // Arabic-speaking academies, in Arabic; before the server is up, on made-up data in test builds only.
+  const testBuild = useTestBuild();
+  const showAcademy = lang === 'ar' && (ACADEMY_URL !== null || testBuild);
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -154,6 +170,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       markSeen('riyadh');
       go({ name: 'riyadh' });
     } },
+    // «المسابقات والأكاديميات» (Mohamed, 22 Dec).
+    ...(showAcademy ? [{ key: 'academy', label: t.academy, icon: 'school' as const, group: 'reading' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) }] : []),
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
@@ -176,7 +194,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, group: 'app' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
-  const title = titleOf(route, t, settings);
+  const title = route.name === 'academy' ? academyTitle(route.view, academyState) : titleOf(route, t, settings);
   const ownHeader = hasOwnHeader(route);
   // The header's back arrow: the same parent as the phone's back button (pages with their own header have their own).
   const headerParent = parentOf(route, riyadhBookOf);
@@ -230,12 +248,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         ) : null}
         <View style={styles.body}>
           {/* Each page fades into place, sliding a little when opened or left for (Mohamed, 14 and 20 Dec). */}
-          <ScreenFade key={route.name} testID="screen-fade" move={shown.current.move} rtl={rtl}>
+          <ScreenFade key={route.name === 'academy' ? `academy-${route.view.at}` : route.name} testID="screen-fade" move={shown.current.move} rtl={rtl}>
             <RouteView
               route={route}
               go={go}
               setRoute={setRoute}
               finishTo={finishTo}
+              academyHome={academyHome}
               openAzkar={openAzkar}
               openTalib={openTalib}
               showUpdate={showUpdate}

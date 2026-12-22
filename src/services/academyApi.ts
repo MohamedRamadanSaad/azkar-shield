@@ -1,0 +1,102 @@
+/**
+ * The academies' server (server/ in this repository), as the screens see it. `AcademyApi` has two
+ * makers: this one over the network, and academyDemo on made-up data for test builds and the tests.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { AcademyRole, Me } from '../domain/academy';
+
+export class AcademyError extends Error {
+  /** `word`: the server's short reason («bad_phone», «sign_in», …), or «offline». */
+  constructor(readonly word: string) {
+    super(word);
+  }
+}
+
+export interface LoginStart {
+  readonly id: string;
+  readonly secret: string;
+  readonly code: string;
+  /** Our WhatsApp number, digits only. */
+  readonly to: string;
+  readonly secs: number;
+}
+export type LoginState = { readonly state: 'waiting' | 'other' | 'hidden' } | ({ readonly state: 'ok'; readonly token: string } & Me);
+
+export interface AcademyApi {
+  /** Made-up data: nothing leaves the phone, and WhatsApp is not opened. */
+  readonly demo: boolean;
+  get<T>(path: string, query?: Record<string, string>): Promise<T>;
+  send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T>;
+  /** A recording of the phone's, put on a submission (`audio`) or its answer (`reply-audio`). */
+  putAudio(path: string, file: string, secs: number): Promise<void>;
+  /** What the player needs to hear a kept recording; null when there is nothing to hear. */
+  audio(path: string): { readonly uri: string; readonly headers?: Record<string, string> } | null;
+  setToken(token: string | null): void;
+}
+
+const TIMEOUT = 20_000;
+const UPLOAD_TIMEOUT = 120_000;
+
+export function httpAcademyApi(base: string): AcademyApi {
+  let token: string | null = null;
+  const headers = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
+  const ask = async <T>(path: string, init: { method: string; body?: string | Uint8Array; headers?: Record<string, string> }, timeout = TIMEOUT, fetcher: typeof fetch = fetch): Promise<T> => {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), timeout);
+    let res: Response;
+    let data: unknown;
+    try {
+      res = await fetcher(`${base}/v1/${path}`, { ...init, body: init.body as BodyInit | undefined, headers: { ...headers(), ...init.headers }, signal: stop.signal });
+      data = await res.json();
+    } catch {
+      throw new AcademyError('offline');
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!res.ok) throw new AcademyError((data as { error?: string } | null)?.error ?? 'server');
+    return data as T;
+  };
+  return {
+    demo: false,
+    get: (path, query) => ask(query ? `${path}?${new URLSearchParams(query).toString()}` : path, { method: 'GET' }),
+    send: (method, path, body) => ask(path, { method, body: JSON.stringify(body ?? {}), headers: { 'Content-Type': 'application/json' } }),
+    putAudio: async (path, file, secs) => {
+      // Loaded here: the native module is not in the tests.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { File } = require('expo-file-system') as typeof import('expo-file-system');
+      // Expo's fetch sends bytes as they are; React Native's own turns them into text on the way.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { fetch: raw } = require('expo/fetch') as { fetch: typeof fetch };
+      const bytes = await new File(file).bytes();
+      await ask(`${path}?secs=${Math.max(1, Math.round(secs))}`, { method: 'PUT', body: bytes, headers: { 'Content-Type': 'audio/mp4' } }, UPLOAD_TIMEOUT, raw);
+    },
+    audio: (path) => ({ uri: `${base}/v1/${path}`, headers: headers() }),
+    setToken: (t) => {
+      token = t;
+    },
+  };
+}
+
+/** What this phone keeps between openings. */
+export interface AcademySession {
+  readonly token: string;
+  readonly role: AcademyRole;
+  readonly academyId: string;
+  /** The brother whose page is open. */
+  readonly student?: string;
+}
+const KEY = 'academy.session.v1';
+
+export async function loadAcademySession(): Promise<AcademySession | null> {
+  try {
+    const raw: unknown = JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null');
+    const s = raw as AcademySession | null;
+    return s && typeof s.token === 'string' && ['student', 'teacher', 'admin'].includes(s.role) && typeof s.academyId === 'string' ? s : null;
+  } catch {
+    return null;
+  }
+}
+export async function saveAcademySession(s: AcademySession | null): Promise<void> {
+  if (s) await AsyncStorage.setItem(KEY, JSON.stringify(s));
+  else await AsyncStorage.removeItem(KEY);
+}

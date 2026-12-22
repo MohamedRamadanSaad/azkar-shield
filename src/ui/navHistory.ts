@@ -48,3 +48,13 @@ export function replaceWith<R>(nav: Nav<R>, next: R): Nav<R> {
   if (last !== undefined && same(last, next)) return { route: next, history: nav.history.slice(0, -1) };
   return { route: next, history: nav.history };
 }
+
+/**
+ * The state after a whole flow ends (signed in, a request sent): the pages of the flow behind it
+ * (`drop`) go too, so back leaves to where the flow was opened from.
+ */
+export function restartAt<R>(nav: Nav<R>, next: R, drop: (r: R) => boolean): Nav<R> {
+  let n = nav.history.length;
+  while (n > 0 && drop(nav.history[n - 1])) n -= 1;
+  return { route: next, history: nav.history.slice(0, n) };
+}

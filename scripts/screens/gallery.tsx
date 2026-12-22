@@ -55,6 +55,13 @@ import type { Settings } from '../../src/domain/types';
 import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
+import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
+import { academy } from '../../src/ui/academy/store';
+import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
+import { demoAcademyApi } from '../../src/services/academyDemo';
+import type { Me } from '../../src/domain/academy';
+import { dateKey } from '../../src/domain/sessions';
+import { addDaysToKey } from '../../src/domain/wird';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { IconButton } from '../../src/ui/components/IconButton';
@@ -504,7 +511,89 @@ function GalleryPlayer() {
   );
 }
 
+/**
+ * «المسابقات والأكاديميات» on its made-up academy: the page after what must come before it (signed in,
+ * accepted, a wird set, an answer given).
+ */
+const ACADEMY_VIEWS: Record<string, AcademyView> = {
+  'academy-start': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
+  'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'home' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-score': { at: 'score' },
+  'academy-contest': { at: 'contest' }, 'academy-card': { at: 'contest' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
+  'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-results': { at: 'results' }, 'academy-mark': { at: 'results' },
+  'academy-not-staff': { at: 'home' },
+};
+const ACADEMY_STAFF = ['circle', 'students', 'admin', 'request', 'wird', 'sura', 'review', 'results', 'mark', 'not-staff'];
+function AcademyPage() {
+  const [ready, setReady] = useState(false);
+  const { tokens, rtl, t } = useUi();
+  const insets = useSafeAreaInsets();
+  const what = page.slice('academy-'.length);
+  const view = ACADEMY_VIEWS[page];
+  useEffect(() => {
+    void (async () => {
+      const api = demoAcademyApi(() => NOW, 0);
+      const role = ACADEMY_STAFF.includes(what) ? (['admin', 'results', 'mark', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
+      const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', teacher: 't1', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
+      const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
+      const place = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد' };
+      const base = { ready: true, role, academy: place } as const;
+      if (['start', 'phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login });
+      else {
+        let me = await api.get<Me>('me');
+        if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story') {
+          me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, birth: '2015-05-10' });
+          const id = me.students[0].id;
+          if (what !== 'waiting') {
+            await api.send('POST', `requests/${id}`, { answer: 'accept' });
+            await api.send('POST', 'wirds', { students: [id], kind: 'new', from: [45, 1], to: [45, 6], due: addDaysToKey(dateKey(NOW), 1) });
+            await api.send('POST', 'wirds', { students: [id], kind: 'review', from: [78, 1], to: [78, 40], due: dateKey(NOW) });
+            await api.send('PUT', 'days', { student: id, day: dateKey(NOW), morning: 2, dhikr: 60, prayers: { fajr: 'm+', dhuhr: 'h' } });
+            await api.send('PUT', 'results', { student: id, hifz: 71, extra: 7 });
+            const b = await api.send<{ id: string }>('POST', 'submissions', { student: id, kind: 'tasmee', from: [45, 1], to: [45, 6] });
+            await api.putAudio(`submissions/${b.id}/audio`, 'x', 84);
+            await api.send('POST', `submissions/${b.id}`, { grade: 'repeat', reply: 'أحسنت، بقي موضعان فقط.', notes: [{ at: 14, text: 'قف على رأس الآية، ولا تصل الثانية بالثالثة' }, { at: 52, text: 'أطِل المدّ، وأعدها ثلاث مرات' }] });
+            await api.send('POST', 'submissions', { student: id, kind: 'question', body: 'هل أراجع جزء عمّ مع الحفظ الجديد؟' });
+            if (what === 'card') await api.send('POST', 'contest', { student: id, level: 'juz5' });
+            me = await api.get<Me>('me');
+          }
+        }
+        academy.use(api, { ...base, tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
+      }
+      setReady(true);
+    })();
+  }, [what]);
+  if (!ready) return null;
+  const nav = { go: noop, back: noop, home: noop, openMushaf: noop, openAzkar: noop };
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
+      <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone="gold" />
+      <TopBar title={academyTitle(view, academy.get())} tokens={tokens} darkA11y={t.topBar.light} onToggleDark={noop} onBack={noop} backA11y={t.common.back} rtl={rtl} />
+      <View style={{ flex: 1 }}>
+        <AcademyScreen view={view} nav={nav} />
+        <HeaderFade color={tokens.bg} />
+      </View>
+      {what === 'countries' ? <Press id="phone-country" /> : what === 'join-wrong' ? <Press id="join-next" /> : what === 'story' ? <Press id="sahabi-4" /> : what === 'account' ? <Press id="academy-account-row" /> : what === 'sura' ? <Press id="range-from" /> : what === 'mark' ? <Press id="result-s2" /> : null}
+      <TabBar
+        items={[
+          { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
+          { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
+          { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
+          { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
+          { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
+          { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more },
+        ]}
+        active="more"
+        onChange={noop}
+        tokens={tokens}
+        rtl={rtl}
+        bottomInset={insets.bottom}
+      />
+    </View>
+  );
+}
+
 function Page() {
+  if (page.startsWith('academy-')) return <AcademyPage />;
   switch (page) {
     case 'azkar':
     case 'azkar-urgent':

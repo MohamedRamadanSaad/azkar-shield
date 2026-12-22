@@ -42,6 +42,10 @@ jest.mock('expo-audio', () => ({
   // «التسميع»: the microphone permission (allowed in the tests; nothing records).
   getRecordingPermissionsAsync: () => Promise.resolve({ granted: false }),
   requestRecordingPermissionsAsync: () => Promise.resolve({ granted: true }),
+  // The academies' recorder: one take of twelve seconds.
+  RecordingPresets: { HIGH_QUALITY: {} },
+  useAudioRecorder: () => require('react').useRef({ uri: 'file:///take.m4a', currentTime: 12, prepareToRecordAsync: jest.fn(async () => undefined), record: jest.fn(), stop: jest.fn(async () => undefined) }).current,
+  useAudioRecorderState: () => ({ durationMillis: 0, metering: -20, isRecording: false }),
 }));
 
 // expo-file-system's native module is not in jest: nothing is saved (saved recitations are tested through a fake).

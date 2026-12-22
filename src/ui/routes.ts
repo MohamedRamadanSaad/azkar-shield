@@ -7,6 +7,7 @@ import type { Portion } from '../domain/wird';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import type { Strings } from '../i18n/strings';
 import type { KunuzId } from '../data/kunuz';
+import type { AcademyView } from './academy/views';
 import { SURAS } from '../data/quranMeta';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 
@@ -48,6 +49,7 @@ export type Route =
   | { name: 'sources'; back: Route }
   | { name: 'kunuz' }
   | { name: 'kunuzSection'; id: KunuzId | 'saved' }
+  | { name: 'academy'; view: AcademyView; back: Route }
   | { name: 'about' }
   | { name: 'settings'; back?: Route };
 
@@ -90,6 +92,7 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
     case 'talibFreeTest':
     case 'talibCert':
     case 'talibQuiz':
+    case 'academy':
       return route.back;
     case 'hisnChapter':
       return { name: 'hisn' };
@@ -145,6 +148,7 @@ export function tabOf(r: Route): TabKey {
     case 'sources':
     case 'kunuz':
     case 'kunuzSection':
+    case 'academy':
     case 'about':
       return 'more';
     default:
@@ -195,6 +199,9 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
       return t.sources.title;
     case 'about':
       return t.about.title;
+    case 'academy':
+      // The page's own title changes with who is signed in: AppShell asks academyTitle.
+      return t.academy;
     case 'kunuz':
       return t.kunuz.title;
     case 'kunuzSection':

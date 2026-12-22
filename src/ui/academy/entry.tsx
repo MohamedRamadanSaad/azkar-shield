@@ -1,0 +1,317 @@
+/** Coming in: the academy and the role, the phone, and the code sent to us from WhatsApp. */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, Image, Linking, Pressable, Text, View } from 'react-native';
+import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../../data/countries';
+import { COUNTRIES, flagOf, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
+import { academyText as A } from '../../i18n/academy';
+import type { LoginStart, LoginState } from '../../services/academyApi';
+import { BottomSheet } from '../components/BottomSheet';
+import { Icon, type IconName } from '../components/Icon';
+import { softCard } from '../theme';
+import { useAppActive } from '../useAppActive';
+import { useUi } from '../useUi';
+import { Asking, Button, Card, Check, GREEN, Heading, Hint, HUES, Input, Page, Row, StarCard, styles as k, Tile, Wrong } from './kit';
+import { academy, currentStaff, useAcademy, useAsk, useWork, wordOf } from './store';
+import { entryStyles as s } from './sheets';
+import type { AcademyNav } from './views';
+
+const EMBLEM = require('../../../assets/academy-alnoor.png');
+/** The academies whose own mark is in the app; the others show the book. */
+const MARKS: Readonly<Record<string, number>> = { alnoor: EMBLEM };
+
+export function AcademyMark({ id, size = 56 }: { id: string; size?: number }) {
+  return (
+    <View style={[s.mark, { width: size, height: size }]}>
+      {MARKS[id] ? <Image source={MARKS[id]} style={{ width: size * 0.92, height: size * 0.92 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Icon name="quran" size={size * 0.6} color={GREEN} />}
+    </View>
+  );
+}
+
+const ROLES: readonly { role: AcademyRole; icon: IconName; hue: string }[] = [
+  { role: 'student', icon: 'school', hue: HUES.green },
+  { role: 'teacher', icon: 'teacher', hue: HUES.blue },
+  { role: 'admin', icon: 'userShield', hue: HUES.violet },
+];
+
+export function Start({ nav }: { nav: AcademyNav }) {
+  const { tokens: c } = useUi();
+  const st = useAcademy();
+  const { data, error, reload } = useAsk<{ academies: Academy[] }>('academies');
+  const list = data?.academies ?? [];
+  const chosen = st.academy ?? list[0] ?? null;
+  return (
+    <Page
+      testID="academy-start"
+      footer={
+        chosen ? (
+          <Button
+            testID="academy-next"
+            text={A.start.next}
+            onPress={() => {
+              academy.set({ academy: chosen });
+              nav.go({ at: 'phone' });
+            }}
+          />
+        ) : null
+      }
+    >
+      {!data ? (
+        <Asking error={error} onRetry={reload} />
+      ) : (
+        <>
+          <Heading>{A.start.pick}</Heading>
+          {list.map((a) => (
+            <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="radio" accessibilityState={{ selected: a.id === chosen?.id }} accessibilityLabel={`${a.name}، ${a.place}`} onPress={() => academy.set({ academy: a })}>
+              <StarCard color={GREEN}>
+                <View style={s.line}>
+                  <AcademyMark id={a.id} />
+                  <View style={k.words}>
+                    <Text style={k.onColor}>{a.name}</Text>
+                    <Text style={k.onColorSub}>{a.place}</Text>
+                  </View>
+                  <View style={[k.check, s.white, a.id !== chosen?.id && s.faint]}>{a.id === chosen?.id ? <Icon name="check" size={16} color={GREEN} strokeWidth={2.6} /> : null}</View>
+                </View>
+              </StarCard>
+            </Pressable>
+          ))}
+          <Heading>{A.start.as}</Heading>
+          {ROLES.map(({ role, icon, hue }) => {
+            const on = st.role === role;
+            return (
+              <Pressable
+                key={role}
+                testID={`academy-role-${role}`}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${A.start.roles[role]}، ${A.start.roleHints[role]}`}
+                onPress={() => academy.set({ role })}
+                style={[softCard(c, 20), s.role, { borderWidth: 2, borderColor: on ? c.accent : 'transparent' }]}
+              >
+                <Row last lead={<Tile icon={icon} hue={hue} />} title={A.start.roles[role]} sub={A.start.roleHints[role]} end={<Check on={on} />} />
+              </Pressable>
+            );
+          })}
+          <Hint>{A.start.note}</Hint>
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function CountrySheet({ visible, onClose, onPick, current }: { visible: boolean; onClose: () => void; onPick: (c: Country) => void; current: string }) {
+  const { tokens: c, rtl, f } = useUi();
+  const [query, setQuery] = useState('');
+  const items = useMemo((): (Country | string)[] => (query.trim() ? [...searchCountries(query)] : [A.phone.arab, ...ARAB_COUNTRIES, A.phone.rest, ...OTHER_COUNTRIES]), [query]);
+  return (
+    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="85%" testID="country-sheet">
+      <Text style={[k.sheetTitle, { color: c.ink }]}>{A.phone.countries}</Text>
+      <Input testID="country-search" value={query} onChangeText={setQuery} placeholder={A.phone.search} accessibilityLabel={A.phone.search} />
+      <FlatList
+        data={items}
+        keyExtractor={(x) => (typeof x === 'string' ? x : x[0])}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={14}
+        style={s.countries}
+        ListEmptyComponent={<Hint center testID="country-none">{A.phone.none}</Hint>}
+        renderItem={({ item }) =>
+          typeof item === 'string' ? (
+            <Heading>{item}</Heading>
+          ) : (
+            <Pressable
+              testID={`country-${item[0]}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: item[0] === current }}
+              accessibilityLabel={`${item[2]}، ${f.num(item[1])}`}
+              onPress={() => {
+                onPick(item);
+                setQuery('');
+                onClose();
+              }}
+              style={({ pressed }) => [s.country, { borderBottomColor: c.line }, item[0] === current && { backgroundColor: c.accentSoft }, pressed && k.pressed]}
+            >
+              <Text style={s.flag}>{flagOf(item[0])}</Text>
+              <Text style={[s.countryName, { color: c.ink }]}>{item[2]}</Text>
+              <Text testID="phone-code-latin" style={[s.code, { color: c.muted }]}>{`+${item[1]}`}</Text>
+            </Pressable>
+          )
+        }
+      />
+    </BottomSheet>
+  );
+}
+
+export function Phone({ nav }: { nav: AcademyNav }) {
+  const { tokens: c } = useUi();
+  const st = useAcademy();
+  const [open, setOpen] = useState(false);
+  const [tried, setTried] = useState(false);
+  const { busy, error, run } = useWork();
+  const country = COUNTRIES.find((x) => x[0] === st.country) ?? COUNTRIES[0];
+  const problem = phoneProblem(country[1], st.phone);
+  const go = () => {
+    setTried(true);
+    if (problem) return;
+    void run(async () => {
+      const login = await st.api.send<LoginStart>('POST', 'login/start', { phone: fullPhone(country[1], st.phone) });
+      academy.set({ login });
+      nav.go({ at: 'confirm' });
+    });
+  };
+  return (
+    <Page testID="academy-phone" footer={<Button testID="phone-whatsapp" icon="whatsapp" text={A.phone.verify} busy={busy} onPress={go} />}>
+      <View style={s.head}>
+        <Tile icon="phone" hue={HUES.green} size={48} />
+        <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.phone.ask}</Text>
+        <Hint center>{st.role === 'student' ? A.phone.why : A.phone.staffWhy}</Hint>
+      </View>
+      {/* A number is written from the left in every language, its code first. */}
+      <View style={s.phoneRow}>
+        <Pressable testID="phone-country" accessibilityRole="button" accessibilityLabel={A.phone.code(country[2], country[1])} onPress={() => setOpen(true)} style={[k.input, s.codeBox, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Text style={s.flag}>{flagOf(country[0])}</Text>
+          <Text testID="phone-code-latin" style={[s.codeText, { color: c.ink }]}>{`+${country[1]}`}</Text>
+          <Icon name="down" size={16} color={c.muted} />
+        </Pressable>
+        <Input
+          testID="phone-number"
+          value={st.phone}
+          onChangeText={(phone) => academy.set({ phone })}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          maxLength={20}
+          accessibilityLabel={A.phone.title}
+          bad={tried && !!problem}
+          style={s.number}
+          onSubmitEditing={go}
+        />
+      </View>
+      {tried && problem ? <Wrong testID="phone-wrong">{A.phone.problems[problem]}</Wrong> : error ? <Wrong>{A.error(error)}</Wrong> : null}
+      <CountrySheet visible={open} onClose={() => setOpen(false)} current={country[0]} onPick={(x) => academy.set({ country: x[0] })} />
+    </Page>
+  );
+}
+
+/** How often we ask whether his message arrived, while the app is in front of him. */
+export const POLL_MS = 2500;
+
+export function Confirm({ nav }: { nav: AcademyNav }) {
+  const { tokens: c, f } = useUi();
+  const { api, login } = useAcademy();
+  const active = useAppActive();
+  const [opened, setOpened] = useState(false);
+  const [state, setState] = useState<'waiting' | 'other' | 'hidden' | 'expired' | 'ok'>('waiting');
+  const [problem, setProblem] = useState<string | null>(null);
+  const open = useCallback(async () => {
+    if (!login) return;
+    setProblem(null);
+    if (api.demo) return setOpened(true);
+    const text = `${A.confirm.message}: ${login.code}\n${A.confirm.warn}`;
+    try {
+      await Linking.openURL(`https://wa.me/${login.to}?text=${encodeURIComponent(text)}`);
+      setOpened(true);
+    } catch {
+      setProblem(A.confirm.noApp);
+    }
+  }, [api, login]);
+  useEffect(() => {
+    if (!login || !opened || !active || state !== 'waiting') return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = async () => {
+      try {
+        const r = await api.send<LoginState>('POST', 'login/poll', { id: login.id, secret: login.secret });
+        if (!alive) return;
+        if (r.state === 'ok') {
+          setState('ok');
+          const { token, phone, students, staff } = r;
+          await academy.enter(token, { phone, students, staff });
+          nav.home();
+          return;
+        }
+        if (r.state !== 'waiting') return setState(r.state);
+      } catch (e) {
+        if (!alive) return;
+        // No network for a moment is not the end; a code past its time is.
+        if (wordOf(e) === 'expired') return setState('expired');
+      }
+      if (alive) timer = setTimeout(() => void ask(), POLL_MS);
+    };
+    void ask();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [api, login, opened, active, state]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!login) return <Page testID="academy-confirm"><Button testID="confirm-change" kind="soft" text={A.confirm.change} onPress={nav.back} /></Page>;
+  const bad = state === 'other' || state === 'hidden' || state === 'expired';
+  const step = (on: boolean, text: string) => (
+    <View style={s.step}>
+      <Check on={on} />
+      <Text style={[k.rowTitle, { color: on ? c.ink : c.muted }]}>{text}</Text>
+    </View>
+  );
+  return (
+    <Page
+      testID="academy-confirm"
+      footer={
+        bad ? (
+          <Button testID="confirm-change" text={state === 'expired' ? A.confirm.fresh : A.confirm.change} onPress={nav.back} />
+        ) : (
+          <Button testID="confirm-open" icon="whatsapp" kind={opened ? 'soft' : 'main'} text={opened ? A.confirm.again : A.confirm.open} onPress={() => void open()} disabled={state === 'ok'} />
+        )
+      }
+    >
+      <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.confirm.ask}</Text>
+      <Hint center>{A.confirm.how}</Hint>
+      <View style={s.chat}>
+        <View style={s.bubble}>
+          <Text style={s.bubbleText}>{A.confirm.message}</Text>
+          <Text testID="confirm-code" style={s.bubbleCode}>{f.num(login.code)}</Text>
+          <Text style={s.bubbleWarn}>{A.confirm.warn}</Text>
+        </View>
+      </View>
+      {bad ? <Card><Wrong testID="confirm-wrong">{A.confirm[state as 'other' | 'hidden' | 'expired']}</Wrong></Card> : (
+        <Card>
+          {step(opened, A.confirm.opened)}
+          {step(state === 'ok', A.confirm.waiting)}
+          {state === 'ok' ? step(false, A.confirm.entering) : null}
+        </Card>
+      )}
+      {problem ? <Wrong>{problem}</Wrong> : null}
+      <Hint>{A.confirm.privacy}</Hint>
+    </Page>
+  );
+}
+
+/** The phone is his, but nobody added it as a teacher or a manager. */
+export function NotStaff({ nav }: { nav: AcademyNav }) {
+  const { tokens: c } = useUi();
+  const st = useAcademy();
+  const role = st.session?.role ?? 'teacher';
+  if (currentStaff(st)) return null;
+  return (
+    <Page
+      testID="academy-not-staff"
+      footer={
+        <>
+          <Button testID="not-staff-student" text={A.notStaff.asStudent} onPress={() => void academy.change({ role: 'student' })} />
+          <Button
+            testID="not-staff-other"
+            kind="soft"
+            text={A.notStaff.other}
+            onPress={() => {
+              void academy.leave().then(() => nav.go({ at: 'phone' }));
+            }}
+          />
+        </>
+      }
+    >
+      <Card>
+        <View style={s.head}>
+          <Tile icon="userShield" hue={HUES.amber} size={48} />
+          <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.notStaff.title(A.start.roles[role])}</Text>
+          <Hint center>{A.notStaff.body}</Hint>
+        </View>
+      </Card>
+    </Page>
+  );
+}

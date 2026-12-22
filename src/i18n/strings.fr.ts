@@ -1128,6 +1128,7 @@ export const fr: Strings = {
     feedbackSubject: 'Remarque sur l’application Bouclier du musulman',
     feedbackBody: (version) => `\n\n\nVersion : ${version}`,
   },
+  academy: 'Concours et académies',
   kunuz: {
     title: 'Sites islamiques',
     search: 'Chercher un site',

@@ -1,0 +1,330 @@
+/** The pieces the academies' pages are built of, as the board drew them, in the app's own colours. */
+import type { ReactNode } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
+import { ayahCount, ayahsIn, initialOf, type Ayah } from '../../domain/academy';
+import { academyText as A } from '../../i18n/academy';
+import { SURAS } from '../../data/quranMeta';
+import type { Fmt } from '../../i18n/format';
+import { star8 } from '../components/AppBackground';
+import { tintOf } from '../components/ColorTile';
+import { Icon, type IconName } from '../components/Icon';
+import { Loading } from '../components/Loading';
+import { FONTS, MIN_TOUCH, softCard } from '../theme';
+import { useUi } from '../useUi';
+import { useAcademy } from './store';
+
+export const GREEN = '#0E7A53';
+export const NAVY = '#1E3A66';
+export const BROWN = '#8A5A12';
+export const RED = { light: '#B3261E', dark: '#F2B8B5' } as const;
+/** Quiet colours for the small tiles, by meaning. */
+export const HUES = { green: '#0E7A53', amber: '#B7791F', violet: '#6B4FA0', blue: '#1F6FB5', red: '#B3392E' } as const;
+
+export function useRed() {
+  return RED[useUi().tokens.mode];
+}
+
+/** A page: what scrolls, and its buttons kept at the bottom above the keyboard. */
+export function Page({ children, footer, testID }: { children: ReactNode; footer?: ReactNode; testID: string }) {
+  const { tokens: c } = useUi();
+  const { api } = useAcademy();
+  return (
+    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView testID={testID} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        {api.demo ? <Text testID="academy-demo" style={[styles.demo, { color: c.ink, backgroundColor: tintOf(HUES.amber, c.mode === 'dark') }]}>{A.demo}</Text> : null}
+        {children}
+      </ScrollView>
+      {footer ? <View style={styles.footer}>{footer}</View> : null}
+    </KeyboardAvoidingView>
+  );
+}
+
+export function Heading({ children }: { children: string }) {
+  const { tokens: c } = useUi();
+  return <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{children}</Text>;
+}
+export function Hint({ children, center = false, testID }: { children: string; center?: boolean; testID?: string }) {
+  const { tokens: c } = useUi();
+  return <Text testID={testID} style={[styles.hint, { color: c.muted }, center && styles.center]}>{children}</Text>;
+}
+/** Something is wrong, said beside where it is put right. */
+export function Wrong({ children, testID = 'academy-wrong' }: { children: string; testID?: string }) {
+  const red = useRed();
+  return (
+    <Text testID={testID} accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.wrong, { color: red }]}>
+      {children}
+    </Text>
+  );
+}
+
+export function Card({ children, testID, pad = true }: { children: ReactNode; testID?: string; pad?: boolean }) {
+  const { tokens: c } = useUi();
+  return (
+    <View testID={testID} style={[softCard(c, 20), pad && styles.card]}>
+      {children}
+    </View>
+  );
+}
+
+const STARS = [star8(27, 27, 12)].join(' ');
+/** A coloured card with faint stars: the academy, a wird, the contest. */
+export function StarCard({ color, children, testID }: { color: string; children: ReactNode; testID?: string }) {
+  return (
+    <View testID={testID} style={[styles.starCard, { backgroundColor: color }]}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <Pattern id="acStars" width={54} height={54} patternUnits="userSpaceOnUse">
+              <Path d={STARS} fill="none" stroke="#FFFFFF" strokeWidth={1.2} opacity={0.16} />
+            </Pattern>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#acStars)" />
+        </Svg>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export function Tile({ icon, hue, size = 40 }: { icon: IconName; hue: string; size?: number }) {
+  const { tokens: c } = useUi();
+  const dark = c.mode === 'dark';
+  return (
+    <View style={[styles.tile, { width: size, height: size, backgroundColor: tintOf(hue, dark) }]}>
+      <Icon name={icon} size={Math.round(size * 0.56)} color={dark ? '#E8EDF5' : hue} />
+    </View>
+  );
+}
+const AVATARS = [HUES.green, HUES.blue, HUES.violet, HUES.amber];
+export function Avatar({ name }: { name: string }) {
+  const { tokens: c } = useUi();
+  const dark = c.mode === 'dark';
+  const hue = AVATARS[[...name].reduce((n, x) => n + x.charCodeAt(0), 0) % AVATARS.length];
+  return (
+    <View style={[styles.tile, styles.avatar, { backgroundColor: tintOf(hue, dark) }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Text maxFontSizeMultiplier={1.2} style={[styles.avatarText, { color: dark ? '#E8EDF5' : hue }]}>{initialOf(name)}</Text>
+    </View>
+  );
+}
+
+/** A line of a card: a tile, two lines of words, and what stands at its end. */
+export function Row({ lead, title, sub, end, last = false, onPress, testID, label }: { lead?: ReactNode; title: string; sub?: string; end?: ReactNode; last?: boolean; onPress?: () => void; testID?: string; label?: string }) {
+  const { tokens: c } = useUi();
+  const style = [styles.row, !last && { borderBottomWidth: 1, borderBottomColor: c.line }];
+  const inside = (
+    <>
+      {lead}
+      <View style={styles.words}>
+        <Text style={[styles.rowTitle, { color: c.ink }]}>{title}</Text>
+        {sub ? <Text style={[styles.rowSub, { color: c.muted }]}>{sub}</Text> : null}
+      </View>
+      {end}
+    </>
+  );
+  return onPress ? (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}، ${sub}` : title)} onPress={onPress} style={({ pressed }) => [style, pressed && styles.pressed]}>
+      {inside}
+    </Pressable>
+  ) : (
+    <View testID={testID} style={style}>
+      {inside}
+    </View>
+  );
+}
+
+export function Check({ on = true }: { on?: boolean }) {
+  const { tokens: c } = useUi();
+  return on ? (
+    <View style={[styles.check, { backgroundColor: c.accent }]}>
+      <Icon name="check" size={16} color={c.onAccent} strokeWidth={2.6} />
+    </View>
+  ) : (
+    <View style={[styles.check, styles.checkOff, { borderColor: c.muted }]} />
+  );
+}
+
+export function Pill({ text, hue = HUES.green, testID }: { text: string; hue?: string; testID?: string }) {
+  const { tokens: c } = useUi();
+  const dark = c.mode === 'dark';
+  return (
+    <View testID={testID} style={[styles.pill, { backgroundColor: tintOf(hue, dark) }]}>
+      <Text style={[styles.pillText, { color: c.ink }]}>{text}</Text>
+    </View>
+  );
+}
+
+export function Button({ text, onPress, testID, kind = 'main', icon, busy = false, disabled = false, flex = false }: { text: string; onPress: () => void; testID: string; kind?: 'main' | 'soft' | 'danger'; icon?: IconName; busy?: boolean; disabled?: boolean; flex?: boolean }) {
+  const { tokens: c } = useUi();
+  const red = useRed();
+  const main = kind === 'main';
+  const ink = main ? c.onAccent : kind === 'danger' ? red : c.mode === 'dark' ? c.ink : c.accent;
+  const off = busy || disabled;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={text}
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, flex && styles.flex, main ? { backgroundColor: c.accent } : { backgroundColor: c.card, borderWidth: 1, borderColor: c.line }, (pressed || off) && styles.pressed]}
+    >
+      {busy ? <ActivityIndicator color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
+      <Text style={[styles.buttonText, { color: ink }]}>{text}</Text>
+    </Pressable>
+  );
+}
+
+export function Chips<T extends string>({ options, value, onPick, testID, label }: { options: readonly { value: T; label: string }[]; value: T | readonly T[] | null; onPick: (v: T) => void; testID: string; label: string }) {
+  const { tokens: c } = useUi();
+  const many = Array.isArray(value);
+  return (
+    <View testID={testID} accessibilityRole={many ? undefined : 'radiogroup'} accessibilityLabel={label} style={styles.chips}>
+      {options.map((o) => {
+        const on = many ? value.includes(o.value) : value === o.value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={`${testID}-${o.value}`}
+            accessibilityRole={many ? 'checkbox' : 'radio'}
+            accessibilityState={many ? { checked: on } : { selected: on }}
+            accessibilityLabel={o.label}
+            onPress={() => onPick(o.value)}
+            style={[styles.chip, on ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.card, borderColor: c.line }]}
+          >
+            <Text style={[styles.chipText, { color: on ? c.onAccent : c.ink }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Field({ label, wrong, children }: { label?: string; wrong?: string | false | null; children: ReactNode }) {
+  const { tokens: c } = useUi();
+  return (
+    <View style={styles.field}>
+      {label ? <Text style={[styles.label, { color: c.ink }]}>{label}</Text> : null}
+      {children}
+      {wrong ? <Wrong>{wrong}</Wrong> : null}
+    </View>
+  );
+}
+
+export function Input({ bad = false, style, ...p }: TextInputProps & { bad?: boolean; testID: string }) {
+  const { tokens: c } = useUi();
+  const red = useRed();
+  return <TextInput placeholderTextColor={c.muted} {...p} style={[styles.input, { color: c.ink, backgroundColor: c.card, borderColor: bad ? red : c.line }, p.multiline && styles.area, style]} />;
+}
+
+/** A field that opens a list. */
+export function Opener({ text, hint, onPress, testID, bad = false, label }: { text: string | null; hint: string; onPress: () => void; testID: string; bad?: boolean; label: string }) {
+  const { tokens: c } = useUi();
+  const red = useRed();
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}، ${text ?? hint}`} onPress={onPress} style={({ pressed }) => [styles.input, styles.opener, { backgroundColor: c.card, borderColor: bad ? red : c.line }, pressed && styles.pressed]}>
+      <Text style={[styles.openerText, { color: text ? c.ink : c.muted }]}>{text ?? hint}</Text>
+      <Icon name="down" size={18} color={c.muted} />
+    </Pressable>
+  );
+}
+
+export function Numbers({ items }: { items: readonly { n: string; text: string }[] }) {
+  const { tokens: c } = useUi();
+  return (
+    <View style={styles.numbers}>
+      {items.map((x) => (
+        <View key={x.text} style={[softCard(c, 16), styles.number]}>
+          <Text style={[styles.numberN, { color: c.ink }]}>{x.n}</Text>
+          <Text style={[styles.numberText, { color: c.muted }]}>{x.text}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Waiting for the first answer, or the reason there is none and a way to try again. */
+export function Asking({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  if (!error)
+    return (
+      <View style={styles.gap}>
+        <Loading height={92} />
+        <Loading height={180} />
+      </View>
+    );
+  return (
+    <Card testID="academy-error">
+      <View style={styles.gap}>
+        <Wrong>{A.error(error)}</Wrong>
+        <Button testID="academy-retry" kind="soft" text={A.retry} onPress={onRetry} />
+      </View>
+    </Card>
+  );
+}
+
+// ---- the words of an ayah range and a day --------------------------------------------------------
+
+export const suraOf = (n: number) => SURAS[n - 1]?.name ?? '';
+export function rangeText(from: Ayah, to: Ayah, f: Fmt): string {
+  const [a, b] = [suraOf(from[0]), suraOf(to[0])];
+  if (from[0] === to[0] && from[1] === 1 && to[1] === ayahsIn(to[0])) return A.whole(a);
+  if (ayahCount(from, to) === 1) return A.one(a, f.num(from[1]));
+  return A.range(a, f.num(from[1]), b, f.num(to[1]));
+}
+export const dayOf = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+const DAY_MS = 86_400_000;
+/** «اليوم», «غدًا», «الخميس» within the week, then the date. */
+export function dayText(key: string, today: string, f: Fmt): string {
+  const n = Math.round((dayOf(key).getTime() - dayOf(today).getTime()) / DAY_MS);
+  if (n === 0) return A.days.today;
+  if (n === 1) return A.days.tomorrow;
+  return n > 1 && n < 7 ? f.weekday(dayOf(key)) : f.dayMonth(dayOf(key));
+}
+
+export const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  flex: { flex: 1 },
+  page: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 10 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 8 },
+  demo: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
+  heading: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22, paddingHorizontal: 4, marginTop: 6 },
+  hint: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, paddingHorizontal: 4 },
+  center: { textAlign: 'center' },
+  wrong: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21, paddingHorizontal: 4 },
+  card: { paddingHorizontal: 14, paddingVertical: 12 },
+  starCard: { borderRadius: 22, padding: 14, overflow: 'hidden', gap: 10 },
+  tile: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 40, height: 40 },
+  avatarText: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 56, paddingVertical: 9 },
+  words: { flex: 1, minWidth: 0 },
+  rowTitle: { alignSelf: 'flex-start', fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 23 },
+  rowSub: { alignSelf: 'flex-start', fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20 },
+  check: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  checkOff: { borderWidth: 1.5, opacity: 0.6 },
+  pill: { borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4, flexShrink: 0 },
+  pillText: { fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 20 },
+  button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 50, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
+  buttonText: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 15.5, lineHeight: 24, textAlign: 'center' },
+  buttons: { flexDirection: 'row', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderRadius: 22, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center' },
+  chipText: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 21 },
+  field: { gap: 6 },
+  label: { alignSelf: 'flex-start', fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22, paddingHorizontal: 4 },
+  input: { minHeight: 48, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, fontFamily: FONTS.medium, fontSize: 15 },
+  area: { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 },
+  opener: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  openerText: { flex: 1, minWidth: 0, fontFamily: FONTS.medium, fontSize: 15, lineHeight: 23 },
+  numbers: { flexDirection: 'row', gap: 8 },
+  number: { flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4 },
+  numberN: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 30 },
+  numberText: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20, textAlign: 'center' },
+  gap: { gap: 10 },
+  pressed: { opacity: 0.65 },
+  sheetTitle: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 28, textAlign: 'center' },
+  big: { fontFamily: FONTS.bold, fontSize: 19, lineHeight: 30, textAlign: 'center' },
+  onColor: { alignSelf: 'flex-start', fontFamily: FONTS.bold, fontSize: 17, lineHeight: 27, color: '#FFFFFF' },
+  onColorSub: { alignSelf: 'flex-start', fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, color: '#E9EFEA' },
+});

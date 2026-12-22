@@ -1,0 +1,301 @@
+/**
+ * «الأكاديميات» (Mohamed, 22 Dec 2026; board «المسابقات والأكاديميات», spec in the project's
+ * muslim-shield-academies-spec): what the phone and the server say to each other, and the rules the
+ * screens need. Pure. The server checks everything again (server/src).
+ */
+import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../data/countries';
+import { SURAS } from '../data/quranMeta';
+import { toWesternDigits } from './arabic';
+import { azkarWindow } from './azkarTime';
+import type { SessionRecord } from './stats';
+import type { DayTimes, PrayerId } from './types';
+import { ayahIndex, pageOf } from './wird';
+
+/** The server's address once it is up; until then only test builds show the section, on made-up data. */
+export const ACADEMY_URL: string | null = null;
+
+export type AcademyRole = 'student' | 'teacher' | 'admin';
+export interface Academy {
+  readonly id: string;
+  readonly name: string;
+  readonly place: string;
+}
+export type Ayah = readonly [sura: number, aya: number];
+export type StudentState = 'waiting' | 'accepted' | 'declined';
+
+export interface Student {
+  readonly id: string;
+  readonly academyId: string;
+  readonly teacherId: string;
+  readonly name: string;
+  /** YYYY-MM-DD */
+  readonly birth: string;
+  readonly gender: 'm' | 'f';
+  readonly grade: string;
+  readonly juz: number;
+  readonly mutun: readonly string[];
+  readonly sahabi: string;
+  readonly guardian: string;
+  readonly state: StudentState;
+  /** Unix seconds, like every moment from the server. */
+  readonly createdAt: number;
+  readonly decidedAt: number;
+}
+export interface OwnStudent extends Student {
+  readonly academy: string;
+  readonly teacher: string;
+  readonly reason: string;
+}
+export interface StaffPlace {
+  readonly id: string;
+  readonly role: 'admin' | 'teacher' | 'op';
+  readonly name: string;
+  readonly circle: string;
+  readonly academyId: string;
+  readonly academy: string;
+}
+export interface Me {
+  readonly phone: string;
+  readonly students: readonly OwnStudent[];
+  readonly staff: readonly StaffPlace[];
+}
+export interface Teacher {
+  readonly id: string;
+  readonly name: string;
+  readonly circle: string;
+  /** Boys or girls only; '' for both. */
+  readonly students: '' | 'm' | 'f';
+}
+export interface TeacherWird {
+  readonly id: string;
+  readonly kind: 'new' | 'review';
+  readonly from: Ayah;
+  readonly to: Ayah;
+  readonly due: string;
+  readonly state: 'open' | 'done';
+  readonly doneAt: number;
+}
+/** 0 not said, 1 late or in part, 2 whole and in its time. */
+export type AzkarMark = 0 | 1 | 2;
+export type PrayerAnswer = 'm' | 'h' | 'm+' | 'h+';
+export interface Prayers extends Partial<Record<PrayerId, PrayerAnswer>> {
+  readonly excused?: true;
+}
+export interface DayLog {
+  readonly day: string;
+  readonly morning: AzkarMark;
+  readonly evening: AzkarMark;
+  readonly dhikr: number;
+  readonly prayers: Prayers;
+}
+export type ContestLevel = 'juz1' | 'juz5' | 'juz10' | 'juz30';
+export interface Contest {
+  readonly open: boolean;
+  readonly day: string;
+  readonly number: string | null;
+  readonly level: ContestLevel | null;
+}
+export interface StudentHome {
+  readonly wirds: readonly TeacherWird[];
+  readonly day: DayLog;
+  /** Answers of the teacher not read yet. */
+  readonly replies: number;
+  readonly contest: Contest | null;
+}
+export type Grade = 'mutqin' | 'jayyid2' | 'jayyid' | 'repeat';
+export const GRADES: readonly Grade[] = ['mutqin', 'jayyid2', 'jayyid', 'repeat'];
+export interface Note {
+  /** Second of the recording. */
+  readonly at: number;
+  readonly text: string;
+}
+export interface Submission {
+  readonly id: string;
+  readonly student: string;
+  readonly kind: 'tasmee' | 'question';
+  readonly from: Ayah;
+  readonly to: Ayah;
+  readonly body: string;
+  readonly audio: boolean;
+  readonly secs: number;
+  readonly state: 'new' | 'done';
+  readonly grade: Grade | '';
+  readonly reply: string;
+  readonly notes: readonly Note[];
+  readonly replyAudio: boolean;
+  readonly replySecs: number;
+  readonly createdAt: number;
+  readonly repliedAt: number;
+  readonly seen: boolean;
+}
+export interface CircleStudent extends Student {
+  readonly openedToday: boolean;
+  /** Days of the last seven with both azkar whole and in time. */
+  readonly azkarDays: number;
+  readonly lastDoneAt: number;
+  readonly lastWird: TeacherWird | null;
+}
+export interface Circle {
+  readonly requests: readonly (Student & { readonly phone: string })[];
+  readonly students: readonly CircleStudent[];
+  readonly inbox: readonly Submission[];
+  readonly teachers: readonly Teacher[];
+}
+export interface Score {
+  readonly hifz: number | null;
+  readonly azkar: number;
+  readonly azkarDays: number;
+  readonly azkarTotal: number;
+  readonly extra: number | null;
+  readonly dhikr: number;
+}
+export interface ResultRow extends Score {
+  readonly id: string;
+  readonly name: string;
+  readonly age: number;
+  readonly juz: number;
+  readonly median: number;
+  readonly suggest: number;
+}
+
+export const HIFZ_MAX = 80;
+export const AZKAR_MAX = 20;
+export const EXTRA_MAX = 10;
+/** Out of a hundred; the extra goes on top. */
+export const totalOf = (s: Score) => (s.hifz ?? 0) + s.azkar;
+
+export const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+/** Asr has no regular sunnah among the twelve. */
+export const HAS_SUNNAH: Readonly<Record<PrayerId, boolean>> = { fajr: true, dhuhr: true, asr: false, maghrib: true, isha: true };
+export const answered = (p: Prayers) => PRAYER_IDS.filter((id) => p[id]).length;
+
+/** School years: before school, primary, preparatory, secondary, university, finished. */
+export const SCHOOL_YEARS = ['pre', 'kg', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'uni', 'done'] as const;
+export type SchoolYear = (typeof SCHOOL_YEARS)[number];
+
+// ---- phone -------------------------------------------------------------------------------------
+
+export const COUNTRIES: readonly Country[] = [...ARAB_COUNTRIES, ...OTHER_COUNTRIES];
+export const flagOf = (iso: string) => String.fromCodePoint(...[...iso].map((c) => 127397 + c.charCodeAt(0)));
+
+export const fold = (s: string) =>
+  toWesternDigits(s)
+    .replace(/[\u064B-\u0652\u0670]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/عبد\s+/g, 'عبد')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+/** By the number (٩٦٦, +966, 00966, or a whole number) or by the name. */
+export function searchCountries(query: string): readonly Country[] {
+  const q = fold(query);
+  if (!q) return COUNTRIES;
+  const digits = q.replace(/[\s+()-]/g, '').replace(/^00/, '');
+  if (/^\d+$/.test(digits))
+    return COUNTRIES.filter(([, code]) => code.startsWith(digits) || digits.startsWith(code)).sort((a, b) => Number(b[1] === digits) - Number(a[1] === digits));
+  return COUNTRIES.filter(([, , name]) => fold(name).includes(q));
+}
+
+/** Digits after the code; the home zero («٠١٠…») goes. Italy, San Marino and the Vatican keep theirs. */
+export function fullPhone(code: string, typed: string): string {
+  const digits = toWesternDigits(typed).replace(/\D/g, '');
+  return `+${code}${['39', '378'].includes(code) ? digits : digits.replace(/^0+/, '')}`;
+}
+
+export type PhoneProblem = 'empty' | 'short' | 'long' | null;
+/** Lengths after the code where they are fixed; elsewhere the general rule (7 to 15 digits with the code). */
+const PHONE_LENGTHS: Readonly<Record<string, readonly number[]>> = { 20: [10], 966: [9], 971: [9], 965: [8], 974: [8], 973: [8], 968: [8], 962: [9], 213: [9], 212: [9], 216: [8], 218: [9], 249: [9], 964: [10], 970: [9] };
+export function phoneProblem(code: string, typed: string): PhoneProblem {
+  const n = fullPhone(code, typed).length - 1 - code.length;
+  if (n <= 0) return 'empty';
+  const fixed = PHONE_LENGTHS[code];
+  if (fixed) return fixed.includes(n) ? null : n < fixed[0] ? 'short' : 'long';
+  return n + code.length < 8 ? 'short' : n + code.length > 15 ? 'long' : null;
+}
+
+// ---- the request to join -----------------------------------------------------------------------
+
+export interface JoinForm {
+  readonly name: string;
+  readonly day: string;
+  readonly month: string;
+  readonly year: string;
+  readonly gender: 'm' | 'f' | '';
+  readonly grade: SchoolYear | '';
+  readonly teacher: string;
+  readonly guardian: string;
+  readonly guardianOk: boolean;
+  /** null until chosen: «لا أحفظ بعد» is 0. */
+  readonly juz: number | null;
+  readonly mutun: readonly string[];
+  readonly sahabi: string;
+}
+export const EMPTY_FORM: JoinForm = { name: '', day: '', month: '', year: '', gender: '', grade: '', teacher: '', guardian: '', guardianOk: false, juz: null, mutun: [], sahabi: '' };
+
+export const isDayKey = (s: string) => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+};
+export function birthOf(f: Pick<JoinForm, 'day' | 'month' | 'year'>): string | null {
+  const n = (s: string) => toWesternDigits(s).replace(/\D/g, '');
+  const key = `${n(f.year).padStart(4, '0')}-${n(f.month).padStart(2, '0')}-${n(f.day).padStart(2, '0')}`;
+  return isDayKey(key) ? key : null;
+}
+export const ageOn = (birth: string, day: string) => Number(day.slice(0, 4)) - Number(birth.slice(0, 4)) - (day.slice(5) < birth.slice(5) ? 1 : 0);
+
+export type JoinField = 'name' | 'birth' | 'gender' | 'grade' | 'teacher' | 'guardian' | 'guardianOk' | 'juz' | 'sahabi';
+const NAME = /^[\p{L}\p{M}'’-]{2,}( [\p{L}\p{M}'’-]{2,}){2,}$/u;
+export const tidyName = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/** What is still wrong, in the order of the page: step 1 the student, step 2 his memorising and example. */
+export function joinProblems(f: JoinForm, today: string, step: 1 | 2): JoinField[] {
+  const out: JoinField[] = [];
+  if (step === 2) {
+    if (f.juz === null) out.push('juz');
+    if (!f.sahabi) out.push('sahabi');
+    return out;
+  }
+  if (!NAME.test(tidyName(f.name))) out.push('name');
+  const birth = birthOf(f);
+  const age = birth ? ageOn(birth, today) : -1;
+  if (age < 3 || age > 100) out.push('birth');
+  if (!f.gender) out.push('gender');
+  if (!f.grade) out.push('grade');
+  if (!f.teacher) out.push('teacher');
+  if (age >= 3 && age < 18) {
+    if (tidyName(f.guardian).length < 2) out.push('guardian');
+    if (!f.guardianOk) out.push('guardianOk');
+  }
+  return out;
+}
+
+// ---- ayahs -------------------------------------------------------------------------------------
+
+export const ayahsIn = (sura: number) => SURAS[sura - 1]?.ayas ?? 0;
+export const validRange = (from: Ayah, to: Ayah) =>
+  from[1] >= 1 && to[1] >= 1 && from[1] <= ayahsIn(from[0]) && to[1] <= ayahsIn(to[0]) && ayahIndex(...from) <= ayahIndex(...to);
+export const ayahCount = (from: Ayah, to: Ayah) => ayahIndex(...to) - ayahIndex(...from) + 1;
+export const pageCount = (from: Ayah, to: Ayah) => pageOf(ayahIndex(...to)) - pageOf(ayahIndex(...from)) + 1;
+
+// ---- the day -----------------------------------------------------------------------------------
+
+/** Below this the azkar were pressed through, not said. */
+export const AZKAR_MIN_MS = 2 * 60_000;
+
+/** Whole, finished inside its time (Fajr to sunrise, Asr to Maghrib) and not pressed through: 2. */
+export function azkarMark(r: SessionRecord | undefined, times: DayTimes): AzkarMark {
+  if (!r || r.taps === 0) return 0;
+  if (r.completedAt === null) return 1;
+  const w = azkarWindow(r.kind, times);
+  const inTime = r.completedAt >= w.start.getTime() && r.completedAt <= w.end.getTime();
+  return inTime && (!r.startedAt || r.completedAt - r.startedAt >= AZKAR_MIN_MS) ? 2 : 1;
+}
+
+/** «٠:٥٢» in Western digits; the screen writes them the language's way. */
+export const clockOf = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
+export const initialOf = (name: string) => name.replace(/^(الشيخ|المعلمة|المعلّمة|الأستاذ|الأستاذة)\s+/, '').charAt(0);

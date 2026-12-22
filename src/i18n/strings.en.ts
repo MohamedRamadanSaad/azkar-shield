@@ -1115,6 +1115,7 @@ export const en: Strings = {
     feedbackSubject: 'A note on the Muslim Shield app',
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
+  academy: 'Contests and academies',
   kunuz: {
     title: 'Islamic sites library',
     search: 'Search the sites',

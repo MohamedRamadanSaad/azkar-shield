@@ -1,0 +1,61 @@
+/**
+ * The azkar of the last days, from the phone's own statistics to the academy: whole and in their
+ * time (2), late or in part (1), and the extra dhikr counted. Sent again only when something grew.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { azkarMark, type DayLog } from '../../domain/academy';
+import { addDaysToKey } from '../../domain/wird';
+import { computeDayTimes } from '../../domain/prayerTimes';
+import { dateKey } from '../../domain/sessions';
+import type { StatsData } from '../../domain/stats';
+import type { Settings } from '../../domain/types';
+import { useApp } from '../../state/AppState';
+import { useAcademy } from './store';
+import { dayOf } from './kit';
+
+/** The server takes a week back: a phone that was offline catches up. */
+const BACK = 6;
+export type AzkarDay = Pick<DayLog, 'day' | 'morning' | 'evening' | 'dhikr'>;
+
+export function azkarDays(data: StatsData, days: readonly string[], settings: Pick<Settings, 'location' | 'offsets' | 'method'>): AzkarDay[] {
+  return days.map((day) => {
+    const times = computeDayTimes(dayOf(day), settings.location, settings.offsets, settings.method);
+    const mark = (kind: 'm' | 'e') => azkarMark(data.sessions.find((r) => r.day === day && r.kind === kind), times);
+    return { day, morning: mark('m'), evening: mark('e'), dhikr: data.extras[day] ?? 0 };
+  });
+}
+
+const sent = new Map<string, string>();
+
+/** Today as the phone knows it, and the sending of what the academy does not have. */
+export function useAzkarDay(student: string | null): { today: AzkarDay; send: () => Promise<void> } {
+  const { stats, statsVersion, settings, now, extraToday } = useApp();
+  const { api, session } = useAcademy();
+  const day = dateKey(now);
+  const [week, setWeek] = useState<readonly AzkarDay[]>([]);
+  const send = useCallback(async () => {
+    if (!student) return;
+    const days = Array.from({ length: BACK + 1 }, (_, i) => addDaysToKey(day, i - BACK));
+    const data = await stats.load(days[0], day).catch(() => null);
+    if (!data) return;
+    const list = azkarDays(data, days, settings);
+    setWeek(list);
+    for (const d of list) {
+      const key = `${session?.token} ${student} ${d.day}`;
+      const what = JSON.stringify(d);
+      if (sent.get(key) === what || (!d.morning && !d.evening && !d.dhikr)) continue;
+      try {
+        await api.send('PUT', 'days', { student, ...d });
+        sent.set(key, what);
+      } catch {
+        // Kept for the next opening.
+        return;
+      }
+    }
+  }, [api, day, session?.token, settings, stats, student]);
+  useEffect(() => {
+    void send();
+  }, [send, statsVersion]);
+  const kept = week.find((d) => d.day === day) ?? { day, morning: 0 as const, evening: 0 as const, dhikr: 0 };
+  return { today: { ...kept, dhikr: Math.max(kept.dhikr, extraToday) }, send };
+}
