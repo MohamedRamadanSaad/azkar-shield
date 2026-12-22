@@ -167,8 +167,8 @@ export function Phone({ nav }: { nav: AcademyNav }) {
       {/* A number is written from the left in every language, its code first. */}
       <View style={s.phoneRow}>
         <Pressable testID="phone-country" accessibilityRole="button" accessibilityLabel={A.phone.code(country[2], country[1])} onPress={() => setOpen(true)} style={[k.input, s.codeBox, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Text style={s.flag}>{flagOf(country[0])}</Text>
-          <Text testID="phone-code-latin" style={[s.codeText, { color: c.ink }]}>{`+${country[1]}`}</Text>
+          <Text maxFontSizeMultiplier={1.15} style={s.flag}>{flagOf(country[0])}</Text>
+          <Text testID="phone-code-latin" maxFontSizeMultiplier={1.15} style={[s.codeText, { color: c.ink }]}>{`+${country[1]}`}</Text>
           <Icon name="down" size={16} color={c.muted} />
         </Pressable>
         <Input
@@ -178,6 +178,7 @@ export function Phone({ nav }: { nav: AcademyNav }) {
           keyboardType="phone-pad"
           autoComplete="tel"
           maxLength={20}
+          maxFontSizeMultiplier={1.15}
           accessibilityLabel={A.phone.title}
           bad={tried && !!problem}
           style={s.number}
