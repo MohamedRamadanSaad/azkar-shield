@@ -16,6 +16,7 @@ jest.mock('../../src/services/appUpdate', () => ({
   installedBuild: () => 141,
   availableBuild: () => Promise.resolve(mockStore),
   openUpdate: () => mockOpen(),
+  fetchUpdateConfig: () => Promise.resolve(null),
 }));
 
 const NOW = new Date(2026, 11, 16, 13, 0);
