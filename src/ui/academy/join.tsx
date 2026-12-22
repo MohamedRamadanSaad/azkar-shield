@@ -13,7 +13,7 @@ import { softCard } from '../theme';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
 import { AcademyMark } from './entry';
-import { Asking, Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, styles as k, Tile, Wrong } from './kit';
+import { Asking, Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useWork } from './store';
 import type { AcademyNav } from './views';
@@ -251,16 +251,18 @@ export function SahabiStory({ x }: { x: Sahabi }) {
   return (
     <>
       <Text accessibilityRole="header" style={[k.sheetTitle, { color: c.ink }]}>{`${x.name} ${A.sahaba.rad(x.woman)}`}</Text>
-      <Card testID="sahabi-story">
-        <View style={k.gap}>
-          <View style={p.line}>
-            <Pill text={A.sahaba.about(x.about, x.woman)} />
+      <SheetBody>
+        <Card testID="sahabi-story">
+          <View style={k.gap}>
+            <View style={p.line}>
+              <Pill text={A.sahaba.about(x.about, x.woman)} />
+            </View>
+            <Text style={[p.storyTitle, { color: c.ink }]}>{x.title}</Text>
+            <Text style={[p.story, { color: c.ink }]}>{x.story}</Text>
+            <Text style={[k.rowSub, { color: c.muted }]}>{x.source}</Text>
           </View>
-          <Text style={[p.storyTitle, { color: c.ink }]}>{x.title}</Text>
-          <Text style={[p.story, { color: c.ink }]}>{x.story}</Text>
-          <Text style={[k.rowSub, { color: c.muted }]}>{x.source}</Text>
-        </View>
-      </Card>
+        </Card>
+      </SheetBody>
     </>
   );
 }

@@ -14,7 +14,7 @@ import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { useUi } from '../useUi';
 import { PickSheet, SahabiStory } from './join';
-import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, styles as k, Tile, Wrong } from './kit';
+import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
 import { academy, currentStaff, useAcademy, useAsk, useWork } from './store';
@@ -305,18 +305,20 @@ function MarkSheet({ row, admin, onClose, onSaved }: { row: ResultRow; admin: bo
   return (
     <BottomSheet visible onClose={onClose} background={c.bg} rtl={rtl} testID="mark-sheet">
       <Text style={[k.sheetTitle, { color: c.ink }]}>{row.name}</Text>
-      <Field label={`${A.results.hifz}، ${A.score.of(f.num(HIFZ_MAX))}`} wrong={bad && A.score.of(f.num(HIFZ_MAX))}>
-        <Input testID="mark-hifz" value={inLangDigits(hifz, f.num)} onChangeText={(v) => setHifz(inLangDigits(v, String))} keyboardType="number-pad" maxLength={2} accessibilityLabel={A.results.hifz} bad={bad} />
-      </Field>
-      {admin ? (
-        <>
-          <Field label={A.results.extra}>
-            <Chips testID="mark-extra" label={A.results.extra} options={Array.from({ length: EXTRA_MAX + 1 }, (_, i) => ({ value: String(i), label: f.num(i) }))} value={extra} onPick={setExtra} />
-          </Field>
-          <Numbers items={[{ n: f.num(row.dhikr), text: A.results.his }, { n: f.num(row.median), text: A.results.median }]} />
-          <Hint testID="mark-suggest">{A.results.suggest(f.num(row.suggest))}</Hint>
-        </>
-      ) : <Hint>{A.results.onlyAdmin}</Hint>}
+      <SheetBody>
+        <Field label={`${A.results.hifz}، ${A.score.of(f.num(HIFZ_MAX))}`} wrong={bad && A.score.of(f.num(HIFZ_MAX))}>
+          <Input testID="mark-hifz" value={inLangDigits(hifz, f.num)} onChangeText={(v) => setHifz(inLangDigits(v, String))} keyboardType="number-pad" maxLength={2} accessibilityLabel={A.results.hifz} bad={bad} />
+        </Field>
+        {admin ? (
+          <>
+            <Field label={A.results.extra}>
+              <Chips testID="mark-extra" label={A.results.extra} options={Array.from({ length: EXTRA_MAX + 1 }, (_, i) => ({ value: String(i), label: f.num(i) }))} value={extra} onPick={setExtra} />
+            </Field>
+            <Numbers items={[{ n: f.num(row.dhikr), text: A.results.his }, { n: f.num(row.median), text: A.results.median }]} />
+            <Hint testID="mark-suggest">{A.results.suggest(f.num(row.suggest))}</Hint>
+          </>
+        ) : <Hint>{A.results.onlyAdmin}</Hint>}
+      </SheetBody>
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       <Button testID="mark-save" busy={busy} disabled={bad || (hifz === '' && extra === null)} text={A.results.save} onPress={() => void run(async () => {
         await api.send('PUT', 'results', { student: row.id, ...(hifz === '' ? {} : { hifz: Number(hifz) }), ...(admin && extra !== null ? { extra: Number(extra) } : {}) });

@@ -40,6 +40,15 @@ export function Page({ children, footer, testID }: { children: ReactNode; footer
   );
 }
 
+/** What a sheet holds, above its buttons: it scrolls where a small phone or large text leaves no room. */
+export function SheetBody({ children }: { children: ReactNode }) {
+  return (
+    <ScrollView style={styles.sheetBody} contentContainerStyle={styles.sheetInside} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
 export function Heading({ children }: { children: string }) {
   const { tokens: c } = useUi();
   return <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{children}</Text>;
@@ -324,6 +333,8 @@ export const styles = StyleSheet.create({
   numberText: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20, textAlign: 'center' },
   gap: { gap: 10 },
   pressed: { opacity: 0.65 },
+  sheetBody: { flexGrow: 0, flexShrink: 1 },
+  sheetInside: { gap: 10, padding: 2 },
   sheetTitle: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 28, textAlign: 'center' },
   big: { fontFamily: FONTS.bold, fontSize: 19, lineHeight: 30, textAlign: 'center' },
   onColor: { alignSelf: 'flex-start', fontFamily: FONTS.bold, fontSize: 17, lineHeight: 27, color: '#FFFFFF' },

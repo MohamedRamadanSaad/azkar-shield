@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { academyText as A } from '../../i18n/academy';
 import { BottomSheet } from '../components/BottomSheet';
 import { useUi } from '../useUi';
-import { Avatar, Button, Card, Check, HUES, Row, styles as k, Tile, Wrong } from './kit';
+import { Avatar, Button, Card, Check, HUES, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { academy, currentStudent, useAcademy, useWork } from './store';
 import type { AcademyNav } from './views';
 
@@ -25,16 +25,18 @@ export function AccountSheet({ visible, onClose, nav }: { visible: boolean; onCl
     <BottomSheet visible={visible} onClose={close} background={c.bg} rtl={rtl} testID="account-sheet">
       <Text style={[k.sheetTitle, { color: c.ink }]}>{student ? A.account.who : A.home.account}</Text>
       {student ? (
-        <Card>
-          {mine.map((x) => (
-            <Row key={x.id} testID={`account-${x.id}`} lead={<Avatar name={x.name} />} title={x.name} sub={x.state === 'accepted' ? x.teacher : x.state === 'waiting' ? A.wait.title : A.wait.declined} end={x.id === now?.id ? <Check /> : undefined} onPress={() => void academy.change({ student: x.id }).then(close)} />
-          ))}
-          <Row last testID="account-add" lead={<Tile icon="plus" hue={HUES.green} />} title={A.account.add} onPress={() => {
-            close();
-            academy.set({ form: { ...st.form, name: '', day: '', month: '', year: '', gender: '', grade: '', teacher: '', juz: null, mutun: [], sahabi: '' } });
-            nav.go({ at: 'join' });
-          }} />
-        </Card>
+        <SheetBody>
+          <Card>
+            {mine.map((x) => (
+              <Row key={x.id} testID={`account-${x.id}`} lead={<Avatar name={x.name} />} title={x.name} sub={x.state === 'accepted' ? x.teacher : x.state === 'waiting' ? A.wait.title : A.wait.declined} end={x.id === now?.id ? <Check /> : undefined} onPress={() => void academy.change({ student: x.id }).then(close)} />
+            ))}
+            <Row last testID="account-add" lead={<Tile icon="plus" hue={HUES.green} />} title={A.account.add} onPress={() => {
+              close();
+              academy.set({ form: { ...st.form, name: '', day: '', month: '', year: '', gender: '', grade: '', teacher: '', juz: null, mutun: [], sahabi: '' } });
+              nav.go({ at: 'join' });
+            }} />
+          </Card>
+        </SheetBody>
       ) : null}
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {sure ? (
