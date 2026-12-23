@@ -220,7 +220,7 @@ export const academyText = {
     title: 'درجتي',
     of: (n: string) => `من ${n}`,
     hifz: 'التسميع والحفظ',
-    hifzHint: 'يضعها الشيخ يوم التسميع',
+    hifzHint: 'يضعها الشيخ',
     azkar: 'أذكار الصباح والمساء',
     azkarHint: (n: string, all: string) => `الأيام الكاملة في وقتها: ${n} من ${all}`,
     extra: 'ذكر إضافي',
