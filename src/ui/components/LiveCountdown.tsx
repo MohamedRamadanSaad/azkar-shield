@@ -19,7 +19,8 @@ export function useNowMs(clock: () => Date, periodMs = 1000): number {
     // boundary, so the display changes when the real second changes.
     const tick = () => {
       const t = clockRef.current().getTime();
-      setNowMs(t);
+      // The same second (or minute) again, as when a kept page is shown: nothing to redraw.
+      setNowMs((was) => (Math.floor(was / periodMs) === Math.floor(t / periodMs) ? was : t));
       id = setTimeout(tick, periodMs - (t % periodMs) + 15);
     };
     const stop = () => {

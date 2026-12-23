@@ -4,7 +4,7 @@
  * rail on the side to jump anywhere, and «أكمل القراءة» as a floating button. The search
  * asks where to look: suras, ayahs or a page. Everything opens the shared MushafScreen.
  */
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type HostInstance, type ListViewToken } from 'react-native';
 import { JUZ_STARTS, PAGE_STARTS } from '../../data/quranMeta';
 import { DESIGN } from '../../domain/design';
@@ -24,6 +24,7 @@ import { ARABIC_TEXT, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { atEnd } from '../sides';
 import { useScreenSize } from '../useScreen';
+import { useOnHide } from '../useOnHide';
 import { useUi } from '../useUi';
 
 type Tab = 'suras' | 'juz' | 'marks' | 'recs';
@@ -70,6 +71,18 @@ export function QuranScreen({ onOpen }: Props) {
     if (top) setJuzNow(juzOfAyah(JUZ_STARTS, top.start));
   }).current;
   const viewConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
+  // Kept while hidden (shell/KeptTabs): back after reading elsewhere, the sura being read is in view again.
+  const placedAt = useRef(firstIndex);
+  useLayoutEffect(() => {
+    if (placedAt.current === firstIndex) return;
+    placedAt.current = firstIndex;
+    list.current?.scrollToOffset({ offset: rowH * firstIndex, animated: false });
+    setJuzNow(juzOfAyah(JUZ_STARTS, findSuras('')[firstIndex].start));
+  }, [firstIndex, rowH]);
+  useOnHide(() => {
+    setHistoryOpen(false);
+    setPicking(null);
+  });
   const jumpToJuz = useCallback(
     (j: number) => {
       const sura = refOf(JUZ_STARTS[j - 1]).sura;

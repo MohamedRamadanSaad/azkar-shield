@@ -20,6 +20,7 @@ import { FONTS, MIN_TOUCH, RADIUS, softCard, type Tokens } from '../theme';
 import { ZERO } from '../stats/statsLook';
 import { LOCK_HINT_MS } from './AzkarScreen';
 import { inLangDigits } from '../../i18n/format';
+import { useOnHide } from '../useOnHide';
 import { useUi } from '../useUi';
 import { counterPx, fitInBox, textSize } from '../misbahaSizes';
 
@@ -56,18 +57,30 @@ export function MisbahaScreen({
   const [lockHint, setLockHint] = useState<string | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Read once: kept while hidden (shell/KeptTabs), it has its own counts already.
+  const loaded = useRef(false);
   useEffect(() => {
+    if (loaded.current) return undefined;
     let alive = true;
     load()
       .then((s) => alive && dispatch({ type: 'hydrate', state: s }))
       .catch(() => undefined)
-      .finally(() => alive && setReady(true));
+      .finally(() => {
+        if (!alive) return;
+        loaded.current = true;
+        setReady(true);
+      });
     return () => {
       alive = false;
-      if (flashTimer.current) clearTimeout(flashTimer.current);
-      if (hintTimer.current) clearTimeout(hintTimer.current);
     };
   }, [load]);
+  useOnHide(() => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    setRoundFlash(false);
+    setLockHint(null);
+    setEditing(null);
+  });
   useEffect(() => {
     if (ready) save(state).catch(() => undefined);
   }, [state, ready, save]);

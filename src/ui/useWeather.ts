@@ -31,7 +31,8 @@ export function useWeather(on: boolean, lat: number, lon: number, now: number, d
       .then((kept) => {
         if (!alive) return;
         last = kept;
-        if (kept) setW(kept);
+        // The same reading read again (a kept page shown): nothing to redraw.
+        if (kept) setW((was) => (was?.at === kept.at && was.lat === kept.lat && was.lon === kept.lon ? was : kept));
         refresh();
       })
       .catch(refresh);

@@ -354,6 +354,7 @@ export function ScrollHint({ color, still: stillAsked, rtl, testID = 'home-scrol
       v.setValue(0.5);
       return undefined;
     }
+    v.setValue(0);
     const run = Animated.loop(Animated.timing(v, { toValue: 1, duration: 3200, easing: Easing.linear, useNativeDriver: false }));
     run.start();
     return () => run.stop();

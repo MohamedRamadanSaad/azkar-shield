@@ -39,6 +39,7 @@ import { MissedSinceSheet } from '../components/MissedSinceSheet';
 import { QadaSheet, type QadaItem } from '../components/QadaSheet';
 import { Sapphire } from '../components/Sapphire';
 import { FONTS, GOLD, MIN_TOUCH, softCard } from '../theme';
+import { Deferred, useStaged } from '../deferred';
 import { useUi } from '../useUi';
 import { DayCell, Legend, Tile, WeekdayBars, YearHeatmap, sharedStyles } from '../stats/StatsParts';
 import { Segmented } from '../components/Segmented';
@@ -99,6 +100,8 @@ export function StatsScreen({ misbaha = loadMisbaha, initialTab = 'azkar', quran
     };
   }, [stats, statsVersion, now, month]);
 
+  // The streak and the calendar come with the tap; the tiles and lists under them, one a frame, right after.
+  const stage = useStaged(2);
   const today = dayKey(now);
   const weeks = useMemo(() => toWeeks(monthGrid(month.y, month.m)), [month]);
   // The user's own essentials (their stars): finishing them («مستعجل؟») counts a session as read.
@@ -210,6 +213,7 @@ export function StatsScreen({ misbaha = loadMisbaha, initialTab = 'azkar', quran
         </View>
       </View>
 
+      <Deferred ready={stage >= 1} height={300} testID="stats-loading-tiles">
       {/* Rows keep related tiles side by side: the two sessions, then the two counts. */}
       <View style={styles.tiles}>
         <View style={styles.tilesRow}>
@@ -298,6 +302,9 @@ export function StatsScreen({ misbaha = loadMisbaha, initialTab = 'azkar', quran
         ) : null}
       </View>
 
+      </Deferred>
+
+      <Deferred ready={stage >= 2} height={300} testID="stats-loading-missed">
       <View style={[softCard(c, 20), sharedStyles.block]} testID="stat-weekday">
         <View style={styles.row}>
           <View style={[sharedStyles.tileIcon, { backgroundColor: tintOf(sectionColor('calendar', c.accent), c.mode === 'dark') }]}>
@@ -373,6 +380,8 @@ export function StatsScreen({ misbaha = loadMisbaha, initialTab = 'azkar', quran
           </View>
         ) : null}
       </View>
+
+      </Deferred>
 
       <MissedSinceSheet
         visible={pickingSince}

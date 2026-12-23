@@ -106,6 +106,7 @@ function Cloud({ width, still, delay, top, scale }: { width: number; still: bool
   const v = useRef(new Animated.Value(still ? 0.3 : 0)).current;
   useEffect(() => {
     if (still || !width || !LOOPS) return undefined;
+    v.setValue(0);
     const run = Animated.sequence([
       Animated.delay(delay),
       Animated.loop(Animated.timing(v, { toValue: 1, duration: 22000, easing: Easing.linear, useNativeDriver: true })),

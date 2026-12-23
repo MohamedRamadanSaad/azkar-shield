@@ -47,6 +47,7 @@ import { Shield } from '../components/Shield';
 import { FONTS, GOLD, NIGHT, RADIUS, softCard } from '../theme';
 import { locationLabel, useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
+import { useOnHide } from '../useOnHide';
 import { flashOpacity, useBreath, useReducedMotion } from '../useBreath';
 
 import { ProgramsSection } from '../components/TalibHome';
@@ -130,6 +131,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
   // The muezzin choice of one prayer, from «تخصيص المؤذن» in its sheet.
   const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
+  // Left by a reminder's tap, say, with a sheet open: the sheet does not stay over the next page.
+  useOnHide(() => {
+    setPrayerFor(null);
+    setAlarmFor(null);
+    setAdhanFor(null);
+  });
   const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method), [now, settings.location, settings.offsets, settings.method]);
   const timeOf = (id: PrayerId) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
   // The listed day's times: today's, or tomorrow's once Isha has passed (as the list shows).

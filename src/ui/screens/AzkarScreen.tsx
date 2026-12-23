@@ -36,6 +36,7 @@ import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
 import { useScreenSize } from '../useScreen';
+import { useStaged } from '../deferred';
 import { useUi } from '../useUi';
 import { useOnForeground } from '../useOnForeground';
 import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
@@ -110,6 +111,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
     [],
   );
 
+  const stage = useStaged(1);
   const pal = sessionPalette(kind, tokens);
   // While this session's time is running out, the header counts down to its end.
   const alert = snapshot.azkarAlert;
@@ -382,8 +384,9 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
           <Sapphire size={16} radiant={essentialOnly} idPrefix="filter" sparkleOffset={0.25} />
           <Text numberOfLines={1} style={[styles.filterText, { color: essentialOnly ? '#FFFFFF' : pal.ink }]}>{essentialOnly ? t.azkar.essentialOn : t.azkar.hurry}</Text>
         </Pressable>
-        {showDone ? (
-          <View style={styles.spacer} />
+        {showDone || stage < 1 ? (
+          // The medallions (one drawing a dhikr) come a frame after the card, in their own place.
+          <View style={[styles.spacer, !showDone && styles.stripRoom]} />
         ) : (
           <MedallionStrip
             azkar={azkar}
@@ -674,6 +677,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', alignSelf: 'flex-end', borderRadius: 10, padding: 2 },
   tab: { minHeight: 32, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontFamily: FONTS.bold, fontSize: 12 },
+  stripRoom: { height: MIN_TOUCH + 6 },
   spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   timeLeftRow: { paddingHorizontal: 16, paddingBottom: 4 },
   iconBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },

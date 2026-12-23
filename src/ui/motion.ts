@@ -77,7 +77,8 @@ export function ScreenFade({ children, testID, move = 'fade', rtl = false }: { c
   // Fixed for the page's life: a later change of language does not replay it.
   const from = useRef(pageShift(move, rtl)).current;
   const translateX = p.interpolate({ inputRange: [0, 1], outputRange: [from, 0] });
-  return createElement(Animated.View, { testID, style: [styles.fill, { opacity: p, transform: [{ translateX }] }] }, children);
+  // One layer while it fades: faded part by part, each white card showed its shadow through as a grey box.
+  return createElement(Animated.View, { testID, needsOffscreenAlphaCompositing: true, style: [styles.fill, { opacity: p, transform: [{ translateX }] }] }, children);
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

@@ -52,6 +52,8 @@ const ClockContext = createContext<Clocks | null>(null);
 function useLoop(value: Animated.Value, ms: number, running: boolean) {
   useEffect(() => {
     if (!running) return undefined;
+    // From the start: stopped half way (the page hidden, the app left), the native loop would run only the rest, again and again.
+    value.setValue(0);
     const loop = Animated.loop(Animated.timing(value, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }));
     loop.start();
     return () => loop.stop();

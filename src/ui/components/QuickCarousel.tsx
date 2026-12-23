@@ -83,6 +83,13 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
   const goRef = useRef(go);
   goRef.current = go;
 
+  // Hidden in the middle of a move (the page is kept, shell/KeptTabs), it comes back square on its card.
+  useEffect(() => {
+    busy.current = false;
+    move.setValue(posRef.current);
+    return () => move.stopAnimation();
+  }, [move]);
+
   useEffect(() => {
     if (still || n < 2 || !w) return;
     const id = setInterval(() => {

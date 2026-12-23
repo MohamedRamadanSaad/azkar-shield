@@ -34,6 +34,7 @@ import { WirdColorIcon } from './components/ColorIcons';
 import { shareApp } from './screens/AboutScreen';
 import { RIYADH_BOOKS } from './screens/RiyadhScreen';
 import type { ExactAlarmControl } from './screens/SettingsScreen';
+import { KeptTabs, isKept } from './shell/KeptTabs';
 import { RouteView } from './shell/RouteView';
 import { ScreenFade, pageMoveOf, type PageMove } from './motion';
 import { useUi } from './useUi';
@@ -197,6 +198,28 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const ownHeader = hasOwnHeader(route);
   // The header's back arrow: the same parent as the phone's back button (pages with their own header have their own).
   const headerParent = parentOf(route, riyadhBookOf);
+  const page = (
+    <RouteView
+      route={route}
+      go={go}
+      setRoute={setRoute}
+      finishTo={finishTo}
+      academyHome={academyHome}
+      openAzkar={openAzkar}
+      adhanShown={!!adhanFor}
+      riyadhMenu={riyadhMenu}
+      setRiyadhMenu={setRiyadhMenu}
+      talibTrash={talibTrash}
+      setTalibTrash={setTalibTrash}
+      setFullScreen={setFullScreen}
+      onRequestLocation={onRequestLocation}
+      onPreviewAdhan={onPreviewAdhan}
+      onStopPreview={onStopPreview}
+      exactAlarms={exactAlarms}
+      heading={heading}
+      tilt={tilt}
+    />
+  );
 
   return (
     <SparkleProvider>
@@ -247,34 +270,28 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         ) : null}
         <View style={styles.body}>
           {/* Each page fades into place, sliding a little when opened or left for (Mohamed, 14 and 20 Dec). */}
-          <ScreenFade key={route.name === 'academy' ? `academy-${route.view.at}` : route.name} testID="screen-fade" move={shown.current.move} rtl={rtl}>
-            <RouteView
-              route={route}
-              go={go}
-              setRoute={setRoute}
-              finishTo={finishTo}
-              academyHome={academyHome}
-              openAzkar={openAzkar}
-              openTalib={openTalib}
-              showUpdate={showUpdate}
-              storeBuild={storeBuild}
-              adhanShown={!!adhanFor}
-              riyadhMenu={riyadhMenu}
-              setRiyadhMenu={setRiyadhMenu}
-              misbahaOptions={misbahaOptions}
-              setMisbahaOptions={setMisbahaOptions}
-              talibTrash={talibTrash}
-              setTalibTrash={setTalibTrash}
-              setFullScreen={setFullScreen}
-              markSeen={markSeen}
-              onRequestLocation={onRequestLocation}
-              onPreviewAdhan={onPreviewAdhan}
-              onStopPreview={onStopPreview}
-              exactAlarms={exactAlarms}
-              heading={heading}
-              tilt={tilt}
-            />
-          </ScreenFade>
+          {/* Home, the misbaha, Hisn and the Quran index stay built, so their tabs open at once (23 Dec). */}
+          <KeptTabs
+            route={route}
+            move={shown.current.move}
+            rtl={rtl}
+            go={go}
+            openAzkar={openAzkar}
+            openTalib={openTalib}
+            markSeen={markSeen}
+            showUpdate={showUpdate}
+            storeBuild={storeBuild}
+            exactAlarms={exactAlarms}
+            misbahaOptions={misbahaOptions}
+            setMisbahaOptions={setMisbahaOptions}
+          />
+          {isKept(route.name) ? (
+            page
+          ) : (
+            <ScreenFade key={route.name === 'academy' ? `academy-${route.view.at}` : route.name} testID="screen-fade" move={shown.current.move} rtl={rtl}>
+              {page}
+            </ScreenFade>
+          )}
           {/* The header does not cut the page: what scrolls up fades into it (Mohamed, 16 Dec). */}
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
           {moreOpen ? <MoreSheet items={moreItems} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}

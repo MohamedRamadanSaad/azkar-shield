@@ -34,6 +34,7 @@ export function useBreath(active: boolean): Animated.Value {
       breath.setValue(0);
       return;
     }
+    breath.setValue(0);
     const half = (toValue: number) => Animated.timing(breath, { toValue, duration: BREATH_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
     const loop = Animated.loop(Animated.sequence([half(1), half(0)]));
     loop.start();

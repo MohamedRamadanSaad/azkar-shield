@@ -273,6 +273,27 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   return <AppContext.Provider value={value}>{ready ? children : null}</AppContext.Provider>;
 }
 
+/** How long the state must be quiet before a hidden page takes it in. */
+export const HOLD_MS = 800;
+
+/**
+ * The state for a page kept but not shown (shell/KeptTabs): live while `active`; hidden, the last one
+ * it saw, brought up to date once nothing has changed for a moment. A shown page never waits.
+ */
+export function HeldApp({ active, children }: { active: boolean; children: React.ReactNode }) {
+  const live = useContext(AppContext);
+  const [held, setHeld] = useState(live);
+  useEffect(() => {
+    if (active) {
+      setHeld(live);
+      return undefined;
+    }
+    const id = setTimeout(() => setHeld(live), HOLD_MS);
+    return () => clearTimeout(id);
+  }, [active, live]);
+  return <AppContext.Provider value={active ? live : held}>{children}</AppContext.Provider>;
+}
+
 export function useApp(): AppContextValue {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error('useApp must be used inside <AppProvider>');

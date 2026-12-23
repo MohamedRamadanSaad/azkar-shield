@@ -1,5 +1,5 @@
 /**
- * The page for the current route: AppShell's screen switch, with what each page opens wired to the
+ * The page for the current route, but the tab pages that stay built (KeptTabs): AppShell's screen switch, with what each page opens wired to the
  * shell's navigation. The shell keeps the header, the tab bar, the sheets and the page transition.
  */
 import type { Dispatch, SetStateAction } from 'react';
@@ -8,7 +8,6 @@ import { describe } from '../../domain/wird';
 import { dateKey } from '../../domain/sessions';
 import type { HeadingSource } from '../../services/heading';
 import type { TiltSource } from '../../services/tilt';
-import { openUpdate } from '../../services/appUpdate';
 import { useApp } from '../../state/AppState';
 import type { Route } from '../routes';
 import { isRiyadh } from '../routes';
@@ -24,12 +23,9 @@ import { HadithScreen } from '../screens/HadithScreen';
 import { AcademyScreen } from '../academy/AcademyScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../screens/KunuzScreen';
 import { HisnChapterScreen } from '../screens/HisnChapterScreen';
-import { HisnScreen } from '../screens/HisnScreen';
-import { HomeScreen } from '../screens/HomeScreen';
 import { QiblaScreen } from '../screens/QiblaScreen';
 import { QuranNotesScreen } from '../screens/QuranNotesScreen';
 import { MushafScreen } from '../screens/MushafScreen';
-import { QuranScreen } from '../screens/QuranScreen';
 import { SourcesScreen } from '../screens/SourcesScreen';
 import { AboutScreen } from '../screens/AboutScreen';
 import { RiyadhChapterScreen } from '../screens/RiyadhChapterScreen';
@@ -37,7 +33,6 @@ import { RiyadhBookScreen, RiyadhScreen } from '../screens/RiyadhScreen';
 import { WirdScreen } from '../screens/WirdScreen';
 import { WirdSetupScreen } from '../screens/WirdSetupScreen';
 import { SettingsScreen, type ExactAlarmControl } from '../screens/SettingsScreen';
-import { MisbahaScreen } from '../screens/MisbahaScreen';
 import { StatsScreen } from '../screens/StatsScreen';
 
 export interface RouteViewProps {
@@ -51,21 +46,14 @@ export interface RouteViewProps {
   /** The academies' first page, with nothing of the finished flow behind it. */
   academyHome: () => void;
   openAzkar: (kind: SessionKind, essential?: boolean, at?: number) => void;
-  openTalib: () => void;
-  showUpdate: boolean;
-  storeBuild: number;
   /** The adhan screen is up: the Talib popup waits. */
   adhanShown: boolean;
   riyadhMenu: boolean;
   setRiyadhMenu: (open: boolean) => void;
-  misbahaOptions: boolean;
-  setMisbahaOptions: Dispatch<SetStateAction<boolean>>;
   /** «المهملات» of «برامجي», opened from the bin at the top. */
   talibTrash: boolean;
   setTalibTrash: Dispatch<SetStateAction<boolean>>;
   setFullScreen: (full: boolean) => void;
-  /** «جديد» seen: the badge goes. */
-  markSeen: (key: 'wird' | 'riyadh') => void;
   onRequestLocation: () => Promise<DeviceLocation | null>;
   onPreviewAdhan: (id: MuezzinId) => void;
   onStopPreview: () => void;
@@ -75,36 +63,10 @@ export interface RouteViewProps {
 }
 
 export function RouteView(props: RouteViewProps) {
-  const { route, go, setRoute, finishTo, academyHome, openAzkar, openTalib, showUpdate, storeBuild, adhanShown, riyadhMenu, setRiyadhMenu, misbahaOptions, setMisbahaOptions, talibTrash, setTalibTrash, setFullScreen, markSeen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
-  const { settings, updateSettings, now } = useApp();
+  const { route, go, setRoute, finishTo, academyHome, openAzkar, adhanShown, riyadhMenu, setRiyadhMenu, talibTrash, setTalibTrash, setFullScreen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
+  const { settings, now } = useApp();
   return (
     <>
-      {route.name === 'home' && (
-        <HomeScreen
-          onOpenAzkar={openAzkar}
-          onOpenWird={() => go({ name: 'wird' })}
-          onOpenCalendar={(lead) => go({ name: 'calendar', lead })}
-          onOpenSettings={() => go({ name: 'settings', back: { name: 'home' } })}
-          onOpenSection={(key) => {
-            if (key === 'riyadh') markSeen('riyadh');
-            go(key === 'nawawi' ? { name: 'nawawi', back: { name: 'home' } } : { name: key });
-          }}
-          onOpenQuran={({ page, listen, tasmee }) => go({ name: 'mushaf', page, listen, tasmee, back: { name: 'home' } })}
-          // One programme not started yet: straight in (guide, then sources); otherwise «برامجي».
-          onOpenTalib={openTalib}
-          update={
-            showUpdate
-              ? {
-                  onUpdate: () => {
-                    openUpdate().catch(() => undefined);
-                  },
-                  onClose: () => updateSettings((x) => ({ ...x, updateDismissed: storeBuild })),
-                }
-              : undefined
-          }
-          exactAlarms={exactAlarms}
-        />
-      )}
       {route.name === 'azkar' && (
         <AzkarScreen
           key={`${route.kind}-${route.essential ? 'e' : 'a'}-${route.at ?? ''}`}
@@ -113,8 +75,6 @@ export function RouteView(props: RouteViewProps) {
           initialAt={route.at}
         />
       )}
-      {route.name === 'misbaha' && <MisbahaScreen optionsOpen={misbahaOptions} onOptionsChange={setMisbahaOptions} />}
-      {route.name === 'hisn' && <HisnScreen onOpen={(id) => go({ name: 'hisnChapter', id })} />}
       {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
       {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
       {route.name === 'home' && settings.talib.on && settings.talib.popupDay !== dateKey(now) && !adhanShown ? (
@@ -203,7 +163,6 @@ export function RouteView(props: RouteViewProps) {
         />
       )}
       {route.name === 'wirdSetup' && <WirdSetupScreen onStarted={() => setRoute({ name: 'wird' })} />}
-      {route.name === 'quran' && <QuranScreen onOpen={(target) => go({ name: 'mushaf', ...target, back: { name: 'quran' } })} />}
       {route.name === 'mushaf' && (
         <MushafScreen
           key={`${route.page ?? ''}-${route.at ?? ''}-${route.recite?.id ?? ''}-${route.listen ? 'l' : ''}-${route.tasmee ?? ''}`}
