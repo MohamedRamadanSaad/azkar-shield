@@ -17,7 +17,6 @@ import { useApp } from '../state/AppState';
 import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
 import { useAcademy } from './academy/store';
 import { academyTitle } from './academy/views';
-import { ACADEMY_URL } from '../domain/academy';
 import { useTestBuild } from './useTestBuild';
 import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
@@ -94,9 +93,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     });
   }, []);
   const academyState = useAcademy();
-  // Arabic-speaking academies, in Arabic; before the server is up, on made-up data in test builds only.
+  // In Arabic, and in test builds only until the academies open to everyone.
   const testBuild = useTestBuild();
-  const showAcademy = lang === 'ar' && (ACADEMY_URL !== null || testBuild);
+  const showAcademy = lang === 'ar' && testBuild;
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);

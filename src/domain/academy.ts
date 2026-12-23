@@ -11,8 +11,8 @@ import type { SessionRecord } from './stats';
 import type { DayTimes, PrayerId } from './types';
 import { ayahIndex, pageOf } from './wird';
 
-/** The server's address once it is up; until then only test builds show the section, on made-up data. */
-export const ACADEMY_URL: string | null = null;
+/** The academies' server, which lives with the site. */
+export const ACADEMY_URL: string | null = 'https://sabil-elmomneen.org/academies';
 
 export type AcademyRole = 'student' | 'teacher' | 'admin';
 export interface Academy {
