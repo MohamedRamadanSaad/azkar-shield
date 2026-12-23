@@ -12,6 +12,7 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
+import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { PickSheet, SahabiStory } from './join';
 import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
@@ -40,6 +41,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   const tab = useAcademy().tab as Tab;
   const [account, setAccount] = useState(false);
   const setTab = (t: Tab) => academy.set({ tab: t });
+  useBackStep(tab !== 'look', () => setTab('look'));
   if (!data) return <Page testID="academy-circle"><Asking error={error} onRetry={reload} /></Page>;
   const tasmee = data.inbox.filter((x) => x.kind === 'tasmee');
   const questions = data.inbox.filter((x) => x.kind === 'question');

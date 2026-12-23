@@ -44,7 +44,7 @@ export function AccountSheet({ visible, onClose, nav }: { visible: boolean; onCl
           <Wrong testID="account-sure">{A.account.removeAsk}</Wrong>
           <Button testID="account-remove-yes" kind="danger" busy={busy} text={A.account.removeYes} onPress={() => void run(async () => {
             await st.api.send('DELETE', 'me');
-            await academy.leave();
+            await academy.leave(true);
           })} />
           <Button testID="account-remove-no" kind="soft" text={A.cancel} onPress={() => setSure(false)} />
         </>

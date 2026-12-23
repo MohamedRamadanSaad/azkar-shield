@@ -174,6 +174,11 @@ export function Phone({ nav }: { nav: AcademyNav }) {
           onSubmitEditing={go}
         />
       </View>
+      <Card>
+        <Pressable testID="phone-remember" accessibilityRole="checkbox" accessibilityState={{ checked: st.remember }} accessibilityLabel={A.phone.remember} onPress={() => academy.set({ remember: !st.remember })}>
+          <Row last title={A.phone.remember} sub={st.remember ? A.phone.rememberHint : A.phone.forgetHint} end={<Check on={st.remember} />} />
+        </Pressable>
+      </Card>
       {tried && problem ? <Wrong testID="phone-wrong">{A.phone.problems[problem]}</Wrong> : error ? <Wrong>{A.error(error)}</Wrong> : null}
       <CountrySheet visible={open} onClose={() => setOpen(false)} current={country[0]} onPick={(x) => academy.set({ country: x[0] })} />
     </Page>
@@ -185,23 +190,25 @@ export const POLL_MS = 2500;
 
 export function Confirm({ nav }: { nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
-  const { api, login } = useAcademy();
+  const { api, login, sending: opened } = useAcademy();
   const active = useAppActive();
-  const [opened, setOpened] = useState(false);
   const [state, setState] = useState<'waiting' | 'other' | 'hidden' | 'expired' | 'ok'>('waiting');
   const [problem, setProblem] = useState<string | null>(null);
   const open = useCallback(async () => {
     if (!login) return;
     setProblem(null);
-    if (api.demo) return setOpened(true);
+    if (api.demo) return academy.sending();
     const text = `${A.confirm.message}: ${login.code}\n${A.confirm.warn}`;
     try {
+      // Kept before leaving: the phone may close the app while he is in WhatsApp.
+      await academy.sending();
       await Linking.openURL(`https://wa.me/${login.to}?text=${encodeURIComponent(text)}`);
-      setOpened(true);
     } catch {
+      void academy.stopSending();
       setProblem(A.confirm.noApp);
     }
   }, [api, login]);
+  useEffect(() => () => void academy.stopSending(), []);
   useEffect(() => {
     if (!login || !opened || !active || state !== 'waiting') return;
     let alive = true;

@@ -3,7 +3,7 @@
  * makers: this one over the network, and academyDemo on made-up data for test builds and the tests.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { AcademyRole, Me } from '../domain/academy';
+import type { Academy, AcademyRole, Me } from '../domain/academy';
 
 export class AcademyError extends Error {
   /** `word`: the server's short reason («bad_phone», «sign_in», …), or «offline». */
@@ -102,4 +102,29 @@ export async function loadAcademySession(): Promise<AcademySession | null> {
 export async function saveAcademySession(s: AcademySession | null): Promise<void> {
   if (s) await AsyncStorage.setItem(KEY, JSON.stringify(s));
   else await AsyncStorage.removeItem(KEY);
+}
+
+/** What he chose on the way in, so he does not write it again, and the code he is sending now. */
+export interface AcademyEntry {
+  readonly role: AcademyRole;
+  readonly country: string;
+  readonly phone: string;
+  readonly academy: Academy | null;
+  /** The phone may close the app while he is in WhatsApp: the code waits here until `until` (ms). */
+  readonly login?: LoginStart;
+  readonly until?: number;
+}
+const ENTRY = 'academy.entry.v1';
+
+export async function loadAcademyEntry(): Promise<AcademyEntry | null> {
+  try {
+    const e = JSON.parse((await AsyncStorage.getItem(ENTRY)) ?? 'null') as AcademyEntry | null;
+    return e && ['student', 'teacher', 'admin'].includes(e.role) && typeof e.country === 'string' && typeof e.phone === 'string' ? e : null;
+  } catch {
+    return null;
+  }
+}
+export async function saveAcademyEntry(e: AcademyEntry | null): Promise<void> {
+  if (e) await AsyncStorage.setItem(ENTRY, JSON.stringify(e));
+  else await AsyncStorage.removeItem(ENTRY);
 }

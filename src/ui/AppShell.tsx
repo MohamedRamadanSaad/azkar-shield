@@ -4,7 +4,7 @@
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
@@ -15,7 +15,8 @@ import type { TiltSource } from '../services/tilt';
 import { installedBuild } from '../services/appUpdate';
 import { useApp } from '../state/AppState';
 import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
-import { useAcademy } from './academy/store';
+import { academy, useAcademy } from './academy/store';
+import { takeBackStep } from './backSteps';
 import { academyTitle } from './academy/views';
 import { useTestBuild } from './useTestBuild';
 import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
@@ -97,6 +98,21 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // In Arabic, and in test builds only until the academies open to everyone.
   const testBuild = useTestBuild();
   const showAcademy = lang === 'ar' && testBuild;
+  // The phone closed the app while he was sending his code from WhatsApp: it opens again on the
+  // code's page, with the pages he came through behind it (Mohamed, 23 Dec).
+  useEffect(() => {
+    if (!showAcademy) return;
+    void academy
+      .open()
+      .catch(() => undefined)
+      .then(() => {
+        if (!academy.get().sending) return;
+        const home: Route = { name: 'home' };
+        const first: Route = { name: 'academy', view: { at: 'home' }, back: home };
+        const phone: Route = { name: 'academy', view: { at: 'phone' }, back: first };
+        setNav((n) => (n.route.name === 'home' && !n.history.length ? { route: { name: 'academy', view: { at: 'confirm' }, back: phone }, history: [home, first, phone] } : n));
+      });
+  }, [showAcademy]);
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -132,6 +148,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
   useHardwareBack(() => {
+    if (takeBackStep()) return true;
     const next = goBack(nav, { name: 'home' } as Route, parentOf(route, riyadhBookOf));
     if (!next) return false;
     setMoreOpen(false);
@@ -239,7 +256,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             tokens={tokens}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
-            onBack={headerParent ? () => setRoute(headerParent) : undefined}
+            onBack={headerParent ? () => void (takeBackStep() || setRoute(headerParent)) : undefined}
             backA11y={t.common.back}
             extra={
               // The programme's own settings beside the dark-mode button, coloured like the azkar

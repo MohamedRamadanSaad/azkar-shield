@@ -9,6 +9,7 @@ import { academyText as A } from '../../i18n/academy';
 import { zikrCountHaptic } from '../../services/haptics';
 import { useApp } from '../../state/AppState';
 import { Icon, type IconName } from '../components/Icon';
+import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
 import { useAzkarDay } from './daySync';
@@ -288,6 +289,7 @@ export function ContestPage() {
   const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
   const [picked, setPicked] = useState<ContestLevel | null>(null);
   const [changing, setChanging] = useState(false);
+  useBackStep(changing, () => setChanging(false));
   const { busy, error: failed, run } = useWork();
   if (!data?.contest) return <Page testID="academy-contest"><Asking error={data ? 'closed' : error} onRetry={reload} /></Page>;
   const { contest } = data;

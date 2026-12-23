@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACADEMY_URL, EMPTY_FORM, type Academy, type AcademyRole, type JoinForm, type Me, type OwnStudent, type StaffPlace } from '../../domain/academy';
-import { AcademyError, httpAcademyApi, loadAcademySession, saveAcademySession, type AcademyApi, type AcademySession, type LoginStart } from '../../services/academyApi';
+import { AcademyError, httpAcademyApi, loadAcademyEntry, loadAcademySession, saveAcademyEntry, saveAcademySession, type AcademyApi, type AcademySession, type LoginStart } from '../../services/academyApi';
 import { demoAcademyApi } from '../../services/academyDemo';
 
 export interface AcademyState {
@@ -19,14 +19,25 @@ export interface AcademyState {
   readonly country: string;
   readonly phone: string;
   readonly login: LoginStart | null;
+  /** WhatsApp was opened with this code: we ask whether it arrived. */
+  readonly sending: boolean;
+  /** «تذكّرني»: the key and the number stay on this phone after the app is closed. */
+  readonly remember: boolean;
   readonly form: JoinForm;
   /** The teacher's tab left open, so back from a request returns to the requests. */
   readonly tab: string;
 }
 
-const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', country: 'EG', phone: '', login: null, form: EMPTY_FORM, tab: 'look' });
+const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', country: 'EG', phone: '', login: null, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
 let state = fresh(ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
 const listeners = new Set<() => void>();
+/** The code outlives the app being closed behind WhatsApp, until its own time ends. */
+const keepEntry = async (login?: LoginStart) => {
+  if (state.api.demo) return;
+  const { role, country, phone, academy: chosen } = state;
+  const code = login ? { login, until: Date.now() + login.secs * 1000 } : {};
+  await saveAcademyEntry(login || state.remember ? { role, country, phone, academy: chosen, ...code } : null).catch(() => undefined);
+};
 const set = (change: Partial<AcademyState>) => {
   state = { ...state, ...change };
   listeners.forEach((f) => f());
@@ -44,9 +55,13 @@ export const academy = {
   /** Reads the kept session, then who it is. The made-up academy starts signed out each time. */
   open: async () => {
     if (state.ready) return;
-    const session = state.api.demo ? null : await loadAcademySession();
-    state.api.setToken(session?.token ?? null);
-    set({ ready: true, session, role: session?.role ?? state.role });
+    const { api } = state;
+    const [session, entry] = api.demo ? [null, null] : await Promise.all([loadAcademySession(), loadAcademyEntry()]);
+    // Asked twice at once (the shell and the page): the first answer stands.
+    if (state.ready || state.api !== api) return;
+    api.setToken(session?.token ?? null);
+    const login = !session && entry?.login && (entry.until ?? 0) > Date.now() ? entry.login : null;
+    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, login, sending: !!login });
     if (session) await academy.refresh();
   },
   refresh: async () => {
@@ -57,23 +72,35 @@ export const academy = {
       else throw e;
     }
   },
+  /** WhatsApp opens with the code. */
+  sending: async () => {
+    if (!state.login) return;
+    set({ sending: true });
+    await keepEntry(state.login);
+  },
+  /** He left the code's page, or it is over: nothing brings it back. */
+  stopSending: async () => {
+    set({ sending: false });
+    await keepEntry();
+  },
   enter: async (token: string, me: Me) => {
     const session: AcademySession = { token, role: state.role, academyId: state.academy?.id ?? '' };
     state.api.setToken(token);
-    set({ session, me, login: null });
-    if (!state.api.demo) await saveAcademySession(session).catch(() => undefined);
+    set({ session, me, login: null, sending: false });
+    if (!state.api.demo) await saveAcademySession(state.remember ? session : null).catch(() => undefined);
   },
   /** Another brother, or another way in (a teacher whose son is a student). */
   change: async (change: Partial<AcademySession>) => {
     if (!state.session) return;
     const session = { ...state.session, ...change };
     set({ session, role: session.role });
-    if (!state.api.demo) await saveAcademySession(session).catch(() => undefined);
+    if (!state.api.demo && state.remember) await saveAcademySession(session).catch(() => undefined);
   },
-  leave: async () => {
+  /** Out on this phone; `forget` (the account is deleted) drops his number too. */
+  leave: async (forget = false) => {
     state.api.setToken(null);
-    set({ session: null, me: null, login: null, form: EMPTY_FORM, tab: 'look' });
-    await saveAcademySession(null).catch(() => undefined);
+    set({ session: null, me: null, login: null, sending: false, form: EMPTY_FORM, tab: 'look', ...(forget ? { phone: '' } : {}) });
+    await Promise.all([saveAcademySession(null), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
   },
 };
 

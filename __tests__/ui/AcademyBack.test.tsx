@@ -1,0 +1,152 @@
+/** The phone's back button inside the academies (Mohamed, 23 Dec): always the page before, never out of the app. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { BackHandler, Linking } from 'react-native';
+import { demoAcademyApi } from '../../src/services/academyDemo';
+import { AppShell } from '../../src/ui/AppShell';
+import { academy } from '../../src/ui/academy/store';
+import { at, renderWithApp } from '../helpers';
+
+jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
+const press = async (id: string) => act(async () => void fireEvent.press(screen.getByTestId(id)));
+const see = (id: string) => waitFor(() => expect(screen.getByTestId(id)).toBeTruthy());
+const clock = () => at(16, 0);
+let listeners: (() => boolean | null | undefined)[] = [];
+let left = false;
+const back = async () =>
+  act(async () => {
+    left = ![...listeners].reverse().some((f) => f());
+  });
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  listeners = [];
+  left = false;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, f) => {
+    listeners.push(f as () => boolean);
+    return { remove: () => void (listeners = listeners.filter((x) => x !== f)) } as never;
+  });
+  academy.use(demoAcademyApi(clock, 0));
+});
+
+const start = () => renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { now: clock() });
+/** The same made-up server, treated as the real one: what the phone keeps is written, and WhatsApp opens. */
+const real = (more: Partial<ReturnType<typeof demoAcademyApi>> = {}) => ({ ...demoAcademyApi(clock, 0), demo: false, ...more });
+const toCode = async (role = 'student') => {
+  await press('tab-more');
+  await press('more-academy');
+  await see('academy-next');
+  await press(`academy-role-${role}`);
+  await press('academy-next');
+  await see('academy-phone');
+  await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
+};
+
+it('goes back page by page before entering', async () => {
+  await start();
+  await press('tab-more');
+  await press('more-academy');
+  await see('academy-next');
+  await press('academy-next');
+  await see('academy-phone');
+  await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
+  await press('phone-whatsapp');
+  await see('academy-confirm');
+  await back();
+  expect(screen.getByTestId('academy-phone')).toBeTruthy();
+  await back();
+  expect(screen.getByTestId('academy-start')).toBeTruthy();
+  await back();
+  expect(screen.queryByTestId('academy-start')).toBeNull();
+  expect(left).toBe(false);
+});
+
+it('leaves the open tab of the circle before the page, by the phone button and by the arrow', async () => {
+  await start();
+  await toCode('teacher');
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  await see('circle-tab-requests');
+  for (const leave of [back, () => press('top-back')]) {
+    await press('circle-tab-students');
+    expect(screen.queryByTestId('look-results')).toBeNull();
+    await leave();
+    expect(screen.getByTestId('look-results')).toBeTruthy();
+  }
+  // Nothing of the way in is behind it.
+  await back();
+  expect(screen.queryByTestId('academy-circle')).toBeNull();
+  expect(left).toBe(false);
+});
+
+it('opens again on the code when the phone closed the app behind WhatsApp', async () => {
+  const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  const waiting = real();
+  const send = waiting.send;
+  waiting.send = (async (m: never, path: string, b: never) => (path === 'login/poll' ? { state: 'waiting' } : send(m, path, b))) as never;
+  academy.use(waiting);
+  const app = await start();
+  await toCode();
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  expect(opened).toHaveBeenCalledTimes(1);
+  const kept = await AsyncStorage.getItem('academy.entry.v1');
+  // Killed: nothing is told to close, so what was kept stays.
+  await act(async () => void app.unmount());
+  await AsyncStorage.setItem('academy.entry.v1', kept!);
+
+  academy.use(real());
+  await start();
+  // The code's page asks at once, the message had arrived, and he is in.
+  await see('academy-join');
+  expect(academy.get().session?.token).toBeTruthy();
+  expect(JSON.parse((await AsyncStorage.getItem('academy.entry.v1'))!)).toEqual({ role: 'student', country: 'EG', phone: '01001234567', academy: expect.objectContaining({ id: 'alnoor' }) });
+  expect(await AsyncStorage.getItem('academy.session.v1')).toContain(academy.get().session!.token);
+});
+
+it('has the earlier pages behind the code after opening again, and forgets it once left', async () => {
+  const login = { id: 'l1', secret: 's', code: '482916', to: '966500000000', secs: 600 };
+  const entry = { role: 'student', country: 'EG', phone: '1001234567', academy: null, login, until: Date.now() + 60_000 };
+  await AsyncStorage.setItem('academy.entry.v1', JSON.stringify(entry));
+  academy.use(real({ send: (async () => ({ state: 'waiting' })) as never }));
+  await start();
+  await see('academy-confirm');
+  await back();
+  expect(screen.getByTestId('academy-phone')).toBeTruthy();
+  await back();
+  expect(screen.getByTestId('academy-start')).toBeTruthy();
+  await back();
+  expect(screen.queryByTestId('academy-start')).toBeNull();
+  expect(left).toBe(false);
+  expect(JSON.parse((await AsyncStorage.getItem('academy.entry.v1'))!).login).toBeUndefined();
+});
+
+it('does not come back to a code whose time ended', async () => {
+  const login = { id: 'l1', secret: 's', code: '482916', to: '966500000000', secs: 600 };
+  await AsyncStorage.setItem('academy.entry.v1', JSON.stringify({ role: 'teacher', country: 'SA', phone: '501234567', academy: null, login, until: Date.now() - 1 }));
+  academy.use(real());
+  await start();
+  await waitFor(() => expect(academy.get().ready).toBe(true));
+  expect(screen.queryByTestId('academy-confirm')).toBeNull();
+  // Only the number and the choices are remembered.
+  expect(academy.get()).toMatchObject({ role: 'teacher', country: 'SA', phone: '501234567', login: null });
+});
+
+it('keeps nothing on the phone when he does not want to be remembered', async () => {
+  jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  academy.use(real());
+  await start();
+  await toCode();
+  expect(screen.getByTestId('phone-remember')).toBeChecked();
+  await press('phone-remember');
+  expect(screen.getByTestId('phone-remember')).not.toBeChecked();
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  await see('academy-join');
+  await waitFor(async () => expect(await AsyncStorage.getItem('academy.entry.v1')).toBeNull());
+  expect(await AsyncStorage.getItem('academy.session.v1')).toBeNull();
+  expect(academy.get().session).toBeTruthy();
+});
