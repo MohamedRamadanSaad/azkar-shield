@@ -291,18 +291,19 @@ describe('SettingsScreen', () => {
   it('switches the widget theme and refreshes the widgets', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('widget-theme-dark').props.accessibilityState.selected).toBe(true);
+    // The dark or light choice belongs to «الأساسي».
+    await fireEvent.press(screen.getByTestId('widget-style-base'));
+    expect((await screen.findByTestId('widget-theme-dark')).props.accessibilityState.selected).toBe(true);
     services.updateWidgets.mockClear();
     await fireEvent.press(screen.getByTestId('widget-theme-light'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetTheme: 'light' })));
-    // «الافتراضي»: the dashboard takes the dark or light choice (Mohamed, 20 Dec 23:24).
-    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ dashLook: expect.objectContaining({ theme: 'light' }) })));
+    await waitFor(() => expect(services.updateWidgets).toHaveBeenLastCalledWith(expect.objectContaining({ look: expect.objectContaining({ theme: 'light' }) })));
   });
 
   it('«الودجتات»: a look for all the widgets, the background opacity and what they show, each redrawing them (Mohamed, 20 Dec 23:14)', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('widget-style-default').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('widget-style-auto').props.accessibilityState.selected).toBe(true);
     services.updateWidgets.mockClear();
     await fireEvent.press(screen.getByTestId('widget-style-navy'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ widgetStyle: 'navy' })));

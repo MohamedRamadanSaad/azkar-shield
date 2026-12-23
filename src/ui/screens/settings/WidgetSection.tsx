@@ -22,9 +22,8 @@ import { Segmented } from '../../components/Segmented';
 import { FONTS, MIN_TOUCH } from '../../theme';
 import { styles, useSettingsLook } from './look';
 
-/** The colours a chip shows: one for a single look, two or three for «الافتراضي» and «تلقائي». */
+/** The colours a chip shows: one for a single look, three for «تلقائي». */
 const SWATCH: Record<WidgetStyle, readonly LookId[]> = {
-  default: ['base-dark', 'sky'],
   base: ['base-dark'],
   navy: ['navy'],
   sky: ['sky'],
@@ -117,7 +116,7 @@ export function WidgetSection() {
             {W.styleHint[style]}
           </Text>
         </View>
-        {style === 'default' || style === 'base' ? (
+        {style === 'base' ? (
           <View style={[fold, divider]}>
             <View style={foldText}>
               <Text style={title}>{t.settings.widgetColor}</Text>

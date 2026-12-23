@@ -18,7 +18,7 @@ import { activeSession, sessionKey, type ActiveSession } from './sessions';
 import { azkarDay, type AzkarDay } from './azkarDay';
 import { RIYADH } from './settings';
 import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetShow, WidgetTheme } from './types';
-import { autoPhase, styleFor, widgetLook, type WidgetLook } from './widgetLook';
+import { autoPhase, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
 import { isDayAt, shownWeather, weatherDim, weatherKind, type Weather, type WeatherKind } from './weather';
 import { sunnahNow } from './sunnah';
@@ -87,8 +87,6 @@ export interface Snapshot {
   readonly theme: WidgetTheme;
   /** The widgets' colours (domain/widgetLook). */
   readonly look: WidgetLook;
-  /** The dashboard's look (AzkarTimes): different from `look` only under «الافتراضي». */
-  readonly dashLook: WidgetLook;
   /** What the widgets show (Settings → الودجتات). */
   readonly show: WidgetShow;
   /** Widget text size (Settings → Widget), 1 = as designed. */
@@ -209,9 +207,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const alert = azkarAlert(now, session.kind, sessionTimes, settings, summary.complete);
   // The sky moves slowly; a redraw every half hour keeps the sun and moon in place (a cheap, non-waking update).
   const auto = autoPhase(now, today, computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method).fajr);
-  const style = settings.widgetStyle ?? 'default';
-  const look = widgetLook(styleFor(style, false), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
-  const dashLook = widgetLook(styleFor(style, true), settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
+  const style = settings.widgetStyle ?? 'auto';
+  const look = widgetLook(style, settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
   const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true, mark: true };
   const sunnah = sunnahNow(now, today);
   const refreshAtMs = Math.min(
@@ -221,7 +218,7 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     alert.changesAt?.getTime() ?? Infinity,
     now.getTime() + SKY_REFRESH_MS,
     // «تلقائي» changes colour at its own times.
-    settings.widgetStyle === 'auto' ? auto.changesAt.getTime() : Infinity,
+    style === 'auto' ? auto.changesAt.getTime() : Infinity,
     // Without the seconds the time left is plain text: redrawn at each minute.
     show.seconds ? Infinity : Math.floor(now.getTime() / 60_000) * 60_000 + 60_000,
   );
@@ -254,7 +251,6 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     area: locationArea(settings.location, lang),
     theme: look.theme,
     look,
-    dashLook,
     show,
     font: settings.widgetFont ?? 1,
     missed: settings.azkarAlertInWidget ? missedRow(now, today, progress, azkar) : [],
@@ -305,9 +301,4 @@ export function withWeather(snapshot: Snapshot, kept: Weather | null, nowMs: num
   const weather = snapshot.show?.temp !== false ? { deg: deg(w.temp), kind, cond: t.settings.weatherKinds[kind], a11y: t.settings.weatherA11y(deg(w.temp), t.settings.weatherKinds[kind], deg(w.max), deg(w.min)), night: !day, dim } : undefined;
   const mark = snapshot.show?.mark !== false;
   return { ...snapshot, weather, wxMark: mark ? kind : undefined, wxNight: mark ? !day : undefined, wxDim: mark ? dim : undefined };
-}
-
-/** The snapshot as the dashboard (AzkarTimes) draws it: its own look under «الافتراضي». */
-export function asDashboard(s: Snapshot): Snapshot {
-  return s.dashLook && s.dashLook !== s.look ? { ...s, look: s.dashLook, theme: s.dashLook.theme } : s;
 }

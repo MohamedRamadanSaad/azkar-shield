@@ -62,7 +62,7 @@ describe('widget background transparency', () => {
     for (const style of WIDGET_STYLES) {
       for (const theme of ['dark', 'light'] as const) {
         const alphas = STEPS.map((o) => {
-          const L = widgetLook(style === 'default' ? 'base' : style, theme, o);
+          const L = widgetLook(style, theme, o);
           return Number(/,\s*([\d.]+)\)$/.exec(L.from)![1]);
         });
         for (let i = 1; i < alphas.length; i++) expect(alphas[i]).toBeLessThan(alphas[i - 1]);

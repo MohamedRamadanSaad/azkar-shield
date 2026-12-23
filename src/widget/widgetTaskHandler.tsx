@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
-import { asDashboard, buildSnapshot, withWeather, type Snapshot } from '../domain/snapshot';
+import { buildSnapshot, withWeather, type Snapshot } from '../domain/snapshot';
 import { weatherDue } from '../domain/weather';
 import { fetchWeather, loadWeather } from '../services/weather';
 import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
@@ -33,7 +33,7 @@ const DESIGN: Record<string, { width: number; height: number }> = {
 
 function widgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.JSX.Element {
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
-  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={asDashboard(snapshot)} size={size} />;
+  if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.wird) return <WirdWidget snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.wide) return <PrayerWide snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.list) return <PrayerList snapshot={snapshot} size={size} />;
@@ -47,9 +47,7 @@ function widgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.J
 export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize, markStyle?: MarkStyle): React.JSX.Element {
   const el = widgetFor(name, snapshot, size);
   if (!snapshot.wxMark) return el;
-  // The dashboard draws its own look under «الافتراضي»: the picture takes that look's ink.
-  const shown = name === WIDGET_NAMES.times ? asDashboard(snapshot) : snapshot;
-  return withWeatherMark(el, shown, size, DESIGN[name] ?? DESIGN[WIDGET_NAMES.shield], markStyle);
+  return withWeatherMark(el, snapshot, size, DESIGN[name] ?? DESIGN[WIDGET_NAMES.shield], markStyle);
 }
 
 /**

@@ -25,11 +25,11 @@ function snap(at: Date, lang: Lang, style: WidgetStyle, extra: Partial<Settings>
   return withWeather(buildSnapshot(at, s, { buckets: { [key]: AZKAR.slice(0, 9).map((z) => z.repeat) } }), reading, at.getTime());
 }
 const COLS: { cap: string; s: () => ReturnType<typeof snap> }[] = [
-  { cap: 'ar جمادى ×1', s: () => snap(JUMADA, 'ar', 'default') },
-  { cap: 'ar جمادى ×1.3', s: () => snap(JUMADA, 'ar', 'default', { widgetFont: 1.3 }) },
+  { cap: 'ar جمادى ×1', s: () => snap(JUMADA, 'ar', 'auto') },
+  { cap: 'ar جمادى ×1.3', s: () => snap(JUMADA, 'ar', 'auto', { widgetFont: 1.3 }) },
   { cap: 'ar فاتح ×1', s: () => snap(JUMADA, 'ar', 'base', { widgetTheme: 'light' }) },
   { cap: 'ar رجب فاتح ×1.3', s: () => snap(RAJAB, 'ar', 'base', { widgetTheme: 'light', widgetFont: 1.3 }) },
-  { cap: 'en Jumada ×1.3', s: () => snap(JUMADA, 'en', 'default', { widgetFont: 1.3 }) },
+  { cap: 'en Jumada ×1.3', s: () => snap(JUMADA, 'en', 'auto', { widgetFont: 1.3 }) },
   { cap: 'de Dschumada ×1', s: () => snap(JUMADA, 'de', 'base', { widgetTheme: 'light' }) },
 ];
 const SIZES: Record<string, { width: number; height: number }[]> = {

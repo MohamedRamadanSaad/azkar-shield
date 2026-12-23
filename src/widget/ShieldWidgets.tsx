@@ -20,7 +20,7 @@
  */
 import type { ReactElement } from 'react';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
-import { asDashboard, type Snapshot } from '../domain/snapshot';
+import { type Snapshot } from '../domain/snapshot';
 import type { WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
 import { weatherSvg } from '../art/weather';
@@ -582,9 +582,7 @@ const sc = (n: number, s: number) => Math.round(n * s);
  * large, with the next prayer and its countdown inside it. Spare height goes
  * above and below the whole, never between the lines.
  */
-export function TimesWidget({ snapshot: given, size }: { snapshot: Snapshot; size?: WidgetSize }) {
-  // The dashboard keeps «الأساسي» under «الافتراضي» (Mohamed, 20 Dec 23:24); only its colours ever change.
-  const snapshot = asDashboard(given);
+export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
   const rtl = snapshot.lang === 'ar';
   const f = snapshot.font ?? 1;

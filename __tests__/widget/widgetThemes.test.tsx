@@ -48,11 +48,13 @@ describe('the looks', () => {
     }
   });
 
-  it('are «الافتراضي» for everyone, new or upgrading, until another is chosen', () => {
-    expect(DEFAULT_SETTINGS.widgetStyle).toBe('default');
-    expect(mergeSettings({ settingsVersion: 6, widgetTheme: 'dark' }).widgetStyle).toBe('default');
+  it('are «تلقائي» (the changing colour) for everyone, new or upgrading, until another is chosen (Mohamed, 23 Dec)', () => {
+    expect(DEFAULT_SETTINGS.widgetStyle).toBe('auto');
+    // «الافتراضي» of the builds before was this default, so it moves on to the new one.
+    expect(mergeSettings({ widgetStyle: 'default' }).widgetStyle).toBe('auto');
+    expect(mergeSettings({ settingsVersion: 6, widgetTheme: 'dark' }).widgetStyle).toBe('auto');
     expect(mergeSettings({ widgetStyle: 'emerald' }).widgetStyle).toBe('emerald');
-    expect(mergeSettings({ widgetStyle: 'neon' }).widgetStyle).toBe('default');
+    expect(mergeSettings({ widgetStyle: 'neon' }).widgetStyle).toBe('auto');
     expect(mergeSettings({ widgetOpacity: 0.1 }).widgetOpacity).toBe(0.4);
     expect(mergeSettings({ widgetOpacity: 'x' }).widgetOpacity).toBe(1);
     // The temperature follows the older switch for settings saved before this one existed.
@@ -60,18 +62,16 @@ describe('the looks', () => {
     expect(mergeSettings({}).widgetShow).toEqual({ temp: true, seconds: true, azkar: true, date: true, next: true, mark: true });
   });
 
-  it('«الافتراضي»: the dashboard «الأساسي» (dark or light), every other widget «سماوي»', () => {
+  it('«تلقائي», the default: every widget, the dashboard too, in the hour\'s colours', () => {
     const s = snap();
     for (const name of ALL) {
       const tree: Node = buildWidgetTree(renderWidgetFor(name, s, { width: 340, height: name === WIDGET_NAMES.shield ? 170 : 200 }));
-      if (name === WIDGET_NAMES.times) {
-        expect(tree.props.backgroundColor).toBeDefined();
-        expect(tree.props.backgroundGradient).toBeUndefined();
-      } else {
-        expect(tree.props.backgroundGradient).toMatchObject({ from: '#ff0f3d82', to: '#ff2563a0' });
-      }
+      expect(tree.props.backgroundGradient).toMatchObject({ from: '#ff0f3d82', to: '#ff2563a0' });
     }
-    const light: Node = buildWidgetTree(renderWidgetFor(WIDGET_NAMES.times, snap({ widgetTheme: 'light' }), { width: 340, height: 180 }));
+  });
+
+  it('«الأساسي»: the dashboard in the dark or light card', () => {
+    const light: Node = buildWidgetTree(renderWidgetFor(WIDGET_NAMES.times, snap({ widgetStyle: 'base', widgetTheme: 'light' }), { width: 340, height: 180 }));
     expect(light.props.backgroundColor).toBe('#f7faf8f2');
   });
 

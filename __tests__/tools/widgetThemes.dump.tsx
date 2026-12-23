@@ -47,13 +47,13 @@ it('dumps the widget looks', () => {
   add('auto-day', 'auto', new Date(2026, 10, 28, 11, 0));
   add('auto-night', 'auto', new Date(2026, 10, 28, 22, 47));
   add('opacity-60', 'sky', day, { widgetOpacity: 0.6 });
-  add('small-font13', 'default', day, { widgetFont: 1.3 }, { w: 250, medium: 110, large: 180 });
-  add('large-font13', 'default', day, { widgetFont: 1.3 }, { w: 345, medium: 215, large: 440 });
+  add('small-font13', 'auto', day, { widgetFont: 1.3 }, { w: 250, medium: 110, large: 180 });
+  add('large-font13', 'auto', day, { widgetFont: 1.3 }, { w: 345, medium: 215, large: 440 });
   add('off', 'sky', day, { widgetShow: { temp: false, seconds: false, azkar: false, date: false, next: true, mark: false } });
   // The weather over the sun (by day) and the moon (at night), close up on the widgets themselves:
   // the next-prayer widget and the dashboard, in their default looks (21 Dec 00:20).
   const at = (night: boolean, progress: number, kind: WxKind, extra: Partial<Settings> = {}) => {
-    const s = snap('default', day, extra);
+    const s = snap('auto', day, extra);
     return {
       ...s,
       weather: { ...s.weather!, ...kindOfWx(kind), night },

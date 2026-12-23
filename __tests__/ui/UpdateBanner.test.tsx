@@ -43,7 +43,8 @@ describe('the notice on home', () => {
   it('opens Play\'s update from «حدِّث الآن»', async () => {
     await renderWithApp(shell, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: NOW });
     expect(await screen.findByTestId('update-banner')).toBeTruthy();
-    expect(screen.getByText('تحديث جديد متاح')).toBeTruthy();
+    expect(screen.getByText('السلام عليكم ورحمة الله وبركاته')).toBeTruthy();
+    expect(screen.getByText('توجد تحسينات، كرمًا حدِّث التطبيق 🍀')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('update-banner-go'));
     expect(mockOpen).toHaveBeenCalledTimes(1);
   });

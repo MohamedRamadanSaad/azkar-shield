@@ -116,7 +116,7 @@ export const DEFAULT_SETTINGS: Settings = {
   muezzin: DEFAULT_MUEZZIN,
   widgetTheme: 'dark',
   widgetFont: 1,
-  widgetStyle: 'default',
+  widgetStyle: 'auto',
   widgetOpacity: 1,
   widgetShow: { temp: true, seconds: true, azkar: true, date: true, next: true, mark: true },
   updateDismissed: 0,
@@ -254,7 +254,7 @@ export function mergeSettings(raw: unknown): Settings {
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
     // «الافتراضي» until a look is chosen in Settings (fresh install and upgrade alike).
-    widgetStyle: s.widgetStyle && WIDGET_STYLES.includes(s.widgetStyle as WidgetStyle) ? (s.widgetStyle as WidgetStyle) : 'default',
+    widgetStyle: s.widgetStyle && WIDGET_STYLES.includes(s.widgetStyle as WidgetStyle) ? (s.widgetStyle as WidgetStyle) : 'auto',
     widgetOpacity: cleanWidgetOpacity(s.widgetOpacity),
     widgetShow: cleanWidgetShow(s.widgetShow, s.showWeather !== false),
     showWeather: s.showWeather !== false,

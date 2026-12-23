@@ -4,7 +4,7 @@ import { requestWidgetUpdate } from 'react-native-android-widget';
 import { AZKAR } from '../../src/data/azkar';
 import { EMPTY_PROGRESS } from '../../src/domain/progress';
 import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
-import { asDashboard, buildSnapshot, withWeather } from '../../src/domain/snapshot';
+import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord, type Weather } from '../../src/domain/weather';
 import { loadWeather, WEATHER_KEY } from '../../src/services/weather';
 import { saveProgress } from '../../src/services/storage';
@@ -63,7 +63,7 @@ describe('widget layouts', () => {
     expect(texts(top)).toEqual(['الظهر', '١٤٤٨ هـ', snap.dates.hijri, snap.dates.gregorian, 'الرياض']);
     const year = flatten(top).find((n) => n.props.text === '١٤٤٨ هـ')!;
     // The dashboard keeps «الأساسي» under «الافتراضي» (Mohamed, 20 Dec 23:24).
-    expect(year.props).toMatchObject({ color: paletteOf(asDashboard(snap)).accent, fontWeight: 'bold' });
+    expect(year.props).toMatchObject({ color: paletteOf(snap).accent, fontWeight: 'bold' });
     const topSvgs = svgs(top);
     // The sky arc (a dome, drawn over the row where it rises above it: board «azkartimesarc», ج) and the shield.
     expect(topSvgs.filter((x) => x.includes('<!--dome') && x.includes('stroke-dasharray="3 4"'))).toHaveLength(1);
@@ -117,7 +117,7 @@ describe('widget layouts', () => {
     expect(names).toEqual(['العشاء', 'المغرب', 'العصر', 'الظهر', 'الفجر']);
     const all = flatten(panel).filter((n) => n.type === 'TextWidget');
     expect(all.every((n) => n.props.fontWeight === 'bold')).toBe(true);
-    expect(flatten(panel).filter((n) => n.props.backgroundColor === '#E3E8F7')).toHaveLength(1);
+    expect(flatten(panel).filter((n) => n.props.backgroundColor === snap.look.pill)).toHaveLength(1);
   });
 
   it('large widget: laid out like the medium one, shield first, board, then the times', () => {

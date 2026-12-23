@@ -20,8 +20,8 @@ function snap(at: Date, lang: Lang, style: WidgetStyle, extra: Partial<Settings>
   return buildSnapshot(at, { ...DEFAULT_SETTINGS, onboarded: true, language: lang, widgetStyle: style, ...extra }, EMPTY_PROGRESS);
 }
 const COLS: { cap: string; s: () => Snapshot }[] = [
-  { cap: 'ar ظهر ×1', s: () => snap(AT.dhuhr, 'ar', 'default') },
-  { cap: 'ar ظهر ×1.3', s: () => snap(AT.dhuhr, 'ar', 'default', { widgetFont: 1.3 }) },
+  { cap: 'ar ظهر ×1', s: () => snap(AT.dhuhr, 'ar', 'auto') },
+  { cap: 'ar ظهر ×1.3', s: () => snap(AT.dhuhr, 'ar', 'auto', { widgetFont: 1.3 }) },
   { cap: 'ar جمعة فاتح', s: () => snap(AT.jumuah, 'ar', 'base', { widgetTheme: 'light' }) },
   { cap: 'ar فجر فاتح ×1.3', s: () => snap(AT.fajr, 'ar', 'base', { widgetTheme: 'light', widgetFont: 1.3 }) },
   { cap: 'ar مغرب داكن', s: () => snap(AT.maghrib, 'ar', 'base') },

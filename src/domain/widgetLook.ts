@@ -1,10 +1,9 @@
 /**
  * The widgets' colours (Mohamed, 20 Dec 23:14; /home/claude/board-widget-themes, «make.py» STYLES):
- *   - «الافتراضي» (23:24), the default for everyone: the dashboard (AzkarTimes) «الأساسي», the others «سماوي».
  *   - «الأساسي»: the dark (or light) look the widgets always had.
  *   - «كحلي» (Mohamed, 23:20, the colour of his phone's weather widget): navy, darker at the top.
  *   - «سماوي», «فجر», «زمردي»: a gradient from the top corner down, white text.
- *   - «تلقائي»: the sky's colour at the hour: «فجر» from Fajr until a little after sunrise and again
+ *   - «تلقائي», the default for everyone (Mohamed, 23 Dec 16:44): the sky's colour at the hour: «فجر» from Fajr until a little after sunrise and again
  *     from a little before Maghrib until Isha, «سماوي» by day, indigo at night. It is chosen at each
  *     redraw, and the snapshot asks for one at the next change.
  * Every text colour keeps at least 4.5:1 on the lighter end of its gradient (__tests__/domain/widgetLook).
@@ -111,15 +110,9 @@ export function autoPhase(now: Date, today: DayTimes, tomorrowFajr: Date): { id:
 }
 
 /** The look for a style (and, for «الأساسي», the dark or light choice), at an opacity. */
-export function widgetLook(style: Exclude<WidgetStyle, 'default'>, theme: WidgetTheme, opacity: number, auto: 'sky' | 'dawn' | 'night' = 'sky'): WidgetLook {
+export function widgetLook(style: WidgetStyle, theme: WidgetTheme, opacity: number, auto: 'sky' | 'dawn' | 'night' = 'sky'): WidgetLook {
   const id: LookId = style === 'base' ? (theme === 'light' ? 'base-light' : 'base-dark') : style === 'auto' ? auto : style;
   const c = id === 'base-dark' ? BASE_DARK : id === 'base-light' ? BASE_LIGHT : GRADIENTS[id];
   const { a, b, alpha, vertical, ...rest } = c;
   return { id, ...rest, vertical: vertical === true, from: withAlpha(a, alpha * opacity), to: withAlpha(b, alpha * opacity) };
-}
-
-/** The style a widget takes: «الافتراضي» is «الأساسي» for the dashboard and «سماوي» for the others. */
-export function styleFor(style: WidgetStyle, dashboard: boolean): Exclude<WidgetStyle, 'default'> {
-  if (style !== 'default') return style;
-  return dashboard ? 'base' : 'sky';
 }

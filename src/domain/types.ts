@@ -272,11 +272,11 @@ export interface Settings {
 export type WidgetTheme = 'dark' | 'light';
 
 /**
- * «الافتراضي» (Mohamed, 20 Dec 23:24: the dashboard «الأساسي», every other widget «سماوي»), or one look
- * for all: «الأساسي», «كحلي», «سماوي», «فجر», «زمردي», «تلقائي» (the sky's colour at the hour).
+ * One look for all the widgets: «تلقائي» (the sky's colour at the hour), the default (Mohamed, 23 Dec
+ * 16:44), «الأساسي», «كحلي», «سماوي», «فجر», «زمردي».
  */
-export type WidgetStyle = 'default' | 'base' | 'navy' | 'sky' | 'dawn' | 'emerald' | 'auto';
-export const WIDGET_STYLES: readonly WidgetStyle[] = ['default', 'base', 'navy', 'sky', 'dawn', 'emerald', 'auto'];
+export type WidgetStyle = 'auto' | 'base' | 'navy' | 'sky' | 'dawn' | 'emerald';
+export const WIDGET_STYLES: readonly WidgetStyle[] = ['auto', 'base', 'navy', 'sky', 'dawn', 'emerald'];
 
 export interface WidgetShow {
   /** The temperature in the arc. */

@@ -37,7 +37,7 @@ it('dumps the weather behind the widgets', () => {
       { name: WIDGET_NAMES.shield, z: { width: 170, height: 170 }, kind: 'moon' as WeatherKind },
     ];
     const looks: { cap: string; s: (k: WeatherKind) => Snapshot }[] = [
-      { cap: 'داكن', s: (k) => snap('ar', 'default', k) },
+      { cap: 'داكن', s: (k) => snap('ar', 'auto', k) },
       { cap: 'فاتح', s: (k) => snap('ar', 'base', k, { widgetTheme: 'light' }) },
     ];
     const rows = [...MARK_STYLES, 'none' as const].map((st) => ({
@@ -59,7 +59,7 @@ it('dumps the weather behind the widgets', () => {
   };
   // Every column a look, a language and a text size; the weather kinds go round the columns so every one shows on every widget.
   const COLS: { cap: string; s: (k: WeatherKind) => Snapshot }[] = [
-    { cap: 'ar ×1', s: (k) => snap('ar', 'default', k) },
+    { cap: 'ar ×1', s: (k) => snap('ar', 'auto', k) },
     { cap: 'ar ×1.3', s: (k) => snap('ar', 'navy', k, { widgetFont: 1.3 }) },
     { cap: 'ar فاتح ×1', s: (k) => snap('ar', 'base', k, { widgetTheme: 'light' }) },
     { cap: 'ar فاتح ×1.3', s: (k) => snap('ar', 'base', k, { widgetTheme: 'light', widgetFont: 1.3 }) },
