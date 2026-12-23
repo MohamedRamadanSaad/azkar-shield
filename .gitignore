@@ -58,5 +58,3 @@ scripts/hadeethenc/raw/
 scripts/quran/source/riwayat/
 scripts/quran/riwayat/
 /node_modules
-server/config.php
-server/files/

@@ -1,5 +1,5 @@
 /**
- * The academies' server (server/ in this repository), as the screens see it. `AcademyApi` has two
+ * The academies' server (academies/ in the sabil-elmomneen repository), as the screens see it. `AcademyApi` has two
  * makers: this one over the network, and academyDemo on made-up data for test builds and the tests.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';

@@ -1,7 +1,7 @@
 /**
  * «الأكاديميات» (Mohamed, 22 Dec 2026; board «المسابقات والأكاديميات», spec in the project's
  * muslim-shield-academies-spec): what the phone and the server say to each other, and the rules the
- * screens need. Pure. The server checks everything again (server/src).
+ * screens need. Pure. The server checks everything again (academies/ in the sabil-elmomneen repository).
  */
 import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../data/countries';
 import { SURAS } from '../data/quranMeta';

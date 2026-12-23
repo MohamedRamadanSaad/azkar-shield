@@ -1,6 +1,6 @@
 /**
  * The academies on made-up data, for test builds before the server is up, and for the tests: the
- * same questions and answers as server/src/App.php, kept in memory. The phone may enter as any of
+ * same questions and answers as the server's App.php, kept in memory. The phone may enter as any of
  * the three; a request sent as a student is there for the sheikh to accept.
  */
 import type { Academy, Ayah, Circle, CircleStudent, ContestLevel, DayLog, Me, OwnStudent, Prayers, ResultRow, Score, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
