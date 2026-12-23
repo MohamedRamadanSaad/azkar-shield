@@ -201,6 +201,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const kept = new Map<string, string>();
   return {
     demo: true,
+    logo: () => null,
     get: async <T>(path: string, query?: Record<string, string>) => get(path, query ?? {}) as T,
     send: async <T>(method: string, path: string, body?: unknown) => send(method, path, (body ?? {}) as Record<string, unknown>) as T,
     putAudio: async (path, file, secs) => {

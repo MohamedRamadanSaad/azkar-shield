@@ -346,6 +346,32 @@ describe('when something is wrong', () => {
     await press('confirm-change');
     await see('academy-phone');
   });
+  it("shows each academy in the look the owner gave it, and its own mark", async () => {
+    const demo = demoAcademyApi(clock, 0);
+    const logo = 'a'.repeat(32);
+    const academies = [
+      { id: 'x1', name: 'الأولى', place: '', look: { color: '#1E3A66', motion: 'waves', logo } },
+      { id: 'x2', name: 'الثانية', place: '', look: { color: 'red', motion: 'fire', logo: '../me' } },
+      { id: 'x3', name: 'الثالثة', place: '' },
+    ];
+    academy.use({ ...demo, logo: (x) => `https://site/v1/logos/${x}`, get: async (p, q) => (p === 'academies' ? { academies, sms: false } : demo.get(p, q)) as never });
+    await renderWithApp(shell(), { now: clock() });
+    await openAcademy();
+    await see('academy-x1');
+    const first = within(screen.getByTestId('academy-x1'));
+    expect(first.getByTestId('look-waves')).toBeTruthy();
+    expect(first.getByTestId('academy-mark').props.source).toEqual({ uri: `https://site/v1/logos/${logo}` });
+    // A value this build does not know, or a name that is not a mark's, is not trusted.
+    const second = within(screen.getByTestId('academy-x2'));
+    expect(second.getByTestId('look-still')).toBeTruthy();
+    expect(second.queryByTestId('academy-mark')).toBeNull();
+    expect(within(screen.getByTestId('academy-x3')).getByTestId('look-stars')).toBeTruthy();
+    // A mark that does not load leaves the book in its place.
+    await act(async () => {
+      fireEvent(first.getByTestId('academy-mark'), 'error');
+    });
+    expect(first.queryByTestId('academy-mark')).toBeNull();
+  });
   it('deletes the account only after a clear yes', async () => {
     await renderWithApp(shell(), { now: clock() });
     await openAcademy();

@@ -12,7 +12,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
 import { useAzkarDay } from './daySync';
-import { AcademyMark } from './entry';
+import { AcademyCard, AcademyMark } from './look';
 import { Asking, BROWN, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
 import { currentStudent, useAcademy, useAsk, useWork } from './store';
@@ -91,15 +91,15 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   const left = contest ? Math.round((dayOf(contest.day).getTime() - dayOf(today).getTime()) / 86_400_000) : 0;
   return (
     <Page testID="academy-home">
-      <StarCard color={GREEN}>
+      <AcademyCard look={student.look} testID="academy-card">
         <View style={p.line}>
-          <AcademyMark id={student.academyId} />
+          <AcademyMark id={student.academyId} look={student.look} />
           <View style={k.words}>
             <Text style={k.onColor}>{student.academy}</Text>
             <Text style={k.onColorSub}>{A.home.teacher(student.teacher)}</Text>
           </View>
         </View>
-      </StarCard>
+      </AcademyCard>
       {wirds.length ? wirds.map((w) => <WirdCard key={w.id} wird={w} today={today} nav={nav} onDone={() => void reload()} />) : (
         <Card testID="academy-no-wird"><Row last lead={<Tile icon="book" hue={HUES.blue} />} title={A.home.noWird} sub={A.home.noWirdHint} /></Card>
       )}
@@ -307,7 +307,7 @@ export function ContestPage() {
       >
         <StarCard color={NAVY} testID="contest-card">
           <View style={p.line}>
-            <AcademyMark id={student.academyId} size={50} />
+            <AcademyMark id={student.academyId} look={student.look} size={50} />
             <View style={k.words}>
               <Text style={k.onColor}>{A.contest.title}</Text>
               <Text style={k.onColorSub}>{student.academy}</Text>

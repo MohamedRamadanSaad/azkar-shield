@@ -31,6 +31,8 @@ export interface AcademyApi {
   putAudio(path: string, file: string, secs: number): Promise<void>;
   /** What the player needs to hear a kept recording; null when there is nothing to hear. */
   audio(path: string): { readonly uri: string; readonly headers?: Record<string, string> } | null;
+  /** Where an academy's mark is (AcademyLook.logo); null when there is no server. */
+  logo(logo: string): string | null;
   setToken(token: string | null): void;
 }
 
@@ -58,6 +60,7 @@ export function httpAcademyApi(base: string): AcademyApi {
   };
   return {
     demo: false,
+    logo: (logo) => `${base}/v1/logos/${logo}`,
     get: (path, query) => ask(query ? `${path}?${new URLSearchParams(query).toString()}` : path, { method: 'GET' }),
     send: (method, path, body) => ask(path, { method, body: JSON.stringify(body ?? {}), headers: { 'Content-Type': 'application/json' } }),
     putAudio: async (path, file, secs) => {

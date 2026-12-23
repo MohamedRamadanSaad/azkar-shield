@@ -12,7 +12,7 @@ import { Segmented } from '../components/Segmented';
 import { softCard } from '../theme';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
-import { AcademyMark } from './entry';
+import { AcademyMark } from './look';
 import { Asking, Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useWork } from './store';
@@ -291,7 +291,7 @@ export function Waiting({ student, nav }: { student: OwnStudent; nav: AcademyNav
     >
       <Card>
         <View style={[k.gap, { alignItems: 'center' }]}>
-          <AcademyMark id={student.academyId} size={92} />
+          <AcademyMark id={student.academyId} look={student.look} size={92} />
           <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{no ? A.wait.declined : A.wait.title}</Text>
           <Hint center>{no ? student.reason || A.wait.declinedBody : A.wait.body}</Hint>
         </View>

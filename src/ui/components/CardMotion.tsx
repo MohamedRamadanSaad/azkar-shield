@@ -12,8 +12,10 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
+import { atEnd } from '../sides';
 import { useAppActive } from '../useAppActive';
 import { useReducedMotion } from '../useBreath';
+import { useUi } from '../useUi';
 
 /** One full turn of the star; the pattern drifts PATTERN_TILE × PATTERN_TILES in the same time. */
 export const STAR_TURN_MS = 26000;
@@ -49,7 +51,8 @@ interface Clocks {
 
 const ClockContext = createContext<Clocks | null>(null);
 
-function useLoop(value: Animated.Value, ms: number, running: boolean) {
+/** Runs a clock 0 → 1 again and again on the native side, while `running`. */
+export function useLoop(value: Animated.Value, ms: number, running: boolean) {
   useEffect(() => {
     if (!running) return undefined;
     // From the start: stopped half way (the page hidden, the app left), the native loop would run only the rest, again and again.
@@ -82,7 +85,12 @@ const SWELL = { inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 0.7, 1, 0.
 
 /** The star and the drifting pattern, behind a card's words and picture. */
 export function CardBackdrop({ size, testID }: { size: number; testID?: string }) {
-  const { slow } = useClocks();
+  return <Backdrop slow={useClocks().slow} size={size} testID={testID} />;
+}
+
+/** The same on a clock of its own; the pattern alone without `star`. */
+export function Backdrop({ slow, size, star = true, testID }: { slow: Animated.Value; size: number; star?: boolean; testID?: string }) {
+  const { rtl } = useUi();
   const spin = slow.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const drift = slow.interpolate({ inputRange: [0, 1], outputRange: [0, -DRIFT] });
   return (
@@ -101,14 +109,16 @@ export function CardBackdrop({ size, testID }: { size: number; testID?: string }
           <Rect width="100%" height="100%" fill="url(#card-tile)" />
         </Svg>
       </Animated.View>
-      <Animated.View style={[styles.star, { width: size, height: size, marginTop: -size / 2, transform: [{ rotate: spin }] }]}>
-        <Svg width="100%" height="100%" viewBox="0 0 100 100">
-          <G fill="#FFFFFF" opacity={0.09}>
-            <Rect x={17.8} y={17.8} width={64.4} height={64.4} rx={6} />
-            <Rect x={17.8} y={17.8} width={64.4} height={64.4} rx={6} transform="rotate(45 50 50)" />
-          </G>
-        </Svg>
-      </Animated.View>
+      {star ? (
+        <Animated.View style={[styles.star, atEnd(rtl, -24), { width: size, height: size, marginTop: -size / 2, transform: [{ rotate: spin }] }]}>
+          <Svg width="100%" height="100%" viewBox="0 0 100 100">
+            <G fill="#FFFFFF" opacity={0.09}>
+              <Rect x={17.8} y={17.8} width={64.4} height={64.4} rx={6} />
+              <Rect x={17.8} y={17.8} width={64.4} height={64.4} rx={6} transform="rotate(45 50 50)" />
+            </G>
+          </Svg>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -154,7 +164,8 @@ const styles = StyleSheet.create({
   // The picture's box fills the art square: pictures drawn with absoluteFill (the Talib scene) took
   // their size from it and were 0×0 when this box shrank to its content (Mohamed, 21 Dec).
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  pattern: { position: 'absolute', top: 0, left: 0, right: -DRIFT, bottom: -DRIFT },
-  star: { position: 'absolute', top: '50%', end: -24 },
+  // Wider on both sides: the phone swaps left and right in a right-to-left layout (sides.ts).
+  pattern: { position: 'absolute', top: 0, left: -DRIFT, right: -DRIFT, bottom: -DRIFT },
+  star: { position: 'absolute', top: '50%' },
   shine: { position: 'absolute', top: -10, bottom: -10, width: 22, backgroundColor: 'rgba(255,255,255,0.28)' },
 });

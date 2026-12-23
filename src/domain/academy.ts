@@ -19,6 +19,23 @@ export interface Academy {
   readonly id: string;
   readonly name: string;
   readonly place: string;
+  readonly look?: AcademyLook;
+}
+/** How an academy's card looks, chosen by the owner on the site: `logo` names its picture on the server, empty when it has none. */
+export interface AcademyLook {
+  readonly color: string;
+  readonly motion: 'stars' | 'waves' | 'light' | 'still';
+  readonly logo: string;
+}
+/** An academy with no look yet (an answer kept from before), and what stands in for a value this build does not know. */
+export const PLAIN_LOOK: AcademyLook = { color: '#0E7A53', motion: 'stars', logo: '' };
+export function lookOf(look: AcademyLook | undefined): AcademyLook {
+  if (!look) return PLAIN_LOOK;
+  return {
+    color: /^#[0-9A-Fa-f]{6}$/.test(look.color) ? look.color : PLAIN_LOOK.color,
+    motion: ['stars', 'waves', 'light', 'still'].includes(look.motion) ? look.motion : 'still',
+    logo: /^[0-9a-f]{32}$/.test(look.logo) ? look.logo : '',
+  };
 }
 export type Ayah = readonly [sura: number, aya: number];
 export type StudentState = 'waiting' | 'accepted' | 'declined';
@@ -43,6 +60,7 @@ export interface Student {
 }
 export interface OwnStudent extends Student {
   readonly academy: string;
+  readonly look?: AcademyLook;
   readonly teacher: string;
   readonly reason: string;
 }
@@ -53,6 +71,7 @@ export interface StaffPlace {
   readonly circle: string;
   readonly academyId: string;
   readonly academy: string;
+  readonly look?: AcademyLook;
 }
 export interface Me {
   readonly phone: string;

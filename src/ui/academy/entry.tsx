@@ -1,6 +1,6 @@
 /** Coming in: the academy and the role, the phone, and the code sent to us from WhatsApp. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, Linking, Pressable, Text, View } from 'react-native';
+import { FlatList, Linking, Pressable, Text, View } from 'react-native';
 import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../../data/countries';
 import { COUNTRIES, flagOf, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
 import { academyText as A } from '../../i18n/academy';
@@ -10,22 +10,11 @@ import { Icon, type IconName } from '../components/Icon';
 import { softCard } from '../theme';
 import { useAppActive } from '../useAppActive';
 import { useUi } from '../useUi';
-import { Asking, Button, Card, Check, GREEN, Heading, Hint, HUES, Input, Page, Row, StarCard, styles as k, Tile, Wrong } from './kit';
+import { Asking, Button, Card, Check, GREEN, Heading, Hint, HUES, Input, Page, Row, styles as k, Tile, Wrong } from './kit';
+import { AcademyCard, AcademyMark } from './look';
 import { academy, currentStaff, useAcademy, useAsk, useWork, wordOf } from './store';
 import { entryStyles as s } from './sheets';
 import type { AcademyNav } from './views';
-
-const EMBLEM = require('../../../assets/academy-alnoor.png');
-/** The academies whose own mark is in the app; the others show the book. */
-const MARKS: Readonly<Record<string, number>> = { alnoor: EMBLEM };
-
-export function AcademyMark({ id, size = 56 }: { id: string; size?: number }) {
-  return (
-    <View style={[s.mark, { width: size, height: size }]}>
-      {MARKS[id] ? <Image source={MARKS[id]} style={{ width: size * 0.92, height: size * 0.92 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Icon name="quran" size={size * 0.6} color={GREEN} />}
-    </View>
-  );
-}
 
 const ROLES: readonly { role: AcademyRole; icon: IconName; hue: string }[] = [
   { role: 'student', icon: 'school', hue: HUES.green },
@@ -62,16 +51,16 @@ export function Start({ nav }: { nav: AcademyNav }) {
           <Heading>{A.start.pick}</Heading>
           {list.map((a) => (
             <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="radio" accessibilityState={{ selected: a.id === chosen?.id }} accessibilityLabel={`${a.name}، ${a.place}`} onPress={() => academy.set({ academy: a })}>
-              <StarCard color={GREEN}>
+              <AcademyCard look={a.look}>
                 <View style={s.line}>
-                  <AcademyMark id={a.id} />
+                  <AcademyMark id={a.id} look={a.look} />
                   <View style={k.words}>
                     <Text style={k.onColor}>{a.name}</Text>
                     <Text style={k.onColorSub}>{a.place}</Text>
                   </View>
                   <View style={[k.check, s.white, a.id !== chosen?.id && s.faint]}>{a.id === chosen?.id ? <Icon name="check" size={16} color={GREEN} strokeWidth={2.6} /> : null}</View>
                 </View>
-              </StarCard>
+              </AcademyCard>
             </Pressable>
           ))}
           <Heading>{A.start.as}</Heading>

@@ -517,7 +517,7 @@ function GalleryPlayer() {
  * accepted, a wird set, an answer given).
  */
 const ACADEMY_VIEWS: Record<string, AcademyView> = {
-  'academy-start': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
+  'academy-start': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
   'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'home' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-score': { at: 'score' },
   'academy-contest': { at: 'contest' }, 'academy-card': { at: 'contest' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-results': { at: 'results' }, 'academy-mark': { at: 'results' },
@@ -538,7 +538,11 @@ function AcademyPage() {
       const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
       const place = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد' };
       const base = { ready: true, role, academy: place } as const;
-      if (['start', 'phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login });
+      // Each background a card can have, with a mark from the server and without one.
+      if (what === 'looks') {
+        const looks = ([['stars', '#0E7A53', 'أكاديمية النور المبين', 'السادات'], ['waves', '#1E3A66', 'أكاديمية الفرقان', 'تحفيظ القرآن الكريم والتجويد والقراءات عن بُعد لجميع الأعمار'], ['light', '#8A2F3B', 'دار الهدى', ''], ['still', '#8A5A12', 'حلقات المسجد', 'مدينة نصر']] as const).map(([motion, color, name, at], i) => ({ id: i ? `a${i}` : 'alnoor', name, place: at, look: { motion, color, logo: '' } }));
+        academy.use({ ...api, get: async (path) => (path === 'academies' ? { academies: looks, sms: false } : {}) as never }, { ready: true, role });
+      } else if (['start', 'phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login });
       else {
         let me = await api.get<Me>('me');
         if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story') {
