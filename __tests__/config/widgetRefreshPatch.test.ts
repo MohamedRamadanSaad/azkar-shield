@@ -16,4 +16,11 @@ describe('widget refresh patch', () => {
     expect(added).toContain('alarmManager.setWindow(AlarmManager.RTC, atMillis, 60_000L, pendingIntent)');
     expect(added).not.toContain('RTC_WAKEUP');
   });
+
+  it('lights a word up in its own letters, with no frame drawn round it', () => {
+    expect(added).toContain('if ("ink".equals(kind)) return R.layout.rn_widget_pulse_ink;');
+    expect(added).toContain('PorterDuff.Mode.SRC_IN');
+    expect(added).toContain('android:id="@+id/rn_widget_pulse_ink"');
+    expect(added).not.toContain('rn_widget_glow');
+  });
 });

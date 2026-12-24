@@ -1,5 +1,5 @@
 # Draws the dumped widget trees as HTML (an approximation of Android's layout) for screenshots.
-import json,html
+import json,html,re
 import sys,os
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))
 sizes=json.load(open(sys.argv[1]))
@@ -79,10 +79,10 @@ def node(n,parent_h=None):
               f'<path d="{P}" fill="none" stroke="#FF3B30" stroke-opacity="0.25" stroke-width="11" stroke-linejoin="round"/>'
               f'<path d="{P}" fill="#FF3B30" fill-opacity="0.22" stroke="#FF3B30" stroke-opacity="0.95" stroke-width="4.5" stroke-linejoin="round"/></svg>')
         return f'<div style="{s}position:relative;">{inner}{over}</div>'
-    if pulse=='glow':
-        over=('<div style="position:absolute;inset:0;border-radius:16px;background:rgba(242,153,74,0.08);border:2.5px solid rgba(242,153,74,0.16);pointer-events:none">'
-              '<div style="position:absolute;inset:2px;border-radius:14px;background:rgba(242,153,74,0.12);border:1.2px solid rgba(242,153,74,0.55)"></div></div>')
-        return f'<div style="{s}position:relative;">{inner}{over}</div>'
+    if pulse=='ink':
+        # The word's own letters in the flash's red, exactly over it.
+        lit=re.sub(r'(?<![-\w])color:[^;"]+', f"color:{cd['color']}", inner)
+        return f'<div style="{s}position:relative;">{inner}<div style="position:absolute;inset:0;display:flex">{lit}</div></div>'
     return f'<div style="{s}">{inner}</div>'
 
 import glob

@@ -1,8 +1,8 @@
 diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
-index df7e6a6..be52567 100644
+index df7e6a6..fb02759 100644
 --- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 +++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
-@@ -1,15 +1,19 @@
+@@ -1,15 +1,22 @@
  package com.reactnativeandroidwidget;
  
 +import android.app.AlarmManager;
@@ -14,6 +14,9 @@ index df7e6a6..be52567 100644
  import android.graphics.Bitmap;
  import android.graphics.Canvas;
 +import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.PorterDuff;
++import android.graphics.PorterDuffColorFilter;
  import android.graphics.Rect;
  import android.net.Uri;
  import android.os.Build;
@@ -22,7 +25,7 @@ index df7e6a6..be52567 100644
  import android.util.Base64;
  import android.util.TypedValue;
  import android.view.View;
-@@ -21,6 +25,7 @@ import androidx.annotation.RequiresApi;
+@@ -21,6 +28,7 @@ import androidx.annotation.RequiresApi;
  import com.facebook.react.bridge.Arguments;
  import com.facebook.react.bridge.ReactApplicationContext;
  import com.facebook.react.bridge.ReadableMap;
@@ -30,11 +33,11 @@ index df7e6a6..be52567 100644
  import com.facebook.react.bridge.WritableArray;
  import com.facebook.react.bridge.WritableMap;
  import com.reactnativeandroidwidget.builder.ClickableView;
-@@ -206,9 +211,111 @@ public class RNWidget {
+@@ -206,9 +214,130 @@ public class RNWidget {
  
          registerClickTask(widgetId, clickableIndex, clickableView, clickableRemoteView, R.id.rn_widget_clickable_area, padding);
  
-+        addCountdown(widgetView, padding, clickableView.getClickActionData(), widgetId);
++        addCountdown(widgetView, padding, clickableView, widgetId);
          widgetView.addView(R.id.rn_widget_clickable_container, clickableRemoteView);
      }
  
@@ -44,19 +47,23 @@ index df7e6a6..be52567 100644
 +     *    same area, so the widget shows a live h:mm:ss countdown without re-rendering every second
 +     *    ("color" and "size" style it);
 +     *  - "pulse": a calm two-frame crossfade over the same area, drawn by the launcher with a
-+     *    ViewFlipper, so it animates without waking the app: true (a breathing lamp), "glow"
-+     *    (a soft amber frame around text) or "halo" (an amber ring around the shield);
++     *    ViewFlipper, so it animates without waking the app: true (a breathing lamp), "ink"
++     *    (the area's own letters lit in "color", nothing round them) or "halo" (the shield's red light);
 +     *  - "flash" with "countdownTo": the countdown itself fades between full and dim colour;
 +     *  - "refreshAt" (epoch ms): when to redraw the widget next. Without it, a countdown asks for a
 +     *    redraw just after its target. A low-priority, non-waking alarm does the redraw.
 +     */
 +    @RequiresApi(Build.VERSION_CODES.N)
-+    private void addCountdown(RemoteViews widgetView, Rect padding, ReadableMap data, int widgetId) {
++    private void addCountdown(RemoteViews widgetView, Rect padding, ClickableView clickableView, int widgetId) {
++        ReadableMap data = clickableView.getClickActionData();
 +        if (data == null) return;
 +        int pulseLayout = pulseLayoutOf(data);
 +        if (pulseLayout != 0) {
 +            RemoteViews pulse = new RemoteViews(appContext.getPackageName(), pulseLayout);
 +            pulse.setViewPadding(R.id.rn_widget_pulse_positioner, padding.left, padding.top, padding.right, padding.bottom);
++            if (pulseLayout == R.layout.rn_widget_pulse_ink) {
++                pulse.setImageViewBitmap(R.id.rn_widget_pulse_ink, inkOf(clickableView.getView(), colorOf(data, Color.RED)));
++            }
 +            widgetView.addView(R.id.rn_widget_clickable_container, pulse);
 +        }
 +        long refreshAt = data.hasKey("refreshAt") ? (long) data.getDouble("refreshAt") : -1L;
@@ -68,14 +75,7 @@ index df7e6a6..be52567 100644
 +            long base = SystemClock.elapsedRealtime() + (target - System.currentTimeMillis());
 +            // The flashing countdown is two chronometers, full and dim, crossfaded by a ViewFlipper.
 +            int[] clocks = flash ? new int[]{R.id.rn_widget_countdown, R.id.rn_widget_countdown_dim} : new int[]{R.id.rn_widget_countdown};
-+            Integer color = null;
-+            if (data.hasKey("color")) {
-+                try {
-+                    color = Color.parseColor(data.getString("color"));
-+                } catch (IllegalArgumentException ignored) {
-+                    // Keep the default colour.
-+                }
-+            }
++            Integer color = colorOf(data, null);
 +            for (int i = 0; i < clocks.length; i++) {
 +                countdown.setChronometer(clocks[i], base, null, true);
 +                countdown.setChronometerCountDown(clocks[i], true);
@@ -93,14 +93,36 @@ index df7e6a6..be52567 100644
 +        if (refreshAt > 0) scheduleRefresh(widgetId, refreshAt);
 +    }
 +
-+    /** Layout of the "pulse" overlay: true → lamp, "glow" → text frame, "halo" → shield ring. */
++    /** The data's "color", or `fallback` when it has none that can be read. */
++    private static Integer colorOf(ReadableMap data, Integer fallback) {
++        if (!data.hasKey("color")) return fallback;
++        try {
++            return Color.parseColor(data.getString("color"));
++        } catch (IllegalArgumentException ignored) {
++            return fallback;
++        }
++    }
++
++    /** What a view draws (a word), all in one colour, to lie exactly over itself; a pixel wider, so no edge of the first colour shows. */
++    private Bitmap inkOf(View view, int color) {
++        Bitmap word = drawViewToBitmap(view);
++        Bitmap ink = Bitmap.createBitmap(word.getWidth(), word.getHeight(), Bitmap.Config.ARGB_8888);
++        Canvas canvas = new Canvas(ink);
++        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
++        paint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
++        float[][] at = {{-0.6f, 0f}, {0.6f, 0f}, {0f, -0.6f}, {0f, 0.6f}, {0f, 0f}};
++        for (float[] d : at) canvas.drawBitmap(word, d[0], d[1], paint);
++        return ink;
++    }
++
++    /** Layout of the "pulse" overlay: true → lamp, "ink" → the word itself, "halo" → the shield. */
 +    private static int pulseLayoutOf(ReadableMap data) {
 +        if (!data.hasKey("pulse")) return 0;
 +        ReadableType type = data.getType("pulse");
 +        if (type == ReadableType.Boolean) return data.getBoolean("pulse") ? R.layout.rn_widget_pulse : 0;
 +        if (type != ReadableType.String) return 0;
 +        String kind = data.getString("pulse");
-+        if ("glow".equals(kind)) return R.layout.rn_widget_pulse_glow;
++        if ("ink".equals(kind)) return R.layout.rn_widget_pulse_ink;
 +        if ("halo".equals(kind)) return R.layout.rn_widget_pulse_halo;
 +        return R.layout.rn_widget_pulse;
 +    }
@@ -142,31 +164,6 @@ index df7e6a6..be52567 100644
      private void registerClickTask(int id, int clickableIndex, ClickableView clickableView, RemoteViews widgetView, Integer button, Rect padding) {
          Intent intent = new Intent(appContext.getPackageName() + ".WIDGET_CLICK");
          intent.setComponent(new ComponentName(appContext, RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName)));
-diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_glow.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_glow.xml
-new file mode 100644
-index 0000000..798cdeb
---- /dev/null
-+++ b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_glow.xml
-@@ -0,0 +1,19 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<!-- Flash frame around text (patched in by درع المسلم): soft amber, well-rounded corners and a
-+     feathered edge (a faint outer line, a brighter inner one), so it never reads as a box. -->
-+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-+    <item>
-+        <shape android:shape="rectangle">
-+            <corners android:radius="16dp" />
-+            <solid android:color="#14F2994A" />
-+            <stroke android:width="2.5dp" android:color="#29F2994A" />
-+        </shape>
-+    </item>
-+    <item android:top="2dp" android:bottom="2dp" android:left="2dp" android:right="2dp">
-+        <shape android:shape="rectangle">
-+            <corners android:radius="14dp" />
-+            <solid android:color="#1FF2994A" />
-+            <stroke android:width="1.2dp" android:color="#8CF2994A" />
-+        </shape>
-+    </item>
-+</layer-list>
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml
 new file mode 100644
 index 0000000..eb784be
@@ -345,39 +342,6 @@ index 0000000..9307b30
 +            android:src="@drawable/rn_widget_lamp_dim" />
 +    </ViewFlipper>
 +</FrameLayout>
-diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_glow.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_glow.xml
-new file mode 100644
-index 0000000..82582bc
---- /dev/null
-+++ b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_glow.xml
-@@ -0,0 +1,27 @@
-+<?xml version="1.0" encoding="utf-8"?>
-+<!-- Flash overlay (patched in by درع المسلم): the launcher crossfades the glow with
-+     nothing, so it breathes without waking the app. -->
-+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-+    android:id="@+id/rn_widget_pulse_positioner"
-+    android:layout_width="match_parent"
-+    android:layout_height="match_parent">
-+
-+    <ViewFlipper
-+        android:layout_width="match_parent"
-+        android:layout_height="match_parent"
-+        android:autoStart="true"
-+        android:flipInterval="1600"
-+        android:inAnimation="@android:anim/fade_in"
-+        android:outAnimation="@android:anim/fade_out">
-+
-+        <ImageView
-+            android:layout_width="match_parent"
-+            android:layout_height="match_parent"
-+            android:scaleType="fitXY"
-+            android:src="@drawable/rn_widget_glow" />
-+
-+        <FrameLayout
-+            android:layout_width="match_parent"
-+            android:layout_height="match_parent" />
-+    </ViewFlipper>
-+</FrameLayout>
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_halo.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_halo.xml
 new file mode 100644
 index 0000000..4cecd6f
@@ -405,6 +369,40 @@ index 0000000..4cecd6f
 +            android:layout_height="match_parent"
 +            android:scaleType="fitCenter"
 +            android:src="@drawable/rn_widget_halo" />
++
++        <FrameLayout
++            android:layout_width="match_parent"
++            android:layout_height="match_parent" />
++    </ViewFlipper>
++</FrameLayout>
+diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_ink.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_ink.xml
+new file mode 100644
+index 0000000..ab54774
+--- /dev/null
++++ b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_pulse_ink.xml
+@@ -0,0 +1,28 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Flash overlay (patched in by درع المسلم): the launcher crossfades the word's own
++     letters in red (a bitmap set by RNWidget) with nothing, so it lights up and goes out without
++     waking the app. -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/rn_widget_pulse_positioner"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <ViewFlipper
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:autoStart="true"
++        android:flipInterval="1600"
++        android:inAnimation="@android:anim/fade_in"
++        android:outAnimation="@android:anim/fade_out">
++
++        <ImageView
++            android:id="@+id/rn_widget_pulse_ink"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:scaleType="fitXY" />
 +
 +        <FrameLayout
 +            android:layout_width="match_parent"

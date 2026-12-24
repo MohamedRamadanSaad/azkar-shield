@@ -160,13 +160,12 @@ function ordered(s: Snapshot, items: ReactElement[]): ReactElement[] {
   return s.lang === 'ar' ? [...items].reverse() : items;
 }
 
-/** While the azkar time is running out, the countdown and the shield flash. */
+/** While the azkar time is running out, the countdown, the closing time's name and the shield flash. */
 const urgentOf = (s: Snapshot) => s.azkarAlert.level === 'urgent' && s.azkarAlert.endsAtMs !== null;
 
 /**
  * The shield flashes red in its own outline while the azkar time runs out: a native flash drawn by the
- * launcher over the slot (a ViewFlipper crossfade, so it costs no wake-ups). Only the shield and the
- * countdown say so: the ring that flashed round the closing time's name is gone (Mohamed, 24 Dec).
+ * launcher over the slot (a ViewFlipper crossfade, so it costs no wake-ups).
  */
 export function Flash({
   snapshot,
@@ -181,6 +180,22 @@ export function Flash({
   if (!urgentOf(snapshot)) return children;
   return (
     <FlexWidget clickAction="OPEN_APP" clickActionData={{ pulse: 'halo' }} accessibilityLabel={snapshot.azkarAlert.endsLabel} style={size}>
+      {children}
+    </FlexWidget>
+  );
+}
+
+/** The red a word flashes in, readable on the dark looks and on the light ones. */
+export const FLASH_RED = { dark: '#FF5247', light: '#D3261B' } as const;
+
+/**
+ * The closing time's name (Maghrib, or sunrise) lights up in red and goes out with the shield while the
+ * azkar time runs out: its own letters, with no ring round them (Mohamed, 24 Dec).
+ */
+export function FlashName({ snapshot, on, children }: { snapshot: Snapshot; on: boolean; children: ReactElement }) {
+  if (!on || !urgentOf(snapshot)) return children;
+  return (
+    <FlexWidget clickAction="OPEN_APP" clickActionData={{ pulse: 'ink', color: FLASH_RED[snapshot.theme] ?? FLASH_RED.dark }} accessibilityLabel={snapshot.azkarAlert.endsLabel}>
       {children}
     </FlexWidget>
   );
@@ -482,7 +497,11 @@ export function PrayerPanel({
   const { cols, pillPad, nameFs, quietFs, timeFs } = panelFit(snapshot, width, nameSize, timeSize);
   const cell = (p: PanelRow) => {
     const quiet = p.id === 'sunrise';
-    const name = <TextWidget allowFontScaling={false} text={p.name} maxLines={1} style={{ fontSize: quiet ? quietFs : nameFs, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />;
+    const name = (
+      <FlashName snapshot={snapshot} on={p.id === snapshot.azkarAlert.endsAt}>
+        <TextWidget allowFontScaling={false} text={p.name} maxLines={1} style={{ fontSize: quiet ? quietFs : nameFs, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+      </FlashName>
+    );
     return (
       <FlexWidget
         key={p.id}
@@ -814,7 +833,9 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
           {dome.rise ? <FlexWidget style={{ width: L.skyW, height: L.skyH }} /> : <SvgWidget svg={domeArt} style={{ width: L.skyW, height: L.skyH }} />}
           {/* The next prayer and its countdown sit under the arch, on the horizon. */}
           <FlexWidget style={{ width: L.skyW, height: L.skyH, flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 3 }}>
-            <TextWidget allowFontScaling={false} text={snapshot.next.name} maxLines={1} style={{ fontSize: L.nextSize, color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
+            <FlashName snapshot={snapshot} on={snapshot.next.id === snapshot.azkarAlert.endsAt}>
+              <TextWidget allowFontScaling={false} text={snapshot.next.name} maxLines={1} style={{ fontSize: L.nextSize, color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
+            </FlashName>
             {show.next ? <CountdownSlot snapshot={snapshot} width={Math.min(countW, L.skyW)} height={Math.round(L.countSize * 1.3)} size={L.countSize} /> : <FlexWidget style={{ height: 1 }} />}
           </FlexWidget>
         </OverlapWidget>,
@@ -884,7 +905,9 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
       ) : (
         <TextWidget allowFontScaling={false} text={snapshot.place} maxLines={1} style={{ fontSize: fitSize(snapshot.place, nextW - 4, sc(13, fb)), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />
       )}
-      <TextWidget allowFontScaling={false} text={nextText} maxLines={1} style={{ adjustsFontSizeToFit: true, width: nextW - 4, height: nextH, fontSize: nextSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: 'right' }} />
+      <FlashName snapshot={snapshot} on={snapshot.next.id === snapshot.azkarAlert.endsAt}>
+        <TextWidget allowFontScaling={false} text={nextText} maxLines={1} style={{ adjustsFontSizeToFit: true, width: nextW - 4, height: nextH, fontSize: nextSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: 'right' }} />
+      </FlashName>
       {showNext ? <CountdownSlot snapshot={snapshot} width={Math.min(nextW, Math.max(sc(104, kb), Math.round(countSize * countEms(snapshot))))} height={countH} size={countSize} /> : <FlexWidget style={{ height: countH }} />}
     </FlexWidget>
   );
