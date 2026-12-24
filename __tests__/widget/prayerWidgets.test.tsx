@@ -194,7 +194,8 @@ describe('fitting the box (small, usual and large phones)', () => {
       for (const n of flatten(tree)) if (typeof n.props.width === 'number') expect(n.props.width).toBeLessThanOrEqual(size.width);
       expect(Math.min(...fontsOf(tree))).toBeGreaterThanOrEqual(9);
       expect(sizeOf(tree, 'العشاء')).toBeGreaterThanOrEqual(10);
-      expect(sizeOf(tree, '٦:٣٤ م')).toBeGreaterThanOrEqual(10);
+      // «م» is left out where the time grows by a quarter without it (24 Dec).
+      expect(Math.max(...flatten(tree).filter((n) => n.type === 'TextWidget' && /^٦:٣٤( م)?$/.test(String(n.props.text))).map((n) => n.props.fontSize as number))).toBeGreaterThanOrEqual(10);
       expect(slots(tree)).toHaveLength(1); // the live countdown under the next prayer (23:14: in «المواقيت والقوس» too)
     }
   });

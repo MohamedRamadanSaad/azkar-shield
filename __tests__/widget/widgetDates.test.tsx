@@ -10,7 +10,7 @@ import { EMPTY_PROGRESS } from '../../src/domain/progress';
 import { buildSnapshot, type Snapshot } from '../../src/domain/snapshot';
 import type { Lang, Settings } from '../../src/domain/types';
 import { PRAYER_WIDGET_NAMES } from '../../src/widget/PrayerWidgets';
-import { dateEms, datesFit, textEms, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { boldEms, dateEms, datesFit, textEms, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
@@ -82,7 +82,7 @@ describe('the dates in every widget', () => {
                 if (!(t.fs >= 9)) bad.push(`${where}: «${t.text}» at ${t.fs} dp`);
                 if (ems * t.fs > t.avail + 0.5) bad.push(`${where}: «${t.text}» ${Math.round(ems * t.fs)} dp in ${Math.round(t.avail)}`);
               };
-              for (const t of dated) check(t, dateEms(t.text));
+              for (const t of dated) check(t, name === WIDGET_NAMES.times ? boldEms(t.text, 0.5) : dateEms(t.text));
               for (const t of times) check(t, textEms(t.text, 0.5));
             }
         }

@@ -14,7 +14,7 @@ import type { Settings } from '../../src/domain/types';
 import { weatherOver, wxOf } from '../../src/art/weatherOver';
 import { prayerArcSvg } from '../../src/widget/prayerArt';
 import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
-import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { bareTime, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/api/build-widget-tree');
@@ -113,7 +113,7 @@ describe('what the widgets show', () => {
       const tree: Node = buildWidgetTree(<W snapshot={s} size={sizeOf(W)} />);
       const t = texts(tree);
       expect(t.some((x) => x === s.dates.line || x === s.dates.short)).toBe(true);
-      expect(t).toContain(s.next.time);
+      expect(t.some((x) => x === s.next.time || x === bareTime(s.next.time))).toBe(true);
       expect(t).not.toContain(s.next.countdown); // «بعد…» gave way to the countdown
       expect(slots(tree)).toHaveLength(1);
     }

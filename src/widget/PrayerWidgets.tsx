@@ -26,7 +26,7 @@ import { shieldSvg } from './svg';
 import { moonReach, sunReach } from '../art/discPlace';
 import { domeSvg, moonSvg, moonTrail, planDome, SUN_GOLD, sunIcon } from '../art/sky';
 import { ARC_MIN_H, arcGeometry, arcPoint, discFor, discRadius, prayerArcSvg, type ArcGeometry } from './prayerArt';
-import { AMBER, cardBackground, countEms, datesFit, datesH, DatesLines, fitSize, LINE_EM, textEms, timeEms, type DatesFit, type WidgetSize } from './ShieldWidgets';
+import { AMBER, bareTime, boldEms, cardBackground, sunriseName, countEms, datesFit, datesH, DatesLines, fitSize, LINE_EM, textEms, timeEms, type DatesFit, type WidgetSize } from './ShieldWidgets';
 
 export const PRAYER_WIDGET_NAMES = { wide: 'PrayerWide', list: 'PrayerList', arc: 'PrayerArc', times: 'PrayerTimes', line: 'PrayerLine' } as const;
 
@@ -474,16 +474,19 @@ function rowsOf(s: Snapshot, sunrise: boolean): Row[] {
 }
 
 /** The prayers side by side in columns: which rows, how written and how far apart, so every one is whole. */
-function columnsFit(s: Snapshot, sunrise: boolean, width: number, rows: 1 | 2 = 1) {
+function columnsFit(s: Snapshot, sunrise: boolean, width: number, wantTime: number, rows: 1 | 2 = 1) {
   // Every name and time whole at 9 dp at least (21 Dec: «٤:٠٦ …» was cut): sunrise gives way first,
   // then «ص»/«م», then the gaps between the chips narrow. Names in Latin letters at 0.55 em (measured).
   const colOf = (n: number, gap: number) => (width - gap * (Math.ceil(n / rows) - 1)) / Math.ceil(n / rows);
-  const ems = (t: string) => (/[\u0600-\u06FF]/.test(t) ? textEms(t, 0.5) : t.length * 0.55);
-  const fits = (list: Row[], gap: number) => list.every((r) => timeEms(r.time) * 9 <= colOf(list.length, gap) - 2 && ems(r.name) * 9 <= colOf(list.length, gap) - 2);
-  const bare = (list: Row[]) => list.map((r) => ({ ...r, time: r.time.replace(/\s(ص|م|AM|PM)$/, '') }));
-  const tries = [3, 1].flatMap((gap) => [rowsOf(s, sunrise), rowsOf(s, false)].flatMap((l) => [{ l, gap }, { l: bare(l), gap }]));
+  const fits = (list: Row[], gap: number) => list.every((r) => timeEms(r.time) * 9 <= colOf(list.length, gap) - 2 && boldEms(r.name) * 9 <= colOf(list.length, gap) - 2);
+  const bare = (list: Row[]) => list.map((r) => ({ ...r, time: bareTime(r.time) }));
+  const named = (list: Row[]) => list.map((r) => (r.quiet ? { ...r, name: sunriseName(s, colOf(list.length, 3) - 2) } : r));
+  const tries = [3, 1].flatMap((gap) => [named(rowsOf(s, sunrise)), rowsOf(s, false)].flatMap((l) => [{ l, gap }, { l: bare(l), gap }]));
   const found = tries.find((t) => fits(t.l, t.gap));
-  const { l: all, gap } = found ?? tries[tries.length - 1];
+  const { l, gap } = found ?? tries[tries.length - 1];
+  // Whole, but clearly smaller than the height allows because of «ص»/«م»: they are left out (24 Dec, as panelFit).
+  const timesAt = (list: Row[]) => Math.min(wantTime, ...list.map((r) => Math.floor((colOf(list.length, gap) - 4) / timeEms(r.time))));
+  const all = timesAt(bare(l)) >= timesAt(l) * 1.25 ? bare(l) : l;
   // Still too narrow (five Latin names on a widget squeezed to 180 dp): Android shrinks each name to its chip, never cuts it.
   const squeeze = !found;
   const per = Math.ceil(all.length / rows);
@@ -491,16 +494,37 @@ function columnsFit(s: Snapshot, sunrise: boolean, width: number, rows: 1 | 2 = 
   return { all, gap, colW, per, squeeze };
 }
 
+/** One size for the prayers' names; a long word for sunrise is written smaller by itself, never shrinking theirs. */
+function columnNames(all: readonly Row[], room: number, cap: number) {
+  const at = (list: readonly Row[]) => Math.max(9, Math.min(cap, ...list.map((r) => Math.floor(room / boldEms(r.name)))));
+  const nameFs = at(all.filter((r) => !r.quiet));
+  return { nameFs, quietFs: Math.min(nameFs, at(all.filter((r) => r.quiet))) };
+}
+
+/** A prayer's name over its time; sunrise's smaller word in a box as tall as the others', so its time stays on their line. */
+function ColumnName({ r, nameFs, quietFs, colW, squeeze, color }: { r: Row; nameFs: number; quietFs: number; colW: number; squeeze: boolean; color: ColorProp }) {
+  const name = (
+    <TextWidget
+      allowFontScaling={false}
+      text={r.name}
+      maxLines={1}
+      style={{ ...(squeeze ? { adjustsFontSizeToFit: true, width: Math.floor(colW) - 2, height: line(nameFs), textAlign: 'center' as const } : {}), fontSize: r.quiet ? quietFs : nameFs, color, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }}
+    />
+  );
+  return r.quiet && quietFs < nameFs && !squeeze ? <FlexWidget style={{ height: line(nameFs), justifyContent: 'center' }}>{name}</FlexWidget> : name;
+}
+
 /**
  * The prayers as chips filling `width` × `height`, in one row or two (a grid of three when tall), the
  * next one gold. The names and times are as big as a chip allows.
  */
 function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: boolean; width: number; height: number; rows?: 1 | 2 }) {
-  const { all, gap, colW, per, squeeze } = columnsFit(s, sunrise, width, rows);
-  const chipH = (height - gap * (rows - 1)) / rows;
   const f = s.font ?? 1;
-  const room = (chipH - 4) / LINE_EM;
-  const nameFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.name, colW - 4, 99)), Math.floor(room * 0.45), Math.round(17 * f)));
+  const roomAt = (g: number) => ((height - g * (rows - 1)) / rows - 4) / LINE_EM;
+  const { all, gap, colW, per, squeeze } = columnsFit(s, sunrise, width, Math.min(Math.floor(roomAt(3) * 0.55), Math.round(20 * f)), rows);
+  const chipH = (height - gap * (rows - 1)) / rows;
+  const room = roomAt(gap);
+  const { nameFs, quietFs } = columnNames(all, colW - 4, Math.min(Math.floor(room * 0.45), Math.round(17 * f)));
   // The times by their own glyphs' widths (21 Dec: «٧:٥٨ ص» in Frankfurt overran its chip).
   const timeFs = Math.max(9, Math.min(...all.map((r) => Math.floor((colW - 4) / timeEms(r.time))), Math.floor(room * 0.55), Math.round(20 * f)));
   const radius = clamp(Math.round(chipH * 0.22), 8, 14);
@@ -510,12 +534,7 @@ function Chips({ s, sunrise, width, height, rows = 1 }: { s: Snapshot; sunrise: 
       key={r.id}
       style={{ flex: 1, height: 'match_parent', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginLeft: i ? gap / 2 : 0, marginRight: i < per - 1 ? gap / 2 : 0, borderRadius: radius, backgroundColor: r.isNext ? c.pill : c.chip }}
     >
-      <TextWidget
-        allowFontScaling={false}
-        text={r.name}
-        maxLines={1}
-        style={{ ...(squeeze ? { adjustsFontSizeToFit: true, width: Math.floor(colW) - 2, height: line(nameFs), textAlign: 'center' as const } : {}), fontSize: nameFs, color: r.isNext ? c.pillText : c.soft, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }}
-      />
+      <ColumnName r={r} nameFs={nameFs} quietFs={quietFs} colW={colW} squeeze={squeeze} color={r.isNext ? c.pillText : c.soft} />
       <TextWidget allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: timeFs, color: r.isNext ? c.pillText : c.text, fontFamily: BOLD, fontWeight: 'bold' }} />
     </FlexWidget>
   );
@@ -767,7 +786,7 @@ export function PrayerLine({ snapshot: s, size }: { snapshot: Snapshot; size?: W
   const show = showOf(s);
   const disc = discFor(box.H);
   const { pad, iw, ih } = box;
-  const { all, colW, squeeze } = columnsFit(s, s.sunrise.showInWidget, iw);
+  const { all, colW, squeeze } = columnsFit(s, s.sunrise.showInWidget, iw, Math.min(Math.floor(((ih * 0.36) / LINE_EM) * 0.54), Math.round(22 * f)));
   const lineH = Math.max(Math.ceil(2 * Math.max(sunReach(disc), moonReach(disc))) + 2, clamp(Math.round(ih * 0.17), 18, 40));
   const least = 2 * line(9);
   // The countdown beside the name, a little smaller, never under 9 dp.
@@ -801,18 +820,13 @@ export function PrayerLine({ snapshot: s, size }: { snapshot: Snapshot; size?: W
   const dates = L ? L.dates : show.date ? datesFit(s, headW, 9) : null;
   const colsH = L?.colsH ?? least;
   const room = colsH / LINE_EM;
-  const nameFs = Math.max(9, Math.min(...all.map((r) => fitSize(r.name, colW - 2, 99)), Math.floor(room * 0.46), Math.round(18 * f)));
+  const { nameFs, quietFs } = columnNames(all, colW - 2, Math.min(Math.floor(room * 0.46), Math.round(18 * f)));
   const timeFs = Math.max(9, Math.min(...all.map((r) => Math.floor((colW - 2) / timeEms(r.time))), Math.floor(room * 0.54), Math.round(22 * f)));
   const cd = cdOf(n);
   const align = rtlOf(s) ? ('flex-end' as const) : ('flex-start' as const);
   const cell = (r: Row) => (
     <FlexWidget key={r.id} style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}>
-      <TextWidget
-        allowFontScaling={false}
-        text={r.name}
-        maxLines={1}
-        style={{ ...(squeeze ? { adjustsFontSizeToFit: true, width: Math.floor(colW) - 2, height: line(nameFs), textAlign: 'center' as const } : {}), fontSize: nameFs, color: r.isNext ? c.gold : c.soft, fontFamily: r.quiet ? REGULAR : BOLD, fontWeight: r.quiet ? 'normal' : 'bold' }}
-      />
+      <ColumnName r={r} nameFs={nameFs} quietFs={quietFs} colW={colW} squeeze={squeeze} color={r.isNext ? c.gold : c.soft} />
       <TextWidget allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: timeFs, color: r.isNext ? c.gold : c.text, fontFamily: BOLD, fontWeight: 'bold' }} />
     </FlexWidget>
   );

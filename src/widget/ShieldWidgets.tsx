@@ -27,6 +27,7 @@ import { weatherSvg } from '../art/weather';
 import { arcSvg, domeSvg, planDome } from '../art/sky';
 import { discFor, sunReach } from '../art/discPlace';
 import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
+import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { boardSvg, shieldSvg } from './svg';
 
 export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird' } as const;
@@ -279,14 +280,15 @@ function HijriLine({ snapshot, width, size, color }: { snapshot: Snapshot; width
   const { hijri, hijriYear } = snapshot.dates;
   // The year beside the day and month when both fit at 9 dp or more; else the day and month alone,
   // whole: a month name is never cut (Mohamed, 21 Dec 07:31).
-  const withYear = Math.floor((width - 10) / textEms(`${hijri} ${hijriYear}`, 0.5)) >= 9;
+  const pairEms = boldEms(`${hijri} ${hijriYear}`);
+  const withYear = Math.floor((width - 10) / pairEms) >= 9;
   if (!withYear) {
     const lines = splitFit(hijri, width);
     const fs = Math.min(...lines.map((t) => fitSize(t, width, size)));
     return <DatesLines d={{ lines, fs }} color={color ?? C.muted} align={snapshot.lang === 'ar' ? 'flex-end' : 'flex-start'} />;
   }
   // Less the gap between the two parts, so the pair never runs past its width.
-  const fs = fitSize(`${hijri} ${hijriYear}`, width - 10, size);
+  const fs = Math.max(9, Math.min(size, Math.floor((width - 10) / pairEms)));
   return (
     <FlexWidget style={{ flexDirection: 'row', alignItems: 'center' }}>
       {ordered(snapshot, [
@@ -328,6 +330,22 @@ const TIME_EM: Record<string, number> = {
 export function timeEms(time: string): number {
   return 1.02 * [...time].reduce((sum, ch) => sum + (TIME_EM[ch] ?? (/[0-9]/.test(ch) ? 0.6 : /[\u0600-\u06FF]/.test(ch) ? 0.5 : 0.62)), 0);
 }
+
+/** The bold face's own advances for Latin letters, in hundredths of an em (measured; accents stripped). */
+const LATIN_EM = new Map(
+  ([[24, ' '], [30, "'ijl’‘,."], [34, '!:;()[]'], [37, 'ft'], [40, '-r|'], [43, 'I'], [47, '/°'], [50, '?scz'], [54, 'Lyvg'], [57, 'Jeoxa'], [58, 'FTk'], [61, 'EZbdpqhnu0123456789+'], [65, 'CVYSP'], [70, 'BRXAUDKOQGHN&'], [84, 'Mw'], [89, 'm'], [97, 'W%@']] as const).flatMap(([w, chars]) => [...chars].map((ch) => [ch, w / 100] as const)),
+);
+/**
+ * A text's width in em on the bold face. Latin letters by their own advances: `textEms` counts them a
+ * tenth too wide, which kept the English widgets a size too small (Mohamed, 24 Dec). Arabic as `textEms`.
+ */
+export function boldEms(text: string, arabic = 0.5): number {
+  if (/[\u0600-\u06FF]/.test(text)) return textEms(text, arabic);
+  return Math.max(0.5, 1.02 * [...text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((sum, ch) => sum + (LATIN_EM.get(ch) ?? 0.7), 0));
+}
+
+/** «ص»/«م», AM/PM off a time. */
+export const bareTime = (t: string) => t.replace(/\s(ص|م|AM|PM)$/, '');
 
 /** The dates as a widget draws them: their lines and one size for all. */
 export interface DatesFit {
@@ -412,6 +430,46 @@ export function panelHeight(nameSize: number, timeSize: number, padV = 7): numbe
   return 2 * padV + line(nameSize) + 2 + 2 + line(timeSize) + 2;
 }
 
+/** Sunrise's name in `room` dp: the arc's shorter word («Aufgang») where the full one is wider at 9 dp. */
+export function sunriseName(s: Snapshot, room: number): string {
+  const { name } = s.sunrise;
+  return boldEms(name) * 9 <= room ? name : PRAYER_WIDGET_TEXT[s.lang].sunrise;
+}
+
+type PanelRow = { id: string; name: string; time: string; isNext: boolean };
+/**
+ * The panel's columns and their sizes in a widget `width` wide: one size for all the names and one for
+ * all the times. Where «ص»/«م» make the times clearly smaller than asked (six English columns on a
+ * phone: 9 dp of 16), they are left out and the times grow into their room (Mohamed, 24 Dec: «Font is
+ * small»): each time stands under its prayer's name.
+ */
+export function panelFit(snapshot: Snapshot, width: number, nameSize: number, timeSize: number) {
+  // Sunrise (optional, off by default) sits after Fajr, in the muted colour: it is not a prayer.
+  const colOf = (n: number) => (width - 32) / n;
+  const rows: PanelRow[] = snapshot.prayers.flatMap((p) =>
+    p.id === 'fajr' && snapshot.sunrise.showInWidget
+      ? [p, { id: 'sunrise', name: sunriseName(snapshot, colOf(6) * 0.92), time: snapshot.sunrise.time, isNext: false }]
+      : [p],
+  );
+  const full = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
+  // The card's padding (12 each side) and the panel's (4 each side), split into equal columns.
+  const colW = colOf(full.length);
+  const timesAt = (list: PanelRow[], pad: number) => Math.min(timeSize, ...list.map((p) => Math.floor((colW - 2 * pad - 2) / timeEms(p.time))));
+  const roomy = full.length > 5 ? 2 : 4;
+  // The times whole at 9 dp or more: on a narrow widget the pill's margin gives way first, then «ص»/«م».
+  const pillPad = timesAt(full, roomy) >= 9 ? roomy : 2;
+  const bare = full.map((p) => ({ ...p, time: bareTime(p.time) }));
+  const whole = timesAt(full, pillPad);
+  const drop = whole < 9 || timesAt(bare, pillPad) >= whole * 1.25;
+  const cols = drop ? bare : full;
+  const timeFs = Math.max(9, timesAt(cols, pillPad));
+  const nameOf = (list: PanelRow[]) => Math.max(9, Math.min(nameSize, ...list.map((p) => Math.floor((colW * 0.92) / boldEms(p.name)))));
+  // A long word for sunrise («Sonnenaufgang») is written smaller by itself: it never shrinks the prayers' names.
+  const nameFs = nameOf(cols.filter((p) => p.id !== 'sunrise'));
+  const quietFs = Math.min(nameFs, nameOf(cols.filter((p) => p.id === 'sunrise')));
+  return { cols, pillPad, nameFs, quietFs, timeFs };
+}
+
 export function PrayerPanel({
   snapshot,
   marginTop = 0,
@@ -428,36 +486,20 @@ export function PrayerPanel({
   padV?: number;
 }) {
   const C = paletteOf(snapshot);
-  // Sunrise (optional, off by default) sits after Fajr, in the muted colour: it is not a prayer.
-  const rows = snapshot.prayers.flatMap((p) =>
-    p.id === 'fajr' && snapshot.sunrise.showInWidget
-      ? [p, { id: 'sunrise' as const, name: snapshot.sunrise.name, time: snapshot.sunrise.time, isNext: false }]
-      : [p],
-  );
-  const shrink = rows.length > 5 ? 2 : 0;
-  const full = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
-  // The card's padding (12 each side) and the panel's (4 each side), split into equal columns.
-  const colW = (width - 32) / full.length;
   const missed = new Set<string>(snapshot.missed ?? []);
   const red = MISSED[snapshot.theme] ?? MISSED.dark;
-  // The times whole at 9 dp or more: on a narrow widget the pill's margin gives way first, then «ص»/«م».
-  const wide = Math.max(...full.map((p) => timeEms(p.time))) * 9;
-  const roomy = Math.max(2, 4 - shrink);
-  const pillPad = wide <= colW - 2 * roomy - 2 ? roomy : 2;
-  const cols = wide <= colW - 2 * pillPad - 2 ? full : full.map((p) => ({ ...p, time: p.time.replace(/\s(ص|م|AM|PM)$/, '') }));
-  // One size for all the names and one for all the times: the longest decides.
-  const nameFs = Math.min(...cols.map((p) => fitSize(p.name, colW - 4, nameSize - shrink)));
-  const timeFs = Math.min(...cols.map((p) => Math.max(9, Math.min(timeSize - shrink, Math.floor((colW - 2 * pillPad - 2) / timeEms(p.time))))));
-  const cell = (p: (typeof rows)[number]) => {
+  const { cols, pillPad, nameFs, quietFs, timeFs } = panelFit(snapshot, width, nameSize, timeSize);
+  const cell = (p: PanelRow) => {
     const quiet = p.id === 'sunrise';
     const flashing = urgentOf(snapshot) && p.id === snapshot.azkarAlert.endsAt;
+    const name = <TextWidget allowFontScaling={false} text={p.name} maxLines={1} style={{ fontSize: quiet ? quietFs : nameFs, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />;
     return (
       <FlexWidget
         key={p.id}
         {...(flashing ? { clickAction: 'OPEN_APP', clickActionData: { pulse: 'glow' }, accessibilityLabel: snapshot.azkarAlert.endsLabel } : {})}
         style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}
       >
-        <TextWidget allowFontScaling={false} text={p.name} maxLines={1} style={{ fontSize: nameFs, color: quiet ? C.muted : C.text, fontFamily: FONT, fontWeight: 'bold' }} />
+        {quiet && quietFs < nameFs ? <FlexWidget style={{ height: line(nameFs), justifyContent: 'center' }}>{name}</FlexWidget> : name}
         <FlexWidget style={{ marginTop: 2, paddingHorizontal: pillPad, paddingVertical: 1, borderRadius: 14, backgroundColor: p.isNext ? C.pill : CLEAR }}>
           <TextWidget allowFontScaling={false} text={p.time} maxLines={1} style={{ fontSize: timeFs, fontWeight: 'bold', color: p.isNext ? C.pillText : quiet ? C.muted : C.text, fontFamily: FONT }} />
         </FlexWidget>
@@ -465,7 +507,7 @@ export function PrayerPanel({
     );
   };
   // Neighbouring prayers of a pending session share one soft red, outlined box.
-  const groups: { red: boolean; items: typeof rows }[] = [];
+  const groups: { red: boolean; items: PanelRow[] }[] = [];
   for (const p of cols) {
     const r = missed.has(p.id);
     const last = groups[groups.length - 1];
@@ -603,24 +645,27 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   // `lean`: a widget too short for every line drops the place (the temperature stays) before the dates.
   const plan = (g: number, t: number, lean: 0 | 1 | 2 = 0) => {
     const k = g;
-    const iconW = show.azkar ? Math.round(Math.min(56 * k, (72 * kW) / Math.sqrt(Math.max(1, f)))) : 0;
     const alertW = alert ? Math.round(Math.min(22 * k, 26 * kW)) : 0;
+    const iconMax = Math.min(56 * k, (72 * kW) / Math.sqrt(Math.max(1, f)));
+    // The shield keeps its large size only while the whole Gregorian date reads at 13 dp beside it (24 Dec); it gives way down to 50.
+    const spareForIcon = inner - alertW - sc(88, kW) - gap * 2 - (alert ? 4 : 0) - Math.ceil(boldEms(snapshot.dates.gregorian, 0.42) * 13 * f);
+    const iconW = show.azkar ? Math.round(Math.max(Math.min(iconMax, 50 * kW), Math.min(iconMax, spareForIcon))) : 0;
     // The arc gives up width (down to 76 dp) before the Hijri date drops below 10, so long month names (German) never run into it.
     // The dates come first: the arc gives up width (down to 76 dp) so the Hijri date can reach its
     // designed size; it never takes more than 110 dp.
     const skyW0 = sc(110, kW);
     const wantDate = Math.round(15 * t);
     const room0 = inner - iconW - alertW - skyW0 - gap * 2 - (alert ? 4 : 0);
-    const short = Math.max(0, Math.ceil(Math.max(textEms(hijriText), textEms(snapshot.dates.gregorian)) * wantDate + 10 - room0));
+    const short = Math.max(0, Math.ceil(Math.max(boldEms(hijriText, 0.42), boldEms(snapshot.dates.gregorian, 0.42)) * wantDate + 10 - room0));
     // Larger widget text takes more of the arc's width.
     const skyW = skyW0 - Math.min(short, Math.max(0, skyW0 - sc(f > 1 ? 72 : 88, kW)));
     const skyH = Math.round(Math.min(68 * k, skyW * 0.8));
     const colW = inner - iconW - alertW - skyW - gap * 2 - (alert ? 4 : 0);
-    const dateSize = Math.max(9, Math.min(Math.round(15 * t), Math.floor((colW - 10) / textEms(hijriText))));
+    const dateSize = Math.max(9, Math.min(Math.round(15 * t), Math.floor((colW - 10) / boldEms(hijriText, 0.42))));
     // The weekday gives way before the Gregorian date is cut, then the day and month take two lines (21 Dec 07:31).
-    const gregText = Math.floor(colW / textEms(snapshot.dates.gregorian, 0.5)) >= 9 ? snapshot.dates.gregorian : snapshot.dates.dayMonth;
+    const gregText = Math.floor(colW / boldEms(snapshot.dates.gregorian)) >= 9 ? snapshot.dates.gregorian : snapshot.dates.dayMonth;
     const greg = splitFit(gregText, colW);
-    const gregSize = Math.max(9, Math.min(dateSize, Math.floor(colW / textEms(snapshot.dates.gregorian)), ...greg.map((g) => fitSize(g, colW, 99))));
+    const gregSize = Math.max(9, Math.min(dateSize, Math.floor(colW / boldEms(snapshot.dates.gregorian, 0.42)), ...greg.map((g) => Math.floor(colW / boldEms(g)))));
     const pin = { w: Math.round(10 * Math.min(k, 1.3)), h: Math.round(13 * Math.min(k, 1.3)) };
     // The temperature ends the place line (Mohamed, 17 Dec): picture and degrees, as big as
     // the Gregorian date but never bigger than 14 at the designed size; the place gives way first.
@@ -638,17 +683,20 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     // rather than at the far end of the column.
     const placeBox = snapshot.weather && placeMode === 'inline' ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
-    const nextSize = fitSize(snapshot.next.name, Math.round(skyW * 0.5), Math.round(Math.min(13 * t, skyW / 6)));
+    let nextSize = Math.max(9, Math.min(Math.round(Math.min(13 * t, skyW / 6)), Math.floor((skyW * 0.5) / boldEms(snapshot.next.name))));
     // The sun keeps its size over the next prayer (board «weathericons», 21 Dec): the countdown is a
     // size or two smaller where the arch has no room above the prayer's name for the whole disc.
     const skyRoom = (cs: number) => Math.round(Math.min(68 * k, skyW * 0.8)) - 3 - Math.round(cs * 1.3) - 1 - line(nextSize) - 1;
     let countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
-    while (countSize > 13 && skyRoom(countSize) < 2 * sunReach(discFor(H))) countSize -= 1;
-    const nameSize = Math.round(15 * t);
-    const timeSize = Math.round(16 * t);
+    const sunShort = () => skyRoom(countSize) < 2 * sunReach(discFor(H));
+    while (countSize > 13 && sunShort()) countSize -= 1;
+    while (nextSize > 11 && sunShort()) nextSize -= 1;
+    // The names and times as the panel will draw them: what the columns' width holds back is no height
+    // to keep, so the whole widget grows into it (it stood as empty bands over and under, 24 Dec).
+    const { nameFs: nameSize, timeFs: timeSize } = panelFit(snapshot, W, Math.round(15 * t), Math.round(16 * t));
     const padV = Math.max(5, Math.round(7 * k));
     // The Hijri date on two lines where its month name is too long for the column at 9 dp.
-    const hijriLines = Math.floor((colW - 10) / textEms(hijriText, 0.5)) >= 9 ? 1 : splitFit(snapshot.dates.hijri, colW).length;
+    const hijriLines = Math.floor((colW - 10) / boldEms(hijriText)) >= 9 ? 1 : splitFit(snapshot.dates.hijri, colW).length;
     const colH = hijriLines * line(dateSize) + greg.length * line(gregSize) + 2 + (placeMode === 'split' ? Math.max(line(placeSize), pin.h) + Math.max(line(tempSize), tempIcon) : placeMode === 'none' ? (tempSize ? Math.max(line(tempSize), tempIcon) : 0) : Math.max(line(placeSize), pin.h, tempSize ? line(tempSize) : 0));
     // The arc holds the next prayer and the countdown on its horizon.
     const skyNeed = Math.ceil((line(nextSize) + Math.round(countSize * 1.3) + 3) / 0.8);
@@ -691,9 +739,16 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   // Where its box is too low for the whole disc to pass over them, the dome rises into the empty room
   // above it: first the row's own spare height, then up to 8 dp of the card's top padding (the card's
   // padding gives what the row then takes back above itself, so nothing else moves).
-  const skyWords = dashSkyWords(snapshot, L, show.next);
   const spare = Math.floor((topH - L.skyH) / 2);
-  const dome = planDome(L.skyW, L.skyH, skyWords, discFor(H), Math.max(0, spare + DOME_PAD));
+  const under = (nextSize: number, countSize: number) => {
+    const words = dashSkyWords(snapshot, { ...L!, nextSize, countSize }, show.next);
+    return { nextSize, countSize, skyWords: words, dome: planDome(L!.skyW, L!.skyH, words, discFor(H), Math.max(0, spare + DOME_PAD)) };
+  };
+  // The words under the arch give up a size or two where the sun would shrink over them (one size of sun, 21 Dec).
+  let arch = under(L.nextSize, L.countSize);
+  while (arch.dome.r < discFor(H) && (arch.nextSize > 10 || arch.countSize > 13)) arch = under(arch.countSize > 13 ? arch.nextSize : arch.nextSize - 1, Math.max(Math.min(13, arch.countSize), arch.countSize - 1));
+  const { skyWords, dome } = arch.dome.r < discFor(H) ? under(L.nextSize, L.countSize) : arch;
+  if (arch.dome.r >= discFor(H)) L = { ...L, nextSize: arch.nextSize, countSize: arch.countSize };
   const lift = dome.rise ? Math.max(0, Math.min(DOME_PAD, dome.rise - spare)) : 0;
   const domeArt = domeSvg(snapshot.sky, C.text, L.skyW, L.skyH, dome, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), skyWords, wxToneOf(snapshot.look?.id, snapshot.theme));
 
