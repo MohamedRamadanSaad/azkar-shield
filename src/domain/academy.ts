@@ -206,16 +206,19 @@ export const fold = (s: string) =>
     .replace(/عبد\s+/g, 'عبد')
     .replace(/\s+/g, ' ')
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    // «Algérie» is found by «algerie», «‘Umar» by «umar».
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f’‘'ʿ]/g, '');
 
 /** By the number (٩٦٦, +966, 00966, or a whole number) or by the name. */
-export function searchCountries(query: string): readonly Country[] {
+export function searchCountries(query: string, nameOf: (c: Country) => string = (c) => c[2]): readonly Country[] {
   const q = fold(query);
   if (!q) return COUNTRIES;
   const digits = q.replace(/[\s+()-]/g, '').replace(/^00/, '');
   if (/^\d+$/.test(digits))
     return COUNTRIES.filter(([, code]) => code.startsWith(digits) || digits.startsWith(code)).sort((a, b) => Number(b[1] === digits) - Number(a[1] === digits));
-  return COUNTRIES.filter(([, , name]) => fold(name).includes(q));
+  return COUNTRIES.filter((c) => fold(c[2]).includes(q) || fold(nameOf(c)).includes(q));
 }
 
 /** Digits after the code; the home zero («٠١٠…») goes. Italy, San Marino and the Vatican keep theirs. */

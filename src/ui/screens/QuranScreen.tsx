@@ -24,6 +24,7 @@ import { ARABIC_TEXT, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { atEnd } from '../sides';
 import { useScreenSize } from '../useScreen';
+import { useKeptScroll } from '../useKeptScroll';
 import { useOnHide } from '../useOnHide';
 import { useUi } from '../useUi';
 
@@ -72,13 +73,14 @@ export function QuranScreen({ onOpen }: Props) {
   }).current;
   const viewConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
   // Kept while hidden (shell/KeptTabs): back after reading elsewhere, the sura being read is in view again.
+  const kept = useKeptScroll(list, rowH * firstIndex);
   const placedAt = useRef(firstIndex);
   useLayoutEffect(() => {
     if (placedAt.current === firstIndex) return;
     placedAt.current = firstIndex;
-    list.current?.scrollToOffset({ offset: rowH * firstIndex, animated: false });
+    kept.moveTo(rowH * firstIndex);
     setJuzNow(juzOfAyah(JUZ_STARTS, findSuras('')[firstIndex].start));
-  }, [firstIndex, rowH]);
+  }, [firstIndex, rowH, kept]);
   useOnHide(() => {
     setHistoryOpen(false);
     setPicking(null);
@@ -87,9 +89,10 @@ export function QuranScreen({ onOpen }: Props) {
     (j: number) => {
       const sura = refOf(JUZ_STARTS[j - 1]).sura;
       setJuzNow(j);
+      kept.free();
       list.current?.scrollToIndex({ index: sura - 1, animated: false, viewPosition: 0 });
     },
-    [],
+    [kept],
   );
 
   const marks = useMemo(() => [...settings.quranMarks].sort((a, b) => a - b), [settings.quranMarks]);
@@ -363,6 +366,8 @@ export function QuranScreen({ onOpen }: Props) {
           getItemLayout={(_, index) => ({ length: rowH, offset: rowH * index, index })}
           initialScrollIndex={firstIndex}
           initialNumToRender={14}
+          onScroll={kept.onScroll}
+          onScrollBeginDrag={kept.free}
           onViewableItemsChanged={onViewable}
           viewabilityConfig={viewConfig}
           onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: rowH * info.index, animated: false })}

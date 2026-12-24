@@ -7,7 +7,8 @@ import { toWesternDigits } from '../../domain/arabic';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
 import { inLangDigits } from '../../i18n/format';
-import { academyText as A } from '../../i18n/academy';
+import { sahabiName, withRad } from '../../data/sahabaI18n';
+import { academyText as A, MUTUN } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
@@ -56,7 +57,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   ];
   const holds = (x: { birth: string; juz: number }) => {
     const age = ageOn(x.birth, today);
-    return `${A.years(age, f.num(age))}، ${A.juz(x.juz, f.num(x.juz))}`;
+    return `${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`;
   };
   return (
     <Page testID="academy-circle">
@@ -79,7 +80,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
                 {data.teachers.map((x, i) => {
                   const n = data.students.filter((s) => s.teacherId === x.id).length;
                   const waits = data.inbox.filter((b) => data.students.find((s) => s.id === b.student)?.teacherId === x.id).length;
-                  return <Row key={x.id} last={i === data.teachers.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={n ? `${x.circle}، ${A.students(n, f.num(n))}` : x.circle} end={waits ? <Pill hue={HUES.amber} text={f.num(waits)} /> : undefined} />;
+                  return <Row key={x.id} last={i === data.teachers.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={n ? `${x.circle}${A.comma}${A.students(n, f.num(n))}` : x.circle} end={waits ? <Pill hue={HUES.amber} text={f.num(waits)} /> : undefined} />;
                 })}
               </Card>
             </>
@@ -113,7 +114,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
 }
 
 export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
-  const { tokens: c, rtl, f } = useUi();
+  const { tokens: c, rtl, f, lang } = useUi();
   const { now } = useApp();
   const { api } = useAcademy();
   const staff = useStaff();
@@ -155,10 +156,10 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
     >
       <Card>
         <View style={k.gap}>
-          <Row last testID="request-who" lead={<Avatar name={x.name} />} title={x.name} sub={A.request.example(`${x.sahabi}${sahabi ? ` ${A.sahaba.rad(sahabi.woman)}` : ''}`)} onPress={sahabi ? () => setSheet('sahabi') : undefined} />
+          <Row last testID="request-who" lead={<Avatar name={x.name} />} title={x.name} sub={A.request.example(sahabi ? withRad(sahabiName(sahabi.name, lang), A.sahaba.rad(sahabi.woman), lang) : x.sahabi)} onPress={sahabi ? () => setSheet('sahabi') : undefined} />
           <View style={[p.line, p.small, { backgroundColor: c.accentSoft, borderColor: 'transparent', justifyContent: 'flex-start' }]}>
             <Icon name="userCheck" size={20} color={c.ink} />
-            <Text testID="request-phone-latin" style={[k.words, p.latin, { color: c.ink, fontSize: 15 }]}>{`+${x.phone}`}</Text>
+            <Text testID="request-phone-latin" maxFontSizeMultiplier={1.15} style={[k.words, p.latin, { color: c.ink, fontSize: 15 }]}>{`+${x.phone}`}</Text>
             <Text style={[k.pillText, { color: c.ink }]}>{A.request.checked}</Text>
           </View>
         </View>
@@ -167,7 +168,7 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
         {fact(A.request.age, A.years(age, f.num(age)))}
         {fact(A.request.grade, A.join.grades[x.grade as SchoolYear] ?? '')}
         {fact(A.request.holds, A.juz(x.juz, f.num(x.juz)))}
-        {fact(A.request.mutun, x.mutun.join('، ') || A.request.noMutun, !x.guardian)}
+        {fact(A.request.mutun, x.mutun.map((m) => A.join.matn[(MUTUN as readonly string[]).indexOf(m)] ?? m).join(A.comma) || A.request.noMutun, !x.guardian)}
         {x.guardian ? fact(A.request.guardian, A.request.agreed(x.guardian), true) : null}
       </Card>
       {staff.role === 'admin' ? (
@@ -193,6 +194,9 @@ function startRange(x: CircleStudent | undefined): { from: Ayah; to: Ayah } {
   const last = x?.lastWird;
   return last ? { from: last.from, to: last.to } : { from: [78, 1], to: [78, 40] };
 }
+
+/** A day on its own button starts with a capital: «lundi» is a word inside a sentence. */
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function SetWird({ id, nav }: { id: string; nav: AcademyNav }) {
   const { data, error, reload } = useCircle();
@@ -234,7 +238,7 @@ function WirdForm({ student, all, nav }: { student: CircleStudent; all: readonly
       <RangePicker from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
       {good ? null : <Wrong>{A.wird.bad}</Wrong>}
       <Heading>{A.wird.when}</Heading>
-      <Chips testID="wird-due" label={A.wird.when} options={Array.from({ length: 7 }, (_, i) => addDaysToKey(today, i)).map((d) => ({ value: d, label: dayText(d, today, f) }))} value={due} onPick={setDue} />
+      <Chips testID="wird-due" label={A.wird.when} options={Array.from({ length: 7 }, (_, i) => addDaysToKey(today, i)).map((d) => ({ value: d, label: capital(dayText(d, today, f)) }))} value={due} onPick={setDue} />
       <Heading>{A.wird.repeat}</Heading>
       <Segmented testID="wird-weekly" fill label={A.wird.repeat} options={[{ value: 'once', label: A.wird.once }, { value: 'weekly', label: A.wird.weekly }]} value={weekly} onChange={setWeekly} colors={colors} />
       {all.length > 1 ? <Card><Row last testID="wird-others" lead={<Tile icon="users" hue={HUES.blue} />} title={A.wird.others} sub={others.length ? A.wird.othersPicked(A.students(others.length, f.num(others.length))) : undefined} onPress={() => setOpen(true)} /></Card> : null}
@@ -278,10 +282,10 @@ export function ResultsPage() {
         <Card>
           <View style={[p.table, { minHeight: 30, borderBottomWidth: 1, borderBottomColor: c.line }]}>
             <View style={k.words} />
-            {(['hifz', 'azkar', 'extra', 'total'] as const).map((h) => <Text key={h} maxFontSizeMultiplier={1.2} style={[p.headCell, { color: c.muted }]}>{A.results.head[h]}</Text>)}
+            {(['hifz', 'azkar', 'extra', 'total'] as const).map((h) => <Text key={h} maxFontSizeMultiplier={1} style={[p.headCell, { color: c.muted }]}>{A.results.head[h]}</Text>)}
           </View>
           {rows.map((r, i) => (
-            <Pressable key={r.id} testID={`result-${r.id}`} accessibilityRole="button" accessibilityLabel={`${r.name}، ${A.results.head.hifz} ${n(r.hifz)}، ${A.results.head.azkar} ${n(r.azkar)}، ${A.results.head.extra} ${n(r.extra)}`} onPress={() => setOpen(r.id)} style={({ pressed }) => [p.table, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }, pressed && k.pressed]}>
+            <Pressable key={r.id} testID={`result-${r.id}`} accessibilityRole="button" accessibilityLabel={`${r.name}${A.comma}${A.results.head.hifz} ${n(r.hifz)}${A.comma}${A.results.head.azkar} ${n(r.azkar)}${A.comma}${A.results.head.extra} ${n(r.extra)}`} onPress={() => setOpen(r.id)} style={({ pressed }) => [p.table, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }, pressed && k.pressed]}>
               <View style={k.words}>
                 <Text style={[k.rowTitle, { color: c.ink, fontSize: 14 }]}>{r.name}</Text>
                 <Text style={[k.rowSub, { color: c.muted }]}>{A.years(r.age, f.num(r.age))}</Text>
@@ -308,7 +312,7 @@ function MarkSheet({ row, admin, onClose, onSaved }: { row: ResultRow; admin: bo
     <BottomSheet visible onClose={onClose} background={c.bg} rtl={rtl} testID="mark-sheet">
       <Text style={[k.sheetTitle, { color: c.ink }]}>{row.name}</Text>
       <SheetBody>
-        <Field label={`${A.results.hifz}، ${A.score.of(f.num(HIFZ_MAX))}`} wrong={bad && A.score.of(f.num(HIFZ_MAX))}>
+        <Field label={`${A.results.hifz}${A.comma}${A.score.of(f.num(HIFZ_MAX))}`} wrong={bad && A.score.of(f.num(HIFZ_MAX))}>
           <Input testID="mark-hifz" value={inLangDigits(hifz, f.num)} onChangeText={(v) => setHifz(inLangDigits(v, String))} keyboardType="number-pad" maxLength={2} accessibilityLabel={A.results.hifz} bad={bad} />
         </Field>
         {admin ? (

@@ -6,6 +6,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { SAHABA } from '../../src/data/sahaba';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { academyText as A } from '../../src/i18n/academy';
 import { AcademyError, type AcademyApi } from '../../src/services/academyApi';
 import { demoAcademyApi } from '../../src/services/academyDemo';
@@ -48,7 +49,7 @@ const enter = async (role: 'student' | 'teacher' | 'admin') => {
   await see('academy-confirm');
   await press('confirm-open');
 };
-const fill = async () => {
+const fill = async (search = 'مسعود', title = 'أحب أن أسمعه من غيري') => {
   await see('join-name');
   await type('join-name', 'عبدالرحمن محمد علي');
   await type('join-day', '10');
@@ -66,9 +67,9 @@ const fill = async () => {
   await press('join-juz-5');
   await press('join-sahabi');
   await see('academy-sahaba');
-  await type('sahaba-search', 'مسعود');
+  await type('sahaba-search', search);
   await press(`sahabi-${SAHABA.findIndex((x) => x.name === 'عبدالله بن مسعود')}`);
-  expect(within(screen.getByTestId('sahabi-story')).getByText('أحب أن أسمعه من غيري')).toBeTruthy();
+  expect(within(screen.getByTestId('sahabi-story')).getByText(title)).toBeTruthy();
   await press('sahabi-choose');
   await see('academy-join2');
   await press('join-send');
@@ -388,3 +389,30 @@ describe('when something is wrong', () => {
     expect(academy.get().me).toBeNull();
   });
 });
+
+it('is there in the English app too, in English, and the server still gets the names it keeps', async () => {
+  const demo = demoAcademyApi(clock, 0);
+  const sent: unknown[] = [];
+  academy.use({ ...demo, send: async (m, path, b) => (path === 'requests' ? (sent.push(b), demo.send(m, path, b)) : demo.send(m, path, b)) });
+  await renderWithApp(shell(), { now: clock(), settings: { ...DEFAULT_SETTINGS, onboarded: true, language: 'en' } });
+  await press('tab-more');
+  expect(screen.getByTestId('more-academy')).toHaveTextContent('Contests and academies');
+  await press('more-academy');
+  await see('academy-role-student');
+  expect(screen.getByTestId('academy-role-student')).toHaveTextContent(/Student/);
+  await press('academy-next');
+  await see('academy-phone');
+  await press('phone-country');
+  await type('country-search', 'saudi');
+  expect(screen.getByTestId('country-SA')).toHaveTextContent(/Saudi Arabia/);
+  await press('country-SA');
+  await type('phone-number', '0501234567');
+  await press('phone-whatsapp');
+  await see('academy-confirm');
+  expect(screen.getByText('Send us this message')).toBeTruthy();
+  await press('confirm-open');
+  await fill('masud', 'I love to hear it from another');
+  await see('academy-waiting');
+  expect(screen.getByText('Your request is with the teacher')).toBeTruthy();
+  expect(sent).toEqual([expect.objectContaining({ sahabi: 'عبدالله بن مسعود' })]);
+}, 60000);

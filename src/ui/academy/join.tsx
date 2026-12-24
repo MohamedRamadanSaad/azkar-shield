@@ -5,7 +5,8 @@ import { SAHABA, type Sahabi } from '../../data/sahaba';
 import { ageOn, birthOf, fold, joinProblems, SCHOOL_YEARS, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent, type Teacher } from '../../domain/academy';
 import { dateKey } from '../../domain/sessions';
 import { inLangDigits } from '../../i18n/format';
-import { academyText as A } from '../../i18n/academy';
+import { sahabiIn, sahabiName, withRad } from '../../data/sahabaI18n';
+import { academyText as A, MUTUN } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Segmented } from '../components/Segmented';
@@ -36,7 +37,7 @@ export function PickSheet<T extends string>({ visible, onClose, title, options, 
             testID={`${testID}-${item.value}`}
             accessibilityRole="radio"
             accessibilityState={{ selected: item.value === value }}
-            accessibilityLabel={item.sub ? `${item.label}، ${item.sub}` : item.label}
+            accessibilityLabel={item.sub ? `${item.label}${A.comma}${item.sub}` : item.label}
             onPress={() => {
               onPick(item.value);
               onClose();
@@ -74,7 +75,7 @@ export function Join({ nav }: { nav: AcademyNav }) {
   if (!data) return <Page testID="academy-join"><Asking error={error} onRetry={reload} /></Page>;
   const date = (key: 'day' | 'month' | 'year', label: string, max: number) => (
     <View style={p.third}>
-      <Input testID={`join-${key}`} value={inLangDigits(form[key], f.num)} onChangeText={(v) => edit({ [key]: inLangDigits(v, String) })} keyboardType="number-pad" maxLength={max} placeholder={label} accessibilityLabel={`${A.join.birth}، ${label}`} bad={!!wrong('birth')} />
+      <Input testID={`join-${key}`} value={inLangDigits(form[key], f.num)} onChangeText={(v) => edit({ [key]: inLangDigits(v, String) })} keyboardType="number-pad" maxLength={max} placeholder={label} accessibilityLabel={`${A.join.birth}${A.comma}${label}`} bad={!!wrong('birth')} />
     </View>
   );
   return (
@@ -97,7 +98,7 @@ export function Join({ nav }: { nav: AcademyNav }) {
       <Field label={A.join.name} wrong={wrong('name')}>
         <Input testID="join-name" value={form.name} onChangeText={(name) => edit({ name })} maxLength={80} accessibilityLabel={A.join.name} bad={!!wrong('name')} autoComplete="off" />
       </Field>
-      <Field label={age !== null && age >= 3 && age <= 100 ? `${A.join.birth}، ${A.years(age, f.num(age))}` : A.join.birth} wrong={wrong('birth')}>
+      <Field label={age !== null && age >= 3 && age <= 100 ? `${A.join.birth}${A.comma}${A.years(age, f.num(age))}` : A.join.birth} wrong={wrong('birth')}>
         <View style={p.three}>
           {date('day', A.join.day, 2)}
           {date('month', A.join.month, 2)}
@@ -119,7 +120,7 @@ export function Join({ nav }: { nav: AcademyNav }) {
         />
       </Field>
       <Field label={A.join.teacher} wrong={wrong('teacher')}>
-        {form.gender ? <Opener testID="join-teacher" label={A.join.teacher} text={teacher ? `${teacher.name}، ${teacher.circle}` : null} hint={A.pick} bad={!!wrong('teacher')} onPress={() => setSheet('teacher')} /> : <Hint>{A.join.noTeacher}</Hint>}
+        {form.gender ? <Opener testID="join-teacher" label={A.join.teacher} text={teacher ? `${teacher.name}${A.comma}${teacher.circle}` : null} hint={A.pick} bad={!!wrong('teacher')} onPress={() => setSheet('teacher')} /> : <Hint>{A.join.noTeacher}</Hint>}
       </Field>
       {child ? (
         <>
@@ -144,7 +145,7 @@ export function Join({ nav }: { nav: AcademyNav }) {
 const JUZ = [0, 1, 2, 3, 5, 10, 15, 20, 25, 30] as const;
 
 export function Join2({ nav }: { nav: AcademyNav }) {
-  const { f } = useUi();
+  const { f, lang } = useUi();
   const { now } = useApp();
   const { form, api, session } = useAcademy();
   const [tried, setTried] = useState(false);
@@ -178,11 +179,11 @@ export function Join2({ nav }: { nav: AcademyNav }) {
         <Chips testID="join-juz" label={A.join.juz} options={JUZ.map((n) => ({ value: String(n), label: n === 0 ? A.join.noJuz : n === 30 ? A.contest.levels.juz30 : A.juz(n, f.num(n)) }))} value={form.juz === null ? null : String(form.juz)} onPick={(v) => edit({ juz: Number(v) })} />
       </Field>
       <Field label={A.join.mutun}>
-        <Chips testID="join-mutun" label={A.join.mutun} options={A.join.matn.map((m) => ({ value: m as string, label: m }))} value={form.mutun} onPick={(m) => edit({ mutun: form.mutun.includes(m) ? form.mutun.filter((x) => x !== m) : [...form.mutun, m] })} />
+        <Chips testID="join-mutun" label={A.join.mutun} options={MUTUN.map((m, i) => ({ value: m as string, label: A.join.matn[i] }))} value={form.mutun} onPick={(m) => edit({ mutun: form.mutun.includes(m) ? form.mutun.filter((x) => x !== m) : [...form.mutun, m] })} />
       </Field>
       <Field label={A.join.sahabi} wrong={tried && problems.includes('sahabi') && A.join.problems.sahabi}>
         <Card>
-          <Row last testID="join-sahabi" onPress={() => nav.go({ at: 'sahaba' })} lead={<Tile icon="star" hue={HUES.amber} />} title={sahabi?.name ?? A.join.sahabiPick} sub={sahabi ? A.sahaba.rad(sahabi.woman) : undefined} end={<Pill text={sahabi ? A.join.change : A.pick} />} />
+          <Row last testID="join-sahabi" onPress={() => nav.go({ at: 'sahaba' })} lead={<Tile icon="star" hue={HUES.amber} />} title={sahabi ? sahabiName(sahabi.name, lang) : A.join.sahabiPick} sub={sahabi ? A.sahaba.rad(sahabi.woman) : undefined} end={<Pill text={sahabi ? A.join.change : A.pick} />} />
         </Card>
       </Field>
     </Page>
@@ -190,13 +191,13 @@ export function Join2({ nav }: { nav: AcademyNav }) {
 }
 
 export function Sahaba({ nav }: { nav: AcademyNav }) {
-  const { tokens: c, rtl } = useUi();
+  const { tokens: c, rtl, lang } = useUi();
   const { form } = useAcademy();
   const [query, setQuery] = useState('');
   const [women, setWomen] = useState(form.gender === 'f');
   const [open, setOpen] = useState<Sahabi | null>(null);
   const q = fold(query);
-  const list = useMemo(() => SAHABA.filter((x) => (q ? fold(x.name).includes(q) : x.woman === women)), [q, women]);
+  const list = useMemo(() => SAHABA.filter((x) => (q ? fold(x.name).includes(q) || fold(sahabiName(x.name, lang)).includes(q) : x.woman === women)), [q, women, lang]);
   return (
     <Page testID="academy-sahaba">
       <Input testID="sahaba-search" value={query} onChangeText={setQuery} placeholder={A.sahaba.search} accessibilityLabel={A.sahaba.search} />
@@ -219,11 +220,11 @@ export function Sahaba({ nav }: { nav: AcademyNav }) {
             testID={`sahabi-${SAHABA.indexOf(x)}`}
             accessibilityRole="button"
             accessibilityState={{ selected: x.name === form.sahabi }}
-            accessibilityLabel={`${x.name} ${A.sahaba.rad(x.woman)}`}
+            accessibilityLabel={withRad(sahabiName(x.name, lang), A.sahaba.rad(x.woman), lang)}
             onPress={() => setOpen(x)}
             style={({ pressed }) => [softCard(c, 16), p.sahabi, { borderWidth: 2, borderColor: x.name === form.sahabi ? c.accent : 'transparent' }, pressed && k.pressed]}
           >
-            <Text style={[k.rowTitle, { color: c.ink }]}>{x.name}</Text>
+            <Text style={[k.rowTitle, { color: c.ink }]}>{sahabiName(x.name, lang)}</Text>
             <Text style={[k.rowSub, { color: c.muted }]}>{A.sahaba.rad(x.woman)}</Text>
           </Pressable>
         ))}
@@ -247,19 +248,20 @@ export function Sahaba({ nav }: { nav: AcademyNav }) {
 }
 
 export function SahabiStory({ x }: { x: Sahabi }) {
-  const { tokens: c } = useUi();
+  const { tokens: c, lang } = useUi();
+  const said = sahabiIn(x, lang);
   return (
     <>
-      <Text accessibilityRole="header" style={[k.sheetTitle, { color: c.ink }]}>{`${x.name} ${A.sahaba.rad(x.woman)}`}</Text>
+      <Text accessibilityRole="header" style={[k.sheetTitle, { color: c.ink }]}>{withRad(said.name, A.sahaba.rad(x.woman), lang)}</Text>
       <SheetBody>
         <Card testID="sahabi-story">
           <View style={k.gap}>
             <View style={p.line}>
               <Pill text={A.sahaba.about(x.about, x.woman)} />
             </View>
-            <Text style={[p.storyTitle, { color: c.ink }]}>{x.title}</Text>
-            <Text style={[p.story, { color: c.ink }]}>{x.story}</Text>
-            <Text style={[k.rowSub, { color: c.muted }]}>{x.source}</Text>
+            <Text style={[p.storyTitle, { color: c.ink }]}>{said.title}</Text>
+            <Text style={[p.story, { color: c.ink }]}>{said.story}</Text>
+            <Text style={[k.rowSub, { color: c.muted }]}>{said.source}</Text>
           </View>
         </Card>
       </SheetBody>
@@ -299,7 +301,7 @@ export function Waiting({ student, nav }: { student: OwnStudent; nav: AcademyNav
       {no ? null : (
         <Card>
           <Row lead={<Check />} title={A.wait.phoneOk} />
-          <Row lead={<Check />} title={A.wait.sent} sub={`${f.dayMonth(sent)}، ${f.clock(sent)}`} />
+          <Row lead={<Check />} title={A.wait.sent} sub={`${f.dayMonth(sent)}${A.comma}${f.clock(sent)}`} />
           <Row last lead={<Tile icon="clock" hue={HUES.amber} />} title={A.wait.waiting(student.teacher)} sub={A.wait.usual} />
         </Card>
       )}

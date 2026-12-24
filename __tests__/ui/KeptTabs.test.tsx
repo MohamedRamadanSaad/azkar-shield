@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
+import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { AppShell } from '../../src/ui/AppShell';
 import { deferral } from '../../src/ui/deferred';
 import { KEPT_TABS, WARM_AFTER_MS, WARM_EVERY_MS } from '../../src/ui/shell/KeptTabs';
@@ -62,6 +63,42 @@ describe('the tab pages', () => {
     await fireEvent.press(screen.getByTestId('tab-quran'));
     expect(screen.getByTestId('quran-index')).toBeTruthy();
   }, 15000);
+
+  it('opens the Quran at the sura being read, though the list was prepared while hidden (24 Dec: it came up empty)', async () => {
+    // What reaches the phone's own list: a scroll asked for while there is nothing to scroll is lost.
+    const reached: number[] = [];
+    const Virtualized = jest.requireActual('@react-native/virtualized-lists/Lists/VirtualizedList').default;
+    const spy = jest.spyOn(Virtualized.prototype, 'scrollToOffset').mockImplementation(function (this: { _scrollRef: unknown }, ...a: unknown[]) {
+      if (this._scrollRef) reached.push((a[0] as { offset: number }).offset);
+    });
+    try {
+      await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true, quran: { ...DEFAULT_SETTINGS.quran, page: 582 } } });
+      await screen.findByTestId('home-screen');
+      await wait(WARM_AFTER_MS + WARM_EVERY_MS + 200);
+      const hidden = screen.getByTestId('quran-index', { includeHiddenElements: true });
+      expect(screen.queryByTestId('quran-index')).toBeNull();
+      await act(async () => void hidden.props.onContentSizeChange(360, 114 * 70));
+      expect(reached).toEqual([]);
+      await fireEvent.press(screen.getByTestId('tab-quran'));
+      await wait(60);
+      const place = reached[0];
+      expect(place).toBeGreaterThan(1000);
+      // It says it arrived: nothing pulls it back once the reader scrolls.
+      const tell = (y: number) => act(async () => void fireEvent.scroll(screen.getByTestId('quran-index'), { nativeEvent: { contentOffset: { x: 0, y }, contentSize: { width: 360, height: 114 * 70 }, layoutMeasurement: { width: 360, height: 600 } } }));
+      await tell(place);
+      const tries = reached.length;
+      await tell(200);
+      await wait(900);
+      expect(reached.length).toBe(tries);
+      // Left and opened again: where it was left.
+      await fireEvent.press(screen.getByTestId('tab-home'));
+      await fireEvent.press(screen.getByTestId('tab-quran'));
+      await wait(30);
+      expect(reached[tries]).toBe(200);
+    } finally {
+      spy.mockRestore();
+    }
+  }, 20000);
 
   it('keeps where the misbaha was, and a page left closes its sheets', async () => {
     await open();

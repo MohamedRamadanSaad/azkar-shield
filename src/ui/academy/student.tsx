@@ -36,7 +36,7 @@ function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: stri
           <Text style={k.onColor}>{fresh ? A.home.new : A.home.review}</Text>
           <Text style={k.onColorSub}>{rangeText(wird.from, wird.to, f)}</Text>
         </View>
-        <Text style={p.duePill}>{fresh ? A.home.due(dayText(wird.due, today, f)) : dayText(wird.due, today, f)}</Text>
+        <Text maxFontSizeMultiplier={1} style={p.duePill}>{fresh ? A.home.due(dayText(wird.due, today, f)) : dayText(wird.due, today, f)}</Text>
       </View>
       {done ? (
         <Text style={k.onColorSub}>{A.home.finished}</Text>
@@ -129,7 +129,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
                 <Text style={k.onColor}>{A.home.contest}</Text>
                 {contest.number ? <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{contest.number}</Text> : <Text style={k.onColorSub}>{A.home.enter}</Text>}
               </View>
-              {left > 0 ? <Text style={p.duePill}>{A.daysLeft(left, f.num(left))}</Text> : null}
+              {left > 0 ? <Text maxFontSizeMultiplier={1} style={p.duePill}>{A.daysLeft(left, f.num(left))}</Text> : null}
             </View>
           </StarCard>
         </Pressable>
@@ -147,11 +147,11 @@ export function Dhikr() {
   const { today } = useAzkarDay(student.id);
   return (
     <Page testID="academy-dhikr">
-      <Card><Text testID="dhikr-zikr-text" style={[p.dhikrText, { color: c.ink }]}>{A.dhikr.text}</Text></Card>
+      <Card><Text testID="dhikr-zikr-text" style={[p.dhikrText, { color: c.ink }]}>{A.dhikr.text}</Text>{A.dhikr.meaning ? <Hint center testID="dhikr-meaning">{A.dhikr.meaning}</Hint> : null}</Card>
       <Pressable
         testID="dhikr-tap"
         accessibilityRole="button"
-        accessibilityLabel={`${A.dhikr.tap}، ${A.dhikr.today} ${f.num(today.dhikr)}`}
+        accessibilityLabel={`${A.dhikr.tap}${A.comma}${A.dhikr.today} ${f.num(today.dhikr)}`}
         onPress={() => {
           zikrCountHaptic();
           addExtra();
@@ -189,7 +189,7 @@ export function PrayersPage() {
     });
   };
   const option = (on: boolean, text: string, press: () => void, id: string, tick = false) => (
-    <Pressable key={id} testID={id} accessibilityRole={tick ? 'checkbox' : 'radio'} accessibilityState={tick ? { checked: on } : { selected: on }} accessibilityLabel={text} onPress={press} style={[p.small, on ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.cardAlt, borderColor: c.line }]}>
+    <Pressable key={id} testID={id} accessibilityRole={tick ? 'checkbox' : 'radio'} accessibilityState={tick ? { checked: on } : { selected: on }} accessibilityLabel={text} onPress={press} style={[p.small, p.choice, on ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.cardAlt, borderColor: c.line }]}>
       {tick && on ? <Icon name="check" size={14} color={c.onAccent} strokeWidth={2.6} /> : null}
       <Text style={[p.smallText, { color: on ? c.onAccent : c.ink }]}>{text}</Text>
     </Pressable>
@@ -212,15 +212,15 @@ export function PrayersPage() {
             const come = now.getTime() >= times[id].getTime();
             return (
               <View key={id} style={[p.prayer, i < 4 && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
-                <Text style={[p.prayerName, { color: c.ink }]}>{t.prayers[id]}</Text>
+                <Text maxFontSizeMultiplier={1} style={[p.prayerName, { color: c.ink }]}>{t.prayers[id]}</Text>
                 {come ? (
-                  <>
+                  <View style={p.prayerChoices}>
                     {option(a?.[0] === 'm', A.prayers.mosque, () => set('m', sunnah), `prayer-${id}-m`)}
                     {option(a?.[0] === 'h', A.prayers.home, () => set('h', sunnah), `prayer-${id}-h`)}
                     {HAS_SUNNAH[id] && a ? option(sunnah, A.prayers.sunnah, () => set(a[0] as 'm' | 'h', !sunnah), `prayer-${id}-s`, true) : null}
-                  </>
+                  </View>
                 ) : (
-                  <Text style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{A.prayers.later}</Text>
+                  <Text style={[k.rowSub, { color: c.muted, flex: 1, alignSelf: 'center' }]}>{A.prayers.later}</Text>
                 )}
               </View>
             );
@@ -342,7 +342,7 @@ export function ContestPage() {
       <StarCard color={NAVY}>
         <Text style={k.onColorSub}>{student.academy}</Text>
         <Text accessibilityRole="header" style={[k.onColor, { fontSize: 21, lineHeight: 33 }]}>{A.contest.name}</Text>
-        <Text style={k.onColorSub}>{contest.day ? `${f.gregorian(dayOf(contest.day))}، ${A.contest.free}` : A.contest.free}</Text>
+        <Text style={k.onColorSub}>{contest.day ? `${f.gregorian(dayOf(contest.day))}${A.comma}${A.contest.free}` : A.contest.free}</Text>
       </StarCard>
       <Heading>{A.contest.level}</Heading>
       {LEVELS.map((x) => (

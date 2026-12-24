@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, Text, View } from 'react-native';
 import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../../data/countries';
-import { COUNTRIES, flagOf, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
+import { COUNTRIES, flagOf, fold, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
+import { countryIn } from '../../data/countryNames';
 import { academyText as A } from '../../i18n/academy';
 import type { LoginStart, LoginState } from '../../services/academyApi';
 import { BottomSheet } from '../components/BottomSheet';
@@ -50,7 +51,7 @@ export function Start({ nav }: { nav: AcademyNav }) {
         <>
           <Heading>{A.start.pick}</Heading>
           {list.map((a) => (
-            <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="radio" accessibilityState={{ selected: a.id === chosen?.id }} accessibilityLabel={`${a.name}، ${a.place}`} onPress={() => academy.set({ academy: a })}>
+            <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="radio" accessibilityState={{ selected: a.id === chosen?.id }} accessibilityLabel={`${a.name}${A.comma}${a.place}`} onPress={() => academy.set({ academy: a })}>
               <AcademyCard look={a.look}>
                 <View style={s.line}>
                   <AcademyMark id={a.id} look={a.look} />
@@ -72,7 +73,7 @@ export function Start({ nav }: { nav: AcademyNav }) {
                 testID={`academy-role-${role}`}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${A.start.roles[role]}، ${A.start.roleHints[role]}`}
+                accessibilityLabel={`${A.start.roles[role]}${A.comma}${A.start.roleHints[role]}`}
                 onPress={() => academy.set({ role })}
                 style={[softCard(c, 20), s.role, { borderWidth: 2, borderColor: on ? c.accent : 'transparent' }]}
               >
@@ -88,9 +89,14 @@ export function Start({ nav }: { nav: AcademyNav }) {
 }
 
 export function CountrySheet({ visible, onClose, onPick, current }: { visible: boolean; onClose: () => void; onPick: (c: Country) => void; current: string }) {
-  const { tokens: c, rtl, f } = useUi();
+  const { tokens: c, rtl, f, lang } = useUi();
   const [query, setQuery] = useState('');
-  const items = useMemo((): (Country | string)[] => (query.trim() ? [...searchCountries(query)] : [A.phone.arab, ...ARAB_COUNTRIES, A.phone.rest, ...OTHER_COUNTRIES]), [query]);
+  const items = useMemo((): (Country | string)[] => {
+    if (query.trim()) return [...searchCountries(query, (x) => countryIn(x, lang))];
+    // By name: the list is in the Arabic order.
+    const rest = lang === 'ar' ? OTHER_COUNTRIES : [...OTHER_COUNTRIES].sort((a, b) => fold(countryIn(a, lang)).localeCompare(fold(countryIn(b, lang))));
+    return [A.phone.arab, ...ARAB_COUNTRIES, A.phone.rest, ...rest];
+  }, [query, lang]);
   return (
     <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="85%" testID="country-sheet">
       <Text style={[k.sheetTitle, { color: c.ink }]}>{A.phone.countries}</Text>
@@ -110,7 +116,7 @@ export function CountrySheet({ visible, onClose, onPick, current }: { visible: b
               testID={`country-${item[0]}`}
               accessibilityRole="button"
               accessibilityState={{ selected: item[0] === current }}
-              accessibilityLabel={`${item[2]}، ${f.num(item[1])}`}
+              accessibilityLabel={`${countryIn(item, lang)}${A.comma}${f.num(item[1])}`}
               onPress={() => {
                 onPick(item);
                 setQuery('');
@@ -119,7 +125,7 @@ export function CountrySheet({ visible, onClose, onPick, current }: { visible: b
               style={({ pressed }) => [s.country, { borderBottomColor: c.line }, item[0] === current && { backgroundColor: c.accentSoft }, pressed && k.pressed]}
             >
               <Text style={s.flag}>{flagOf(item[0])}</Text>
-              <Text style={[s.countryName, { color: c.ink }]}>{item[2]}</Text>
+              <Text style={[s.countryName, { color: c.ink }]}>{countryIn(item, lang)}</Text>
               <Text testID="phone-code-latin" style={[s.code, { color: c.muted }]}>{`+${item[1]}`}</Text>
             </Pressable>
           )
@@ -130,7 +136,7 @@ export function CountrySheet({ visible, onClose, onPick, current }: { visible: b
 }
 
 export function Phone({ nav }: { nav: AcademyNav }) {
-  const { tokens: c } = useUi();
+  const { tokens: c, lang } = useUi();
   const st = useAcademy();
   const [open, setOpen] = useState(false);
   const [tried, setTried] = useState(false);
@@ -155,7 +161,7 @@ export function Phone({ nav }: { nav: AcademyNav }) {
       </View>
       {/* A number is written from the left in every language, its code first. */}
       <View style={s.phoneRow}>
-        <Pressable testID="phone-country" accessibilityRole="button" accessibilityLabel={A.phone.code(country[2], country[1])} onPress={() => setOpen(true)} style={[k.input, s.codeBox, { backgroundColor: c.card, borderColor: c.line }]}>
+        <Pressable testID="phone-country" accessibilityRole="button" accessibilityLabel={A.phone.code(countryIn(country, lang), country[1])} onPress={() => setOpen(true)} style={[k.input, s.codeBox, { backgroundColor: c.card, borderColor: c.line }]}>
           <Text maxFontSizeMultiplier={1.15} style={s.flag}>{flagOf(country[0])}</Text>
           <Text testID="phone-code-latin" maxFontSizeMultiplier={1.15} style={[s.codeText, { color: c.ink }]}>{`+${country[1]}`}</Text>
           <Icon name="down" size={16} color={c.muted} />

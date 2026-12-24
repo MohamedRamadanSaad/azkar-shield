@@ -24,6 +24,8 @@ function __audit({ lang, mode }) {
   // ﷺ (U+FDFA) and ﷻ (U+FDFB) belong after the names in every language.
   const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDF9\uFDFC-\uFDFF\uFE70-\uFEFF]/;
   const LATIN = /[A-Za-z\u00C0-\u024F]/;
+  // The academies show names and answers as people wrote them; the app's own words there are checked by __tests__/domain/academyWords.test.ts.
+  const PEOPLE_WROTE = !!document.querySelector('[data-testid^="academy-"]');
   const ARABIC_ORIGINAL = /zikr-text|zikr-card|qada-text|tasbeeh|misbaha-item|misbaha-edit-text|misbaha-text|arabic|quran|mushaf|original|shield/i;
   // Latin that belongs in Arabic text: the GPS button, compass points, language names in the language list,
   // and the hadith encyclopedia's own name (its terms ask to name it).
@@ -240,7 +242,7 @@ function __audit({ lang, mode }) {
     if (!hScroll && (ink.right > vw + 1 || ink.left < -1)) add('offscreen', el, `ink ${Math.round(ink.left)}–${Math.round(ink.right)} of ${vw}`);
 
     // Script: Arabic letters in another language, Latin words in Arabic.
-    if (!rtl && ARABIC.test(text) && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER)) add('wrong-script', el, 'Arabic letters in a non-Arabic interface');
+    if (!rtl && !PEOPLE_WROTE && ARABIC.test(text) && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER)) add('wrong-script', el, 'Arabic letters in a non-Arabic interface');
     if (rtl && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER) && LATIN.test(text.replace(LATIN_OK_TOKENS, '')))
       add('wrong-script', el, 'Latin letters in the Arabic interface');
 

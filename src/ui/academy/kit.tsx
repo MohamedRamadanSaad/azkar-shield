@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ayahCount, ayahsIn, initialOf, type Ayah } from '../../domain/academy';
-import { academyText as A } from '../../i18n/academy';
+import { academyLang, academyText as A } from '../../i18n/academy';
 import { SURAS } from '../../data/quranMeta';
 import type { Fmt } from '../../i18n/format';
 import { star8 } from '../components/AppBackground';
@@ -11,6 +11,7 @@ import { tintOf } from '../components/ColorTile';
 import { Icon, type IconName } from '../components/Icon';
 import { Loading } from '../components/Loading';
 import { FONTS, MIN_TOUCH, softCard } from '../theme';
+import { suraName } from '../quranUi';
 import { useUi } from '../useUi';
 import { useAcademy } from './store';
 
@@ -133,7 +134,7 @@ export function Row({ lead, title, sub, end, last = false, onPress, testID, labe
     </>
   );
   return onPress ? (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}، ${sub}` : title)} onPress={onPress} style={({ pressed }) => [style, pressed && styles.pressed]}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}${A.comma}${sub}` : title)} onPress={onPress} style={({ pressed }) => [style, pressed && styles.pressed]}>
       {inside}
     </Pressable>
   ) : (
@@ -233,7 +234,7 @@ export function Opener({ text, hint, onPress, testID, bad = false, label }: { te
   const { tokens: c } = useUi();
   const red = useRed();
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}، ${text ?? hint}`} onPress={onPress} style={({ pressed }) => [styles.input, styles.opener, { backgroundColor: c.card, borderColor: bad ? red : c.line }, pressed && styles.pressed]}>
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}${A.comma}${text ?? hint}`} onPress={onPress} style={({ pressed }) => [styles.input, styles.opener, { backgroundColor: c.card, borderColor: bad ? red : c.line }, pressed && styles.pressed]}>
       <Text style={[styles.openerText, { color: text ? c.ink : c.muted }]}>{text ?? hint}</Text>
       <Icon name="down" size={18} color={c.muted} />
     </Pressable>
@@ -275,7 +276,7 @@ export function Asking({ error, onRetry }: { error: string | null; onRetry: () =
 
 // ---- the words of an ayah range and a day --------------------------------------------------------
 
-export const suraOf = (n: number) => SURAS[n - 1]?.name ?? '';
+export const suraOf = (n: number) => (SURAS[n - 1] ? suraName(n, academyLang) : '');
 export function rangeText(from: Ayah, to: Ayah, f: Fmt): string {
   const [a, b] = [suraOf(from[0]), suraOf(to[0])];
   if (from[0] === to[0] && from[1] === 1 && to[1] === ayahsIn(to[0])) return A.whole(a);

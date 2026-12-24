@@ -1,5 +1,7 @@
 /** «المسابقات والأكاديميات»: the page of the route, or what the visitor must do before it. */
 import { useEffect } from 'react';
+import { setAcademyLang } from '../../i18n/academy';
+import { useUi } from '../useUi';
 import { Confirm, NotStaff, Phone, Start } from './entry';
 import { Join, Join2, Sahaba, Waiting } from './join';
 import { Asking, Page } from './kit';
@@ -10,6 +12,7 @@ import { Replies, Review, Send } from './talk';
 import type { AcademyNav, AcademyView } from './views';
 
 export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNav }) {
+  setAcademyLang(useUi().lang);
   const st = useAcademy();
   const { error, run } = useWork();
   const { ready } = st;

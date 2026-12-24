@@ -12,13 +12,13 @@ import { useUi } from '../useUi';
 import { Button, Field, Hint, Input, styles as k, suraOf } from './kit';
 import { pageStyles as p } from './sheets';
 
-const NAMES = SURAS.map((s, i) => ({ n: i + 1, name: s.name, ayas: s.ayas }));
+const NAMES = SURAS.map((s, i) => ({ n: i + 1, names: [fold(s.name), fold(s.tname)], ayas: s.ayas }));
 
 export function RangePicker({ from, to, onChange }: { from: Ayah; to: Ayah; onChange: (from: Ayah, to: Ayah) => void }) {
   const { tokens: c, f } = useUi();
   const [open, setOpen] = useState<'from' | 'to' | null>(null);
   const box = (which: 'from' | 'to', a: Ayah) => (
-    <Pressable testID={`range-${which}`} accessibilityRole="button" accessibilityLabel={`${A.wird[which]}، ${suraOf(a[0])}، ${A.wird.ayah(f.num(a[1]))}`} onPress={() => setOpen(which)} style={({ pressed }) => [softCard(c, 16), p.third, { padding: 12 }, pressed && k.pressed]}>
+    <Pressable testID={`range-${which}`} accessibilityRole="button" accessibilityLabel={`${A.wird[which]}${A.comma}${suraOf(a[0])}${A.comma}${A.wird.ayah(f.num(a[1]))}`} onPress={() => setOpen(which)} style={({ pressed }) => [softCard(c, 16), p.third, { padding: 12 }, pressed && k.pressed]}>
       <Text style={[k.rowSub, { color: c.muted }]}>{A.wird[which]}</Text>
       <Text style={[k.rowTitle, { color: c.ink }]}>{suraOf(a[0])}</Text>
       <Text style={[k.rowSub, { color: c.muted }]}>{A.wird.ayah(f.num(a[1]))}</Text>
@@ -33,7 +33,7 @@ export function RangePicker({ from, to, onChange }: { from: Ayah; to: Ayah; onCh
         {box('from', from)}
         {box('to', to)}
       </View>
-      {good ? <Hint testID="range-size">{`${A.ayahs(n, f.num(n))}، ${A.pages(pages, f.num(pages))}`}</Hint> : null}
+      {good ? <Hint testID="range-size">{`${A.ayahs(n, f.num(n))}${A.comma}${A.pages(pages, f.num(pages))}`}</Hint> : null}
       <AyahSheet
         key={open ?? 'none'}
         visible={open !== null}
@@ -58,7 +58,7 @@ function AyahSheet({ visible, start, onClose, onPick, end }: { visible: boolean;
   const [aya, setAya] = useState('');
   const list = useMemo(() => {
     const q = fold(query);
-    return q ? NAMES.filter((s) => fold(s.name).includes(q) || String(s.n) === q) : NAMES;
+    return q ? NAMES.filter((s) => s.names.some((x) => x.includes(q)) || String(s.n) === q) : NAMES;
   }, [query]);
   const max = sura ? ayahsIn(sura) : 0;
   const n = Number(toWesternDigits(aya));
@@ -79,7 +79,7 @@ function AyahSheet({ visible, start, onClose, onPick, end }: { visible: boolean;
             initialScrollIndex={query ? 0 : Math.max(0, Math.min(start[0] - 3, 100))}
             renderItem={({ item }) => (
               <Pressable testID={`sura-${item.n}`} accessibilityRole="button" accessibilityState={{ selected: item.n === start[0] }} onPress={() => { setSura(item.n); setAya(String(item.n === start[0] ? start[1] : end ? item.ayas : 1)); }} style={({ pressed }) => [p.option, { height: 50, borderBottomColor: c.line }, item.n === start[0] && { backgroundColor: c.accentSoft }, pressed && k.pressed]}>
-                <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{`${f.num(item.n)}. ${item.name}`}</Text>
+                <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{`${f.num(item.n)}. ${suraOf(item.n)}`}</Text>
                 <Text style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{A.ayahs(item.ayas, f.num(item.ayas))}</Text>
               </Pressable>
             )}

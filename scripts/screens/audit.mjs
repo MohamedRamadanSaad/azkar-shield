@@ -168,8 +168,7 @@ const jobs = [];
 for (const [w, h] of SIZES)
   for (const lang of LANGS)
     for (const theme of THEMES)
-      // The academies are offered in Arabic only.
-      for (const page of PAGES.filter((x) => lang === 'ar' || !x.startsWith('academy-')))
+      for (const page of PAGES)
         for (const v of VARIANTS[page] || [''])
           for (const fs of FONTSCALES) {
             const fsFlag = fs === 1 ? '' : `fs${Math.round(fs * 100)}`;

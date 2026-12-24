@@ -1,8 +1,16 @@
 /**
- * The academies' words. Arabic only for now: the first academy, its students and its teachers are
- * Arabic speakers, so the section is offered while the app is in Arabic (AppShell).
+ * The academies' words, in the app's five languages (Mohamed, 24 Dec: «الأكاديميات مش موجودة في
+ * الإنجليزي؟»). Arabic is here and gives the others their shape; each other language has its file.
  */
 import type { ContestLevel, Grade, JoinField, SchoolYear } from '../domain/academy';
+import type { Lang } from '../domain/types';
+import { academyDe } from './academy.de';
+import { academyEn } from './academy.en';
+import { academyFr } from './academy.fr';
+import { academyPt } from './academy.pt';
+
+/** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
+export const MUTUN = ['الأربعون النووية', 'تحفة الأطفال', 'الجزرية', 'الأصول الثلاثة'] as const;
 
 /** «٥ أجزاء», «١١ سنة»: one, two, a few, many. `s` is the number as written on screen. */
 const counted = (one: string, two: string, few: string, many: string) => (n: number, s: string) =>
@@ -25,7 +33,9 @@ const errors: Readonly<Record<string, string>> = {
   bad_day: 'تاريخ هاتفك غير صحيح. اضبطه ثم أعد المحاولة.',
 };
 
-export const academyText = {
+const ar = {
+  /** Between two parts of a line. */
+  comma: '، ',
   title: 'المسابقات والأكاديميات',
   mine: 'أكاديميتي',
   error: (word: string) => errors[word] ?? errors.server,
@@ -205,6 +215,8 @@ export const academyText = {
   dhikr: {
     title: 'الذكر الإضافي',
     text: 'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+    /** What the Arabic words mean, for who does not read them. */
+    meaning: '',
     tap: 'اضغط مع كل مرة',
     today: 'عددك اليوم',
     note: 'يقدّر المدير له حتى ١٠ درجات فوق المئة، بحسب سنّك وعددك.',
@@ -380,3 +392,16 @@ export const academyText = {
   whole: (a: string) => `${a} كاملة`,
   one: (a: string, x: string) => `${a}، الآية ${x}`,
 } as const;
+
+type Words<T> = T extends string ? string : T extends (...a: infer P) => string ? (...a: P) => string : { readonly [K in keyof T]: Words<T[K]> };
+export type AcademyText = Words<typeof ar>;
+
+const TEXTS: Record<Lang, AcademyText> = { ar, en: academyEn, fr: academyFr, de: academyDe, pt: academyPt };
+
+/** The words in the app's language now. The shell sets it before it draws (setAcademyLang). */
+export let academyText: AcademyText = ar;
+export let academyLang: Lang = 'ar';
+export function setAcademyLang(lang: Lang): void {
+  academyLang = lang;
+  academyText = TEXTS[lang];
+}

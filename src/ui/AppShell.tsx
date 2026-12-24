@@ -17,6 +17,7 @@ import { useApp } from '../state/AppState';
 import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
 import { academy, useAcademy } from './academy/store';
 import { takeBackStep } from './backSteps';
+import { setAcademyLang } from '../i18n/academy';
 import { academyTitle } from './academy/views';
 import { useTestBuild } from './useTestBuild';
 import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
@@ -95,9 +96,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     });
   }, []);
   const academyState = useAcademy();
-  // In Arabic, and in test builds only until the academies open to everyone.
-  const testBuild = useTestBuild();
-  const showAcademy = lang === 'ar' && testBuild;
+  setAcademyLang(lang);
+  // In test builds only until the academies open to everyone.
+  const showAcademy = useTestBuild();
   // The phone closed the app while he was sending his code from WhatsApp: it opens again on the
   // code's page, with the pages he came through behind it (Mohamed, 23 Dec).
   useEffect(() => {
