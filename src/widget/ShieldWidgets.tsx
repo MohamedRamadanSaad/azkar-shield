@@ -24,8 +24,8 @@ import { type Snapshot } from '../domain/snapshot';
 import type { WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
 import { weatherSvg } from '../art/weather';
-import { arcSvg, domeSvg, planDome } from '../art/sky';
-import { discFor, sunReach } from '../art/discPlace';
+import { arcSvg, domeHolds, domeSvg, planDome } from '../art/sky';
+import { DISC, discFor, sunReach } from '../art/discPlace';
 import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { boardSvg, shieldSvg } from './svg';
@@ -683,14 +683,12 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     // rather than at the far end of the column.
     const placeBox = snapshot.weather && placeMode === 'inline' ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
-    let nextSize = Math.max(9, Math.min(Math.round(Math.min(13 * t, skyW / 6)), Math.floor((skyW * 0.5) / boldEms(snapshot.next.name))));
+    const nextSize = Math.max(9, Math.min(Math.round(Math.min(13 * t, skyW / 6)), Math.floor((skyW * 0.5) / boldEms(snapshot.next.name))));
     // The sun keeps its size over the next prayer (board «weathericons», 21 Dec): the countdown is a
     // size or two smaller where the arch has no room above the prayer's name for the whole disc.
     const skyRoom = (cs: number) => Math.round(Math.min(68 * k, skyW * 0.8)) - 3 - Math.round(cs * 1.3) - 1 - line(nextSize) - 1;
     let countSize = Math.round(Math.min(19 * t, 24 * kW, (skyW - 24) / countEms(snapshot)));
-    const sunShort = () => skyRoom(countSize) < 2 * sunReach(discFor(H));
-    while (countSize > 13 && sunShort()) countSize -= 1;
-    while (nextSize > 11 && sunShort()) nextSize -= 1;
+    while (countSize > 13 && skyRoom(countSize) < 2 * sunReach(discFor(H))) countSize -= 1;
     // The names and times as the panel will draw them: what the columns' width holds back is no height
     // to keep, so the whole widget grows into it (it stood as empty bands over and under, 24 Dec).
     const { nameFs: nameSize, timeFs: timeSize } = panelFit(snapshot, W, Math.round(15 * t), Math.round(16 * t));
@@ -726,29 +724,47 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   for (let t = base.g * f; !L && t > 0.6; t -= 0.03) L = fit(() => t);
   for (let t = base.g * f; !L && t > 0.6; t -= 0.03) L = fit(() => t, 1);
   for (let t = base.g * f; !L && t > 0.6; t -= 0.03) L = fit(() => t, 2);
-  L = L ?? least(0.6);
   // Height still left (the text is held back by the width): between the rows and inside the
   // times panel, never as empty bands at the top and bottom edges.
-  const extra = Math.max(0, H - L.total - 2);
-  const padV = L.padV + Math.floor(extra / 4);
-  const rowGap = L.marginTop + Math.floor(extra / 4);
-  const topH = Math.max(0, H - 20 - rowGap - panelHeight(L.nameSize, L.timeSize, padV) - 2);
-  const countW = Math.round(Math.max(96 * kW, L.countSize * 5));
-  const align = rtl ? 'flex-end' : 'flex-start';
   // The arc (board «azkartimesarc», design ج): half an ellipse over the next prayer and its countdown.
   // Where its box is too low for the whole disc to pass over them, the dome rises into the empty room
   // above it: first the row's own spare height, then up to 8 dp of the card's top padding (the card's
   // padding gives what the row then takes back above itself, so nothing else moves).
-  const spare = Math.floor((topH - L.skyH) / 2);
-  const under = (nextSize: number, countSize: number) => {
-    const words = dashSkyWords(snapshot, { ...L!, nextSize, countSize }, show.next);
-    return { nextSize, countSize, skyWords: words, dome: planDome(L!.skyW, L!.skyH, words, discFor(H), Math.max(0, spare + DOME_PAD)) };
+  // With larger widget text chosen, the words come first and the sun may be the short widgets' size, as on the board.
+  const disc = f > 1 ? Math.min(DISC.small, discFor(H)) : discFor(H);
+  const arrange = (p: NonNullable<typeof L>) => {
+    const extra = Math.max(0, H - p.total - 2);
+    const padV = p.padV + Math.floor(extra / 4);
+    const rowGap = p.marginTop + Math.floor(extra / 4);
+    const topH = Math.max(0, H - 20 - rowGap - panelHeight(p.nameSize, p.timeSize, padV) - 2);
+    const spare = Math.floor((topH - p.skyH) / 2);
+    const room = Math.max(0, spare + DOME_PAD);
+    const wordsAt = (nextSize: number, countSize: number) => dashSkyWords(snapshot, { skyW: p.skyW, skyH: p.skyH, nextSize, countSize }, show.next);
+    // Where that is all the sun needs, the countdown gives up a size or two over 13 dp, then the name one: the
+    // words never pay more than that for it (24 Dec: «Font is small»).
+    const lower = Math.max(Math.min(p.countSize, 13), p.countSize - 2);
+    const steps = [[p.nextSize, p.countSize], [p.nextSize, p.countSize - 1], [p.nextSize, lower], [Math.max(Math.min(p.nextSize, 11), p.nextSize - 1), lower]].filter(([, c]) => c >= lower);
+    const holding = (r: number) => steps.find(([n, c]) => domeHolds(p.skyW, p.skyH, wordsAt(n, c), r, room));
+    return { p, padV, rowGap, topH, spare, room, wordsAt, holding };
   };
-  // The words under the arch give up a size or two where the sun would shrink over them (one size of sun, 21 Dec).
-  let arch = under(L.nextSize, L.countSize);
-  while (arch.dome.r < discFor(H) && (arch.nextSize > 10 || arch.countSize > 13)) arch = under(arch.countSize > 13 ? arch.nextSize : arch.nextSize - 1, Math.max(Math.min(13, arch.countSize), arch.countSize - 1));
-  const { skyWords, dome } = arch.dome.r < discFor(H) ? under(L.nextSize, L.countSize) : arch;
-  if (arch.dome.r >= discFor(H)) L = { ...L, nextSize: arch.nextSize, countSize: arch.countSize };
+  const first = arrange(L ?? least(0.6));
+  let laid = { a: first, words: first.holding(disc) };
+  // A whole a step or two smaller (the dates and the times by one size at most) often leaves the sun its room.
+  for (let g = first.p.g - 0.02; !laid.words && f === 1 && g > first.p.g - 0.11; g -= 0.02) {
+    const p = plan(g, g);
+    if (p.total > H || p.timeSize < first.p.timeSize - 1 || p.dateSize < first.p.dateSize - 1 || p.gregSize < first.p.gregSize - 1) break;
+    const a = arrange({ ...p, g });
+    const words = a.holding(disc);
+    if (words) laid = { a, words };
+  }
+  // Else a sun one dp smaller across, or two; else the smaller one `planDome` finds over the words as they are.
+  const [nextSize, countSize] = laid.words ?? first.holding(disc - 0.5) ?? first.holding(disc - 1) ?? [first.p.nextSize, first.p.countSize];
+  const { padV, rowGap, topH, spare, room } = laid.a;
+  L = { ...laid.a.p, nextSize, countSize };
+  const skyWords = laid.a.wordsAt(nextSize, countSize);
+  const dome = planDome(L.skyW, L.skyH, skyWords, discFor(H), room);
+  const countW = Math.round(Math.max(96 * kW, L.countSize * 5));
+  const align = rtl ? 'flex-end' : 'flex-start';
   const lift = dome.rise ? Math.max(0, Math.min(DOME_PAD, dome.rise - spare)) : 0;
   const domeArt = domeSvg(snapshot.sky, C.text, L.skyW, L.skyH, dome, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), skyWords, wxToneOf(snapshot.look?.id, snapshot.theme));
 

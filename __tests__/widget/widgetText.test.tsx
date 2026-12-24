@@ -62,3 +62,11 @@ it.each(['ar', 'en', 'fr', 'de', 'pt'] as const)('%s: every name and time inside
     if (width >= 345) expect(fit.nameFs).toBeGreaterThanOrEqual(11);
   }
 });
+
+it('the next prayer under the arch stays as large as it was', () => {
+  for (const lang of ['ar', 'en'] as const) {
+    const s = buildSnapshot(new Date(2026, 10, 28, 20, 5), { ...DEFAULT_SETTINGS, onboarded: true, language: lang }, { buckets: {} });
+    const all = texts(buildWidgetTree(<TimesWidget snapshot={s} size={{ width: 340, height: 170 }} />));
+    expect([lang, all.find(([t]) => t === s.next.name)![1]]).toEqual([lang, 14]);
+  }
+});

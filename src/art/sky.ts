@@ -294,6 +294,15 @@ function domeStretch(width: number, height: number, r: number, rise: number, wor
 }
 
 /** The dome's rise and the disc's size: the disc as asked, the dome as low as lets it travel 60 % of the width. */
+/** Whether the whole disc has its way over the words as `planDome` would lay it out, without looking for a smaller one. */
+export function domeHolds(width: number, height: number, words: readonly Rect[], disc: number, room: number): boolean {
+  for (let rise = 0; rise <= Math.max(0, Math.floor(room)); rise += 1) {
+    const st = domeStretch(width, height, disc, rise, words);
+    if (st && st.span >= 0.6 * width) return true;
+  }
+  return false;
+}
+
 export function planDome(width: number, height: number, words: readonly Rect[], disc: number, room: number): DomePlan {
   const most = Math.max(0, Math.floor(room));
   for (let r = disc; r >= 3; r -= 0.5)
