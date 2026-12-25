@@ -86,6 +86,7 @@ export const academyDe: AcademyText = {
     again: 'WhatsApp noch einmal öffnen',
     opened: 'WhatsApp wurde geöffnet',
     waiting: 'Warten auf deine Nachricht',
+    left: 'Code gültig für',
     entering: 'Du wirst angemeldet…',
     other: 'Die Nachricht kam von einer anderen Nummer. Schick sie aus dem WhatsApp der eingegebenen Nummer oder ändere die Nummer.',
     hidden: 'WhatsApp verbirgt deine Nummer, wir konnten sie nicht prüfen. Nimm eine andere WhatsApp-Nummer.',

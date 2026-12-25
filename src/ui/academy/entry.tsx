@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Linking, Pressable, Text, View } from 'react-native';
 import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../../data/countries';
-import { COUNTRIES, flagOf, fold, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
+import { clockOf, COUNTRIES, flagOf, fold, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
 import { countryIn } from '../../data/countryNames';
 import { academyText as A } from '../../i18n/academy';
-import type { LoginStart, LoginState } from '../../services/academyApi';
+import { CODE_SECS, type LoginStart, type LoginState } from '../../services/academyApi';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
@@ -13,10 +13,10 @@ import { softCard } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useAppActive } from '../useAppActive';
 import { useUi } from '../useUi';
-import { Asking, Button, Card, Check, Heading, Hint, HUES, Input, Page, Row, styles as k, Tile, whole, Wrong } from './kit';
+import { Asking, Button, Card, Check, Heading, Hint, HUES, Input, Page, Row, Spin, styles as k, Tile, useRed, whole, Wrong } from './kit';
 import { AcademyCard, AcademyMark } from './look';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork, wordOf } from './store';
-import { entryStyles as s } from './sheets';
+import { entryStyles as s, pageStyles as p } from './sheets';
 import type { AcademyNav } from './views';
 
 const ROLES: readonly { role: AcademyRole; icon: IconName; hue: string }[] = [
@@ -202,7 +202,7 @@ export function Phone({ nav }: { nav: AcademyNav }) {
     if (problem) return;
     void run(async () => {
       const login = await st.api.send<LoginStart>('POST', 'login/start', { phone: fullPhone(country[1], st.phone) });
-      academy.set({ login });
+      academy.code(login);
       nav.go({ at: 'confirm' });
     });
   };
@@ -250,10 +250,24 @@ export const POLL_MS = 2500;
 
 export function Confirm({ nav }: { nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
-  const { api, login, sending: opened } = useAcademy();
+  const red = useRed();
+  const { api, login, loginAt, sending: opened } = useAcademy();
   const active = useAppActive();
   const [state, setState] = useState<'waiting' | 'other' | 'hidden' | 'expired' | 'ok'>('waiting');
   const [problem, setProblem] = useState<string | null>(null);
+  // By the clock, not by counting: the phone stops us while he is in WhatsApp (Mohamed, 25 Dec: «عد تنازلي ٣ دقائق»).
+  const leftNow = () => Math.max(0, Math.ceil((loginAt + CODE_SECS * 1000 - Date.now()) / 1000));
+  const [left, setLeft] = useState(leftNow);
+  useEffect(() => {
+    if (!login || state !== 'waiting') return;
+    const timer = setInterval(() => {
+      const n = leftNow();
+      setLeft(n);
+      // A message that came in its last second is still collected by the next question.
+      if (n === 0 && Date.now() > loginAt + CODE_SECS * 1000 + 2 * POLL_MS) setState('expired');
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [login, loginAt, state]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = useCallback(async () => {
     if (!login) return;
     setProblem(null);
@@ -300,10 +314,11 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
   }, [api, login, opened, active, state]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!login) return <Page testID="academy-confirm"><Button testID="confirm-change" kind="soft" text={A.confirm.change} onPress={nav.back} /></Page>;
   const bad = state === 'other' || state === 'hidden' || state === 'expired';
-  const step = (on: boolean, text: string) => (
+  const step = (on: boolean, text: string, end?: ReactNode, going = false) => (
     <View style={s.step}>
-      <Check on={on} />
+      {going ? <Spin /> : <Check on={on} />}
       <Text style={[k.rowTitle, k.words, { color: on ? c.ink : c.muted, alignSelf: 'center' }]}>{text}</Text>
+      {end}
     </View>
   );
   return (
@@ -329,7 +344,12 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
       {bad ? <Card><Wrong testID="confirm-wrong">{A.confirm[state as 'other' | 'hidden' | 'expired']}</Wrong></Card> : (
         <Card>
           {step(opened, A.confirm.opened)}
-          {step(state === 'ok', A.confirm.waiting)}
+          {step(
+            state === 'ok',
+            A.confirm.waiting,
+            state === 'ok' ? null : <Text testID="confirm-left" accessibilityLabel={`${A.confirm.left}${A.comma}${f.num(clockOf(left))}`} style={[p.time, { color: left < 30 ? red : c.ink }]}>{whole(f.num(clockOf(left)))}</Text>,
+            opened && state === 'waiting',
+          )}
           {state === 'ok' ? step(false, A.confirm.entering) : null}
         </Card>
       )}

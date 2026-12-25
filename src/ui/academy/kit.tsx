@@ -1,6 +1,6 @@
 /** The pieces the academies' pages are built of, as the board drew them, in the app's own colours. */
-import type { ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useMemo, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ayahCount, ayahsIn, initialOf, type Ayah } from '../../domain/academy';
 import { academyLang, academyText as A } from '../../i18n/academy';
@@ -8,10 +8,13 @@ import { SURAS } from '../../data/quranMeta';
 import type { Fmt } from '../../i18n/format';
 import { star8 } from '../components/AppBackground';
 import { tintOf } from '../components/ColorTile';
+import { useLoop } from '../components/CardMotion';
 import { Icon, type IconName } from '../components/Icon';
 import { Loading } from '../components/Loading';
 import { FONTS, MIN_TOUCH, softCard } from '../theme';
 import { suraName } from '../quranUi';
+import { useAppActive } from '../useAppActive';
+import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
 import { useAcademy } from './store';
 
@@ -160,6 +163,15 @@ export function Check({ on = true }: { on?: boolean }) {
   ) : (
     <View style={[styles.check, styles.checkOff, { borderColor: c.muted }]} />
   );
+}
+
+/** Waiting for something: the same circle, turning. */
+export function Spin() {
+  const { tokens: c } = useUi();
+  const turn = useMemo(() => new Animated.Value(0), []);
+  const still = useReducedMotion();
+  useLoop(turn, 900, useAppActive() && !still);
+  return <Animated.View testID="academy-spin" style={[styles.check, styles.spin, { borderColor: c.line, borderTopColor: c.accent, transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]} />;
 }
 
 export function Pill({ text, hue = HUES.green, testID }: { text: string; hue?: string; testID?: string }) {
@@ -360,6 +372,7 @@ export const styles = StyleSheet.create({
   rowTitle: { alignSelf: 'flex-start', fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 23 },
   rowSub: { alignSelf: 'flex-start', fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20 },
   check: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  spin: { borderWidth: 3 },
   checkOff: { borderWidth: 1.5, opacity: 0.6 },
   pill: { borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4, flexShrink: 0 },
   pillText: { fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 20 },

@@ -454,6 +454,25 @@ describe('when something is wrong', () => {
     await press('confirm-change');
     await see('academy-phone');
   });
+  it('counts the code’s three minutes down, its circle turning, and says when they are over (25 Dec)', async () => {
+    const demo = demoAcademyApi(clock, 60 * 60_000);
+    academy.use({ ...demo, send: async (m, path, b) => (path === 'login/poll' ? { state: 'waiting' } : demo.send(m, path, b)) as never });
+    await renderWithApp(shell(), { now: clock() });
+    await openAcademy();
+    await press('academy-alnoor');
+    await press('academy-sign-in');
+    await type('phone-number', '1001234567');
+    await press('phone-whatsapp');
+    await see('academy-confirm');
+    expect(screen.getByTestId('confirm-left')).toHaveTextContent('٣:٠٠');
+    expect(screen.queryByTestId('academy-spin')).toBeNull();
+    await press('confirm-open');
+    await see('academy-spin');
+    await act(async () => academy.set({ loginAt: Date.now() - 100_000 }));
+    await waitFor(() => expect(screen.getByTestId('confirm-left')).toHaveTextContent(/١:(٢٠|١٩)/), { timeout: 3000 });
+    await act(async () => academy.set({ loginAt: Date.now() - 190_000 }));
+    await waitFor(() => expect(screen.getByTestId('confirm-wrong')).toHaveTextContent(A.confirm.expired), { timeout: 3000 });
+  });
   it("shows each academy in the look the owner gave it, and its own mark", async () => {
     const demo = demoAcademyApi(clock, 0);
     const logo = 'a'.repeat(32);

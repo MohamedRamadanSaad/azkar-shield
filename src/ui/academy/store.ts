@@ -23,6 +23,8 @@ export interface AcademyState {
   readonly country: string;
   readonly phone: string;
   readonly login: LoginStart | null;
+  /** When that code was made (ms): it lives CODE_SECS. */
+  readonly loginAt: number;
   /** WhatsApp was opened with this code: we ask whether it arrived. */
   readonly sending: boolean;
   /** «تذكّرني»: the key and the number stay on this phone after the app is closed. */
@@ -32,14 +34,14 @@ export interface AcademyState {
   readonly tab: string;
 }
 
-const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
+const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, loginAt: 0, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
 let state = fresh(ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
 const listeners = new Set<() => void>();
 /** The code outlives the app being closed behind WhatsApp, until its own time ends. */
 const keepEntry = async (login?: LoginStart) => {
   if (state.api.demo) return;
   const { role, country, phone, academy: chosen, signUp } = state;
-  const code = login ? { login, until: Date.now() + login.secs * 1000 } : {};
+  const code = login ? { login, until: state.loginAt + login.secs * 1000 } : {};
   await saveAcademyEntry(login || state.remember ? { role, country, phone, academy: chosen, ...(login && signUp ? { fresh: true } : {}), ...code } : null).catch(() => undefined);
 };
 const set = (change: Partial<AcademyState>) => {
@@ -65,7 +67,7 @@ export const academy = {
     if (state.ready || state.api !== api) return;
     api.setToken(session?.token ?? null);
     const login = !session && entry?.login && (entry.until ?? 0) > Date.now() ? entry.login : null;
-    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, signUp: !!login && !!entry?.fresh, login, sending: !!login });
+    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, signUp: !!login && !!entry?.fresh, login, loginAt: login ? entry!.until! - login.secs * 1000 : 0, sending: !!login });
     if (session) await academy.refresh();
   },
   refresh: async () => {
@@ -76,6 +78,8 @@ export const academy = {
       else throw e;
     }
   },
+  /** A new code, and its three minutes begin. */
+  code: (login: LoginStart) => set({ login, loginAt: Date.now() }),
   /** WhatsApp opens with the code. */
   sending: async () => {
     if (!state.login) return;

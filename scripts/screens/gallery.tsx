@@ -546,7 +546,7 @@ function AcademyPage() {
         const looks = ([['stars', '#0E7A53', 'أكاديمية النور المبين', 'السادات'], ['waves', '#1E3A66', 'أكاديمية الفرقان', 'تحفيظ القرآن الكريم والتجويد والقراءات عن بُعد لجميع الأعمار'], ['light', '#8A2F3B', 'دار الهدى', ''], ['still', '#8A5A12', 'حلقات المسجد', 'مدينة نصر']] as const).map(([motion, color, name, at], i) => ({ id: i ? `a${i}` : 'alnoor', name, place: at, look: { motion, color, logo: '' } }));
         academy.use({ ...api, get: async (path) => (path === 'academies' ? { academies: looks, sms: false } : {}) as never }, { ready: true, role });
       } else if (['start', 'enter'].includes(what)) academy.use({ ...api, get: async (path, q) => (path === 'academies' ? { academies: [place], sms: false } : api.get(path, q)) as never }, base);
-      else if (['phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login });
+      else if (['phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login, loginAt: Date.now() - 19_000, sending: what === 'confirm' });
       else {
         let me = await api.get<Me>('me');
         if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story' && what !== 'no-student') {

@@ -20,6 +20,8 @@ export interface LoginStart {
   readonly to: string;
   readonly secs: number;
 }
+/** His message is taken for three minutes (the server's LOGIN_SECS); `secs` leaves him two more to come back. */
+export const CODE_SECS = 180;
 export type LoginState = { readonly state: 'waiting' | 'other' | 'hidden' } | ({ readonly state: 'ok'; readonly token: string } & Me);
 
 export interface AcademyApi {

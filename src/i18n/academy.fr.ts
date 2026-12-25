@@ -86,6 +86,7 @@ export const academyFr: AcademyText = {
     again: 'Ouvrir WhatsApp de nouveau',
     opened: 'WhatsApp a été ouvert',
     waiting: 'En attente de votre message',
+    left: 'Validité du code',
     entering: 'Connexion en cours…',
     other: 'Le message vient d’un autre numéro. Envoyez-le depuis le WhatsApp du numéro écrit, ou changez le numéro.',
     hidden: 'WhatsApp masque votre numéro, nous n’avons pas pu le vérifier. Entrez avec un autre numéro WhatsApp.',
