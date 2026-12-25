@@ -1,11 +1,11 @@
 /**
- * «أصوات مقترحة للتنبيهات» (Mohamed, 25 Dec): sounds the app offers for its alarms, the one before a
+ * «مختارات صوتية» (Mohamed, 25 Dec): sounds the app offers for its alarms, the one before a
  * prayer and the azkar reminders. Each is a file in assets/sounds, listed in app.json so that Android
  * has it in res/raw; the app plays it itself (AlarmSoundService), whole, so an ayah is not cut by a
  * timer.
  *
  * alert_jamanahum: Al Imran 25 and 26, recited; the file Mohamed supplied on 25 Dec, re-encoded to
- * 96 kbps mono. Its reciter and the right to publish it are still to be confirmed before production.
+ * 96 kbps mono. Published with no reciter's name, as Mohamed decided the same day.
  */
 import type { AlertSoundId, Lang } from '../domain/types';
 

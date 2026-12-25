@@ -110,8 +110,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         if (!academy.get().sending) return;
         const home: Route = { name: 'home' };
         const first: Route = { name: 'academy', view: { at: 'home' }, back: home };
-        const phone: Route = { name: 'academy', view: { at: 'phone' }, back: first };
-        setNav((n) => (n.route.name === 'home' && !n.history.length ? { route: { name: 'academy', view: { at: 'confirm' }, back: phone }, history: [home, first, phone] } : n));
+        const enter: Route = { name: 'academy', view: { at: 'enter' }, back: first };
+        const phone: Route = { name: 'academy', view: { at: 'phone' }, back: enter };
+        setNav((n) => (n.route.name === 'home' && !n.history.length ? { route: { name: 'academy', view: { at: 'confirm' }, back: phone }, history: [home, first, enter, phone] } : n));
       });
   }, [showAcademy]);
   /** The mushaf asked for full screen: the tab bar steps aside. */

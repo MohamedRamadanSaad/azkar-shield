@@ -1,5 +1,5 @@
 /**
- * «أصوات مقترحة للتنبيهات» (Mohamed, 25 Dec), under the prayers' alerts: each sound the app suggests,
+ * «مختارات صوتية» (Mohamed, 25 Dec), under the prayers' alerts: each sound the app suggests,
  * to hear, and to use for the alarm before any prayer or for the morning and evening azkar reminder.
  * Tapping one turns that alarm on with this sound; tapping it again puts the alarm back as it was.
  */

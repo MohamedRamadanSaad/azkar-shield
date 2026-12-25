@@ -20,6 +20,9 @@ export interface Academy {
   readonly name: string;
   readonly place: string;
   readonly look?: AcademyLook;
+  /** Its own site and Facebook page, when the owner wrote them in the site's panel. */
+  readonly website?: string;
+  readonly facebook?: string;
 }
 /** How an academy's card looks, chosen by the owner on the site: `logo` names its picture on the server, empty when it has none. */
 export interface AcademyLook {

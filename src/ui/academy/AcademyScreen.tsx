@@ -4,7 +4,7 @@ import { setAcademyLang } from '../../i18n/academy';
 import { useUi } from '../useUi';
 import { ContestEdit, ContestTable, Judge, StaffContests } from './committee';
 import { ContestPage, ContestsPage } from './contest';
-import { Confirm, NotStaff, Phone, Start } from './entry';
+import { Confirm, Enter, NoStudent, NotStaff, Phone, Start } from './entry';
 import { Join, Join2, Sahaba, Waiting } from './join';
 import { Asking, Page } from './kit';
 import { CirclePage, RequestPage, SetWird } from './staff';
@@ -22,9 +22,9 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
     if (!ready) void run(academy.open);
   }, [ready, run]);
   if (!ready) return <Page testID="academy-opening"><Asking error={null} onRetry={() => undefined} /></Page>;
-  if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : <Start nav={nav} />;
+  if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : view.at === 'enter' && st.academy ? <Enter nav={nav} /> : <Start nav={nav} />;
   if (!st.me) return <Page testID="academy-opening"><Asking error={error} onRetry={() => void run(academy.refresh)} /></Page>;
-  if (st.choosing) return <Start nav={nav} />;
+  if (st.choosing) return st.choosing === 'academy' ? <Start nav={nav} /> : <Enter nav={nav} />;
   if (st.session.role !== 'student') {
     if (!currentStaff(st)) return <NotStaff nav={nav} />;
     switch (view.at) {
@@ -50,7 +50,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (view.at === 'join2') return <Join2 nav={nav} />;
   if (view.at === 'sahaba') return <Sahaba nav={nav} />;
   const student = currentStudent(st);
-  if (!student) return <Join nav={nav} />;
+  if (!student) return st.signUp ? <Join nav={nav} /> : <NoStudent nav={nav} />;
   if (student.state !== 'accepted') return <Waiting student={student} nav={nav} />;
   switch (view.at) {
     case 'dhikr':

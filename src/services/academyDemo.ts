@@ -47,7 +47,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     { id: 'c1', name: 'مسابقة رمضان', from: [46, 1], to: [114, 6], start: addDaysToKey(today(), -18), test: addDaysToKey(today(), 9), days: 27, weights: [70, 15, 15], jabr: 15, done: false },
     { id: 'c2', name: 'مسابقة جزء عمّ', from: [78, 1], to: [114, 6], start: today(), test: addDaysToKey(today(), 40), days: 40, weights: [70, 15, 15], jabr: 15, done: false },
   ];
-  const entries: Entry[] = students.slice(1).map((s, i) => ({ contest: 'c1', student: s.id, number: `RM-2026-${1000 + i}`, quran: i < 2 ? 660 - 80 * i : null, prayers: null, jabr: i === 0 ? 10 : null, result: null }));
+  const entries: Entry[] = students.slice(1).map((s, i) => ({ contest: 'c1', student: s.id, number: `RM-2027-${1000 + i}`, quran: i < 2 ? 660 - 80 * i : null, prayers: null, jabr: i === 0 ? 10 : null, result: null }));
   let signedIn: string | null = null;
 
   const emptyDay = (day: string): DayLog => ({ day, morning: 0, evening: 0, dhikr: 0, beads: 0, prayers: {} });
@@ -243,7 +243,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       if (what === 'enter') {
         const old = entryOf(c.id, s.id);
         if (!old && (c.done || today() >= c.test)) return fail('closed');
-        const series = c.name.includes('رمضان') ? 'RM-2026' : `MS-${c.test.slice(0, 4)}`;
+        const series = c.name.includes('رمضان') ? 'RM-2027' : `MS-${c.test.slice(0, 4)}`;
         const number = old?.number ?? `${series}-${1000 + entries.filter((e) => e.number.startsWith(series)).length}`;
         if (!old) entries.push({ contest: c.id, student: s.id, number, quran: null, prayers: null, jabr: null, result: null });
         return { number };

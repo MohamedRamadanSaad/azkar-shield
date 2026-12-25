@@ -24,7 +24,7 @@ const errors: Readonly<Record<string, string>> = {
 
 export const academyPt: AcademyText = {
   comma: ', ',
-  title: 'Academias do Alcorão e concursos',
+  title: 'Academias do Alcorão',
   mine: 'A minha academia',
   error: (word) => errors[word] ?? errors.server,
   retry: 'Tentar de novo',
@@ -46,10 +46,23 @@ export const academyPt: AcademyText = {
     note: 'Os diretores e os professores são adicionados pela equipa da aplicação: só um número registado pode entrar como tal.',
     next: 'Seguinte',
   },
+  /** One academy's page before he is in: his role, then in or a new account. */
+  enter: {
+    website: 'Site da academia',
+    facebook: 'Página da academia no Facebook',
+    title: 'Entrar na academia',
+    signIn: 'Iniciar sessão',
+    signUp: 'Criar conta',
+    go: 'Entrar',
+    other: 'Outra academia',
+    none: 'Nenhum aluno tem este número',
+    noneBody: 'O número é seu, mas nenhum aluno desta academia o tem. Crie uma conta ou tente outro número.',
+  },
   phone: {
     title: 'Número de telefone',
     ask: 'Introduza o seu número',
     why: 'Confirmamos que é seu e o pedido segue para o professor. Para uma criança: o número de um dos pais.',
+    whyIn: 'Confirmamos que é seu e a sua academia abre.',
     staffWhy: 'Confirmamos que é o número registado pela equipa da aplicação.',
     code: (name, code) => `Indicativo: ${name} ${code}`,
     verify: 'Verificar pelo WhatsApp',

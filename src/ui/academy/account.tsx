@@ -36,7 +36,7 @@ export function AccountSheet({ visible, onClose, nav }: { visible: boolean; onCl
           }} /> : null}
           <Row last testID="account-role" lead={<Tile icon="userShield" hue={HUES.blue} />} title={A.account.role} onPress={() => {
             close();
-            academy.set({ choosing: true });
+            academy.set({ choosing: 'role' });
           }} />
         </Card>
       </SheetBody>

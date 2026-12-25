@@ -379,7 +379,19 @@ function __audit({ lang, mode }) {
       if (r.left < p.left - 1 || r.right > p.right + 1) add('outside-card', el, `${Math.round(r.left)}–${Math.round(r.right)} outside card ${Math.round(p.left)}–${Math.round(p.right)} (${testPath(a)})`);
       break;
     }
-    // Switches are drawn small on the web but have Android's 48 dp touch area; calendar day cells are a 7-column grid.
+    // The day's times are columns: every picture of the sky under the one above, every countdown one line, every row as tall.
+  const rows = [...document.querySelectorAll('[data-testid^="prayer-row-"]')].filter((el) => visible(el) && el.getAttribute('data-testid') !== 'prayer-row-sunrise');
+  const skies = rows.map((r) => r.querySelector('[data-testid^="prayer-weather-"] svg')).filter(Boolean).map((x) => x.getBoundingClientRect().left);
+  if (skies.length && Math.max(...skies) - Math.min(...skies) > 1.5) add('misaligned', rows[0], `the sky pictures stand at ${skies.map(Math.round).join(', ')}`);
+  for (const el of document.querySelectorAll('[data-testid^="prayer-left-"]')) {
+    if (!visible(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.bottom / 6)));
+    if (lines.size > 1) add('two-lines', el, 'the countdown broke into two lines');
+  }
+
+  // Switches are drawn small on the web but have Android's 48 dp touch area; calendar day cells are a 7-column grid.
     const gridCell = /^(cal|stat)-day-/.test(el.getAttribute('data-testid') || '');
     if (tappable && mode === 'app' && role !== 'switch' && !gridCell && (r.width < 44 || r.height < 44)) {
       const label = el.getAttribute('aria-label') || el.innerText || el.getAttribute('data-testid') || '';

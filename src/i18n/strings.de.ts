@@ -1338,8 +1338,8 @@ export const de: Strings = {
       less: 'Eine Minute weniger',
       more: 'Eine Minute mehr',
       sound: 'Ton',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Vorgeschlagener Ton', ringtone: 'Klingelton des Telefons', file: 'Audiodatei' },
-      soundHints: { adhan: 'Der in den Einstellungen gewählte Muezzin', takbir: 'Die ersten zwei Takbire des gewählten Muezzins', suggested: 'Einer der vorgeschlagenen Töne in den Einstellungen', ringtone: 'Aus den Klingeltönen des Telefons', file: 'Aus den Dateien des Telefons' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audioauswahl', ringtone: 'Klingelton des Telefons', file: 'Audiodatei' },
+      soundHints: { adhan: 'Der in den Einstellungen gewählte Muezzin', takbir: 'Die ersten zwei Takbire des gewählten Muezzins', suggested: 'Aus der Audioauswahl in den Einstellungen', ringtone: 'Aus den Klingeltönen des Telefons', file: 'Aus den Dateien des Telefons' },
       notPicked: 'Nicht gewählt',
       pick: 'Wählen',
       duration: 'Dauer',
@@ -1349,9 +1349,9 @@ export const de: Strings = {
       save: 'Speichern',
       noPicker: 'Die Klingeltonliste ließ sich auf diesem Telefon nicht öffnen',
     },
-    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    /** «مختارات صوتية», under the prayers' alerts. */
     alertSounds: {
-      title: 'Vorgeschlagene Töne für Hinweise',
+      title: 'Audioauswahl',
       use: 'Verwenden für',
       before: (name) => `Vor ${name}`,
       useA11y: (sound, where) => `${sound}, ${where}`,

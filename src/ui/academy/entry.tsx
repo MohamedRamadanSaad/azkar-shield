@@ -1,5 +1,5 @@
 /** Coming in: the academy and the role, the phone, and the code sent to us from WhatsApp. */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Linking, Pressable, Text, View } from 'react-native';
 import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../../data/countries';
 import { COUNTRIES, flagOf, fold, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
@@ -7,12 +7,13 @@ import { countryIn } from '../../data/countryNames';
 import { academyText as A } from '../../i18n/academy';
 import type { LoginStart, LoginState } from '../../services/academyApi';
 import { BottomSheet } from '../components/BottomSheet';
+import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { softCard } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useAppActive } from '../useAppActive';
 import { useUi } from '../useUi';
-import { Asking, Button, Card, Check, GREEN, Heading, Hint, HUES, Input, Page, Row, styles as k, Tile, Wrong } from './kit';
+import { Asking, Button, Card, Check, Heading, Hint, HUES, Input, Page, Row, styles as k, Tile, whole, Wrong } from './kit';
 import { AcademyCard, AcademyMark } from './look';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork, wordOf } from './store';
 import { entryStyles as s } from './sheets';
@@ -24,72 +25,119 @@ const ROLES: readonly { role: AcademyRole; icon: IconName; hue: string }[] = [
   { role: 'admin', icon: 'userShield', hue: HUES.violet },
 ];
 
+/** First the academy alone (Mohamed, 25 Dec); who he is and how he enters come on its own page. */
 export function Start({ nav }: { nav: AcademyNav }) {
-  const { tokens: c } = useUi();
+  const { rtl } = useUi();
   const st = useAcademy();
   const { data, error, reload } = useAsk<{ academies: Academy[] }>('academies');
-  const list = data?.academies ?? [];
-  const { session } = st;
-  const chosen = st.academy ?? list.find((x) => x.id === session?.academyId) ?? list[0] ?? null;
-  // Choosing again from his own page: back returns to it, as he was.
-  useBackStep(st.choosing && !!(session?.role === 'student' ? currentStudent(st) : currentStaff(st)), () => academy.set({ choosing: false, role: session?.role }));
+  // Already in, from his own page: back returns to the roles he came from.
+  useBackStep(!!st.session && hasPlace(st), () => academy.set({ choosing: 'role' }));
   return (
-    <Page
-      testID="academy-start"
-      footer={
-        chosen ? (
-          <Button
-            testID="academy-next"
-            text={A.start.next}
-            onPress={() => {
-              academy.set({ academy: chosen });
-              // The number was already proved: only the role changes.
-              if (session) void academy.change({ role: st.role, academyId: chosen.id, student: undefined }).then(nav.home);
-              else nav.go({ at: 'phone' });
-            }}
-          />
-        ) : null
-      }
-    >
+    <Page testID="academy-start">
       {!data ? (
         <Asking error={error} onRetry={reload} />
       ) : (
         <>
           <Heading>{A.start.pick}</Heading>
-          {list.map((a) => (
-            <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="radio" accessibilityState={{ selected: a.id === chosen?.id }} accessibilityLabel={`${a.name}${A.comma}${a.place}`} onPress={() => academy.set({ academy: a })}>
-              <AcademyCard look={a.look}>
-                <View style={s.line}>
-                  <AcademyMark id={a.id} look={a.look} />
-                  <View style={k.words}>
-                    <Text style={k.onColor}>{a.name}</Text>
-                    <Text style={k.onColorSub}>{a.place}</Text>
-                  </View>
-                  <View style={[k.check, s.white, a.id !== chosen?.id && s.faint]}>{a.id === chosen?.id ? <Icon name="check" size={16} color={GREEN} strokeWidth={2.6} /> : null}</View>
-                </View>
-              </AcademyCard>
+          {data.academies.map((a) => (
+            <Pressable
+              key={a.id}
+              testID={`academy-${a.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${a.name}${A.comma}${a.place}`}
+              onPress={() => {
+                academy.set({ academy: a, ...(st.session ? { choosing: 'role' as const } : {}) });
+                if (!st.session) nav.go({ at: 'enter' });
+              }}
+              style={({ pressed }) => (pressed ? k.pressed : null)}
+            >
+              <AcademyTop a={a} end={<Chevron direction={rtl ? 'left' : 'right'} size={20} color="#FFFFFF" />} />
             </Pressable>
           ))}
-          <Heading>{A.start.as}</Heading>
-          {ROLES.map(({ role, icon, hue }) => {
-            const on = st.role === role;
-            return (
-              <Pressable
-                key={role}
-                testID={`academy-role-${role}`}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${A.start.roles[role]}${A.comma}${A.start.roleHints[role]}`}
-                onPress={() => academy.set({ role })}
-                style={[softCard(c, 20), s.role, { borderWidth: 2, borderColor: on ? c.accent : 'transparent' }]}
-              >
-                <Row last lead={<Tile icon={icon} hue={hue} />} title={A.start.roles[role]} sub={A.start.roleHints[role]} end={<Check on={on} />} />
-              </Pressable>
-            );
-          })}
-          <Hint>{A.start.note}</Hint>
         </>
       )}
+    </Page>
+  );
+}
+
+function AcademyTop({ a, end }: { a: Academy; end?: ReactNode }) {
+  return (
+    <AcademyCard look={a.look}>
+      <View style={s.line}>
+        <AcademyMark id={a.id} look={a.look} />
+        <View style={k.words}>
+          <Text style={k.onColor}>{whole(a.name)}</Text>
+          <Text style={k.onColorSub}>{whole(a.place)}</Text>
+        </View>
+        <AcademyLinks a={a} />
+        {end}
+      </View>
+    </AcademyCard>
+  );
+}
+
+/** Its site and its Facebook page (Mohamed, 25 Dec), each only when the owner wrote it. */
+function AcademyLinks({ a }: { a: Academy }) {
+  const links = ([['website', 'globe'], ['facebook', 'facebook']] as const).filter(([key]) => /^https?:\/\//i.test(a[key] ?? ''));
+  if (!links.length) return null;
+  return (
+    <View style={s.links}>
+      {links.map(([key, icon]) => (
+        <Pressable key={key} testID={`academy-${key}-${a.id}`} accessibilityRole="link" accessibilityLabel={`${A.enter[key]}${A.comma}${a.name}`} hitSlop={4} onPress={() => void Linking.openURL(a[key]!).catch(() => undefined)} style={({ pressed }) => [s.link, pressed && k.pressed]}>
+          <Icon name={icon} size={20} color="#FFFFFF" />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const hasPlace = (st: ReturnType<typeof useAcademy>) => !!(st.session?.role === 'student' ? currentStudent(st) : currentStaff(st));
+
+/** One academy: his role in it, then «تسجيل الدخول» or, for a student, «إنشاء حساب» (Mohamed, 25 Dec). */
+export function Enter({ nav }: { nav: AcademyNav }) {
+  const { tokens: c } = useUi();
+  const st = useAcademy();
+  const { data } = useAsk<{ academies: Academy[] }>('academies');
+  const { session } = st;
+  const chosen = (st.academy ?? data?.academies.find((x) => x.id === session?.academyId)) || null;
+  // Already in: back is to his own page when he has one, else to the academies.
+  useBackStep(!!session, () => academy.set(hasPlace(st) ? { choosing: false, role: session?.role, academy: null } : { choosing: 'academy' }));
+  const go = (signUp: boolean) => {
+    academy.set({ signUp });
+    if (!session) return nav.go({ at: 'phone' });
+    // The number was already proved: only the place changes.
+    void academy.change({ role: st.role, academyId: chosen?.id ?? session.academyId, student: undefined }).then(nav.home);
+  };
+  return (
+    <Page
+      testID="academy-enter"
+      footer={
+        <>
+          <Button testID="academy-sign-in" text={session ? A.enter.go : A.enter.signIn} onPress={() => go(false)} />
+          {st.role === 'student' ? <Button testID="academy-sign-up" kind="soft" text={A.enter.signUp} onPress={() => go(true)} /> : null}
+        </>
+      }
+    >
+      {chosen ? <AcademyTop a={chosen} /> : null}
+      {session ? <Button testID="academy-other" kind="soft" text={A.enter.other} onPress={() => academy.set({ choosing: 'academy' })} /> : null}
+      <Heading>{A.start.as}</Heading>
+      {ROLES.map(({ role, icon, hue }) => {
+        const on = st.role === role;
+        return (
+          <Pressable
+            key={role}
+            testID={`academy-role-${role}`}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${A.start.roles[role]}${A.comma}${A.start.roleHints[role]}`}
+            onPress={() => academy.set({ role })}
+            style={[softCard(c, 20), s.role, { borderWidth: 2, borderColor: on ? c.accent : 'transparent' }]}
+          >
+            <Row last lead={<Tile icon={icon} hue={hue} />} title={A.start.roles[role]} sub={A.start.roleHints[role]} end={<Check on={on} />} />
+          </Pressable>
+        );
+      })}
+      {st.role === 'student' ? null : <Hint>{A.start.note}</Hint>}
     </Page>
   );
 }
@@ -163,7 +211,7 @@ export function Phone({ nav }: { nav: AcademyNav }) {
       <View style={s.head}>
         <Tile icon="phone" hue={HUES.green} size={48} />
         <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.phone.ask}</Text>
-        <Hint center>{st.role === 'student' ? A.phone.why : A.phone.staffWhy}</Hint>
+        <Hint center>{st.role !== 'student' ? A.phone.staffWhy : st.signUp ? A.phone.why : A.phone.whyIn}</Hint>
       </View>
       {/* A number is written from the left in every language, its code first. */}
       <View style={s.phoneRow}>
@@ -296,14 +344,17 @@ export function NotStaff({ nav }: { nav: AcademyNav }) {
   const { tokens: c } = useUi();
   const st = useAcademy();
   const role = st.session?.role ?? 'teacher';
-  useBackStep(!currentStaff(st), () => academy.set({ choosing: true }));
+  useBackStep(!currentStaff(st), () => academy.set({ choosing: 'role' }));
   if (currentStaff(st)) return null;
   return (
     <Page
       testID="academy-not-staff"
       footer={
         <>
-          <Button testID="not-staff-student" text={A.notStaff.asStudent} onPress={() => void academy.change({ role: 'student' })} />
+          <Button testID="not-staff-student" text={A.notStaff.asStudent} onPress={() => {
+            academy.set({ signUp: true });
+            void academy.change({ role: 'student' });
+          }} />
           <Button
             testID="not-staff-other"
             kind="soft"
@@ -320,6 +371,31 @@ export function NotStaff({ nav }: { nav: AcademyNav }) {
           <Tile icon="userShield" hue={HUES.amber} size={48} />
           <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.notStaff.title(A.start.roles[role])}</Text>
           <Hint center>{A.notStaff.body}</Hint>
+        </View>
+      </Card>
+    </Page>
+  );
+}
+
+/** The phone is his, and no student of this academy has it: he signed in where he needs a new account. */
+export function NoStudent({ nav }: { nav: AcademyNav }) {
+  const { tokens: c } = useUi();
+  useBackStep(true, () => academy.set({ choosing: 'role' }));
+  return (
+    <Page
+      testID="academy-no-student"
+      footer={
+        <>
+          <Button testID="no-student-sign-up" text={A.enter.signUp} onPress={() => academy.set({ signUp: true })} />
+          <Button testID="no-student-other" kind="soft" text={A.notStaff.other} onPress={() => void academy.leave().then(() => nav.go({ at: 'phone' }))} />
+        </>
+      }
+    >
+      <Card>
+        <View style={s.head}>
+          <Tile icon="school" hue={HUES.amber} size={48} />
+          <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.enter.none}</Text>
+          <Hint center>{A.enter.noneBody}</Hint>
         </View>
       </Card>
     </Page>

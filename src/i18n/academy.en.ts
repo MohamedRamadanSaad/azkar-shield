@@ -46,10 +46,23 @@ export const academyEn: AcademyText = {
     note: 'Managers and teachers are added by the app’s team, so only a registered number can enter as one.',
     next: 'Next',
   },
+  /** One academy's page before he is in: his role, then in or a new account. */
+  enter: {
+    website: 'The academy’s website',
+    facebook: 'The academy’s Facebook page',
+    title: 'Enter the academy',
+    signIn: 'Sign in',
+    signUp: 'Create an account',
+    go: 'Enter',
+    other: 'Another academy',
+    none: 'No student has this number',
+    noneBody: 'The number is yours, but no student of this academy has it. Create an account, or try another number.',
+  },
   phone: {
     title: 'Phone number',
     ask: 'Enter your phone number',
     why: 'We make sure it is yours, then your request goes to the teacher. For a child: a parent’s number.',
+    whyIn: 'We make sure it is yours, then your academy opens.',
     staffWhy: 'We make sure it is the number registered with the app’s team.',
     code: (name, code) => `Country code: ${name} ${code}`,
     verify: 'Verify with WhatsApp',

@@ -16,8 +16,10 @@ export interface AcademyState {
   readonly me: Me | null;
   readonly academy: Academy | null;
   readonly role: AcademyRole;
-  /** He is in, and chooses again who he is: the first page is shown, with no new code from WhatsApp. */
-  readonly choosing: boolean;
+  /** He is in, and chooses again who he is, or in which academy, with no new code from WhatsApp. */
+  readonly choosing: false | 'role' | 'academy';
+  /** «إنشاء حساب», not «تسجيل الدخول»: after his number is proved the request form opens. */
+  readonly signUp: boolean;
   readonly country: string;
   readonly phone: string;
   readonly login: LoginStart | null;
@@ -30,15 +32,15 @@ export interface AcademyState {
   readonly tab: string;
 }
 
-const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, country: 'EG', phone: '', login: null, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
+const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
 let state = fresh(ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
 const listeners = new Set<() => void>();
 /** The code outlives the app being closed behind WhatsApp, until its own time ends. */
 const keepEntry = async (login?: LoginStart) => {
   if (state.api.demo) return;
-  const { role, country, phone, academy: chosen } = state;
+  const { role, country, phone, academy: chosen, signUp } = state;
   const code = login ? { login, until: Date.now() + login.secs * 1000 } : {};
-  await saveAcademyEntry(login || state.remember ? { role, country, phone, academy: chosen, ...code } : null).catch(() => undefined);
+  await saveAcademyEntry(login || state.remember ? { role, country, phone, academy: chosen, ...(login && signUp ? { fresh: true } : {}), ...code } : null).catch(() => undefined);
 };
 const set = (change: Partial<AcademyState>) => {
   state = { ...state, ...change };
@@ -63,7 +65,7 @@ export const academy = {
     if (state.ready || state.api !== api) return;
     api.setToken(session?.token ?? null);
     const login = !session && entry?.login && (entry.until ?? 0) > Date.now() ? entry.login : null;
-    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, login, sending: !!login });
+    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, signUp: !!login && !!entry?.fresh, login, sending: !!login });
     if (session) await academy.refresh();
   },
   refresh: async () => {
@@ -101,7 +103,7 @@ export const academy = {
   /** Out on this phone; `forget` (the account is deleted) drops his number too. */
   leave: async (forget = false) => {
     state.api.setToken(null);
-    set({ session: null, me: null, choosing: false, login: null, sending: false, form: EMPTY_FORM, tab: 'look', ...(forget ? { phone: '' } : {}) });
+    set({ session: null, me: null, choosing: false, signUp: false, login: null, sending: false, form: EMPTY_FORM, tab: 'look', ...(forget ? { phone: '' } : {}) });
     await Promise.all([saveAcademySession(null), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
   },
 };

@@ -113,6 +113,8 @@ export interface AcademyEntry {
   /** The phone may close the app while he is in WhatsApp: the code waits here until `until` (ms). */
   readonly login?: LoginStart;
   readonly until?: number;
+  /** He asked for a new account, not to sign in. */
+  readonly fresh?: boolean;
 }
 const ENTRY = 'academy.entry.v1';
 

@@ -46,10 +46,23 @@ export const academyFr: AcademyText = {
     note: 'Les directeurs et les enseignants sont ajoutés par l’équipe de l’application : seul un numéro enregistré peut entrer à ce titre.',
     next: 'Suivant',
   },
+  /** One academy's page before he is in: his role, then in or a new account. */
+  enter: {
+    website: 'Site de l’académie',
+    facebook: 'Page Facebook de l’académie',
+    title: 'Entrer dans l’académie',
+    signIn: 'Se connecter',
+    signUp: 'Créer un compte',
+    go: 'Entrer',
+    other: 'Une autre académie',
+    none: 'Aucun élève n’a ce numéro',
+    noneBody: 'Le numéro est bien le vôtre, mais aucun élève de cette académie ne l’a. Créez un compte ou essayez un autre numéro.',
+  },
   phone: {
     title: 'Numéro de téléphone',
     ask: 'Entrez votre numéro',
     why: 'Nous vérifions qu’il est à vous, puis votre demande part chez l’enseignant. Pour un enfant : le numéro d’un parent.',
+    whyIn: 'Nous vérifions qu’il est à vous, puis votre académie s’ouvre.',
     staffWhy: 'Nous vérifions que c’est le numéro enregistré par l’équipe de l’application.',
     code: (name, code) => `Indicatif : ${name} ${code}`,
     verify: 'Vérifier par WhatsApp',

@@ -89,7 +89,7 @@ describe('a contest', () => {
   const contest: MyContest = { id: 'c', name: 'x', from: [78, 1], to: [114, 6], start: '2027-01-12', test: '2027-02-08', days: 27, weights: [70, 15, 15], jabr: 15, done: false, number: null, result: null };
   const result = { total: 858, quran: 610, azkar: 133, prayers: 115, jabr: 0, said: 48, of: 54, dhikr: 0 };
   it('is open, then his until the recitation, then waits for its result', () => {
-    const his = { ...contest, number: 'RM-2026-1000' };
+    const his = { ...contest, number: 'RM-2027-1000' };
     expect(contestStage(contest, '2027-01-20')).toBe('open');
     expect(contestStage(his, '2027-02-08')).toBe('joined');
     expect(contestStage(his, '2027-02-09')).toBe('waiting');

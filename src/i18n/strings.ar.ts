@@ -1387,8 +1387,8 @@ export const ar = {
       less: 'دقيقة أقل',
       more: 'دقيقة أكثر',
       sound: 'الصوت',
-      sounds: { adhan: 'الأذان', takbir: 'تكبير', suggested: 'صوت مقترح', ringtone: 'رنة من الهاتف', file: 'ملف صوتي' },
-      soundHints: { adhan: 'صوت المؤذن المختار في الإعدادات', takbir: 'أول تكبيرتين بصوت المؤذن المختار', suggested: 'من الأصوات المقترحة في الإعدادات', ringtone: 'تُختار من نغمات الهاتف', file: 'من ملفات الهاتف' },
+      sounds: { adhan: 'الأذان', takbir: 'تكبير', suggested: 'مختارات صوتية', ringtone: 'رنة من الهاتف', file: 'ملف صوتي' },
+      soundHints: { adhan: 'صوت المؤذن المختار في الإعدادات', takbir: 'أول تكبيرتين بصوت المؤذن المختار', suggested: 'من المختارات الصوتية في الإعدادات', ringtone: 'تُختار من نغمات الهاتف', file: 'من ملفات الهاتف' },
       notPicked: 'لم يُختر بعد',
       pick: 'اختيار',
       duration: 'مدة التشغيل',
@@ -1398,9 +1398,9 @@ export const ar = {
       save: 'حفظ',
       noPicker: 'تعذّر فتح قائمة الرنات على هذا الهاتف',
     },
-    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    /** «مختارات صوتية», under the prayers' alerts. */
     alertSounds: {
-      title: 'أصوات مقترحة للتنبيهات',
+      title: 'مختارات صوتية',
       use: 'استخدمه في',
       before: (name: string) => `قبل ${name}`,
       useA11y: (sound: string, where: string) => `${sound}، ${where}`,

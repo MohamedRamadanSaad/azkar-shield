@@ -46,10 +46,23 @@ export const academyDe: AcademyText = {
     note: 'Leiter und Lehrer trägt das Team der App ein. So kann nur eine eingetragene Nummer als solche eintreten.',
     next: 'Weiter',
   },
+  /** One academy's page before he is in: his role, then in or a new account. */
+  enter: {
+    website: 'Website der Akademie',
+    facebook: 'Facebook-Seite der Akademie',
+    title: 'In die Akademie eintreten',
+    signIn: 'Anmelden',
+    signUp: 'Konto erstellen',
+    go: 'Eintreten',
+    other: 'Andere Akademie',
+    none: 'Kein Schüler hat diese Nummer',
+    noneBody: 'Die Nummer gehört dir, aber kein Schüler dieser Akademie hat sie. Erstelle ein Konto oder versuche eine andere Nummer.',
+  },
   phone: {
     title: 'Telefon',
     ask: 'Gib deine Telefonnummer ein',
     why: 'Wir prüfen, dass sie dir gehört, dann geht deine Anfrage an den Lehrer. Für ein Kind: die Nummer der Eltern.',
+    whyIn: 'Wir prüfen, dass sie dir gehört, dann öffnet sich deine Akademie.',
     staffWhy: 'Wir prüfen, dass es die beim Team eingetragene Nummer ist.',
     code: (name, code) => `Ländervorwahl: ${name} ${code}`,
     verify: 'Mit WhatsApp prüfen',

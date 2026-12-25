@@ -38,10 +38,10 @@ const openAcademy = async () => {
   await press('more-academy');
 };
 const enter = async (role: 'student' | 'teacher' | 'admin') => {
-  await see('academy-start');
-  await see(`academy-role-${role}`);
+  await see('academy-alnoor');
+  await press('academy-alnoor');
   await press(`academy-role-${role}`);
-  await press('academy-next');
+  await press(role === 'student' ? 'academy-sign-up' : 'academy-sign-in');
   await see('academy-phone');
   // The last country stays chosen: back to Egypt by the list.
   await press('phone-country');
@@ -101,8 +101,9 @@ it('takes a student from his phone to his marks', async () => {
   await see('academy-demo');
 
   // The phone's box says what is wrong, and the country is found by its number.
-  await see('academy-next');
-  await press('academy-next');
+  await see('academy-alnoor');
+  await press('academy-alnoor');
+  await press('academy-sign-up');
   await press('phone-whatsapp');
   expect(screen.getByTestId('phone-wrong')).toHaveTextContent(A.phone.problems.empty);
   await press('phone-country');
@@ -212,7 +213,7 @@ it('takes a student from his phone to his marks', async () => {
   expect(screen.getByText(A.contest.how)).toBeTruthy();
   await press('contest-enter');
   await see('contest-card');
-  const number = /RM-2026-1003/;
+  const number = /RM-2027-1003/;
   expect(screen.getByTestId('contest-number-latin')).toHaveTextContent(number);
   await press('contest-share');
   expect(share.mock.calls[0][0]).toEqual({ message: expect.stringMatching(number) });
@@ -413,7 +414,7 @@ describe('when something is wrong', () => {
     expect(screen.getByText(A.error('offline'))).toBeTruthy();
     down = false;
     await press('academy-retry');
-    await see('academy-role-student');
+    await see('academy-alnoor');
   });
   it('a phone nobody added as a teacher is told so, and may enter as a student', async () => {
     const demo = demoAcademyApi(clock, 0);
@@ -504,9 +505,11 @@ it('is there in the English app too, in English, and the server still gets the n
   await press('tab-more');
   expect(screen.getByTestId('more-academy')).toHaveTextContent('Quran academies and contests');
   await press('more-academy');
-  await see('academy-role-student');
+  await see('academy-alnoor');
+  await press('academy-alnoor');
   expect(screen.getByTestId('academy-role-student')).toHaveTextContent(/Student/);
-  await press('academy-next');
+  expect(screen.getByTestId('academy-sign-in')).toHaveTextContent('Sign in');
+  await press('academy-sign-up');
   await see('academy-phone');
   await press('phone-country');
   await type('country-search', 'saudi');

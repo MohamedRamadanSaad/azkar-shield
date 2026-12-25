@@ -1345,8 +1345,8 @@ export const fr: Strings = {
       less: 'Une minute de moins',
       more: 'Une minute de plus',
       sound: 'Son',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Son proposé', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
-      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Un des sons proposés dans les réglages', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Sélections audio', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
+      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Parmi les sélections audio des réglages', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
       notPicked: 'Non choisi',
       pick: 'Choisir',
       duration: 'Durée',
@@ -1356,9 +1356,9 @@ export const fr: Strings = {
       save: 'Enregistrer',
       noPicker: 'La liste des sonneries n’a pas pu s’ouvrir sur ce téléphone',
     },
-    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    /** «مختارات صوتية», under the prayers' alerts. */
     alertSounds: {
-      title: 'Sons proposés pour les alertes',
+      title: 'Sélections audio',
       use: 'L’utiliser pour',
       before: (name) => `Avant ${name}`,
       useA11y: (sound, where) => `${sound}, ${where}`,

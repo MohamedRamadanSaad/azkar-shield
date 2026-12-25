@@ -1352,8 +1352,8 @@ export const pt: Strings = {
       less: 'Menos um minuto',
       more: 'Mais um minuto',
       sound: 'Som',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Som sugerido', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
-      soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', suggested: 'Um dos sons sugeridos nas definições', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Seleções de áudio', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
+      soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', suggested: 'Das seleções de áudio nas definições', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
       notPicked: 'Nenhum',
       pick: 'Escolher',
       duration: 'Duração',
@@ -1363,9 +1363,9 @@ export const pt: Strings = {
       save: 'Guardar',
       noPicker: 'Não foi possível abrir a lista de toques neste telemóvel',
     },
-    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    /** «مختارات صوتية», under the prayers' alerts. */
     alertSounds: {
-      title: 'Sons sugeridos para os alertas',
+      title: 'Seleções de áudio',
       use: 'Usar em',
       before: (name) => `Antes de ${name}`,
       useA11y: (sound, where) => `${sound}, ${where}`,

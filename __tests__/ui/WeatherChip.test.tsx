@@ -1,5 +1,5 @@
 /** The temperature on home, and its switch (Mohamed, 16 Dec). */
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { screen, waitFor, within } from '@testing-library/react-native';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import type { Weather } from '../../src/domain/weather';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
@@ -56,21 +56,30 @@ describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={d} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
     const ids = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
     for (const id of ids) await screen.findByTestId(`prayer-weather-${id}`);
-    // Each reading and each time reports its own width; the widest wins for all rows.
-    const widths: Record<string, [number, number]> = { fajr: [40, 60], dhuhr: [52, 70], asr: [46, 64], maghrib: [44, 62], isha: [48, 66] };
-    await act(async () => {
-      for (const id of ids) {
-        fireEvent(screen.getByTestId(`prayer-weather-${id}`).parent!, 'layout', { nativeEvent: { layout: { width: widths[id][0], height: 20 } } });
-        fireEvent(screen.getByTestId(`home-bell-${id}`).parent!, 'layout', { nativeEvent: { layout: { width: widths[id][1], height: 40 } } });
-        fireEvent(screen.getByTestId(`prayer-name-measure-${id}`, { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { width: 50 + widths[id][0], height: 40 } } });
-      }
-    });
-    const flat = (id: string) => Object.assign({}, ...[screen.getByTestId(id).props.style].flat(3).filter(Boolean));
-    for (const id of ids) {
-      expect(flat(`prayer-weather-cell-${id}`).minWidth).toBe(52);
-      expect(flat(`prayer-time-cell-${id}`).minWidth).toBe(70);
-      expect(flat(`prayer-name-cell-${id}`).flexBasis).toBe(106);
+    // Nothing is measured: every row carries, unseen, the same widest name, countdown, reading and time.
+    const held = (id: string) => {
+      const cell = within(screen.getByTestId(id));
+      const seen = cell.getAllByText(/./).length;
+      const all = cell.getAllByText(/./, { includeHiddenElements: true }).map((x) => String(x.props.children));
+      return all.slice(0, all.length - seen);
+    };
+    for (const cell of ['name', 'weather', 'time']) {
+      const rows = ids.map((id) => held(`prayer-${cell}-cell-${id}`));
+      expect(rows[0].length).toBeGreaterThan(0);
+      for (const row of rows) expect(row).toEqual(rows[0]);
     }
+    expect(held('prayer-name-cell-asr')).toContain('بعد ٣٣ س ٣٣ د ');
+  });
+
+  it('keeps each countdown on one line at every hour of the day, with nothing left from an earlier hour (Mohamed, 25 Dec)', async () => {
+    const evening = new Date(2026, 11, 16, 17, 30);
+    const none = { load: jest.fn(async () => null), fetch: jest.fn(async () => null) };
+    await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={none} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: evening });
+    const line = await screen.findByTestId('prayer-left-isha');
+    expect(line.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+    const room = () => within(screen.getByTestId('prayer-name-cell-isha')).getByText('بعد ٣٣ س ٣٣ د', { includeHiddenElements: true });
+    // Only Isha is left and its countdown is short, yet the column already holds the longest a day can have.
+    expect(room()).toBeTruthy();
   });
 
   it('shows nothing beside the prayers when the reading has no hours (offline or an old reading)', async () => {

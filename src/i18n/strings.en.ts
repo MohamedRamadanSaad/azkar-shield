@@ -1331,8 +1331,8 @@ export const en: Strings = {
       less: 'One minute less',
       more: 'One minute more',
       sound: 'Sound',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Suggested sound', ringtone: 'Phone ringtone', file: 'Audio file' },
-      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'One of the suggested sounds in settings', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio selections', ringtone: 'Phone ringtone', file: 'Audio file' },
+      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From the audio selections in settings', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
       notPicked: 'Not picked yet',
       pick: 'Pick',
       duration: 'Play for',
@@ -1342,9 +1342,9 @@ export const en: Strings = {
       save: 'Save',
       noPicker: 'The ringtone list could not be opened on this phone',
     },
-    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    /** «مختارات صوتية», under the prayers' alerts. */
     alertSounds: {
-      title: 'Suggested alert sounds',
+      title: 'Audio selections',
       use: 'Use it for',
       before: (name) => `Before ${name}`,
       useA11y: (sound, where) => `${sound}, ${where}`,

@@ -35,9 +35,10 @@ const real = (more: Partial<ReturnType<typeof demoAcademyApi>> = {}) => ({ ...de
 const toCode = async (role = 'student') => {
   await press('tab-more');
   await press('more-academy');
-  await see('academy-next');
+  await see('academy-alnoor');
+  await press('academy-alnoor');
   await press(`academy-role-${role}`);
-  await press('academy-next');
+  await press(role === 'student' ? 'academy-sign-up' : 'academy-sign-in');
   await see('academy-phone');
   await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
 };
@@ -46,14 +47,20 @@ it('goes back page by page before entering', async () => {
   await start();
   await press('tab-more');
   await press('more-academy');
-  await see('academy-next');
-  await press('academy-next');
+  await see('academy-alnoor');
+  // Only the academies first; the roles are on the next page.
+  expect(screen.queryByTestId('academy-role-student')).toBeNull();
+  await press('academy-alnoor');
+  await see('academy-enter');
+  await press('academy-sign-in');
   await see('academy-phone');
   await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
   await press('phone-whatsapp');
   await see('academy-confirm');
   await back();
   expect(screen.getByTestId('academy-phone')).toBeTruthy();
+  await back();
+  expect(screen.getByTestId('academy-enter')).toBeTruthy();
   await back();
   expect(screen.getByTestId('academy-start')).toBeTruthy();
   await back();
@@ -108,13 +115,15 @@ it('opens again on the code when the phone closed the app behind WhatsApp', asyn
 
 it('has the earlier pages behind the code after opening again, and forgets it once left', async () => {
   const login = { id: 'l1', secret: 's', code: '482916', to: '966500000000', secs: 600 };
-  const entry = { role: 'student', country: 'EG', phone: '1001234567', academy: null, login, until: Date.now() + 60_000 };
+  const entry = { role: 'student', country: 'EG', phone: '1001234567', academy: { id: 'alnoor', name: 'x', place: '' }, login, until: Date.now() + 60_000 };
   await AsyncStorage.setItem('academy.entry.v1', JSON.stringify(entry));
   academy.use(real({ send: (async () => ({ state: 'waiting' })) as never }));
   await start();
   await see('academy-confirm');
   await back();
   expect(screen.getByTestId('academy-phone')).toBeTruthy();
+  await back();
+  expect(screen.getByTestId('academy-enter')).toBeTruthy();
   await back();
   expect(screen.getByTestId('academy-start')).toBeTruthy();
   await back();
@@ -161,14 +170,14 @@ it('goes back to the choice of role from the form, and enters as another with no
   const { token } = academy.get().session!;
   for (const leave of [back, () => press('top-back')]) {
     await leave();
-    expect(screen.getByTestId('academy-start')).toBeTruthy();
+    expect(screen.getByTestId('academy-enter')).toBeTruthy();
     await press('academy-role-student');
-    await press('academy-next');
+    await press('academy-sign-up');
     await see('academy-join');
   }
   await back();
   await press('academy-role-teacher');
-  await press('academy-next');
+  await press('academy-sign-in');
   await see('academy-circle');
   expect(academy.get().session).toMatchObject({ token, role: 'teacher' });
   expect(screen.queryByTestId('academy-phone')).toBeNull();
@@ -183,7 +192,11 @@ it('changes the role from the account, and back leaves everything as it was', as
   await see('academy-circle');
   await press('academy-account-row');
   await press('account-role');
+  await see('academy-enter');
+  // Another academy, and back again.
+  await press('academy-other');
   await see('academy-start');
+  await back();
   await press('academy-role-admin');
   await back();
   expect(screen.getByTestId('academy-circle')).toBeTruthy();
@@ -200,8 +213,54 @@ it('goes back to the choice of role when the number is on no list', async () => 
   await act(async () => academy.set({ me: { ...academy.get().me!, staff: [] } }));
   await see('academy-not-staff');
   await back();
+  expect(screen.getByTestId('academy-enter')).toBeTruthy();
+  await back();
   expect(screen.getByTestId('academy-start')).toBeTruthy();
   await back();
   expect(screen.queryByTestId('academy-start')).toBeNull();
   expect(left).toBe(false);
+});
+
+it('says a number has no student when he signs in, and opens the form when he asks for an account (Mohamed, 25 Dec)', async () => {
+  await start();
+  await press('tab-more');
+  await press('more-academy');
+  await see('academy-alnoor');
+  await press('academy-alnoor');
+  // A teacher or a manager is added by the owner: nothing to create.
+  await press('academy-role-teacher');
+  expect(screen.queryByTestId('academy-sign-up')).toBeNull();
+  await press('academy-role-student');
+  await press('academy-sign-in');
+  await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  await see('academy-no-student');
+  await press('no-student-sign-up');
+  await see('academy-join');
+  await back();
+  expect(screen.getByTestId('academy-enter')).toBeTruthy();
+});
+
+it('shows an academy\'s site and Facebook page only when they were written, and opens them (Mohamed, 25 Dec)', async () => {
+  const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+  opened.mockClear();
+  const demo = demoAcademyApi(clock, 0);
+  const list = [
+    { id: 'one', name: 'الأولى', place: '', website: 'https://one.example.org', facebook: 'https://www.facebook.com/one' },
+    { id: 'two', name: 'الثانية', place: '', website: '', facebook: 'javascript:alert(1)' },
+  ];
+  academy.use({ ...demo, get: async (path, q) => (path === 'academies' ? { academies: list } : demo.get(path, q)) as never });
+  await start();
+  await press('tab-more');
+  await press('more-academy');
+  await see('academy-website-one');
+  await press('academy-website-one');
+  await press('academy-facebook-one');
+  expect(opened.mock.calls.map((c) => c[0])).toEqual(['https://one.example.org', 'https://www.facebook.com/one']);
+  // Opening a link does not choose the academy.
+  expect(screen.getByTestId('academy-start')).toBeTruthy();
+  expect(screen.queryByTestId('academy-website-two')).toBeNull();
+  expect(screen.queryByTestId('academy-facebook-two')).toBeNull();
 });

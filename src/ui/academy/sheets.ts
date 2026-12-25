@@ -6,6 +6,8 @@ export const entryStyles = StyleSheet.create({
   mark: { borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   white: { backgroundColor: '#FFFFFF' },
+  links: { flexDirection: 'row', gap: 8 },
+  link: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   faint: { opacity: 0.35 },
   role: { paddingHorizontal: 12 },
   head: { alignItems: 'center', gap: 6, paddingVertical: 6 },

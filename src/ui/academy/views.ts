@@ -6,6 +6,8 @@ import type { AcademyState } from './store';
 
 export type AcademyView =
   | { at: 'home' }
+  /** One academy: who he is in it, then signing in or a new account. */
+  | { at: 'enter' }
   | { at: 'phone' }
   | { at: 'confirm' }
   | { at: 'join' }
@@ -38,10 +40,13 @@ export interface AcademyNav {
 export function academyTitle(view: AcademyView, s: AcademyState): string {
   switch (view.at) {
     case 'home': {
+      if (s.session && s.choosing === 'role') return A.enter.title;
       if (!s.session || s.choosing) return A.title;
       const staff = s.session.role !== 'student' ? s.me?.staff.find((x) => x.role === s.session!.role && x.academyId === s.session!.academyId) : null;
       return staff ? staff.circle || staff.academy : A.mine;
     }
+    case 'enter':
+      return A.enter.title;
     case 'phone':
       return A.phone.title;
     case 'confirm':

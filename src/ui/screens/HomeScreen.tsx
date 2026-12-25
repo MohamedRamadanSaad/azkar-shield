@@ -1,6 +1,6 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
 import { Chevron } from '../components/Chevron';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
 import { NAWAWI } from '../../data/nawawi';
@@ -19,7 +19,7 @@ import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { tintYears } from '../components/HijriYear';
 import { UpdateBanner } from '../components/UpdateBanner';
-import { HourChip, WeatherChip } from '../components/WeatherChip';
+import { HourChip, HourRoom, WeatherChip } from '../components/WeatherChip';
 import { hourAt, isDayAt, weatherLook } from '../../domain/weather';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
 import { TalibMark } from '../components/TalibScene';
@@ -154,15 +154,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // The scroll hint shows until the first scroll down, then not again while the app runs.
   const [hintOff, setHintOff] = useState(hintGone);
   const [viewH, setViewH] = useState(0);
-  // The temperatures stand in one column under each other (Mohamed, 21 Dec): the name, hour and
-  // time cells take the widest of their kind, measured from their content, in every row.
-  const [nameW, setNameW] = useState(0);
-  const [hourW, setHourW] = useState(0);
-  const [timeW, setTimeW] = useState(0);
-  const grow = (set: (f: (n: number) => number) => void) => (e: { nativeEvent: { layout: { width: number } } }) => {
-    const w = Math.ceil(e.nativeEvent.layout.width);
-    set((n) => (w > n ? w : n));
-  };
   const [contentH, setContentH] = useState(0);
   const lastPage = settings.quran.page;
   const lastRef = refOf(PAGE_STARTS[lastPage - 1]);
@@ -215,6 +206,19 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
     const h = hourAt(reading, atMs);
     return h ? { temp: h.temp, look: weatherLook(h.code, isDayAt(reading, atMs, snapshot.sunrise.atMs, maghribMs), h.clouds) } : null;
   };
+  // What each column of the times must hold at its widest: the longest countdown a day can have, the longest name,
+  // the day's longest time and reading, in the font's widest digits. Every row carries them unseen, so the columns
+  // stand under each other and a countdown is one line at any hour. (They were measured once and kept: a phone left
+  // open from Maghrib kept the short countdowns' width, and «د» fell to a second line; Mohamed, 21 and 25 Dec.)
+  const longest = (xs: string[]) => widest(xs.reduce((a, b) => (b.length > a.length ? b : a), ''));
+  const holds = {
+    left: t.home.leftBadge(widest(f.duration((23 * 60 + 33) * 60_000))),
+    name: snapshot.prayers.map((p) => p.name).reduce((a, b) => (b.length > a.length ? b : a), ''),
+    time: longest(snapshot.prayers.map((p) => p.time)),
+    temp: longest(snapshot.prayers.map((p) => hourOf(p.atMs)).map((h) => (h ? `${f.num(h.temp)}°` : ''))),
+  };
+  // How far the phone's text size may grow a row: on the narrowest phones not at all, for one line comes first.
+  const rowScale = screenW < 360 ? 1 : 1.3;
 
   return (
     <View style={s.root}>
@@ -289,16 +293,6 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 
       <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
       <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
-        {/* Each name and its countdown measured at their natural width, off the row, so the name column is
-            as wide as the widest of them and «بعد ١٤ س ٢٩ د» never breaks (Mohamed, 21 Dec). */}
-        <View testID="prayer-name-measure" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={s.measure}>
-          {snapshot.prayers.map((p) => (
-            <View key={p.id} testID={`prayer-name-measure-${p.id}`} style={s.nameBox} onLayout={grow(setNameW)}>
-              <Text style={[s.prayerName, p.isNext && s.bold]}>{p.name}</Text>
-              {leftOf(p.id) ? <Text style={[s.leftLine, p.isNext && s.bold]}>{t.home.leftBadge(f.duration(leftOf(p.id) as number))}</Text> : null}
-            </View>
-          ))}
-        </View>
         {snapshot.prayers.map((p, i) => (
           <Pressable
             key={p.id}
@@ -310,24 +304,26 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
           >
             {rowFlash(p.id)}
-            <View testID={`prayer-name-cell-${p.id}`} style={[s.nameCell, nameW > 0 && { flexBasis: nameW + 4 }]}>
-              <View style={s.nameBox}>
-              <Text style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
+            <View testID={`prayer-name-cell-${p.id}`} style={s.nameCell}>
+              <Hold>
+                <Text maxFontSizeMultiplier={rowScale} style={[s.prayerName, s.bold]}>{`${holds.name} `}</Text>
+                <Text maxFontSizeMultiplier={rowScale} style={[s.leftLine, s.bold]}>{`${holds.left} `}</Text>
+              </Hold>
+              <Text numberOfLines={1} maxFontSizeMultiplier={rowScale} style={[s.prayerName, { color: c.ink }, p.isNext && s.bold]}>{p.name}</Text>
               {/* How long is left until it, on its own line under the name (Mohamed, 15 Dec, design أ);
                   nothing once it has passed. */}
               {leftOf(p.id) ? (
-                <Text testID={`prayer-left-${p.id}`} style={[s.leftLine, { color: p.isNext ? c.accent : c.muted }, p.isNext && s.bold]}>
+                <Text testID={`prayer-left-${p.id}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={rowScale} style={[s.leftLine, { color: p.isNext ? c.accent : c.muted }, p.isNext && s.bold]}>
                   {t.home.leftBadge(f.duration(leftOf(p.id) as number))}
                 </Text>
               ) : null}
-              </View>
             </View>
             {(() => {
               const h = hourOf(p.atMs);
               return h ? (
-                <View style={[s.hourCell, hourW > 0 && { minWidth: hourW + 12 }]}>
-                  <View testID={`prayer-weather-cell-${p.id}`} style={[s.hourBox, hourW > 0 && { minWidth: hourW }]}>
-                  <View onLayout={grow(setHourW)}>
+                <View style={s.hourCell}>
+                  <View testID={`prayer-weather-cell-${p.id}`} style={s.hourBox}>
+                  <Hold><HourRoom text={holds.temp} /></Hold>
                   <HourChip
                     testID={`prayer-weather-${p.id}`}
                     temp={h.temp}
@@ -339,13 +335,13 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                     moon={h.look.night ? moonPhaseAt(new Date(p.atMs ?? now.getTime()), settings.location) : undefined}
                   />
                   </View>
-                  </View>
                 </View>
               ) : null;
             })()}
-            <View testID={`prayer-time-cell-${p.id}`} style={[s.timeCol, timeW > 0 && { minWidth: timeW }]}>
-            <View style={s.timeCell} onLayout={grow(setTimeW)}>
-              <Text style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
+            <View testID={`prayer-time-cell-${p.id}`} style={s.timeCol}>
+            <Hold><View style={s.timeCell}><Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, s.bold]}>{holds.time}</Text><View style={s.bellRoom} /></View></Hold>
+            <View style={s.timeCell}>
+              <Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, { color: c.ink }, p.isNext && s.bold]}>{p.time}</Text>
               {/* The alarm before the prayer, at the row's end, as in settings (Mohamed, 13 Dec). */}
               <AlarmBell
                 on={settings.preAlarms[p.id].on}
@@ -366,9 +362,9 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                   {rowFlash('sunrise')}
                   <View style={s.sunriseName}>
                     <Icon name="sun" size={16} color={c.muted} />
-                    <Text style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
+                    <Text maxFontSizeMultiplier={rowScale} style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
                   </View>
-                  <Text style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
+                  <Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
                 </Pressable>,
               ]
             : [row],
@@ -532,6 +528,14 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
 }
 
 /** The next prayer's live words or clock: only this text ticks each second, not the whole page. */
+/** The same text with every digit the widest of the font, so what it holds never outgrows it. */
+const widest = (s: string) => s.replace(/[٠-٩]/g, '٣').replace(/\d/g, '0');
+
+/** Gives its column the width of what is inside, unseen and with no height. */
+const Hold = ({ children }: { children: ReactNode }) => (
+  <View style={styles.hold} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>
+);
+
 function NextCount({ target, clock, f, show, style, testID }: { target: number; clock: () => Date; f: Fmt; show: 'phrase' | 'clock'; style: object; testID: string }) {
   const c = useCountdown(target, clock, f);
   return (
@@ -583,10 +587,8 @@ const styles = StyleSheet.create({
   nextRow: { borderStartWidth: 4, marginVertical: 2 },
   prayerName: { fontFamily: FONTS.medium, fontSize: 16 },
   // As wide as the widest name in the list (the same in every row); it gives way first on a narrow phone.
-  nameCell: { flexGrow: 0, flexShrink: 1, minWidth: 0, paddingVertical: 4 },
-  nameBox: { alignSelf: 'flex-start', maxWidth: '100%', gap: 1 },
-  // Lays the names out at their own width, unseen and taking no room.
-  measure: { position: 'absolute', top: 0, start: 0, width: 2000, height: 0, overflow: 'hidden', opacity: 0, alignItems: 'flex-start' },
+  nameCell: { flexGrow: 0, flexShrink: 1, minWidth: 0, paddingVertical: 4, gap: 1 },
+  hold: { height: 0, overflow: 'hidden', opacity: 0 },
   leftLine: { fontFamily: FONTS.regular, fontSize: 12.5 },
   prayerTime: { fontFamily: FONTS.medium, fontSize: 16 },
   bold: { fontFamily: FONTS.bold },
@@ -610,13 +612,14 @@ const styles = StyleSheet.create({
   pressedSoft: { opacity: 0.7 },
   placeTap: { flexShrink: 1 },
   timeCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bellRoom: { width: 32 },
   // Its own width always (never under the time on narrow phones with large text): the name wraps first.
   // Every row gives the weather the same middle band, and inside it one box as wide as the
   // widest reading, so the icons and the degrees stand under each other.
-  hourCell: { flexGrow: 1, flexShrink: 0, flexBasis: 0, alignItems: 'center', paddingHorizontal: 6 },
+  hourCell: { flexGrow: 1, flexShrink: 0, alignItems: 'center', paddingHorizontal: 6 },
   hourBox: { alignItems: 'flex-start' },
   // The bells stay at the row's end and the times sit beside them.
-  timeCol: { flexShrink: 0, flexDirection: 'row', justifyContent: 'flex-end' },
+  timeCol: { flexShrink: 0, alignItems: 'flex-end' },
   badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   azkarTitle: { fontFamily: FONTS.bold, fontSize: 17 },
   azkarSub: { fontFamily: FONTS.regular, fontSize: 13 },

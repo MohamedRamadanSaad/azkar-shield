@@ -103,7 +103,9 @@ const location = flags.includes('gps')
 
 const DAY = new Date(2026, 10, 28);
 const times = computeDayTimes(DAY, DEFAULT_SETTINGS.location);
-const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60000) : new Date(2026, 10, 28, 7, 10);
+const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60000)
+  // After Isha the list is tomorrow's, with the day's longest countdowns (Mohamed's phone, 25 Dec, 9:09 p.m.).
+  : page === 'home-times' ? new Date(2026, 10, 28, 21, 9) : new Date(2026, 10, 28, 7, 10);
 /** A 30-day khatma started on the 21st: on track (day 8), or three days behind, or finished. */
 const basePlan = newPlan({ startDate: '2026-11-21', startAyah: 0, mode: { kind: 'days', days: 30 }, now: 1 });
 const portions = schedule(basePlan);
@@ -517,7 +519,7 @@ function GalleryPlayer() {
  * accepted, a wird set, an answer given).
  */
 const ACADEMY_VIEWS: Record<string, AcademyView> = {
-  'academy-start': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
+  'academy-start': { at: 'home' }, 'academy-enter': { at: 'enter' }, 'academy-again': { at: 'home' }, 'academy-no-student': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
   'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'home' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
@@ -536,16 +538,17 @@ function AcademyPage() {
       const role = ACADEMY_STAFF.includes(what) ? (['admin', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
       const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', teacher: 't1', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
       const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
-      const place = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد' };
+      const place = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد', website: 'https://example.org', facebook: 'https://www.facebook.com/x' };
       const base = { ready: true, role, academy: place } as const;
       // Each background a card can have, with a mark from the server and without one.
       if (what === 'looks') {
         const looks = ([['stars', '#0E7A53', 'أكاديمية النور المبين', 'السادات'], ['waves', '#1E3A66', 'أكاديمية الفرقان', 'تحفيظ القرآن الكريم والتجويد والقراءات عن بُعد لجميع الأعمار'], ['light', '#8A2F3B', 'دار الهدى', ''], ['still', '#8A5A12', 'حلقات المسجد', 'مدينة نصر']] as const).map(([motion, color, name, at], i) => ({ id: i ? `a${i}` : 'alnoor', name, place: at, look: { motion, color, logo: '' } }));
         academy.use({ ...api, get: async (path) => (path === 'academies' ? { academies: looks, sms: false } : {}) as never }, { ready: true, role });
-      } else if (['start', 'phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login });
+      } else if (['start', 'enter'].includes(what)) academy.use({ ...api, get: async (path, q) => (path === 'academies' ? { academies: [place], sms: false } : api.get(path, q)) as never }, base);
+      else if (['phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login });
       else {
         let me = await api.get<Me>('me');
-        if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story') {
+        if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story' && what !== 'no-student') {
           me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, ...(what === 'girl' ? { gender: 'f', teacher: 't3', name: 'مريم محمد علي' } : {}), birth: '2015-05-10' });
           const id = me.students[0].id;
           if (what !== 'waiting') {
@@ -576,7 +579,7 @@ function AcademyPage() {
           const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
           await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
         }
-        academy.use(api, { ...base, tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
+        academy.use(api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
       }
       setReady(true);
     })();
@@ -1235,7 +1238,7 @@ function Page() {
           {page === 'settings-adhan' ? <Press id="adhan-check-head" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
           {page === 'settings-tools' ? <ScrollTo id="test-tools" /> : null}
-          {/* «أصوات مقترحة للتنبيهات» (25 Dec), under the prayers' alerts. */}
+          {/* «مختارات صوتية» (25 Dec), under the prayers' alerts. */}
           {page === 'settings-suggested' ? <ScrollTo id="alert-sound-jamanahum" /> : null}
           {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
@@ -1276,12 +1279,13 @@ function Page() {
     case 'home-quran':
     case 'home-books':
     case 'home-now':
+    case 'home-times':
     case 'home-tasmee':
       // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
       return (
         <Frame tab="home">
           <HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
-          {page === 'home-tasmee' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : 'home-sec-books'} />}
+          {page === 'home-tasmee' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : page === 'home-times' ? 'home-sec-times' : 'home-sec-books'} />}
         </Frame>
       );
     case 'home-loading':

@@ -64,7 +64,7 @@ export function Join({ nav }: { nav: AcademyNav }) {
   const { form } = st;
   const today = dateKey(now);
   // Nothing was sent yet: back is to who he is, not out of the academies.
-  useBackStep(!currentStudent(st), () => academy.set({ choosing: true }));
+  useBackStep(!currentStudent(st), () => academy.set({ choosing: 'role', signUp: false }));
   const [tried, setTried] = useState(false);
   const [sheet, setSheet] = useState<'grade' | 'teacher' | null>(null);
   const { data, error, reload } = useAsk<{ teachers: Teacher[] }>('teachers', { academy: st.session?.academyId ?? '' });

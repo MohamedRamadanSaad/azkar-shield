@@ -13,7 +13,7 @@ import { renderWithApp } from '../helpers';
 const NOW = new Date(2026, 11, 25, 1, 0);
 const withFajr: Settings = { ...DEFAULT_SETTINGS, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, fajr: { ...DEFAULT_PRE_ALARM, on: true, sound: 'suggested', suggested: 'jamanahum' } } };
 
-describe('«أصوات مقترحة للتنبيهات» (Mohamed, 25 Dec)', () => {
+describe('«مختارات صوتية» (Mohamed, 25 Dec)', () => {
   it('every suggested sound is a file the build bundles', () => {
     const app = JSON.parse(readFileSync(join(__dirname, '../../app.json'), 'utf8'));
     const [, plugin] = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');

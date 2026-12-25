@@ -119,7 +119,16 @@ export function HourChip({ temp, look, ink, surface, dim, testID, label, moon }:
   );
 }
 
+/** The room a reading takes, with no picture drawn: a column's width comes from its longest one. */
+export const HourRoom = ({ text }: { text: string }) => (
+  <View style={styles.hour}>
+    <View style={styles.hourPicture} />
+    <Text maxFontSizeMultiplier={1.3} style={styles.hourTemp}>{text}</Text>
+  </View>
+);
+
 const styles = StyleSheet.create({
+  hourPicture: { width: 18 },
   hour: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dim: { opacity: 0.55 },
   hourTemp: { fontFamily: FONTS.bold, fontSize: 14, lineHeight: 20 },
