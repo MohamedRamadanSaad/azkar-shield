@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SAHABA, type Sahabi } from '../../data/sahaba';
-import { ageOn, birthOf, fold, joinProblems, SCHOOL_YEARS, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent, type Teacher } from '../../domain/academy';
+import { ageOn, birthOf, fold, joinProblems, SCHOOL_YEARS, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent } from '../../domain/academy';
 import { dateKey } from '../../domain/sessions';
 import { inLangDigits } from '../../i18n/format';
 import { sahabiIn, sahabiName, withRad } from '../../data/sahabaI18n';
@@ -14,10 +14,11 @@ import { softCard } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
+import { InviteCard } from './find';
 import { AcademyMark } from './look';
-import { Asking, Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
+import { Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
-import { academy, currentStudent, useAcademy, useAsk, useWork } from './store';
+import { academy, currentStudent, useAcademy, useWork } from './store';
 import type { AcademyNav } from './views';
 
 const edit = (change: Partial<JoinForm>) => academy.set({ form: { ...academy.get().form, ...change } });
@@ -57,49 +58,23 @@ export function PickSheet<T extends string>({ visible, onClose, title, options, 
   );
 }
 
-export function Join({ nav }: { nav: AcademyNav }) {
+/** Who he is: his name, his birth, and his guardian's word for a child. For his own request, and for a manager writing him in. */
+export function IdentityFields({ form, onChange, problems, consent }: { form: JoinForm; onChange: (x: Partial<JoinForm>) => void; problems: readonly JoinField[]; consent: string }) {
   const { tokens: c, f } = useUi();
   const { now } = useApp();
-  const st = useAcademy();
-  const { form } = st;
-  const today = dateKey(now);
-  // Nothing was sent yet: back is to who he is, not out of the academies.
-  useBackStep(!currentStudent(st), () => academy.set({ choosing: 'role', signUp: false }));
-  const [tried, setTried] = useState(false);
-  const [sheet, setSheet] = useState<'grade' | 'teacher' | null>(null);
-  const { data, error, reload } = useAsk<{ teachers: Teacher[] }>('teachers', { academy: st.session?.academyId ?? '' });
-  const problems = joinProblems(form, today, 1);
-  const wrong = (x: JoinField) => tried && problems.includes(x) && A.join.problems[x];
+  const wrong = (x: JoinField) => problems.includes(x) && A.join.problems[x];
   const birth = birthOf(form);
-  const age = birth ? ageOn(birth, today) : null;
+  const age = birth ? ageOn(birth, dateKey(now)) : null;
   const child = age !== null && age >= 3 && age < 18;
-  const teachers = (data?.teachers ?? []).filter((x) => !x.students || x.students === form.gender);
-  const teacher = teachers.find((x) => x.id === form.teacher);
-  if (!data) return <Page testID="academy-join"><Asking error={error} onRetry={reload} /></Page>;
   const date = (key: 'day' | 'month' | 'year', label: string, max: number) => (
     <View style={p.third}>
-      <Input testID={`join-${key}`} value={inLangDigits(form[key], f.num)} onChangeText={(v) => edit({ [key]: inLangDigits(v, String) })} keyboardType="number-pad" maxLength={max} placeholder={label} accessibilityLabel={`${A.join.birth}${A.comma}${label}`} bad={!!wrong('birth')} />
+      <Input testID={`join-${key}`} value={inLangDigits(form[key], f.num)} onChangeText={(v) => onChange({ [key]: inLangDigits(v, String) })} keyboardType="number-pad" maxLength={max} placeholder={label} accessibilityLabel={`${A.join.birth}${A.comma}${label}`} bad={!!wrong('birth')} style={k.center} />
     </View>
   );
   return (
-    <Page
-      testID="academy-join"
-      footer={
-        <>
-          {tried && problems.length ? <Wrong testID="join-fix">{A.join.fix}</Wrong> : null}
-          <Button
-            testID="join-next"
-            text={A.join.next}
-            onPress={() => {
-              setTried(true);
-              if (!problems.length) nav.go({ at: 'join2' });
-            }}
-          />
-        </>
-      }
-    >
+    <>
       <Field label={A.join.name} wrong={wrong('name')}>
-        <Input testID="join-name" value={form.name} onChangeText={(name) => edit({ name })} maxLength={80} accessibilityLabel={A.join.name} bad={!!wrong('name')} autoComplete="off" />
+        <Input testID="join-name" value={form.name} onChangeText={(name) => onChange({ name })} maxLength={80} accessibilityLabel={A.join.name} bad={!!wrong('name')} autoComplete="off" />
       </Field>
       <Field label={age !== null && age >= 3 && age <= 100 ? `${A.join.birth}${A.comma}${A.years(age, f.num(age))}` : A.join.birth} wrong={wrong('birth')}>
         <View style={p.three}>
@@ -108,9 +83,6 @@ export function Join({ nav }: { nav: AcademyNav }) {
           {date('year', A.join.year, 4)}
         </View>
       </Field>
-      <Field label={A.join.grade} wrong={wrong('grade')}>
-        <Opener testID="join-grade" label={A.join.grade} text={form.grade ? A.join.grades[form.grade] : null} hint={A.pick} bad={!!wrong('grade')} onPress={() => setSheet('grade')} />
-      </Field>
       <Field label={A.join.who} wrong={wrong('gender')}>
         <Segmented
           testID="join-gender"
@@ -118,53 +90,88 @@ export function Join({ nav }: { nav: AcademyNav }) {
           label={A.join.who}
           options={[{ value: 'm', label: A.join.m }, { value: 'f', label: A.join.f }]}
           value={form.gender}
-          onChange={(gender) => edit({ gender, teacher: '' })}
+          onChange={(gender) => onChange({ gender })}
           colors={{ track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.ink }}
         />
-      </Field>
-      <Field label={A.join.teacher} wrong={wrong('teacher')}>
-        {form.gender ? <Opener testID="join-teacher" label={A.join.teacher} text={teacher ? `${teacher.name}${A.comma}${teacher.circle}` : null} hint={A.pick} bad={!!wrong('teacher')} onPress={() => setSheet('teacher')} /> : <Hint>{A.join.noTeacher}</Hint>}
       </Field>
       {child ? (
         <>
           <Field label={A.join.guardian} wrong={wrong('guardian')}>
-            <Input testID="join-guardian" value={form.guardian} onChangeText={(guardian) => edit({ guardian })} maxLength={80} accessibilityLabel={A.join.guardian} bad={!!wrong('guardian')} />
+            <Input testID="join-guardian" value={form.guardian} onChangeText={(guardian) => onChange({ guardian })} maxLength={80} accessibilityLabel={A.join.guardian} bad={!!wrong('guardian')} />
           </Field>
           <Card>
-            <Pressable testID="join-guardian-ok" accessibilityRole="checkbox" accessibilityState={{ checked: form.guardianOk }} accessibilityLabel={A.join.guardianOk} onPress={() => edit({ guardianOk: !form.guardianOk })} style={[p.line, { minHeight: 44 }]}>
+            <Pressable testID="join-guardian-ok" accessibilityRole="checkbox" accessibilityState={{ checked: form.guardianOk }} accessibilityLabel={consent} onPress={() => onChange({ guardianOk: !form.guardianOk })} style={[p.line, { minHeight: 44 }]}>
               <Check on={form.guardianOk} />
-              <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{A.join.guardianOk}</Text>
+              <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{consent}</Text>
             </Pressable>
             {wrong('guardianOk') ? <Wrong>{A.join.problems.guardianOk}</Wrong> : null}
           </Card>
         </>
       ) : null}
-      <PickSheet testID="grade" visible={sheet === 'grade'} onClose={() => setSheet(null)} title={A.join.grade} options={SCHOOL_YEARS.map((v) => ({ value: v, label: A.join.grades[v] }))} value={form.grade} onPick={(grade) => edit({ grade })} />
-      <PickSheet testID="teacher" visible={sheet === 'teacher'} onClose={() => setSheet(null)} title={A.join.teacher} options={teachers.map((x) => ({ value: x.id, label: x.name, sub: x.circle }))} value={form.teacher} onPick={(id) => edit({ teacher: id })} />
+    </>
+  );
+}
+
+/** The request: only who he is (Mohamed, 25 Dec). The academy writes to him, and he fills his card once he is in. */
+export function Join({ nav }: { nav: AcademyNav }) {
+  const { now } = useApp();
+  const st = useAcademy();
+  const { form } = st;
+  const today = dateKey(now);
+  // Nothing was sent yet: back is to who he is, not out of the academies.
+  useBackStep(!currentStudent(st), () => academy.set({ choosing: 'role', signUp: false }));
+  const [tried, setTried] = useState(false);
+  const { busy, error, run } = useWork();
+  const problems = joinProblems(form, today, 1);
+  const invite = st.invite?.academy === st.session?.academyId ? st.invite : null;
+  const send = () => {
+    setTried(true);
+    if (problems.length) return;
+    void run(async () => {
+      const name = tidyName(form.name);
+      const me = await st.api.send<Me>('POST', 'requests', { academy: st.session?.academyId, name, birth: birthOf(form), gender: form.gender, juz: form.juz ?? 0, guardian: tidyName(form.guardian), guardianOk: form.guardianOk, ...(invite ? { code: invite.circle.code } : {}) });
+      academy.set({ me, invite: null });
+      await academy.change({ student: me.students.find((x) => x.name === name && x.academyId === st.session?.academyId)?.id });
+      nav.home();
+    });
+  };
+  return (
+    <Page
+      testID="academy-join"
+      footer={
+        <>
+          {error ? <Wrong>{A.manage.errors[error] ?? A.error(error)}</Wrong> : tried && problems.length ? <Wrong testID="join-fix">{A.join.fix}</Wrong> : null}
+          <Button testID="join-send" busy={busy} text={A.manage.join.send} onPress={send} />
+        </>
+      }
+    >
+      {invite ? <InviteCard x={invite} /> : null}
+      <IdentityFields form={form} onChange={edit} problems={tried ? problems : []} consent={A.join.guardianOk} />
+      <Hint>{A.manage.join.hint}</Hint>
     </Page>
   );
 }
 
 const JUZ = [0, 1, 2, 3, 5, 10, 15, 20, 25, 30] as const;
 
+/** His card, once he is in: his year, what he holds and whom he follows. */
 export function Join2({ nav }: { nav: AcademyNav }) {
   const { f, lang } = useUi();
   const { now } = useApp();
-  const { form, api, session } = useAcademy();
+  const st = useAcademy();
+  const { form, api } = st;
+  const student = currentStudent(st);
   const [tried, setTried] = useState(false);
+  const [open, setOpen] = useState(false);
   const { busy, error, run } = useWork();
   const problems = joinProblems(form, dateKey(now), 2);
+  const wrong = (x: JoinField) => tried && problems.includes(x) && A.join.problems[x];
   const sahabi = SAHABA.find((x) => x.name === form.sahabi);
-  const send = () => {
+  const save = () => {
     setTried(true);
-    if (problems.length || joinProblems(form, dateKey(now), 1).length) return;
+    if (problems.length || !student) return;
     void run(async () => {
-      const name = tidyName(form.name);
-      const me = await api.send<Me>('POST', 'requests', {
-        academy: session?.academyId, teacher: form.teacher, name, birth: birthOf(form), gender: form.gender, grade: form.grade, juz: form.juz, mutun: form.mutun, sahabi: form.sahabi, guardian: tidyName(form.guardian), guardianOk: form.guardianOk,
-      });
-      academy.set({ me });
-      await academy.change({ student: me.students.find((x) => x.name === name && x.academyId === session?.academyId)?.id });
+      academy.set({ me: await api.send<Me>('PUT', `students/${student.id}`, { grade: form.grade, juz: form.juz, mutun: form.mutun, sahabi: form.sahabi }) });
       nav.home();
     });
   };
@@ -174,21 +181,25 @@ export function Join2({ nav }: { nav: AcademyNav }) {
       footer={
         <>
           {error ? <Wrong>{A.error(error)}</Wrong> : null}
-          <Button testID="join-send" text={A.join.send} busy={busy} onPress={send} />
+          <Button testID="card-save" text={A.manage.join.cardSave} busy={busy} onPress={save} />
         </>
       }
     >
-      <Field label={A.join.juz} wrong={tried && problems.includes('juz') && A.join.problems.juz}>
+      <Field label={A.join.grade} wrong={wrong('grade')}>
+        <Opener testID="join-grade" label={A.join.grade} text={form.grade ? A.join.grades[form.grade] : null} hint={A.pick} bad={!!wrong('grade')} onPress={() => setOpen(true)} />
+      </Field>
+      <Field label={A.join.juz} wrong={wrong('juz')}>
         <Chips testID="join-juz" label={A.join.juz} options={JUZ.map((n) => ({ value: String(n), label: n === 0 ? A.join.noJuz : n === 30 ? A.join.allQuran : A.juz(n, f.num(n)) }))} value={form.juz === null ? null : String(form.juz)} onPick={(v) => edit({ juz: Number(v) })} />
       </Field>
       <Field label={A.join.mutun}>
         <Chips testID="join-mutun" label={A.join.mutun} options={MUTUN.map((m, i) => ({ value: m as string, label: A.join.matn[i] }))} value={form.mutun} onPick={(m) => edit({ mutun: form.mutun.includes(m) ? form.mutun.filter((x) => x !== m) : [...form.mutun, m] })} />
       </Field>
-      <Field label={A.join.sahabi} wrong={tried && problems.includes('sahabi') && A.join.problems.sahabi}>
+      <Field label={A.join.sahabi} wrong={wrong('sahabi')}>
         <Card>
           <Row last testID="join-sahabi" onPress={() => nav.go({ at: 'sahaba' })} lead={<Tile icon="star" hue={HUES.amber} />} title={sahabi ? sahabiName(sahabi.name, lang) : A.join.sahabiPick} sub={sahabi ? A.sahaba.rad(sahabi.woman) : undefined} end={<Pill text={sahabi ? A.join.change : A.pick} />} />
         </Card>
       </Field>
+      <PickSheet testID="grade" visible={open} onClose={() => setOpen(false)} title={A.join.grade} options={SCHOOL_YEARS.map((v) => ({ value: v, label: A.join.grades[v] }))} value={form.grade} onPick={(grade) => edit({ grade })} />
     </Page>
   );
 }
@@ -281,7 +292,7 @@ export function Waiting({ student, nav }: { student: OwnStudent; nav: AcademyNav
   const sent = new Date(student.createdAt * 1000);
   const fix = () => {
     const [year, month, day] = student.birth.split('-');
-    edit({ name: student.name, year, month: String(Number(month)), day: String(Number(day)), gender: student.gender, grade: student.grade as JoinForm['grade'], teacher: student.teacherId, guardian: student.guardian, guardianOk: false, juz: student.juz, mutun: student.mutun, sahabi: student.sahabi });
+    edit({ name: student.name, year, month: String(Number(month)), day: String(Number(day)), gender: student.gender, grade: student.grade as JoinForm['grade'], guardian: student.guardian, guardianOk: false, juz: student.juz, mutun: student.mutun, sahabi: student.sahabi });
     nav.go({ at: 'join' });
   };
   return (
@@ -296,16 +307,16 @@ export function Waiting({ student, nav }: { student: OwnStudent; nav: AcademyNav
     >
       <Card>
         <View style={[k.gap, { alignItems: 'center' }]}>
-          <AcademyMark id={student.academyId} look={student.look} size={92} />
-          <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{no ? A.wait.declined : A.wait.title}</Text>
-          <Hint center>{no ? student.reason || A.wait.declinedBody : A.wait.body}</Hint>
+          <AcademyMark id={student.academyId} look={student.look} name={student.academy} size={92} />
+          <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{no ? A.wait.declined : A.manage.join.waitTitle}</Text>
+          <Hint center>{no ? student.reason || A.wait.declinedBody : A.manage.join.waitBody}</Hint>
         </View>
       </Card>
       {no ? null : (
         <Card>
           <Row lead={<Check />} title={A.wait.phoneOk} />
           <Row lead={<Check />} title={A.wait.sent} sub={`${f.dayMonth(sent)}${A.comma}${f.clock(sent)}`} />
-          <Row last lead={<Tile icon="clock" hue={HUES.amber} />} title={A.wait.waiting(student.teacher)} sub={A.wait.usual} />
+          <Row last lead={<Tile icon="clock" hue={HUES.amber} />} title={A.wait.waiting(student.teacher || A.manage.join.office)} sub={A.wait.usual} />
         </Card>
       )}
       <Card>

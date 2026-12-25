@@ -1,5 +1,6 @@
 /** Die Wörter der Akademien auf Deutsch (Form und Hinweise: academy.ts). Anrede: du, wie im Rest der App. */
 import type { AcademyText } from './academy';
+import { manageDe } from './academyManage.de';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
 
@@ -43,7 +44,7 @@ export const academyDe: AcademyText = {
     as: 'Eintreten als',
     roles: { student: 'Schüler', teacher: 'Lehrer', admin: 'Leiter der Akademie' },
     roleHints: { student: 'Ich lerne, wiederhole und trage vor', teacher: 'Ich begleite und verbessere meine Schüler', admin: 'Ich leite die Lehrer und die Ergebnisse' },
-    note: 'Leiter und Lehrer trägt das Team der App ein. So kann nur eine eingetragene Nummer als solche eintreten.',
+    note: 'Nur eine eingetragene Nummer kommt so hinein: Lehrer trägt der Leiter der Akademie ein, und ein Leiter meldet seine Akademie mit „+“ an.',
     next: 'Weiter',
   },
   /** One academy's page before he is in: his role, then in or a new account. */
@@ -63,7 +64,7 @@ export const academyDe: AcademyText = {
     ask: 'Gib deine Telefonnummer ein',
     why: 'Wir prüfen, dass sie dir gehört, dann geht deine Anfrage an den Lehrer. Für ein Kind: die Nummer der Eltern.',
     whyIn: 'Wir prüfen, dass sie dir gehört, dann öffnet sich deine Akademie.',
-    staffWhy: 'Wir prüfen, dass es die beim Team eingetragene Nummer ist.',
+    staffWhy: 'Wir prüfen, ob es die in der Akademie eingetragene Nummer ist.',
     code: (name, code) => `Ländervorwahl: ${name} ${code}`,
     verify: 'Mit WhatsApp prüfen',
     remember: 'Auf diesem Telefon angemeldet bleiben',
@@ -131,7 +132,6 @@ export const academyDe: AcademyText = {
       birth: 'Dieses Geburtsdatum stimmt nicht.',
       gender: 'Wähle: Schüler oder Schülerin.',
       grade: 'Wähle das Schuljahr.',
-      teacher: 'Wähle deinen Lehrer.',
       guardian: 'Schreib den Namen der Eltern oder des Vormunds.',
       guardianOk: 'Unter 18 müssen Eltern oder Vormund zustimmen.',
       juz: 'Wähle, wie viel du auswendig kannst.',
@@ -450,6 +450,7 @@ export const academyDe: AcademyText = {
     needAnswer: 'Schreib zuerst die Antwort.',
     gone: 'Die Antwort wurde gesendet.',
   },
+  manage: manageDe,
   days: { today: 'Heute', tomorrow: 'Morgen' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} bis ${y}` : `${a} ${x} bis ${b} ${y}`),
   whole: (a) => `${a}, ganz`,

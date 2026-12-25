@@ -248,19 +248,19 @@ it('shows an academy\'s site and Facebook page only when they were written, and 
   opened.mockClear();
   const demo = demoAcademyApi(clock, 0);
   const list = [
-    { id: 'one', name: 'الأولى', place: '', website: 'https://one.example.org', facebook: 'https://www.facebook.com/one' },
-    { id: 'two', name: 'الثانية', place: '', website: '', facebook: 'javascript:alert(1)' },
+    { id: 'one', name: 'الأولى', place: '', links: { web: 'https://one.example.org', fb: 'https://www.facebook.com/one' } },
+    { id: 'two', name: 'الثانية', place: '', links: { fb: 'javascript:alert(1)' } },
   ];
   academy.use({ ...demo, get: async (path, q) => (path === 'academies' ? { academies: list } : demo.get(path, q)) as never });
   await start();
   await press('tab-more');
   await press('more-academy');
-  await see('academy-website-one');
-  await press('academy-website-one');
-  await press('academy-facebook-one');
+  await see('academy-link-web-one');
+  await press('academy-link-web-one');
+  await press('academy-link-fb-one');
   expect(opened.mock.calls.map((c) => c[0])).toEqual(['https://one.example.org', 'https://www.facebook.com/one']);
   // Opening a link does not choose the academy.
   expect(screen.getByTestId('academy-start')).toBeTruthy();
-  expect(screen.queryByTestId('academy-website-two')).toBeNull();
-  expect(screen.queryByTestId('academy-facebook-two')).toBeNull();
+  expect(screen.queryByTestId('academy-link-web-two')).toBeNull();
+  expect(screen.queryByTestId('academy-link-fb-two')).toBeNull();
 });

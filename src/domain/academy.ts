@@ -7,6 +7,7 @@ import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../data/countries
 import { SURAS } from '../data/quranMeta';
 import { toWesternDigits } from './arabic';
 import { azkarWindow } from './azkarTime';
+import type { AcademyKind, CircleInfo, Links, Perm, Rating } from './academyManage';
 import type { SessionRecord } from './stats';
 import type { DayTimes, PrayerId } from './types';
 import { ayahIndex, pageOf } from './wird';
@@ -20,9 +21,12 @@ export interface Academy {
   readonly name: string;
   readonly place: string;
   readonly look?: AcademyLook;
-  /** Its own site and Facebook page, when the owner wrote them in the site's panel. */
-  readonly website?: string;
-  readonly facebook?: string;
+  readonly kind?: AcademyKind;
+  /** ISO code, or empty. */
+  readonly country?: string;
+  readonly links?: Links;
+  readonly members?: number;
+  readonly rating?: Rating;
 }
 /** How an academy's card looks, chosen by the owner on the site: `logo` names its picture on the server, empty when it has none. */
 export interface AcademyLook {
@@ -56,6 +60,7 @@ export interface Student {
   readonly mutun: readonly string[];
   readonly sahabi: string;
   readonly guardian: string;
+  readonly circleId?: string;
   readonly state: StudentState;
   /** Unix seconds, like every moment from the server. */
   readonly createdAt: number;
@@ -66,10 +71,15 @@ export interface OwnStudent extends Student {
   readonly look?: AcademyLook;
   readonly teacher: string;
   readonly reason: string;
+  readonly circle?: CircleInfo | null;
+  /** What he himself gave this academy, 1 to 5; 0 before he does. */
+  readonly stars?: number;
 }
 export interface StaffPlace {
   readonly id: string;
-  readonly role: 'admin' | 'teacher' | 'op';
+  /** 'super': a supervisor, who does what `perms` says. */
+  readonly role: 'admin' | 'super' | 'teacher';
+  readonly perms?: readonly Perm[];
   readonly name: string;
   readonly circle: string;
   readonly academyId: string;
@@ -78,6 +88,8 @@ export interface StaffPlace {
 }
 export interface Me {
   readonly phone: string;
+  /** The app's owner: he answers who asks to join. */
+  readonly owner?: boolean;
   readonly students: readonly OwnStudent[];
   readonly staff: readonly StaffPlace[];
 }
@@ -217,6 +229,8 @@ export interface Circle {
   readonly students: readonly CircleStudent[];
   readonly inbox: readonly Submission[];
   readonly teachers: readonly Teacher[];
+  /** Absent from a server before the circles. */
+  readonly circles?: readonly CircleInfo[];
 }
 /** Tenths of a mark: the dhikr gives ten marks at most (Mohamed, 25 Dec). */
 export const JABR_MAX = 100;
@@ -299,7 +313,6 @@ export interface JoinForm {
   readonly year: string;
   readonly gender: 'm' | 'f' | '';
   readonly grade: SchoolYear | '';
-  readonly teacher: string;
   readonly guardian: string;
   readonly guardianOk: boolean;
   /** null until chosen: «لا أحفظ بعد» is 0. */
@@ -307,7 +320,7 @@ export interface JoinForm {
   readonly mutun: readonly string[];
   readonly sahabi: string;
 }
-export const EMPTY_FORM: JoinForm = { name: '', day: '', month: '', year: '', gender: '', grade: '', teacher: '', guardian: '', guardianOk: false, juz: null, mutun: [], sahabi: '' };
+export const EMPTY_FORM: JoinForm = { name: '', day: '', month: '', year: '', gender: '', grade: '', guardian: '', guardianOk: false, juz: null, mutun: [], sahabi: '' };
 
 export const isDayKey = (s: string) => {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
@@ -322,14 +335,15 @@ export function birthOf(f: Pick<JoinForm, 'day' | 'month' | 'year'>): string | n
 }
 export const ageOn = (birth: string, day: string) => Number(day.slice(0, 4)) - Number(birth.slice(0, 4)) - (day.slice(5) < birth.slice(5) ? 1 : 0);
 
-export type JoinField = 'name' | 'birth' | 'gender' | 'grade' | 'teacher' | 'guardian' | 'guardianOk' | 'juz' | 'sahabi';
+export type JoinField = 'name' | 'birth' | 'gender' | 'grade' | 'guardian' | 'guardianOk' | 'juz' | 'sahabi';
 const NAME = /^[\p{L}\p{M}'’-]{2,}( [\p{L}\p{M}'’-]{2,}){2,}$/u;
 export const tidyName = (s: string) => s.replace(/\s+/g, ' ').trim();
 
-/** What is still wrong, in the order of the page: step 1 the student, step 2 his memorising and example. */
+/** What is still wrong, in the order of the page: step 1 who he is, for his request; step 2 his card, once he is in. */
 export function joinProblems(f: JoinForm, today: string, step: 1 | 2): JoinField[] {
   const out: JoinField[] = [];
   if (step === 2) {
+    if (!f.grade) out.push('grade');
     if (f.juz === null) out.push('juz');
     if (!f.sahabi) out.push('sahabi');
     return out;
@@ -339,8 +353,6 @@ export function joinProblems(f: JoinForm, today: string, step: 1 | 2): JoinField
   const age = birth ? ageOn(birth, today) : -1;
   if (age < 3 || age > 100) out.push('birth');
   if (!f.gender) out.push('gender');
-  if (!f.grade) out.push('grade');
-  if (!f.teacher) out.push('teacher');
   if (age >= 3 && age < 18) {
     if (tidyName(f.guardian).length < 2) out.push('guardian');
     if (!f.guardianOk) out.push('guardianOk');

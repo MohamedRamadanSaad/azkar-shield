@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SAHABA } from '../../data/sahaba';
 import { ageOn, clockOf, validRange, type Ayah, type Circle, type CircleStudent, type SchoolYear } from '../../domain/academy';
+import { isManager } from '../../domain/academyManage';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
 import { sahabiName, withRad } from '../../data/sahabaI18n';
@@ -19,6 +20,7 @@ import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
 import { AccountSheet } from './account';
+import { MyCircles } from './circles';
 import type { AcademyNav } from './views';
 
 type Tab = 'look' | 'requests' | 'students' | 'tasmee' | 'questions';
@@ -35,7 +37,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   const staff = useStaff();
   const today = dateKey(now);
   const { data, error, reload } = useCircle();
-  const admin = staff.role === 'admin';
+  const admin = isManager(staff);
   const tab = useAcademy().tab as Tab;
   const [account, setAccount] = useState(false);
   const setTab = (t: Tab) => academy.set({ tab: t });
@@ -70,6 +72,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
             <Row testID="look-contests" lead={<Tile icon="trophy" hue={HUES.violet} />} title={A.circle.contests} sub={A.circle.contestsHint} onPress={() => nav.go({ at: 'contests' })} />
             <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />
           </Card>
+          {admin ? null : <MyCircles circles={data.circles ?? []} academy={staff.academy} />}
           {admin ? (
             <>
               <Heading>{A.circle.teachers}</Heading>
@@ -153,7 +156,7 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
     >
       <Card>
         <View style={k.gap}>
-          <Row last testID="request-who" lead={<Avatar name={x.name} />} title={x.name} sub={A.request.example(sahabi ? withRad(sahabiName(sahabi.name, lang), A.sahaba.rad(sahabi.woman), lang) : x.sahabi)} onPress={sahabi ? () => setSheet('sahabi') : undefined} />
+          <Row last testID="request-who" lead={<Avatar name={x.name} />} title={x.name} sub={sahabi ? A.request.example(withRad(sahabiName(sahabi.name, lang), A.sahaba.rad(sahabi.woman), lang)) : undefined} onPress={sahabi ? () => setSheet('sahabi') : undefined} />
           <View style={[p.line, p.small, { backgroundColor: c.accentSoft, borderColor: 'transparent', justifyContent: 'flex-start' }]}>
             <Icon name="userCheck" size={20} color={c.ink} />
             <Text testID="request-phone-latin" maxFontSizeMultiplier={1.15} style={[k.words, p.latin, { color: c.ink, fontSize: 15 }]}>{`+${x.phone}`}</Text>
@@ -163,12 +166,12 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
       </Card>
       <Card>
         {fact(A.request.age, A.years(age, f.num(age)))}
-        {fact(A.request.grade, A.join.grades[x.grade as SchoolYear] ?? '')}
+        {x.grade ? fact(A.request.grade, A.join.grades[x.grade as SchoolYear] ?? '') : null}
         {fact(A.request.holds, A.juz(x.juz, f.num(x.juz)))}
         {fact(A.request.mutun, x.mutun.map((m) => A.join.matn[(MUTUN as readonly string[]).indexOf(m)] ?? m).join(A.comma) || A.request.noMutun, !x.guardian)}
         {x.guardian ? fact(A.request.guardian, A.request.agreed(x.guardian), true) : null}
       </Card>
-      {staff.role === 'admin' ? (
+      {isManager(staff) ? (
         <>
           <Heading>{A.request.circle}</Heading>
           <Card><Row last testID="request-circle" lead={<Tile icon="users" hue={HUES.blue} />} title={into?.circle || into?.name || ''} sub={into?.name} end={<Pill text={A.join.change} />} onPress={() => setSheet('teacher')} /></Card>

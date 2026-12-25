@@ -116,15 +116,17 @@ export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNud
 
 /**
  * The wird widget opens muslimshield://wird (cold start included), and gives way to the tapping
- * azkar; the alarm at the adhan opens muslimshield://adhan/<prayer> («إظهار شاشة الأذان»).
+ * azkar; the alarm at the adhan opens muslimshield://adhan/<prayer> («إظهار شاشة الأذان»); an academy's
+ * invitation opens muslimshield://circle/<code>.
  */
-export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void): void {
+export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openCircle: (code: string) => void): void {
   useEffect(() => {
     const open = (url: string | null | undefined) => {
       const link = parseDeepLink(url);
       if (link.wird && !toNudge()) setRoute({ name: 'wird' });
       if (link.azkar && !toNudge()) setRoute({ name: 'azkar', kind: link.azkar, essential: false });
       if (link.adhan) showAdhan(link.adhan);
+      if (link.circle) openCircle(link.circle);
     };
     Linking.getInitialURL().then(open).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => open(e.url));

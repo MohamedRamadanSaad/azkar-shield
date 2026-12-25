@@ -3,13 +3,15 @@
  * what moves behind it, and its picture. The site's admin panel draws the same (`.ac-*` in its base.css).
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Animated, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 import { lookOf, type AcademyLook } from '../../domain/academy';
+import { letterOf } from '../../domain/academyManage';
 import { Backdrop, STAR_TURN_MS, useLoop } from '../components/CardMotion';
 import { Icon } from '../components/Icon';
 import { physicalLeft } from '../sides';
 import { useAppActive } from '../useAppActive';
+import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
 import { GREEN, styles as k } from './kit';
@@ -20,7 +22,8 @@ const EMBLEM = require('../../../assets/academy-alnoor.png');
 /** The academies whose mark is also in the app, for before one is put on the site. */
 const MARKS: Readonly<Record<string, number>> = { alnoor: EMBLEM };
 
-export function AcademyMark({ id, look, size = 56 }: { id: string; look?: AcademyLook; size?: number }) {
+/** Without a picture: the first letter of its name in its own colour, or the book where there is no name. */
+export function AcademyMark({ id, look, name, color, size = 56 }: { id: string; look?: AcademyLook; name?: string; color?: string; size?: number }) {
   const { api } = useAcademy();
   const { logo } = lookOf(look);
   const uri = logo ? api.logo(logo) : null;
@@ -31,6 +34,8 @@ export function AcademyMark({ id, look, size = 56 }: { id: string; look?: Academ
     <View style={[s.mark, { width: size, height: size }]}>
       {source ? (
         <Image testID="academy-mark" source={source} onError={() => uri && setFailed(uri)} style={{ width: size * 0.92, height: size * 0.92 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      ) : name && letterOf(name) ? (
+        <Text maxFontSizeMultiplier={1} testID="academy-letter" style={{ fontFamily: FONTS.bold, fontSize: size * 0.5, lineHeight: size * 0.8, color: color ?? lookOf(look).color }}>{letterOf(name)}</Text>
       ) : (
         <Icon name="quran" size={size * 0.6} color={GREEN} />
       )}

@@ -1,20 +1,18 @@
 /** Coming in: the academy and the role, the phone, and the code sent to us from WhatsApp. */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Linking, Pressable, Text, View } from 'react-native';
-import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../../data/countries';
-import { clockOf, COUNTRIES, flagOf, fold, fullPhone, phoneProblem, searchCountries, type Academy, type AcademyRole } from '../../domain/academy';
-import { countryIn } from '../../data/countryNames';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { clockOf, fullPhone, phoneProblem, type Academy, type AcademyRole } from '../../domain/academy';
 import { academyText as A } from '../../i18n/academy';
 import { CODE_SECS, type LoginStart, type LoginState } from '../../services/academyApi';
-import { BottomSheet } from '../components/BottomSheet';
-import { Chevron } from '../components/Chevron';
-import { Icon, type IconName } from '../components/Icon';
+import { type IconName } from '../components/Icon';
 import { softCard } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useAppActive } from '../useAppActive';
 import { useUi } from '../useUi';
-import { Asking, Button, Card, Check, Heading, Hint, HUES, Input, Page, Row, Spin, styles as k, Tile, useRed, whole, Wrong } from './kit';
-import { AcademyCard, AcademyMark } from './look';
+import { Button, Card, Check, Heading, Hint, HUES, Page, Row, Spin, styles as k, Tile, useRed, whole, Wrong } from './kit';
+import { sendApplication } from './apply';
+import { AcademyTop, InviteCard } from './find';
+import { countryOf, PhoneField } from './phoneField';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork, wordOf } from './store';
 import { entryStyles as s, pageStyles as p } from './sheets';
 import type { AcademyNav } from './views';
@@ -25,73 +23,7 @@ const ROLES: readonly { role: AcademyRole; icon: IconName; hue: string }[] = [
   { role: 'admin', icon: 'userShield', hue: HUES.violet },
 ];
 
-/** First the academy alone (Mohamed, 25 Dec); who he is and how he enters come on its own page. */
-export function Start({ nav }: { nav: AcademyNav }) {
-  const { rtl } = useUi();
-  const st = useAcademy();
-  const { data, error, reload } = useAsk<{ academies: Academy[] }>('academies');
-  // Already in, from his own page: back returns to the roles he came from.
-  useBackStep(!!st.session && hasPlace(st), () => academy.set({ choosing: 'role' }));
-  return (
-    <Page testID="academy-start">
-      {!data ? (
-        <Asking error={error} onRetry={reload} />
-      ) : (
-        <>
-          <Heading>{A.start.pick}</Heading>
-          {data.academies.map((a) => (
-            <Pressable
-              key={a.id}
-              testID={`academy-${a.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${a.name}${A.comma}${a.place}`}
-              onPress={() => {
-                academy.set({ academy: a, ...(st.session ? { choosing: 'role' as const } : {}) });
-                if (!st.session) nav.go({ at: 'enter' });
-              }}
-              style={({ pressed }) => (pressed ? k.pressed : null)}
-            >
-              <AcademyTop a={a} end={<Chevron direction={rtl ? 'left' : 'right'} size={20} color="#FFFFFF" />} />
-            </Pressable>
-          ))}
-        </>
-      )}
-    </Page>
-  );
-}
-
-function AcademyTop({ a, end }: { a: Academy; end?: ReactNode }) {
-  return (
-    <AcademyCard look={a.look}>
-      <View style={s.line}>
-        <AcademyMark id={a.id} look={a.look} />
-        <View style={k.words}>
-          <Text style={k.onColor}>{whole(a.name)}</Text>
-          <Text style={k.onColorSub}>{whole(a.place)}</Text>
-        </View>
-        <AcademyLinks a={a} />
-        {end}
-      </View>
-    </AcademyCard>
-  );
-}
-
-/** Its site and its Facebook page (Mohamed, 25 Dec), each only when the owner wrote it. */
-function AcademyLinks({ a }: { a: Academy }) {
-  const links = ([['website', 'globe'], ['facebook', 'facebook']] as const).filter(([key]) => /^https?:\/\//i.test(a[key] ?? ''));
-  if (!links.length) return null;
-  return (
-    <View style={s.links}>
-      {links.map(([key, icon]) => (
-        <Pressable key={key} testID={`academy-${key}-${a.id}`} accessibilityRole="link" accessibilityLabel={`${A.enter[key]}${A.comma}${a.name}`} hitSlop={4} onPress={() => void Linking.openURL(a[key]!).catch(() => undefined)} style={({ pressed }) => [s.link, pressed && k.pressed]}>
-          <Icon name={icon} size={20} color="#FFFFFF" />
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-const hasPlace = (st: ReturnType<typeof useAcademy>) => !!(st.session?.role === 'student' ? currentStudent(st) : currentStaff(st));
+export const hasPlace = (st: ReturnType<typeof useAcademy>) => !!(st.session?.role === 'student' ? currentStudent(st) : currentStaff(st));
 
 /** One academy: his role in it, then «تسجيل الدخول» or, for a student, «إنشاء حساب» (Mohamed, 25 Dec). */
 export function Enter({ nav }: { nav: AcademyNav }) {
@@ -118,7 +50,8 @@ export function Enter({ nav }: { nav: AcademyNav }) {
         </>
       }
     >
-      {chosen ? <AcademyTop a={chosen} /> : null}
+      {chosen ? <AcademyTop a={chosen} all /> : null}
+      {st.invite && st.invite.academy === chosen?.id ? <InviteCard x={st.invite} /> : null}
       {session ? <Button testID="academy-other" kind="soft" text={A.enter.other} onPress={() => academy.set({ choosing: 'academy' })} /> : null}
       <Heading>{A.start.as}</Heading>
       {ROLES.map(({ role, icon, hue }) => {
@@ -142,60 +75,12 @@ export function Enter({ nav }: { nav: AcademyNav }) {
   );
 }
 
-export function CountrySheet({ visible, onClose, onPick, current }: { visible: boolean; onClose: () => void; onPick: (c: Country) => void; current: string }) {
-  const { tokens: c, rtl, f, lang } = useUi();
-  const [query, setQuery] = useState('');
-  const items = useMemo((): (Country | string)[] => {
-    if (query.trim()) return [...searchCountries(query, (x) => countryIn(x, lang))];
-    // By name: the list is in the Arabic order.
-    const rest = lang === 'ar' ? OTHER_COUNTRIES : [...OTHER_COUNTRIES].sort((a, b) => fold(countryIn(a, lang)).localeCompare(fold(countryIn(b, lang))));
-    return [A.phone.arab, ...ARAB_COUNTRIES, A.phone.rest, ...rest];
-  }, [query, lang]);
-  return (
-    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="85%" testID="country-sheet">
-      <Text style={[k.sheetTitle, { color: c.ink }]}>{A.phone.countries}</Text>
-      <Input testID="country-search" value={query} onChangeText={setQuery} placeholder={A.phone.search} accessibilityLabel={A.phone.search} />
-      <FlatList
-        data={items}
-        keyExtractor={(x) => (typeof x === 'string' ? x : x[0])}
-        keyboardShouldPersistTaps="handled"
-        initialNumToRender={14}
-        style={s.countries}
-        ListEmptyComponent={<Hint center testID="country-none">{A.phone.none}</Hint>}
-        renderItem={({ item }) =>
-          typeof item === 'string' ? (
-            <Heading>{item}</Heading>
-          ) : (
-            <Pressable
-              testID={`country-${item[0]}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: item[0] === current }}
-              accessibilityLabel={`${countryIn(item, lang)}${A.comma}${f.num(item[1])}`}
-              onPress={() => {
-                onPick(item);
-                setQuery('');
-                onClose();
-              }}
-              style={({ pressed }) => [s.country, { borderBottomColor: c.line }, item[0] === current && { backgroundColor: c.accentSoft }, pressed && k.pressed]}
-            >
-              <Text style={s.flag}>{flagOf(item[0])}</Text>
-              <Text style={[s.countryName, { color: c.ink }]}>{countryIn(item, lang)}</Text>
-              <Text testID="phone-code-latin" style={[s.code, { color: c.muted }]}>{`+${item[1]}`}</Text>
-            </Pressable>
-          )
-        }
-      />
-    </BottomSheet>
-  );
-}
-
 export function Phone({ nav }: { nav: AcademyNav }) {
-  const { tokens: c, lang } = useUi();
+  const { tokens: c } = useUi();
   const st = useAcademy();
-  const [open, setOpen] = useState(false);
   const [tried, setTried] = useState(false);
   const { busy, error, run } = useWork();
-  const country = COUNTRIES.find((x) => x[0] === st.country) ?? COUNTRIES[0];
+  const country = countryOf(st.country);
   const problem = phoneProblem(country[1], st.phone);
   const go = () => {
     setTried(true);
@@ -213,34 +98,13 @@ export function Phone({ nav }: { nav: AcademyNav }) {
         <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.phone.ask}</Text>
         <Hint center>{st.role !== 'student' ? A.phone.staffWhy : st.signUp ? A.phone.why : A.phone.whyIn}</Hint>
       </View>
-      {/* A number is written from the left in every language, its code first. */}
-      <View style={s.phoneRow}>
-        <Pressable testID="phone-country" accessibilityRole="button" accessibilityLabel={A.phone.code(countryIn(country, lang), country[1])} onPress={() => setOpen(true)} style={[k.input, s.codeBox, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Text maxFontSizeMultiplier={1.15} style={s.flag}>{flagOf(country[0])}</Text>
-          <Text testID="phone-code-latin" maxFontSizeMultiplier={1.15} style={[s.codeText, { color: c.ink }]}>{`+${country[1]}`}</Text>
-          <Icon name="down" size={16} color={c.muted} />
-        </Pressable>
-        <Input
-          testID="phone-number"
-          value={st.phone}
-          onChangeText={(phone) => academy.set({ phone })}
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          maxLength={20}
-          maxFontSizeMultiplier={1.15}
-          accessibilityLabel={A.phone.title}
-          bad={tried && !!problem}
-          style={s.number}
-          onSubmitEditing={go}
-        />
-      </View>
+      <PhoneField country={st.country} phone={st.phone} onCountry={(iso) => academy.set({ country: iso })} onPhone={(phone) => academy.set({ phone })} bad={tried && !!problem} label={A.phone.title} onSubmit={go} />
       <Card>
         <Pressable testID="phone-remember" accessibilityRole="checkbox" accessibilityState={{ checked: st.remember }} accessibilityLabel={A.phone.remember} onPress={() => academy.set({ remember: !st.remember })}>
           <Row last title={A.phone.remember} sub={st.remember ? A.phone.rememberHint : A.phone.forgetHint} end={<Check on={st.remember} />} />
         </Pressable>
       </Card>
       {tried && problem ? <Wrong testID="phone-wrong">{A.phone.problems[problem]}</Wrong> : error ? <Wrong>{A.error(error)}</Wrong> : null}
-      <CountrySheet visible={open} onClose={() => setOpen(false)} current={country[0]} onPick={(x) => academy.set({ country: x[0] })} />
     </Page>
   );
 }
@@ -294,7 +158,9 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
         if (r.state === 'ok') {
           setState('ok');
           const { token, phone, students, staff } = r;
-          await academy.enter(token, { phone, students, staff });
+          await academy.enter(token, { phone, students, staff, owner: r.owner });
+          // He came to ask for his academy to join: it goes now that the number is his. Failed, its page says so and tries again.
+          if (academy.get().apply) await sendApplication().catch(() => undefined);
           nav.home();
           return;
         }

@@ -59,7 +59,8 @@ import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
 import { academy } from '../../src/ui/academy/store';
 import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
 import { demoAcademyApi } from '../../src/services/academyDemo';
-import type { Me, StaffContest, StudentHome } from '../../src/domain/academy';
+import type { Academy, Me, StaffContest, StudentHome } from '../../src/domain/academy';
+import { CARD_COLORS, type Application, type Applications, type ApplyForm, type Invite, type Panel } from '../../src/domain/academyManage';
 import { dateKey } from '../../src/domain/sessions';
 import { addDaysToKey } from '../../src/domain/wird';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
@@ -354,6 +355,23 @@ function GalleryWordSheet({ g, at, count, page, dark, pair, word }: { g: number;
   );
 }
 
+/** One after the other, each once it is there. */
+function PressEach({ ids }: { ids: string[] }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (n >= ids.length) return;
+    const t = setInterval(() => {
+      const el = document.querySelector(`[data-testid="${ids[n]}"]`) as HTMLElement | null;
+      if (!el) return;
+      clearInterval(t);
+      el.click();
+      setN(n + 1);
+    }, 200);
+    return () => clearInterval(t);
+  }, [ids, n]);
+  return null;
+}
+
 function Press({ id }: { id: string }) {
   useEffect(() => {
     // Waits for the control to exist (data may still be loading), then presses it once.
@@ -525,8 +543,22 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-not-staff': { at: 'home' },
+  'academy-filter': { at: 'home' }, 'academy-code': { at: 'home' }, 'academy-invited': { at: 'enter' }, 'academy-mycard': { at: 'join2' }, 'academy-leave': { at: 'home' },
+  'academy-apply': { at: 'apply' }, 'academy-apply-wrong': { at: 'apply' }, 'academy-apply2': { at: 'apply' }, 'academy-apply3': { at: 'apply' }, 'academy-apply4': { at: 'apply' }, 'academy-asked': { at: 'home' }, 'academy-asked-one': { at: 'home' },
+  'academy-new': { at: 'home' }, 'academy-super': { at: 'home' }, 'academy-teachers': { at: 'teachers' }, 'academy-teacher-new': { at: 'teachers' }, 'academy-teacher-one': { at: 'teachers' }, 'academy-supers': { at: 'supers' }, 'academy-super-new': { at: 'supers' },
+  'academy-circles': { at: 'circles' }, 'academy-circle-one': { at: 'circles' }, 'academy-invite': { at: 'circles' }, 'academy-pupils': { at: 'pupils' }, 'academy-place': { at: 'pupils' }, 'academy-pupils-all': { at: 'pupils' }, 'academy-pupil-one': { at: 'pupils' }, 'academy-pupil-new': { at: 'pupils' }, 'academy-look': { at: 'look' }, 'academy-follow': { at: 'follow' },
 };
-const ACADEMY_STAFF = ['circle', 'students', 'admin', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff'];
+/** The manager's pages, and the one pressed on each. */
+const ACADEMY_RUN: Record<string, string[]> = {
+  admin: [], new: [], super: [], teachers: [], 'teacher-new': ['staff-new'], 'teacher-one': ['staff-t1'], supers: [], 'super-new': ['staff-new'], circles: [], 'circle-one': ['circle-h1'], invite: ['circle-invite-h1'],
+  pupils: [], place: ['accept-s1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], follow: [],
+};
+/** What is pressed on the others, in order. */
+const ACADEMY_PRESS: Record<string, string[]> = {
+  countries: ['phone-country'], 'join-wrong': ['join-send'], story: ['sahabi-4'], account: ['academy-account-row'], leave: ['academy-account-row', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
+  filter: ['find-filter'], code: ['find-code'], 'apply-wrong': ['apply-next'], 'asked-one': ['application-p1'], ...ACADEMY_RUN,
+};
+const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff'];
 function AcademyPage() {
   const [ready, setReady] = useState(false);
   const { tokens, rtl, t } = useUi();
@@ -536,24 +568,33 @@ function AcademyPage() {
   useEffect(() => {
     void (async () => {
       const api = demoAcademyApi(() => NOW, 0);
-      const role = ACADEMY_STAFF.includes(what) ? (['admin', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
-      const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', teacher: 't1', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
+      const role = ACADEMY_STAFF.includes(what) ? (what in ACADEMY_RUN || ['announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
+      const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
       const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
-      const place = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد', website: 'https://example.org', facebook: 'https://www.facebook.com/x' };
+      const { academies } = await api.get<{ academies: Academy[] }>('academies');
+      const place = academies[0];
+      const asking: ApplyForm = { kind: 'charity', name: 'جمعية نور القرآن الكريم', country: 'EG', city: 'السادات', boss: 'محمود سالم', way: 'both', links: { fb: 'facebook.com/noor', yt: 'youtube.com/@noor', wa: '' }, color: CARD_COLORS[4] };
       const base = { ready: true, role, academy: place } as const;
       // Each background a card can have, with a mark from the server and without one.
       if (what === 'looks') {
         const looks = ([['stars', '#0E7A53', 'أكاديمية النور المبين', 'السادات'], ['waves', '#1E3A66', 'أكاديمية الفرقان', 'تحفيظ القرآن الكريم والتجويد والقراءات عن بُعد لجميع الأعمار'], ['light', '#8A2F3B', 'دار الهدى', ''], ['still', '#8A5A12', 'حلقات المسجد', 'مدينة نصر']] as const).map(([motion, color, name, at], i) => ({ id: i ? `a${i}` : 'alnoor', name, place: at, look: { motion, color, logo: '' } }));
         academy.use({ ...api, get: async (path) => (path === 'academies' ? { academies: looks, sms: false } : {}) as never }, { ready: true, role });
-      } else if (['start', 'enter'].includes(what)) academy.use({ ...api, get: async (path, q) => (path === 'academies' ? { academies: [place], sms: false } : api.get(path, q)) as never }, base);
+      } else if (what.startsWith('apply')) academy.use(api, { ...base, phone: '1001234567', apply: what === 'apply-wrong' ? null : asking, applyStep: Math.max(0, Number(what.slice(5) || 1) - 1) || 0 });
+      else if (what.startsWith('asked')) {
+        const one = (id: string, x: Partial<Application>): Application => ({ ...asking, links: { fb: 'https://facebook.com/noor' }, id, phone: '201001234567', state: 'waiting', reason: '', createdAt: 1, ...x });
+        const all: Applications = { waiting: [one('p1', {}), one('p2', { kind: 'circle', name: 'حلقة مسجد الفتح', country: 'SA', city: 'الرياض' })], mine: [one('p3', { name: 'أكاديمية البيان', kind: 'academy' }), one('p4', { state: 'accepted', name: 'أكاديمية الهدى', kind: 'academy' }), one('p5', { state: 'declined', reason: 'لم نصل إلى المسؤول على رقمه' })] };
+        academy.use({ ...api, get: async (path, q) => (path === 'applications' ? all : api.get(path, q)) as never }, { ...base, choosing: 'academy', me: await api.get<Me>('me'), session: { token: 'demo', role: 'student', academyId: '' } });
+      } else if (['start', 'enter', 'filter', 'code'].includes(what)) academy.use(api, base);
+      else if (what === 'invited') academy.use(api, { ...base, invite: await api.get<Invite>('invites/FAJR23') });
       else if (['phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login, loginAt: Date.now() - 19_000, sending: what === 'confirm' });
       else {
         let me = await api.get<Me>('me');
         if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story' && what !== 'no-student') {
-          me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, ...(what === 'girl' ? { gender: 'f', teacher: 't3', name: 'مريم محمد علي' } : {}), birth: '2015-05-10' });
+          me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, ...(what === 'girl' ? { gender: 'f', name: 'مريم محمد علي' } : {}), birth: '2015-05-10' });
           const id = me.students[0].id;
           if (what !== 'waiting') {
-            await api.send('POST', `requests/${id}`, { answer: 'accept' });
+            await api.send('POST', `requests/${id}`, { answer: 'accept', circle: what === 'girl' ? 'h2' : 'h1' });
+            if (what !== 'mycard') await api.send('PUT', `students/${id}`, { grade: form.grade, juz: form.juz, mutun: form.mutun, sahabi: form.sahabi });
             await api.send('POST', 'wirds', { students: [id], kind: 'new', from: [45, 1], to: [45, 6], due: addDaysToKey(dateKey(NOW), 1) });
             await api.send('POST', 'wirds', { students: [id], kind: 'review', from: [78, 1], to: [78, 40], due: dateKey(NOW) });
             await api.send('PUT', 'days', { student: id, day: dateKey(NOW), morning: 2, dhikr: 60, prayers: { fajr: what === 'girl' ? 'h+' : 'm+', dhuhr: 'h' } });
@@ -580,7 +621,13 @@ function AcademyPage() {
           const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
           await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
         }
-        academy.use(api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
+        if (what === 'supers' || what === 'teacher-one') await api.send('POST', 'staff', { role: 'super', name: 'عبدالعزيز سالم', phone: '+201055555555', perms: ['students', 'circles', 'contests'] });
+        const empty = async (path: string, q?: never) => {
+          const got = (await api.get(path, q)) as Panel;
+          return path === 'manage' ? { ...got, academy: { ...got.academy, links: {}, rating: { stars: 0, raters: 0 } }, staff: got.staff.slice(0, 1), circles: [], students: [], counts: { students: 0, waiting: 0 } } : got;
+        };
+        if (what === 'super') me = { ...me, staff: me.staff.map((x) => (x.role === 'admin' ? { ...x, role: 'super' as const, name: 'عبدالعزيز سالم', perms: ['students', 'circles'] as const } : x)) };
+        academy.use(what === 'new' ? { ...api, get: empty as never } : api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
       }
       setReady(true);
     })();
@@ -595,7 +642,7 @@ function AcademyPage() {
         <AcademyScreen view={view} nav={nav} />
         <HeaderFade color={tokens.bg} />
       </View>
-      {what === 'countries' ? <Press id="phone-country" /> : what === 'join-wrong' ? <Press id="join-next" /> : what === 'story' ? <Press id="sahabi-4" /> : what === 'account' ? <Press id="academy-account-row" /> : what === 'sura' ? <Press id="range-from" /> : what === 'card' ? <Press id="contest-enter" /> : what === 'dates' ? <Press id="contest-test" /> : what === 'publish' ? <Press id="contest-publish" /> : null}
+      {(ACADEMY_PRESS[what] ?? []).length ? <PressEach ids={ACADEMY_PRESS[what]} /> : null}
       <TabBar
         items={[
           { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },

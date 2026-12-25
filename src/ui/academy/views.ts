@@ -2,12 +2,14 @@
 import type { Ayah } from '../../domain/academy';
 import type { SessionKind } from '../../domain/types';
 import { academyText as A } from '../../i18n/academy';
-import type { AcademyState } from './store';
+import { currentStaff, type AcademyState } from './store';
 
 export type AcademyView =
   | { at: 'home' }
   /** One academy: who he is in it, then signing in or a new account. */
   | { at: 'enter' }
+  /** «+»: his academy asks to join. */
+  | { at: 'apply' }
   | { at: 'phone' }
   | { at: 'confirm' }
   | { at: 'join' }
@@ -24,7 +26,14 @@ export type AcademyView =
   | { at: 'wird'; id: string }
   | { at: 'review'; id: string }
   | { at: 'contestEdit'; id?: string }
-  | { at: 'judge'; id: string; student: string };
+  | { at: 'judge'; id: string; student: string }
+  /** The manager's parts, each out of its tile. */
+  | { at: 'follow' }
+  | { at: 'teachers' }
+  | { at: 'supers' }
+  | { at: 'circles' }
+  | { at: 'pupils' }
+  | { at: 'look' };
 
 export interface AcademyNav {
   /** Opens a page; back returns here. */
@@ -42,18 +51,33 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
     case 'home': {
       if (s.session && s.choosing === 'role') return A.enter.title;
       if (!s.session || s.choosing) return A.title;
-      const staff = s.session.role !== 'student' ? s.me?.staff.find((x) => x.role === s.session!.role && x.academyId === s.session!.academyId) : null;
+      const staff = s.session.role !== 'student' ? currentStaff(s) : null;
       return staff ? staff.circle || staff.academy : A.mine;
     }
     case 'enter':
       return A.enter.title;
+    case 'apply':
+      return A.manage.apply.title;
+    case 'follow':
+      return A.manage.panel.follow;
+    case 'teachers':
+      return A.manage.panel.teachers;
+    case 'supers':
+      return A.manage.panel.supers;
+    case 'circles':
+      return A.manage.panel.circles;
+    case 'pupils':
+      return A.manage.panel.students;
+    case 'look':
+      return A.manage.panel.look;
     case 'phone':
       return A.phone.title;
     case 'confirm':
       return A.confirm.title;
     case 'join':
+      return A.manage.apply.title;
     case 'join2':
-      return A.join.title;
+      return A.manage.join.cardTitle;
     case 'sahaba':
       return A.sahaba.title;
     case 'dhikr':

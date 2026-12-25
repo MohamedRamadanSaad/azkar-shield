@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACADEMY_URL, EMPTY_FORM, type Academy, type AcademyRole, type JoinForm, type Me, type OwnStudent, type StaffPlace } from '../../domain/academy';
+import type { ApplyForm, Invite } from '../../domain/academyManage';
 import { AcademyError, httpAcademyApi, loadAcademyEntry, loadAcademySession, saveAcademyEntry, saveAcademySession, type AcademyApi, type AcademySession, type LoginStart } from '../../services/academyApi';
 import { demoAcademyApi } from '../../services/academyDemo';
 
@@ -30,19 +31,24 @@ export interface AcademyState {
   /** «تذكّرني»: the key and the number stay on this phone after the app is closed. */
   readonly remember: boolean;
   readonly form: JoinForm;
+  /** The «+» request being filled, and its step. */
+  readonly apply: ApplyForm | null;
+  readonly applyStep: number;
+  /** The invitation he came with, until his request is sent. */
+  readonly invite: Invite | null;
   /** The teacher's tab left open, so back from a request returns to the requests. */
   readonly tab: string;
 }
 
-const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, loginAt: 0, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
+const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, loginAt: 0, sending: false, remember: true, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look' });
 let state = fresh(ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
 const listeners = new Set<() => void>();
 /** The code outlives the app being closed behind WhatsApp, until its own time ends. */
 const keepEntry = async (login?: LoginStart) => {
   if (state.api.demo) return;
-  const { role, country, phone, academy: chosen, signUp } = state;
+  const { role, country, phone, academy: chosen, signUp, apply, invite } = state;
   const code = login ? { login, until: state.loginAt + login.secs * 1000 } : {};
-  await saveAcademyEntry(login || state.remember ? { role, country, phone, academy: chosen, ...(login && signUp ? { fresh: true } : {}), ...code } : null).catch(() => undefined);
+  await saveAcademyEntry(login || state.remember ? { role, country, phone, academy: chosen, ...(login && signUp ? { fresh: true } : {}), ...(login && apply ? { apply } : {}), ...(login && invite ? { invite } : {}), ...code } : null).catch(() => undefined);
 };
 const set = (change: Partial<AcademyState>) => {
   state = { ...state, ...change };
@@ -67,7 +73,7 @@ export const academy = {
     if (state.ready || state.api !== api) return;
     api.setToken(session?.token ?? null);
     const login = !session && entry?.login && (entry.until ?? 0) > Date.now() ? entry.login : null;
-    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, signUp: !!login && !!entry?.fresh, login, loginAt: login ? entry!.until! - login.secs * 1000 : 0, sending: !!login });
+    set({ ready: true, session, ...(entry ? { country: entry.country, phone: entry.phone, academy: entry.academy } : {}), role: session?.role ?? entry?.role ?? state.role, signUp: !!login && !!entry?.fresh, apply: (login && entry?.apply) || null, invite: (login && entry?.invite) || null, choosing: session && !session.academyId ? 'academy' : false, login, loginAt: login ? entry!.until! - login.secs * 1000 : 0, sending: !!login });
     if (session) await academy.refresh();
   },
   refresh: async () => {
@@ -107,7 +113,7 @@ export const academy = {
   /** Out on this phone; `forget` (the account is deleted) drops his number too. */
   leave: async (forget = false) => {
     state.api.setToken(null);
-    set({ session: null, me: null, choosing: false, signUp: false, login: null, sending: false, form: EMPTY_FORM, tab: 'look', ...(forget ? { phone: '' } : {}) });
+    set({ session: null, me: null, choosing: false, signUp: false, login: null, sending: false, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look', ...(forget ? { phone: '' } : {}) });
     await Promise.all([saveAcademySession(null), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
   },
 };
@@ -124,7 +130,9 @@ export const useStudent = (): OwnStudent => currentStudent(useAcademy())!;
 export const useStaff = (): StaffPlace => currentStaff(useAcademy())!;
 export function currentStaff(s: AcademyState): StaffPlace | null {
   const role = s.session?.role;
-  return s.me?.staff.find((x) => x.role === role && x.academyId === s.session?.academyId) ?? null;
+  // A supervisor comes in by the manager's door.
+  const here = s.me?.staff.filter((x) => x.academyId === s.session?.academyId) ?? [];
+  return here.find((x) => x.role === role) ?? (role === 'admin' ? here.find((x) => x.role === 'super') : undefined) ?? null;
 }
 
 export const wordOf = (e: unknown) => (e instanceof AcademyError ? e.word : 'server');

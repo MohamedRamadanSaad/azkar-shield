@@ -1,5 +1,6 @@
 /** As palavras das academias em português europeu (forma e notas: academy.ts). Cortesia neutra, como no resto da aplicação. */
 import type { AcademyText } from './academy';
+import { managePt } from './academyManage.pt';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
 
@@ -43,7 +44,7 @@ export const academyPt: AcademyText = {
     as: 'Entrar como',
     roles: { student: 'Aluno', teacher: 'Professor', admin: 'Diretor da academia' },
     roleHints: { student: 'Memorizo, revejo e recito', teacher: 'Acompanho e corrijo os meus alunos', admin: 'Giro os professores e os resultados' },
-    note: 'Os diretores e os professores são adicionados pela equipa da aplicação: só um número registado pode entrar como tal.',
+    note: 'Só um número registado entra assim: os professores são adicionados pelo diretor, e o diretor pede a adesão da academia com «+».',
     next: 'Seguinte',
   },
   /** One academy's page before he is in: his role, then in or a new account. */
@@ -63,7 +64,7 @@ export const academyPt: AcademyText = {
     ask: 'Introduza o seu número',
     why: 'Confirmamos que é seu e o pedido segue para o professor. Para uma criança: o número de um dos pais.',
     whyIn: 'Confirmamos que é seu e a sua academia abre.',
-    staffWhy: 'Confirmamos que é o número registado pela equipa da aplicação.',
+    staffWhy: 'Confirmamos que é o número registado na academia.',
     code: (name, code) => `Indicativo: ${name} ${code}`,
     verify: 'Verificar pelo WhatsApp',
     remember: 'Lembrar-me neste telefone',
@@ -131,7 +132,6 @@ export const academyPt: AcademyText = {
       birth: 'Esta data de nascimento não está certa.',
       gender: 'Escolha: aluno ou aluna.',
       grade: 'Escolha o ano escolar.',
-      teacher: 'Escolha o seu professor.',
       guardian: 'Escreva o nome do pai, mãe ou tutor.',
       guardianOk: 'Antes dos 18 é preciso o acordo do pai, mãe ou tutor.',
       juz: 'Escolha quanto memorizou.',
@@ -450,6 +450,7 @@ export const academyPt: AcademyText = {
     needAnswer: 'Escreva primeiro a resposta.',
     gone: 'A resposta foi enviada.',
   },
+  manage: managePt,
   days: { today: 'Hoje', tomorrow: 'Amanhã' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} a ${y}` : `${a} ${x} a ${b} ${y}`),
   whole: (a) => `${a}, completa`,

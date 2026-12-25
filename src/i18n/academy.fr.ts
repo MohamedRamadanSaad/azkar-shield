@@ -1,5 +1,6 @@
 /** Les mots des académies en français (forme et notes : academy.ts). Vouvoiement, comme le reste de l’application. */
 import type { AcademyText } from './academy';
+import { manageFr } from './academyManage.fr';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n <= 1 ? one : many}`;
 
@@ -43,7 +44,7 @@ export const academyFr: AcademyText = {
     as: 'Entrer en tant que',
     roles: { student: 'Élève', teacher: 'Enseignant', admin: 'Directeur de l’académie' },
     roleHints: { student: 'Je mémorise, je révise et je récite', teacher: 'Je suis mes élèves et je les corrige', admin: 'Je gère les enseignants et les résultats' },
-    note: 'Les directeurs et les enseignants sont ajoutés par l’équipe de l’application : seul un numéro enregistré peut entrer à ce titre.',
+    note: 'Seul un numéro enregistré peut entrer à ce titre : le directeur ajoute les enseignants, et il demande l’adhésion de son académie avec « + ».',
     next: 'Suivant',
   },
   /** One academy's page before he is in: his role, then in or a new account. */
@@ -63,7 +64,7 @@ export const academyFr: AcademyText = {
     ask: 'Entrez votre numéro',
     why: 'Nous vérifions qu’il est à vous, puis votre demande part chez l’enseignant. Pour un enfant : le numéro d’un parent.',
     whyIn: 'Nous vérifions qu’il est à vous, puis votre académie s’ouvre.',
-    staffWhy: 'Nous vérifions que c’est le numéro enregistré par l’équipe de l’application.',
+    staffWhy: 'Nous vérifions que c’est le numéro enregistré dans l’académie.',
     code: (name, code) => `Indicatif : ${name} ${code}`,
     verify: 'Vérifier par WhatsApp',
     remember: 'Se souvenir de moi sur ce téléphone',
@@ -131,7 +132,6 @@ export const academyFr: AcademyText = {
       birth: 'Cette date de naissance est incorrecte.',
       gender: 'Choisissez : un ou une élève.',
       grade: 'Choisissez l’année scolaire.',
-      teacher: 'Choisissez votre enseignant.',
       guardian: 'Écrivez le nom du parent ou tuteur.',
       guardianOk: 'L’accord d’un parent ou tuteur est requis avant 18 ans.',
       juz: 'Indiquez ce que vous avez mémorisé.',
@@ -450,6 +450,7 @@ export const academyFr: AcademyText = {
     needAnswer: 'Écrivez d’abord la réponse.',
     gone: 'La réponse a été envoyée.',
   },
+  manage: manageFr,
   days: { today: 'Aujourd’hui', tomorrow: 'Demain' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} à ${y}` : `${a} ${x} à ${b} ${y}`),
   whole: (a) => `${a}, en entier`,

@@ -1,0 +1,316 @@
+/** Who teaches and who helps, and who asks to join and who is in: the manager's lists (Mohamed, 25 Dec). */
+import { useState } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
+import { ageOn, birthOf, EMPTY_FORM, fold, fullPhone, joinProblems, phoneProblem, tidyName, type JoinForm } from '../../domain/academy';
+import { APP_URL, circlesFor, PERMS, waLink, type ManagedStudent, type Panel, type Perm, type StaffMember } from '../../domain/academyManage';
+import { dateKey } from '../../domain/sessions';
+import { academyText as A } from '../../i18n/academy';
+import { useApp } from '../../state/AppState';
+import { BottomSheet } from '../components/BottomSheet';
+import { Segmented } from '../components/Segmented';
+import { useBackStep } from '../backSteps';
+import { softLayout } from '../motion';
+import { useUi } from '../useUi';
+import { usePanel, wordOfError } from './circles';
+import { IdentityFields, PickSheet } from './join';
+import { Asking, Avatar, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
+import { countryOf, PhoneField } from './phoneField';
+import { useAcademy, useWork } from './store';
+
+const segColors = (c: ReturnType<typeof useUi>['tokens']) => ({ track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.ink });
+const openWhatsApp = (phone: string, text: string) => void Linking.openURL(waLink(phone, text)).catch(() => undefined);
+
+// ---- teachers and supervisors --------------------------------------------------------------------
+
+export function StaffPage({ role }: { role: 'teacher' | 'super' }) {
+  const { f } = useUi();
+  const { staff, data, error, reload } = usePanel();
+  const [adding, setAdding] = useState(false);
+  const [shown, setShown] = useState<string | null>(null);
+  const show = (on: boolean) => {
+    softLayout();
+    setAdding(on);
+  };
+  useBackStep(adding, () => show(false));
+  const t = A.manage.staff;
+  if (!data) return <Page testID={`academy-${role}s`}><Asking error={error} onRetry={reload} /></Page>;
+  const list = data.staff.filter((x) => x.role === role);
+  const sub = (x: StaffMember) => (role === 'super' ? x.perms.map((p) => t.permNames[p]).join(A.comma) : [...data.circles.filter((y) => y.teacherId === x.id).map((y) => y.name), x.count ? A.students(x.count, f.num(x.count)) : ''].filter(Boolean).join(A.comma) || t.whoAll[x.students || 'all']);
+  return (
+    <Page testID={`academy-${role}s`} footer={adding ? undefined : <Button testID="staff-new" icon="plus" text={t.add[role]} onPress={() => show(true)} />}>
+      {adding ? <StaffForm role={role} data={data} staff={staff.id} onDone={async () => {
+        await reload();
+        show(false);
+      }} onCancel={() => show(false)} /> : null}
+      {list.length ? (
+        <Card>
+          {list.map((x, i) => <Row key={x.id} testID={`staff-${x.id}`} last={i === list.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={sub(x)} end={x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} onPress={() => setShown(x.id)} />)}
+        </Card>
+      ) : adding ? null : <Hint center>{t.none[role]}</Hint>}
+      <StaffSheet key={shown} member={list.find((x) => x.id === shown) ?? null} data={data} staff={staff.id} reload={reload} onClose={() => setShown(null)} />
+    </Page>
+  );
+}
+
+const invite = (name: string, phone: string, role: 'teacher' | 'super', academy: string) => openWhatsApp(phone, A.manage.staff.inviteText(name, academy, A.manage.staff.roles[role], APP_URL));
+
+function Who({ value, onChange }: { value: '' | 'm' | 'f'; onChange: (v: '' | 'm' | 'f') => void }) {
+  const { tokens: c } = useUi();
+  const t = A.manage.staff;
+  return <Field label={t.who}><Segmented testID="staff-who" fill label={t.who} value={value || 'all'} onChange={(v) => onChange(v === 'all' ? '' : v)} options={(['all', 'm', 'f'] as const).map((v) => ({ value: v, label: t.whoAll[v] }))} colors={segColors(c)} /></Field>;
+}
+function Perms({ value, onChange }: { value: readonly Perm[]; onChange: (v: Perm[]) => void }) {
+  const t = A.manage.staff;
+  return <Field label={t.perms}><Chips testID="staff-perms" label={t.perms} options={PERMS.map((p) => ({ value: p, label: t.permNames[p] }))} value={value} onPick={(p) => onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p])} /></Field>;
+}
+
+function StaffForm({ role, data, staff, onDone, onCancel }: { role: 'teacher' | 'super'; data: Panel; staff: string; onDone: () => Promise<void>; onCancel: () => void }) {
+  const st = useAcademy();
+  const [name, setName] = useState('');
+  const [country, setCountry] = useState(data.academy.country || st.country);
+  const [phone, setPhone] = useState('');
+  const [students, setStudents] = useState<'' | 'm' | 'f'>('');
+  const [perms, setPerms] = useState<Perm[]>(['students']);
+  const [tried, setTried] = useState(false);
+  const { busy, error, run } = useWork();
+  const t = A.manage.staff;
+  const code = countryOf(country)[1];
+  const badName = tidyName(name).length < 2;
+  const badPhone = phoneProblem(code, phone);
+  const save = () => {
+    setTried(true);
+    if (badName || badPhone || (role === 'super' && !perms.length)) return;
+    void run(async () => {
+      const full = fullPhone(code, phone);
+      await st.api.send('POST', 'staff', { staff, role, name: tidyName(name), phone: full, students, perms });
+      await onDone();
+      // He knows nothing of it until he is told: the message is ready, and the manager presses send.
+      if (!st.api.demo) invite(tidyName(name), full, role, data.academy.name);
+    });
+  };
+  return (
+    <Card testID="staff-form">
+      <View style={k.gap}>
+        <Field label={t.name} wrong={tried && badName && A.manage.apply.problems.boss}><Input testID="staff-name" value={name} onChangeText={setName} maxLength={80} accessibilityLabel={t.name} bad={tried && badName} /></Field>
+        <Field label={t.phone} wrong={tried && badPhone && A.phone.problems[badPhone]}><PhoneField testID="staff-phone" country={country} phone={phone} onCountry={setCountry} onPhone={setPhone} bad={tried && !!badPhone} label={t.phone} /></Field>
+        {role === 'teacher' ? <Who value={students} onChange={setStudents} /> : <Perms value={perms} onChange={setPerms} />}
+        {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
+        <View style={k.buttons}>
+          <Button testID="staff-save" flex busy={busy} text={t.save} onPress={save} />
+          <Button testID="staff-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+function StaffSheet({ member: x, data, staff, reload, onClose }: { member: StaffMember | null; data: Panel; staff: string; reload: () => Promise<void>; onClose: () => void }) {
+  const { tokens: c, rtl } = useUi();
+  const { api } = useAcademy();
+  const [students, setStudents] = useState(x?.students ?? '');
+  const [perms, setPerms] = useState<Perm[]>([...(x?.perms ?? [])]);
+  const [moving, setMoving] = useState(false);
+  const [sure, setSure] = useState(false);
+  const { busy, error, run } = useWork();
+  const t = A.manage.staff;
+  const send = (body: object, close = true) =>
+    void run(async () => {
+      await api.send('POST', `staff/${x!.id}`, { staff, ...body });
+      await reload();
+      if (close) onClose();
+    });
+  const others = data.staff.filter((s) => s.role === 'teacher' && s.active && s.id !== x?.id);
+  const has = !!x && (x.count > 0 || data.circles.some((y) => y.teacherId === x.id));
+  const changed = !!x && (students !== x.students || perms.length !== x.perms.length || perms.some((p) => !x.perms.includes(p)));
+  return (
+    <BottomSheet visible={!!x} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="88%" testID="staff-sheet">
+      {x ? (
+        <>
+          <SheetBody>
+            <Card><Row last lead={<Avatar name={x.name} />} title={x.name} sub={`\u2066+${x.phone}\u2069`} end={x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} /></Card>
+            {x.role === 'teacher' ? <Who value={students} onChange={setStudents} /> : <Perms value={perms} onChange={setPerms} />}
+            {changed ? <Button testID="staff-change" busy={busy} disabled={x.role === 'super' && !perms.length} text={t.save} onPress={() => send(x.role === 'teacher' ? { students } : { perms })} /> : null}
+            <Button testID="staff-invite" kind="soft" icon="whatsapp" text={t.invite} onPress={() => invite(x.name, x.phone, x.role as 'teacher' | 'super', data.academy.name)} />
+            {has && others.length ? <Button testID="staff-move" kind="soft" icon="users" text={t.move} onPress={() => setMoving(true)} /> : null}
+            <Button testID="staff-stop" kind="soft" icon={x.active ? 'pause' : 'play'} busy={busy && !sure} text={x.active ? t.stop : t.resume} onPress={() => send({ active: !x.active })} />
+            {x.active ? <Hint>{t.stopHint}</Hint> : null}
+            <Button testID="staff-remove" kind="danger" icon="trash" busy={busy && sure} text={sure ? t.removeYes : t.remove} onPress={() => (sure ? send({ gone: true }) : setSure(true))} />
+          </SheetBody>
+          {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
+          <PickSheet testID="staff-move-to" visible={moving} onClose={() => setMoving(false)} title={t.move} options={others.map((s) => ({ value: s.id, label: s.name }))} value="" onPick={(moveTo) => send({ moveTo }, false)} />
+        </>
+      ) : null}
+    </BottomSheet>
+  );
+}
+
+// ---- students ------------------------------------------------------------------------------------
+
+export function PupilsPage() {
+  const { tokens: c, f } = useUi();
+  const { now } = useApp();
+  const { staff, data, error, reload } = usePanel();
+  const { api } = useAcademy();
+  const [tab, setTab] = useState<'waiting' | 'all' | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState('');
+  const [shown, setShown] = useState<string | null>(null);
+  const [accepting, setAccepting] = useState<ManagedStudent | null>(null);
+  const [refusing, setRefusing] = useState<string | null>(null);
+  const { busy, error: failed, run } = useWork();
+  const show = (on: boolean) => {
+    softLayout();
+    setAdding(on);
+  };
+  useBackStep(adding, () => show(false));
+  const t = A.manage.students;
+  if (!data) return <Page testID="academy-pupils"><Asking error={error} onRetry={reload} /></Page>;
+  const today = dateKey(now);
+  const waiting = data.students.filter((x) => x.state === 'waiting').sort((a, b) => b.createdAt - a.createdAt);
+  const all = data.students.filter((x) => x.state === 'accepted' && (!query || fold(x.name).includes(fold(query))));
+  const at = tab ?? (waiting.length ? 'waiting' : 'all');
+  const circleOf = (x: ManagedStudent) => data.circles.find((y) => y.id === x.circleId)?.name ?? '';
+  const teacherOf = (x: ManagedStudent) => data.staff.find((s) => s.id === x.teacherId)?.name ?? '';
+  const age = (x: ManagedStudent) => A.years(ageOn(x.birth, today), f.num(ageOn(x.birth, today)));
+  const answer = (id: string, body: object) =>
+    void run(async () => {
+      await api.send('POST', `requests/${id}`, body);
+      await reload();
+      setRefusing(null);
+    });
+  const write = (x: ManagedStudent) => {
+    openWhatsApp(x.phone, t.writeText(x.name, data.academy.name));
+    // The other managers see that he was written to; a failure to say so changes nothing.
+    void api.send('POST', `students/${x.id}`, { staff: staff.id, messaged: true }).then(reload).catch(() => undefined);
+  };
+  const student = data.students.find((x) => x.id === shown) ?? null;
+  return (
+    <Page testID="academy-pupils" footer={adding ? undefined : <Button testID="pupil-new" icon="plus" kind={at === 'waiting' ? 'soft' : 'main'} text={t.add} onPress={() => show(true)} />}>
+      <Segmented testID="pupils-tab" fill label={A.manage.panel.students} value={at} onChange={setTab} options={[{ value: 'waiting', label: waiting.length ? `${t.waiting} ${f.num(waiting.length)}` : t.waiting }, { value: 'all', label: t.all }]} colors={segColors(c)} />
+      {adding ? <PupilForm data={data} staff={staff.id} onDone={async () => {
+        await reload();
+        setTab('all');
+        show(false);
+      }} onCancel={() => show(false)} /> : null}
+      {failed ? <Wrong>{wordOfError(failed)}</Wrong> : null}
+      {at === 'waiting' ? (
+        waiting.length ? (
+          waiting.map((x) => (
+            <Card key={x.id} testID={`waiting-${x.id}`}>
+              <Row lead={<Avatar name={x.name} />} title={x.name} sub={[age(x), A.juz(x.juz, f.num(x.juz)), circleOf(x) && t.byCode(circleOf(x))].filter(Boolean).join(A.comma)} />
+              <Row last lead={<Tile icon="userCheck" hue={HUES.green} />} title={`\u2066+${x.phone}\u2069`} sub={x.messagedAt ? t.written(dayText(dateKey(new Date(x.messagedAt * 1000)), today, f)) : t.checked} />
+              <View style={k.buttons}>
+                <Button testID={`write-${x.id}`} flex kind={x.messagedAt ? 'soft' : 'main'} icon="whatsapp" text={t.write} onPress={() => write(x)} />
+                <Button testID={`accept-${x.id}`} flex kind={x.messagedAt ? 'main' : 'soft'} text={t.accept} busy={busy && accepting?.id === x.id} onPress={() => setAccepting(x)} />
+              </View>
+              <View style={l.refuse}>
+                <Button testID={`refuse-${x.id}`} kind="danger" busy={busy && refusing === x.id} text={refusing === x.id ? A.request.declineYes : t.decline} onPress={() => (refusing === x.id ? answer(x.id, { answer: 'decline' }) : setRefusing(x.id))} />
+              </View>
+            </Card>
+          ))
+        ) : <Hint center>{t.noneWaiting}</Hint>
+      ) : (
+        <>
+          {data.counts.students > 8 ? <Input testID="pupils-search" value={query} onChangeText={setQuery} placeholder={t.search} accessibilityLabel={t.search} /> : null}
+          {all.length ? (
+            <Card>
+              {all.map((x, i) => <Row key={x.id} testID={`pupil-${x.id}`} last={i === all.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={[circleOf(x) || t.noCircle, teacherOf(x)].filter(Boolean).join(A.comma)} onPress={() => setShown(x.id)} />)}
+            </Card>
+          ) : adding ? null : <Hint center>{t.none}</Hint>}
+        </>
+      )}
+      <PlaceSheet key={`a${accepting?.id}`} who={accepting} data={data} title={t.acceptIn} onClose={() => setAccepting(null)} onPick={(place) => accepting && answer(accepting.id, { answer: 'accept', ...place })} />
+      <PupilSheet key={`s${shown}`} x={student} data={data} staff={staff.id} reload={reload} onClose={() => setShown(null)} />
+    </Page>
+  );
+}
+
+/** Where a student goes: a circle that suits him, or straight to a teacher where there are no circles. */
+function PlaceSheet({ who, data, title, onClose, onPick }: { who: Pick<ManagedStudent, 'gender' | 'circleId'> | null; data: Panel; title: string; onClose: () => void; onPick: (x: { circle?: string; teacher?: string }) => void }) {
+  const { f } = useUi();
+  const circles = who ? circlesFor(data.circles.filter((x) => x.teacherId), who) : [];
+  const teachers = data.staff.filter((s) => s.role === 'teacher' && s.active && (!s.students || s.students === who?.gender));
+  const options = [
+    ...circles.map((x) => ({ value: `c:${x.id}`, label: x.name, sub: `${x.teacher}${A.comma}${A.manage.circles.count(f.num(x.count), x.seats ? f.num(x.seats) : '')}` })),
+    ...(circles.length ? [] : teachers.map((x) => ({ value: `t:${x.id}`, label: x.name }))),
+  ];
+  return <PickSheet testID="place" visible={!!who} onClose={onClose} title={circles.length ? title : options.length ? A.manage.students.acceptWith : A.manage.students.needPlace} options={options} value={who?.circleId ? `c:${who.circleId}` : ''} onPick={(v) => onPick(v.startsWith('c:') ? { circle: v.slice(2) } : { teacher: v.slice(2) })} />;
+}
+
+function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | null; data: Panel; staff: string; reload: () => Promise<void>; onClose: () => void }) {
+  const { tokens: c, rtl, f } = useUi();
+  const { now } = useApp();
+  const { api } = useAcademy();
+  const [moving, setMoving] = useState(false);
+  const [sure, setSure] = useState(false);
+  const { busy, error, run } = useWork();
+  const t = A.manage.students;
+  const send = (body: object, close: boolean) =>
+    void run(async () => {
+      await api.send('POST', `students/${x!.id}`, { staff, ...body });
+      await reload();
+      if (close) onClose();
+    });
+  const age = x ? ageOn(x.birth, dateKey(now)) : 0;
+  return (
+    <BottomSheet visible={!!x} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="88%" testID="pupil-sheet">
+      {x ? (
+        <>
+          <SheetBody>
+            <Card>
+              <Row lead={<Avatar name={x.name} />} title={x.name} sub={`${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`} />
+              <Row last lead={<Tile icon="users" hue={HUES.green} />} title={data.circles.find((y) => y.id === x.circleId)?.name ?? t.noCircle} sub={data.staff.find((s) => s.id === x.teacherId)?.name} />
+            </Card>
+            {x.guardian ? <Hint>{A.request.agreed(x.guardian)}</Hint> : null}
+            {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
+            <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone, '')} />
+            <Button testID="pupil-move" kind="soft" icon="users" busy={busy && !sure} text={t.move} onPress={() => setMoving(true)} />
+            <Button testID="pupil-remove" kind="danger" icon="trash" busy={busy && sure} text={sure ? t.removeYes : t.remove} onPress={() => (sure ? send({ gone: true }, true) : setSure(true))} />
+          </SheetBody>
+          <PlaceSheet who={moving ? x : null} data={data} title={t.acceptIn} onClose={() => setMoving(false)} onPick={(place) => send(place, false)} />
+        </>
+      ) : null}
+    </BottomSheet>
+  );
+}
+
+/** A student whose number the manager already has: he finds himself in with his first sign-in. */
+function PupilForm({ data, staff, onDone, onCancel }: { data: Panel; staff: string; onDone: () => Promise<void>; onCancel: () => void }) {
+  const st = useAcademy();
+  const { now } = useApp();
+  const [form, setForm] = useState<JoinForm>(EMPTY_FORM);
+  const [country, setCountry] = useState(data.academy.country || st.country);
+  const [phone, setPhone] = useState('');
+  const [tried, setTried] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const { busy, error, run } = useWork();
+  const t = A.manage.students;
+  const code = countryOf(country)[1];
+  const badPhone = phoneProblem(code, phone);
+  const problems = joinProblems(form, dateKey(now), 1);
+  return (
+    <Card testID="pupil-form">
+      <View style={k.gap}>
+        <Hint>{t.addHint}</Hint>
+        <Field label={t.phone} wrong={tried && badPhone && A.phone.problems[badPhone]}><PhoneField testID="pupil-phone" country={country} phone={phone} onCountry={setCountry} onPhone={setPhone} bad={tried && !!badPhone} label={t.phone} /></Field>
+        <IdentityFields form={form} onChange={(x) => setForm({ ...form, ...x })} problems={tried ? problems : []} consent={t.guardianOk} />
+        {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
+        <View style={k.buttons}>
+          <Button testID="pupil-next" flex busy={busy} text={A.join.next} onPress={() => {
+            setTried(true);
+            if (!badPhone && !problems.length) setPlacing(true);
+          }} />
+          <Button testID="pupil-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+        </View>
+      </View>
+      <PlaceSheet who={placing ? { gender: form.gender as 'm' | 'f' } : null} data={data} title={t.acceptIn} onClose={() => setPlacing(false)} onPick={(place) => void run(async () => {
+        await st.api.send('POST', 'students', { staff, phone: fullPhone(code, phone), name: tidyName(form.name), birth: birthOf(form), gender: form.gender, juz: form.juz ?? 0, guardian: tidyName(form.guardian), guardianOk: form.guardianOk, ...place });
+        await onDone();
+      })} />
+    </Card>
+  );
+}
+
+const l = StyleSheet.create({
+  refuse: { paddingTop: 8 },
+});

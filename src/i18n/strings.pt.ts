@@ -935,7 +935,7 @@ export const pt: Strings = {
     full: 'Ecrã inteiro',
     exitFull: 'Sair do ecrã inteiro',
     menu: {
-      tafsir: 'Tafsir e sentido das palavras (em árabe)',
+      tafsir: 'Tafsir e palavras (em árabe)',
       mark: 'Marcar',
       unmark: 'Remover marcador',
       note: 'Nota',

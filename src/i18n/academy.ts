@@ -8,6 +8,7 @@ import { academyDe } from './academy.de';
 import { academyEn } from './academy.en';
 import { academyFr } from './academy.fr';
 import { academyPt } from './academy.pt';
+import { manageAr } from './academyManage';
 
 /** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
 export const MUTUN = ['الأربعون النووية', 'تحفة الأطفال', 'الجزرية', 'الأصول الثلاثة'] as const;
@@ -57,7 +58,7 @@ const ar = {
     as: 'ادخل بصفتك',
     roles: { student: 'طالب', teacher: 'محفّظ', admin: 'مدير الأكاديمية' },
     roleHints: { student: 'أحفظ وأراجع وأسمّع', teacher: 'أتابع طلابي وأصحّح لهم', admin: 'أدير المحفّظين والنتائج' },
-    note: 'المدير والمحفّظ تضيفهم إدارة التطبيق، فلا يدخل بهذه الصفة إلا رقم مسجّل.',
+    note: 'لا يدخل بهذه الصفة إلا رقم مسجّل: المحفّظ يضيفه مدير الأكاديمية، والمدير يُقبل طلب أكاديميته من زر «+».',
     next: 'التالي',
   },
   /** One academy's page before he is in: his role, then in or a new account. */
@@ -77,7 +78,7 @@ const ar = {
     ask: 'أدخل رقم هاتفك',
     why: 'نتأكد أنه رقمك، ثم يصل طلبك إلى الشيخ. للطالب الصغير: رقم وليّ أمره.',
     whyIn: 'نتأكد أنه رقمك، ثم تفتح أكاديميتك.',
-    staffWhy: 'نتأكد أنه الرقم المسجّل عند إدارة التطبيق.',
+    staffWhy: 'نتأكد أنه الرقم المسجّل في الأكاديمية.',
     code: (name: string, code: string) => `مفتاح الدولة: ${name} ${code}`,
     verify: 'تحقق عبر واتساب',
     remember: 'تذكّرني على هذا الجوال',
@@ -146,7 +147,6 @@ const ar = {
       birth: 'تاريخ الميلاد غير صحيح.',
       gender: 'اختر: طالب أم طالبة.',
       grade: 'اختر السنة الدراسية.',
-      teacher: 'اختر شيخك.',
       guardian: 'اكتب اسم وليّ الأمر.',
       guardianOk: 'موافقة وليّ الأمر شرط لمن دون ١٨.',
       juz: 'اختر كم تحفظ.',
@@ -466,6 +466,7 @@ const ar = {
     needAnswer: 'اكتب الجواب أولًا.',
     gone: 'أُرسل الردّ.',
   },
+  manage: manageAr,
   days: { today: 'اليوم', tomorrow: 'غدًا' },
   /** «الجاثية، من ١ إلى ٦». */
   range: (a: string, x: string, b: string, y: string) => (a === b ? `${a}، من ${x} إلى ${y}` : `من ${a} ${x} إلى ${b} ${y}`),

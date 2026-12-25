@@ -238,10 +238,12 @@ export function openForTarget(target: string): TargetOpen {
 }
 
 /** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */
-export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind } {
+export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind; readonly circle?: string } {
   if (!url) return { wird: false, adhan: null };
   const adhan = /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url);
   // The prayer widgets' shield and azkar lines (20 Dec): muslimshield://azkar/m or /e.
   const azkar = /^muslimshield:\/\/azkar\/(m|e)\b/.exec(url);
-  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}) };
+  // An academy's invitation, from its page on the site (sabil-elmomneen.org/join/<code>).
+  const circle = /^muslimshield:\/\/circle\/([A-Za-z0-9]{6})\b/.exec(url);
+  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}), ...(circle ? { circle: circle[1].toUpperCase() } : {}) };
 }

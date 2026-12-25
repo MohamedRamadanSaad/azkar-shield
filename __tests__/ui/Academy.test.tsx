@@ -51,21 +51,25 @@ const enter = async (role: 'student' | 'teacher' | 'admin') => {
   await see('academy-confirm');
   await press('confirm-open');
 };
-const fill = async (search = 'مسعود', title = 'أحب أن أسمعه من غيري') => {
+/** His request: only who he is. */
+const fill = async () => {
   await see('join-name');
   await type('join-name', 'عبدالرحمن محمد علي');
   await type('join-day', '10');
   await type('join-month', '5');
   await type('join-year', '2015');
-  await press('join-grade');
-  await press('grade-p6');
   await press('join-gender-m');
-  await press('join-teacher');
-  await press('teacher-t1');
   await type('join-guardian', 'محمد علي');
   await press('join-guardian-ok');
-  await press('join-next');
+  await press('join-send');
+};
+/** His card, once he is in. */
+const complete = async (search = 'مسعود', title = 'أحب أن أسمعه من غيري') => {
+  await see('my-card');
+  await press('my-card');
   await see('academy-join2');
+  await press('join-grade');
+  await press('grade-p6');
   await press('join-juz-5');
   await press('join-sahabi');
   await see('academy-sahaba');
@@ -74,7 +78,19 @@ const fill = async (search = 'مسعود', title = 'أحب أن أسمعه من 
   expect(within(screen.getByTestId('sahabi-story')).getByText(title)).toBeTruthy();
   await press('sahabi-choose');
   await see('academy-join2');
-  await press('join-send');
+  await press('card-save');
+  await see('academy-home');
+};
+/** The manager takes a student who asked into the first circle. */
+const accept = async (id: string) => {
+  await see('part-pupils');
+  await press('part-pupils');
+  await see(`accept-${id}`);
+  await press(`accept-${id}`);
+  await press('place-c:h1');
+  await waitFor(() => expect(screen.queryByTestId(`waiting-${id}`)).toBeNull());
+  await press('top-back');
+  await see('academy-manage');
 };
 const out = async () => {
   await press('academy-account-row');
@@ -119,24 +135,24 @@ it('takes a student from his phone to his marks', async () => {
 
   // Nothing filled: every box says so; then the request goes to the sheikh.
   await see('academy-join');
-  await see('join-next');
-  await press('join-next');
-  expect(screen.getAllByTestId('academy-wrong').map((x) => x.props.children)).toEqual([A.join.problems.name, A.join.problems.birth, A.join.problems.grade, A.join.problems.gender, A.join.problems.teacher]);
+  await see('join-send');
+  await press('join-send');
+  expect(screen.getAllByTestId('academy-wrong').map((x) => x.props.children)).toEqual([A.join.problems.name, A.join.problems.birth, A.join.problems.gender]);
   await fill();
   await see('academy-waiting');
+  const id = academy.get().me!.students[0].id;
   await out();
 
-  // The sheikh accepts, and sets the wird.
+  // The manager sees his proved number, and takes him into a circle.
+  await enter('admin');
+  await see('part-pupils');
+  expect(screen.getByTestId('part-pupils')).toHaveTextContent(/طلبان ينتظرانك/);
+  await accept(id);
+  await out();
+
+  // Its sheikh sets the wird.
   await enter('teacher');
   await see('academy-circle');
-  await see('circle-tab-requests');
-  await press('circle-tab-requests');
-  const id = academy.get().me!.students[0].id;
-  await press(`request-${id}`);
-  expect(screen.getByTestId('request-phone-latin')).toHaveTextContent('+201001234567');
-  await press('request-accept');
-  await see('academy-circle');
-  await waitFor(() => expect(screen.queryByTestId(`request-${id}`)).toBeNull());
   await press('circle-tab-students');
   await press(`student-${id}`);
   await see('academy-wird');
@@ -160,6 +176,9 @@ it('takes a student from his phone to his marks', async () => {
   // The student finds it, opens the mushaf on its first ayah, and comes back.
   await enter('student');
   await see('academy-home');
+  expect(screen.getByTestId('my-circle')).toHaveTextContent(/حلقة الفجر/);
+  await complete();
+  expect(screen.queryByTestId('my-card')).toBeNull();
   const wird = screen.getByTestId(/^wird-w\d+$/);
   expect(wird).toHaveTextContent(/حفظ جديد الجاثية، من ١ إلى ٦ يُسمَّع غدًا/);
   const wid = String(wird.props.testID).slice(5);
@@ -286,9 +305,8 @@ it('gives the manager the contests: a new one, a change, the jabr, and the resul
   await renderWithApp(shell(), { now });
   await openAcademy();
   await enter('admin');
-  await see('look-contests');
-  expect(screen.getByText(A.circle.teachers)).toBeTruthy();
-  await press('look-contests');
+  await see('part-contests');
+  await press('part-contests');
   await see('contest-new');
   await press('contest-new');
   await see('contest-name');
@@ -340,15 +358,19 @@ it('gives the manager the contests: a new one, a change, the jabr, and the resul
   await waitFor(() => expect(screen.getByText(A.committee.announced)).toBeTruthy());
   await press('top-back');
   await press('top-back');
-  await press('circle-tab-requests');
+  // A request refused with two presses on the same button.
+  await see('part-pupils');
+  await press('part-pupils');
+  await waitFor(() => expect(screen.getAllByTestId(/^refuse-/)).toHaveLength(1));
   await act(async () => {
-    fireEvent.press(screen.getAllByTestId(/^request-/)[0]);
+    fireEvent.press(screen.getAllByTestId(/^refuse-/)[0]);
   });
-  await press('request-decline');
-  await type('request-reason', 'الحلقة ممتلئة');
-  await press('request-decline-yes');
-  await see('academy-circle');
-  await waitFor(() => expect(screen.getByText(A.circle.noRequests)).toBeTruthy());
+  await act(async () => {
+    fireEvent.press(screen.getAllByTestId(/^refuse-/)[0]);
+  });
+  // None waits any more: the page turns to those who are in.
+  await waitFor(() => expect(screen.queryByTestId(/^refuse-/)).toBeNull());
+  expect(screen.getAllByTestId(/^pupil-(?!new)/).length).toBeGreaterThan(0);
 }, 30000);
 
 it('asks a girl neither where she prayed nor why she is excused, and shows her the result', async () => {
@@ -357,7 +379,7 @@ it('asks a girl neither where she prayed nor why she is excused, and shows her t
   await api.send('POST', 'login/start', { phone: '+201001234567' });
   let me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', name: 'مريم محمد علي', birth: '2017-02-02', gender: 'f', grade: 'p4', teacher: 't3', guardian: 'محمد', guardianOk: true, juz: 3, mutun: [], sahabi: 'عائشة بنت أبي بكر' });
   const id = me.students[0].id;
-  await api.send('POST', `requests/${id}`, { answer: 'accept' });
+  await api.send('POST', `requests/${id}`, { answer: 'accept', circle: 'h2' });
   me = await api.get<Me>('me');
   await api.send('POST', 'contests/c1/enter', { student: id });
   await api.send('PUT', 'contests/c1/marks', { student: id, quran: 610, jabr: 45 });
@@ -539,8 +561,16 @@ it('is there in the English app too, in English, and the server still gets the n
   await see('academy-confirm');
   expect(screen.getByText('Send us this message')).toBeTruthy();
   await press('confirm-open');
-  await fill('masud', 'I love to hear it from another');
+  await fill();
   await see('academy-waiting');
-  expect(screen.getByText('Your request is with the teacher')).toBeTruthy();
-  expect(sent).toEqual([expect.objectContaining({ sahabi: 'عبدالله بن مسعود' })]);
+  expect(screen.getByText('The academy received the request')).toBeTruthy();
+  expect(sent).toEqual([expect.objectContaining({ academy: 'alnoor', gender: 'm' })]);
+  // In, and his card: the companion shown in English, kept by the name the server knows.
+  const id = academy.get().me!.students[0].id;
+  await act(async () => {
+    await demo.send('POST', `requests/${id}`, { answer: 'accept', circle: 'h1' });
+    await academy.refresh();
+  });
+  await complete('masud', 'I love to hear it from another');
+  expect(academy.get().me!.students[0]).toMatchObject({ sahabi: 'عبدالله بن مسعود', grade: 'p6', juz: 5 });
 }, 60000);

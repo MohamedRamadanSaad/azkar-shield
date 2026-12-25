@@ -1,5 +1,6 @@
 /** The academies' words in English (shape and notes: academy.ts). */
 import type { AcademyText } from './academy';
+import { manageEn } from './academyManage.en';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
 
@@ -43,7 +44,7 @@ export const academyEn: AcademyText = {
     as: 'Enter as',
     roles: { student: 'Student', teacher: 'Teacher', admin: 'Academy manager' },
     roleHints: { student: 'I memorise, revise and recite', teacher: 'I follow my students and correct them', admin: 'I manage the teachers and results' },
-    note: 'Managers and teachers are added by the app’s team, so only a registered number can enter as one.',
+    note: 'Only a registered number enters as one: teachers are added by the academy’s manager, and a manager asks for his academy to join with “+”.',
     next: 'Next',
   },
   /** One academy's page before he is in: his role, then in or a new account. */
@@ -63,7 +64,7 @@ export const academyEn: AcademyText = {
     ask: 'Enter your phone number',
     why: 'We make sure it is yours, then your request goes to the teacher. For a child: a parent’s number.',
     whyIn: 'We make sure it is yours, then your academy opens.',
-    staffWhy: 'We make sure it is the number registered with the app’s team.',
+    staffWhy: 'We make sure it is the number registered in the academy.',
     code: (name, code) => `Country code: ${name} ${code}`,
     verify: 'Verify with WhatsApp',
     remember: 'Remember me on this phone',
@@ -131,7 +132,6 @@ export const academyEn: AcademyText = {
       birth: 'This date of birth is not right.',
       gender: 'Choose: male or female student.',
       grade: 'Choose the school year.',
-      teacher: 'Choose your teacher.',
       guardian: 'Type the parent or guardian’s name.',
       guardianOk: 'A parent or guardian must agree for anyone under 18.',
       juz: 'Choose how much you have memorised.',
@@ -450,6 +450,7 @@ export const academyEn: AcademyText = {
     needAnswer: 'Write the answer first.',
     gone: 'The answer was sent.',
   },
+  manage: manageEn,
   days: { today: 'Today', tomorrow: 'Tomorrow' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} to ${y}` : `${a} ${x} to ${b} ${y}`),
   whole: (a) => `${a}, complete`,

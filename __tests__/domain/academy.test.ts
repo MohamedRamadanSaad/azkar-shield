@@ -33,12 +33,12 @@ describe('the phone', () => {
 
 describe('the request', () => {
   const today = '2026-12-23';
-  const good: JoinForm = { ...EMPTY_FORM, name: 'عبدالرحمن محمد علي', day: '١٠', month: '5', year: '2015', gender: 'm', grade: 'p6', teacher: 't1', guardian: 'محمد علي', guardianOk: true, juz: 0, sahabi: 'أبو بكر الصديق' };
+  const good: JoinForm = { ...EMPTY_FORM, name: 'عبدالرحمن محمد علي', day: '١٠', month: '5', year: '2015', gender: 'm', grade: 'p6', guardian: 'محمد علي', guardianOk: true, juz: 0, sahabi: 'أبو بكر الصديق' };
   it('names every box still wrong', () => {
     expect(joinProblems(good, today, 1)).toEqual([]);
     expect(joinProblems(good, today, 2)).toEqual([]);
-    expect(joinProblems(EMPTY_FORM, today, 1)).toEqual(['name', 'birth', 'gender', 'grade', 'teacher']);
-    expect(joinProblems(EMPTY_FORM, today, 2)).toEqual(['juz', 'sahabi']);
+    expect(joinProblems(EMPTY_FORM, today, 1)).toEqual(['name', 'birth', 'gender']);
+    expect(joinProblems(EMPTY_FORM, today, 2)).toEqual(['grade', 'juz', 'sahabi']);
     expect(joinProblems({ ...good, name: 'عبدالرحمن محمد' }, today, 1)).toEqual(['name']);
     expect(joinProblems({ ...good, name: 'أحمد ١٢ علي' }, today, 1)).toEqual(['name']);
     expect(joinProblems({ ...good, day: '31', month: '2' }, today, 1)).toEqual(['birth']);

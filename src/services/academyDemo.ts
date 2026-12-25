@@ -3,20 +3,29 @@
  * same questions and answers as the server's App.php, kept in memory. The phone may enter as any of
  * the three; a request sent as a student is there for the sheikh to accept.
  */
-import type { Academy, Ayah, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
+import { PERMS, type Application, type ApplyForm, type CircleInfo, type Invite, type Links, type Panel, type Perm, type StaffMember } from '../domain/academyManage';
+import type { Academy, AcademyLook, Ayah, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
 import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, PRAYER_IDS } from '../domain/academy';
 import { dateKey } from '../domain/sessions';
 import { addDaysToKey } from '../domain/wird';
 import { AcademyError, type AcademyApi, type LoginStart } from './academyApi';
 
-const ACADEMY: Academy = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد' };
+const ACADEMY: Academy = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات', kind: 'academy', country: 'EG', links: { web: 'https://sabil-elmomneen.org', fb: 'https://facebook.com/alnoor', yt: 'https://youtube.com/@alnoor' }, rating: { stars: 47, raters: 18 } };
+const OTHERS: readonly Academy[] = [
+  { id: 'furqan', name: 'أكاديمية الفرقان', place: 'الرياض', kind: 'academy', country: 'SA', members: 120, rating: { stars: 43, raters: 31 }, look: { color: '#1E3A66', motion: 'waves', logo: '' }, links: { tg: 'https://t.me/furqan' } },
+  { id: 'birr', name: 'جمعية البر', place: 'طنطا', kind: 'charity', country: 'EG', members: 34, rating: { stars: 0, raters: 0 }, look: { color: '#8A2F3B', motion: 'still', logo: '' }, links: {} },
+];
 const TEACHERS: readonly Teacher[] = [
   { id: 't1', name: 'الشيخ عبدالله', circle: 'حلقة الفجر', students: 'm' },
   { id: 't2', name: 'الشيخ أحمد', circle: 'حلقة العصر', students: 'm' },
   { id: 't3', name: 'المعلّمة فاطمة', circle: 'حلقة البنات', students: 'f' },
 ];
+const CIRCLES: readonly CircleInfo[] = [
+  { id: 'h1', name: 'حلقة الفجر', teacherId: 't1', teacher: 'الشيخ عبدالله', days: [6, 1, 3], time: '05:30', seats: 15, way: 'on', meet: 'https://meet.example.org/fajr', students: 'm', code: 'FAJR23', count: 0 },
+  { id: 'h2', name: 'حلقة البنات', teacherId: 't3', teacher: 'المعلّمة فاطمة', days: [0, 2], time: '17:00', seats: 0, way: 'in', meet: '', students: 'f', code: 'BANAT2', count: 0 },
+];
 
-type Row = { -readonly [K in keyof OwnStudent]: OwnStudent[K] } & { mine: boolean; opened: boolean; azkarDays: number; dhikr: number };
+type Row = { -readonly [K in keyof OwnStudent]: OwnStudent[K] } & { phone: string; messagedAt: number; mine: boolean; opened: boolean; azkarDays: number; dhikr: number };
 type Entry = { contest: string; student: string; number: string; quran: number | null; prayers: number | null; jabr: number | null; result: ContestResult | null };
 
 export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2500): AcademyApi {
@@ -28,7 +37,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const born = (age: number) => `${clock().getFullYear() - age}-01-01`;
   const student = (name: string, age: number, juz: number, state: Row['state'], more: Partial<Row> = {}): Row => ({
     id: id('s'), academyId: ACADEMY.id, academy: ACADEMY.name, teacherId: 't1', teacher: TEACHERS[0].name, name, birth: born(age), gender: 'm', grade: age > 11 ? 'm1' : 'p5', juz, mutun: ['الأربعون النووية'],
-    sahabi: 'أبو بكر الصديق', guardian: 'وليّ أمره', state, reason: '', createdAt: now() - 3600, decidedAt: state === 'accepted' ? now() - 30 * 86400 : 0,
+    sahabi: 'أبو بكر الصديق', guardian: 'وليّ أمره', circleId: state === 'accepted' ? 'h1' : '', phone: `2010000001${10 + ids}`, messagedAt: 0, stars: 0, state, reason: '', createdAt: now() - 3600, decidedAt: state === 'accepted' ? now() - 30 * 86400 : 0,
     mine: false, opened: true, azkarDays: 5, dhikr: 900, ...more,
   });
   const students: Row[] = [
@@ -49,18 +58,40 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   ];
   const entries: Entry[] = students.slice(1).map((s, i) => ({ contest: 'c1', student: s.id, number: `RM-2027-${1000 + i}`, quran: i < 2 ? 660 - 80 * i : null, prayers: null, jabr: i === 0 ? 10 : null, result: null }));
   let signedIn: string | null = null;
+  let academyNow: Academy = ACADEMY;
+  let people: StaffMember[] = [
+    { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', phone: '201000000001', students: '', active: true, perms: [], count: 0 },
+    ...TEACHERS.map((t, i): StaffMember => ({ id: t.id, role: 'teacher', name: t.name, phone: `20100000001${i}`, students: t.students, active: true, perms: [], count: 0 })),
+  ];
+  let circles: CircleInfo[] = [...CIRCLES];
+  const applications: Application[] = [
+    { id: 'p1', kind: 'charity', name: 'جمعية نور القرآن', country: 'EG', city: 'طنطا', boss: 'محمود سالم', way: 'both', links: { fb: 'https://facebook.com/noor' }, color: '#17568D', phone: '201000000060', state: 'waiting', reason: '', createdAt: now() - 7200 },
+  ];
+  const teachersNow = (): Teacher[] => people.filter((x) => x.role === 'teacher' && x.active).map((x) => ({ id: x.id, name: x.name, circle: circles.find((y) => y.teacherId === x.id)?.name ?? '', students: x.students }));
+  const circlesNow = () => circles.map((x) => ({ ...x, teacher: people.find((p) => p.id === x.teacherId)?.name ?? '', count: students.filter((s) => s.circleId === x.id && s.state === 'accepted').length }));
+  const accepted = () => students.filter((s) => s.state === 'accepted').length;
+  /** A circle brings its teacher; a teacher alone leaves the circle as it was. */
+  const place = (s: Row, b: Record<string, unknown>) => {
+    const c = circles.find((x) => x.id === b.circle);
+    if (c) s.circleId = c.id;
+    const t = people.find((x) => x.id === (b.teacher || c?.teacherId || s.teacherId));
+    if (!t) return fail('bad_teacher');
+    s.teacherId = t.id;
+    s.teacher = t.name;
+  };
 
   const emptyDay = (day: string): DayLog => ({ day, morning: 0, evening: 0, dhikr: 0, beads: 0, prayers: {} });
   const own = (r: Row): OwnStudent => {
-    const { mine: _m, opened: _o, azkarDays: _a, dhikr: _d, ...s } = r;
-    return s;
+    const { mine: _m, opened: _o, azkarDays: _a, dhikr: _d, phone: _p, messagedAt: _w, ...s } = r;
+    return { ...s, circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null };
   };
   const me = (): Me => ({
     phone: signedIn ?? '',
+    owner: false,
     students: students.filter((s) => s.mine).map(own),
     staff: [
       { id: 't1', role: 'teacher', name: TEACHERS[0].name, circle: TEACHERS[0].circle, academyId: ACADEMY.id, academy: ACADEMY.name },
-      { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', circle: '', academyId: ACADEMY.id, academy: ACADEMY.name },
+      { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', circle: '', academyId: ACADEMY.id, academy: academyNow.name, look: academyNow.look, perms: PERMS },
     ] satisfies StaffPlace[],
   });
   const find = (sid: unknown): Row => students.find((s) => s.id === sid) ?? fail('not_found');
@@ -103,6 +134,10 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const staffOf = (c: Contest): StaffContest => ({ ...c, entrants: entries.filter((e) => e.contest === c.id).length });
 
   const get = (path: string, q: Record<string, string>): unknown => {
+    if (path.startsWith('invites/')) {
+      const c = circlesNow().find((x) => x.code === path.split('/')[1]);
+      return c ? ({ academy: ACADEMY.id, circle: c, full: false } satisfies Invite) : fail('bad_code');
+    }
     if (path.startsWith('contests/')) {
       const c = contest(path.split('/')[1]);
       if (q.staff) return { contest: staffOf(c), rows: entries.filter((e) => e.contest === c.id && (q.staff === 'a1' || find(e.student).teacherId === q.staff)).map((e) => rowOf(c, e)) };
@@ -111,9 +146,17 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     }
     switch (path) {
       case 'academies':
-        return { academies: [ACADEMY], sms: false };
+        return { academies: [{ ...academyNow, members: accepted() }, ...OTHERS], sms: false };
+      case 'applications':
+        return { mine: applications.filter((x) => x.phone === signedIn), waiting: [] };
+      case 'manage':
+        return {
+          academy: academyNow, powers: PERMS, circles: circlesNow(), counts: { students: accepted(), waiting: students.filter((s) => s.state === 'waiting').length },
+          staff: people.map((x) => ({ ...x, count: students.filter((s) => s.teacherId === x.id && s.state === 'accepted').length })),
+          students: students.filter((s) => s.state !== 'declined').map((s) => ({ ...own(s), phone: s.phone, messagedAt: s.messagedAt })),
+        } satisfies Panel;
       case 'teachers':
-        return { teachers: TEACHERS };
+        return { teachers: teachersNow() };
       case 'me':
         return me();
       case 'home': {
@@ -141,13 +184,14 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       }
       case 'circle': {
         const circle: Circle = {
-          requests: under(q.staff, 'waiting').map((s) => ({ ...own(s), phone: s.mine && signedIn ? signedIn : '201000000000' })),
+          requests: under(q.staff, 'waiting').map((s) => ({ ...own(s), phone: s.phone })),
           students: under(q.staff, 'accepted').map((s): CircleStudent => {
             const last = wirds.filter((w) => w.student === s.id).at(-1);
             return { ...own(s), openedToday: s.opened, azkarDays: s.azkarDays, lastDoneAt: 0, lastWird: last ? wirdOut(last) : null };
           }),
           inbox: subs.filter((b) => b.state === 'new' && (q.staff === 'a1' || b.teacher === q.staff)).map(subOut),
-          teachers: TEACHERS,
+          teachers: teachersNow(),
+          circles: circlesNow().filter((x) => q.staff === 'a1' || x.teacherId === q.staff),
         };
         return circle;
       }
@@ -172,21 +216,77 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       return { ok: true };
     }
     if (path === 'requests') {
-      const teacher = TEACHERS.find((x) => x.id === b.teacher) ?? fail('bad_teacher');
+      const circle = b.code ? (circles.find((x) => x.code === b.code) ?? fail('bad_code')) : null;
       const old = students.findIndex((s) => s.mine && s.name === b.name);
       if (old >= 0) students.splice(old, 1);
-      students.push(student(String(b.name), 0, Number(b.juz), 'waiting', { ...(b as Partial<Row>), academy: ACADEMY.name, teacherId: teacher.id, teacher: teacher.name, mine: true, createdAt: now(), azkarDays: 0, dhikr: 0 }));
+      students.push(student(String(b.name), 0, Number(b.juz), 'waiting', { ...(b as Partial<Row>), academy: ACADEMY.name, grade: '', mutun: [], sahabi: '', circleId: circle?.id ?? '', teacherId: circle?.teacherId ?? '', teacher: circle?.teacher ?? '', phone: signedIn ?? '', mine: true, createdAt: now(), azkarDays: 0, dhikr: 0 }));
       return me();
     }
     if (at === 'requests') {
       const s = find(sid);
+      if (b.answer === 'accept') place(s, b);
       s.state = b.answer === 'accept' ? 'accepted' : 'declined';
       s.reason = String(b.reason ?? '');
       s.decidedAt = now();
-      if (b.teacher) {
-        s.teacherId = String(b.teacher);
-        s.teacher = TEACHERS.find((x) => x.id === b.teacher)?.name ?? s.teacher;
+      return { ok: true };
+    }
+    if (path === 'applications') {
+      const x = { ...(b as unknown as ApplyForm), id: id('p'), phone: signedIn ?? '', state: 'waiting' as const, reason: '', createdAt: now() };
+      applications.unshift(x);
+      return { id: x.id, mine: [x], waiting: [] };
+    }
+    if (path === 'rating') {
+      for (const s of students) if (s.mine) s.stars = Number(b.stars);
+      return { ok: true };
+    }
+    if (path === 'academy') {
+      const { color, motion, links, name, place: at2 } = b as unknown as AcademyLook & { links: Links; name: string; place: string };
+      academyNow = { ...academyNow, name, place: at2, links, look: { color, motion, logo: '' } };
+      return { ok: true };
+    }
+    if (at === 'staff') {
+      if (!sid) {
+        if (people.some((x) => x.phone === String(b.phone).replace(/\D/g, '') && x.role === b.role)) return fail('already');
+        people = [...people, { id: id('t'), role: b.role as 'teacher', name: String(b.name), phone: String(b.phone).replace(/\D/g, ''), students: (b.students as '') ?? '', active: true, perms: b.role === 'super' ? (b.perms as Perm[]) : [], count: 0 }];
+        return { id: people.at(-1)!.id };
       }
+      if (b.moveTo) {
+        circles = circles.map((x) => (x.teacherId === sid ? { ...x, teacherId: String(b.moveTo) } : x));
+        for (const s of students) if (s.teacherId === sid) place(s, { teacher: b.moveTo });
+      } else if (b.gone) {
+        if (students.some((s) => s.teacherId === sid && s.state !== 'declined')) return fail('has_students');
+        people = people.filter((x) => x.id !== sid);
+      } else people = people.map((x) => (x.id === sid ? { ...x, ...(b as Partial<StaffMember>), id: x.id } : x));
+      return { ok: true };
+    }
+    if (at === 'circles') {
+      const { staff: _staff, teacher, gone, ...more } = b as unknown as CircleInfo & { staff: string; gone?: boolean };
+      if (gone) {
+        circles = circles.filter((x) => x.id !== sid);
+        for (const s of students) if (s.circleId === sid) s.circleId = '';
+      } else if (sid) circles = circles.map((x) => (x.id === sid ? { ...x, ...more, teacherId: teacher } : x));
+      else circles = [...circles, { ...more, id: id('h'), teacherId: teacher, teacher: '', code: `NEW${20 + circles.length}Q`, count: 0 }];
+      return { ok: true };
+    }
+    if (at === 'students') {
+      if (!sid) {
+        const s = student(String(b.name), 0, Number(b.juz), 'accepted', { birth: String(b.birth), gender: b.gender as 'm', guardian: String(b.guardian), grade: '', mutun: [], sahabi: '', phone: String(b.phone).replace(/\D/g, '') });
+        place(s, b);
+        students.push(s);
+        return { ok: true };
+      }
+      const s = find(sid);
+      if (method === 'DELETE') {
+        students.splice(students.indexOf(s), 1);
+        return me();
+      }
+      if (method === 'PUT') {
+        Object.assign(s, b);
+        return me();
+      }
+      if (b.messaged) s.messagedAt = now();
+      else if (b.gone) s.state = 'declined';
+      else place(s, b);
       return { ok: true };
     }
     if (path === 'wirds') {

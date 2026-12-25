@@ -4,6 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Academy, AcademyRole, Me } from '../domain/academy';
+import type { ApplyForm, Invite } from '../domain/academyManage';
 
 export class AcademyError extends Error {
   /** `word`: the server's short reason («bad_phone», «sign_in», …), or «offline». */
@@ -117,6 +118,10 @@ export interface AcademyEntry {
   readonly until?: number;
   /** He asked for a new account, not to sign in. */
   readonly fresh?: boolean;
+  /** Asking with «+» for his academy to join: sent once his number is proved. */
+  readonly apply?: ApplyForm;
+  /** The circle an invitation brought him to. */
+  readonly invite?: Invite;
 }
 const ENTRY = 'academy.entry.v1';
 

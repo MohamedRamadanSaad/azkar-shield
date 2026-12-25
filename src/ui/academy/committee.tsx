@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { DEFAULT_JABR, DEFAULT_WEIGHTS, JABR_MAX, validRange, type Ayah, type Contest, type Contestant, type StaffContest } from '../../domain/academy';
+import { may } from '../../domain/academyManage';
 import { toWesternDigits } from '../../domain/arabic';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
@@ -23,7 +24,7 @@ export function StaffContests({ nav }: { nav: AcademyNav }) {
   const { data, error, reload } = useAsk<{ contests: StaffContest[] }>('contests', { staff: staff.id });
   if (!data) return <Page testID="academy-contests"><Asking error={error} onRetry={reload} /></Page>;
   return (
-    <Page testID="academy-contests" footer={staff.role === 'admin' ? <Button testID="contest-new" icon="plus" text={A.committee.fresh} onPress={() => nav.go({ at: 'contestEdit' })} /> : undefined}>
+    <Page testID="academy-contests" footer={may(staff, 'contests') ? <Button testID="contest-new" icon="plus" text={A.committee.fresh} onPress={() => nav.go({ at: 'contestEdit' })} /> : undefined}>
       {data.contests.length ? (
         <Card>
           {data.contests.map((x, i) => (
@@ -132,7 +133,7 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
   const { busy, error: failed, run } = useWork();
   if (!data) return <Page testID="academy-contestants"><Asking error={error} onRetry={reload} /></Page>;
   const { contest } = data;
-  const admin = staff.role === 'admin';
+  const admin = may(staff, 'contests');
   const used = AGES.map((_, i) => i).filter((i) => data.rows.some((r) => r.age >= AGES[i][0] && r.age <= AGES[i][1]));
   const rows = data.rows.filter((r) => age === 'all' || (r.age >= AGES[Number(age)][0] && r.age <= AGES[Number(age)][1])).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ar'));
   const missing = data.rows.filter((r) => r.quran === null).length;
@@ -206,7 +207,7 @@ const half = (n: number) => Math.round(n / 5) * 5;
 function JudgeForm({ contest, row, nav }: { contest: StaffContest; row: Contestant; nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
   const { api } = useAcademy();
-  const admin = useStaff().role === 'admin';
+  const admin = may(useStaff(), 'contests');
   const [quran, setQuran] = useState(row.quran === null ? '' : String(Math.round(row.quran / 10)));
   const [prayers, setPrayers] = useState(row.prayers);
   const [jabr, setJabr] = useState(row.jabr ?? half(row.suggest));

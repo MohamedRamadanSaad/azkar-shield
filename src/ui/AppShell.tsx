@@ -5,7 +5,7 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { bookIndexOf } from '../domain/riyadh';
@@ -17,7 +17,9 @@ import { useApp } from '../state/AppState';
 import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
 import { academy, useAcademy } from './academy/store';
 import { takeBackStep } from './backSteps';
-import { setAcademyLang } from '../i18n/academy';
+import { academyText, setAcademyLang } from '../i18n/academy';
+import { acceptInvite } from './academy/find';
+import { morphBack, MorphLayer, morphTo } from './academy/morph';
 import { academyTitle } from './academy/views';
 import { useTestBuild } from './useTestBuild';
 import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
@@ -141,7 +143,19 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const toNudge = useAzkarNudge({ settings, now, route, setRoute, closeMore });
   const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
   useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan);
-  useAppLinks(toNudge, setRoute, showAdhan);
+  useAppLinks(toNudge, setRoute, showAdhan, (code) => {
+    const first: Route = { name: 'academy', view: { at: 'home' }, back: { name: 'home' } };
+    setRoute(first);
+    void acceptInvite(code, () => setRoute({ name: 'academy', view: { at: 'enter' }, back: first }));
+  });
+  // The manager's parts and «+» shrink back into their buttons when they are left.
+  const academyAt = route.name === 'academy' ? route.view.at : null;
+  const wasAt = useRef(academyAt);
+  useEffect(() => {
+    if (wasAt.current && wasAt.current !== academyAt && academyAt === 'home') morphBack(wasAt.current);
+    wasAt.current = academyAt;
+  }, [academyAt]);
+  const plus = useRef<HostInstance>(null);
   useCrashReportPrompt(t);
   // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب): on the home page only, with nothing else up.
   const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded);
@@ -268,6 +282,11 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               ) : route.name === 'talibPrograms' ? (
                 // «المهملات» of «برامجي», beside the dark-mode button, not inside a programme (Mohamed, 21 Dec).
                 <IconButton testID="talib-trash" icon="trash" label={t.talib.trash} onPress={() => setTalibTrash(true)} background={tokens.card} color={tokens.mode === 'dark' ? '#F2B8B5' : '#B3261E'} />
+              ) : route.name === 'academy' && route.view.at === 'home' && (!academyState.session || academyState.choosing === 'academy') ? (
+                // «+»: an academy asks to join (Mohamed, 25 Dec). It turns into its page.
+                <View ref={plus} collapsable={false}>
+                  <IconButton testID="academy-plus" icon="plus" label={academyText.manage.apply.plus} onPress={() => morphTo(plus, 'apply', tokens.accent, () => go({ name: 'academy', view: { at: 'apply' }, back: route }))} background={tokens.accent} color={tokens.onAccent} size={24} />
+                </View>
               ) : route.name === 'home' ? (
                 // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
                 <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
@@ -278,7 +297,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             }
             // «برامجي» keeps its bin beside dark mode; a longer translated title («Mes programmes») on a
             // narrow phone or with large text lets the header's own rule put the bin on the row under it.
-            extraFits={route.name === 'talib' || (route.name === 'talibPrograms' && rtl) || route.name === 'misbaha' || route.name === 'home'}
+            extraFits={route.name === 'talib' || (route.name === 'talibPrograms' && rtl) || route.name === 'misbaha' || route.name === 'home' || route.name === 'academy'}
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
@@ -316,6 +335,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {moreOpen ? <MoreSheet items={moreItems} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
+        <MorphLayer />
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
         <ReviewPrompt
           visible={review.visible}

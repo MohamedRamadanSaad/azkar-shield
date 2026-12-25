@@ -1,7 +1,7 @@
 /** The student: his day (board «أ», the wird first), the extra dhikr, the prayers, his marks and the contest. */
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { ageOn, answered, contestStage, HAS_SUNNAH, PRAYER_IDS, type DayLog, type OwnStudent, type PrayerAnswer, type Prayers, type StudentHome, type TeacherWird } from '../../domain/academy';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { ageOn, answered, contestStage, EMPTY_FORM, HAS_SUNNAH, PRAYER_IDS, type DayLog, type JoinForm, type OwnStudent, type PrayerAnswer, type Prayers, type StudentHome, type TeacherWird } from '../../domain/academy';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey, ayahIndex } from '../../domain/wird';
@@ -11,12 +11,14 @@ import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
+import { circleWhen } from './circles';
 import { AzkarRows, ContestCard } from './contest';
+import { RateCard } from './rate';
 import { fresher, useAzkarDay } from './daySync';
 import { AcademyCard, AcademyMark } from './look';
 import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
-import { useAcademy, useAsk, useStudent, useWork } from './store';
+import { academy, useAcademy, useAsk, useStudent, useWork } from './store';
 import type { AcademyNav } from './views';
 
 function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: string; nav: AcademyNav; onDone: () => void }) {
@@ -66,6 +68,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   const { now } = useApp();
   const today = dateKey(now);
   const [account, setAccount] = useState(false);
+  const circle = student.circle;
   const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
   const { today: mine } = useAzkarDay(student.id);
   if (!data) return <Page testID="academy-home"><Asking error={error} onRetry={reload} /></Page>;
@@ -80,13 +83,28 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
     <Page testID="academy-home">
       <AcademyCard look={student.look} testID="academy-card">
         <View style={p.line}>
-          <AcademyMark id={student.academyId} look={student.look} />
+          <AcademyMark id={student.academyId} look={student.look} name={student.academy} />
           <View style={k.words}>
             <Text style={k.onColor}>{whole(student.academy)}</Text>
             <Text style={k.onColorSub}>{whole(A.home.teacher(student.teacher))}</Text>
           </View>
         </View>
       </AcademyCard>
+      {circle ? (
+        <Card testID="my-circle">
+          <Row last lead={<Tile icon="users" hue={HUES.green} />} title={circle.name} sub={circleWhen(circle, f) || undefined} end={circle.meet ? undefined : <Pill text={A.manage.circles.ways[circle.way]} />} />
+          {circle.meet ? <Button testID="my-circle-enter" icon="external" kind="soft" text={A.manage.circles.enter} onPress={() => void Linking.openURL(circle.meet).catch(() => undefined)} /> : null}
+        </Card>
+      ) : null}
+      {/* His request was light: his year, what he holds and his example come now that he is in. */}
+      {student.sahabi ? null : (
+        <Card>
+          <Row last testID="my-card" lead={<Tile icon="star" hue={HUES.amber} />} title={A.manage.join.cardTitle} sub={A.manage.join.cardHint} onPress={() => {
+            academy.set({ form: { ...EMPTY_FORM, gender: student.gender, grade: student.grade as JoinForm['grade'], juz: student.juz || null, mutun: student.mutun } });
+            nav.go({ at: 'join2' });
+          }} />
+        </Card>
+      )}
       {wirds.length ? wirds.map((w) => <WirdCard key={w.id} wird={w} today={today} nav={nav} onDone={() => void reload()} />) : (
         <Card testID="academy-no-wird"><Row last lead={<Tile icon="book" hue={HUES.blue} />} title={A.home.noWird} sub={A.home.noWirdHint} /></Card>
       )}
@@ -108,6 +126,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
         <Row testID="academy-replies-row" lead={<Tile icon="headphones" hue={HUES.violet} />} title={A.home.replies} sub={data.replies ? A.home.newReplies(data.replies, f.num(data.replies)) : A.home.noReplies} end={data.replies ? <Pill hue={HUES.amber} text={f.num(data.replies)} /> : undefined} onPress={() => nav.go({ at: 'replies' })} />
         <Row testID="academy-account-row" last lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={A.home.accountHint} onPress={() => setAccount(true)} />
       </Card>
+      <RateCard student={student} />
       {error ? <Text style={[k.wrong, { color: c.muted }]}>{A.error(error)}</Text> : null}
       <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
     </Page>
