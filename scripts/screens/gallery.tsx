@@ -662,6 +662,20 @@ function AcademyPage() {
   );
 }
 
+/** The real app shell with a manager in his academy: for looking at the tiles turning into their pages (needs useTestBuild true). */
+function AppAcademy() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const api = demoAcademyApi(() => NOW, 0);
+      await api.send('POST', 'login/start', { phone: '+201001234567' });
+      academy.use(api, { ready: true, role: 'admin', me: await api.get<Me>('me'), session: { token: 'demo', role: 'admin', academyId: 'alnoor' } });
+      setReady(true);
+    })();
+  }, []);
+  return ready ? <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /> : null;
+}
+
 function Page() {
   if (page.startsWith('academy-')) return <AcademyPage />;
   switch (page) {
@@ -1026,6 +1040,8 @@ function Page() {
           <PressN id="onboarding-next" n={page === 'onboarding' ? 0 : page === 'onboarding-location' ? 1 : page === 'onboarding-quran' ? 3 : 5} />
         </>
       );
+    case 'app-academy':
+      return <AppAcademy />;
     case 'app-mushaf':
     case 'app-mushaf-full':
       // The real app shell (its insets, tab bar and routes), opened at the mushaf from the Quran tab.

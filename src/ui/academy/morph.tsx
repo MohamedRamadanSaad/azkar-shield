@@ -1,12 +1,17 @@
 /**
  * A button that turns into the page it opens (board «نظام إدارة الأكاديميات», design أ): its own box grows over the
- * screen in its colour, then clears to show the page; on the way back it shrinks into the button again. One layer
- * over the whole app (AppShell) draws it, moved by the native driver alone, so the page is built under it unseen.
+ * screen in its colour, the page changes under it, and it clears to show the new one; on the way back it shrinks into
+ * the button again. One layer over the whole app (AppShell) draws it, moved by the native driver alone.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, type HostInstance } from 'react-native';
 import { useReducedMotion } from '../useBreath';
 import type { AcademyView } from './views';
+
+const GROW_MS = 340;
+const CLEAR_MS = 200;
+/** By then the box has all but the last of its way behind it. */
+const COVER_MS = 220;
 
 interface Box {
   readonly x: number;
@@ -29,6 +34,8 @@ const set = (m: Move | null) => {
   listeners.forEach((f) => f());
 };
 let keys = 0;
+/** The phone asks for no movement: a page opens at once. */
+let noMotion = false;
 
 /** Opens a page out of `from`; where it cannot be measured the page simply opens. */
 export function morphTo(from: RefObject<HostInstance | null>, at: AcademyView['at'], color: string, go: () => void): void {
@@ -36,11 +43,12 @@ export function morphTo(from: RefObject<HostInstance | null>, at: AcademyView['a
   const start = (box?: Box) => {
     if (gone) return;
     gone = true;
-    if (box && box.w > 0) {
-      origins.set(at, { box, color });
-      set({ box, color, open: true, key: (keys += 1) });
-    }
-    go();
+    if (!box || box.w <= 0) return go();
+    origins.set(at, { box, color });
+    if (noMotion) return go();
+    set({ box, color, open: true, key: (keys += 1) });
+    // The new page takes its place once the box covers the old one, so neither is seen changing.
+    setTimeout(go, COVER_MS);
   };
   if (!from.current?.measureInWindow) return start();
   from.current.measureInWindow((x, y, w, h) => start({ x, y, w, h }));
@@ -55,20 +63,21 @@ export function morphBack(at: AcademyView['at']): void {
   set({ ...o, open: false, key: (keys += 1) });
 }
 
-const GROW_MS = 340;
-const CLEAR_MS = 200;
 const EASE = Easing.bezier(0.2, 0.85, 0.2, 1);
 
 export function MorphLayer() {
+  const still = useReducedMotion();
+  useEffect(() => {
+    noMotion = still;
+  }, [still]);
   const now = useSyncExternalStore((f) => {
     listeners.add(f);
     return () => void listeners.delete(f);
   }, () => move);
-  return now ? <Morph key={now.key} move={now} onEnd={() => move === now && set(null)} /> : null;
+  return now ? <Morph key={now.key} move={now} still={still} onEnd={() => move === now && set(null)} /> : null;
 }
 
-function Morph({ move: m, onEnd }: { move: Move; onEnd: () => void }) {
-  const still = useReducedMotion();
+function Morph({ move: m, still, onEnd }: { move: Move; still: boolean; onEnd: () => void }) {
   const layer = useRef<HostInstance>(null);
   const window = useWindowDimensions();
   /** This layer's own box on the screen: the button's is measured from the screen's corner. */
@@ -98,7 +107,8 @@ function Morph({ move: m, onEnd }: { move: Move; onEnd: () => void }) {
     <Animated.View
       ref={layer}
       testID="academy-morph"
-      pointerEvents="none"
+      // While a page opens, a second press on the old one opens nothing more.
+      pointerEvents={m.open ? 'auto' : 'none'}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
       onLayout={() => layer.current?.measureInWindow((x, y, w, h) => setAt({ x, y, w: w || window.width, h: h || window.height }))}
