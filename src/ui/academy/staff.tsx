@@ -1,12 +1,10 @@
-/** The sheikh and the manager: who asks to join, the students, what waits to be heard, the wird and the marks. */
+/** The sheikh and the manager: who asks to join, the students, what waits to be heard, and the wird. */
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SAHABA } from '../../data/sahaba';
-import { ageOn, clockOf, EXTRA_MAX, HIFZ_MAX, totalOf, validRange, type Ayah, type Circle, type CircleStudent, type ResultRow, type SchoolYear, type StaffPlace } from '../../domain/academy';
-import { toWesternDigits } from '../../domain/arabic';
+import { ageOn, clockOf, validRange, type Ayah, type Circle, type CircleStudent, type SchoolYear } from '../../domain/academy';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
-import { inLangDigits } from '../../i18n/format';
 import { sahabiName, withRad } from '../../data/sahabaI18n';
 import { academyText as A, MUTUN } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
@@ -16,16 +14,15 @@ import { Segmented } from '../components/Segmented';
 import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { PickSheet, SahabiStory } from './join';
-import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
+import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, styles as k, Tile, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
-import { academy, currentStaff, useAcademy, useAsk, useWork } from './store';
+import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
 import { AccountSheet } from './account';
 import type { AcademyNav } from './views';
 
 type Tab = 'look' | 'requests' | 'students' | 'tasmee' | 'questions';
 
-const useStaff = (): StaffPlace => currentStaff(useAcademy())!;
 const useCircle = () => {
   const { now } = useApp();
   const staff = useStaff();
@@ -70,7 +67,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
             {data.requests.length ? <Row testID="look-requests" lead={<Tile icon="userCheck" hue={HUES.amber} />} title={A.circle.requests} end={<Pill hue={HUES.amber} text={f.num(data.requests.length)} />} onPress={() => setTab('requests')} /> : null}
             {tasmee.length ? <Row testID="look-tasmee" lead={<Tile icon="mic" hue={HUES.green} />} title={A.circle.tasmee} end={<Pill text={f.num(tasmee.length)} />} onPress={() => setTab('tasmee')} /> : null}
             {questions.length ? <Row testID="look-questions" lead={<Tile icon="ask" hue={HUES.blue} />} title={A.circle.questions} end={<Pill hue={HUES.blue} text={f.num(questions.length)} />} onPress={() => setTab('questions')} /> : null}
-            <Row testID="look-results" lead={<Tile icon="trophy" hue={HUES.violet} />} title={A.circle.results} sub={A.circle.resultsHint} onPress={() => nav.go({ at: 'results' })} />
+            <Row testID="look-contests" lead={<Tile icon="trophy" hue={HUES.violet} />} title={A.circle.contests} sub={A.circle.contestsHint} onPress={() => nav.go({ at: 'contests' })} />
             <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />
           </Card>
           {admin ? (
@@ -256,81 +253,5 @@ function WirdForm({ student, all, nav }: { student: CircleStudent; all: readonly
         <Button testID="others-done" text={A.done} onPress={() => setOpen(false)} />
       </BottomSheet>
     </Page>
-  );
-}
-
-const AGES: readonly [number, number][] = [[0, 9], [10, 12], [13, 15], [16, 200]];
-
-export function ResultsPage() {
-  const { tokens: c, f } = useUi();
-  const { now } = useApp();
-  const staff = useStaff();
-  const { data, error, reload } = useAsk<{ results: ResultRow[] }>('results', { staff: staff.id, day: dateKey(now) });
-  const [age, setAge] = useState('all');
-  const [open, setOpen] = useState<string | null>(null);
-  if (!data) return <Page testID="academy-results"><Asking error={error} onRetry={reload} /></Page>;
-  const rows = data.results
-    .filter((r) => age === 'all' || (r.age >= AGES[Number(age)][0] && r.age <= AGES[Number(age)][1]))
-    .sort((a, b) => totalOf(b) + (b.extra ?? 0) - totalOf(a) - (a.extra ?? 0) || a.name.localeCompare(b.name, 'ar'));
-  const used = AGES.map((_, i) => i).filter((i) => data.results.some((r) => r.age >= AGES[i][0] && r.age <= AGES[i][1]));
-  const n = (x: number | null) => (x === null ? '-' : f.num(x));
-  const row = data.results.find((r) => r.id === open);
-  return (
-    <Page testID="academy-results">
-      {used.length > 1 ? <Chips testID="results-age" label={A.request.age} options={[{ value: 'all', label: A.results.all }, ...used.map((i) => ({ value: String(i), label: A.results.ages[i] }))]} value={age} onPick={setAge} /> : null}
-      {rows.length ? (
-        <Card>
-          <View style={[p.table, { minHeight: 30, borderBottomWidth: 1, borderBottomColor: c.line }]}>
-            <View style={k.words} />
-            {(['hifz', 'azkar', 'extra', 'total'] as const).map((h) => <Text key={h} maxFontSizeMultiplier={1} style={[p.headCell, { color: c.muted }]}>{A.results.head[h]}</Text>)}
-          </View>
-          {rows.map((r, i) => (
-            <Pressable key={r.id} testID={`result-${r.id}`} accessibilityRole="button" accessibilityLabel={`${r.name}${A.comma}${A.results.head.hifz} ${n(r.hifz)}${A.comma}${A.results.head.azkar} ${n(r.azkar)}${A.comma}${A.results.head.extra} ${n(r.extra)}`} onPress={() => setOpen(r.id)} style={({ pressed }) => [p.table, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }, pressed && k.pressed]}>
-              <View style={k.words}>
-                <Text style={[k.rowTitle, { color: c.ink, fontSize: 14 }]}>{r.name}</Text>
-                <Text style={[k.rowSub, { color: c.muted }]}>{A.years(r.age, f.num(r.age))}</Text>
-              </View>
-              {[r.hifz, r.azkar, r.extra].map((x, j) => <Text key={j} maxFontSizeMultiplier={1.2} style={[p.cell, { color: c.ink }]}>{n(x)}</Text>)}
-              <Text maxFontSizeMultiplier={1.2} style={[p.cell, { color: c.ink, fontSize: 16 }]}>{n(totalOf(r) + (r.extra ?? 0))}</Text>
-            </Pressable>
-          ))}
-        </Card>
-      ) : <Hint center>{A.results.none}</Hint>}
-      {row ? <MarkSheet key={row.id} row={row} admin={staff.role === 'admin'} onClose={() => setOpen(null)} onSaved={reload} /> : null}
-    </Page>
-  );
-}
-
-function MarkSheet({ row, admin, onClose, onSaved }: { row: ResultRow; admin: boolean; onClose: () => void; onSaved: () => Promise<void> }) {
-  const { tokens: c, rtl, f } = useUi();
-  const { api } = useAcademy();
-  const [hifz, setHifz] = useState(row.hifz === null ? '' : String(row.hifz));
-  const [extra, setExtra] = useState<string | null>(row.extra === null ? null : String(row.extra));
-  const { busy, error, run } = useWork();
-  const bad = hifz !== '' && Number(toWesternDigits(hifz)) > HIFZ_MAX;
-  return (
-    <BottomSheet visible onClose={onClose} background={c.bg} rtl={rtl} testID="mark-sheet">
-      <Text style={[k.sheetTitle, { color: c.ink }]}>{row.name}</Text>
-      <SheetBody>
-        <Field label={`${A.results.hifz}${A.comma}${A.score.of(f.num(HIFZ_MAX))}`} wrong={bad && A.score.of(f.num(HIFZ_MAX))}>
-          <Input testID="mark-hifz" value={inLangDigits(hifz, f.num)} onChangeText={(v) => setHifz(inLangDigits(v, String))} keyboardType="number-pad" maxLength={2} accessibilityLabel={A.results.hifz} bad={bad} />
-        </Field>
-        {admin ? (
-          <>
-            <Field label={A.results.extra}>
-              <Chips testID="mark-extra" label={A.results.extra} options={Array.from({ length: EXTRA_MAX + 1 }, (_, i) => ({ value: String(i), label: f.num(i) }))} value={extra} onPick={setExtra} />
-            </Field>
-            <Numbers items={[{ n: f.num(row.dhikr), text: A.results.his }, { n: f.num(row.median), text: A.results.median }]} />
-            <Hint testID="mark-suggest">{A.results.suggest(f.num(row.suggest))}</Hint>
-          </>
-        ) : <Hint>{A.results.onlyAdmin}</Hint>}
-      </SheetBody>
-      {error ? <Wrong>{A.error(error)}</Wrong> : null}
-      <Button testID="mark-save" busy={busy} disabled={bad || (hifz === '' && extra === null)} text={A.results.save} onPress={() => void run(async () => {
-        await api.send('PUT', 'results', { student: row.id, ...(hifz === '' ? {} : { hifz: Number(hifz) }), ...(admin && extra !== null ? { extra: Number(extra) } : {}) });
-        await onSaved();
-        onClose();
-      })} />
-    </BottomSheet>
   );
 }

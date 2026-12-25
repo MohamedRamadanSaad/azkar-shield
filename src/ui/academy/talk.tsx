@@ -13,8 +13,7 @@ import { useUi } from '../useUi';
 import { Asking, Avatar, Button, Card, Chips, Field, Heading, Hint, HUES, Input, Page, Pill, rangeText, Row, styles as k, Tile, useRed, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
-import { currentStaff, useAcademy, useAsk, useWork } from './store';
-import { useStudent } from './student';
+import { currentStaff, useAcademy, useAsk, useWork, useStudent } from './store';
 import type { AcademyNav, AcademyView } from './views';
 
 export interface Take {
@@ -103,7 +102,7 @@ export function Player({ id, source, secs, marks = [] }: { id: string; source: {
         <Icon name={mine && now.playing ? 'pause' : 'play'} size={20} color={c.onAccent} />
       </Pressable>
       <View style={[k.words, { justifyContent: 'center' }]}>
-        <View style={[p.bar, { backgroundColor: c.track }]}><View style={{ width: `${mine ? Math.min(100, (100 * now.at) / Math.max(1, secs)) : 0}%`, backgroundColor: c.accent }} /></View>
+        <View style={[k.bar, { backgroundColor: c.track }]}><View style={{ width: `${mine ? Math.min(100, (100 * now.at) / Math.max(1, secs)) : 0}%`, backgroundColor: c.accent }} /></View>
         {marks.map((m, i) => <View key={i} pointerEvents="none" style={{ position: 'absolute', start: `${Math.min(98, (100 * m) / Math.max(1, secs))}%`, width: 5, height: 13, borderRadius: 3, backgroundColor: HUES.amber }} />)}
       </View>
       <Text style={[p.time, { color: c.muted }]}>{f.num(clockOf(mine ? now.at : secs))}</Text>

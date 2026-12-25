@@ -1,6 +1,6 @@
 /** «الأكاديميات» (Mohamed, 22 Dec): the phone, the request, the ayahs and the azkar's marks. */
 import { SAHABA } from '../../src/data/sahaba';
-import { ageOn, answered, ayahCount, azkarMark, birthOf, COUNTRIES, EMPTY_FORM, flagOf, fullPhone, joinProblems, pageCount, phoneProblem, searchCountries, totalOf, validRange, type JoinForm } from '../../src/domain/academy';
+import { ageOn, answered, ayahCount, azkarMark, birthOf, contestStage, COUNTRIES, dayState, EMPTY_FORM, flagOf, fullPhone, joinProblems, pageCount, phoneProblem, searchCountries, validRange, type JoinForm, type MyContest } from '../../src/domain/academy';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import type { SessionRecord } from '../../src/domain/stats';
 import { azkarDays } from '../../src/ui/academy/daySync';
@@ -73,16 +73,35 @@ describe("the day's azkar", () => {
     expect(azkarMark(rec('e', after(times.asr, 30), null), times)).toBe(2);
     expect(azkarMark(rec('e', after(times.maghrib, 1), after(times.asr, 1)), times)).toBe(1);
   });
-  it('go to the academy with the extra dhikr', () => {
+  it('go to the academy with the tahlil of both places', () => {
     const data = { sessions: [rec('m', after(times.fajr, 20), after(times.fajr, 5))], extras: { '2026-11-19': 60 }, makeups: [] };
-    expect(azkarDays(data, ['2026-11-18', '2026-11-19'], DEFAULT_SETTINGS)).toEqual([
-      { day: '2026-11-18', morning: 0, evening: 0, dhikr: 0 },
-      { day: '2026-11-19', morning: 2, evening: 0, dhikr: 60 },
+    expect(azkarDays(data, ['2026-11-18', '2026-11-19'], DEFAULT_SETTINGS, { '2026-11-19': 33 })).toEqual([
+      { day: '2026-11-18', morning: 0, evening: 0, dhikr: 0, beads: 0 },
+      { day: '2026-11-19', morning: 2, evening: 0, dhikr: 60, beads: 33 },
     ]);
   });
   it('counts the prayers answered', () => {
     expect([answered({}), answered({ fajr: 'm+', asr: 'h' }), answered({ excused: true })]).toEqual([0, 2, 0]);
-    expect(totalOf({ hifz: 71, azkar: 18, azkarDays: 34, azkarTotal: 38, extra: 7, dhikr: 0 })).toBe(89);
+  });
+});
+
+describe('a contest', () => {
+  const contest: MyContest = { id: 'c', name: 'x', from: [78, 1], to: [114, 6], start: '2027-01-12', test: '2027-02-08', days: 27, weights: [70, 15, 15], jabr: 15, done: false, number: null, result: null };
+  const result = { total: 858, quran: 610, azkar: 133, prayers: 115, jabr: 0, said: 48, of: 54, dhikr: 0 };
+  it('is open, then his until the recitation, then waits for its result', () => {
+    const his = { ...contest, number: 'RM-2026-1000' };
+    expect(contestStage(contest, '2027-01-20')).toBe('open');
+    expect(contestStage(his, '2027-02-08')).toBe('joined');
+    expect(contestStage(his, '2027-02-09')).toBe('waiting');
+    expect(contestStage({ ...his, done: true, result }, '2027-02-09')).toBe('result');
+  });
+  it('has a whole day only with both azkar and the five prayers, and an excused one is out of it', () => {
+    const five = { fajr: 'm', dhuhr: 'h', asr: 'm', maghrib: 'm+', isha: 'h' } as const;
+    expect(dayState({ morning: 2, evening: 2, prayers: five })).toBe('full');
+    expect(dayState({ morning: 2, evening: 1, prayers: five })).toBe('part');
+    expect(dayState({ morning: 0, evening: 0, prayers: { fajr: 'm' } })).toBe('part');
+    expect(dayState({ morning: 0, evening: 0, prayers: {} })).toBe('none');
+    expect(dayState({ morning: 2, evening: 2, prayers: { excused: true } })).toBe('off');
   });
 });
 

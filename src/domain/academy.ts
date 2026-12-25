@@ -104,22 +104,77 @@ export interface DayLog {
   readonly day: string;
   readonly morning: AzkarMark;
   readonly evening: AzkarMark;
+  /** «لا إله إلا الله وحده لا شريك له…» said that day: in the extra tahlil, and on the misbaha. */
   readonly dhikr: number;
+  readonly beads: number;
   readonly prayers: Prayers;
 }
-export type ContestLevel = 'juz1' | 'juz5' | 'juz10' | 'juz30';
+/**
+ * A contest an academy announces (Mohamed, 25 Dec; board «مسابقات الأكاديميات ودرجاتها»). The days count from
+ * `start` up to the day before `test`. `weights` (the Quran, the azkar, the prayers) make a hundred; `jabr` is what a
+ * thousand of the dhikr suggest. Every mark here is in tenths, as the server keeps them.
+ */
 export interface Contest {
-  readonly open: boolean;
-  readonly day: string;
+  readonly id: string;
+  readonly name: string;
+  readonly from: Ayah;
+  readonly to: Ayah;
+  readonly start: string;
+  readonly test: string;
+  readonly days: number;
+  readonly weights: readonly [number, number, number];
+  readonly jabr: number;
+  readonly done: boolean;
+}
+export interface ContestResult {
+  readonly total: number;
+  readonly quran: number | null;
+  readonly azkar: number;
+  readonly prayers: number;
+  readonly jabr: number;
+  /** Azkar whole and in time, out of how many. */
+  readonly said: number;
+  readonly of: number;
+  readonly dhikr: number;
+}
+/** As the student sees it: his number once he is in it, his result once it is announced. */
+export interface MyContest extends Contest {
   readonly number: string | null;
-  readonly level: ContestLevel | null;
+  readonly result: ContestResult | null;
+}
+/** A day of the contest: 'off' is out of the count (an excuse only she sees). */
+export type DayState = 'full' | 'part' | 'none' | 'off';
+export interface ContestDay {
+  readonly contest: MyContest;
+  readonly today: DayLog;
+  readonly dhikr: number;
+  readonly states: readonly DayState[];
+}
+export interface StaffContest extends Contest {
+  readonly entrants: number;
+}
+export interface Contestant {
+  readonly id: string;
+  readonly name: string;
+  readonly age: number;
+  readonly number: string;
+  readonly quran: number | null;
+  readonly azkar: number;
+  /** What the committee put right, else what the app counted. */
+  readonly prayers: number;
+  readonly counted: number;
+  readonly dhikr: number;
+  readonly beads: number;
+  readonly suggest: number;
+  readonly jabr: number | null;
+  readonly total: number;
 }
 export interface StudentHome {
   readonly wirds: readonly TeacherWird[];
   readonly day: DayLog;
   /** Answers of the teacher not read yet. */
   readonly replies: number;
-  readonly contest: Contest | null;
+  readonly contests: readonly MyContest[];
 }
 export type Grade = 'mutqin' | 'jayyid2' | 'jayyid' | 'repeat';
 export const GRADES: readonly Grade[] = ['mutqin', 'jayyid2', 'jayyid', 'repeat'];
@@ -160,28 +215,22 @@ export interface Circle {
   readonly inbox: readonly Submission[];
   readonly teachers: readonly Teacher[];
 }
-export interface Score {
-  readonly hifz: number | null;
-  readonly azkar: number;
-  readonly azkarDays: number;
-  readonly azkarTotal: number;
-  readonly extra: number | null;
-  readonly dhikr: number;
-}
-export interface ResultRow extends Score {
-  readonly id: string;
-  readonly name: string;
-  readonly age: number;
-  readonly juz: number;
-  readonly median: number;
-  readonly suggest: number;
-}
+/** Tenths of a mark: the dhikr gives ten marks at most (Mohamed, 25 Dec). */
+export const JABR_MAX = 100;
+export const DEFAULT_WEIGHTS: Contest['weights'] = [70, 15, 15];
+export const DEFAULT_JABR = 15;
 
-export const HIFZ_MAX = 80;
-export const AZKAR_MAX = 20;
-export const EXTRA_MAX = 10;
-/** Out of a hundred; the extra goes on top. */
-export const totalOf = (s: Score) => (s.hifz ?? 0) + s.azkar;
+/** Where a contest stands for a student today. */
+export type ContestStage = 'open' | 'joined' | 'waiting' | 'result';
+export const contestStage = (c: MyContest, today: string): ContestStage => (c.result ? 'result' : !c.number ? 'open' : today > c.test || c.done ? 'waiting' : 'joined');
+
+/** How a day stands now, as the server says it of the days before (Rules::dayState). */
+export function dayState(d: Pick<DayLog, 'morning' | 'evening' | 'prayers'>): DayState {
+  if (d.prayers.excused) return 'off';
+  const said = answered(d.prayers);
+  if (d.morning === 2 && d.evening === 2 && said === 5) return 'full';
+  return d.morning || d.evening || said ? 'part' : 'none';
+}
 
 export const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 /** Asr has no regular sunnah among the twelve. */

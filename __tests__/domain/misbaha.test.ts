@@ -107,6 +107,19 @@ describe('misbaha', () => {
     expect(r(s, { type: 'reset' }).daily).toEqual(s.daily);
   });
 
+  it('counts the tahlil of the hundred times on its own, however it was typed, for the academies', () => {
+    const now = new Date(2026, 10, 27, 12).getTime();
+    let s = r(DEFAULT_MISBAHA, { type: 'tap', now });
+    expect(s.tahlil).toEqual({});
+    s = r(r(s, { type: 'select', index: 1 }), { type: 'tap', now });
+    s = r(r(s, { type: 'add', id: 'u1', text: 'لا إله إلا الله، وحده لا شريك له له الملك', target: 10 }), { type: 'tap', now });
+    expect(s.tahlil).toEqual({ '2026-11-27': 2 });
+    s = r(r(s, { type: 'add', id: 'u2', text: 'لا إله إلا الله', target: 10 }), { type: 'tap', now });
+    expect([s.tahlil, s.daily]).toEqual([{ '2026-11-27': 2 }, { '2026-11-27': 4 }]);
+    expect(sanitizeMisbaha(JSON.parse(JSON.stringify(s))).tahlil).toEqual({ '2026-11-27': 2 });
+    expect(sanitizeMisbaha({ items: [], tahlil: { bad: 3 } }).tahlil).toEqual({});
+  });
+
   it('cleans stored day counts and keeps only the newest days', () => {
     const daily: Record<string, unknown> = { bad: 4, '2026-11-01': -2, '2026-11-02': 'x', '2026-11-03': 7.8 };
     for (let i = 0; i < DAILY_KEEP_DAYS + 20; i++) daily[new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10)] = 1;

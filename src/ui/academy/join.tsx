@@ -176,7 +176,7 @@ export function Join2({ nav }: { nav: AcademyNav }) {
       }
     >
       <Field label={A.join.juz} wrong={tried && problems.includes('juz') && A.join.problems.juz}>
-        <Chips testID="join-juz" label={A.join.juz} options={JUZ.map((n) => ({ value: String(n), label: n === 0 ? A.join.noJuz : n === 30 ? A.contest.levels.juz30 : A.juz(n, f.num(n)) }))} value={form.juz === null ? null : String(form.juz)} onPick={(v) => edit({ juz: Number(v) })} />
+        <Chips testID="join-juz" label={A.join.juz} options={JUZ.map((n) => ({ value: String(n), label: n === 0 ? A.join.noJuz : n === 30 ? A.join.allQuran : A.juz(n, f.num(n)) }))} value={form.juz === null ? null : String(form.juz)} onPick={(v) => edit({ juz: Number(v) })} />
       </Field>
       <Field label={A.join.mutun}>
         <Chips testID="join-mutun" label={A.join.mutun} options={MUTUN.map((m, i) => ({ value: m as string, label: A.join.matn[i] }))} value={form.mutun} onPick={(m) => edit({ mutun: form.mutun.includes(m) ? form.mutun.filter((x) => x !== m) : [...form.mutun, m] })} />

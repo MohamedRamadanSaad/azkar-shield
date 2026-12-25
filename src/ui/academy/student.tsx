@@ -1,25 +1,23 @@
 /** The student: his day (board «أ», the wird first), the extra dhikr, the prayers, his marks and the contest. */
 import { useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
-import { answered, AZKAR_MAX, EXTRA_MAX, HAS_SUNNAH, HIFZ_MAX, PRAYER_IDS, totalOf, type AzkarMark, type ContestLevel, type DayLog, type OwnStudent, type PrayerAnswer, type Prayers, type Score, type StudentHome, type TeacherWird } from '../../domain/academy';
+import { Pressable, Text, View } from 'react-native';
+import { ageOn, answered, contestStage, HAS_SUNNAH, PRAYER_IDS, type DayLog, type OwnStudent, type PrayerAnswer, type Prayers, type StudentHome, type TeacherWird } from '../../domain/academy';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey, ayahIndex } from '../../domain/wird';
 import { academyText as A } from '../../i18n/academy';
 import { zikrCountHaptic } from '../../services/haptics';
 import { useApp } from '../../state/AppState';
-import { Icon, type IconName } from '../components/Icon';
-import { useBackStep } from '../backSteps';
+import { Icon } from '../components/Icon';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
-import { useAzkarDay } from './daySync';
+import { AzkarRows, ContestCard } from './contest';
+import { fresher, useAzkarDay } from './daySync';
 import { AcademyCard, AcademyMark } from './look';
-import { Asking, BROWN, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong } from './kit';
+import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
-import { currentStudent, useAcademy, useAsk, useWork } from './store';
+import { useAcademy, useAsk, useStudent, useWork } from './store';
 import type { AcademyNav } from './views';
-
-export const useStudent = (): OwnStudent => currentStudent(useAcademy())!;
 
 function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: string; nav: AcademyNav; onDone: () => void }) {
   const { f } = useUi();
@@ -72,24 +70,12 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   const { today: mine } = useAzkarDay(student.id);
   if (!data) return <Page testID="academy-home"><Asking error={error} onRetry={reload} /></Page>;
   const wirds = [...data.wirds].sort((a, b) => Number(a.state === 'done') - Number(b.state === 'done') || a.due.localeCompare(b.due) || (a.kind === 'new' ? -1 : 1)).slice(0, 4);
-  const mark = (x: 'morning' | 'evening'): AzkarMark => Math.max(mine[x], data.day[x]) as AzkarMark;
-  const azkar = (kind: 'm' | 'e') => {
-    const m = mark(kind === 'm' ? 'morning' : 'evening');
-    const whole = m === 2 ? A.home.inTime : m === 1 ? A.home.part : kind === 'm' ? A.home.whenM : A.home.whenE;
-    return (
-      <Row
-        testID={`academy-azkar-${kind}`}
-        lead={<Tile icon={kind === 'm' ? 'sunHigh' : 'sunset'} hue={kind === 'm' ? HUES.amber : HUES.violet} />}
-        title={kind === 'm' ? A.home.morning : A.home.evening}
-        sub={whole}
-        end={m === 2 ? <Check /> : <Pill text={m === 1 ? A.home.more : A.home.begin} />}
-        onPress={() => nav.openAzkar(kind)}
-      />
-    );
-  };
+  const live = fresher(data.day, mine);
   const said = data.day.prayers.excused ? null : answered(data.day.prayers);
-  const contest = data.contest;
-  const left = contest ? Math.round((dayOf(contest.day).getTime() - dayOf(today).getTime()) / 86_400_000) : 0;
+  // A server older than the contests says nothing of them.
+  const contests = data.contests ?? [];
+  const joined = contests.filter((x) => ['joined', 'waiting'].includes(contestStage(x, today)));
+  const open = contests.filter((x) => contestStage(x, today) === 'open').length;
   return (
     <Page testID="academy-home">
       <AcademyCard look={student.look} testID="academy-card">
@@ -108,32 +94,20 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
         <Button testID="academy-recite" flex kind="soft" icon="mic" text={A.home.recite} onPress={() => { const w = wirds.find((x) => x.state === 'open'); nav.go({ at: 'send', kind: 'tasmee', from: w?.from, to: w?.to }); }} />
         <Button testID="academy-ask" flex kind="soft" icon="ask" text={A.home.ask} onPress={() => nav.go({ at: 'send', kind: 'question' })} />
       </View>
+      {joined.map((x) => <ContestCard key={x.id} contest={x} today={today} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
+      <Card>
+        <Row last testID="academy-contests-row" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.home.contests} sub={open ? A.home.openContests(open, f.num(open)) : A.home.noContests} end={open ? <Pill hue={HUES.amber} text={f.num(open)} /> : undefined} onPress={() => nav.go({ at: 'contests' })} />
+      </Card>
       <Heading>{A.home.tasks}</Heading>
       <Card>
-        {azkar('m')}
-        {azkar('e')}
+        <AzkarRows day={live} nav={nav} />
         <Row testID="academy-prayers-row" lead={<Tile icon="mosque" hue={HUES.green} />} title={A.home.prayers} sub={said === null ? A.home.excused : A.home.answered(f.num(said), f.num(5))} end={said === 5 || said === null ? <Check /> : <Pill text={`${f.num(said)}/${f.num(5)}`} />} onPress={() => nav.go({ at: 'prayers' })} />
-        <Row testID="academy-dhikr-row" last lead={<Tile icon="repeat" hue={HUES.blue} />} title={A.home.dhikr} sub={A.home.dhikrHint} end={<Pill hue={HUES.blue} text={f.num(Math.max(mine.dhikr, data.day.dhikr))} />} onPress={() => nav.go({ at: 'dhikr' })} />
+        <Row testID="academy-dhikr-row" last lead={<Tile icon="repeat" hue={HUES.blue} />} title={A.home.dhikr} sub={A.home.dhikrHint} end={<Pill hue={HUES.blue} text={f.num(live.dhikr)} />} onPress={() => nav.go({ at: 'dhikr' })} />
       </Card>
       <Card>
         <Row testID="academy-replies-row" lead={<Tile icon="headphones" hue={HUES.violet} />} title={A.home.replies} sub={data.replies ? A.home.newReplies(data.replies, f.num(data.replies)) : A.home.noReplies} end={data.replies ? <Pill hue={HUES.amber} text={f.num(data.replies)} /> : undefined} onPress={() => nav.go({ at: 'replies' })} />
-        <Row testID="academy-score-row" lead={<Tile icon="stats" hue={HUES.green} />} title={A.home.score} sub={A.home.scoreHint} onPress={() => nav.go({ at: 'score' })} />
         <Row testID="academy-account-row" last lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={A.home.accountHint} onPress={() => setAccount(true)} />
       </Card>
-      {contest ? (
-        <Pressable testID="academy-contest-row" accessibilityRole="button" onPress={() => nav.go({ at: 'contest' })}>
-          <StarCard color={BROWN}>
-            <View style={p.line}>
-              <Icon name="moonStars" size={26} color="#FFFFFF" />
-              <View style={k.words}>
-                <Text style={k.onColor}>{A.home.contest}</Text>
-                {contest.number ? <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{contest.number}</Text> : <Text style={k.onColorSub}>{A.home.enter}</Text>}
-              </View>
-              {left > 0 ? <Text maxFontSizeMultiplier={1} style={p.duePill}>{A.daysLeft(left, f.num(left))}</Text> : null}
-            </View>
-          </StarCard>
-        </Pressable>
-      ) : null}
       {error ? <Text style={[k.wrong, { color: c.muted }]}>{A.error(error)}</Text> : null}
       <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
     </Page>
@@ -173,6 +147,7 @@ export function PrayersPage() {
   const student = useStudent();
   const today = dateKey(now);
   const from = addDaysToKey(today, -6);
+  const girl = student.gender === 'f';
   const [day, setDay] = useState(today);
   const { data, error, reload } = useAsk<{ days: DayLog[] }>('days', { student: student.id, from, to: today });
   // What he just pressed shows at once; the server's word follows.
@@ -187,6 +162,10 @@ export function PrayersPage() {
       await api.send('PUT', 'days', { student: student.id, day, prayers: next });
       await reload();
     });
+  };
+  const drop = (id: (typeof PRAYER_IDS)[number]) => {
+    const { [id]: _gone, ...rest } = prayers;
+    save(rest);
   };
   const option = (on: boolean, text: string, press: () => void, id: string, tick = false) => (
     <Pressable key={id} testID={id} accessibilityRole={tick ? 'checkbox' : 'radio'} accessibilityState={tick ? { checked: on } : { selected: on }} accessibilityLabel={text} onPress={press} style={[p.small, p.choice, on ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.cardAlt, borderColor: c.line }]}>
@@ -215,8 +194,9 @@ export function PrayersPage() {
                 <Text maxFontSizeMultiplier={1} style={[p.prayerName, { color: c.ink }]}>{t.prayers[id]}</Text>
                 {come ? (
                   <View style={p.prayerChoices}>
-                    {option(a?.[0] === 'm', A.prayers.mosque, () => set('m', sunnah), `prayer-${id}-m`)}
-                    {option(a?.[0] === 'h', A.prayers.home, () => set('h', sunnah), `prayer-${id}-h`)}
+                    {girl ? null : option(a?.[0] === 'm', A.prayers.mosque, () => set('m', sunnah), `prayer-${id}-m`)}
+                    {/* A girl's prayer at home is the best of hers: she is not asked where. */}
+                    {option(a?.[0] === 'h', girl ? A.prayers.prayed : A.prayers.home, () => (girl && a ? drop(id) : set('h', sunnah)), `prayer-${id}-h`, girl)}
                     {HAS_SUNNAH[id] && a ? option(sunnah, A.prayers.sunnah, () => set(a[0] as 'm' | 'h', !sunnah), `prayer-${id}-s`, true) : null}
                   </View>
                 ) : (
@@ -227,131 +207,13 @@ export function PrayersPage() {
           })}
         </Card>
       )}
-      <Card>
+      {girl ? <Card>
         <Row last testID="prayers-excused" lead={<Tile icon="careHeart" hue={HUES.violet} />} title={A.prayers.excused} sub={A.prayers.excusedHint} end={<Check on={!!prayers.excused} />} onPress={() => save(prayers.excused ? {} : { excused: true })} />
-      </Card>
+      </Card> : null}
       {failed ? <Wrong>{A.error(failed)}</Wrong> : null}
       <Hint>{A.prayers.note}</Hint>
-    </Page>
-  );
-}
-export function ScorePage() {
-  const { tokens: c, f } = useUi();
-  const { now } = useApp();
-  const student = useStudent();
-  const { data, error, reload } = useAsk<{ score: Score; from: string; to: string }>('score', { student: student.id, day: dateKey(now) });
-  if (!data) return <Page testID="academy-score"><Asking error={error} onRetry={reload} /></Page>;
-  const { score } = data;
-  const line = (id: string, title: string, n: number | null, max: number, hint: string, color: string, last = false) => (
-    <View key={id} testID={`score-${id}`} style={[p.scoreRow, !last && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
-      <View style={p.scoreHead}>
-        <Text style={[k.rowTitle, { color: c.ink, flexShrink: 1 }]}>{title}</Text>
-        <Text style={[p.scoreN, { color: c.ink }]}>{n === null ? A.score.notYet : `${f.num(n)} ${A.score.of(f.num(max))}`}</Text>
-      </View>
-      <View style={[p.bar, { backgroundColor: c.track }]}><View style={{ width: `${Math.round((100 * (n ?? 0)) / max)}%`, backgroundColor: color }} /></View>
-      <Text style={[k.rowSub, { color: c.muted }]}>{hint}</Text>
-    </View>
-  );
-  return (
-    <Page testID="academy-score">
-      <Card>
-        <View style={k.gap}>
-          <View style={[p.ring, { borderColor: GREEN }]}>
-            <Text testID="score-total" maxFontSizeMultiplier={1.2} style={[p.ringN, { color: c.ink }]}>{f.num(totalOf(score))}</Text>
-            <Text maxFontSizeMultiplier={1.2} style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{A.score.of(f.num(100))}</Text>
-          </View>
-          {data.from && data.to ? <Hint center>{A.score.period(f.dayMonth(dayOf(data.from)), f.dayMonth(dayOf(data.to)))}</Hint> : null}
-        </View>
-      </Card>
-      <Card>
-        {line('hifz', A.score.hifz, score.hifz, HIFZ_MAX, A.score.hifzHint, GREEN)}
-        {line('azkar', A.score.azkar, score.azkar, AZKAR_MAX, A.score.azkarHint(f.num(score.azkarDays), f.num(score.azkarTotal)), HUES.amber)}
-        {line('extra', A.score.extra, score.extra, EXTRA_MAX, A.score.extraHint, HUES.blue, true)}
-      </Card>
-      <Hint>{A.score.private}</Hint>
-    </Page>
-  );
-}
-
-const LEVELS: readonly { level: ContestLevel; icon: IconName; hue: string; from: number }[] = [
-  { level: 'juz1', icon: 'star', hue: HUES.amber, from: 0 },
-  { level: 'juz5', icon: 'book', hue: HUES.green, from: 5 },
-  { level: 'juz10', icon: 'flame', hue: HUES.red, from: 10 },
-  { level: 'juz30', icon: 'trophy', hue: HUES.violet, from: 30 },
-];
-
-export function ContestPage() {
-  const { tokens: c, f } = useUi();
-  const { now } = useApp();
-  const { api } = useAcademy();
-  const student = useStudent();
-  const today = dateKey(now);
-  const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
-  const [picked, setPicked] = useState<ContestLevel | null>(null);
-  const [changing, setChanging] = useState(false);
-  useBackStep(changing, () => setChanging(false));
-  const { busy, error: failed, run } = useWork();
-  if (!data?.contest) return <Page testID="academy-contest"><Asking error={data ? 'closed' : error} onRetry={reload} /></Page>;
-  const { contest } = data;
-  const suits = [...LEVELS].reverse().find((x) => student.juz >= x.from)!.level;
-  const level = picked ?? contest.level ?? suits;
-  const number = contest.number;
-  if (number && !changing)
-    return (
-      <Page
-        testID="academy-contest"
-        footer={
-          <View style={k.buttons}>
-            <Button testID="contest-share" flex icon="share" text={A.contest.share} onPress={() => void Share.share({ message: A.contest.message(number, student.academy) }).catch(() => undefined)} />
-            {contest.open ? <Button testID="contest-change" flex kind="soft" text={A.contest.change} onPress={() => setChanging(true)} /> : null}
-          </View>
-        }
-      >
-        <StarCard color={NAVY} testID="contest-card">
-          <View style={p.line}>
-            <AcademyMark id={student.academyId} look={student.look} size={50} />
-            <View style={k.words}>
-              <Text style={k.onColor}>{A.contest.title}</Text>
-              <Text style={k.onColorSub}>{student.academy}</Text>
-            </View>
-          </View>
-          <Text style={k.onColorSub}>{A.contest.number}</Text>
-          <View style={p.numberBox}><Text testID="contest-number-latin" numberOfLines={1} adjustsFontSizeToFit style={p.number}>{number}</Text></View>
-          <View style={p.numberBox}>
-            <Text style={[k.onColor, { alignSelf: 'center', textAlign: 'center' }]}>{student.name}</Text>
-            <Text style={[k.onColorSub, { alignSelf: 'center' }]}>{contest.level ? A.contest.levels[contest.level] : ''}</Text>
-          </View>
-        </StarCard>
-        <Hint center>{A.contest.keep}</Hint>
-      </Page>
-    );
-  return (
-    <Page
-      testID="academy-contest"
-      footer={
-        <>
-          {failed ? <Wrong>{A.error(failed)}</Wrong> : null}
-          <Button testID="contest-enter" busy={busy} disabled={!contest.open} text={A.contest.enter} onPress={() => void run(async () => {
-            await api.send('POST', 'contest', { student: student.id, level });
-            await reload();
-            setChanging(false);
-          })} />
-        </>
-      }
-    >
-      <StarCard color={NAVY}>
-        <Text style={k.onColorSub}>{student.academy}</Text>
-        <Text accessibilityRole="header" style={[k.onColor, { fontSize: 21, lineHeight: 33 }]}>{A.contest.name}</Text>
-        <Text style={k.onColorSub}>{contest.day ? `${f.gregorian(dayOf(contest.day))}${A.comma}${A.contest.free}` : A.contest.free}</Text>
-      </StarCard>
-      <Heading>{A.contest.level}</Heading>
-      {LEVELS.map((x) => (
-        <View key={x.level} style={{ borderRadius: 22, borderWidth: 2, borderColor: x.level === level ? c.accent : 'transparent' }}>
-          <Card>
-            <Row last testID={`contest-${x.level}`} lead={<Tile icon={x.icon} hue={x.hue} />} title={A.contest.levels[x.level]} sub={x.level === suits ? A.contest.suits : undefined} end={<Check on={x.level === level} />} onPress={() => setPicked(x.level)} />
-          </Card>
-        </View>
-      ))}
+      {/* Who presses cannot be known, so a young one answers beside his guardian. */}
+      {ageOn(student.birth, today) < 12 ? <Hint testID="prayers-guardian">{A.prayers.guardian}</Hint> : null}
     </Page>
   );
 }

@@ -59,7 +59,7 @@ import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
 import { academy } from '../../src/ui/academy/store';
 import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
 import { demoAcademyApi } from '../../src/services/academyDemo';
-import type { Me } from '../../src/domain/academy';
+import type { Me, StaffContest, StudentHome } from '../../src/domain/academy';
 import { dateKey } from '../../src/domain/sessions';
 import { addDaysToKey } from '../../src/domain/wird';
 import { HisnScreen } from '../../src/ui/screens/HisnScreen';
@@ -518,12 +518,12 @@ function GalleryPlayer() {
  */
 const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-start': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
-  'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'home' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-score': { at: 'score' },
-  'academy-contest': { at: 'contest' }, 'academy-card': { at: 'contest' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
-  'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-results': { at: 'results' }, 'academy-mark': { at: 'results' },
+  'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'home' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
+  'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
+  'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-not-staff': { at: 'home' },
 };
-const ACADEMY_STAFF = ['circle', 'students', 'admin', 'request', 'wird', 'sura', 'review', 'results', 'mark', 'not-staff'];
+const ACADEMY_STAFF = ['circle', 'students', 'admin', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff'];
 function AcademyPage() {
   const [ready, setReady] = useState(false);
   const { tokens, rtl, t } = useUi();
@@ -533,7 +533,7 @@ function AcademyPage() {
   useEffect(() => {
     void (async () => {
       const api = demoAcademyApi(() => NOW, 0);
-      const role = ACADEMY_STAFF.includes(what) ? (['admin', 'results', 'mark', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
+      const role = ACADEMY_STAFF.includes(what) ? (['admin', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
       const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', teacher: 't1', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
       const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
       const place = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات، تحفيظ القرآن عن بُعد' };
@@ -546,21 +546,35 @@ function AcademyPage() {
       else {
         let me = await api.get<Me>('me');
         if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story') {
-          me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, birth: '2015-05-10' });
+          me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, ...(what === 'girl' ? { gender: 'f', teacher: 't3', name: 'مريم محمد علي' } : {}), birth: '2015-05-10' });
           const id = me.students[0].id;
           if (what !== 'waiting') {
             await api.send('POST', `requests/${id}`, { answer: 'accept' });
             await api.send('POST', 'wirds', { students: [id], kind: 'new', from: [45, 1], to: [45, 6], due: addDaysToKey(dateKey(NOW), 1) });
             await api.send('POST', 'wirds', { students: [id], kind: 'review', from: [78, 1], to: [78, 40], due: dateKey(NOW) });
-            await api.send('PUT', 'days', { student: id, day: dateKey(NOW), morning: 2, dhikr: 60, prayers: { fajr: 'm+', dhuhr: 'h' } });
-            await api.send('PUT', 'results', { student: id, hifz: 71, extra: 7 });
+            await api.send('PUT', 'days', { student: id, day: dateKey(NOW), morning: 2, dhikr: 60, prayers: { fajr: what === 'girl' ? 'h+' : 'm+', dhuhr: 'h' } });
             const b = await api.send<{ id: string }>('POST', 'submissions', { student: id, kind: 'tasmee', from: [45, 1], to: [45, 6] });
             await api.putAudio(`submissions/${b.id}/audio`, 'x', 84);
             await api.send('POST', `submissions/${b.id}`, { grade: 'repeat', reply: 'أحسنت، بقي موضعان فقط.', notes: [{ at: 14, text: 'قف على رأس الآية، ولا تصل الثانية بالثالثة' }, { at: 52, text: 'أطِل المدّ، وأعدها ثلاث مرات' }] });
             await api.send('POST', 'submissions', { student: id, kind: 'question', body: 'هل أراجع جزء عمّ مع الحفظ الجديد؟' });
-            if (what === 'card') await api.send('POST', 'contest', { student: id, level: 'juz5' });
+            if (['myday', 'result', 'home', 'contests'].includes(what)) {
+              const today = dateKey(NOW);
+              const five = { fajr: 'm+', dhuhr: 'm+', asr: 'm', maghrib: 'h+', isha: 'm' };
+              for (let i = 1; i <= 18; i += 1) if (i % 7) await api.send('PUT', 'days', { student: id, day: addDaysToKey(today, -i), morning: 2, evening: i % 5 ? 2 : 0, dhikr: 100, beads: 33, prayers: five });
+              await api.send('POST', 'contests/c1/enter', { student: id });
+              if (what === 'result') {
+                await api.send('PUT', 'contests/c1/marks', { student: id, quran: 610, jabr: 45 });
+                const c1 = (await api.get<StudentHome>('home', { student: id, day: today })).contests[0];
+                await api.send('POST', 'contests', { ...c1, test: today });
+                await api.send('POST', 'contests/c1/results');
+              }
+            }
             me = await api.get<Me>('me');
           }
+        }
+        if (what === 'publish') {
+          const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
+          await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
         }
         academy.use(api, { ...base, tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
       }
@@ -577,7 +591,7 @@ function AcademyPage() {
         <AcademyScreen view={view} nav={nav} />
         <HeaderFade color={tokens.bg} />
       </View>
-      {what === 'countries' ? <Press id="phone-country" /> : what === 'join-wrong' ? <Press id="join-next" /> : what === 'story' ? <Press id="sahabi-4" /> : what === 'account' ? <Press id="academy-account-row" /> : what === 'sura' ? <Press id="range-from" /> : what === 'mark' ? <Press id="result-s2" /> : null}
+      {what === 'countries' ? <Press id="phone-country" /> : what === 'join-wrong' ? <Press id="join-next" /> : what === 'story' ? <Press id="sahabi-4" /> : what === 'account' ? <Press id="academy-account-row" /> : what === 'sura' ? <Press id="range-from" /> : what === 'card' ? <Press id="contest-enter" /> : what === 'dates' ? <Press id="contest-test" /> : what === 'publish' ? <Press id="contest-publish" /> : null}
       <TabBar
         items={[
           { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },

@@ -2,12 +2,14 @@
 import { useEffect } from 'react';
 import { setAcademyLang } from '../../i18n/academy';
 import { useUi } from '../useUi';
+import { ContestEdit, ContestTable, Judge, StaffContests } from './committee';
+import { ContestPage, ContestsPage } from './contest';
 import { Confirm, NotStaff, Phone, Start } from './entry';
 import { Join, Join2, Sahaba, Waiting } from './join';
 import { Asking, Page } from './kit';
-import { CirclePage, RequestPage, ResultsPage, SetWird } from './staff';
+import { CirclePage, RequestPage, SetWird } from './staff';
 import { academy, currentStaff, currentStudent, useAcademy, useWork } from './store';
-import { ContestPage, Dhikr, PrayersPage, ScorePage, StudentPage } from './student';
+import { Dhikr, PrayersPage, StudentPage } from './student';
 import { Replies, Review, Send } from './talk';
 import type { AcademyNav, AcademyView } from './views';
 
@@ -31,8 +33,14 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
         return <SetWird id={view.id} nav={nav} />;
       case 'review':
         return <Review id={view.id} nav={nav} />;
-      case 'results':
-        return <ResultsPage />;
+      case 'contests':
+        return <StaffContests nav={nav} />;
+      case 'contest':
+        return <ContestTable id={view.id} nav={nav} />;
+      case 'contestEdit':
+        return <ContestEdit id={view.id} nav={nav} />;
+      case 'judge':
+        return <Judge id={view.id} student={view.student} nav={nav} />;
       default:
         return <CirclePage nav={nav} />;
     }
@@ -48,10 +56,10 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
       return <Dhikr />;
     case 'prayers':
       return <PrayersPage />;
-    case 'score':
-      return <ScorePage />;
+    case 'contests':
+      return <ContestsPage nav={nav} />;
     case 'contest':
-      return <ContestPage />;
+      return <ContestPage id={view.id} nav={nav} />;
     case 'send':
       return <Send view={view} nav={nav} />;
     case 'replies':

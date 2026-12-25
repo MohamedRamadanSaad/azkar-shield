@@ -111,6 +111,9 @@ export function currentStudent(s: AcademyState): OwnStudent | null {
   const here = s.me?.students.filter((x) => x.academyId === s.session?.academyId) ?? [];
   return here.find((x) => x.id === s.session?.student) ?? here.find((x) => x.state === 'accepted') ?? here.at(-1) ?? null;
 }
+/** On a student's page, whose it is; on a staff page, the place it is opened from. */
+export const useStudent = (): OwnStudent => currentStudent(useAcademy())!;
+export const useStaff = (): StaffPlace => currentStaff(useAcademy())!;
 export function currentStaff(s: AcademyState): StaffPlace | null {
   const role = s.session?.role;
   return s.me?.staff.find((x) => x.role === role && x.academyId === s.session?.academyId) ?? null;

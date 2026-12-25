@@ -37,6 +37,8 @@ export interface MisbahaState {
   readonly tapAnywhere: boolean;
   /** Counts per day (YYYY-MM-DD, all tasbeehat together), for the statistics. */
   readonly daily: Readonly<Record<string, number>>;
+  /** Of those, «لا إله إلا الله وحده لا شريك له…» per day: an academy's contest counts it with the extra tahlil. */
+  readonly tahlil: Readonly<Record<string, number>>;
   /**
    * The counter's ring (Mohamed, 16 Dec, misbaha settings): أ a piece per count, groups of
    * 10 or 100 for big rounds; ب beads like a real misbaha; ج a piece per count up to 100.
@@ -63,6 +65,10 @@ export function countsPerPiece(target: number): number {
 /** Days of counts kept: a year and a little, like the statistics screen. */
 export const DAILY_KEEP_DAYS = 400;
 
+const plain = (s: string) => s.replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/[\s،,.]+/g, ' ').trim();
+/** The dhikr of the hundred times, however it was typed; nothing shorter. */
+export const isTahlil = (text: string) => plain(text).startsWith('لا اله الا الله وحده لا شريك له');
+
 const fresh = (id: string, text: string, target: number, vibrateEvery = 0): Tasbeeh => ({ id, text, target, count: 0, total: 0, cycles: 0, lastAt: null, vibrateEvery });
 
 export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
@@ -76,7 +82,7 @@ export const DEFAULT_TASBEEHAT: readonly Tasbeeh[] = [
   fresh('t8', 'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 100),
 ];
 
-export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, tapAnywhere: false, daily: {}, ring: 'groups', counterSize: 'medium' };
+export const DEFAULT_MISBAHA: MisbahaState = { items: DEFAULT_TASBEEHAT, active: 0, autoAdvance: false, tapHaptics: true, tapAnywhere: false, daily: {}, tahlil: {}, ring: 'groups', counterSize: 'medium' };
 
 export type MisbahaAction =
   | { type: 'tap'; now: number }
@@ -105,7 +111,8 @@ export function misbahaReducer(state: MisbahaState, action: MisbahaAction): Misb
       const items = state.items.map((t, i) => (i === state.active ? next : t));
       const day = dayKey(new Date(action.now));
       const daily = { ...state.daily, [day]: (state.daily[day] ?? 0) + 1 };
-      return { ...state, items, daily, active: reached && state.autoAdvance ? wrap(state.active + 1, n) : state.active };
+      const tahlil = isTahlil(cur.text) ? { ...state.tahlil, [day]: (state.tahlil[day] ?? 0) + 1 } : state.tahlil;
+      return { ...state, items, daily, tahlil, active: reached && state.autoAdvance ? wrap(state.active + 1, n) : state.active };
     }
     case 'reset':
       return { ...state, items: state.items.map((t, i) => (i === state.active ? { ...t, count: 0 } : t)) };
@@ -173,7 +180,7 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
         vibrateEvery: num(o.vibrateEvery, 0, MAX_TARGET, 0),
       });
     }
-  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, tapAnywhere: r.tapAnywhere === true, daily: cleanDaily(r.daily), ring: ringOf(r.ring), counterSize: sizeOf(r.counterSize) };
+  } else return { ...DEFAULT_MISBAHA, autoAdvance: r.autoAdvance === true, tapHaptics: r.tapHaptics !== false, tapAnywhere: r.tapAnywhere === true, daily: cleanDaily(r.daily), tahlil: cleanDaily(r.tahlil), ring: ringOf(r.ring), counterSize: sizeOf(r.counterSize) };
   return {
     items,
     active: num(r.active, 0, Math.max(0, items.length - 1), 0),
@@ -181,6 +188,7 @@ export function sanitizeMisbaha(raw: unknown): MisbahaState {
     tapHaptics: r.tapHaptics !== false,
     tapAnywhere: r.tapAnywhere === true,
     daily: cleanDaily(r.daily),
+    tahlil: cleanDaily(r.tahlil),
     ring: ringOf(r.ring),
     counterSize: sizeOf(r.counterSize),
   };

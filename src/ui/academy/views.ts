@@ -13,14 +13,16 @@ export type AcademyView =
   | { at: 'sahaba' }
   | { at: 'dhikr' }
   | { at: 'prayers' }
-  | { at: 'score' }
-  | { at: 'contest' }
+  | { at: 'contests' }
+  /** The student's own contest, or for staff who is in it. */
+  | { at: 'contest'; id: string }
   | { at: 'send'; kind: 'tasmee' | 'question'; from?: Ayah; to?: Ayah }
   | { at: 'replies' }
   | { at: 'request'; id: string }
   | { at: 'wird'; id: string }
   | { at: 'review'; id: string }
-  | { at: 'results' };
+  | { at: 'contestEdit'; id?: string }
+  | { at: 'judge'; id: string; student: string };
 
 export interface AcademyNav {
   /** Opens a page; back returns here. */
@@ -53,8 +55,8 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       return A.dhikr.title;
     case 'prayers':
       return A.prayers.title;
-    case 'score':
-      return A.score.title;
+    case 'contests':
+      return A.contest.list;
     case 'contest':
       return A.contest.title;
     case 'send':
@@ -67,7 +69,9 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       return A.wird.title;
     case 'review':
       return A.review.title;
-    case 'results':
-      return A.results.title;
+    case 'contestEdit':
+      return view.id ? A.committee.edit : A.committee.fresh;
+    case 'judge':
+      return A.committee.judge;
   }
 }

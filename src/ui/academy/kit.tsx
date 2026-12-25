@@ -274,6 +274,46 @@ export function Asking({ error, onRetry }: { error: string | null; onRetry: () =
   );
 }
 
+/** Tenths of a mark as the language writes them: «٨٥٫٨», "85.8", «85,8»; a whole mark has no point. */
+export function tenths(n: number, f: Fmt): string {
+  const point = academyLang === 'ar' ? '٫' : academyLang === 'en' ? '.' : ',';
+  return `${f.num(Math.trunc(n / 10))}${n % 10 ? `${point}${f.num(n % 10)}` : ''}`;
+}
+
+/** One part of a mark: what it is, how much of it he has, and the bar of it. Tenths. */
+export function Bar({ title, sub, n, max, color, last = false, testID, children }: { title: string; sub: string; n: number | null; max: number; color: string; last?: boolean; testID?: string; children?: ReactNode }) {
+  const { tokens: c, f } = useUi();
+  if (!max) return null;
+  return (
+    <View testID={testID} style={[styles.barRow, !last && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+      <View style={styles.barHead}>
+        <Text style={[styles.rowTitle, { color: c.ink, flexShrink: 1 }]}>{title}</Text>
+        <Text style={[styles.barN, { color: c.ink }]}>{n === null ? A.contest.noMark : `${tenths(n, f)} ${A.contest.of(tenths(max, f))}`}</Text>
+      </View>
+      <View style={[styles.bar, { backgroundColor: c.track }]}><View style={{ width: `${Math.round((100 * (n ?? 0)) / max)}%`, backgroundColor: color }} /></View>
+      <Text style={[styles.rowSub, { color: c.muted }]}>{sub}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** Less and more, a step at a time. */
+export function Stepper({ label, value, min = 0, max, step, show, onChange, testID }: { label: string; value: number; min?: number; max: number; step: number; show: string; onChange: (n: number) => void; testID: string }) {
+  const { tokens: c } = useUi();
+  const button = (sign: '−' | '+', to: number, off: boolean, word: string) => (
+    <Pressable testID={`${testID}-${sign === '+' ? 'up' : 'down'}`} accessibilityRole="button" accessibilityLabel={`${label}${A.comma}${word}`} accessibilityState={{ disabled: off }} disabled={off} onPress={() => onChange(to)} style={({ pressed }) => [styles.step, { backgroundColor: c.cardAlt }, (pressed || off) && styles.pressed]}>
+      <Text maxFontSizeMultiplier={1.2} style={[styles.stepSign, { color: c.ink }]}>{sign}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={styles.stepper}>
+      {button('−', Math.max(min, value - step), value <= min, A.committee.less)}
+      <Text testID={`${testID}-value`} maxFontSizeMultiplier={1.2} accessibilityLiveRegion="polite" style={[styles.stepValue, { color: c.ink }]}>{show}</Text>
+      {button('+', Math.min(max, value + step), value >= max, A.committee.more)}
+    </View>
+  );
+}
+
 // ---- the words of an ayah range and a day --------------------------------------------------------
 
 export const suraOf = (n: number) => (SURAS[n - 1] ? suraName(n, academyLang) : '');
@@ -333,6 +373,14 @@ export const styles = StyleSheet.create({
   numberN: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 30 },
   numberText: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20, textAlign: 'center' },
   gap: { gap: 10 },
+  barRow: { gap: 6, paddingVertical: 11 },
+  barHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  barN: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
+  bar: { height: 7, borderRadius: 4, overflow: 'hidden', flexDirection: 'row' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  step: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  stepSign: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 28 },
+  stepValue: { minWidth: 46, fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26, textAlign: 'center' },
   pressed: { opacity: 0.65 },
   sheetBody: { flexGrow: 0, flexShrink: 1 },
   sheetInside: { gap: 10, padding: 2 },

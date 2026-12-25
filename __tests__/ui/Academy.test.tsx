@@ -1,12 +1,14 @@
 /**
  * «المسابقات والأكاديميات» (Mohamed, 22 Dec; board of that name): the whole way on the made-up
  * academy. A student enters and asks to join, the sheikh accepts and sets his wird, the student
- * opens it on the ayah, recites, and reads the answer; then the marks and the contest's number.
+ * opens it on the ayah, recites, and reads the answer; then the contests: registering, his days, the committee and the results.
  */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { SAHABA } from '../../src/data/sahaba';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import type { Me, MyContest } from '../../src/domain/academy';
+import { dateKey } from '../../src/domain/sessions';
 import { academyText as A } from '../../src/i18n/academy';
 import { AcademyError, type AcademyApi } from '../../src/services/academyApi';
 import { demoAcademyApi } from '../../src/services/academyDemo';
@@ -200,21 +202,36 @@ it('takes a student from his phone to his marks', async () => {
   expect(screen.getByTestId('dhikr-count')).toHaveTextContent('٢');
   await press('top-back');
 
-  // The contest: a number from a thousand, kept when the level changes.
-  await see('academy-contest-row');
-  await press('academy-contest-row');
-  await see('contest-juz5');
+  // The contests: what this one asks, then a number of his own, and his day in it with no marks.
+  await see('academy-contests-row');
+  expect(screen.getByTestId('academy-contests-row')).toHaveTextContent(/مسابقتان مفتوحتان للتسجيل/);
+  await press('academy-contests-row');
+  await see('contest-c1');
+  await press('contest-c1');
+  await see('contest-began');
+  expect(screen.getByText(A.contest.how)).toBeTruthy();
   await press('contest-enter');
   await see('contest-card');
-  expect(screen.getByTestId('contest-number-latin')).toHaveTextContent('RM-2026-1000');
+  const number = /RM-2026-1003/;
+  expect(screen.getByTestId('contest-number-latin')).toHaveTextContent(number);
   await press('contest-share');
-  expect(share.mock.calls[0][0]).toEqual({ message: expect.stringContaining('RM-2026-1000') });
-  await press('contest-change');
-  await press('contest-juz10');
-  await press('contest-enter');
-  await waitFor(() => expect(screen.getByTestId('contest-number-latin')).toHaveTextContent('RM-2026-1000'));
+  expect(share.mock.calls[0][0]).toEqual({ message: expect.stringMatching(number) });
+  await press('contest-follow');
+  await see('contest-days');
+  expect(screen.getByTestId('contest-days')).toHaveTextContent('١٩ من ٢٧');
+  expect(screen.getByTestId('contest-prayer-fajr')).toHaveTextContent(/البيت\+ السنة/);
+  expect(screen.getByTestId('contest-prayer-maghrib')).toHaveTextContent(/لم تحن/);
+  expect(screen.getByTestId('contest-dhikr')).toHaveTextContent(/ذكر الجبر: مرتان/);
+  expect(screen.getByTestId('contest-day-0-none')).toBeTruthy();
+  expect(screen.getByTestId('contest-day-18-part')).toBeTruthy();
+  expect(screen.getByTestId('contest-day-19-ahead')).toBeTruthy();
+  expect(screen.queryByText(/من ٧٠/)).toBeNull();
+  await press('top-back');
+  await see('contest-c2');
   await press('top-back');
   await see('academy-account-row');
+  // He is reminded of it on his first page.
+  expect(screen.getByTestId('contest-c1')).toBeTruthy();
   await out();
 
   // The sheikh hears it: a word at its moment, a grade, an answer.
@@ -235,14 +252,22 @@ it('takes a student from his phone to his marks', async () => {
   await press('review-send');
   await see('academy-circle');
   await press('circle-tab-look');
-  await press('look-results');
-  await see(`result-${id}`);
-  await press(`result-${id}`);
-  // The extra marks are the manager's.
-  expect(screen.queryByTestId('mark-extra')).toBeNull();
-  await type('mark-hifz', '٧١');
-  await press('mark-save');
-  await waitFor(() => expect(screen.getByTestId(`result-${id}`)).toHaveTextContent(/٧١/));
+  await press('look-contests');
+  await see('contest-c1');
+  // A teacher announces nothing, and gives no jabr.
+  expect(screen.queryByTestId('contest-new')).toBeNull();
+  await press('contest-c1');
+  await see(`contestant-${id}`);
+  await press(`contestant-${id}`);
+  await see('judge-quran');
+  expect(screen.queryByTestId('judge-jabr-up')).toBeNull();
+  await type('judge-quran', '٧١');
+  expect(screen.getByTestId('judge-save')).toBeDisabled();
+  await type('judge-quran', '٦١');
+  await press('judge-save');
+  await see(`contestant-${id}`);
+  await waitFor(() => expect(screen.getByTestId(`contestant-${id}`)).toHaveTextContent(/٦١/));
+  await press('top-back');
   await press('top-back');
   await out();
 
@@ -252,27 +277,67 @@ it('takes a student from his phone to his marks', async () => {
   await press('academy-replies-row');
   await waitFor(() => expect(screen.getByText('أحسنت، أعد الموضع')).toBeTruthy());
   expect(screen.getByText('أطِل المدّ')).toBeTruthy();
-  await press('top-back');
-  await press('academy-score-row');
-  await see('score-total');
-  expect(screen.getByTestId('score-hifz')).toHaveTextContent(/٧١ من ٨٠/);
   share.mockRestore();
 }, 60000);
 
-it('gives the manager the extra marks and every circle', async () => {
-  await renderWithApp(shell(), { now: clock() });
+it('gives the manager the contests: a new one, a change, the jabr, and the results on their day', async () => {
+  const now = clock();
+  await renderWithApp(shell(), { now });
   await openAcademy();
   await enter('admin');
-  await see('look-results');
+  await see('look-contests');
   expect(screen.getByText(A.circle.teachers)).toBeTruthy();
-  await press('look-results');
-  const first = (await screen.findAllByTestId(/^result-/))[0];
+  await press('look-contests');
+  await see('contest-new');
+  await press('contest-new');
+  await see('contest-name');
+  expect(screen.getByTestId('contest-save')).toBeDisabled();
+  await type('contest-name', 'مسابقة الشتاء');
+  await press('weight-0-down');
+  expect(screen.getByTestId('contest-sum')).toHaveTextContent('المجموع ٩٥');
+  expect(screen.getByTestId('contest-sum-wrong')).toBeTruthy();
+  expect(screen.getByTestId('contest-save')).toBeDisabled();
+  await press('weight-2-up');
+  await press('contest-test');
+  await press('contest-test-next');
+  const day = screen.getAllByTestId(/^contest-test-\d{4}-\d\d-15$/)[0];
   await act(async () => {
-    fireEvent.press(first);
+    fireEvent.press(day);
   });
-  await press('mark-extra-9');
-  await press('mark-save');
-  await waitFor(() => expect(screen.queryByTestId('mark-sheet')).toBeNull());
+  expect(screen.getByTestId('contest-test')).toHaveTextContent(/١٥/);
+  await press('contest-save');
+  await see('contest-new');
+  await waitFor(() => expect(screen.getByText('مسابقة الشتاء')).toBeTruthy());
+
+  // The jabr starts from what a thousand suggest, in halves, and is his to change.
+  await press('contest-c1');
+  await see('academy-contestants');
+  expect(screen.getByTestId('contest-publish')).toBeDisabled();
+  expect(screen.getByTestId('publish-from')).toBeTruthy();
+  const last = screen.getAllByTestId(/^contestant-/).at(-1)!;
+  const who = String(last.props.testID);
+  await press(who);
+  await see('judge-jabr-value');
+  await press('judge-jabr-up');
+  await type('judge-quran', '٥٠');
+  await press('judge-prayers-step-up');
+  await press('judge-save');
+  await see('academy-contestants');
+  await waitFor(() => expect(screen.getByTestId(who)).toHaveTextContent(/٥٠/));
+
+  // Moved to today, it can be announced.
+  await press('contest-edit');
+  await see('contest-start');
+  await waitFor(() => expect(screen.getByTestId('contest-name').props.value).toBe('مسابقة رمضان'));
+  await press('contest-test');
+  await press(`contest-test-${dateKey(now)}`);
+  await press('contest-save');
+  await see('academy-contestants');
+  await waitFor(() => expect(screen.getByTestId('contest-publish')).toBeEnabled());
+  await press('contest-publish');
+  await press('publish-yes');
+  await waitFor(() => expect(screen.getByText(A.committee.announced)).toBeTruthy());
+  await press('top-back');
   await press('top-back');
   await press('circle-tab-requests');
   await act(async () => {
@@ -283,6 +348,45 @@ it('gives the manager the extra marks and every circle', async () => {
   await press('request-decline-yes');
   await see('academy-circle');
   await waitFor(() => expect(screen.getByText(A.circle.noRequests)).toBeTruthy());
+}, 30000);
+
+it('asks a girl neither where she prayed nor why she is excused, and shows her the result', async () => {
+  const api = demoAcademyApi(clock, 0);
+  academy.use(api);
+  await api.send('POST', 'login/start', { phone: '+201001234567' });
+  let me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', name: 'مريم محمد علي', birth: '2017-02-02', gender: 'f', grade: 'p4', teacher: 't3', guardian: 'محمد', guardianOk: true, juz: 3, mutun: [], sahabi: 'عائشة بنت أبي بكر' });
+  const id = me.students[0].id;
+  await api.send('POST', `requests/${id}`, { answer: 'accept' });
+  me = await api.get<Me>('me');
+  await api.send('POST', 'contests/c1/enter', { student: id });
+  await api.send('PUT', 'contests/c1/marks', { student: id, quran: 610, jabr: 45 });
+  academy.use(api, { ready: true, me, role: 'student', session: { token: 'demo', role: 'student', academyId: 'alnoor', student: id } });
+  await renderWithApp(shell(), { now: clock() });
+  await openAcademy();
+  await see('academy-prayers-row');
+  await press('academy-prayers-row');
+  await see('prayer-fajr-h');
+  expect(screen.queryByTestId('prayer-fajr-m')).toBeNull();
+  expect(screen.queryByText(A.prayers.mosque)).toBeNull();
+  expect(screen.getByTestId('prayer-fajr-h')).toHaveTextContent(A.prayers.prayed);
+  expect(screen.getByTestId('prayers-guardian')).toBeTruthy();
+  await press('prayer-fajr-h');
+  await press('prayer-fajr-h');
+  expect(screen.queryByTestId('prayer-fajr-s')).toBeNull();
+  expect(screen.getByTestId('prayers-excused')).toHaveTextContent(/لا يطلع عليه غيرك، ولا يدخله التطبيق في الحساب/);
+  await press('prayers-excused');
+  expect(screen.queryByTestId('prayer-fajr-h')).toBeNull();
+  await press('top-back');
+  await see('contest-c1');
+
+  const c1 = (await api.get<{ contests: MyContest[] }>('home', { student: id, day: dateKey(clock()) })).contests[0];
+  await api.send('POST', 'contests', { ...c1, test: dateKey(clock()) });
+  await api.send('POST', 'contests/c1/results');
+  await press('contest-c1');
+  await see('academy-result');
+  expect(screen.getByTestId('result-total')).toHaveTextContent('٦٥٫٥');
+  expect(screen.getByTestId('result-quran')).toHaveTextContent(/٦١ من ٧٠/);
+  expect(screen.getByText('+ ٤٫٥')).toBeTruthy();
 }, 30000);
 
 describe('when something is wrong', () => {
@@ -330,9 +434,9 @@ describe('when something is wrong', () => {
     await renderWithApp(shell(), { now: clock() });
     await openAcademy();
     await enter('teacher');
-    await see('look-results');
+    await see('look-contests');
     ended = true;
-    await press('look-results');
+    await press('look-contests');
     await press('top-back');
     await see('academy-start');
   });

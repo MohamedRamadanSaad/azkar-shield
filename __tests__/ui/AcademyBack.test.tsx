@@ -70,9 +70,9 @@ it('leaves the open tab of the circle before the page, by the phone button and b
   await see('circle-tab-requests');
   for (const leave of [back, () => press('top-back')]) {
     await press('circle-tab-students');
-    expect(screen.queryByTestId('look-results')).toBeNull();
+    expect(screen.queryByTestId('look-contests')).toBeNull();
     await leave();
-    expect(screen.getByTestId('look-results')).toBeTruthy();
+    expect(screen.getByTestId('look-contests')).toBeTruthy();
   }
   // Nothing of the way in is behind it.
   await back();
