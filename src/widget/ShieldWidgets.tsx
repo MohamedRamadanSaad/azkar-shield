@@ -100,8 +100,10 @@ const NEXT_W = 124;
  * and shrunk to 68 × 28, its sun a speck; board «weathericons», 21 Dec), the sun as on every widget.
  */
 export const SKY_BOARD = { w: 96, h: 34 } as const;
-/** How much of the dashboard card's top padding (10 dp) its arc may rise into: 2 dp stay. */
+/** The dashboard card's padding at its top and bottom, and how much of it its arc may rise into: 2 dp stay. */
+const TIMES_EDGE = 10;
 export const DOME_PAD = 8;
+const DOME_AIR = TIMES_EDGE - DOME_PAD;
 
 /** A placed widget's size in dp, as Android reports it. */
 export interface WidgetSize {
@@ -109,15 +111,32 @@ export interface WidgetSize {
   height: number;
 }
 
-/** Height (dp) the big widget spends on everything but the medallions: padding, header, times. */
-const BOARD_FIXED_H = 24 + 68 + (SKY_BOARD.h + 4) + (72 + 8) + 4;
-const BOARD_COLS = 8;
-const BOARD_ROWS = 4;
 const BOARD_GAP = 5;
+/**
+ * How the azkar's medallions may stand: eight across, as designed; nine, whose three full rows give them
+ * more room on a low board; and on a wide one (a tablet, an open foldable) fourteen in two rows, so the
+ * width is used (Mohamed, 25 Dec: the widgets land at the full width of the screen).
+ */
+const BOARD_GRIDS = [8, 9, 14] as const;
+const BOARD_WIDE = 480;
+/** Medallions to make room for when their number is not given: four full rows of eight. */
+const BOARD_CELLS = 32;
 export const BOARD_CELL_MAX = 30;
-export const BOARD_CELL_MIN = 22;
+/** The smallest the medallions are drawn: lower than that, they give way. */
+export const BOARD_CELL_MIN = 16;
+/** At this the eight across stand as designed, whatever nine would give. */
+const BOARD_CELL_GOOD = 26;
 /** Cell size when the widget size is unknown (a typical 4x4 on a phone). */
 export const BOARD_CELL_DEFAULT = 28;
+
+/** The big widget's scale: `widgetScale`, and above the reference phone it grows with the width and the height. */
+export function boardScale(size?: WidgetSize): number {
+  const k = widgetScale(size);
+  if (!size || !(size.width > REF_W)) return k;
+  // The heights the whole takes at scale 1, its medallions at their full size.
+  return Math.max(1, Math.min(1.7, size.width / REF_W, size.height / (size.width >= BOARD_WIDE ? 300 : 370)));
+}
+const boardSky = (kb: number) => ({ w: Math.round(SKY_BOARD.w * Math.max(1, kb)), h: Math.round(SKY_BOARD.h * Math.max(1, kb)) });
 
 /** Height of the big widget's header row (shield and title, next prayer and countdown) at widget text size f. */
 function boardHeaderH(kb: number, f: number, dateLines = 1, strip = false): number {
@@ -126,25 +145,31 @@ function boardHeaderH(kb: number, f: number, dateLines = 1, strip = false): numb
   return Math.max(sc(56, kb), line(sc(17, kb * f)) + line(sc(15, kb * f)), dateLines * line(sc(13, kb * f)) + Math.max(sc(26, kb), line(sc(18, kb * f))) + Math.max(sc(26, kb), Math.round(sc(20, kb * f) * 1.3)));
 }
 
+/** The medallions' grid: how many across, and how large; `cell` 0 when there is no room for them. */
+export interface BoardGrid {
+  readonly cols: number;
+  readonly cell: number;
+}
+
 /**
- * Medallion size for the big widget: as large as fits the room left under the
- * header, sky and times, so adding the sky never pushes the medallions out.
+ * The big widget's medallions: as large as fits the room left under the header, sky and times, so
+ * neither they nor the times under them are ever pushed past the card.
  */
-export function boardCell(size?: WidgetSize, font = 1, dateLines = 1, strip = false): number {
-  if (!size || !(size.width > 0) || !(size.height > 0)) return BOARD_CELL_DEFAULT;
-  // Larger widget text (Settings → Widget) makes the times panel taller: the medallions give way.
-  const kb = widgetScale(size);
-  const header = (f: number) => boardHeaderH(kb, f, dateLines, strip);
-  // The header was planned 68 dp tall (BOARD_FIXED_H); its text rows may need more.
-  const grow = (font > 1 ? panelHeight(sc(18, kb * font), sc(19, kb * font)) - panelHeight(sc(18, kb), sc(19, kb)) : 0) + Math.max(0, header(font) - 68);
-  const byHeight = (size.height - BOARD_FIXED_H - grow - 6 - (BOARD_ROWS - 1) * BOARD_GAP) / BOARD_ROWS;
-  const byWidth = (size.width - 28 - (BOARD_COLS - 1) * BOARD_GAP) / BOARD_COLS;
-  // With larger widget text the medallions may get smaller than usual, so the times always fit.
-  const min = grow > 0 ? 14 : BOARD_CELL_MIN;
-  // Too short for the medallions (a 4x2 board on a narrow launcher, 180 dp): they give way
-  // to the times, which were cut at the bottom (17 Dec).
-  if (byHeight < 14) return 0;
-  return Math.max(min, Math.min(BOARD_CELL_MAX, Math.floor(Math.min(byHeight, byWidth))));
+export function boardGrid(size?: WidgetSize, font = 1, dateLines = 1, strip = false, count = BOARD_CELLS): BoardGrid {
+  if (!size || !(size.width > 0) || !(size.height > 0)) return { cols: BOARD_GRIDS[0], cell: BOARD_CELL_DEFAULT };
+  const kb = boardScale(size);
+  // The card's padding, the header, the sky, the times, the medallions' own top margin and room for their gems.
+  const taken = 24 + Math.max(sc(62, kb), boardHeaderH(kb, font, dateLines, strip)) + boardSky(kb).h + 4 + 8 + panelHeight(sc(18, kb * font), sc(19, kb * font)) + 4 + 6;
+  const at = (cols: number): BoardGrid => {
+    const rows = Math.ceil(count / cols);
+    const byHeight = (size.height - taken - (rows - 1) * BOARD_GAP) / rows;
+    const byWidth = (size.width - 28 - (cols - 1) * BOARD_GAP) / cols;
+    const cell = Math.floor(Math.min(byHeight, byWidth, BOARD_CELL_MAX * Math.max(1, kb)));
+    return { cols, cell: cell < BOARD_CELL_MIN ? 0 : cell };
+  };
+  const [eight, nine, wide] = BOARD_GRIDS.map(at);
+  if (size.width >= BOARD_WIDE && wide.cell >= Math.max(eight.cell, BOARD_CELL_MIN)) return wide;
+  return eight.cell >= BOARD_CELL_GOOD || eight.cell * 1.15 >= nine.cell ? eight : nine;
 }
 /**
  * The real Bold face (a separate file, assets/fonts/IBMPlexSansArabicBold.ttf): with only the
@@ -651,8 +676,10 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
 
   // g scales the drawings (shield, arc, spacing), t the text.
   // `lean`: a widget too short for every line drops the place (the temperature stays) before the dates.
-  const plan = (g: number, t: number, lean: 0 | 1 | 2 = 0) => {
+  // `tight`: the card's own margins give way too, on a widget one row high.
+  const plan = (g: number, t: number, lean: 0 | 1 | 2 = 0, tight = false) => {
     const k = g;
+    const edge = tight ? 5 : TIMES_EDGE;
     const alertW = alert ? Math.round(Math.min(22 * k, 26 * kW)) : 0;
     const iconMax = Math.min(56 * k, (72 * kW) / Math.sqrt(Math.max(1, f)));
     // The shield keeps its large size only while the whole Gregorian date reads at 13 dp beside it (24 Dec); it gives way down to 50.
@@ -700,18 +727,18 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     // The names and times as the panel will draw them: what the columns' width holds back is no height
     // to keep, so the whole widget grows into it (it stood as empty bands over and under, 24 Dec).
     const { nameFs: nameSize, timeFs: timeSize } = panelFit(snapshot, W, Math.round(15 * t), Math.round(16 * t));
-    const padV = Math.max(5, Math.round(7 * k));
+    const padV = tight ? 3 : Math.max(5, Math.round(7 * k));
     // The Hijri date on two lines where its month name is too long for the column at 9 dp.
     const hijriLines = Math.floor((colW - 10) / boldEms(hijriText)) >= 9 ? 1 : splitFit(snapshot.dates.hijri, colW).length;
     const colH = hijriLines * line(dateSize) + greg.length * line(gregSize) + 2 + (placeMode === 'split' ? Math.max(line(placeSize), pin.h) + Math.max(line(tempSize), tempIcon) : placeMode === 'none' ? (tempSize ? Math.max(line(tempSize), tempIcon) : 0) : Math.max(line(placeSize), pin.h, tempSize ? line(tempSize) : 0));
     // The arc holds the next prayer and the countdown on its horizon.
     const skyNeed = Math.ceil((line(nextSize) + Math.round(countSize * 1.3) + 3) / 0.8);
     const topH = Math.max(Math.round(iconW * 1.1), skyH, colH, skyNeed);
-    const marginTop = Math.round(8 * Math.min(k, 1.4));
-    const total = 20 + topH + marginTop + panelHeight(nameSize, timeSize, padV);
+    const marginTop = tight ? 3 : Math.round(8 * Math.min(k, 1.4));
+    const total = 2 * edge + topH + marginTop + panelHeight(nameSize, timeSize, padV);
     // The column's rows: the design has three (the Hijri date, the Gregorian, the place with the temperature).
     const colRows = hijriLines + greg.length + (placeMode === 'split' ? 2 : placeMode === 'inline' ? 1 : tempSize ? 1 : 0);
-    return { colRows, iconW, alertW, skyW, skyH: Math.max(skyH, skyNeed), colW, dateSize, gregSize, greg, placeMode, pin, placeW, placeBox, placeSize, tempSize, tempIcon, tempW, nextSize, countSize, nameSize, timeSize, padV, marginTop, total };
+    return { edge, colRows, iconW, alertW, skyW, skyH: Math.max(skyH, skyNeed), colW, dateSize, gregSize, greg, placeMode, pin, placeW, placeBox, placeSize, tempSize, tempIcon, tempW, nextSize, countSize, nameSize, timeSize, padV, marginTop, total };
   };
   // First the largest scale at which everything fits the height at the designed text size;
   // then the widget's own text size (Settings → Widget) scales the text from there, and the
@@ -725,7 +752,16 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   };
   // Nothing fits the height (a 4×2 on a small launcher): the drawings at their smallest, and the place
   // (then the temperature) left out only when the dates take more than their usual rows.
-  const least = (t: number) => ({ ...(([0, 1, 2] as const).map((l) => plan(0.72, t, l)).find((p) => p.colRows <= 3) ?? plan(0.72, t, 2)), g: 0.72 });
+  const least = (t: number) => {
+    // First whole with tighter margins, the temperature or the place left out if they must be (25 Dec: on a
+    // widget one row high the place's line ran under the times).
+    for (const g of [0.72, 0.64, 0.56])
+      for (const l of [0, 1, 2] as const) {
+        const p = plan(g, t, l, true);
+        if (p.total <= H) return { ...p, g };
+      }
+    return { ...plan(0.56, t, 2, true), g: 0.56 };
+  };
   const base = fit((g) => g) ?? fit((g) => g, 1) ?? fit((g) => g, 2) ?? least(0.72);
   let L = f === 1 ? base : fit(() => base.g * f);
   // Text too large even with the smallest drawings: shrink the text until it fits.
@@ -744,9 +780,9 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     const extra = Math.max(0, H - p.total - 2);
     const padV = p.padV + Math.floor(extra / 4);
     const rowGap = p.marginTop + Math.floor(extra / 4);
-    const topH = Math.max(0, H - 20 - rowGap - panelHeight(p.nameSize, p.timeSize, padV) - 2);
+    const topH = Math.max(0, H - 2 * p.edge - rowGap - panelHeight(p.nameSize, p.timeSize, padV) - 2);
     const spare = Math.floor((topH - p.skyH) / 2);
-    const room = Math.max(0, spare + DOME_PAD);
+    const room = Math.max(0, spare + p.edge - DOME_AIR);
     const wordsAt = (nextSize: number, countSize: number) => dashSkyWords(snapshot, { skyW: p.skyW, skyH: p.skyH, nextSize, countSize }, show.next);
     // Where that is all the sun needs, the countdown gives up a size or two over 13 dp, then the name one: the
     // words never pay more than that for it (24 Dec: «Font is small»).
@@ -773,7 +809,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const dome = planDome(L.skyW, L.skyH, skyWords, discFor(H), room);
   const countW = Math.round(Math.max(96 * kW, L.countSize * 5));
   const align = rtl ? 'flex-end' : 'flex-start';
-  const lift = dome.rise ? Math.max(0, Math.min(DOME_PAD, dome.rise - spare)) : 0;
+  const lift = dome.rise ? Math.max(0, Math.min(L.edge - DOME_AIR, dome.rise - spare)) : 0;
   const domeArt = domeSvg(snapshot.sky, C.text, L.skyW, L.skyH, dome, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), skyWords, wxToneOf(snapshot.look?.id, snapshot.theme));
 
   const temp = snapshot.weather ? (
@@ -855,7 +891,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     top
   );
   return (
-    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(snapshot), paddingHorizontal: 12, paddingTop: 10 - lift, paddingBottom: 10, flexDirection: 'column', justifyContent: 'center' }}>
+    <FlexWidget clickAction="OPEN_APP" clickActionData={rootData(snapshot)} style={{ ...card(snapshot), paddingHorizontal: 12, paddingTop: L.edge - lift, paddingBottom: L.edge, flexDirection: 'column', justifyContent: 'center' }}>
       {head}
       <PrayerPanel snapshot={snapshot} marginTop={rowGap} nameSize={L.nameSize} timeSize={L.timeSize} width={W} padV={padV} />
     </FlexWidget>
@@ -869,15 +905,18 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
  */
 export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
-  const kb = widgetScale(size);
+  const kb = boardScale(size);
   const dateOn = snapshot.show?.date !== false;
   // The dates over the next prayer; when they would take two lines there, one line the whole width
   // over the header (21 Dec 07:31), so the medallions keep their room.
   const inCol = (f: number) => datesFit(snapshot, sc(NEXT_W, kb) - 4, sc(13, kb * f));
-  const strip = dateOn && inCol(snapshot.font ?? 1).lines.length > 1;
+  // …and when they would be written under 11 dp there (25 Dec: tiny on the full width of a large phone).
+  const strip = dateOn && ((d) => d.lines.length > 1 || d.fs < 11)(inCol(snapshot.font ?? 1));
   const datesAt = (f: number) => (strip ? datesFit(snapshot, (size?.width ?? 340) - 24, sc(13, kb * f)) : inCol(f));
   const dateLines = (f: number) => (dateOn ? datesAt(f).lines.length : 1);
-  const cell = boardCell(size, snapshot.font ?? 1, dateLines(snapshot.font ?? 1), strip);
+  const { cols, cell } = boardGrid(size, snapshot.font ?? 1, dateLines(snapshot.font ?? 1), strip, snapshot.cells.length);
+  const rows = Math.ceil(snapshot.cells.length / cols);
+  const skyBox = boardSky(kb);
   // Too short for the chosen widget text even without the medallions (a 4x2 board on a narrow
   // launcher with large text): the text steps down until the header and the times fit (17 Dec).
   let font = snapshot.font ?? 1;
@@ -928,12 +967,12 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     </FlexWidget>
   );
   // Without the medallions the sky stays only where the height has room for it as well.
-  const showSky = cell > 0 || !size || size.height >= 24 + 68 + SKY_BOARD.h + 8 + panelHeight(sc(18, fb), sc(19, fb));
+  const showSky = cell > 0 || !size || size.height >= 24 + boardHeaderH(kb, font, dateLines(font), strip) + skyBox.h + 4 + 8 + panelHeight(sc(18, fb), sc(19, fb));
   // The sun or moon arc gets its own small row under the header, leaving the
   // header's width to the large, bold text.
   const sky = (
     <FlexWidget style={{ width: 'match_parent', alignItems: 'center', marginTop: 4 }}>
-      <SvgWidget svg={arcSvg(snapshot.sky, C.text, SKY_BOARD.w, SKY_BOARD.h, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), [], wxToneOf(snapshot.look?.id, snapshot.theme), discFor(size?.height ?? 330))} style={{ width: SKY_BOARD.w, height: SKY_BOARD.h }} />
+      <SvgWidget svg={arcSvg(snapshot.sky, C.text, skyBox.w, skyBox.h, snapshot.theme === 'light', wxOf(snapshot.weather?.kind, snapshot.weather?.dim), [], wxToneOf(snapshot.look?.id, snapshot.theme), discFor(size?.height ?? 330))} style={{ width: skyBox.w, height: skyBox.h }} />
     </FlexWidget>
   );
   return (
@@ -950,8 +989,8 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
       {cell > 0 ? (
         <FlexWidget style={{ flex: 1, width: 'match_parent', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
           <SvgWidget
-            svg={boardSvg(snapshot.cells, snapshot.session.kind, BOARD_COLS, cell, BOARD_GAP, snapshot.theme, rtl)}
-            style={{ width: BOARD_COLS * cell + (BOARD_COLS - 1) * BOARD_GAP, height: 6 + BOARD_ROWS * cell + (BOARD_ROWS - 1) * BOARD_GAP }}
+            svg={boardSvg(snapshot.cells, snapshot.session.kind, cols, cell, BOARD_GAP, snapshot.theme, rtl)}
+            style={{ width: cols * cell + (cols - 1) * BOARD_GAP, height: 6 + rows * cell + (rows - 1) * BOARD_GAP }}
           />
         </FlexWidget>
       ) : null}
@@ -967,36 +1006,58 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
 export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
   const w = snapshot.wird;
-  const k = widgetScale(size, 150);
-  const kf = k * (snapshot.font ?? 1);
   // Everything fits the height (21 Dec: on a 4×2 of 250 × 110 the pages line ran 3 dp past its room):
   // the portion on one line when it fits the width, else two; then tighter spacing; then the pages
   // line gives way (the portion keeps its from–to); then the dates.
   const H = size && size.height > 0 ? size.height : 150;
   const W = size && size.width > 0 ? size.width : 340;
   const showDate = snapshot.show?.date !== false;
-  const dates = datesFit(snapshot, W - 2 * Math.round(16 * k), Math.round(12 * kf), true);
-  // The small shield by the title, never under 27 dp so its percentage reads (21 Dec 07:31).
-  const wirdShield = Math.max(27, Math.round(16 * k));
-  const innerW = W - 2 * Math.round(16 * k);
-  const plan = (level: number) => {
-    const tight = level >= 1;
-    const date = showDate && level < 3;
-    const sub = !!w.sub && level < 2;
-    const padV = tight ? Math.min(6, Math.round(12 * k)) : Math.round(12 * k);
-    const lineGap = tight ? 3 : Math.round(6 * k);
-    const barGap = tight ? 5 : Math.round(10 * k);
-    const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * padV + Math.max(line(Math.round(15 * kf)), Math.round((wirdShield * 134) / 120)) + lineGap + (sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : barGap + 6);
-    const room = H - fixedH - 2;
-    const want = Math.round(18 * kf);
-    // One line when the portion fits the width at the size the height allows; else two lines.
-    const one = Math.min(want, Math.floor(room / LINE_EM), Math.floor(innerW / Math.max(1, textEms(w.line))));
-    const two = Math.min(want, Math.floor(room / (2 * LINE_EM)));
-    const oneFits = one >= 10 && textEms(w.line) * one <= innerW;
-    const lineSize = oneFits ? one : two;
-    const lines = oneFits ? 1 : 2;
-    return { date, sub, padV, lineGap, barGap, lineSize, lines, fits: lineSize >= 10 && fixedH + lines * line(lineSize) <= H };
+  // The portion's width: Latin letters by their own advances (24 Dec), Arabic as it always was.
+  const lineEms = /[\u0600-\u06FF]/.test(w.line) ? textEms(w.line) : boldEms(w.line);
+  const layout = (k: number, grown?: { readonly kf: number }) => {
+    const kf = k * (snapshot.font ?? 1);
+    const padH = Math.round(16 * Math.min(k, 1.2));
+    const innerW = W - 2 * padH;
+    // The long date stays the long one as the whole grows: as large as the width lets it be.
+    const longFs = Math.floor(innerW / dateEms(snapshot.dates.line));
+    const dates = datesFit(snapshot, innerW, grown && longFs >= Math.round(12 * grown.kf) ? Math.min(longFs, Math.round(12 * kf)) : Math.round(12 * kf), true);
+    // The small shield by the title, never under 27 dp so its percentage reads (21 Dec 07:31).
+    const wirdShield = Math.max(27, Math.round(16 * k), k > 1 ? Math.round(27 * k) : 0);
+    const barH = Math.round(6 * Math.max(1, k));
+    const plan = (level: number) => {
+      const tight = level >= 1;
+      const date = showDate && level < 3;
+      const sub = !!w.sub && level < 2;
+      const padV = tight ? Math.min(6, Math.round(12 * k)) : Math.round(12 * k);
+      const lineGap = tight ? 3 : Math.round(6 * k);
+      const barGap = tight ? 5 : Math.round(10 * k);
+      const fixedH = (date ? datesH(dates) + 2 : 0) + 2 * padV + Math.max(line(Math.round(15 * kf)), Math.round((wirdShield * 134) / 120)) + lineGap + (sub ? 2 + line(Math.round(13 * kf)) : 1) + (w.state === 'none' ? 1 : barGap + barH);
+      const room = H - fixedH - 2;
+      const want = Math.round(18 * kf);
+      // One line when the portion fits the width at the size the height allows; else two lines.
+      const one = Math.min(want, Math.floor(room / LINE_EM), Math.floor(innerW / Math.max(1, lineEms)));
+      const two = Math.min(want, Math.floor(room / (2 * LINE_EM)));
+      const oneFits = one >= 10 && lineEms * one <= innerW;
+      const lineSize = oneFits ? one : two;
+      const lines = oneFits ? 1 : 2;
+      return { date, sub, padV, lineGap, barGap, lineSize, lines, total: fixedH + lines * line(lineSize), fits: lineSize >= 10 && fixedH + lines * line(lineSize) <= H };
+    };
+    return { k, kf, padH, innerW, dates, wirdShield, barH, plan };
   };
+  // On a cell taller than the design the whole grows into it, as far as the width allows (25 Dec: at the
+  // screen's full width it stood small between two empty bands).
+  const designed = layout(widgetScale(size, 150));
+  const least = designed.plan(0);
+  let laid = designed;
+  if (size && least.fits)
+    for (let k = laid.k + 0.03; k <= 2; k += 0.03) {
+      const t = layout(k, designed);
+      const q = t.plan(0);
+      const headW = t.wirdShield + 12 + boldEms(w.title) * 15 * t.kf + boldEms(w.percentLabel) * 13 * t.kf;
+      if (!q.fits || q.lines > least.lines || q.lineSize < Math.round(18 * t.kf) || (q.lines === 1 && boldEms(w.line) * q.lineSize > t.innerW) || headW > t.innerW || (w.sub && boldEms(w.sub) * 13 * t.kf > t.innerW)) break;
+      laid = t;
+    }
+  const { kf, padH, dates, wirdShield, barH, plan } = laid;
   const p = [0, 1, 2, 3].map(plan).find((x) => x.fits) ?? { ...plan(3), lineSize: 10 };
   const date = p.date;
   const lineSize = p.lineSize;
@@ -1007,7 +1068,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
       clickAction="OPEN_URI"
       clickActionData={{ uri: WIRD_URI }}
       accessibilityLabel={`${w.title} ${w.line}`}
-      style={{ ...card(snapshot), flexDirection: 'column', justifyContent: 'center', alignItems: align, paddingHorizontal: Math.round(16 * k), paddingVertical: p.padV }}
+      style={{ ...card(snapshot), flexDirection: 'column', justifyContent: 'center', alignItems: align, paddingHorizontal: padH, paddingVertical: p.padV }}
     >
       {date ? (
         <FlexWidget style={{ marginBottom: 2 }}>
@@ -1040,10 +1101,10 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
       {w.state === 'none' ? (
         <FlexWidget style={{ height: 1 }} />
       ) : (
-        <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: 6, marginTop: p.barGap, borderRadius: 3, backgroundColor: C.panel }}>
+        <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', height: barH, marginTop: p.barGap, borderRadius: Math.ceil(barH / 2), backgroundColor: C.panel }}>
           {ordered(snapshot, [
-            <FlexWidget key="f" style={{ flex: Math.max(1, fill), height: 6, borderRadius: 3, backgroundColor: C.accent }} />,
-            <FlexWidget key="r" style={{ flex: Math.max(1, 1000 - fill), height: 6 }} />,
+            <FlexWidget key="f" style={{ flex: Math.max(1, fill), height: barH, borderRadius: Math.ceil(barH / 2), backgroundColor: C.accent }} />,
+            <FlexWidget key="r" style={{ flex: Math.max(1, 1000 - fill), height: barH }} />,
           ])}
         </FlexWidget>
       )}

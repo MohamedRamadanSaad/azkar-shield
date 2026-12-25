@@ -293,6 +293,8 @@ function __audit({ lang, mode }) {
       const [a, ra] = list[i];
       const [b, rb] = list[j];
       if (a.contains(b) || b.contains(a)) continue;
+      // The flash's lit frame is the word itself, drawn exactly over it.
+      if (a.closest('[data-lit]') || b.closest('[data-lit]')) continue;
       // Inline runs of one paragraph (coloured words inside a text) flow line after line,
       // so their boxes overlap by design.
       // (Runs nested in runs too, like the ayah number inside an ayah: the same paragraph is their nearest non-inline box.)
@@ -328,6 +330,26 @@ function __audit({ lang, mode }) {
       const w = Math.min(rg.right, rt.right) - Math.max(rg.left, rt.left);
       const h = Math.min(rg.bottom, rt.bottom) - Math.max(rg.top, rt.top);
       if (w > 4 && h > 4) add('overlap', t, `drawn over a picture (${Math.round(rg.width)}×${Math.round(rg.height)} svg) by ${Math.round(w)}×${Math.round(h)}`);
+    }
+  }
+
+  // A widget's own boxes (its times panel, chips, pictures) past the widget's edge, and a text under a
+  // box drawn after it (25 Dec: the panel cut at the bottom, and the place's line under the panel).
+  if (mode === 'widget') {
+    for (const w of document.querySelectorAll('.w')) {
+      const card = w.getBoundingClientRect();
+      const boxes = [...w.querySelectorAll('*')].filter((e) => visible(e) && e.firstElementChild !== null && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)' && !e.closest('svg'));
+      for (const b of boxes) {
+        const r = b.getBoundingClientRect();
+        if (r.left < card.left - 1 || r.right > card.right + 1 || r.top < card.top - 1 || r.bottom > card.bottom + 1)
+          add('clipped', b, `box ${Math.round(r.top - card.top)}–${Math.round(r.bottom - card.top)} in a widget ${Math.round(card.height)} tall, ${Math.round(r.left - card.left)}–${Math.round(r.right - card.left)} in ${Math.round(card.width)}`);
+        for (const [t, rt] of list) {
+          if (!w.contains(t) || b.contains(t) || !(t.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+          // A text's letters fill about 1.2 of its 1.64 em of line: the rest is air.
+          const air = (rt.bottom - rt.top) * 0.13;
+          if (Math.min(r.right, rt.right) - Math.max(r.left, rt.left) > 2 && Math.min(r.bottom, rt.bottom - air) - Math.max(r.top, rt.top + air) > 1) add('overlap', t, `under a box drawn after it, by ${Math.round(rt.bottom - air - r.top)}`);
+        }
+      }
     }
   }
 

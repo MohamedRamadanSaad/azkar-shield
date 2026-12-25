@@ -9,7 +9,7 @@ import { roundCoord, type Weather } from '../../src/domain/weather';
 import { loadWeather, WEATHER_KEY } from '../../src/services/weather';
 import { saveProgress } from '../../src/services/storage';
 import { updateWidgets } from '../../src/services/widgetSync';
-import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardCell, countEms, paletteOf, ShieldWidget, SKY_BOARD, textEms, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
+import { BOARD_CELL_DEFAULT, BOARD_CELL_MAX, BOARD_CELL_MIN, BoardWidget, boardGrid, countEms, paletteOf, ShieldWidget, SKY_BOARD, textEms, TimesWidget, WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { currentSnapshot, renderWidgetFor, widgetTaskHandler } from '../../src/widget/widgetTaskHandler';
 
 // The library's internal tree builder turns widget JSX into the JSON that Android draws.
@@ -136,17 +136,19 @@ describe('widget layouts', () => {
     // Same order as the medium widget (rows draw left to right): next prayer on
     // the left, the shield and its title on the right; the sky has its own row
     // under them, so the large bold text keeps the header's width.
-    const topRow = kids(tree)[0];
+    // The dates over them on their own line: beside the next prayer they were 9 dp (25 Dec).
+    const [dates, topRow, ...under] = kids(tree);
+    expect(flatten(dates).find((n) => n.type === 'TextWidget')!.props.fontSize).toBeGreaterThanOrEqual(12);
     expect(kids(topRow)).toHaveLength(2);
     expect(texts(kids(topRow)[0])).toContain(`الظهر ${snap.next.time}`);
     const shieldRow = kids(kids(topRow)[1]);
     expect(svgs(shieldRow[shieldRow.length - 1])).toEqual([shield]);
     expect(texts(shieldRow[0])).toEqual(['درع الصباح', snap.count]);
     // Header, sky, medallions, then the times panel last.
-    expect(kids(tree)).toHaveLength(4);
-    expect(svgs(kids(tree)[1])).toEqual([sky]);
-    expect(svgs(kids(tree)[2])).toEqual([board]);
-    expect(kids(tree)[3]).toBe(panelOf(tree));
+    expect(under).toHaveLength(3);
+    expect(svgs(under[0])).toEqual([sky]);
+    expect(svgs(under[1])).toEqual([board]);
+    expect(under[2]).toBe(panelOf(tree));
   });
 
   it('countdown slot carries the target, colour and size for the native chronometer', () => {
@@ -421,25 +423,32 @@ describe('widget azkar alert, sunrise and refresh', () => {
 
 describe('big widget medallions fit the room left by the sky', () => {
   it('sizes the cells from the placed widget, within limits', () => {
-    expect(boardCell()).toBe(BOARD_CELL_DEFAULT);
-    expect(boardCell({ width: 0, height: 0 })).toBe(BOARD_CELL_DEFAULT);
-    expect(boardCell({ width: 400, height: 600 })).toBe(BOARD_CELL_MAX);
+    const cell = (width: number, height: number) => boardGrid({ width, height }).cell;
+    expect(boardGrid()).toEqual({ cols: 8, cell: BOARD_CELL_DEFAULT });
+    expect(cell(0, 0)).toBe(BOARD_CELL_DEFAULT);
+    expect(cell(360, 600)).toBe(BOARD_CELL_MAX);
     // Too short for the medallions at their smallest: they give way to the times (17 Dec).
-    expect(boardCell({ width: 250, height: 250 })).toBe(0);
-    expect(boardCell({ width: 250, height: 180 })).toBe(0);
-    expect(boardCell({ width: 300, height: 300 })).toBe(BOARD_CELL_MIN);
-    const mid = boardCell({ width: 320, height: 340 });
+    expect(cell(250, 250)).toBe(0);
+    expect(cell(250, 180)).toBe(0);
+    const mid = cell(320, 340);
     expect(mid).toBeGreaterThan(BOARD_CELL_MIN);
     expect(mid).toBeLessThan(BOARD_CELL_MAX);
+  });
+
+  it('stands them nine across on a low board, and fourteen on a wide one (25 Dec, the full width of the screen)', () => {
+    // 27 medallions: three full rows, larger than four rows of eight would be.
+    expect(boardGrid({ width: 316, height: 300 }, 1, 1, true, 27).cols).toBe(9);
+    expect(boardGrid({ width: 345, height: 440 }, 1, 1, true, 27).cols).toBe(8);
+    expect(boardGrid({ width: 733, height: 398 }, 1, 1, false, 27).cols).toBe(14);
   });
 
   it('draws the board at the fitted size, and passes the size from Android', () => {
     const snap = snapshotAt(9, 32);
     const size = { width: 340, height: 380 };
-    const cell = boardCell(size);
+    const { cols, cell } = boardGrid(size, 1, 1, true, snap.cells.length);
     const tree: Node = buildWidgetTree(<BoardWidget snapshot={snap} size={size} />);
     const board = svgs(tree)[2];
-    expect(board).toContain(`width="${8 * cell + 7 * 5}"`);
+    expect(board).toContain(`width="${cols * cell + (cols - 1) * 5}"`);
     const el = renderWidgetFor(WIDGET_NAMES.board, snap, { width: 340, height: 380 });
     expect(el.props.size).toEqual(size);
   });

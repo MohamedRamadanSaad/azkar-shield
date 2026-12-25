@@ -31,7 +31,9 @@ def node(n,parent_h=None):
     elif isinstance(w,(int,float)): s+=f'width:{w}px;flex-shrink:0;'
     if h=='match_parent': s+='height:100%;'
     elif isinstance(h,(int,float)): s+=f'height:{h}px;flex-shrink:0;'
-    if p.get('weight'): s+=f"flex:{p['weight']} 1 0;min-width:0;"
+    # LinearLayout with WRAP_CONTENT and a weight (BaseWidget.java): the content's own size, then the space left
+    # over (or lacking) shared by weight; a child without one keeps its size.
+    if p.get('weight'): s+=f"flex:{p['weight']} {p['weight']} auto;min-width:0;min-height:0;"
     s+=box(p.get('padding'),'padding')+box(p.get('margin'),'margin')
     if p.get('backgroundColor'): s+=f"background:{col(p['backgroundColor'])};"
     bg=p.get('backgroundGradient')
@@ -43,7 +45,7 @@ def node(n,parent_h=None):
     if ty=='TextWidget':
         fw='700' if p.get('fontWeight')=='bold' else '400'
         # Android: one line unless maxLines says otherwise; an ellipsis when truncate is set;
-        # autosize shrinks the font to the fixed box (down to 9 sp); alignment by gravity.
+        # autosize shrinks the font to the fixed box (TextWidget.java: from 1 sp up, a step of 1); alignment by gravity.
         lines=p.get('maxLines')
         clip=''
         if p.get('truncate') or lines:
@@ -82,19 +84,23 @@ def node(n,parent_h=None):
     if pulse=='ink':
         # The word's own letters in the flash's red, exactly over it.
         lit=re.sub(r'(?<![-\w])color:[^;"]+', f"color:{cd['color']}", inner)
-        return f'<div style="{s}position:relative;">{inner}<div style="position:absolute;inset:0;display:flex">{lit}</div></div>'
+        return f'<div style="{s}position:relative;">{inner}<div data-lit="1" style="position:absolute;inset:0;display:flex">{lit}</div></div>'
     return f'<div style="{s}">{inner}</div>'
 
 import glob
 fr=glob.glob(os.path.join(ROOT,'node_modules/@expo-google-fonts/ibm-plex-sans-arabic/400Regular/*.ttf'))[0]
 fb=glob.glob(os.path.join(ROOT,'node_modules/@expo-google-fonts/ibm-plex-sans-arabic/700Bold/*.ttf'))[0]
 FIT='''<script>
+// Once the widgets' own font is in: measured before, a name was fitted to the browser's narrower one.
+document.fonts.ready.then(() => {
 for (const el of document.querySelectorAll('[data-fit]')) {
   let s = parseFloat(getComputedStyle(el).fontSize);
-  while (s > 9 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) { s -= 0.5; el.style.fontSize = s + 'px'; }
+  while (s > 1 && (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1)) { s -= 0.5; el.style.fontSize = s + 'px'; }
 }
+});
 </script>'''
 for z in sizes:
+    tall=z.get('tall') or min(z['large'],300)
     tag='-'.join(x for x in [z.get('lang','ar'), z.get('theme','dark'), z.get('variant','')] if x)
     page=f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face{{font-family:Plex;font-weight:400;src:url("file://{fr}")}}
@@ -103,13 +109,14 @@ for z in sizes:
 body{{margin:0;background:linear-gradient(160deg,#2f5a35,#173d22 60%,#0f2a17);min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:18px;padding:22px 0;direction:ltr}}
 .w{{border-radius:24px;overflow:hidden}}
 </style></head><body>
-<div class="w" style="width:{z['w']//2}px;height:{z['w']//2}px">{node(z["shield"])}</div>
-<div class="w" style="width:{z['w']}px;height:{z['medium']}px">{node(z["times"])}</div>
-<div class="w" style="width:{z['w']}px;height:{z['large']}px">{node(z["board"])}</div>
+{f'<div class="w" style="width:{z["w"]//2}px;height:{z["w"]//2}px">{node(z["shield"])}</div>' if "shield" in z else ''}
+{f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z["times"])}</div>' if "times" in z else ''}
+{f'<div class="w" style="width:{z["w"]}px;height:{z["large"]}px">{node(z["board"])}</div>' if "board" in z else ''}
+{f'<div class="w" style="width:{z["w"]}px;height:{tall}px">{node(z["board3"])}</div>' if "board3" in z else ''}
 {''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("wird", "wirdDone") if k in z)}
-{f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z["pwide"])}</div>' if "pwide" in z else ''}
-{''.join(f'<div class="w" style="width:{z["w"]}px;height:{min(z["large"],300)}px">{node(z[k])}</div>' for k in ("plist", "parc") if k in z)}
-{f'<div class="w" style="width:{z["w"]//2}px;height:{min(z["large"],300)}px">{node(z["ptimes"])}</div>' if "ptimes" in z else ''}
+{''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("pwide", "pline") if k in z)}
+{''.join(f'<div class="w" style="width:{z["w"]}px;height:{tall}px">{node(z[k])}</div>' for k in ("plist", "parc") if k in z)}
+{f'<div class="w" style="width:{z["w"]//2}px;height:{tall}px">{node(z["ptimes"])}</div>' if "ptimes" in z else ''}
 {FIT}</body></html>'''
     path=os.path.join(out,f"widgets@{z['name']}-{tag}.html")
     open(path,'w').write(page)

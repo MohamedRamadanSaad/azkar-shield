@@ -796,13 +796,18 @@ export function PrayerLine({ snapshot: s, size }: { snapshot: Snapshot; size?: W
     const headH = ih - lineH - colsH;
     const shieldW = show.azkar ? clamp(Math.min(Math.round(headH * 0.72), 44), SIDE_SHIELD_W, 44) : 0;
     const side = shieldW ? shieldW + 6 : 0;
-    for (let n = Math.round(36 * f); n >= 10; n -= 1) {
+    // The dates at a size read at a glance first, the name giving up to two fifths of its own for it (25 Dec: at
+    // the screen's full width they were 9 dp over a name of 36); then as small as they must be.
+    const top = Math.round(36 * f);
+    const sizes = [12, 11, 9].flatMap((least) => Array.from({ length: top - 9 }, (_, i) => ({ least, n: top - i })).filter((t) => least === 9 || t.n >= Math.max(16, Math.round(top * 0.6))));
+    for (const { least: leastDate, n } of sizes) {
       const tempFs = withTemp && s.weather ? clamp(Math.round(n * 0.9), 11, 32) : 0;
       const tempW = tempFs ? Math.ceil(s.weather!.deg.length * 0.62 * tempFs) + 8 : 0;
       const headW = iw - side - tempW;
       if (textEms(s.next.name, 0.5) * n + (show.next ? Math.round(cdOf(n) * countEms(s)) + Math.round(n * 0.4) : 0) > headW) continue;
-      for (const cap of [smOf(n), 10, 9]) {
+      for (const cap of [...new Set([smOf(n), 12, 11, 10, 9])].filter((c) => c <= smOf(n) && c >= leastDate)) {
         const dates = show.date ? datesFit(s, headW, cap, true) : null;
+        if (dates && leastDate > 9 && (dates.fs < leastDate || dates.lines.length > 1)) continue;
         const used = line(n) + (dates ? datesH(dates) : 0);
         if (used > headH) continue;
         const raw = s.rawatib ? rawatibFit(s, headW, headH - used, n) : NO_RAW;
@@ -825,7 +830,8 @@ export function PrayerLine({ snapshot: s, size }: { snapshot: Snapshot; size?: W
   const cd = cdOf(n);
   const align = rtlOf(s) ? ('flex-end' as const) : ('flex-start' as const);
   const cell = (r: Row) => (
-    <FlexWidget key={r.id} style={{ flex: 1, flexDirection: 'column', alignItems: 'center' }}>
+    // A width of its own, not a share: Android gives a share on top of the words' width, and the columns, unequal, left their dots.
+    <FlexWidget key={r.id} style={{ width: iw / all.length, flexDirection: 'column', alignItems: 'center' }}>
       <ColumnName r={r} nameFs={nameFs} quietFs={quietFs} colW={colW} squeeze={squeeze} color={r.isNext ? c.gold : c.soft} />
       <TextWidget allowFontScaling={false} text={r.time} maxLines={1} style={{ fontSize: timeFs, color: r.isNext ? c.gold : c.text, fontFamily: BOLD, fontWeight: 'bold' }} />
     </FlexWidget>
@@ -994,9 +1000,10 @@ export function PrayerTimes({ snapshot: s, size }: { snapshot: Snapshot; size?: 
     return { level, pad, iw, hw, side, withTime, hn, dates, list, room: ih - headH };
   };
   const plans = ([0, 1, 2, 3] as const).map(plan);
+  // With no place chosen «حدِّد موقعك» stands in the times' room, a row of it at least (25 Dec: it was cut at 2×2).
   // None fits: the least step that leaves the times the most room (a step that gains nothing is not taken).
   const most = Math.max(...plans.map((p) => p.room));
-  const { level, pad, iw, hw, side, withTime, hn, dates, list } = plans.find((p) => p.list.fits || !s.locationSet) ?? plans.find((p) => p.level > 0 && p.room >= most)!;
+  const { level, pad, iw, hw, side, withTime, hn, dates, list } = plans.find((p) => (s.locationSet ? p.list.fits : p.room - p.list.skyH >= 28)) ?? plans.find((p) => p.level > 0 && p.room >= most)!;
   const cd = Math.round(hn * 0.9);
   const name = (
     <FlexWidget key="n" style={{ flexDirection: 'row', alignItems: 'center' }}>
