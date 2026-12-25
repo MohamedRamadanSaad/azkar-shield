@@ -193,6 +193,7 @@ export const academyDe: AcademyText = {
   account: {
     who: 'Wer benutzt die App gerade?',
     add: 'Bruder oder Schwester hinzufügen',
+    role: 'In einer anderen Rolle eintreten',
     out: 'Auf diesem Telefon abmelden',
     remove: 'Mein Konto und alle Daten löschen',
     removeAsk: 'Alle Schüler dieser Nummer mit Abschnitten, Aufnahmen und Punkten werden aus der Akademie gelöscht. Das lässt sich nicht rückgängig machen.',

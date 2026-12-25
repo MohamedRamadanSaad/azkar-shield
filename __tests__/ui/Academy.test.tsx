@@ -160,7 +160,7 @@ it('takes a student from his phone to his marks', async () => {
   await enter('student');
   await see('academy-home');
   const wird = screen.getByTestId(/^wird-w\d+$/);
-  expect(wird).toHaveTextContent(/حفظ جديدالجاثية، من ١ إلى ٦يُسمَّع غدًا/);
+  expect(wird).toHaveTextContent(/حفظ جديد الجاثية، من ١ إلى ٦ يُسمَّع غدًا/);
   const wid = String(wird.props.testID).slice(5);
   await press(`wird-open-${wid}`);
   await waitFor(() => expect(screen.queryByTestId('academy-home')).toBeNull());
@@ -425,6 +425,8 @@ describe('when something is wrong', () => {
     await openAcademy();
     await enter('teacher');
     await see('academy-not-staff');
+    // Measured with room to spare, or a Samsung phone drops the last word of a button.
+    expect(within(screen.getByTestId('not-staff-other')).getByText(A.notStaff.other).props.children).toBe(`${A.notStaff.other} `);
     await press('not-staff-student');
     await see('academy-join');
   });

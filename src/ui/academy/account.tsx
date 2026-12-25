@@ -14,30 +14,32 @@ export function AccountSheet({ visible, onClose, nav }: { visible: boolean; onCl
   const st = useAcademy();
   const [sure, setSure] = useState(false);
   const { busy, error, run } = useWork();
-  const mine = st.me?.students.filter((x) => x.academyId === st.session?.academyId) ?? [];
-  const now = currentStudent(st);
+    const now = currentStudent(st);
   const close = () => {
     setSure(false);
     onClose();
   };
   const student = st.session?.role === 'student';
+  const mine = student ? (st.me?.students.filter((x) => x.academyId === st.session?.academyId) ?? []) : [];
   return (
     <BottomSheet visible={visible} onClose={close} background={c.bg} rtl={rtl} testID="account-sheet">
       <Text style={[k.sheetTitle, { color: c.ink }]}>{student ? A.account.who : A.home.account}</Text>
-      {student ? (
-        <SheetBody>
-          <Card>
-            {mine.map((x) => (
-              <Row key={x.id} testID={`account-${x.id}`} lead={<Avatar name={x.name} />} title={x.name} sub={x.state === 'accepted' ? x.teacher : x.state === 'waiting' ? A.wait.title : A.wait.declined} end={x.id === now?.id ? <Check /> : undefined} onPress={() => void academy.change({ student: x.id }).then(close)} />
-            ))}
-            <Row last testID="account-add" lead={<Tile icon="plus" hue={HUES.green} />} title={A.account.add} onPress={() => {
-              close();
-              academy.set({ form: { ...st.form, name: '', day: '', month: '', year: '', gender: '', grade: '', teacher: '', juz: null, mutun: [], sahabi: '' } });
-              nav.go({ at: 'join' });
-            }} />
-          </Card>
-        </SheetBody>
-      ) : null}
+      <SheetBody>
+        <Card>
+          {mine.map((x) => (
+            <Row key={x.id} testID={`account-${x.id}`} lead={<Avatar name={x.name} />} title={x.name} sub={x.state === 'accepted' ? x.teacher : x.state === 'waiting' ? A.wait.title : A.wait.declined} end={x.id === now?.id ? <Check /> : undefined} onPress={() => void academy.change({ student: x.id }).then(close)} />
+          ))}
+          {student ? <Row testID="account-add" lead={<Tile icon="plus" hue={HUES.green} />} title={A.account.add} onPress={() => {
+            close();
+            academy.set({ form: { ...st.form, name: '', day: '', month: '', year: '', gender: '', grade: '', teacher: '', juz: null, mutun: [], sahabi: '' } });
+            nav.go({ at: 'join' });
+          }} /> : null}
+          <Row last testID="account-role" lead={<Tile icon="userShield" hue={HUES.blue} />} title={A.account.role} onPress={() => {
+            close();
+            academy.set({ choosing: true });
+          }} />
+        </Card>
+      </SheetBody>
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {sure ? (
         <>

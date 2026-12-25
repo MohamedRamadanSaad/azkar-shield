@@ -38,7 +38,7 @@ export interface AcademyNav {
 export function academyTitle(view: AcademyView, s: AcademyState): string {
   switch (view.at) {
     case 'home': {
-      if (!s.session) return A.title;
+      if (!s.session || s.choosing) return A.title;
       const staff = s.session.role !== 'student' ? s.me?.staff.find((x) => x.role === s.session!.role && x.academyId === s.session!.academyId) : null;
       return staff ? staff.circle || staff.academy : A.mine;
     }

@@ -22,6 +22,13 @@ export const RED = { light: '#B3261E', dark: '#F2B8B5' } as const;
 /** Quiet colours for the small tiles, by meaning. */
 export const HUES = { green: '#0E7A53', amber: '#B7791F', violet: '#6B4FA0', blue: '#1F6FB5', red: '#B3392E' } as const;
 
+/**
+ * A line of text as wide as its own words is measured a hair too narrow on some phones (Samsung), and its last
+ * word drops to a line nobody sees: «جرّب رقمًا» for «جرّب رقمًا آخر» (Mohamed, 25 Dec). A space at the end is
+ * measured with the words but never needs room of its own, so the words always fit.
+ */
+export const whole = (text: string) => `${text} `;
+
 export function useRed() {
   return RED[useUi().tokens.mode];
 }
@@ -127,8 +134,8 @@ export function Row({ lead, title, sub, end, last = false, onPress, testID, labe
     <>
       {lead}
       <View style={styles.words}>
-        <Text style={[styles.rowTitle, { color: c.ink }]}>{title}</Text>
-        {sub ? <Text style={[styles.rowSub, { color: c.muted }]}>{sub}</Text> : null}
+        <Text style={[styles.rowTitle, { color: c.ink }]}>{whole(title)}</Text>
+        {sub ? <Text style={[styles.rowSub, { color: c.muted }]}>{whole(sub)}</Text> : null}
       </View>
       {end}
     </>
@@ -160,7 +167,7 @@ export function Pill({ text, hue = HUES.green, testID }: { text: string; hue?: s
   const dark = c.mode === 'dark';
   return (
     <View testID={testID} style={[styles.pill, { backgroundColor: tintOf(hue, dark) }]}>
-      <Text style={[styles.pillText, { color: c.ink }]}>{text}</Text>
+      <Text style={[styles.pillText, { color: c.ink }]}>{whole(text)}</Text>
     </View>
   );
 }
@@ -182,7 +189,7 @@ export function Button({ text, onPress, testID, kind = 'main', icon, busy = fals
       style={({ pressed }) => [styles.button, flex && styles.flex, main ? { backgroundColor: c.accent } : { backgroundColor: c.card, borderWidth: 1, borderColor: c.line }, (pressed || off) && styles.pressed]}
     >
       {busy ? <ActivityIndicator color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
-      <Text style={[styles.buttonText, { color: ink }]}>{text}</Text>
+      <Text style={[styles.buttonText, !icon && !busy && styles.words, { color: ink }]}>{whole(text)}</Text>
     </Pressable>
   );
 }
@@ -204,7 +211,7 @@ export function Chips<T extends string>({ options, value, onPick, testID, label 
             onPress={() => onPick(o.value)}
             style={[styles.chip, on ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.card, borderColor: c.line }]}
           >
-            <Text style={[styles.chipText, { color: on ? c.onAccent : c.ink }]}>{o.label}</Text>
+            <Text style={[styles.chipText, { color: on ? c.onAccent : c.ink }]}>{whole(o.label)}</Text>
           </Pressable>
         );
       })}
@@ -216,7 +223,7 @@ export function Field({ label, wrong, children }: { label?: string; wrong?: stri
   const { tokens: c } = useUi();
   return (
     <View style={styles.field}>
-      {label ? <Text style={[styles.label, { color: c.ink }]}>{label}</Text> : null}
+      {label ? <Text style={[styles.label, { color: c.ink }]}>{whole(label)}</Text> : null}
       {children}
       {wrong ? <Wrong>{wrong}</Wrong> : null}
     </View>
@@ -287,11 +294,11 @@ export function Bar({ title, sub, n, max, color, last = false, testID, children 
   return (
     <View testID={testID} style={[styles.barRow, !last && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
       <View style={styles.barHead}>
-        <Text style={[styles.rowTitle, { color: c.ink, flexShrink: 1 }]}>{title}</Text>
+        <Text style={[styles.rowTitle, { color: c.ink, flexShrink: 1 }]}>{whole(title)}</Text>
         <Text style={[styles.barN, { color: c.ink }]}>{n === null ? A.contest.noMark : `${tenths(n, f)} ${A.contest.of(tenths(max, f))}`}</Text>
       </View>
       <View style={[styles.bar, { backgroundColor: c.track }]}><View style={{ width: `${Math.round((100 * (n ?? 0)) / max)}%`, backgroundColor: color }} /></View>
-      <Text style={[styles.rowSub, { color: c.muted }]}>{sub}</Text>
+      <Text style={[styles.rowSub, { color: c.muted }]}>{whole(sub)}</Text>
       {children}
     </View>
   );

@@ -10,7 +10,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { useUi } from '../useUi';
 import { fresher, useAzkarDay } from './daySync';
 import { AcademyMark } from './look';
-import { Asking, Bar, BROWN, Button, Card, Check, dayOf, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, tenths, Tile, Wrong } from './kit';
+import { Asking, Bar, BROWN, Button, Card, Check, dayOf, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, tenths, Tile, Wrong, whole } from './kit';
 import { contestStyles as s, pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStudent, useWork } from './store';
 import type { AcademyNav } from './views';
@@ -45,7 +45,7 @@ export function ContestCard({ contest, today, onPress }: { contest: MyContest; t
       <View style={p.line}>
         <Icon name="moonStars" size={26} color="#FFFFFF" />
         <View style={k.words}>
-          <Text style={k.onColor}>{contest.name}</Text>
+          <Text style={k.onColor}>{whole(contest.name)}</Text>
           {contest.number ? <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{contest.number}</Text> : null}
         </View>
         {left >= 0 ? <Text maxFontSizeMultiplier={1} style={p.duePill}>{left ? A.daysLeft(left, f.num(left)) : A.contest.testToday}</Text> : null}
@@ -74,12 +74,12 @@ export function ContestsPage({ nav }: { nav: AcademyNav }) {
       <View style={p.line}>
         <Icon name={icon} size={26} color="#FFFFFF" />
         <View style={k.words}>
-          <Text style={k.onColor}>{x.name}</Text>
-          <Text style={k.onColorSub}>{`${rangeText(x.from, x.to, f)}${A.comma}${A.contest.recite(f.dayMonth(dayOf(x.test)))}`}</Text>
+          <Text style={k.onColor}>{whole(x.name)}</Text>
+          <Text style={k.onColorSub}>{whole(`${rangeText(x.from, x.to, f)}${A.comma}${A.contest.recite(f.dayMonth(dayOf(x.test)))}`)}</Text>
         </View>
       </View>
       <Pressable testID={`contest-${x.id}`} accessibilityRole="button" accessibilityLabel={`${x.name}${A.comma}${button}`} onPress={() => go(x.id)} style={({ pressed }) => [p.wirdButton, s.cardButton, pressed && k.pressed]}>
-        <Text style={[p.wirdButtonText, { color }]}>{button}</Text>
+        <Text style={[p.wirdButtonText, { color }]}>{whole(button)}</Text>
       </Pressable>
     </StarCard>
   );
@@ -125,14 +125,14 @@ function Weights({ contest, girl }: { contest: MyContest; girl: boolean }) {
   return (
     <Card>
       <View style={k.gap}>
-        <Text accessibilityRole="header" style={[k.rowTitle, { color: c.ink }]}>{A.contest.how}</Text>
+        <Text accessibilityRole="header" style={[k.rowTitle, { color: c.ink }]}>{whole(A.contest.how)}</Text>
         <View style={s.parts}>{parts.map((x) => <View key={x.title} style={{ flex: x.n, backgroundColor: x.color, borderRadius: 7 }} />)}</View>
         {parts.map((x) => (
           <View key={x.title} style={p.line}>
             <Text maxFontSizeMultiplier={1.2} style={[s.weight, { color: c.ink }]}>{f.num(x.n)}</Text>
             <View style={k.words}>
-              <Text style={[k.rowTitle, { color: c.ink }]}>{x.title}</Text>
-              <Text style={[k.rowSub, { color: c.muted }]}>{x.sub}</Text>
+              <Text style={[k.rowTitle, { color: c.ink }]}>{whole(x.title)}</Text>
+              <Text style={[k.rowSub, { color: c.muted }]}>{whole(x.sub)}</Text>
             </View>
           </View>
         ))}
@@ -161,9 +161,9 @@ function Details({ contest, today, onEntered }: { contest: MyContest; today: str
       }
     >
       <StarCard color={NAVY}>
-        <Text style={k.onColorSub}>{student.academy}</Text>
-        <Text accessibilityRole="header" style={[k.onColor, s.big]}>{contest.name}</Text>
-        <Text style={k.onColorSub}>{rangeText(contest.from, contest.to, f)}</Text>
+        <Text style={k.onColorSub}>{whole(student.academy)}</Text>
+        <Text accessibilityRole="header" style={[k.onColor, s.big]}>{whole(contest.name)}</Text>
+        <Text style={k.onColorSub}>{whole(rangeText(contest.from, contest.to, f))}</Text>
         <Dates items={[[f.dayMonth(dayOf(contest.start)), A.contest.start], [f.dayMonth(dayOf(contest.test)), A.contest.test]]} />
       </StarCard>
       {contest.start < today ? <Hint testID="contest-began">{A.contest.began(f.dayMonth(dayOf(contest.start)))}</Hint> : null}
@@ -177,8 +177,8 @@ function Dates({ items }: { items: readonly (readonly [string, string])[] }) {
     <View style={p.three}>
       {items.map(([n, text]) => (
         <View key={text} style={[p.numberBox, p.third]}>
-          <Text style={[k.onColor, s.centered]}>{n}</Text>
-          <Text style={[k.onColorSub, s.centered]}>{text}</Text>
+          <Text style={[k.onColor, s.centered]}>{whole(n)}</Text>
+          <Text style={[k.onColorSub, s.centered]}>{whole(text)}</Text>
         </View>
       ))}
     </View>
@@ -204,15 +204,15 @@ function Entered({ contest, onGo }: { contest: MyContest; onGo: () => void }) {
         <View style={p.line}>
           <AcademyMark id={student.academyId} look={student.look} size={50} />
           <View style={k.words}>
-            <Text style={k.onColor}>{contest.name}</Text>
-            <Text style={k.onColorSub}>{student.academy}</Text>
+            <Text style={k.onColor}>{whole(contest.name)}</Text>
+            <Text style={k.onColorSub}>{whole(student.academy)}</Text>
           </View>
         </View>
-        <Text style={k.onColorSub}>{A.contest.number}</Text>
+        <Text style={k.onColorSub}>{whole(A.contest.number)}</Text>
         <View style={p.numberBox}><Text testID="contest-number-latin" numberOfLines={1} adjustsFontSizeToFit style={p.number}>{number}</Text></View>
         <View style={p.numberBox}>
-          <Text style={[k.onColor, s.centered]}>{student.name}</Text>
-          <Text style={[k.onColorSub, s.centered]}>{A.contest.days(contest.days, f.num(contest.days))}</Text>
+          <Text style={[k.onColor, s.centered]}>{whole(student.name)}</Text>
+          <Text style={[k.onColorSub, s.centered]}>{whole(A.contest.days(contest.days, f.num(contest.days)))}</Text>
         </View>
       </StarCard>
       <Heading>{A.contest.next}</Heading>
@@ -237,8 +237,8 @@ function PrayersToday({ day, girl, onPress }: { day: DayLog; girl: boolean; onPr
       <Card>
         <View style={k.gap}>
           <View style={p.scoreHead}>
-            <Text style={[k.rowTitle, { color: c.ink }]}>{A.contest.prayersToday}</Text>
-            <Text style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{A.contest.count(f.num(n), f.num(5))}</Text>
+            <Text style={[k.rowTitle, { color: c.ink }]}>{whole(A.contest.prayersToday)}</Text>
+            <Text style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{whole(A.contest.count(f.num(n), f.num(5)))}</Text>
           </View>
           <View style={s.prayers}>
             {PRAYER_IDS.map((id) => {
@@ -273,7 +273,7 @@ function Days({ states, at }: { states: readonly DayState[]; at: number }) {
     <Card>
       <View style={k.gap}>
         <View style={p.scoreHead}>
-          <Text style={[k.rowTitle, { color: c.ink }]}>{A.contest.yourDays}</Text>
+          <Text style={[k.rowTitle, { color: c.ink }]}>{whole(A.contest.yourDays)}</Text>
           <Text testID="contest-days" style={[k.rowSub, { color: c.muted, alignSelf: 'center' }]}>{A.contest.count(f.num(passed), f.num(states.length))}</Text>
         </View>
         <View style={s.days} accessible accessibilityLabel={(['full', 'part', 'none'] as const).map((x) => `${words[x]} ${f.num(states.filter((y, i) => y === x && (i < at || (i === at && x !== 'none'))).length)}`).join(A.comma)}>
@@ -291,7 +291,7 @@ function Days({ states, at }: { states: readonly DayState[]; at: number }) {
           {(['full', 'part', 'none'] as const).map((x) => (
             <View key={x} style={s.legendItem}>
               <View style={[s.legendDot, { backgroundColor: STATE_COLORS[x] }]} />
-              <Text style={[k.rowSub, { color: c.muted }]}>{words[x]}</Text>
+              <Text style={[k.rowSub, { color: c.muted }]}>{whole(words[x])}</Text>
             </View>
           ))}
         </View>
@@ -339,7 +339,7 @@ function Result({ contest, result }: { contest: MyContest; result: ContestResult
   return (
     <Page testID="academy-result">
       <StarCard color={NAVY}>
-        <Text style={[k.onColorSub, s.centered]}>{contest.name}</Text>
+        <Text style={[k.onColorSub, s.centered]}>{whole(contest.name)}</Text>
         <Text testID="result-total" maxFontSizeMultiplier={1.2} style={s.total}>{tenths(result.total, f)}</Text>
         <Dates items={[[tenths(result.total - result.jabr, f), A.contest.of(f.num(100))], [`+ ${tenths(result.jabr, f)}`, A.contest.added]]} />
       </StarCard>

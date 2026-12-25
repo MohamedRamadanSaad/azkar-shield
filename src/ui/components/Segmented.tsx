@@ -50,7 +50,10 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             {o.icon ? (
               <Icon name={o.icon} size={20} color={selected ? colors.activeInk : colors.ink} />
             ) : (
-              <Text numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={maxScale} style={[styles.text, { color: selected ? colors.activeInk : colors.ink }]}>{o.label}</Text>
+              <Text numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={maxScale} style={[styles.text, fill && styles.textFill, { color: selected ? colors.activeInk : colors.ink }]}>
+                {/* A space at the end is measured with the word: without it a Samsung phone cuts the end of «طالبة» (25 Dec). */}
+                {`${o.label} `}
+              </Text>
             )}
           </Pressable>
         );
@@ -65,5 +68,6 @@ const styles = StyleSheet.create({
   optionFill: { flex: 1 },
   option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 1 },
   optionCompact: { minWidth: MIN_TOUCH, paddingHorizontal: 12 },
+  textFill: { alignSelf: 'stretch' },
   text: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
 });

@@ -193,6 +193,7 @@ export const academyPt: AcademyText = {
   account: {
     who: 'Quem usa a aplicação agora?',
     add: 'Adicionar um irmão ou irmã',
+    role: 'Entrar com outra função',
     out: 'Sair neste telefone',
     remove: 'Apagar a minha conta e os meus dados',
     removeAsk: 'Todos os alunos deste número, com as suas porções, gravações e notas, são apagados da academia e não podem ser recuperados.',

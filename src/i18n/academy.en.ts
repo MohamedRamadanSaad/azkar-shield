@@ -193,6 +193,7 @@ export const academyEn: AcademyText = {
   account: {
     who: 'Who is using the app now?',
     add: 'Add a brother or sister',
+    role: 'Enter in another role',
     out: 'Sign out on this phone',
     remove: 'Delete my account and all my data',
     removeAsk: 'All the students of this number, with their portions, recordings and marks, are deleted from the academy and cannot be brought back.',

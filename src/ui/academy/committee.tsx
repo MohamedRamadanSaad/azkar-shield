@@ -11,7 +11,7 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { useUi } from '../useUi';
 import { DayPicker } from './DayPicker';
-import { Asking, Bar, Button, Card, Chips, dayOf, Field, GREEN, Heading, Hint, HUES, Input, NAVY, Numbers, Page, Pill, rangeText, Row, StarCard, Stepper, styles as k, tenths, Tile, Wrong } from './kit';
+import { Asking, Bar, Button, Card, Chips, dayOf, Field, GREEN, Heading, Hint, HUES, Input, NAVY, Numbers, Page, Pill, rangeText, Row, StarCard, Stepper, styles as k, tenths, Tile, Wrong, whole } from './kit';
 import { RangePicker } from './RangePicker';
 import { contestStyles as s, pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStaff, useWork } from './store';
@@ -97,18 +97,18 @@ function ContestForm({ contest, nav }: { contest?: StaffContest; nav: AcademyNav
       <Field label={A.contest.test} wrong={test <= start && A.committee.badDates}><DayPicker testID="contest-test" label={A.contest.test} value={test} min={addDaysToKey(start, 1)} onPick={setTest} /></Field>
       <Card>
         <View style={p.scoreHead}>
-          <Text accessibilityRole="header" style={[k.rowTitle, { color: c.ink }]}>{A.committee.weights}</Text>
+          <Text accessibilityRole="header" style={[k.rowTitle, { color: c.ink }]}>{whole(A.committee.weights)}</Text>
           <Text testID="contest-sum" style={[k.rowTitle, { color: c.ink }]}>{A.committee.sum(f.num(sum))}</Text>
         </View>
         <View style={[s.parts, { marginVertical: 8 }]}>{parts.map((x, i) => (weights[i] ? <View key={x.title} style={{ flex: weights[i], backgroundColor: x.color, borderRadius: 7 }} /> : null))}</View>
         {parts.map((x, i) => (
           <View key={x.title} style={[s.weightRow, { borderBottomWidth: 1, borderBottomColor: c.line }]}>
-            <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{x.title}</Text>
+            <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{whole(x.title)}</Text>
             <Stepper testID={`weight-${i}`} label={x.title} value={weights[i]} max={100} step={5} show={f.num(weights[i])} onChange={(n) => setWeights(weights.map((w, j) => (j === i ? n : w)) as unknown as Contest['weights'])} />
           </View>
         ))}
         <View style={s.weightRow}>
-          <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{A.committee.perThousand}</Text>
+          <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{whole(A.committee.perThousand)}</Text>
           <Stepper testID="weight-jabr" label={A.committee.perThousand} value={jabr} max={JABR_MAX} step={5} show={tenths(jabr, f)} onChange={setJabr} />
         </View>
       </Card>
@@ -152,8 +152,8 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
       }
     >
       <StarCard color={NAVY}>
-        <Text accessibilityRole="header" style={k.onColor}>{contest.name}</Text>
-        <Text style={k.onColorSub}>{`${rangeText(contest.from, contest.to, f)}${A.comma}${A.contest.recite(f.dayMonth(dayOf(contest.test)))}`}</Text>
+        <Text accessibilityRole="header" style={k.onColor}>{whole(contest.name)}</Text>
+        <Text style={k.onColorSub}>{whole(`${rangeText(contest.from, contest.to, f)}${A.comma}${A.contest.recite(f.dayMonth(dayOf(contest.test)))}`)}</Text>
       </StarCard>
       {used.length > 1 ? <Chips testID="results-age" label={A.request.age} options={[{ value: 'all', label: A.committee.all }, ...used.map((i) => ({ value: String(i), label: A.committee.ages[i] }))]} value={age} onPick={setAge} /> : null}
       {rows.length ? (
@@ -165,8 +165,8 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
           {rows.map((r, i) => (
             <Pressable key={r.id} testID={`contestant-${r.id}`} accessibilityRole="button" accessibilityLabel={`${r.name}${A.comma}${head.quran} ${n(r.quran)}${A.comma}${head.worship} ${n(r.azkar + r.prayers)}${A.comma}${head.jabr} ${n(r.jabr)}${A.comma}${head.total} ${n(r.total)}`} onPress={() => nav.go({ at: 'judge', id, student: r.id })} style={({ pressed }) => [s.row, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }, pressed && k.pressed]}>
               <View style={k.words}>
-                <Text style={[k.rowTitle, { color: c.ink, fontSize: 14 }]}>{r.name}</Text>
-                <Text style={[k.rowSub, { color: c.muted }]}>{A.years(r.age, f.num(r.age))}</Text>
+                <Text style={[k.rowTitle, { color: c.ink, fontSize: 14 }]}>{whole(r.name)}</Text>
+                <Text style={[k.rowSub, { color: c.muted }]}>{whole(A.years(r.age, f.num(r.age)))}</Text>
               </View>
               {[r.quran, r.azkar + r.prayers, r.jabr].map((x, j) => <Text key={j} maxFontSizeMultiplier={1.1} style={[s.cell, { color: c.ink }]}>{n(x)}</Text>)}
               <Text maxFontSizeMultiplier={1.1} style={[s.cell, { color: c.ink, fontSize: 15.5 }]}>{n(r.total)}</Text>
@@ -231,7 +231,7 @@ function JudgeForm({ contest, row, nav }: { contest: StaffContest; row: Contesta
       }
     >
       <StarCard color={NAVY}>
-        <Text accessibilityRole="header" style={k.onColor}>{row.name}</Text>
+        <Text accessibilityRole="header" style={k.onColor}>{whole(row.name)}</Text>
         <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{row.number}</Text>
       </StarCard>
       {max ? (
@@ -251,7 +251,7 @@ function JudgeForm({ contest, row, nav }: { contest: StaffContest; row: Contesta
         <Card>
           <View style={k.gap}>
             <View style={p.scoreHead}>
-              <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{A.committee.jabr}</Text>
+              <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{whole(A.committee.jabr)}</Text>
               {admin ? <Stepper testID="judge-jabr" label={A.committee.jabr} value={jabr} max={JABR_MAX} step={5} show={tenths(jabr, f)} onChange={setJabr} /> : <Text style={[k.barN, { color: c.ink }]}>{row.jabr === null ? A.contest.noMark : tenths(row.jabr, f)}</Text>}
             </View>
             <Numbers items={[{ n: f.num(row.dhikr), text: A.committee.tahlil }, { n: f.num(row.beads), text: A.committee.misbaha }]} />

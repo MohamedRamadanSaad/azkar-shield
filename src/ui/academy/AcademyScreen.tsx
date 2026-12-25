@@ -24,6 +24,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (!ready) return <Page testID="academy-opening"><Asking error={null} onRetry={() => undefined} /></Page>;
   if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : <Start nav={nav} />;
   if (!st.me) return <Page testID="academy-opening"><Asking error={error} onRetry={() => void run(academy.refresh)} /></Page>;
+  if (st.choosing) return <Start nav={nav} />;
   if (st.session.role !== 'student') {
     if (!currentStaff(st)) return <NotStaff nav={nav} />;
     switch (view.at) {

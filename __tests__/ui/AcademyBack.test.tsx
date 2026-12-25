@@ -150,3 +150,58 @@ it('keeps nothing on the phone when he does not want to be remembered', async ()
   expect(await AsyncStorage.getItem('academy.session.v1')).toBeNull();
   expect(academy.get().session).toBeTruthy();
 });
+
+it('goes back to the choice of role from the form, and enters as another with no new code', async () => {
+  await start();
+  await toCode();
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  await see('academy-join');
+  const { token } = academy.get().session!;
+  for (const leave of [back, () => press('top-back')]) {
+    await leave();
+    expect(screen.getByTestId('academy-start')).toBeTruthy();
+    await press('academy-role-student');
+    await press('academy-next');
+    await see('academy-join');
+  }
+  await back();
+  await press('academy-role-teacher');
+  await press('academy-next');
+  await see('academy-circle');
+  expect(academy.get().session).toMatchObject({ token, role: 'teacher' });
+  expect(screen.queryByTestId('academy-phone')).toBeNull();
+});
+
+it('changes the role from the account, and back leaves everything as it was', async () => {
+  await start();
+  await toCode('teacher');
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  await see('academy-circle');
+  await press('academy-account-row');
+  await press('account-role');
+  await see('academy-start');
+  await press('academy-role-admin');
+  await back();
+  expect(screen.getByTestId('academy-circle')).toBeTruthy();
+  expect(academy.get()).toMatchObject({ role: 'teacher', session: { role: 'teacher' }, choosing: false });
+});
+
+it('goes back to the choice of role when the number is on no list', async () => {
+  await start();
+  await toCode('teacher');
+  await press('phone-whatsapp');
+  await see('confirm-open');
+  await press('confirm-open');
+  await see('academy-circle');
+  await act(async () => academy.set({ me: { ...academy.get().me!, staff: [] } }));
+  await see('academy-not-staff');
+  await back();
+  expect(screen.getByTestId('academy-start')).toBeTruthy();
+  await back();
+  expect(screen.queryByTestId('academy-start')).toBeNull();
+  expect(left).toBe(false);
+});

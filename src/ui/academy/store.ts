@@ -16,6 +16,8 @@ export interface AcademyState {
   readonly me: Me | null;
   readonly academy: Academy | null;
   readonly role: AcademyRole;
+  /** He is in, and chooses again who he is: the first page is shown, with no new code from WhatsApp. */
+  readonly choosing: boolean;
   readonly country: string;
   readonly phone: string;
   readonly login: LoginStart | null;
@@ -28,7 +30,7 @@ export interface AcademyState {
   readonly tab: string;
 }
 
-const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', country: 'EG', phone: '', login: null, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
+const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, country: 'EG', phone: '', login: null, sending: false, remember: true, form: EMPTY_FORM, tab: 'look' });
 let state = fresh(ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
 const listeners = new Set<() => void>();
 /** The code outlives the app being closed behind WhatsApp, until its own time ends. */
@@ -93,13 +95,13 @@ export const academy = {
   change: async (change: Partial<AcademySession>) => {
     if (!state.session) return;
     const session = { ...state.session, ...change };
-    set({ session, role: session.role });
+    set({ session, role: session.role, choosing: false });
     if (!state.api.demo && state.remember) await saveAcademySession(session).catch(() => undefined);
   },
   /** Out on this phone; `forget` (the account is deleted) drops his number too. */
   leave: async (forget = false) => {
     state.api.setToken(null);
-    set({ session: null, me: null, login: null, sending: false, form: EMPTY_FORM, tab: 'look', ...(forget ? { phone: '' } : {}) });
+    set({ session: null, me: null, choosing: false, login: null, sending: false, form: EMPTY_FORM, tab: 'look', ...(forget ? { phone: '' } : {}) });
     await Promise.all([saveAcademySession(null), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
   },
 };

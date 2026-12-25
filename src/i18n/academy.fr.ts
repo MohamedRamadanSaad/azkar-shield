@@ -193,6 +193,7 @@ export const academyFr: AcademyText = {
   account: {
     who: 'Qui utilise l’application maintenant ?',
     add: 'Ajouter un frère ou une sœur',
+    role: 'Entrer avec un autre rôle',
     out: 'Se déconnecter de ce téléphone',
     remove: 'Supprimer mon compte et mes données',
     removeAsk: 'Tous les élèves de ce numéro, leurs portions, enregistrements et notes seront supprimés de l’académie, sans retour possible.',

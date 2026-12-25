@@ -9,11 +9,12 @@ import type { LoginStart, LoginState } from '../../services/academyApi';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon, type IconName } from '../components/Icon';
 import { softCard } from '../theme';
+import { useBackStep } from '../backSteps';
 import { useAppActive } from '../useAppActive';
 import { useUi } from '../useUi';
 import { Asking, Button, Card, Check, GREEN, Heading, Hint, HUES, Input, Page, Row, styles as k, Tile, Wrong } from './kit';
 import { AcademyCard, AcademyMark } from './look';
-import { academy, currentStaff, useAcademy, useAsk, useWork, wordOf } from './store';
+import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork, wordOf } from './store';
 import { entryStyles as s } from './sheets';
 import type { AcademyNav } from './views';
 
@@ -28,7 +29,10 @@ export function Start({ nav }: { nav: AcademyNav }) {
   const st = useAcademy();
   const { data, error, reload } = useAsk<{ academies: Academy[] }>('academies');
   const list = data?.academies ?? [];
-  const chosen = st.academy ?? list[0] ?? null;
+  const { session } = st;
+  const chosen = st.academy ?? list.find((x) => x.id === session?.academyId) ?? list[0] ?? null;
+  // Choosing again from his own page: back returns to it, as he was.
+  useBackStep(st.choosing && !!(session?.role === 'student' ? currentStudent(st) : currentStaff(st)), () => academy.set({ choosing: false, role: session?.role }));
   return (
     <Page
       testID="academy-start"
@@ -39,7 +43,9 @@ export function Start({ nav }: { nav: AcademyNav }) {
             text={A.start.next}
             onPress={() => {
               academy.set({ academy: chosen });
-              nav.go({ at: 'phone' });
+              // The number was already proved: only the role changes.
+              if (session) void academy.change({ role: st.role, academyId: chosen.id, student: undefined }).then(nav.home);
+              else nav.go({ at: 'phone' });
             }}
           />
         ) : null
@@ -290,6 +296,7 @@ export function NotStaff({ nav }: { nav: AcademyNav }) {
   const { tokens: c } = useUi();
   const st = useAcademy();
   const role = st.session?.role ?? 'teacher';
+  useBackStep(!currentStaff(st), () => academy.set({ choosing: true }));
   if (currentStaff(st)) return null;
   return (
     <Page

@@ -14,7 +14,7 @@ import { AccountSheet } from './account';
 import { AzkarRows, ContestCard } from './contest';
 import { fresher, useAzkarDay } from './daySync';
 import { AcademyCard, AcademyMark } from './look';
-import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong } from './kit';
+import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStudent, useWork } from './store';
 import type { AcademyNav } from './views';
@@ -31,17 +31,17 @@ function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: stri
       <View style={p.line}>
         <Icon name={fresh ? 'book' : 'repeat'} size={26} color="#FFFFFF" />
         <View style={k.words}>
-          <Text style={k.onColor}>{fresh ? A.home.new : A.home.review}</Text>
-          <Text style={k.onColorSub}>{rangeText(wird.from, wird.to, f)}</Text>
+          <Text style={k.onColor}>{whole(fresh ? A.home.new : A.home.review)}</Text>
+          <Text style={k.onColorSub}>{whole(rangeText(wird.from, wird.to, f))}</Text>
         </View>
         <Text maxFontSizeMultiplier={1} style={p.duePill}>{fresh ? A.home.due(dayText(wird.due, today, f)) : dayText(wird.due, today, f)}</Text>
       </View>
       {done ? (
-        <Text style={k.onColorSub}>{A.home.finished}</Text>
+        <Text style={k.onColorSub}>{whole(A.home.finished)}</Text>
       ) : (
         <View style={k.buttons}>
           <Pressable testID={`wird-open-${wird.id}`} accessibilityRole="button" onPress={() => nav.openMushaf(ayahIndex(...wird.from))} style={({ pressed }) => [p.wirdButton, pressed && k.pressed]}>
-            <Text style={[p.wirdButtonText, { color }]}>{fresh ? A.home.openNew : A.home.openReview}</Text>
+            <Text style={[p.wirdButtonText, { color }]}>{whole(fresh ? A.home.openNew : A.home.openReview)}</Text>
           </Pressable>
           <Pressable
             testID={`wird-done-${wird.id}`}
@@ -53,7 +53,7 @@ function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: stri
             })}
             style={({ pressed }) => [p.wirdButton, p.wirdButtonSoft, (pressed || busy) && k.pressed]}
           >
-            <Text style={[p.wirdButtonText, { color: '#FFFFFF' }]}>{A.home.finish}</Text>
+            <Text style={[p.wirdButtonText, { color: '#FFFFFF' }]}>{whole(A.home.finish)}</Text>
           </Pressable>
         </View>
       )}
@@ -82,8 +82,8 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
         <View style={p.line}>
           <AcademyMark id={student.academyId} look={student.look} />
           <View style={k.words}>
-            <Text style={k.onColor}>{student.academy}</Text>
-            <Text style={k.onColorSub}>{A.home.teacher(student.teacher)}</Text>
+            <Text style={k.onColor}>{whole(student.academy)}</Text>
+            <Text style={k.onColorSub}>{whole(A.home.teacher(student.teacher))}</Text>
           </View>
         </View>
       </AcademyCard>
@@ -170,7 +170,7 @@ export function PrayersPage() {
   const option = (on: boolean, text: string, press: () => void, id: string, tick = false) => (
     <Pressable key={id} testID={id} accessibilityRole={tick ? 'checkbox' : 'radio'} accessibilityState={tick ? { checked: on } : { selected: on }} accessibilityLabel={text} onPress={press} style={[p.small, p.choice, on ? { backgroundColor: c.accent, borderColor: c.accent } : { backgroundColor: c.cardAlt, borderColor: c.line }]}>
       {tick && on ? <Icon name="check" size={14} color={c.onAccent} strokeWidth={2.6} /> : null}
-      <Text style={[p.smallText, { color: on ? c.onAccent : c.ink }]}>{text}</Text>
+      <Text style={[p.smallText, { color: on ? c.onAccent : c.ink }]}>{whole(text)}</Text>
     </Pressable>
   );
   return (
@@ -200,7 +200,7 @@ export function PrayersPage() {
                     {HAS_SUNNAH[id] && a ? option(sunnah, A.prayers.sunnah, () => set(a[0] as 'm' | 'h', !sunnah), `prayer-${id}-s`, true) : null}
                   </View>
                 ) : (
-                  <Text style={[k.rowSub, { color: c.muted, flex: 1, alignSelf: 'center' }]}>{A.prayers.later}</Text>
+                  <Text style={[k.rowSub, { color: c.muted, flex: 1, alignSelf: 'center' }]}>{whole(A.prayers.later)}</Text>
                 )}
               </View>
             );

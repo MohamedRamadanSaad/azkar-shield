@@ -11,12 +11,13 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Segmented } from '../components/Segmented';
 import { softCard } from '../theme';
+import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
 import { AcademyMark } from './look';
 import { Asking, Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
-import { academy, useAcademy, useAsk, useWork } from './store';
+import { academy, currentStudent, useAcademy, useAsk, useWork } from './store';
 import type { AcademyNav } from './views';
 
 const edit = (change: Partial<JoinForm>) => academy.set({ form: { ...academy.get().form, ...change } });
@@ -62,6 +63,8 @@ export function Join({ nav }: { nav: AcademyNav }) {
   const st = useAcademy();
   const { form } = st;
   const today = dateKey(now);
+  // Nothing was sent yet: back is to who he is, not out of the academies.
+  useBackStep(!currentStudent(st), () => academy.set({ choosing: true }));
   const [tried, setTried] = useState(false);
   const [sheet, setSheet] = useState<'grade' | 'teacher' | null>(null);
   const { data, error, reload } = useAsk<{ teachers: Teacher[] }>('teachers', { academy: st.session?.academyId ?? '' });
