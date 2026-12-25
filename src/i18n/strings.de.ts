@@ -1312,6 +1312,14 @@ export const de: Strings = {
     adhanScreenHint: 'Der Moschee-Bildschirm und das Bittgebet nach dem Adhan erscheinen beim Adhan von selbst, auch bei gesperrtem Handy',
     adhanScreenAllow: 'Damit das funktioniert, erlaube der App, sich über dem Sperrbildschirm anzuzeigen',
     adhanScreenAllowButton: 'Erlauben',
+    silence: {
+      title: 'Handy während des Gebets',
+      show: 'Lautlos zur Gebetszeit',
+      hint: 'Das Handy wird nach dem Adhan lautlos und kehrt danach zum vorigen Zustand zurück: Klingeln, Vibration oder lautlos. Wecker klingeln weiterhin. Freitags dauert es eine Stunde',
+      after: 'Minuten nach dem Adhan',
+      lasts: 'Dauer in Minuten',
+      allow: 'Damit das funktioniert, erlaube der App den Zugriff auf „Nicht stören“',
+    },
     prayerAdhan: {
       general: (name) => `Allgemeiner Muezzin: ${name}`,
       custom: 'Eigener Muezzin für dieses Gebet',

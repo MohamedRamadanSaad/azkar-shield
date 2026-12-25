@@ -19,6 +19,7 @@ import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '
 import { muezzinOf } from '../domain/adhanSound';
 import { adhanScreenItems, alarmItems, customAdhan, nudgesAt, planNotifications, reminderSound, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
+import { silentWindows, type SilentWindow } from '../domain/silence';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
 import { prayerVibration, type AdhanScreenItem } from '../../modules/prayer-vibration';
@@ -56,6 +57,7 @@ export interface VibrationSink {
   scheduleNudges(nudges: readonly Nudge[]): void;
   scheduleAlarms(items: readonly AlarmPlan[]): void;
   scheduleAdhanScreens?(items: readonly AdhanScreenItem[]): void;
+  scheduleSilence?(windows: readonly SilentWindow[]): void;
   /** The vibrating reminder's notification words, in the app's language. */
   nudgeTexts?(texts: { readonly title: string; readonly body: string; readonly stop: string }): void;
 }
@@ -344,6 +346,7 @@ export async function reschedule(
     vibration.nudgeTexts?.(STRINGS[settings.language].settings.azkarNudgeRunning);
     vibration.scheduleNudges([...nudgesAt(now, settings), ...liveTestNudges()]);
     vibration.scheduleAlarms(alarmItems(plan, settings));
+    vibration.scheduleSilence?.(silentWindows(now, settings));
     vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));
   }
   return notified.length;

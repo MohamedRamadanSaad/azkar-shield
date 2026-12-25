@@ -107,6 +107,13 @@ export interface AzkarReminder {
   readonly sound?: AlertSoundId;
 }
 
+/** «صامت وقت الصلاة»: minutes after the adhan it starts, and how many it lasts (domain/silence.ts). */
+export interface PrayerSilence {
+  readonly on: boolean;
+  readonly after: number;
+  readonly lasts: number;
+}
+
 export interface VibrationSettings {
   /** Vibrate at prayer times, also when the phone is muted. */
   readonly adhan: boolean;
@@ -180,6 +187,7 @@ export interface Settings {
   readonly rawatib: boolean;
   /** «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen comes up by itself at each adhan. */
   readonly adhanScreen: boolean;
+  readonly silence: PrayerSilence;
   /** A Friday reminder to read Surat al-Kahf (Mohamed, 12 Dec): on, and the minute of the day. */
   readonly kahf: { readonly on: boolean; readonly minute: number };
   readonly sunrise: { readonly alert: SunriseAlert; readonly showInWidget: boolean };

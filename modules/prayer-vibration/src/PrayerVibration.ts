@@ -16,6 +16,9 @@ interface Native {
   stopSound(): void;
   playingAlarm(): string | null;
   scheduleAdhanScreens(json: string): void;
+  scheduleSilence?(froms: number[], tos: number[]): void;
+  canSilence?(): boolean;
+  openSilenceSettings?(): boolean;
   canFullScreen(): boolean;
   testAdhanScreen?(json: string): void;
   openFullScreenSettings(): boolean;
@@ -114,6 +117,32 @@ export const prayerVibration = {
       native?.scheduleAdhanScreens?.(JSON.stringify(items));
     } catch {
       // not available on this build
+    }
+  },
+  /** «صامت وقت الصلاة»: when the phone is silent (epoch ms); [] when it is off, and the phone is given back at once. */
+  scheduleSilence(windows: readonly { from: number; to: number }[]): void {
+    try {
+      native?.scheduleSilence?.(
+        windows.map((w) => w.from),
+        windows.map((w) => w.to),
+      );
+    } catch {
+      // not available on this build
+    }
+  },
+  /** Whether the user let the app silence the phone («عدم الإزعاج»). */
+  canSilence(): boolean {
+    try {
+      return native?.canSilence?.() ?? true;
+    } catch {
+      return true;
+    }
+  },
+  openSilenceSettings(): boolean {
+    try {
+      return native?.openSilenceSettings?.() ?? false;
+    } catch {
+      return false;
     }
   },
   /** «جرّب الأذان الآن» with the setting on: the adhan screen's alarm, once, a few seconds from now. */

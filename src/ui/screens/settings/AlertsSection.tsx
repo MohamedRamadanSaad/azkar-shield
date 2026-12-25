@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { prayerVibration } from '../../../../modules/prayer-vibration';
 import { MUEZZINS } from '../../../data/muezzins';
 import { PRAYER_IDS } from '../../../domain/prayerTimes';
+import { SILENCE_AFTER, SILENCE_LASTS } from '../../../domain/silence';
 import type { PrayerId, SunriseAlert } from '../../../domain/types';
 import { useOnForeground } from '../../useOnForeground';
 import { AlarmBell } from '../../components/AlarmBell';
@@ -25,7 +26,12 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
   };
   // Android 14+ asks the user before an app shows over the lock screen; checked again on return.
   const [fullScreen, setFullScreen] = useState(() => prayerVibration.canFullScreen());
-  useOnForeground(() => setFullScreen(prayerVibration.canFullScreen()));
+  const [maySilence, setMaySilence] = useState(() => prayerVibration.canSilence());
+  useOnForeground(() => {
+    setFullScreen(prayerVibration.canFullScreen());
+    setMaySilence(prayerVibration.canSilence());
+  });
+  const silence = settings.silence;
   const sunriseBeside = besideTitle((['notify', 'vibrate', 'silent'] as const).map((m) => t.settings.sunriseModes[m]));
   return (
     <>
@@ -113,6 +119,47 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
           testID="rawatib-on"
           last
         />
+      </SettingsCard>
+
+      {/* «صامت وقت الصلاة» (Mohamed, 25 Dec): silent after the adhan, then as the phone was. */}
+      <SectionTitle tokens={c}>{t.settings.silence.title}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.silence.show}
+          hint={t.settings.silence.hint}
+          value={silence.on}
+          onChange={(on) => {
+            updateSettings((s) => ({ ...s, silence: { ...s.silence, on } }));
+            if (on && !prayerVibration.canSilence()) prayerVibration.openSilenceSettings();
+          }}
+          testID="silence-on"
+          last={!silence.on}
+        />
+        {silence.on && !maySilence ? (
+          <View testID="silence-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
+            <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{t.settings.silence.allow}</Text>
+            <Pressable testID="silence-allow-button" accessibilityRole="button" onPress={() => prayerVibration.openSilenceSettings()} style={[styles.allowBtn, { borderColor: c.accent }]}>
+              <Text style={[styles.allowText, { color: c.accent }]}>{t.settings.adhanScreenAllowButton}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {silence.on
+          ? (['after', 'lasts'] as const).map((k) => (
+              <View key={k} style={[row, k === 'after' && divider, styles.rowStack]}>
+                <Text style={title}>{t.settings.silence[k]}</Text>
+                <Segmented
+                  testID={`silence-${k}`}
+                  label={t.settings.silence[k]}
+                  value={String(silence[k])}
+                  onChange={(v) => updateSettings((s) => ({ ...s, silence: { ...s.silence, [k]: Number(v) } }))}
+                  options={(k === 'after' ? SILENCE_AFTER : SILENCE_LASTS).map((n) => ({ value: String(n), label: f.num(n) }))}
+                  colors={seg}
+                  fill
+                />
+              </View>
+            ))
+          : null}
       </SettingsCard>
 
       <SectionTitle tokens={c}>{t.settings.vibration}</SectionTitle>

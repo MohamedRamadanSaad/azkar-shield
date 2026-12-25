@@ -149,6 +149,19 @@ class PrayerVibrationModule : Module() {
       appContext.reactContext?.let { AlarmSoundService.play(it, json) }
     }
 
+    // «صامت وقت الصلاة»: the windows the phone is silent in; empty lists turn it off (SilentTime).
+    Function("scheduleSilence") { froms: List<Double>, tos: List<Double> ->
+      SilentTime.schedule(context, froms.zip(tos).map { (from, to) -> from.toLong() to to.toLong() })
+    }
+
+    Function("canSilence") {
+      SilentTime.allowed(context)
+    }
+
+    Function("openSilenceSettings") {
+      runCatching { SilentTime.openSettings(context) }.isSuccess
+    }
+
     // «إظهار شاشة الأذان»: alarms that bring the adhan screen up at each adhan ([] clears them).
     Function("scheduleAdhanScreens") { json: String ->
       AdhanScreen.schedule(context, json)

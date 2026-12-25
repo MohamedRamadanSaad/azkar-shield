@@ -36,7 +36,7 @@ export function MenuItem({ c, icon, label, onPress, testID, active }: { c: Musha
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={[styles.menuItem, { backgroundColor: active ? c.hl : c.panel, borderColor: c.line }]}>
       <Icon name={icon} size={21} color={c.green} fill={active && icon === 'bookmark' ? c.green : 'none'} />
-      <Text numberOfLines={4} style={[styles.menuLabel, { color: c.ink }]}>
+      <Text numberOfLines={5} style={[styles.menuLabel, { color: c.ink }]}>
         {label}
       </Text>
     </Pressable>

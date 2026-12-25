@@ -499,3 +499,15 @@ describe('the Friday Kahf reminder in settings', () => {
     expect(screen.queryByTestId('kahf-time')).toBeNull();
   });
 });
+
+describe('«صامت وقت الصلاة» (25 Dec)', () => {
+  it('is off at first; turned on, its two choices show and are saved', async () => {
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.queryByTestId('silence-after')).toBeNull();
+    await fireEvent(screen.getByTestId('silence-on'), 'valueChange', true);
+    expect(screen.getByTestId('silence-after-5').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('silence-lasts-45'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ silence: { on: true, after: 5, lasts: 45 } })));
+  });
+});

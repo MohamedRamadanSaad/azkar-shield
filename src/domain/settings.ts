@@ -7,6 +7,7 @@ import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
 import { cleanKunuz } from './kunuz';
 import { cleanNawawiMemo } from './nawawi';
+import { cleanSilence, DEFAULT_SILENCE } from './silence';
 import { DEFAULT_TALIB, cleanPrograms, cleanTalib, cleanTrash } from './talib';
 import { cleanMarks, cleanNotes } from './quranNotes';
 import { cleanWird, DEFAULT_WIRD } from './wird';
@@ -86,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   azkarNudge: true,
   rawatib: true,
   adhanScreen: false,
+  silence: DEFAULT_SILENCE,
   kahf: DEFAULT_KAHF,
   sunrise: { alert: 'notify', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
@@ -202,6 +204,7 @@ export function mergeSettings(raw: unknown): Settings {
     azkarNudge: mergeNudge(s),
     rawatib: s.rawatib !== false,
     adhanScreen: s.adhanScreen === true,
+    silence: cleanSilence(s.silence),
     kahf: cleanKahf(s.kahf),
     sunrise: {
       alert: migrateSunrise(s),

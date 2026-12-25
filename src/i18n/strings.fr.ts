@@ -1319,6 +1319,14 @@ export const fr: Strings = {
     adhanScreenHint: 'L’écran de la mosquée et l’invocation après l’adhan apparaissent automatiquement à l’adhan, même téléphone verrouillé',
     adhanScreenAllow: 'Pour que cela fonctionne, autorisez l’application à s’afficher sur l’écran de verrouillage',
     adhanScreenAllowButton: 'Autoriser',
+    silence: {
+      title: 'Téléphone pendant la prière',
+      show: 'Silencieux à l’heure de la prière',
+      hint: 'Le téléphone passe en silencieux après l’adhan, puis revient à son état d’avant : sonnerie, vibreur ou silencieux. Les alarmes sonnent toujours. Le vendredi, cela dure une heure',
+      after: 'Minutes après l’adhan',
+      lasts: 'Durée en minutes',
+      allow: 'Pour que cela fonctionne, autorisez l’accès de l’application à « Ne pas déranger »',
+    },
     prayerAdhan: {
       general: (name) => `Muezzin général : ${name}`,
       custom: 'Muezzin propre à cette prière',

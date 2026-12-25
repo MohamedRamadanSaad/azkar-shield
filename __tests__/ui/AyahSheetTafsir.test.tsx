@@ -40,6 +40,19 @@ describe('the ayah sheet: three tafsirs (design أ, 17 Dec)', () => {
     expect(screen.getByTestId('ayah-tafsir-credit').props.children).toBe('التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف، الإصدار \u20661.0.1\u2069، عن موسوعة القرآن الكريم \u2066QuranEnc.com\u2069');
   });
 
+  it('goes to the next and the previous ayah with the sheet open, and tells where it was left (25 Dec)', async () => {
+    const onClose = jest.fn();
+    await renderWithApp(<AyahSheet ayah={ayah(1)} onClose={onClose} />);
+    await fireEvent.press(await screen.findByTestId('ayah-sheet-next'));
+    await waitFor(() => expect(screen.getByTestId('ayah-tafsir-arabic').props.children).toBe(ayah(2).tafsir));
+    await fireEvent.press(screen.getByTestId('ayah-sheet-prev'));
+    await fireEvent.press(await screen.findByTestId('ayah-sheet-prev'));
+    await waitFor(() => expect(screen.getByTestId('ayah-tafsir-arabic').props.children).toBe(ayah(0).tafsir));
+    expect(screen.getByTestId('ayah-sheet-prev').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('ayah-sheet-close'));
+    expect(onClose).toHaveBeenCalledWith(expect.objectContaining({ g: 0 }));
+  });
+
   it('switches to المختصر, shows it unchanged, and remembers the choice', async () => {
     const { services } = await renderWithApp(<AyahSheet ayah={ayah(KURSI)} onClose={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('ayah-tafsir-books-mokhtasar'));

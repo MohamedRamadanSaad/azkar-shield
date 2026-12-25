@@ -794,9 +794,11 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
         key={sheet ? `${sheet.ayah.g}-${sheet.note}` : 'none'}
         ayah={sheet?.ayah ?? null}
         note={sheet?.note}
-        onClose={() => {
+        onClose={(last) => {
           setSheet(null);
           setSelected(null);
+          // Left on an ayah of another page: the mushaf opens there.
+          if (last && last.g !== sheet?.ayah.g && last.page !== page) setGoTo({ page: pageOf(last.g), at: Date.now() });
         }}
       />
 

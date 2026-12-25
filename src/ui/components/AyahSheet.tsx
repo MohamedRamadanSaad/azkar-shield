@@ -8,20 +8,25 @@
  * options). Under each text, as QuranEnc asks: the book, its publisher, the version and the source,
  * opening the book's page there. The texts are shown as published; معاني الكلمات's lines
  * «word: meaning» get the word in bold.
+ *
+ * A swipe, or the two buttons under the text, goes to the ayah before or after with the sheet open and
+ * the same tafsir chosen (a user's letter, 25 Dec). The swipe
+ * goes the way the two buttons point.
  */
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NOTE_MAX, noteOf, setNote, toggleMark } from '../../domain/quranNotes';
 import { SARF_SOURCE } from '../../data/quranMeta';
 import { SHEET_TABS, type SheetTab } from '../../domain/quranSettings';
 import type { SarfRow } from '../../domain/sarf';
-import { dateKeyOf, juzOf } from '../../domain/wird';
+import { TOTAL_AYAHS, dateKeyOf, juzOf } from '../../domain/wird';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { ARABIC_TEXT, ayahMark, suraName, tafsirCredit, tafsirVersion } from '../quranUi';
 import { AyahNumberMark } from '../mushaf/QuranWord';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
+import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { Icon, type IconName } from './Icon';
@@ -32,13 +37,15 @@ import { Segmented } from './Segmented';
 const AYAH_SIZE = 23;
 
 interface Props {
+  /** The ayah it opens on. */
   ayah: AyahText | null;
-  onClose: () => void;
+  /** With the ayah it was left on. */
+  onClose: (last: AyahText | null) => void;
   /** Open with the note editor (from the ayah menu's «ملاحظة»). */
   note?: boolean;
 }
 
-export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
+export function AyahSheet({ ayah: opened, onClose, note: startNote = false }: Props) {
   const { settings, updateSettings, quran, clock } = useApp();
   const { t, tokens: c, rtl, lang } = useUi();
   const book: SheetTab = settings.quran.tafsir;
@@ -47,12 +54,23 @@ export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState(false);
+  const [moved, setMoved] = useState<AyahText | null>(null);
+  const ayah = opened && (moved ?? opened);
   const g = ayah?.g ?? -1;
+  const close = () => onClose(ayah);
+  // A note being written is not swiped away.
+  const canGo = (to: SwipeIntent) => !editing && (to === 'next' ? g < TOTAL_AYAHS - 1 : g > 0);
+  const go = (to: SwipeIntent) =>
+    quran
+      .ayahs([g + (to === 'next' ? 1 : -1)])
+      .then(([next]) => next && setMoved(next))
+      .catch(() => undefined);
+  const swipe = useSwipeCards({ rtl, canGo, onSwipe: go });
   const note = ayah ? noteOf(settings.quranNotes, g) : null;
   const marked = settings.quranMarks.includes(g);
 
   useEffect(() => {
-    setEditing(startNote);
+    setEditing(startNote && !moved);
     setCopied(false);
     setDraft(note?.text ?? '');
   }, [g]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -108,17 +126,18 @@ export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
   );
 
   return (
-    <BottomSheet visible onClose={onClose} background={c.card} rtl={rtl} maxHeight="88%" testID="ayah-sheet">
+    <BottomSheet visible onClose={close} background={c.card} rtl={rtl} maxHeight="88%" testID="ayah-sheet">
       <View style={styles.head}>
         <View style={styles.grow}>
           <Text testID="ayah-sheet-title" style={[styles.title, { color: c.ink }]}>{t.wird.sheet.title(suraName(ayah.sura, lang), ayah.aya)}</Text>
           <Text style={[styles.small, { color: c.muted }]}>{t.wird.sheet.where(ayah.page, juzOf(ayah.g))}</Text>
         </View>
-        <Pressable testID="ayah-sheet-close" accessibilityRole="button" accessibilityLabel={t.wird.sheet.close} onPress={onClose} style={[styles.close, { backgroundColor: c.bg }]}>
+        <Pressable testID="ayah-sheet-close" accessibilityRole="button" accessibilityLabel={t.wird.sheet.close} onPress={close} style={[styles.close, { backgroundColor: c.bg }]}>
           <Icon name="close" size={18} color={c.ink} />
         </Pressable>
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
+      <Animated.View testID="ayah-sheet-swipe" {...swipe.panHandlers} style={[styles.swipe, swipe.style]}>
+      <ScrollView key={g} style={styles.scroll} contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
         <Text testID="ayah-sheet-quran" accessibilityLanguage="ar" style={[styles.ayah, ARABIC_TEXT, { color: c.ink }]}>
           {ayah.text}
           <AyahNumberMark aya={ayah.aya} size={AYAH_SIZE} color={c.accent} />
@@ -195,6 +214,27 @@ export function AyahSheet({ ayah, onClose, note: startNote = false }: Props) {
           </Pressable>
         </View>
       </ScrollView>
+      </Animated.View>
+      <View style={styles.turn}>
+        {(['prev', 'next'] as const).map((to) => (
+          <Pressable
+            key={to}
+            testID={`ayah-sheet-${to}`}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canGo(to) }}
+            disabled={!canGo(to)}
+            onPress={() => {
+              void go(to);
+              swipe.enter(to);
+            }}
+            style={[styles.turnBtn, { backgroundColor: c.bg, opacity: canGo(to) ? 1 : 0.4 }]}
+          >
+            {to === 'prev' ? <Icon name={rtl ? 'chevronRight' : 'chevronLeft'} size={16} color={c.accent} /> : null}
+            <Text numberOfLines={2} style={[styles.turnText, { color: c.ink }]}>{`${t.quran.listen[to]} `}</Text>
+            {to === 'next' ? <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={16} color={c.accent} /> : null}
+          </Pressable>
+        ))}
+      </View>
     </BottomSheet>
   );
 }
@@ -222,7 +262,11 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 16 },
   small: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
   close: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
+  swipe: { flexShrink: 1 },
   scroll: { flexGrow: 0 },
+  turn: { flexDirection: 'row', gap: 8 },
+  turnBtn: { flex: 1, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
+  turnText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 13.5, textAlign: 'center' },
   scrollBody: { gap: 12, paddingBottom: 6, paddingHorizontal: 6 },
   ayah: { fontFamily: FONTS.mushaf, fontSize: AYAH_SIZE, lineHeight: 46 },
   actions: { flexDirection: 'row', gap: 8 },

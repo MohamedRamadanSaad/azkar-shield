@@ -1305,6 +1305,14 @@ export const en: Strings = {
     adhanScreenHint: 'The mosque and the dua after the adhan come up by themselves at the adhan, even on the lock screen',
     adhanScreenAllow: 'Allow the app to show over the lock screen for this to work',
     adhanScreenAllowButton: 'Allow',
+    silence: {
+      title: 'Phone during prayer',
+      show: 'Silent at prayer time',
+      hint: 'The phone goes silent after the adhan, then returns to how it was: ringing, vibrating or silent. Alarms still ring. On Fridays it lasts an hour',
+      after: 'Minutes after the adhan',
+      lasts: 'How many minutes',
+      allow: 'Allow the app “Do Not Disturb” access for this to work',
+    },
     prayerAdhan: {
       general: (name: string) => `General muezzin: ${name}`,
       custom: 'Own muezzin for this prayer',
