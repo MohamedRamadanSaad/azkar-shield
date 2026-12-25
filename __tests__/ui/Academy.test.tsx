@@ -502,7 +502,7 @@ it('is there in the English app too, in English, and the server still gets the n
   academy.use({ ...demo, send: async (m, path, b) => (path === 'requests' ? (sent.push(b), demo.send(m, path, b)) : demo.send(m, path, b)) });
   await renderWithApp(shell(), { now: clock(), settings: { ...DEFAULT_SETTINGS, onboarded: true, language: 'en' } });
   await press('tab-more');
-  expect(screen.getByTestId('more-academy')).toHaveTextContent('Contests and academies');
+  expect(screen.getByTestId('more-academy')).toHaveTextContent('Quran academies and contests');
   await press('more-academy');
   await see('academy-role-student');
   expect(screen.getByTestId('academy-role-student')).toHaveTextContent(/Student/);

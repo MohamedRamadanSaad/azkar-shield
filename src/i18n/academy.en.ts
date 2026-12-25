@@ -24,7 +24,7 @@ const errors: Readonly<Record<string, string>> = {
 
 export const academyEn: AcademyText = {
   comma: ', ',
-  title: 'Contests and academies',
+  title: 'Quran academies and contests',
   mine: 'My academy',
   error: (word) => errors[word] ?? errors.server,
   retry: 'Try again',
