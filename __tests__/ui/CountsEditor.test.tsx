@@ -70,3 +70,48 @@ describe('change each zikr\'s count', () => {
     expect(screen.getByTestId('remaining').props.children).toBe('٢');
   });
 });
+
+describe('the azkar page\'s settings: two tabs (Mohamed, 25 Dec)', () => {
+  it('the list first, then the text size, the reminders and the vibrations', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, fontSize: 19 } });
+    await fireEvent.press(screen.getByTestId('azkar-settings'));
+    // «واحدة يمين فيها الحالي»: the first tab, on the right in Arabic, is the list as it was.
+    expect(screen.getByTestId('azkar-settings-tab-order').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('count-input-z31')).toBeTruthy();
+    expect(screen.queryByTestId('azkar-options')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('azkar-settings-tab-options'));
+    expect(screen.queryByTestId('count-input-z31')).toBeNull();
+    expect(screen.queryByTestId('counts-cancel')).toBeNull();
+    expect(screen.getByTestId('counts-close')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('azkar-font-up'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontSize: 21 })));
+    expect(screen.getByTestId('azkar-font').props.children).toBe('٢١');
+    const sample = [screen.getByTestId('azkar-font-arabic').props.style].flat(3);
+    expect(sample).toContainEqual(expect.objectContaining({ fontSize: 21 }));
+
+    const was: boolean = screen.getByTestId('vibrate-count').props.value;
+    await fireEvent(screen.getByTestId('vibrate-count'), 'valueChange', !was);
+    await waitFor(() => expect(services.saveSettings.mock.lastCall![0].vibration.zikrCount).toBe(!was));
+    expect(screen.getByTestId('vibrate-zikr')).toBeTruthy();
+    expect(screen.getByTestId('azkar-nudge')).toBeTruthy();
+    expect(screen.getByTestId('reminder-m-on')).toBeTruthy();
+    expect(screen.getByTestId('reminder-e-on')).toBeTruthy();
+  });
+
+  it('the size stops at the smallest and the largest', async () => {
+    const { services } = await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, fontSize: 33 } });
+    await fireEvent.press(screen.getByTestId('azkar-settings'));
+    await fireEvent.press(screen.getByTestId('azkar-settings-tab-options'));
+    await fireEvent.press(screen.getByTestId('azkar-font-up'));
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ fontSize: 34 })));
+  });
+
+  it('opened from the settings screen it is the list alone', async () => {
+    await renderWithApp(<AzkarSettingsPanel />);
+    await fireEvent.press(screen.getByTestId('counts-open'));
+    expect(screen.queryByTestId('azkar-settings-tab')).toBeNull();
+    expect(screen.getByTestId('count-input-z31')).toBeTruthy();
+  });
+});

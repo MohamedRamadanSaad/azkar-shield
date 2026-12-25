@@ -1166,6 +1166,8 @@ export const en: Strings = {
     sections: { reading: 'Reading', tools: 'Tools', app: 'The app' },
   },
   counts: {
+    /** The two tabs of the azkar page's settings. */
+    tabs: { order: 'Order', options: 'Text and alerts' },
     open: 'Order and counts of the azkar',
     hintNone: 'Every zikr in its original order and count',
     hintSome: (n) => `Azkar with a changed count: ${n}`,
@@ -1329,8 +1331,8 @@ export const en: Strings = {
       less: 'One minute less',
       more: 'One minute more',
       sound: 'Sound',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Phone ringtone', file: 'Audio file' },
-      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Suggested sound', ringtone: 'Phone ringtone', file: 'Audio file' },
+      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'One of the suggested sounds in settings', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
       notPicked: 'Not picked yet',
       pick: 'Pick',
       duration: 'Play for',
@@ -1339,6 +1341,14 @@ export const en: Strings = {
       stop: 'Stop',
       save: 'Save',
       noPicker: 'The ringtone list could not be opened on this phone',
+    },
+    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    alertSounds: {
+      title: 'Suggested alert sounds',
+      use: 'Use it for',
+      before: (name) => `Before ${name}`,
+      useA11y: (sound, where) => `${sound}, ${where}`,
+      note: 'It plays whole. Any volume button on the phone stops it, or swiping its notification away.',
     },
     adhanFile: 'Audio file from the phone',
     adhanFileHint: 'Replaces the muezzin’s voice',

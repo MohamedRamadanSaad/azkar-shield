@@ -93,7 +93,8 @@
             "./assets/sounds/adhan_tobar_fajr_ios.wav",
             "./assets/sounds/adhan_tobar_ios.wav",
             "./assets/sounds/adhan_tobar_short.mp3",
-            "./assets/sounds/adhan_tobar_short_ios.wav"
+            "./assets/sounds/adhan_tobar_short_ios.wav",
+            "./assets/sounds/alert_jamanahum.mp3"
           ],
           "color": "#0B6E4F",
           "icon": "./assets/notification-icon.png"

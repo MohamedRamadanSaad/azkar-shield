@@ -1187,6 +1187,8 @@ export const pt: Strings = {
     sections: { reading: 'Leitura', tools: 'Ferramentas', app: 'A aplicação' },
   },
   counts: {
+    /** The two tabs of the azkar page's settings. */
+    tabs: { order: 'Ordem', options: 'Texto e avisos' },
     open: 'Ordem e número dos adhkar',
     hintNone: 'Cada dhikr com a ordem e o número originais',
     hintSome: (n) => `Adhkar com número alterado: ${n}`,
@@ -1350,8 +1352,8 @@ export const pt: Strings = {
       less: 'Menos um minuto',
       more: 'Mais um minuto',
       sound: 'Som',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
-      soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Som sugerido', ringtone: 'Toque do telemóvel', file: 'Ficheiro de áudio' },
+      soundHints: { adhan: 'O muezim escolhido nas definições', takbir: 'Os dois primeiros takbirs do muezim escolhido', suggested: 'Um dos sons sugeridos nas definições', ringtone: 'Escolhido entre os toques do telemóvel', file: 'Dos ficheiros do telemóvel' },
       notPicked: 'Nenhum',
       pick: 'Escolher',
       duration: 'Duração',
@@ -1360,6 +1362,14 @@ export const pt: Strings = {
       stop: 'Parar',
       save: 'Guardar',
       noPicker: 'Não foi possível abrir a lista de toques neste telemóvel',
+    },
+    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    alertSounds: {
+      title: 'Sons sugeridos para os alertas',
+      use: 'Usar em',
+      before: (name) => `Antes de ${name}`,
+      useA11y: (sound, where) => `${sound}, ${where}`,
+      note: 'É tocado por inteiro. Um botão de volume do telemóvel para-o, ou deslizar a sua notificação.',
     },
     adhanFile: 'Ficheiro de áudio do telemóvel',
     adhanFileHint: 'Substitui a voz do muezim',

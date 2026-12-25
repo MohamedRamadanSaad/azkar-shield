@@ -5,15 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.media.AudioManager
-import android.media.VolumeProvider
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -25,8 +19,7 @@ import org.json.JSONObject
  * Keeps the app alive while the vibrating azkar reminder taps (AzkarNudge), so the user can stop it
  * the way an alarm is stopped (Mohamed, 20 Dec): a volume button, or swiping the reminder away.
  *
- * - Volume buttons: a media session with remote volume takes the presses while it is the active
- *   session; a press that still reaches the phone's own volume (or its ringer mode) is caught too.
+ * - Volume buttons: PressToStop.
  * - Swipe: the reminder notification (posted by the schedule) is given a delete intent that stops
  *   the taps (AzkarNudge.attachSwipeStop); this keeps trying for a while, since the reminder and the
  *   first taps are due at the same moment and either may come first.
@@ -37,18 +30,11 @@ import org.json.JSONObject
  */
 class NudgeService : Service() {
   private val handler = Handler(Looper.getMainLooper())
-  private var session: MediaSession? = null
   private var until = 0L
-  private var startedAt = 0L
   private var tries = 0
-  private var registered = false
 
-  private val presses = object : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-      // A volume change in the first moment may be the phone settling, not a press.
-      if (System.currentTimeMillis() - startedAt > GRACE_MS) userStop()
-    }
-  }
+  /** A volume button, up or down, stops the taps. */
+  private val press by lazy { PressToStop(this, "AzkarNudge", anyVolume = true) { userStop() } }
 
   private val tick = object : Runnable {
     override fun run() {
@@ -73,10 +59,9 @@ class NudgeService : Service() {
     }
     if (next != until) {
       until = next
-      startedAt = System.currentTimeMillis()
       tries = 0
+      press.start()
     }
-    listen()
     handler.removeCallbacks(tick)
     handler.post(tick)
     return START_NOT_STICKY
@@ -84,61 +69,13 @@ class NudgeService : Service() {
 
   override fun onDestroy() {
     handler.removeCallbacks(tick)
-    if (registered) {
-      try {
-        unregisterReceiver(presses)
-      } catch (_: Exception) {
-      }
-      registered = false
-    }
-    session?.let {
-      try {
-        it.isActive = false
-        it.release()
-      } catch (_: Exception) {
-      }
-    }
-    session = null
+    press.stop()
     running = false
     super.onDestroy()
   }
 
   private fun userStop() {
     AzkarNudge.stopByUser(this, until)
-  }
-
-  private fun listen() {
-    if (session == null) {
-      try {
-        val s = MediaSession(this, "AzkarNudge")
-        s.setPlaybackToRemote(object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
-          override fun onAdjustVolume(direction: Int) = userStop()
-          override fun onSetVolumeTo(volume: Int) = userStop()
-        })
-        s.setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0L, 1f).build())
-        s.isActive = true
-        session = s
-      } catch (e: Exception) {
-        Log.w(TAG, "no media session", e)
-      }
-    }
-    if (!registered) {
-      try {
-        val filter = IntentFilter().apply {
-          addAction(VOLUME_CHANGED)
-          addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          registerReceiver(presses, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-          @Suppress("UnspecifiedRegisterReceiverFlag")
-          registerReceiver(presses, filter)
-        }
-        registered = true
-      } catch (e: Exception) {
-        Log.w(TAG, "no volume receiver", e)
-      }
-    }
   }
 
   /** Its own quiet notification, with «إيقاف الاهتزاز». False if Android refuses. */
@@ -194,9 +131,6 @@ class NudgeService : Service() {
     private const val NOTIFICATION_ID = 0x5e01
     private const val REQUEST_STOP = 0x5e02
     private const val REQUEST_OPEN = 0x5e03
-    private const val GRACE_MS = 1_500L
-    /** Sent by the phone when a stream's volume is set (not in the public API, but sent by every Android). */
-    private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
     private const val DEFAULT_TITLE = "تنبيه الأذكار بالاهتزاز"
     private const val DEFAULT_BODY = "يقف حين تفتح الأذكار، أو تسحب التذكير، أو تضغط زر الصوت."
     private const val DEFAULT_STOP = "إيقاف الاهتزاز"

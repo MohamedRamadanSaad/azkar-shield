@@ -27,6 +27,11 @@ import org.json.JSONObject
  * lasts seconds; Mohamed, 15 Dec: «النوتيفيكيشن لما بتظهر بتختفي بسرعة»). When the sound
  * ends by itself, a quiet copy of it stays in the notification shade until swiped away.
  * Tapping «إيقاف» (or the app stopping it) leaves nothing behind: the user has seen it.
+ *
+ * Any volume or headset button stops it too, and so does swiping its notification away (Mohamed,
+ * 25 Dec: «لو ضغطت على أي زر… يقفل الصوت علطول… وكذلك لو حذفت النوتيفيكشن»). An adhan or an
+ * azkar reminder has a second notification, the schedule's own: swiping that one away stops it as well. A preview in the
+ * settings leaves the volume buttons to the volume.
  */
 class AlarmSoundService : Service() {
   private var player: MediaPlayer? = null
@@ -36,8 +41,24 @@ class AlarmSoundService : Service() {
   private var shownTitle = ""
   private var shownBody = ""
   private var shownId = ""
-  /** Only the alarm before a prayer: an adhan already has its own notification from the schedule. */
+  /** Only the alarm before a prayer: an adhan and an azkar reminder have their own notification from the schedule. */
   private var leaveCopyAfter = false
+  private val press by lazy { PressToStop(this, "AlarmSound", anyVolume = false) { stop(this) } }
+
+  /** The schedule's notification of what is playing now: once seen, its going means it was swiped away. */
+  private var ownTag = ""
+  private var ownSeen = false
+  private val watchOwn = object : Runnable {
+    override fun run() {
+      val shown = ownShown()
+      if (ownSeen && !shown) {
+        stop(this@AlarmSoundService)
+        return
+      }
+      ownSeen = ownSeen || shown
+      handler.postDelayed(this, WATCH_MS)
+    }
+  }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,7 +77,7 @@ class AlarmSoundService : Service() {
     shownTitle = item.optString("title", "درع المسلم")
     shownBody = item.optString("body", "")
     shownId = item.optString("id", shownTitle)
-    leaveCopyAfter = item.optString("open") != "adhan"
+    leaveCopyAfter = item.optString("open").isEmpty()
     startInForeground(shownTitle, shownBody)
     release()
     val mp = MediaPlayer()
@@ -79,6 +100,7 @@ class AlarmSoundService : Service() {
       val seconds = item.optInt("seconds", 0)
       handler.removeCallbacks(stopper)
       if (seconds > 0) handler.postDelayed(stopper, seconds * 1000L)
+      listen(item)
     } catch (_: Exception) {
       mp.release()
       stopSelf()
@@ -86,9 +108,27 @@ class AlarmSoundService : Service() {
     return START_NOT_STICKY
   }
 
+  /** From now a press, or its own notification swiped away, stops the sound. */
+  private fun listen(item: JSONObject) {
+    if (shownId == PREVIEW) press.stop() else press.start()
+    handler.removeCallbacks(watchOwn)
+    ownTag = if (item.optString("open").isEmpty()) "" else shownId
+    ownSeen = false
+    if (ownTag.isNotEmpty()) handler.postDelayed(watchOwn, WATCH_MS)
+  }
+
+  private fun ownShown(): Boolean = try {
+    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).activeNotifications.any { it.tag == ownTag }
+  } catch (_: Exception) {
+    // Not known: as it was, so the sound is never cut by a failed look.
+    ownSeen
+  }
+
   override fun onDestroy() {
     current = null
+    press.stop()
     handler.removeCallbacks(stopper)
+    handler.removeCallbacks(watchOwn)
     release()
     if (!stoppedByUser && leaveCopyAfter && shownTitle.isNotEmpty()) leaveCopy()
     stoppedByUser = false
@@ -163,7 +203,9 @@ class AlarmSoundService : Service() {
       .setContentTitle(title)
       .setContentText(body)
       .setCategory(Notification.CATEGORY_ALARM)
-      .setOngoing(true)
+      // Not ongoing: swiping it away stops the sound (Android 13 and later let a service's notification be swiped).
+      .setOngoing(false)
+      .setDeleteIntent(stop)
       .setContentIntent(open)
       .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "إيقاف", stop).build())
       .build()
@@ -185,6 +227,9 @@ class AlarmSoundService : Service() {
     private const val CHANNEL_DONE = "alarm_sound_done"
     private const val NOTIFICATION_ID = 0x5c01
     private const val NOTIFICATION_DONE_BASE = 0x5d000
+    /** The id the app gives a sound played from the settings (PrayerVibration.playSound). */
+    private const val PREVIEW = "preview"
+    private const val WATCH_MS = 1_000L
     /** Stopped by «إيقاف» or by the app: no copy is left behind. */
     @Volatile
     private var stoppedByUser = false

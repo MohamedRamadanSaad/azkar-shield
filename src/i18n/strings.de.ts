@@ -1173,6 +1173,8 @@ export const de: Strings = {
     sections: { reading: 'Lesen', tools: 'Werkzeuge', app: 'Die App' },
   },
   counts: {
+    /** The two tabs of the azkar page's settings. */
+    tabs: { order: 'Reihenfolge', options: 'Text und Hinweise' },
     open: 'Reihenfolge und Anzahl',
     hintNone: 'Jeder Dhikr in seiner ursprünglichen Reihenfolge und Anzahl',
     hintSome: (n) => `Adhkar mit geänderter Anzahl: ${n}`,
@@ -1336,8 +1338,8 @@ export const de: Strings = {
       less: 'Eine Minute weniger',
       more: 'Eine Minute mehr',
       sound: 'Ton',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Klingelton des Telefons', file: 'Audiodatei' },
-      soundHints: { adhan: 'Der in den Einstellungen gewählte Muezzin', takbir: 'Die ersten zwei Takbire des gewählten Muezzins', ringtone: 'Aus den Klingeltönen des Telefons', file: 'Aus den Dateien des Telefons' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Vorgeschlagener Ton', ringtone: 'Klingelton des Telefons', file: 'Audiodatei' },
+      soundHints: { adhan: 'Der in den Einstellungen gewählte Muezzin', takbir: 'Die ersten zwei Takbire des gewählten Muezzins', suggested: 'Einer der vorgeschlagenen Töne in den Einstellungen', ringtone: 'Aus den Klingeltönen des Telefons', file: 'Aus den Dateien des Telefons' },
       notPicked: 'Nicht gewählt',
       pick: 'Wählen',
       duration: 'Dauer',
@@ -1346,6 +1348,14 @@ export const de: Strings = {
       stop: 'Stopp',
       save: 'Speichern',
       noPicker: 'Die Klingeltonliste ließ sich auf diesem Telefon nicht öffnen',
+    },
+    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    alertSounds: {
+      title: 'Vorgeschlagene Töne für Hinweise',
+      use: 'Verwenden für',
+      before: (name) => `Vor ${name}`,
+      useA11y: (sound, where) => `${sound}, ${where}`,
+      note: 'Er wird ganz abgespielt. Eine Lautstärketaste des Telefons beendet ihn, oder das Wegwischen der Benachrichtigung.',
     },
     adhanFile: 'Audiodatei vom Telefon',
     adhanFileHint: 'Ersetzt die Stimme des Muezzins',

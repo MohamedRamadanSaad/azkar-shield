@@ -631,7 +631,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
           </View>
         </>
       )}
-      <CountsEditor visible={countsOpen} onClose={() => setCountsOpen(false)} />
+      <CountsEditor visible={countsOpen} onClose={() => setCountsOpen(false)} withOptions />
       <AzkarResetSheet
         visible={resetOpen}
         kind={kind}

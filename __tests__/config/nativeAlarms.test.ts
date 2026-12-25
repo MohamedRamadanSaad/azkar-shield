@@ -41,13 +41,40 @@ describe('native alarms', () => {
     const svc = source('AlarmSoundService.kt');
     // Not when the user tapped «إيقاف» or the app stopped it, and not for an adhan (it has its own notification).
     expect(svc).toContain('if (!stoppedByUser && leaveCopyAfter && shownTitle.isNotEmpty()) leaveCopy()');
-    expect(svc).toContain('leaveCopyAfter = item.optString("open") != "adhan"');
+    expect(svc).toContain('leaveCopyAfter = item.optString("open").isEmpty()');
     expect(svc.match(/stoppedByUser = true/g)?.length).toBe(2);
     // The copy can be swiped away and makes no sound.
     const copy = svc.slice(svc.indexOf('private fun leaveCopy('), svc.indexOf('private fun release('));
     expect(copy).toContain('.setAutoCancel(true)');
     expect(copy).not.toContain('setOngoing(true)');
     expect(copy).toContain('setSound(null, null)');
+  });
+
+  it('any volume or headset button stops the alarm, and swiping its notification away does too (25 Dec)', () => {
+    const svc = source('AlarmSoundService.kt');
+    const press = source('PressToStop.kt');
+    // The buttons: a remote media session takes them; one that reaches the phone's own volume is caught too.
+    expect(press).toContain('setPlaybackToRemote(');
+    expect(press).toMatch(/override fun onAdjustVolume\(direction: Int\) \{\s+if \(direction != 0\) pressAll\(\)/);
+    expect(press).toContain('override fun onMediaButtonEvent(');
+    expect(press).toContain('android.media.VOLUME_CHANGED_ACTION');
+    // One press stops the alarm and the azkar taps that began at the same minute.
+    expect(press).toContain('for (l in listening.toList()) l.onPress()');
+    // A night mode turning the ringer down must not cut an alarm: only the taps listen to that.
+    expect(press).toContain('if (anyVolume) addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)');
+    expect(svc).toContain('PressToStop(this, "AlarmSound", anyVolume = false) { stop(this) }');
+    // A sound played from the settings leaves the volume buttons to the volume.
+    expect(svc).toContain('if (shownId == PREVIEW) press.stop() else press.start()');
+    // Swiping: the notification is not pinned while it sounds, and its removal stops the sound.
+    const front = svc.slice(svc.indexOf('private fun startInForeground('), svc.indexOf('companion object'));
+    expect(front).toContain('.setOngoing(false)');
+    expect(front).toContain('.setDeleteIntent(stop)');
+    // The other notification, from the schedule (an adhan, an azkar reminder): seen first, then gone.
+    expect(svc).toContain('if (ownSeen && !shown)');
+    // Whatever ended the sound, nothing goes on listening.
+    const end = svc.slice(svc.indexOf('override fun onDestroy()'), svc.indexOf('/** A plain, silent notification'));
+    expect(end).toContain('press.stop()');
+    expect(end).toContain('handler.removeCallbacks(watchOwn)');
   });
 
   it('the adhan screen adds no second adhan notification while the phone is in use (15 Dec)', () => {
@@ -102,9 +129,9 @@ describe('the azkar vibration until opened (Mohamed, 16 and 17 Dec)', () => {
     expect(receiver).toContain('AzkarNudge.ACTION_STOP_USER -> {');
     expect(receiver).toContain('AzkarNudge.stopByUser(context');
     // Volume: a remote media session and the volume and ringer broadcasts, while the taps run.
-    expect(svc).toContain('setPlaybackToRemote(');
-    expect(svc).toContain('override fun onAdjustVolume(direction: Int) = userStop()');
-    expect(svc).toContain('AudioManager.RINGER_MODE_CHANGED_ACTION');
+    expect(svc).toContain('PressToStop(this, "AzkarNudge", anyVolume = true) { userStop() }');
+    expect(svc).toContain('press.start()');
+    expect(svc).toContain('press.stop()');
     expect(nudge).toContain('NudgeService.start(context, until)');
     // Stopping by the user ends that session's taps without counting its azkar as read: no restore, only the stop.
     const byUser = nudge.slice(nudge.indexOf('fun stopByUser('), nudge.indexOf('fun setTexts('));

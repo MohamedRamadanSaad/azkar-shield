@@ -1179,6 +1179,8 @@ export const fr: Strings = {
     sections: { reading: 'Lecture', tools: 'Outils', app: 'L’application' },
   },
   counts: {
+    /** The two tabs of the azkar page's settings. */
+    tabs: { order: 'Ordre', options: 'Texte et rappels' },
     open: 'Ordre et nombre des adhkar',
     hintNone: 'Chaque dhikr dans son ordre et son nombre d’origine',
     hintSome: (n) => `Adhkar au nombre modifié : ${n}`,
@@ -1343,8 +1345,8 @@ export const fr: Strings = {
       less: 'Une minute de moins',
       more: 'Une minute de plus',
       sound: 'Son',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
-      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Son proposé', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
+      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Un des sons proposés dans les réglages', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
       notPicked: 'Non choisi',
       pick: 'Choisir',
       duration: 'Durée',
@@ -1353,6 +1355,14 @@ export const fr: Strings = {
       stop: 'Arrêter',
       save: 'Enregistrer',
       noPicker: 'La liste des sonneries n’a pas pu s’ouvrir sur ce téléphone',
+    },
+    /** «أصوات مقترحة للتنبيهات», under the prayers' alerts. */
+    alertSounds: {
+      title: 'Sons proposés pour les alertes',
+      use: 'L’utiliser pour',
+      before: (name) => `Avant ${name}`,
+      useA11y: (sound, where) => `${sound}, ${where}`,
+      note: 'Il est joué en entier. Un bouton de volume du téléphone l’arrête, ou un balayage de sa notification.',
     },
     adhanFile: 'Fichier audio du téléphone',
     adhanFileHint: 'Remplace la voix du muezzin',

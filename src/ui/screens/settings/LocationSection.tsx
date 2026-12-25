@@ -1,6 +1,7 @@
 /** Settings, location and calculation: the place, weather, the calculation method and the reading size. */
 import { Pressable, Text, View } from 'react-native';
 import { METHODS } from '../../../domain/prayerTimes';
+import { stepFontSize } from '../../../domain/settings';
 import type { CalcMethod } from '../../../domain/types';
 import { SwitchRow } from '../../components/SettingsKit';
 import { locationLabel } from '../../useUi';
@@ -50,11 +51,11 @@ export function LocationSection({ locating, locError, onChoose, onGps, onMethod 
         <View style={row}>
           <Text style={title}>{t.settings.fontSize}</Text>
           <View style={styles.stepper}>
-            <Pressable testID="font-down" accessibilityRole="button" accessibilityLabel={t.settings.smaller} onPress={() => updateSettings((s) => ({ ...s, fontSize: Math.max(16, s.fontSize - 2) }))} style={stepBtn}>
+            <Pressable testID="font-down" accessibilityRole="button" accessibilityLabel={t.settings.smaller} onPress={() => updateSettings((s) => ({ ...s, fontSize: stepFontSize(s.fontSize, -1) }))} style={stepBtn}>
               <Text style={stepText}>−</Text>
             </Pressable>
             <Text testID="font-size" style={[styles.value, { color: c.accent }]}>{f.num(settings.fontSize)}</Text>
-            <Pressable testID="font-up" accessibilityRole="button" accessibilityLabel={t.settings.larger} onPress={() => updateSettings((s) => ({ ...s, fontSize: Math.min(34, s.fontSize + 2) }))} style={stepBtn}>
+            <Pressable testID="font-up" accessibilityRole="button" accessibilityLabel={t.settings.larger} onPress={() => updateSettings((s) => ({ ...s, fontSize: stepFontSize(s.fontSize, 1) }))} style={stepBtn}>
               <Text style={stepText}>+</Text>
             </Pressable>
           </View>

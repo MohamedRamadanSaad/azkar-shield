@@ -129,7 +129,9 @@ describe('notifications service', () => {
     await ensureChannels(api as never, 'ios');
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
     await ensureChannels(api as never, 'android');
-    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 8);
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledTimes(ANDROID_SOUND_FILES.length * 2 + 9);
+    // An azkar reminder whose suggested sound the app plays itself (25 Dec): it pops up, silent.
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('azkar_quiet', expect.objectContaining({ sound: null, enableVibrate: false }));
     // The regular sunnah after the adhan: quiet, it may come during the prayer.
     expect(api.setNotificationChannelAsync).toHaveBeenCalledWith('rawatib', expect.objectContaining({ sound: null, enableVibrate: false }));
     // «طالب العلم» pops up and shows in full on the lock screen, silently (Mohamed, 16 Dec: it only sat

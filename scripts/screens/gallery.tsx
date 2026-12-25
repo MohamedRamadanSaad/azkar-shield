@@ -1,8 +1,8 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-proof, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-prealarm, counts.
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-proof, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-sound, settings-suggested, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
 import { Loading } from '../../src/ui/components/Loading';
@@ -611,6 +611,9 @@ function Page() {
     case 'azkar-proof':
     case 'azkar-reset':
     case 'azkar-reset-e':
+    case 'azkar-options':
+    case 'azkar-options-end':
+    case 'azkar-order':
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
@@ -620,6 +623,10 @@ function Page() {
           {page === 'azkar-proof' ? <Press id="tab-virtue" /> : null}
           {/* azkar-reset(-e): the restart menu open, morning and evening (21 Dec). */}
           {page === 'azkar-reset' || page === 'azkar-reset-e' ? <Press id="reset" /> : null}
+          {/* The page's own settings, their two tabs (25 Dec): the list, and the text size, reminders and vibrations. */}
+          {page === 'azkar-order' ? <Press id="azkar-settings" /> : null}
+          {page === 'azkar-options' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /></> : null}
+          {page === 'azkar-options-end' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /><ScrollTo id="vibrate-zikr" /></> : null}
         </Frame>
       );
     case 'misbaha':
@@ -1182,6 +1189,7 @@ function Page() {
     case 'settings-adhan':
     case 'settings-prayers':
     case 'settings-sound':
+    case 'settings-suggested':
     case 'settings-prealarm':
     case 'settings-prealarm-custom':
     case 'settings-prayer-adhan':
@@ -1213,6 +1221,8 @@ function Page() {
           {page === 'settings-adhan' ? <Press id="adhan-check-head" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
           {page === 'settings-tools' ? <ScrollTo id="test-tools" /> : null}
+          {/* «أصوات مقترحة للتنبيهات» (25 Dec), under the prayers' alerts. */}
+          {page === 'settings-suggested' ? <ScrollTo id="alert-sound-jamanahum" /> : null}
           {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
           {page === 'settings-prealarm' || page === 'settings-prealarm-custom' ? <Press id="pre-alarm-asr" /> : null}

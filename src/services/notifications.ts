@@ -17,7 +17,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '../data/muezzins';
 import { muezzinOf } from '../domain/adhanSound';
-import { adhanScreenItems, alarmItems, customAdhan, nudgesAt, planNotifications, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
+import { adhanScreenItems, alarmItems, customAdhan, nudgesAt, planNotifications, reminderSound, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
@@ -31,6 +31,8 @@ export const CHANNELS = {
   /** Azkar reminders, with and without vibration (channel settings are fixed once created). */
   azkar: 'azkar_v2',
   azkarStill: 'azkar_still',
+  /** An azkar reminder whose sound the app plays itself (a suggested sound). */
+  azkarQuiet: 'azkar_quiet',
   /** Sunrise as a vibration only: the notification is silent and still, the helper vibrates. */
   vibrateOnly: 'sunrise_quiet',
   /** The adhan when the app plays the sound itself (the user's file, or cut short): the notification stays quiet. */
@@ -121,6 +123,12 @@ export async function ensureChannels(api: NotificationsApi = Notifications, os: 
     importance: Notifications.AndroidImportance.HIGH,
     enableVibrate: false,
   });
+  await api.setNotificationChannelAsync(CHANNELS.azkarQuiet, {
+    name: 'تذكير الأذكار بصوت مقترح',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: null,
+    enableVibrate: false,
+  });
   await api.setNotificationChannelAsync(CHANNELS.adhanQuiet, {
     name: 'الأذان بصوت من اختيارك',
     importance: Notifications.AndroidImportance.MAX,
@@ -189,6 +197,7 @@ export function channelFor(p: PlannedNotification, settings: Settings): string {
   if (p.kind === 'sunrise-vibrate') return CHANNELS.vibrateOnly;
   if (p.kind === 'talib' || p.kind === 'talib-quiz') return CHANNELS.talib;
   if (p.kind === 'rawatib') return CHANNELS.rawatib;
+  if (reminderSound(p, settings)) return CHANNELS.azkarQuiet;
   return CHANNELS.azkarStill;
 }
 
@@ -209,6 +218,8 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
 export function soundFor(p: PlannedNotification, settings: Settings, os: OS): string | false {
   if (p.kind === 'sunrise-vibrate' || p.kind === 'talib' || p.kind === 'talib-quiz' || p.kind === 'rawatib') return false;
   if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) return false;
+  // iOS has no alarm service: the reminder keeps the phone's own sound there.
+  if (os === 'android' && reminderSound(p, settings)) return false;
   if (p.kind !== 'adhan' && p.kind !== 'notify' && p.kind !== 'sunrise-notify') return 'default';
   const base = soundBase(muezzinOf(settings, p.prayer), p.prayer, p.kind === 'adhan' ? 'adhan' : 'short');
   return os === 'ios' ? iosSoundFile(base) : androidSoundFile(base);

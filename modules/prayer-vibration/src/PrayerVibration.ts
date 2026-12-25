@@ -55,7 +55,7 @@ export interface AlarmItem {
   readonly title: string;
   readonly body: string;
   /** An adhan: the app opens the adhan screen for this prayer while it plays. */
-  readonly open?: 'adhan';
+  readonly open?: 'adhan' | 'azkar';
   readonly prayer?: string;
 }
 

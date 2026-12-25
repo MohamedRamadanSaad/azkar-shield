@@ -21,6 +21,7 @@ import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
 import { Deferred, useStaged } from '../deferred';
 import { useUi } from '../useUi';
 import { GeneralSection } from './settings/GeneralSection';
+import { AlertSoundsSection } from './settings/AlertSoundsSection';
 import { AlertsSection } from './settings/AlertsSection';
 import { MuezzinSection } from './settings/MuezzinSection';
 import { LocationSection } from './settings/LocationSection';
@@ -105,6 +106,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       <GeneralSection />
 
       <AlertsSection onAdhan={setAdhanFor} onAlarm={setAlarmFor} />
+      <AlertSoundsSection />
 
       {/* What lies under the first screen comes in right after the tap, one part a frame (23 Dec). */}
       <Deferred ready={stage >= 1} height={220} testID="settings-loading-muezzin">

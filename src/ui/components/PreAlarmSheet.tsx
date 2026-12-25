@@ -6,6 +6,7 @@
 import { adhanOf, muezzinOf } from '../../domain/adhanSound';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ALERT_SOUNDS, alertSound } from '../../data/alertSounds';
 import { soundBase } from '../../data/muezzins';
 import { PRE_ALARM_MINUTES, PRE_ALARM_RANGE, PRE_ALARM_SECONDS, PRE_ALARM_SOUNDS, clampPreMinutes } from '../../domain/settings';
 import { inLangDigits } from '../../i18n/format';
@@ -33,11 +34,11 @@ interface Props {
   readonly pickers: SoundPickers;
 }
 
-const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', ringtone: 'music', file: 'file' };
+const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', suggested: 'bookmark', ringtone: 'music', file: 'file' };
 
 export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const { settings, updateSettings } = useApp();
-  const { t, f, rtl, tokens: c } = useUi();
+  const { t, f, rtl, lang, tokens: c } = useUi();
   const [draft, setDraft] = useState<PreAlarm | null>(null);
   const [playing, setPlaying] = useState(false);
   const [pickError, setPickError] = useState(false);
@@ -61,12 +62,16 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };
   const time = f.clock(at);
   const ringsAt = () => f.clock(new Date(at.getTime() - draft.minutes * 60_000));
+  /** A recitation is never cut by the timer: it plays to its end. */
+  const whole = draft.sound === 'suggested';
   const needsPick = draft.sound === 'ringtone' || draft.sound === 'file';
   const sourceOf = (): { kind: 'raw' | 'uri'; source: string } => {
     if (draft.sound === 'adhan') {
       const a = adhanOf(settings, prayer ?? undefined);
       return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer ?? undefined, 'adhan') };
     }
+    const own = draft.sound === 'suggested' ? alertSound(draft.suggested) : null;
+    if (own) return { kind: 'raw', source: own.raw };
     if (needsPick && draft.pick) return { kind: 'uri', source: draft.pick.uri };
     return { kind: 'raw', source: soundBase(muezzinOf(settings, prayer ?? undefined), undefined, 'short') };
   };
@@ -81,7 +86,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
       setDraft({ ...draft, sound, pick: picked });
       return;
     }
-    setDraft({ ...draft, sound });
+    setDraft(sound === 'suggested' ? { ...draft, sound, suggested: draft.suggested ?? ALERT_SOUNDS[0].id } : { ...draft, sound });
   };
   const test = () => {
     if (playing) {
@@ -89,7 +94,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
       setPlaying(false);
       return;
     }
-    prayerVibration.playSound({ ...sourceOf(), seconds: draft.seconds, title: t.settings.preAlarm.title(name), body: t.notif.preBody(name, time) });
+    prayerVibration.playSound({ ...sourceOf(), seconds: whole ? 0 : draft.seconds, title: t.settings.preAlarm.title(name), body: t.notif.preBody(name, time) });
     setPlaying(true);
   };
   const save = () => {
@@ -186,7 +191,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
           {PRE_ALARM_SOUNDS.map((sound) => {
             const on = draft.sound === sound;
             const pickable = sound === 'ringtone' || sound === 'file';
-            const sub = pickable && on && draft.pick ? draft.pick.name || t.settings.preAlarm.soundHints[sound] : t.settings.preAlarm.soundHints[sound];
+            const sub = sound === 'suggested' && on ? (alertSound(draft.suggested)?.title[lang] ?? '') : pickable && on && draft.pick ? draft.pick.name || t.settings.preAlarm.soundHints[sound] : t.settings.preAlarm.soundHints[sound];
             return (
               <Pressable key={sound} testID={`pre-alarm-sound-${sound}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => void choose(sound)} style={[styles.choice, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : c.card, borderWidth: on ? 2 : 1 }]}>
                 <View style={[styles.choiceIcon, { backgroundColor: c.bg }]}>
@@ -209,8 +214,12 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
           ) : null}
         </View>
 
-        <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.duration}</Text>
-        <Segmented testID="pre-alarm-seconds" label={t.settings.preAlarm.duration} value={String(draft.seconds)} onChange={(v) => setDraft({ ...draft, seconds: Number(v) })} options={PRE_ALARM_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />
+        {whole ? null : (
+          <>
+            <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.duration}</Text>
+            <Segmented testID="pre-alarm-seconds" label={t.settings.preAlarm.duration} value={String(draft.seconds)} onChange={(v) => setDraft({ ...draft, seconds: Number(v) })} options={PRE_ALARM_SECONDS.map((n) => ({ value: String(n), label: t.settings.preAlarm.seconds(n) }))} colors={seg} fill />
+          </>
+        )}
 
         <View style={styles.actions}>
           <Pressable testID="pre-alarm-test" accessibilityRole="button" onPress={test} style={[styles.btn, { borderColor: c.accent, backgroundColor: playing ? c.accent : 'transparent' }]}>

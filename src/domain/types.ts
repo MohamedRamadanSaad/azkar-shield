@@ -73,7 +73,9 @@ export interface PickedSound {
   readonly uri: string;
   readonly name: string;
 }
-export type PreAlarmSound = 'adhan' | 'takbir' | 'ringtone' | 'file';
+/** One of the app's suggested alarm sounds (data/alertSounds). */
+export type AlertSoundId = 'jamanahum';
+export type PreAlarmSound = 'adhan' | 'takbir' | 'suggested' | 'ringtone' | 'file';
 export interface PreAlarm {
   readonly on: boolean;
   /** 5, 10, 15 or 20 minutes before the prayer. */
@@ -81,6 +83,8 @@ export interface PreAlarm {
   readonly sound: PreAlarmSound;
   /** The ringtone or file, when the sound is one of those. */
   readonly pick: PickedSound | null;
+  /** Which suggested sound, when the sound is one of the app's own suggestions. */
+  readonly suggested?: AlertSoundId;
   /** Stop after this many seconds; 0 plays it whole. */
   readonly seconds: number;
 }
@@ -99,6 +103,8 @@ export interface AzkarReminder {
   readonly anchor: ReminderAnchor;
   /** Minutes after the start (Fajr/Asr) or before the end (sunrise/Maghrib). */
   readonly minutes: number;
+  /** A suggested sound in place of the phone's own notification sound. */
+  readonly sound?: AlertSoundId;
 }
 
 export interface VibrationSettings {

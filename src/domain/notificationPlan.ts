@@ -8,6 +8,7 @@
  * Texts are short on purpose: a heads-up banner over another app shows only
  * one line of title and one of body, so nothing may need truncating.
  */
+import { alertSound, type AlertSound } from '../data/alertSounds';
 import { kindOf } from './talibSources';
 import { adhanOf, muezzinOf } from './adhanSound';
 import { locationLabel } from '../data/places';
@@ -207,8 +208,11 @@ export interface AlarmPlan {
   readonly seconds: number;
   readonly title: string;
   readonly body: string;
-  /** An adhan (not a pre-alarm): the app opens the adhan screen for this prayer while it plays. */
-  readonly open?: 'adhan';
+  /**
+   * What the schedule's own notification at that moment is about (a pre-alarm has none). An adhan: the
+   * app opens the adhan screen for this prayer while it plays.
+   */
+  readonly open?: 'adhan' | 'azkar';
   readonly prayer?: PrayerId;
 }
 
@@ -217,9 +221,15 @@ export function customAdhan(settings: Settings, prayer: PrayerId | undefined): b
   return adhanOf(settings, prayer).kind === 'file' || settings.adhanSeconds > 0;
 }
 
+/** The suggested sound of an azkar reminder, if one was chosen: the app plays it, and the notification stays quiet. */
+export function reminderSound(p: Pick<PlannedNotification, 'kind'>, settings: Settings): AlertSound | null {
+  return p.kind === 'azkar-m' ? alertSound(settings.reminders.m.sound) : p.kind === 'azkar-e' ? alertSound(settings.reminders.e.sound) : null;
+}
+
 /**
- * The sounds the app plays itself: every pre-prayer alarm, and the adhan when it is the
- * user's own file or must stop after some minutes (a notification channel can do neither).
+ * The sounds the app plays itself: every pre-prayer alarm, the adhan when it is the user's own file
+ * or must stop after some minutes (a notification channel can do neither), and an azkar reminder
+ * with a suggested sound.
  */
 export function alarmItems(plan: readonly PlannedNotification[], settings: Settings): AlarmPlan[] {
   const items: AlarmPlan[] = [];
@@ -233,11 +243,15 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
       const sound =
         pre.sound === 'adhan' ? adhanSound(p.prayer)
         : pre.sound === 'takbir' ? { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') }
+        : pre.sound === 'suggested' ? { kind: 'raw' as const, source: alertSound(pre.suggested)?.raw ?? soundBase(muezzinOf(settings, p.prayer), undefined, 'short') }
         : pre.pick ? { kind: 'uri' as const, source: pre.pick.uri }
         : { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') };
-      items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.seconds, title: p.title, body: p.body });
+      items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.sound === 'suggested' ? 0 : pre.seconds, title: p.title, body: p.body });
     } else if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) {
       items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer });
+    } else {
+      const a = reminderSound(p, settings);
+      if (a) items.push({ id: p.id, at: p.at.getTime(), kind: 'raw', source: a.raw, seconds: 0, title: p.title, body: p.body, open: 'azkar' });
     }
   }
   return items;

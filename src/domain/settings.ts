@@ -1,4 +1,5 @@
 /** Default settings and a defensive merge for stored settings. */
+import { alertSound } from '../data/alertSounds';
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { DEFAULT_HIDDEN, LEGACY_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
@@ -31,6 +32,9 @@ export const DEFAULT_THEME_ID = DESIGN.theme;
 const MUEZZIN_MOVES: Record<string, MuezzinId> = { added: 'qassas', chime: 'mulla' };
 /** Reading size for the azkar text. Version 1 used 22, which read too large. */
 export const DEFAULT_FONT_SIZE = 19;
+/** How small and how large the azkar's text goes, and one press of − or +. */
+export const FONT_SIZE = { min: 16, max: 34, step: 2 } as const;
+export const stepFontSize = (size: number, by: -1 | 1): number => Math.max(FONT_SIZE.min, Math.min(FONT_SIZE.max, size + by * FONT_SIZE.step));
 const V1_DEFAULT_FONT_SIZE = 22;
 
 /** The quick choices for the alarm before a prayer; any other minute count is typed (Mohamed, 13 Dec). */
@@ -43,7 +47,7 @@ export function clampPreMinutes(n: number): number {
 }
 export const PRE_ALARM_SECONDS: readonly number[] = [30, 60, 120, 0];
 export const ADHAN_SECONDS: readonly number[] = [120, 180, 240, 0];
-export const PRE_ALARM_SOUNDS: readonly PreAlarmSound[] = ['adhan', 'takbir', 'ringtone', 'file'];
+export const PRE_ALARM_SOUNDS: readonly PreAlarmSound[] = ['adhan', 'takbir', 'suggested', 'ringtone', 'file'];
 export const DEFAULT_PRE_ALARM: PreAlarm = { on: false, minutes: 10, sound: 'takbir', pick: null, seconds: 60 };
 const NO_PRE_ALARMS: Record<PrayerId, PreAlarm> = { fajr: DEFAULT_PRE_ALARM, dhuhr: DEFAULT_PRE_ALARM, asr: DEFAULT_PRE_ALARM, maghrib: DEFAULT_PRE_ALARM, isha: DEFAULT_PRE_ALARM };
 
@@ -288,12 +292,14 @@ export function cleanPreAlarm(p: unknown): PreAlarm {
   const o = (p ?? {}) as Partial<PreAlarm>;
   const sound = PRE_ALARM_SOUNDS.includes(o.sound as PreAlarmSound) ? (o.sound as PreAlarmSound) : DEFAULT_PRE_ALARM.sound;
   const pick = cleanPick(o.pick);
+  const suggested = alertSound(o.suggested)?.id;
   return {
     on: o.on === true,
     minutes: typeof o.minutes === 'number' && Number.isFinite(o.minutes) ? clampPreMinutes(o.minutes) : DEFAULT_PRE_ALARM.minutes,
-    // A ringtone or file that was never picked falls back to the takbir.
-    sound: (sound === 'ringtone' || sound === 'file') && !pick ? 'takbir' : sound,
+    // A ringtone or file that was never picked, or a suggestion no longer offered, falls back to the takbir.
+    sound: ((sound === 'ringtone' || sound === 'file') && !pick) || (sound === 'suggested' && !suggested) ? 'takbir' : sound,
     pick,
+    ...(suggested ? { suggested } : {}),
     seconds: PRE_ALARM_SECONDS.includes(o.seconds as number) ? (o.seconds as number) : DEFAULT_PRE_ALARM.seconds,
   };
 }
@@ -342,6 +348,7 @@ function readReminder(raw: unknown, kind: SessionKind): AzkarReminder {
       on: typeof r.on === 'boolean' ? r.on : fallback.on,
       anchor: r.anchor === 'before' || r.anchor === 'after' ? r.anchor : fallback.anchor,
       minutes: clamp(r.minutes, REMINDER_MINUTES.min, REMINDER_MINUTES.max, fallback.minutes),
+      ...(alertSound(r.sound) ? { sound: r.sound } : {}),
     };
   }
   const legacyOn = kind === 'm' ? s.morningReminder : s.eveningReminder;
@@ -385,7 +392,7 @@ function migrateSunrise(s: Partial<Settings>): SunriseAlert {
 
 /** Version-1 settings stored the old default (22); move those to the new default. */
 function migrateFontSize(s: Partial<Settings>): number {
-  const size = clamp(s.fontSize, 16, 34, DEFAULT_FONT_SIZE);
+  const size = clamp(s.fontSize, FONT_SIZE.min, FONT_SIZE.max, DEFAULT_FONT_SIZE);
   const isV1 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 2;
   return isV1 && size === V1_DEFAULT_FONT_SIZE ? DEFAULT_FONT_SIZE : size;
 }

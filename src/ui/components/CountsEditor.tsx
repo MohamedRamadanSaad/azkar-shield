@@ -7,6 +7,9 @@
  * - a number field the user types. A valid count (1–1000) is saved at once;
  *   leaving a field empty or invalid puts the current count back. Changed
  *   counts show the original under the title.
+ *
+ * Opened from the azkar page (`withOptions`) it has two tabs (Mohamed, 25 Dec): this list on the
+ * right, and the text size, reminders and vibrations on the left (AzkarOptions).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -18,7 +21,9 @@ import { allOrderedIndices, moveInOrder, toggleEssential } from '../../domain/es
 import { Icon } from './Icon';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
+import { AzkarOptions } from './AzkarOptions';
 import { BottomSheet } from './BottomSheet';
+import { Segmented } from './Segmented';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
@@ -145,11 +150,15 @@ function CountField({ id, index, position, num, last, value, starred, starLocked
   );
 }
 
-export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+type Tab = 'order' | 'options';
+
+export function CountsEditor({ visible, onClose, withOptions = false }: { visible: boolean; onClose: () => void; withOptions?: boolean }) {
   const { settings, updateSettings } = useApp();
   const { t, f, rtl, lang, tokens: c } = useUi();
   // The zikr whose text is open over the list.
   const [preview, setPreview] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('order');
+  const options = withOptions && tab === 'options';
   // What the azkar settings were when the sheet opened: «إلغاء» puts them back (Mohamed, 5 Dec).
   const opened = useRef<Pick<Settings, 'counts' | 'order' | 'essentials' | 'hidden'> | null>(null);
   useEffect(() => {
@@ -157,6 +166,7 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
       opened.current = { counts: settings.counts, order: settings.order, essentials: settings.essentials, hidden: settings.hidden };
     } else {
       setPreview(null);
+      setTab('order');
       opened.current = null;
     }
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,15 +193,43 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
 
   return (
     <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
-          <View style={styles.header}>
-            <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{t.counts.title}</Text>
+          <View style={[styles.header, styles.headerWrap]}>
+            <Text accessibilityRole="header" style={[styles.headingWhole, { color: c.ink }]}>{withOptions ? t.settings.azkarSettings : t.counts.title}</Text>
+            {/* «إلغاء» puts the list back as it was: the other tab has nothing to put back. */}
+            <View style={styles.headerButtons}>
+            {options ? null : (
             <Pressable testID="counts-cancel" accessibilityRole="button" accessibilityLabel={t.counts.cancelA11y} onPress={cancel} style={styles.close}>
               <Text style={[styles.closeText, { color: dirty ? OFF : c.muted }]}>{t.counts.cancel}</Text>
             </Pressable>
+            )}
             <Pressable testID="counts-close" accessibilityRole="button" onPress={onClose} style={styles.close}>
               <Text style={[styles.closeText, { color: c.accent }]}>{t.counts.done}</Text>
             </Pressable>
+            </View>
           </View>
+          {withOptions ? (
+            // Its own box: the bar would otherwise give up its height to the long list under it.
+            <View style={styles.tabs}>
+            <Segmented<Tab>
+              testID="azkar-settings-tab"
+              label={t.settings.azkarSettings}
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'order', label: t.counts.tabs.order },
+                { value: 'options', label: t.counts.tabs.options },
+              ]}
+              colors={{ track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted }}
+              fill
+            />
+            </View>
+          ) : null}
+          {options ? (
+            <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+              <AzkarOptions />
+            </ScrollView>
+          ) : (
+          <>
           <Text style={[styles.note, { color: c.muted }]}>{t.counts.note}</Text>
           <Pressable
             testID="counts-show-all"
@@ -243,6 +281,8 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
               <Text style={[styles.resetText, { color: c.accent }]}>{t.counts.reset}</Text>
             </Pressable>
           ) : null}
+          </>
+          )}
           {previewZikr ? (
             <View testID="counts-preview" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
               <Pressable testID="counts-preview-backdrop" accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPreview(null)} />
@@ -280,10 +320,15 @@ export function CountsEditor({ visible, onClose }: { visible: boolean; onClose: 
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { fontFamily: FONTS.bold, fontSize: 18 },
+  // A long title (German, large text) keeps its words whole and the buttons go under it.
+  headerWrap: { flexWrap: 'wrap' },
+  headingWhole: { flexGrow: 1, flexShrink: 1, fontFamily: FONTS.bold, fontSize: 18 },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', marginStart: 'auto' },
+  heading: { flex: 1, minWidth: 0, fontFamily: FONTS.bold, fontSize: 18 },
   close: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
   closeText: { fontFamily: FONTS.semibold, fontSize: 14 },
   note: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
+  tabs: { flexShrink: 0 },
   list: { flexGrow: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 64, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   power: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
