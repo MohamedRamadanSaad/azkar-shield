@@ -38,7 +38,7 @@ const errors: Readonly<Record<string, string>> = {
 const ar = {
   /** Between two parts of a line. */
   comma: '، ',
-  title: 'المسابقات والأكاديميات',
+  title: 'أكاديميات القرآن والمسابقات',
   mine: 'أكاديميتي',
   error: (word: string) => errors[word] ?? errors.server,
   retry: 'أعد المحاولة',

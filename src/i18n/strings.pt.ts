@@ -1136,7 +1136,7 @@ export const pt: Strings = {
     feedbackSubject: 'Nota sobre a aplicação Escudo do Muçulmano',
     feedbackBody: (version) => `\n\n\nVersão: ${version}`,
   },
-  academy: 'Concursos e academias',
+  academy: 'Academias do Alcorão e concursos',
   kunuz: {
     title: 'Sites islâmicos',
     search: 'Procurar um site',
