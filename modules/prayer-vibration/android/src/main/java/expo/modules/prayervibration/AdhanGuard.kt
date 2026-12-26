@@ -206,14 +206,7 @@ object AdhanGuard {
   /** The phone closed the service (a swipe from the recent apps on some makers): back in a few seconds. */
   fun wakeSoon(context: Context) {
     val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    val time = System.currentTimeMillis() + 3_000L
-    try {
-      val pi = pendingIntent(context, REQUEST_WAKE)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
-      else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
-    } catch (e: Exception) {
-      Log.w(TAG, "wake not set", e)
-    }
+    at(alarms, System.currentTimeMillis() + 3_000L, pendingIntent(context, REQUEST_WAKE))
   }
 
   private fun pendingIntent(context: Context, request: Int): PendingIntent =

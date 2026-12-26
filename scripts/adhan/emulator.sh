@@ -23,7 +23,10 @@ say "| when | service | foreground | guard alarms | processes |"
 say "|---|---|---|---|---|"
 state "installed, not opened"
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
-sleep 60
+sleep 40
+# Past the welcome pages: «تخطٍّ» in the top corner.
+S=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${S%x*}; H=${S#*x}
+adb shell input tap $((W * 17 / 100)) $((H * 82 / 1000)); sleep 40
 state "opened"
 adb exec-out screencap -p > opened.png || true
 adb shell input keyevent KEYCODE_HOME; sleep 2
@@ -53,7 +56,8 @@ say "adhans held: $(sed -n 1p times.txt)"
 at() { # name line
   set -- "$1" $(sed -n "$2p" times.txt); [ "$3" = 0 ] && { say "- $1: none"; return; }
   adb shell "date -u @$(($3 - 25))" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1
-  adb logcat -c || true; adb shell input keyevent KEYCODE_SLEEP; sleep 50
+  adb logcat -c || true; adb shell input keyevent KEYCODE_SLEEP; sleep 55
+  adb exec-out screencap -p > "at-${2//:/-}.png" 2> /dev/null || true
   say "- $1: $2, shown: $(notes), from the guard: $(adb logcat -d -s AdhanGuard | grep -c "given from the guard: $2")"
 }
 at "the next adhan" 2
@@ -63,12 +67,15 @@ say ""
 say "| when | service | foreground | guard alarms | processes |"
 say "|---|---|---|---|---|"
 state "restarted, not opened"
-adb shell am force-stop $P; sleep 8
+adb shell am force-stop $P; sleep 25
 state "force stop"
+say "| stopped | $(adb shell dumpsys package $P | grep -m1 -o "stopped=[a-z]*") | | | |"
 adb reboot; up; adb root > /dev/null 2>&1; adb wait-for-device
 state "force stop then restarted"
+say "| stopped | $(adb shell dumpsys package $P | grep -m1 -o "stopped=[a-z]*") | | | |"
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 40
 state "opened again"
 adb logcat -d | grep -E "FATAL EXCEPTION|ForegroundService.*(NotAllowed|DidNot)|AdhanGuard" | tail -15 > crash.txt
 [ -s crash.txt ] && { say ""; say '```'; say "$(cat crash.txt)"; say '```'; }
+adb shell cat $FILE > after.xml 2> /dev/null; adb exec-out screencap -p > again.png || true
 exit 0
