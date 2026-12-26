@@ -2,7 +2,7 @@
 import type { Ayah } from '../../domain/academy';
 import type { SessionKind } from '../../domain/types';
 import { academyText as A } from '../../i18n/academy';
-import { currentStaff, type AcademyState } from './store';
+import { currentStaff, currentStudent, type AcademyState } from './store';
 
 export type AcademyView =
   | { at: 'home' }
@@ -28,6 +28,10 @@ export type AcademyView =
   | { at: 'wird'; id: string }
   | { at: 'review'; id: string }
   | { at: 'contestEdit'; id?: string }
+  /** «إدخال الدرجات»: everyone in it, with a box for the recitation beside each. */
+  | { at: 'marks'; id: string }
+  /** «الإشعارات»: everything that reached him, whoever he is. */
+  | { at: 'alerts' }
   | { at: 'judge'; id: string; student: string }
   /** The manager's parts, each out of its tile. */
   | { at: 'follow' }
@@ -70,6 +74,8 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       if (s.session && s.choosing === 'role') return A.enter.title;
       if (!s.session || s.choosing) return A.title;
       const staff = s.session.role !== 'student' ? currentStaff(s) : null;
+      // His request is before him, not an academy of his yet.
+      if (!staff && s.signUp && !currentStudent(s)) return A.manage.apply.title;
       return staff ? staff.circle || staff.academy : A.mine;
     }
     case 'enter':
@@ -146,6 +152,10 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       return A.review.title;
     case 'contestEdit':
       return view.id ? A.committee.edit : A.committee.fresh;
+    case 'alerts':
+      return A.alerts.title;
+    case 'marks':
+      return A.committee.marks;
     case 'judge':
       return A.committee.judge;
   }

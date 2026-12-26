@@ -11,9 +11,9 @@ import { useApp } from '../../state/AppState';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { useBackStep } from '../backSteps';
-import { softLayout } from '../motion';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { clockAt, wordOfError } from './circles';
 import { DayPicker } from './DayPicker';
 import { byAge, byCircle, byGender, Filtered } from './filter';
@@ -212,10 +212,8 @@ export function TimetablePage({ nav }: { nav: AcademyNav }) {
   const [sure, setSure] = useState<string | null>(null);
   const { busy, error: failed, run } = useWork();
   const t = A.follow.table;
-  const show = (on: boolean) => {
-    softLayout();
-    setAdding(on);
-  };
+  const morph = useFormMorph();
+  const show = (on: boolean) => morph.turn(on, () => setAdding(on));
   useBackStep(adding, () => show(false));
   if (!data) return <Page testID="academy-table"><Asking error={error} onRetry={reload} /></Page>;
   const edit = may(staff, 'circles');
@@ -226,8 +224,8 @@ export function TimetablePage({ nav }: { nav: AcademyNav }) {
   // The week from today on, so the next circle is at the top.
   const week = Array.from({ length: 7 }, (_, i) => addDaysToKey(today, i)).map((day) => ({ day, list: onDay(dayOf(day).getDay()), off: holidayOn(off, day) })).filter((x) => x.list.length);
   return (
-    <Page testID="academy-table" footer={edit && !adding ? <Button testID="holiday-new" icon="plus" text={t.add} onPress={() => show(true)} /> : undefined}>
-      {adding ? <HolidayForm staff={staff.id} today={today} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /> : null}
+    <Page testID="academy-table" footer={edit && !adding ? <MorphButton morph={morph}><Button testID="holiday-new" icon="plus" text={t.add} onPress={() => show(true)} /></MorphButton> : undefined}>
+      {adding ? <MorphForm morph={morph}><HolidayForm staff={staff.id} today={today} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /></MorphForm> : null}
       {week.length ? (
         <Card>
           {week.map(({ day, list, off: h }, i) => (
@@ -297,7 +295,7 @@ function HolidayForm({ staff, today, onDone, onCancel }: { staff: string; today:
             await api.send('POST', 'holidays', { staff, ...x, name: tidyName(x.name) });
             await onDone();
           })} />
-          <Button testID="holiday-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+          <Button testID="holiday-cancel" flex kind="soft" text={A.cancel} onPress={onCancel} />
         </View>
       </View>
     </Card>

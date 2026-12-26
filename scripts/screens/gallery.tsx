@@ -62,6 +62,7 @@ import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScree
 import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
 import { academy } from '../../src/ui/academy/store';
 import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
+import { httpAcademyApi } from '../../src/services/academyApi';
 import { demoAcademyApi } from '../../src/services/academyDemo';
 import type { Academy, Me, StaffContest, StudentHome } from '../../src/domain/academy';
 import { planItems } from '../../src/domain/academyFollow';
@@ -454,7 +455,7 @@ const services = {
   updateWidgets: async () => undefined,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   quran: memoryQuran(require('../quran/sample.json')),
-  stats: memoryStatsStore(page === 'stats-store' ? STORE_MONTH : { sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
+  stats: memoryStatsStore(page === 'app-live' ? undefined : page === 'stats-store' ? STORE_MONTH : { sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
@@ -735,6 +736,19 @@ function AppAcademy() {
       academy.use(api, { ready: true, role: 'admin', me: await api.get<Me>('me'), session: { token: 'demo', role: 'admin', academyId: 'alnoor' } });
       setReady(true);
     })();
+  }, []);
+  return ready ? <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /> : null;
+}
+
+/**
+ * The real app shell on a real academies' server (?api=http://…), with the clock running: academy-cycle.mjs drives it
+ * through an academy's whole life, a phone for each person (needs useTestBuild true).
+ */
+function AppLive() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    academy.use(httpAcademyApi(new URLSearchParams(window.location.search).get('api')!));
+    setReady(true);
   }, []);
   return ready ? <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /> : null;
 }
@@ -1121,6 +1135,8 @@ function Page() {
           <PressN id="onboarding-next" n={page === 'onboarding' ? 0 : page === 'onboarding-location' ? 1 : page === 'onboarding-quran' ? 3 : 5} />
         </>
       );
+    case 'app-live':
+      return <AppLive />;
     case 'app-academy':
       return <AppAcademy />;
     case 'app-mushaf':
@@ -1480,7 +1496,7 @@ function Root() {
     // The insets are given directly (a provider would measure the browser's, which are zero).
     <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }}>
       <SafeAreaInsetsContext.Provider value={SYSTEM_BARS}>
-        <AppProvider services={services} clock={() => NOW}>
+        <AppProvider services={services} clock={() => (page === 'app-live' ? new Date() : NOW)}>
           <Page />
         </AppProvider>
         <SystemBars />

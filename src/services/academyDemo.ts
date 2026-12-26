@@ -4,11 +4,12 @@
  * the three; a request sent as a student is there for the sheikh to accept.
  */
 import { PERMS, type Application, type ApplyForm, type CircleInfo, type Invite, type Links, type Panel, type Perm, type StaffMember } from '../domain/academyManage';
+import type { AcademyAlert, AlertKind } from '../domain/academy';
 import type { Branch, Cup, LogLine, StaffExam } from '../domain/academyShine';
 import type { CameState, Child, ChildPage, Holiday, PlanItem, Sitting } from '../domain/academyFollow';
 import { CAME } from '../domain/academyFollow';
 import type { Academy, AcademyLook, Ayah, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
-import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, PRAYER_IDS } from '../domain/academy';
+import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, PRAYER_IDS, winnersOf } from '../domain/academy';
 import { dateKey } from '../domain/sessions';
 import { addDaysToKey } from '../domain/wird';
 import { AcademyError, type AcademyApi, type LoginStart } from './academyApi';
@@ -94,8 +95,8 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   ];
   const days = new Map<string, DayLog>();
   const contests: Contest[] = [
-    { id: 'c1', name: 'مسابقة رمضان', from: [46, 1], to: [114, 6], start: addDaysToKey(today(), -18), test: addDaysToKey(today(), 9), days: 27, weights: [70, 15, 15], jabr: 15, done: false },
-    { id: 'c2', name: 'مسابقة جزء عمّ', from: [78, 1], to: [114, 6], start: today(), test: addDaysToKey(today(), 40), days: 40, weights: [70, 15, 15], jabr: 15, done: false },
+    { id: 'c1', name: 'مسابقة رمضان', from: [46, 1], to: [114, 6], start: addDaysToKey(today(), -18), test: addDaysToKey(today(), 9), days: 27, weights: [70, 15, 15], jabr: 15, per: 1000, winners: 3, done: false },
+    { id: 'c2', name: 'مسابقة جزء عمّ', from: [78, 1], to: [114, 6], start: today(), test: addDaysToKey(today(), 40), days: 40, weights: [70, 15, 15], jabr: 15, per: 1000, winners: 3, done: false },
   ];
   const entries: Entry[] = students.slice(1).map((s, i) => ({ contest: 'c1', student: s.id, number: `RM-2027-${1000 + i}`, quran: i < 2 ? 660 - 80 * i : null, prayers: null, jabr: i === 0 ? 10 : null, result: null }));
   let signedIn: string | null = null;
@@ -156,26 +157,53 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     const dhikr = s.mine ? list.reduce((n, d) => n + d.dhikr, 0) : s.dhikr;
     const beads = s.mine ? list.reduce((n, d) => n + d.beads, 0) : Math.round(s.dhikr / 3);
     const share = (weight: number, n: number, all: number) => Math.min(weight * 10, Math.round((weight * 10 * n) / Math.max(1, all)));
-    return { azkar: share(c.weights[1], said, 2 * total), said, of: 2 * total, prayers: share(c.weights[2], prayed, 14 * total), dhikr, beads, suggest: Math.min(JABR_MAX, Math.round((c.jabr * (dhikr + beads)) / 1000)) };
+    return { azkar: share(c.weights[1], said, 2 * total), said, of: 2 * total, prayers: share(c.weights[2], prayed, 14 * total), dhikr, beads, suggest: Math.min(JABR_MAX, Math.round((c.jabr * (dhikr + beads)) / (c.per ?? 1000))) };
   };
   const rowOf = (c: Contest, e: Entry): Contestant => {
     const s = find(e.student);
     const x = counted(c, s);
     const prayers = e.prayers ?? x.prayers;
-    return { id: s.id, name: s.name, age: ageOn(s.birth, today()), number: e.number, quran: e.quran, azkar: x.azkar, prayers, counted: x.prayers, dhikr: x.dhikr, beads: x.beads, suggest: x.suggest, jabr: e.jabr, total: (e.quran ?? 0) + x.azkar + prayers + (e.jabr ?? 0) };
+    return { id: s.id, name: s.name, age: ageOn(s.birth, today()), number: e.number, quran: e.quran, azkar: x.azkar, prayers, counted: x.prayers, dhikr: x.dhikr, beads: x.beads, suggest: x.suggest, jabr: e.jabr, gives: e.jabr ?? x.suggest, total: (e.quran ?? 0) + x.azkar + prayers + (e.jabr ?? x.suggest) };
   };
   const settle = (c: Contest) => {
     if (!c.done) return;
-    for (const e of entries.filter((x) => x.contest === c.id)) {
+    const all = entries.filter((x) => x.contest === c.id);
+    const first = winnersOf(all.map((e) => rowOf(c, e)), c.winners ?? 3, c.weights[0] > 0);
+    for (const e of all) {
       const r = rowOf(c, e);
       const x = counted(c, find(e.student));
-      e.result = { total: r.total, quran: r.quran, azkar: r.azkar, prayers: r.prayers, jabr: r.jabr ?? 0, said: x.said, of: x.of, dhikr: x.dhikr + x.beads };
+      e.result = { place: first.find((w) => w.row.id === r.id)?.place ?? 0, total: r.total, quran: r.quran, azkar: r.azkar, prayers: r.prayers, jabr: r.gives ?? 0, said: x.said, of: x.of, dhikr: x.dhikr + x.beads };
     }
+  };
+  /** The announcement that goes with a contest. */
+  const tell = (x: unknown) => {
+    const said = x as { title?: string; body?: string } | undefined;
+    if (said?.title) news.unshift({ id: id('n'), circle: '', title: said.title, body: said.body ?? '', at: now(), read: 0 });
   };
   const mineOf = (c: Contest, sid: string): MyContest => ({ ...c, number: entryOf(c.id, sid)?.number ?? null, result: entryOf(c.id, sid)?.result ?? null });
   const staffOf = (c: Contest): StaffContest => ({ ...c, entrants: entries.filter((e) => e.contest === c.id).length });
 
+  let alertsAt = 0;
+  /** «الإشعارات» of the made-up academy, for whoever is in: a student of this phone's, or its teacher and manager. */
+  const alerts = (): AcademyAlert[] => {
+    const one = (kind: AlertKind, ref: string, at: number, more: Partial<AcademyAlert>): AcademyAlert => ({ id: `${kind}-${ref}`, kind, ref, at, student: '', staff: '', academy: academyNow.id, academyName: academyNow.name, who: '', title: '', body: '', place: 0, total: 0, n: 0, day: '', fresh: at > alertsAt, ...more });
+    const of = (s: Row) => ({ student: s.id, who: s.name });
+    const his = students.filter((s) => s.mine).flatMap((s) => [
+      ...(s.state === 'accepted' ? [one('accepted', s.id, now() - 9 * 86400, of(s))] : []),
+      ...(s.state === 'accepted' ? newsFor(s).map((x) => one('news', x.id, x.at, { ...of(s), title: x.title, body: x.body, ref: '' })) : []),
+      ...wirds.filter((w) => w.student === s.id).map((w) => one('wird', w.id, now() - 3600, { ...of(s), n: 1, day: w.due })),
+      ...subs.filter((b) => b.student === s.id && b.state === 'done').map((b) => one('reply', b.id, b.repliedAt, { ...of(s), title: b.kind })),
+      ...entries.filter((e) => e.student === s.id && e.result).map((e) => one('result', e.contest, now() - 60, { ...of(s), title: contest(e.contest).name, place: e.result!.place, total: e.result!.total })),
+    ]);
+    const run = [
+      ...students.filter((s) => s.state === 'waiting').map((s) => one('request', s.id, now() - 1800, { staff: 'a1', who: s.name })),
+      ...entries.map((e) => one('entry', `${e.contest}-${e.student}`, now() - 2 * 86400, { staff: 'a1', who: find(e.student).name, title: contest(e.contest).name, ref: e.contest })),
+      ...subs.filter((b) => b.state === 'new').map((b) => one(b.kind === 'tasmee' ? 'tasmee' : 'question', b.id, b.createdAt, { staff: b.teacher, who: find(b.student).name })),
+    ];
+    return (his.length ? his : run).sort((a, b) => b.at - a.at);
+  };
   const get = (path: string, q: Record<string, string>): unknown => {
+    if (path === 'alerts') return { alerts: alerts() };
     if (path.startsWith('invites/')) {
       const c = circlesNow().find((x) => x.code === path.split('/')[1]);
       return c ? ({ academy: ACADEMY.id, circle: c, full: false } satisfies Invite) : fail('bad_code');
@@ -327,6 +355,10 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       s.decidedAt = now();
       return { ok: true };
     }
+    if (path === 'alerts') {
+      alertsAt = now();
+      return { ok: true };
+    }
     if (path === 'applications') {
       const x = { ...(b as unknown as ApplyForm), id: id('p'), phone: signedIn ?? '', state: 'waiting' as const, reason: '', createdAt: now() };
       applications.unshift(x);
@@ -469,13 +501,16 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       return { ok: true };
     }
     if (path === 'contests') {
-      const c = { id: String(b.id ?? id('c')), name: String(b.name), from: b.from as Ayah, to: b.to as Ayah, start: String(b.start), test: String(b.test), weights: b.weights as Contest['weights'], jabr: Number(b.jabr) };
+      const c = { id: String(b.id ?? id('c')), name: String(b.name), from: b.from as Ayah, to: b.to as Ayah, start: String(b.start), test: String(b.test), weights: b.weights as Contest['weights'], jabr: Number(b.jabr), per: Number(b.per ?? 1000), winners: Number(b.winners ?? 3) };
       const at = contests.findIndex((x) => x.id === c.id);
       let n = 0;
       while (addDaysToKey(c.start, n) < c.test) n += 1;
       const next: Contest = { ...c, days: n, done: contests[at]?.done ?? false };
       if (at >= 0) contests[at] = next;
-      else contests.push(next);
+      else {
+        contests.push(next);
+        tell(b.news);
+      }
       settle(next);
       return { id: c.id };
     }
@@ -484,6 +519,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       const what = path.split('/')[2];
       if (what === 'results') {
         if (today() < c.test) return fail('early');
+        if (!c.done) tell(b.news);
         contests[contests.indexOf(c)] = { ...c, done: true };
         settle(contest(sid));
         return { ok: true };

@@ -35,7 +35,7 @@ export const manageFr: AcademyText['manage'] = {
     students: 'Élèves', circles: 'Cercles', teachers: 'Enseignants', supers: 'Superviseurs', contests: 'Concours', follow: 'Suivi', look: 'Page de l’académie',
     followHint: 'Wirds, récitations, questions', contestsHint: 'Annonce et notes', lookHint: 'Logo, couleur, liens', supersHint: 'Ceux qui vous aident',
     waiting: counted('demande en attente', 'demandes en attente'), circlesN: counted('cercle', 'cercles'), teachersN: counted('enseignant', 'enseignants'), supersN: counted('superviseur', 'superviseurs'),
-    noneYet: 'Ajouter', start: 'Préparez votre académie', steps: ['Logo et liens', 'Enseignants', 'Cercles', 'Inviter des élèves'], noRating: 'La note apparaît après trois avis.',
+    noneYet: 'Ajouter', start: 'Préparez votre académie', steps: ['Logo et liens', 'Enseignants', 'Cercles', 'Inviter des élèves'], noRating: 'Pas encore de note',
   },
   staff: {
     add: { teacher: 'Ajouter un enseignant', super: 'Ajouter un superviseur' }, none: { teacher: 'Aucun enseignant pour l’instant.', super: 'Aucun superviseur. Il vous aide dans les tâches que vous choisissez.' },
@@ -48,7 +48,7 @@ export const manageFr: AcademyText['manage'] = {
   circles: {
     add: 'Ajouter un cercle', edit: 'Modifier le cercle', none: 'Aucun cercle pour l’instant.', name: 'Nom du cercle', example: 'ex. Cercle du Fajr', teacher: 'Enseignant', noTeacher: 'Sans enseignant', days: 'Jours', time: 'Heure', noTime: 'Sans heure fixe',
     seats: 'Places', open: 'Illimité', way: 'Lieu', ways: { in: 'Sur place', on: 'À distance' }, meet: 'Lien de réunion (facultatif)', who: 'Pour qui ?', save: 'Enregistrer le cercle', remove: 'Supprimer',
-    removeAsk: 'Ses élèves restent avec leur enseignant, sans cercle, et son invitation s’arrête.', removeYes: 'Oui, supprimer', count: (n, of) => (of ? `${n} sur ${of}` : n), invite: 'Inviter des élèves', inviteTitle: 'Invitation au cercle',
+    removeAsk: 'Ses élèves restent avec leur enseignant, et son invitation s’arrête.', removeYes: 'Oui, supprimer', count: (n, of) => (of ? `${n} sur ${of}` : n), invite: 'Inviter des élèves', inviteTitle: 'Invitation au cercle',
     inviteHint: 'Qui ouvre le lien ou scanne le code envoie sa demande directement à ce cercle.', share: 'Partager l’invitation',
     shareText: (circle, academy, link, code) => `Rejoignez ${circle}, ${academy}.\nOuvrez ce lien sur votre téléphone :\n${link}\nOu saisissez le code ${code} dans « Académies » de l’application Muslim Shield.`, mine: 'Mes cercles', yours: 'Votre cercle', enter: 'Rejoindre la réunion',
   },
@@ -56,7 +56,7 @@ export const manageFr: AcademyText['manage'] = {
     waiting: 'En attente', all: 'Élèves', noneWaiting: 'Aucune nouvelle demande.', none: 'Aucun élève. Envoyez l’invitation d’un cercle.', checked: 'Numéro vérifié', byCode: (circle) => `invité à ${circle}`, write: 'Écrire', written: (day) => `Contacté : ${day}`,
     writeText: (name, academy) => `Assalamou alaykoum,\nIci l’administration de « ${academy} ». Nous avons reçu la demande de ${name} et souhaitons faire connaissance avant de l’accepter.`,
     accept: 'Accepter', acceptIn: 'Dans quel cercle ?', acceptWith: 'Avec quel enseignant ?', decline: 'Refuser', add: 'Ajouter un élève par numéro', addHint: 'Il entre aussitôt avec son numéro, sans demande.', phone: 'Son numéro ou celui du tuteur',
-    guardianOk: 'Son tuteur accepte son inscription', needPlace: 'Ajoutez d’abord un enseignant ou un cercle.', move: 'Changer de cercle', remove: 'Retirer de l’académie', removeYes: 'Oui, le retirer', search: 'Chercher un élève', noCircle: 'Sans cercle',
+    guardianOk: 'Son tuteur accepte son inscription', needPlace: 'Ajoutez d’abord un enseignant ou un cercle.', move: 'Changer de cercle', remove: 'Retirer de l’académie', removeYes: 'Oui, le retirer', search: 'Chercher un élève', gender: 'Garçon ou fille ?', direct: 'Avec l’enseignant directement', toCircle: 'Le mettre dans un cercle', toTeacher: 'Changer d’enseignant',
   },
   look: { logo: 'Logo', logoPick: 'Choisir une image', logoChange: 'Changer l’image', logoRemove: 'Retirer', motion: 'Arrière-plan', motions: { stars: 'Étoiles', waves: 'Vagues', light: 'Lumière', still: 'Fixe' }, save: 'Enregistrer', saved: 'Enregistré. Les élèves le voient déjà.' },
   join: {

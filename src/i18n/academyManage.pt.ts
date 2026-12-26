@@ -35,7 +35,7 @@ export const managePt: AcademyText['manage'] = {
     students: 'Alunos', circles: 'Círculos', teachers: 'Professores', supers: 'Supervisores', contests: 'Concursos', follow: 'Acompanhamento', look: 'Página da academia',
     followHint: 'Wirds, recitações, perguntas', contestsHint: 'Anúncio e notas', lookHint: 'Logótipo, cor, ligações', supersHint: 'Quem o ajuda',
     waiting: counted('pedido à espera', 'pedidos à espera'), circlesN: counted('círculo', 'círculos'), teachersN: counted('professor', 'professores'), supersN: counted('supervisor', 'supervisores'),
-    noneYet: 'Adicionar', start: 'Prepare a sua academia', steps: ['Logótipo e ligações', 'Professores', 'Círculos', 'Convidar alunos'], noRating: 'A avaliação aparece com três votos.',
+    noneYet: 'Adicionar', start: 'Prepare a sua academia', steps: ['Logótipo e ligações', 'Professores', 'Círculos', 'Convidar alunos'], noRating: 'Ainda sem avaliações',
   },
   staff: {
     add: { teacher: 'Adicionar professor', super: 'Adicionar supervisor' }, none: { teacher: 'Ainda não há professores.', super: 'Ainda não há supervisores. Ajudam-no nas tarefas que escolher.' },
@@ -48,7 +48,7 @@ export const managePt: AcademyText['manage'] = {
   circles: {
     add: 'Adicionar círculo', edit: 'Alterar o círculo', none: 'Ainda não há círculos.', name: 'Nome do círculo', example: 'ex.: Círculo do Fajr', teacher: 'Professor', noTeacher: 'Ainda sem professor', days: 'Dias', time: 'Hora', noTime: 'Sem hora fixa',
     seats: 'Lugares', open: 'Sem limite', way: 'Local', ways: { in: 'Presencial', on: 'À distância' }, meet: 'Ligação da reunião (opcional)', who: 'Para quem?', save: 'Guardar o círculo', remove: 'Eliminar',
-    removeAsk: 'Os alunos ficam com o professor, sem círculo, e o convite termina.', removeYes: 'Sim, eliminar', count: (n, of) => (of ? `${n} de ${of}` : n), invite: 'Convidar alunos', inviteTitle: 'Convite para o círculo',
+    removeAsk: 'Os alunos ficam com o professor, e o convite termina.', removeYes: 'Sim, eliminar', count: (n, of) => (of ? `${n} de ${of}` : n), invite: 'Convidar alunos', inviteTitle: 'Convite para o círculo',
     inviteHint: 'Quem abrir a ligação ou ler o código envia o pedido diretamente a este círculo.', share: 'Partilhar o convite',
     shareText: (circle, academy, link, code) => `Junte-se a ${circle}, ${academy}.\nAbra esta ligação no telemóvel:\n${link}\nOu escreva o código ${code} em «Academias», na aplicação Muslim Shield.`, mine: 'Os meus círculos', yours: 'O seu círculo', enter: 'Entrar na reunião',
   },
@@ -56,7 +56,7 @@ export const managePt: AcademyText['manage'] = {
     waiting: 'À espera', all: 'Alunos', noneWaiting: 'Sem pedidos novos.', none: 'Ainda não há alunos. Envie o convite de um círculo.', checked: 'Número confirmado', byCode: (circle) => `convidado para ${circle}`, write: 'Escrever', written: (day) => `Contactado: ${day}`,
     writeText: (name, academy) => `Assalamu alaikum,\nFala a direção de «${academy}». Recebemos o pedido de ${name} e gostaríamos de vos conhecer antes de o aceitar.`,
     accept: 'Aceitar', acceptIn: 'Em que círculo?', acceptWith: 'Com que professor?', decline: 'Recusar', add: 'Adicionar aluno pelo número', addHint: 'Entra logo com o número, sem pedido.', phone: 'O número dele ou do encarregado',
-    guardianOk: 'O encarregado concorda com a participação', needPlace: 'Adicione primeiro um professor ou um círculo.', move: 'Mudar de círculo', remove: 'Retirar da academia', removeYes: 'Sim, retirar', search: 'Procurar aluno', noCircle: 'Sem círculo',
+    guardianOk: 'O encarregado concorda com a participação', needPlace: 'Adicione primeiro um professor ou um círculo.', move: 'Mudar de círculo', remove: 'Retirar da academia', removeYes: 'Sim, retirar', search: 'Procurar aluno', gender: 'Rapaz ou rapariga?', direct: 'Diretamente com o professor', toCircle: 'Colocar num círculo', toTeacher: 'Mudar de professor',
   },
   look: { logo: 'Logótipo', logoPick: 'Escolher imagem', logoChange: 'Mudar a imagem', logoRemove: 'Retirar', motion: 'Fundo', motions: { stars: 'Estrelas', waves: 'Ondas', light: 'Luz', still: 'Parado' }, save: 'Guardar', saved: 'Guardado. Os alunos já o veem.' },
   join: {

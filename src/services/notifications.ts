@@ -417,7 +417,7 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talib:${string}` | 'academy' | `talibquiz:${number}` | `talibquiz:${number}:${string}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talib:${string}` | 'academy' | 'cup' | `academyalert:${string}` | `talibquiz:${number}` | `talibquiz:${number}:${string}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
 
 export function openTargetOf(data: unknown, action?: string): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
@@ -434,6 +434,12 @@ export function openTargetOf(data: unknown, action?: string): OpenTarget | null 
   if (kind === 'rawatib') {
     const key = (data as { sunnah?: unknown } | null)?.sunnah;
     return typeof key === 'string' && key in SUNNAH_HADITH ? `rawatib:${key as SunnahKey}` : null;
+  }
+  // An academy's word to a student: its page, as the one it is about (Mohamed, 26 Dec).
+  if (kind === 'academy-cup') return 'cup';
+  if (kind === 'academy-alert') {
+    const { alert } = data as { alert?: { id?: unknown } };
+    return typeof alert?.id === 'string' && /^[\w-]{1,90}$/.test(alert.id) ? `academyalert:${alert.id}` : 'academy';
   }
   const adhan = adhanPrayerOf(data);
   return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? (programme ? `talib:${programme}` : 'talib') : kind === 'class' ? 'academy' : azkarKindOf(data);

@@ -12,9 +12,9 @@ import type { Fmt } from '../../i18n/format';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { useBackStep } from '../backSteps';
-import { softLayout } from '../motion';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
+import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { clockAt, SLOTS, wordOfError } from './circles';
 import { DayPicker } from './DayPicker';
 import { byCircle, byGender, Filtered } from './filter';
@@ -37,10 +37,8 @@ export function ExamsPage() {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const t = A.shine.exams;
-  const show = (on: boolean) => {
-    softLayout();
-    setAdding(on);
-  };
+  const morph = useFormMorph();
+  const show = (on: boolean) => morph.turn(on, () => setAdding(on));
   useBackStep(adding, () => show(false));
   if (!data || !circle.data) return <Page testID="academy-exams"><Asking error={error ?? circle.error} onRetry={() => (void reload(), void circle.reload())} /></Page>;
   const students = circle.data.students;
@@ -59,8 +57,8 @@ export function ExamsPage() {
     />
   );
   return (
-    <Page testID="academy-exams" footer={adding || !students.length ? undefined : <Button testID="exam-new" icon="plus" text={t.add} onPress={() => show(true)} />}>
-      {adding ? <ExamForm staff={staff.id} students={students} today={today} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /> : null}
+    <Page testID="academy-exams" footer={adding || !students.length ? undefined : <MorphButton morph={morph}><Button testID="exam-new" icon="plus" text={t.add} onPress={() => show(true)} /></MorphButton>}>
+      {adding ? <MorphForm morph={morph}><ExamForm staff={staff.id} students={students} today={today} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /></MorphForm> : null}
       {data.exams.length || adding ? null : <Hint center>{t.none}</Hint>}
       <Filtered id="exams" items={data.exams} nameOf={(x) => nameOf(x.student)} groups={[
         { id: 'state', label: A.more.filter.state, quick: true, options: [{ value: 'set', label: t.coming }, ...GRADES.map((g) => ({ value: g, label: A.grade[g] }))], has: (x, v) => (x.state === 'set' ? 'set' : x.grade) === v },
@@ -105,7 +103,7 @@ function ExamForm({ staff, students, today, onDone, onCancel }: { staff: string;
             await api.send('POST', 'exams', { staff, ...x, committee: x.committee.trim() });
             await onDone();
           })} />
-          <Button testID="exam-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+          <Button testID="exam-cancel" flex kind="soft" text={A.cancel} onPress={onCancel} />
         </View>
       </View>
       <PickSheet testID="exam-juz-list" visible={sheet === 'juz'} onClose={() => setSheet(null)} title={t.juz} options={Array.from({ length: 30 }, (_, i) => ({ value: String(30 - i), label: juzName(30 - i, f) }))} value={String(x.juz)} onPick={(v) => edit({ juz: Number(v) })} />

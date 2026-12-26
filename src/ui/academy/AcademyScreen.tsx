@@ -4,8 +4,10 @@ import { setAcademyLang } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { useUi } from '../useUi';
 import { ContestEdit, ContestTable, Judge, StaffContests } from './committee';
+import { MarksPage } from './marks';
 import { ContestPage, ContestsPage } from './contest';
 import { isManager } from '../../domain/academyManage';
+import { AlertsPage } from './alerts';
 import { AccountPage } from './account';
 import { ApplyPage } from './apply';
 import { AttendancePage, LostPage, TimetablePage } from './attendance';
@@ -47,6 +49,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : view.at === 'enter' && st.academy ? <Enter nav={nav} /> : <Start nav={nav} />;
   if (!st.me) return <Page testID="academy-opening"><Asking error={error} onRetry={() => void run(academy.refresh)} /></Page>;
   if (view.at === 'child') return <ChildPage id={view.id} />;
+  if (view.at === 'alerts') return <AlertsPage nav={nav} />;
   if (st.choosing) return st.choosing === 'academy' ? <Start nav={nav} /> : <Enter nav={nav} />;
   if (st.session.role !== 'student') {
     const place = currentStaff(st);
@@ -65,6 +68,8 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
         return <ContestTable id={view.id} nav={nav} />;
       case 'contestEdit':
         return <ContestEdit id={view.id} nav={nav} />;
+      case 'marks':
+        return <MarksPage id={view.id} />;
       case 'judge':
         return <Judge id={view.id} student={view.student} nav={nav} />;
       case 'follow':

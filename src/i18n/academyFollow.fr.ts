@@ -6,7 +6,7 @@ const counted = (one: string, many: string) => (n: number, s: string) => `${s} $
 export const followFr: AcademyText['follow'] = {
   came: {
     title: 'Présences', before: 'Jour précédent', after: 'Jour suivant', sub: 'Qui est venu aujourd’hui', hint: 'Tous sont présents jusqu’à ce que vous touchiez. Chaque appui passe à l’état suivant.', states: { here: 'Présent', late: 'En retard', away: 'Absent', excused: 'Excusé' }, girls: { here: 'Présente', late: 'En retard', away: 'Absente', excused: 'Excusée' },
-    circle: 'Quel cercle ?', noCircle: 'Sans cercle', nobody: 'Pas encore d’élèves dans ce cercle.', holiday: (name) => `Congé : ${name}`, save: 'Enregistrer les présences', saved: 'Présences enregistrées', run: counted('absence', 'absences de suite'),
+    circle: 'Quel cercle ?', noCircle: 'Mes autres élèves', nobody: 'Pas encore d’élèves dans ce cercle.', holiday: (name) => `Congé : ${name}`, save: 'Enregistrer les présences', saved: 'Présences enregistrées', run: counted('absence', 'absences de suite'),
     absent: 'Absents', tell: 'Prévenir la famille',
     tellText: (name, circle, academy) => `As-salamu alaykum,\nNous n’avons pas vu ${name} aujourd’hui : ${circle}, ${academy}.\nNous espérons que tout va bien, et à la prochaine fois, in cha Allah.`,
     mine: 'Vos présences', month: (here, of) => `${here} sur ${of} ce dernier mois`, none: 'Aucune présence notée pour l’instant.',

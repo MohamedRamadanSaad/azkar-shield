@@ -75,7 +75,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   const [guardian, setGuardian] = useState(false);
   const circle = student.circle;
   const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
-  const { today: mine } = useAzkarDay(student.id);
+  const { today: mine, finished } = useAzkarDay(student.id);
   // The phone keeps the circles' times and holidays, to remind him with no network.
   const { classes } = settings;
   const off = data?.holidays;
@@ -143,11 +143,11 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
       <ExamCard exams={data.exams ?? []} />
       {joined.map((x) => <ContestCard key={x.id} contest={x} today={today} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
       <Card>
-        <Row last testID="academy-contests-row" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.home.contests} sub={open ? A.home.openContests(open, f.num(open)) : A.home.noContests} end={open ? <Pill hue={HUES.amber} text={f.num(open)} /> : undefined} onPress={() => nav.go({ at: 'contests' })} />
+        <Row last testID="academy-contests-row" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.home.contests} sub={open ? A.home.openContests(open, f.num(open)) : joined.map((x) => x.name).join(A.comma) || A.home.noContests} end={open ? <Pill hue={HUES.amber} text={f.num(open)} /> : undefined} onPress={() => nav.go({ at: 'contests' })} />
       </Card>
       <Heading>{A.home.tasks}</Heading>
       <Card>
-        <AzkarRows day={live} nav={nav} />
+        <AzkarRows day={live} finished={finished} nav={nav} />
         <Row testID="academy-prayers-row" lead={<Tile icon="mosque" hue={HUES.green} />} title={A.home.prayers} sub={said === null ? A.home.excused : A.home.answered(f.num(said), f.num(5))} end={said === 5 || said === null ? <Check /> : <Pill text={`${f.num(said)}/${f.num(5)}`} />} onPress={() => nav.go({ at: 'prayers' })} />
         <Row testID="academy-dhikr-row" last lead={<Tile icon="repeat" hue={HUES.blue} />} title={A.home.dhikr} sub={A.home.dhikrHint} end={<Pill hue={HUES.blue} text={f.num(live.dhikr)} />} onPress={() => nav.go({ at: 'dhikr' })} />
       </Card>

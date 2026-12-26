@@ -15,7 +15,7 @@ import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { InviteCard } from './find';
 import { AcademyMark } from './look';
-import { Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
+import { Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
 import { academy, currentStudent, useAcademy, useWork } from './store';
 import type { AcademyNav } from './views';
@@ -46,8 +46,8 @@ export function PickSheet<T extends string>({ visible, onClose, title, options, 
             style={({ pressed }) => [p.option, { borderBottomColor: c.line }, pressed && k.pressed]}
           >
             <View style={k.words}>
-              <Text style={[k.rowTitle, { color: c.ink }]}>{item.label}</Text>
-              {item.sub ? <Text style={[k.rowSub, { color: c.muted }]}>{item.sub}</Text> : null}
+              <Text style={[k.rowTitle, { color: c.ink }]}>{whole(item.label)}</Text>
+              {item.sub ? <Text style={[k.rowSub, { color: c.muted }]}>{whole(item.sub)}</Text> : null}
             </View>
             {item.value === value ? <Check /> : null}
           </Pressable>
@@ -58,7 +58,8 @@ export function PickSheet<T extends string>({ visible, onClose, title, options, 
 }
 
 /** Who he is: his name, his birth, and his guardian's word for a child. For his own request, and for a manager writing him in. */
-export function IdentityFields({ form, onChange, problems, consent }: { form: JoinForm; onChange: (x: Partial<JoinForm>) => void; problems: readonly JoinField[]; consent: string }) {
+/** `who`: how the one who fills it is asked which he is; a manager writes of another. */
+export function IdentityFields({ form, onChange, problems, consent, who = A.join.who }: { who?: string; form: JoinForm; onChange: (x: Partial<JoinForm>) => void; problems: readonly JoinField[]; consent: string }) {
   const { tokens: c, f } = useUi();
   const { now } = useApp();
   const wrong = (x: JoinField) => problems.includes(x) && A.join.problems[x];
@@ -82,11 +83,11 @@ export function IdentityFields({ form, onChange, problems, consent }: { form: Jo
           {date('year', A.join.year, 4)}
         </View>
       </Field>
-      <Field label={A.join.who} wrong={wrong('gender')}>
+      <Field label={who} wrong={wrong('gender')}>
         <Segmented
           testID="join-gender"
           fill
-          label={A.join.who}
+          label={who}
           options={[{ value: 'm', label: A.join.m }, { value: 'f', label: A.join.f }]}
           value={form.gender}
           onChange={(gender) => onChange({ gender })}

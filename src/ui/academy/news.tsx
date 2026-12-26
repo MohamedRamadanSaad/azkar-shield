@@ -8,8 +8,8 @@ import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { useBackStep } from '../backSteps';
-import { softLayout } from '../motion';
 import { useUi } from '../useUi';
+import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { wordOfError } from './circles';
 import { Asking, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, styles as k, Tile, whole, Wrong } from './kit';
 import { Filtered } from './filter';
@@ -45,17 +45,15 @@ export function NewsPage() {
   const [sure, setSure] = useState<string | null>(null);
   const { busy, error: failed, run } = useWork();
   const t = A.follow.news;
-  const show = (on: boolean) => {
-    softLayout();
-    setAdding(on);
-  };
+  const morph = useFormMorph();
+  const show = (on: boolean) => morph.turn(on, () => setAdding(on));
   useBackStep(adding, () => show(false));
   if (!data) return <Page testID="academy-news"><Asking error={error} onRetry={reload} /></Page>;
   // A teacher writes to a circle of his; the whole academy is for those who run it.
   const to = [...(isManager(staff) ? [{ value: '-', label: t.all }] : []), ...circles.map((x) => ({ value: x.id, label: x.name }))];
   return (
-    <Page testID="academy-news" footer={to.length && !adding ? <Button testID="news-new" icon="plus" text={t.add} onPress={() => show(true)} /> : undefined}>
-      {adding ? <NewsForm staff={staff.id} to={to} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /> : null}
+    <Page testID="academy-news" footer={to.length && !adding ? <MorphButton morph={morph}><Button testID="news-new" icon="plus" text={t.add} onPress={() => show(true)} /></MorphButton> : undefined}>
+      {adding ? <MorphForm morph={morph}><NewsForm staff={staff.id} to={to} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /></MorphForm> : null}
       {failed ? <Wrong>{wordOfError(failed)}</Wrong> : null}
       {data.news.length || adding ? null : <Hint center>{t.none}</Hint>}
       <Filtered id="news" items={data.news} nameOf={(x) => x.title} groups={[
@@ -67,6 +65,7 @@ export function NewsPage() {
             {x.mine ? (
               <Button
                 testID={`news-remove-${x.id}`}
+                flex
                 kind="danger"
                 busy={busy && sure === x.id}
                 text={sure === x.id ? t.removeYes : t.remove}
@@ -105,7 +104,7 @@ function NewsForm({ staff, to, onDone, onCancel }: { staff: string; to: readonly
             await api.send('POST', 'news', { staff, circle: x.to === '-' ? '' : x.to, title: tidyName(x.title), body: x.body.trim() });
             await onDone();
           })} />
-          <Button testID="news-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+          <Button testID="news-cancel" flex kind="soft" text={A.cancel} onPress={onCancel} />
         </View>
       </View>
     </Card>

@@ -6,7 +6,7 @@ const states = { here: 'Da', late: 'Zu spät', away: 'Fehlt', excused: 'Befreit'
 
 export const followDe: AcademyText['follow'] = {
   came: {
-    title: 'Präsenz', before: 'Tag davor', after: 'Nächster Tag', sub: 'Wer heute da war', hint: 'Alle sind anwesend, bis du tippst. Jedes Tippen wechselt zum nächsten Stand.', states, girls: states, circle: 'Welcher Kreis?', noCircle: 'Ohne Kreis',
+    title: 'Präsenz', before: 'Tag davor', after: 'Nächster Tag', sub: 'Wer heute da war', hint: 'Alle sind anwesend, bis du tippst. Jedes Tippen wechselt zum nächsten Stand.', states, girls: states, circle: 'Welcher Kreis?', noCircle: 'Meine übrigen Schüler',
     nobody: 'Noch keine Schüler in diesem Kreis.', holiday: (name) => `Ferien: ${name}`, save: 'Anwesenheit speichern', saved: 'Anwesenheit gespeichert', run: counted('Fehltag', 'Fehltage in Folge'),
     absent: 'Abwesende', tell: 'Familie benachrichtigen',
     tellText: (name, circle, academy) => `As-salamu alaykum,\nwir haben ${name} heute vermisst: ${circle}, ${academy}.\nWir hoffen, dass alles gut ist, und freuen uns auf das nächste Mal, in scha Allah.`,

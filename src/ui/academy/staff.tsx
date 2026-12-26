@@ -168,7 +168,7 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
           {failed ? <Wrong>{A.error(failed)}</Wrong> : null}
           <View style={k.buttons}>
             <Button testID="request-accept" flex text={A.request.accept} busy={busy && sheet === null} onPress={() => answer(true)} />
-            <Button testID="request-decline" kind="danger" text={A.request.decline} disabled={busy} onPress={() => setSheet('no')} />
+            <Button testID="request-decline" flex kind="danger" text={A.request.decline} disabled={busy} onPress={() => setSheet('no')} />
           </View>
         </>
       }

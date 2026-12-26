@@ -35,7 +35,7 @@ export const manageDe: AcademyText['manage'] = {
     students: 'Schüler', circles: 'Kreise', teachers: 'Lehrer', supers: 'Betreuer', contests: 'Wettbewerbe', follow: 'Begleitung', look: 'Seite der Akademie',
     followHint: 'Wirds, Vorträge, Fragen', contestsHint: 'Ankündigen und bewerten', lookHint: 'Logo, Farbe, Links', supersHint: 'Wer dir hilft',
     waiting: counted('Antrag wartet', 'Anträge warten'), circlesN: counted('Kreis', 'Kreise'), teachersN: counted('Lehrer', 'Lehrer'), supersN: counted('Betreuer', 'Betreuer'),
-    noneYet: 'Jetzt hinzufügen', start: 'Richte deine Akademie ein', steps: ['Logo und Links', 'Lehrer', 'Kreise', 'Schüler einladen'], noRating: 'Die Bewertung erscheint ab drei Stimmen.',
+    noneYet: 'Jetzt hinzufügen', start: 'Richte deine Akademie ein', steps: ['Logo und Links', 'Lehrer', 'Kreise', 'Schüler einladen'], noRating: 'Noch keine Bewertung',
   },
   staff: {
     add: { teacher: 'Lehrer hinzufügen', super: 'Betreuer hinzufügen' }, none: { teacher: 'Noch kein Lehrer.', super: 'Noch kein Betreuer. Er hilft dir bei den Aufgaben, die du wählst.' },
@@ -48,7 +48,7 @@ export const manageDe: AcademyText['manage'] = {
   circles: {
     add: 'Kreis hinzufügen', edit: 'Kreis ändern', none: 'Noch kein Kreis.', name: 'Name des Kreises', example: 'z. B. Fadschr-Kreis', teacher: 'Lehrer', noTeacher: 'Noch ohne Lehrer', days: 'Tage', time: 'Uhrzeit', noTime: 'Ohne feste Zeit',
     seats: 'Plätze', open: 'Offen', way: 'Ort', ways: { in: 'Vor Ort', on: 'Online' }, meet: 'Link zum Treffen (freiwillig)', who: 'Für wen?', save: 'Kreis speichern', remove: 'Löschen',
-    removeAsk: 'Seine Schüler bleiben ohne Kreis bei ihrem Lehrer, und die Einladung endet.', removeYes: 'Ja, löschen', count: (n, of) => (of ? `${n} von ${of}` : n), invite: 'Schüler einladen', inviteTitle: 'Einladung zum Kreis',
+    removeAsk: 'Seine Schüler bleiben bei ihrem Lehrer, und die Einladung endet.', removeYes: 'Ja, löschen', count: (n, of) => (of ? `${n} von ${of}` : n), invite: 'Schüler einladen', inviteTitle: 'Einladung zum Kreis',
     inviteHint: 'Wer den Link öffnet oder den Code scannt, stellt den Antrag direkt an diesen Kreis.', share: 'Einladung teilen',
     shareText: (circle, academy, link, code) => `Komm zu ${circle}, ${academy}.\nÖffne diesen Link auf dem Handy:\n${link}\nOder gib den Code ${code} unter „Akademien“ in der App Muslim Shield ein.`, mine: 'Meine Kreise', yours: 'Dein Kreis', enter: 'Zum Treffen',
   },
@@ -56,7 +56,7 @@ export const manageDe: AcademyText['manage'] = {
     waiting: 'Wartend', all: 'Schüler', noneWaiting: 'Keine neuen Anträge.', none: 'Noch keine Schüler. Verschicke die Einladung eines Kreises.', checked: 'Geprüfte Nummer', byCode: (circle) => `eingeladen zu ${circle}`, write: 'Schreiben', written: (day) => `Angeschrieben: ${day}`,
     writeText: (name, academy) => `Assalamu alaikum,\nhier ist die Leitung von „${academy}“. Wir haben den Antrag von ${name} erhalten und möchten euch vor der Aufnahme kennenlernen.`,
     accept: 'Annehmen', acceptIn: 'In welchen Kreis?', acceptWith: 'Zu welchem Lehrer?', decline: 'Ablehnen', add: 'Schüler per Nummer eintragen', addHint: 'Er kommt mit seiner Nummer sofort hinein, ohne Antrag.', phone: 'Seine Nummer oder die des Vormunds',
-    guardianOk: 'Sein Vormund stimmt der Teilnahme zu', needPlace: 'Füge zuerst einen Lehrer oder Kreis hinzu.', move: 'In einen anderen Kreis', remove: 'Aus der Akademie entfernen', removeYes: 'Ja, entfernen', search: 'Schüler suchen', noCircle: 'Ohne Kreis',
+    guardianOk: 'Sein Vormund stimmt der Teilnahme zu', needPlace: 'Füge zuerst einen Lehrer oder Kreis hinzu.', move: 'In einen anderen Kreis', remove: 'Aus der Akademie entfernen', removeYes: 'Ja, entfernen', search: 'Schüler suchen', gender: 'Junge oder Mädchen?', direct: 'Direkt beim Lehrer', toCircle: 'In einen Kreis setzen', toTeacher: 'Zu einem anderen Lehrer',
   },
   look: { logo: 'Logo', logoPick: 'Bild wählen', logoChange: 'Bild ändern', logoRemove: 'Entfernen', motion: 'Hintergrund', motions: { stars: 'Sterne', waves: 'Wellen', light: 'Licht', still: 'Ruhig' }, save: 'Speichern', saved: 'Gespeichert. Die Schüler sehen es schon.' },
   join: {

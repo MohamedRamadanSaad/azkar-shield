@@ -7,8 +7,9 @@ import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
+import { Cup } from '../components/WinnerCup';
 import { useUi } from '../useUi';
-import { fresher, useAzkarDay } from './daySync';
+import { fresher, useAzkarDay, type Finished } from './daySync';
 import { Filtered } from './filter';
 import { AcademyMark } from './look';
 import { Boxes, Night, UnderMoon } from './night';
@@ -20,9 +21,11 @@ import type { AcademyNav } from './views';
 const daysTo = (a: string, b: string) => Math.round((dayOf(b).getTime() - dayOf(a).getTime()) / 86_400_000);
 
 /** The two azkar of today, each opening its page. */
-export function AzkarRows({ day, nav, last = false }: { day: DayLog; nav: AcademyNav; last?: boolean }) {
+export function AzkarRows({ day, finished, nav, last = false }: { day: DayLog; finished: Finished; nav: AcademyNav; last?: boolean }) {
   return (['m', 'e'] as const).map((kind) => {
     const m = day[kind === 'm' ? 'morning' : 'evening'];
+    // «اكتملت» for what he finished, though it was late; «أتمّها» only for what is left in the middle (Mohamed, 27 Dec).
+    const how = m === 1 ? finished[kind] : null;
     return (
       <Row
         key={kind}
@@ -30,8 +33,8 @@ export function AzkarRows({ day, nav, last = false }: { day: DayLog; nav: Academ
         last={last && kind === 'e'}
         lead={<Tile icon={kind === 'm' ? 'sunHigh' : 'sunset'} hue={kind === 'm' ? HUES.amber : HUES.violet} />}
         title={kind === 'm' ? A.home.morning : A.home.evening}
-        sub={m === 2 ? A.home.inTime : m === 1 ? A.home.part : kind === 'm' ? A.home.whenM : A.home.whenE}
-        end={m === 2 ? <Check /> : <Pill text={m === 1 ? A.home.more : A.home.begin} />}
+        sub={m === 2 ? A.home.inTime : how ? A.home[how] : m === 1 ? A.home.part : kind === 'm' ? A.home.whenM : A.home.whenE}
+        end={m === 2 ? <Check /> : <Pill hue={how ? HUES.blue : HUES.green} text={how ? A.home.done : m === 1 ? A.home.more : A.home.begin} />}
         onPress={() => nav.openAzkar(kind)}
       />
     );
@@ -344,7 +347,7 @@ function Days({ states, at }: { states: readonly DayState[]; at: number }) {
 function Day({ data, today, nav, after }: { data: ContestDay; today: string; nav: AcademyNav; after?: ReactNode }) {
   const { f } = useUi();
   const student = useStudent();
-  const { today: mine } = useAzkarDay(student.id);
+  const { today: mine, finished } = useAzkarDay(student.id);
   const { contest } = data;
   const day = fresher(data.today, mine);
   const at = daysTo(contest.start, today);
@@ -360,7 +363,7 @@ function Day({ data, today, nav, after }: { data: ContestDay; today: string; nav
       {counting ? (
         <>
           <Heading>{A.home.tasks}</Heading>
-          {contest.weights[1] ? <Card><AzkarRows day={day} nav={nav} last /></Card> : null}
+          {contest.weights[1] ? <Card><AzkarRows day={day} finished={finished} nav={nav} last /></Card> : null}
           {contest.weights[2] ? <PrayersToday day={day} girl={student.gender === 'f'} onPress={() => nav.go({ at: 'prayers' })} /> : null}
         </>
       ) : null}
@@ -383,6 +386,12 @@ function Result({ contest, result }: { contest: MyContest; result: ContestResult
     <Page testID="academy-result">
       <StarCard color={NAVY}>
         <Text style={[k.onColorSub, s.centered]}>{whole(contest.name)}</Text>
+        {result.place ? (
+          <View testID="result-place" style={s.cup}>
+            <Cup place={result.place} size={118} />
+            <Text style={[k.onColor, s.centered, s.big]}>{whole(A.win.place(result.place, f.num(result.place)))}</Text>
+          </View>
+        ) : null}
         <Text testID="result-total" maxFontSizeMultiplier={1.2} style={s.total}>{tenths(result.total, f)}</Text>
         <Dates items={[[tenths(result.total - result.jabr, f), A.contest.of(f.num(100))], [`+ ${tenths(result.jabr, f)}`, A.contest.added]]} />
       </StarCard>

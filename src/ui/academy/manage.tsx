@@ -40,7 +40,7 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
     { at: 'circles', title: t.circles, sub: count(data.circles.length, t.circlesN), icon: 'users', color: '#0F6674', on: may(staff, 'circles') },
     { at: 'attendance', title: A.follow.came.title, sub: A.follow.came.sub, icon: 'userCheck', color: '#0E7A53', on: may(staff, 'students') },
     { at: 'follow', title: t.follow, sub: t.followHint, icon: 'stats', color: '#5B4190', on: may(staff, 'students') },
-    { at: 'table', title: A.follow.table.title, sub: data.holidays?.[0]?.name ?? t.circlesN(data.circles.length, f.num(data.circles.length)), icon: 'calendar', color: '#17568D', on: may(staff, 'students') },
+    { at: 'table', title: A.follow.table.title, sub: data.holidays?.[0]?.name ?? (data.circles.length ? t.circlesN(data.circles.length, f.num(data.circles.length)) : t.noneYet), icon: 'calendar', color: '#17568D', on: may(staff, 'students') },
     { at: 'news', title: A.follow.news.title, sub: A.follow.news.all, icon: 'broadcast', color: '#8A2F3B', on: may(staff, 'students') },
     { at: 'exams', title: A.shine.exams.title, sub: A.shine.exams.tile, icon: 'school', color: '#5B4190', on: may(staff, 'students') },
     { at: 'report', title: A.shine.report.title, sub: A.shine.report.tile, icon: 'stats', color: '#0F6674', on: may(staff, 'students') },
@@ -71,7 +71,6 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
       <View style={l.grid}>
         {parts.filter((x) => x.on).map((x) => <PartTile key={x.at} {...x} wide={x.wide || narrow} nav={nav} />)}
       </View>
-      {data.academy.rating?.raters || !students ? null : <Hint>{t.noRating}</Hint>}
       <Card>
         {may(staff, 'teachers') ? <Row testID="part-watch" lead={<Tile icon="teacher" hue={HUES.blue} />} title={A.shine.watch.title} sub={A.shine.watch.sub} onPress={() => nav.go({ at: 'watch' })} /> : null}
         {may(staff, 'circles') ? <Row testID="part-branches" lead={<Tile icon="pin" hue={HUES.violet} />} title={A.shine.branches.title} sub={A.shine.branches.sub} onPress={() => nav.go({ at: 'branches' })} /> : null}
@@ -170,7 +169,7 @@ function LookForm({ staff, start, reload }: { staff: string; start: NonNullable<
               })
             }
           />
-          {hasLogo ? <Button testID="look-logo-remove" kind="danger" text={t.logoRemove} onPress={() => setLogo('')} /> : null}
+          {hasLogo ? <Button testID="look-logo-remove" flex kind="danger" text={t.logoRemove} onPress={() => setLogo('')} /> : null}
         </View>
       </Field>
       <Field label={A.manage.apply.name}><Input testID="look-name" value={x.name} onChangeText={(name) => edit({ name })} maxLength={120} accessibilityLabel={A.manage.apply.name} /></Field>

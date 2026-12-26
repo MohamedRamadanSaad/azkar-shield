@@ -9,8 +9,8 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Segmented } from '../components/Segmented';
 import { useBackStep } from '../backSteps';
-import { softLayout } from '../motion';
 import { useUi } from '../useUi';
+import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { usePanel, wordOfError } from './circles';
 import { byAge, byCircle, byGender, byJuz, byTeacher, Filtered, type FilterGroup } from './filter';
 import { IdentityFields, PickSheet } from './join';
@@ -28,21 +28,19 @@ export function StaffPage({ role }: { role: 'teacher' | 'super' }) {
   const { staff, data, error, reload } = usePanel();
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState<string | null>(null);
-  const show = (on: boolean) => {
-    softLayout();
-    setAdding(on);
-  };
+  const morph = useFormMorph();
+  const show = (on: boolean) => morph.turn(on, () => setAdding(on));
   useBackStep(adding, () => show(false));
   const t = A.manage.staff;
   if (!data) return <Page testID={`academy-${role}s`}><Asking error={error} onRetry={reload} /></Page>;
   const list = data.staff.filter((x) => x.role === role);
-  const sub = (x: StaffMember) => (role === 'super' ? x.perms.map((p) => t.permNames[p]).join(A.comma) : [...data.circles.filter((y) => y.teacherId === x.id).map((y) => y.name), x.count ? A.students(x.count, f.num(x.count)) : ''].filter(Boolean).join(A.comma) || t.whoAll[x.students || 'all']);
+  const sub = (x: StaffMember) => (role === 'super' ? x.perms.map((p) => t.permNames[p]).join(A.comma) : [...data.circles.filter((y) => y.teacherId === x.id).map((y) => y.name), x.count ? A.students(x.count, f.num(x.count)) : ''].filter(Boolean).join(A.comma) || `${t.who}: ${t.whoAll[x.students || 'all']}`);
   return (
-    <Page testID={`academy-${role}s`} footer={adding ? undefined : <Button testID="staff-new" icon="plus" text={t.add[role]} onPress={() => show(true)} />}>
-      {adding ? <StaffForm role={role} data={data} staff={staff.id} onDone={async () => {
+    <Page testID={`academy-${role}s`} footer={adding ? undefined : <MorphButton morph={morph}><Button testID="staff-new" icon="plus" text={t.add[role]} onPress={() => show(true)} /></MorphButton>}>
+      {adding ? <MorphForm morph={morph}><StaffForm role={role} data={data} staff={staff.id} onDone={async () => {
         await reload();
         show(false);
-      }} onCancel={() => show(false)} /> : null}
+      }} onCancel={() => show(false)} /></MorphForm> : null}
       {list.length ? (
         <Filtered id={role} items={list} nameOf={(x) => x.name} groups={[
           { id: 'role', label: A.more.filter.role, quick: true, options: (['all', 'm', 'f'] as const).map((v) => ({ value: v, label: t.whoAll[v] })), has: (x, v) => role === 'teacher' && (x.students || 'all') === v },
@@ -105,7 +103,7 @@ function StaffForm({ role, data, staff, onDone, onCancel }: { role: 'teacher' | 
         {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
         <View style={k.buttons}>
           <Button testID="staff-save" flex busy={busy} text={t.save} onPress={save} />
-          <Button testID="staff-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+          <Button testID="staff-cancel" flex kind="soft" text={A.cancel} onPress={onCancel} />
         </View>
       </View>
     </Card>
@@ -165,10 +163,8 @@ export function PupilsPage() {
   const [accepting, setAccepting] = useState<ManagedStudent | null>(null);
   const [refusing, setRefusing] = useState<string | null>(null);
   const { busy, error: failed, run } = useWork();
-  const show = (on: boolean) => {
-    softLayout();
-    setAdding(on);
-  };
+  const morph = useFormMorph();
+  const show = (on: boolean) => morph.turn(on, () => setAdding(on));
   useBackStep(adding, () => show(false));
   const t = A.manage.students;
   if (!data) return <Page testID="academy-pupils"><Asking error={error} onRetry={reload} /></Page>;
@@ -193,13 +189,13 @@ export function PupilsPage() {
   const student = data.students.find((x) => x.id === shown) ?? null;
   const groups: FilterGroup<ManagedStudent>[] = [byCircle(data.circles, (x) => x.circleId ?? '', true), byGender(), byAge((x) => ageOn(x.birth, today)), byTeacher(data.staff.filter((s) => s.role === 'teacher'), (x) => x.teacherId), byJuz((x) => x.juz)];
   return (
-    <Page testID="academy-pupils" footer={adding ? undefined : <Button testID="pupil-new" icon="plus" kind={at === 'waiting' ? 'soft' : 'main'} text={t.add} onPress={() => show(true)} />}>
+    <Page testID="academy-pupils" footer={adding ? undefined : <MorphButton morph={morph}><Button testID="pupil-new" icon="plus" kind={at === 'waiting' ? 'soft' : 'main'} text={t.add} onPress={() => show(true)} /></MorphButton>}>
       <Segmented testID="pupils-tab" fill label={A.manage.panel.students} value={at} onChange={setTab} options={[{ value: 'waiting', label: waiting.length ? `${t.waiting} ${f.num(waiting.length)}` : t.waiting }, { value: 'all', label: t.all }]} colors={segColors(c)} />
-      {adding ? <PupilForm data={data} staff={staff.id} onDone={async () => {
+      {adding ? <MorphForm morph={morph}><PupilForm data={data} staff={staff.id} onDone={async () => {
         await reload();
         setTab('all');
         show(false);
-      }} onCancel={() => show(false)} /> : null}
+      }} onCancel={() => show(false)} /></MorphForm> : null}
       {failed ? <Wrong>{wordOfError(failed)}</Wrong> : null}
       {at === 'waiting' ? (
         waiting.length ? (
@@ -221,7 +217,7 @@ export function PupilsPage() {
         <>
           {all.length ? (
             <Filtered key="pupils" id="pupils" items={all} nameOf={(x) => x.name} groups={groups}>{(some) => <Card>
-              {some.map((x, i) => <Row key={x.id} testID={`pupil-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={[circleOf(x) || t.noCircle, teacherOf(x)].filter(Boolean).join(A.comma)} onPress={() => setShown(x.id)} />)}
+              {some.map((x, i) => <Row key={x.id} testID={`pupil-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={[circleOf(x), teacherOf(x)].filter(Boolean).join(A.comma)} onPress={() => setShown(x.id)} />)}
             </Card>}</Filtered>
           ) : adding ? null : <Hint center>{t.none}</Hint>}
         </>
@@ -232,16 +228,19 @@ export function PupilsPage() {
   );
 }
 
+/** The circles with a teacher that take him. */
+const circlesOpen = (data: Panel, who: Pick<ManagedStudent, 'gender' | 'circleId'>) => circlesFor(data.circles.filter((x) => x.teacherId), who);
+
 /** Where a student goes: a circle that suits him, or straight to a teacher where there are no circles. */
-function PlaceSheet({ who, data, title, onClose, onPick }: { who: Pick<ManagedStudent, 'gender' | 'circleId'> | null; data: Panel; title: string; onClose: () => void; onPick: (x: { circle?: string; teacher?: string }) => void }) {
+function PlaceSheet({ who, data, title, onClose, onPick }: { who: (Pick<ManagedStudent, 'gender' | 'circleId'> & { readonly teacherId?: string }) | null; data: Panel; title: string; onClose: () => void; onPick: (x: { circle?: string; teacher?: string }) => void }) {
   const { f } = useUi();
-  const circles = who ? circlesFor(data.circles.filter((x) => x.teacherId), who) : [];
+  const circles = who ? circlesOpen(data, who) : [];
   const teachers = data.staff.filter((s) => s.role === 'teacher' && s.active && (!s.students || s.students === who?.gender));
   const options = [
     ...circles.map((x) => ({ value: `c:${x.id}`, label: x.name, sub: `${x.teacher}${A.comma}${A.manage.circles.count(f.num(x.count), x.seats ? f.num(x.seats) : '')}` })),
     ...(circles.length ? [] : teachers.map((x) => ({ value: `t:${x.id}`, label: x.name }))),
   ];
-  return <PickSheet testID="place" visible={!!who} onClose={onClose} title={circles.length ? title : options.length ? A.manage.students.acceptWith : A.manage.students.needPlace} options={options} value={who?.circleId ? `c:${who.circleId}` : ''} onPick={(v) => onPick(v.startsWith('c:') ? { circle: v.slice(2) } : { teacher: v.slice(2) })} />;
+  return <PickSheet testID="place" visible={!!who} onClose={onClose} title={circles.length ? title : options.length ? A.manage.students.acceptWith : A.manage.students.needPlace} options={options} value={who?.circleId ? `c:${who.circleId}` : who?.teacherId ? `t:${who.teacherId}` : ''} onPick={(v) => onPick(v.startsWith('c:') ? { circle: v.slice(2) } : { teacher: v.slice(2) })} />;
 }
 
 function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | null; data: Panel; staff: string; reload: () => Promise<void>; onClose: () => void }) {
@@ -259,6 +258,9 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
       if (close) onClose();
     });
   const age = x ? ageOn(x.birth, dateKey(now)) : 0;
+  // With his teacher and in no circle, it is his teacher who is shown, never «بلا حلقة» (Mohamed, 26 Dec).
+  const circle = data.circles.find((y) => y.id === x?.circleId)?.name;
+  const teacher = data.staff.find((s) => s.id === x?.teacherId)?.name ?? '';
   return (
     <BottomSheet visible={!!x} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="88%" testID="pupil-sheet">
       {x ? (
@@ -266,12 +268,12 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
           <SheetBody>
             <Card>
               <Row lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={`${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`} />
-              <Row last lead={<Tile icon="users" hue={HUES.green} />} title={data.circles.find((y) => y.id === x.circleId)?.name ?? t.noCircle} sub={data.staff.find((s) => s.id === x.teacherId)?.name} />
+              <Row last lead={<Tile icon="users" hue={HUES.green} />} title={circle ?? teacher} sub={circle ? teacher : undefined} />
             </Card>
-            {x.guardian ? <Hint>{A.request.agreed(x.guardian)}</Hint> : null}
+            {x.guardian ? <Hint>{`${A.request.guardian}: ${A.request.agreed(x.guardian)}`}</Hint> : null}
             {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
             <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone, '')} />
-            <Button testID="pupil-move" kind="soft" icon="users" busy={busy && !sure} text={t.move} onPress={() => setMoving(true)} />
+            <Button testID="pupil-move" kind="soft" icon="users" busy={busy && !sure} text={circle ? t.move : circlesOpen(data, x).length ? t.toCircle : t.toTeacher} onPress={() => setMoving(true)} />
             <Button testID="pupil-remove" kind="danger" icon="trash" busy={busy && sure} text={sure ? t.removeYes : t.remove} onPress={() => (sure ? send({ gone: true }, true) : setSure(true))} />
           </SheetBody>
           <PlaceSheet who={moving ? x : null} data={data} title={t.acceptIn} onClose={() => setMoving(false)} onPick={(place) => send(place, false)} />
@@ -300,14 +302,14 @@ function PupilForm({ data, staff, onDone, onCancel }: { data: Panel; staff: stri
       <View style={k.gap}>
         <Hint>{t.addHint}</Hint>
         <Field label={t.phone} wrong={tried && badPhone && A.phone.problems[badPhone]}><PhoneField testID="pupil-phone" country={country} phone={phone} onCountry={setCountry} onPhone={setPhone} bad={tried && !!badPhone} label={t.phone} /></Field>
-        <IdentityFields form={form} onChange={(x) => setForm({ ...form, ...x })} problems={tried ? problems : []} consent={t.guardianOk} />
+        <IdentityFields form={form} onChange={(x) => setForm({ ...form, ...x })} problems={tried ? problems : []} consent={t.guardianOk} who={t.gender} />
         {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
         <View style={k.buttons}>
           <Button testID="pupil-next" flex busy={busy} text={A.join.next} onPress={() => {
             setTried(true);
             if (!badPhone && !problems.length) setPlacing(true);
           }} />
-          <Button testID="pupil-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+          <Button testID="pupil-cancel" flex kind="soft" text={A.cancel} onPress={onCancel} />
         </View>
       </View>
       <PlaceSheet who={placing ? { gender: form.gender as 'm' | 'f' } : null} data={data} title={t.acceptIn} onClose={() => setPlacing(false)} onPick={(place) => void run(async () => {

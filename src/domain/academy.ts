@@ -148,10 +148,17 @@ export interface Contest {
   readonly test: string;
   readonly days: number;
   readonly weights: readonly [number, number, number];
+  /** What every `per` times of the dhikr add, in tenths of a mark. */
   readonly jabr: number;
+  /** None from the server of before 27 December: a thousand. */
+  readonly per?: number;
+  /** How many places are told, the first ones. */
+  readonly winners?: number;
   readonly done: boolean;
 }
 export interface ContestResult {
+  /** His place among the winners, 1 and on; 0 for the others, who are told their marks alone. */
+  readonly place?: number;
   readonly total: number;
   readonly quran: number | null;
   readonly azkar: number;
@@ -191,7 +198,9 @@ export interface Contestant {
   readonly dhikr: number;
   readonly beads: number;
   readonly suggest: number;
+  /** What the manager wrote; null while the contest's rule gives it (`gives`, what counts now). */
   readonly jabr: number | null;
+  readonly gives?: number;
   readonly total: number;
 }
 export interface StudentHome {
@@ -255,7 +264,58 @@ export interface Circle {
 /** Tenths of a mark: the dhikr gives ten marks at most (Mohamed, 25 Dec). */
 export const JABR_MAX = 100;
 export const DEFAULT_WEIGHTS: Contest['weights'] = [70, 15, 15];
-export const DEFAULT_JABR = 15;
+export const DEFAULT_JABR = 10;
+export const DEFAULT_PER = 1000;
+export const DEFAULT_WINNERS = 3;
+
+/** «١٫٥» as tenths, or null for what is no mark from 0 to 10. */
+export function tenthsOf(text: string): number | null {
+  const s = toWesternDigits(text).trim().replace(/[٫,،]/, '.');
+  if (!/^\d{1,2}(\.\d?)?$/.test(s)) return null;
+  const n = Math.round(Number(s) * 10);
+  return n <= JABR_MAX ? n : null;
+}
+
+/** The winners among these, by the server's Rules::places: equal totals share a place, and nothing has no place. */
+export function winnersOf<T extends { readonly quran: number | null; readonly total: number }>(rows: readonly T[], winners: number, judged: boolean): { readonly row: T; readonly place: number }[] {
+  const in_ = rows.filter((r) => r.total > 0 && !(judged && r.quran === null));
+  return in_
+    .map((row) => ({ row, place: 1 + in_.filter((r) => r.total > row.total).length }))
+    .filter((x) => x.place <= winners)
+    .sort((a, b) => a.place - b.place);
+}
+
+/** What he is called: the first of his names, which is two words in «عبد الله», «أبو بكر» and «نور الدين». */
+export function firstName(name: string): string {
+  const [a = '', b] = name.trim().split(/\s+/);
+  return b && (/^(عبد|أبو|ابو|أم|ام|آل)$/.test(a) || b === 'الله' || b === 'الدين' || b === 'الإسلام') ? `${a} ${b}` : a;
+}
+
+/** What can reach a phone from its academies (the server's Alerts.php). */
+export type AlertKind = 'accepted' | 'declined' | 'news' | 'contest' | 'result' | 'wird' | 'reply' | 'exam' | 'examDone' | 'request' | 'joined' | 'tasmee' | 'question' | 'wirdDone' | 'entry' | 'application';
+/** One line of «الإشعارات», and what the phone is told while the app is closed. */
+export interface AcademyAlert {
+  readonly id: string;
+  readonly kind: AlertKind;
+  /** Which of his places it reached: a student of his, or his own place in the academy. */
+  readonly student: string;
+  readonly staff: string;
+  readonly academy: string;
+  readonly academyName: string;
+  /** Who it is about. */
+  readonly who: string;
+  /** What it opens: a contest, a request, a recitation, a student. */
+  readonly ref: string;
+  readonly title: string;
+  readonly body: string;
+  readonly place: number;
+  readonly total: number;
+  readonly n: number;
+  readonly day: string;
+  readonly at: number;
+  /** Not in the list the last time he opened it. */
+  readonly fresh: boolean;
+}
 
 /** Where a contest stands for a student today. */
 export type ContestStage = 'open' | 'joined' | 'waiting' | 'result';
@@ -424,6 +484,13 @@ export function azkarMark(r: SessionRecord | undefined, times: DayTimes): AzkarM
   const w = azkarWindow(r.kind, times);
   const inTime = r.completedAt >= w.start.getTime() && r.completedAt <= w.end.getTime();
   return inTime && (!r.startedAt || r.completedAt - r.startedAt >= AZKAR_MIN_MS) ? 2 : 1;
+}
+
+/** Finished, yet not counted: after its time, or faster than anyone says it. Null while it is not finished, or counts. */
+export function finishedAs(r: SessionRecord | undefined, times: DayTimes): 'late' | 'quick' | null {
+  if (!r || r.completedAt === null || azkarMark(r, times) !== 1) return null;
+  const w = azkarWindow(r.kind, times);
+  return r.completedAt >= w.start.getTime() && r.completedAt <= w.end.getTime() ? 'quick' : 'late';
 }
 
 /** «٠:٥٢» in Western digits; the screen writes them the language's way. */
