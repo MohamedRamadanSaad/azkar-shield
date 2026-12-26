@@ -496,6 +496,16 @@ describe('when something is wrong', () => {
     await waitFor(() => expect(screen.getByTestId('confirm-left')).toHaveTextContent(/١:(٢٠|١٩)/), { timeout: 3000 });
     await act(async () => academy.set({ loginAt: Date.now() - 190_000 }));
     await waitFor(() => expect(screen.getByTestId('confirm-wrong')).toHaveTextContent(A.confirm.expired), { timeout: 3000 });
+    // Another code begins its own three minutes, and WhatsApp is to be opened again with it (26 Dec).
+    await press('confirm-fresh');
+    await waitFor(() => expect(screen.getByTestId('confirm-left')).toHaveTextContent('٣:٠٠'));
+    expect(screen.queryByTestId('confirm-wrong')).toBeNull();
+    expect(screen.queryByTestId('academy-spin')).toBeNull();
+    // Or another number.
+    await act(async () => academy.set({ loginAt: Date.now() - 190_000 }));
+    await waitFor(() => expect(screen.getByTestId('confirm-wrong')).toBeTruthy(), { timeout: 3000 });
+    await press('confirm-change');
+    await see('academy-phone');
   });
   it("shows each academy in the look the owner gave it, and its own mark", async () => {
     const demo = demoAcademyApi(clock, 0);

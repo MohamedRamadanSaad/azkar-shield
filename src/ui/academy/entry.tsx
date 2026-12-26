@@ -116,7 +116,8 @@ export const POLL_MS = 2500;
 export function Confirm({ nav }: { nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
   const red = useRed();
-  const { api, login, loginAt, sending: opened } = useAcademy();
+  const { api, login, loginAt, sending: opened, country, phone, apply } = useAcademy();
+  const { busy, error, run } = useWork();
   const active = useAppActive();
   const [state, setState] = useState<'waiting' | 'other' | 'hidden' | 'expired' | 'ok'>('waiting');
   const [problem, setProblem] = useState<string | null>(null);
@@ -148,6 +149,21 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
     }
   }, [api, login]);
   useEffect(() => () => void academy.stopSending(), []);
+  /** Over: another code for the same number, here, with three whole minutes (Mohamed, 26 Dec). */
+  const renew = () =>
+    void run(async () => {
+      const next = await api.send<LoginStart>('POST', 'login/start', { phone: fullPhone(countryOf(country)[1], phone) });
+      await academy.stopSending();
+      academy.code(next);
+      setProblem(null);
+      setLeft(CODE_SECS);
+      setState('waiting');
+    });
+  const change = () => {
+    // From an academy's request, its number is on the second step.
+    if (apply) academy.set({ applyStep: 1 });
+    nav.back();
+  };
   useEffect(() => {
     if (!login || !opened || !active || state !== 'waiting') return;
     let alive = true;
@@ -193,7 +209,11 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
       testID="academy-confirm"
       footer={
         bad ? (
-          <Button testID="confirm-change" text={state === 'expired' ? A.confirm.fresh : A.confirm.change} onPress={nav.back} />
+          <>
+            {error ? <Wrong>{A.error(error)}</Wrong> : null}
+            {state === 'expired' ? <Button testID="confirm-fresh" busy={busy} text={A.confirm.fresh} onPress={renew} /> : null}
+            <Button testID="confirm-change" kind={state === 'expired' ? 'soft' : 'main'} text={A.confirm.change} onPress={change} />
+          </>
         ) : (
           <Button testID="confirm-open" icon="whatsapp" kind={opened ? 'soft' : 'main'} text={opened ? A.confirm.again : A.confirm.open} onPress={() => void open()} disabled={state === 'ok'} />
         )

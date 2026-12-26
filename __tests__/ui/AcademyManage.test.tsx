@@ -83,6 +83,17 @@ it('asks to join from «+»: four steps, a proved number, and where the request 
   await press('apply-next');
   await press('apply-next');
   await see('academy-confirm');
+  // Its three minutes begin now: asked for from here, the code was over a second after it was shown (Mohamed, 26 Dec).
+  expect(Date.now() - academy.get().loginAt).toBeLessThan(5000);
+  await act(async () => void (await new Promise((r) => setTimeout(r, 1200))));
+  expect(screen.queryByTestId('confirm-wrong')).toBeNull();
+  // Over, the number is changed where it was written, and nothing else is lost.
+  await act(async () => academy.set({ loginAt: Date.now() - 190_000 }));
+  await waitFor(() => expect(screen.getByTestId('confirm-wrong')).toBeTruthy(), { timeout: 3000 });
+  await press('confirm-change');
+  await see('apply-phone-number');
+  for (let i = 0; i < 3; i += 1) await press('apply-next');
+  await see('academy-confirm');
   await press('confirm-open');
   await see('applications-mine');
   expect(screen.getByTestId('applications-mine')).toHaveTextContent(new RegExp(`جمعية نور الهدى.*${M.apply.state.waiting}`));

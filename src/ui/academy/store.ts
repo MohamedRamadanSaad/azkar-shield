@@ -57,7 +57,8 @@ const set = (change: Partial<AcademyState>) => {
 
 export const academy = {
   get: () => state,
-  set,
+  /** A code goes in by `code`, never here: without its time it is over the moment it is shown (Mohamed, 26 Dec). */
+  set: set as (change: Partial<Omit<AcademyState, 'login'>>) => void,
   subscribe: (f: () => void) => {
     listeners.add(f);
     return () => void listeners.delete(f);
@@ -85,7 +86,7 @@ export const academy = {
     }
   },
   /** A new code, and its three minutes begin. */
-  code: (login: LoginStart) => set({ login, loginAt: Date.now() }),
+  code: (login: LoginStart) => set({ login, loginAt: Date.now(), sending: false }),
   /** WhatsApp opens with the code. */
   sending: async () => {
     if (!state.login) return;

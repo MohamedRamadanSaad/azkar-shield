@@ -68,7 +68,7 @@ export function ApplyPage({ nav }: { nav: AcademyNav }) {
       // His number first; the request goes the moment it is proved.
       academy.set({ role: 'admin', academy: null, signUp: false });
       const login = await st.api.send<LoginStart>('POST', 'login/start', { phone: fullPhone(countryOf(st.country)[1], st.phone) });
-      academy.set({ login });
+      academy.code(login);
       nav.go({ at: 'confirm' });
     });
   };
