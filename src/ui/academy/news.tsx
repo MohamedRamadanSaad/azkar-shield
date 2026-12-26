@@ -12,6 +12,7 @@ import { softLayout } from '../motion';
 import { useUi } from '../useUi';
 import { wordOfError } from './circles';
 import { Asking, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, styles as k, Tile, whole, Wrong } from './kit';
+import { Filtered } from './filter';
 import { useCircle } from './staff';
 import { useAcademy, useAsk, useStaff, useStudent, useWork } from './store';
 
@@ -57,7 +58,9 @@ export function NewsPage() {
       {adding ? <NewsForm staff={staff.id} to={to} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /> : null}
       {failed ? <Wrong>{wordOfError(failed)}</Wrong> : null}
       {data.news.length || adding ? null : <Hint center>{t.none}</Hint>}
-      {data.news.map((x) => (
+      <Filtered id="news" items={data.news} nameOf={(x) => x.title} groups={[
+        { id: 'to', label: A.more.filter.to, quick: true, options: [{ value: '-', label: t.all }, ...circles.map((x) => ({ value: x.id, label: x.name }))], has: (x, v) => (x.circle || '-') === v },
+      ]}>{(some) => some.map((x) => (
         <NewsCard key={x.id} x={x} to={x.circle ? circles.find((y) => y.id === x.circle)?.name : t.all}>
           <View style={[k.buttons, { alignItems: 'center' }]}>
             <View style={{ flex: 1, alignItems: 'flex-start' }}><Pill testID={`news-read-${x.id}`} text={t.read(f.num(x.read), f.num(x.reached))} /></View>
@@ -79,7 +82,7 @@ export function NewsPage() {
             ) : null}
           </View>
         </NewsCard>
-      ))}
+      ))}</Filtered>
     </Page>
   );
 }
@@ -126,7 +129,11 @@ export function StudentNews() {
   if (!data) return <Page testID="academy-news"><Asking error={error} onRetry={reload} /></Page>;
   return (
     <Page testID="academy-news">
-      {news?.length ? news.map((x) => <NewsCard key={x.id} x={x} fresh={fresh?.includes(x.id)} />) : <Hint center>{A.follow.news.none}</Hint>}
+      {news?.length ? (
+        <Filtered id="mynews" items={news} nameOf={(x) => x.title} groups={[
+          { id: 'read', label: A.more.filter.state, quick: true, options: [{ value: 'no', label: A.more.filter.unread }, { value: 'yes', label: A.more.filter.read }], has: (x, v) => !!fresh?.includes(x.id) === (v === 'no') },
+        ]}>{(some) => some.map((x) => <NewsCard key={x.id} x={x} fresh={fresh?.includes(x.id)} />)}</Filtered>
+      ) : <Hint center>{A.follow.news.none}</Hint>}
     </Page>
   );
 }

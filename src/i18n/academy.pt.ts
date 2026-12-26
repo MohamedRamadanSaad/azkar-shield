@@ -2,6 +2,7 @@
 import type { AcademyText } from './academy';
 import { followPt } from './academyFollow.pt';
 import { managePt } from './academyManage.pt';
+import { morePt } from './academyMore.pt';
 import { shinePt } from './academyShine.pt';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -204,7 +205,7 @@ export const academyPt: AcademyText = {
     openContests: counted('concurso aberto a inscrições', 'concursos abertos a inscrições'),
     noContests: 'Nenhum concurso aberto agora',
     account: 'A minha conta',
-    accountHint: 'Adicionar um irmão ou irmã, sair, apagar a conta',
+    accountHint: 'A sua fotografia, os seus números e as definições da conta',
   },
   account: {
     who: 'Quem usa a aplicação agora?',
@@ -264,7 +265,7 @@ export const academyPt: AcademyText = {
   replies: {
     title: 'Respostas do professor',
     none: 'Ainda não enviou nada.',
-    waiting: 'Com o professor',
+    waiting: 'À espera',
     question: 'Pergunta',
     voice: 'Comentário de voz',
     gone: 'A gravação foi apagada após o prazo',
@@ -455,6 +456,7 @@ export const academyPt: AcademyText = {
   manage: managePt,
   follow: followPt,
   shine: shinePt,
+  more: morePt,
   days: { today: 'Hoje', tomorrow: 'Amanhã' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} a ${y}` : `${a} ${x} a ${b} ${y}`),
   whole: (a) => `${a}, completa`,

@@ -11,6 +11,7 @@ import { useBackStep } from '../backSteps';
 import { softLayout } from '../motion';
 import { useUi } from '../useUi';
 import { usePanel, wordOfError } from './circles';
+import { Filtered } from './filter';
 import { DayPicker } from './DayPicker';
 import { Asking, Avatar, Button, Card, dayOf, dayText, Field, Heading, Hint, HUES, Input, Page, Pill, Row, StarCard, styles as k, Tile, whole, Wrong } from './kit';
 import { useAcademy, useAsk, useStaff, useWork } from './store';
@@ -28,7 +29,9 @@ export function WatchPage() {
   return (
     <Page testID="academy-watch">
       <Hint>{t.hint}</Hint>
-      {list.length ? list.map((x) => {
+      {list.length ? <Filtered id="watch" items={list} nameOf={(x) => x.name} groups={[
+        { id: 'late', label: A.more.filter.state, quick: true, options: [{ value: 'yes', label: A.more.filter.late }, { value: 'no', label: A.more.filter.onTime }], has: (x, v) => isBehind(x, secs) === (v === 'yes') },
+      ]}>{(some) => some.map((x) => {
         const behind = isBehind(x, secs);
         return (
           <Card key={x.id} testID={`watch-${x.id}`}>
@@ -47,7 +50,7 @@ export function WatchPage() {
             {behind && x.phone ? <Button testID={`watch-write-${x.id}`} kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone, '')} /> : null}
           </Card>
         );
-      }) : <Hint center>{t.none}</Hint>}
+      })}</Filtered> : <Hint center>{t.none}</Hint>}
     </Page>
   );
 }
@@ -114,12 +117,15 @@ export function LogPage() {
   const t = A.shine.log;
   if (!data) return <Page testID="academy-log"><Asking error={error} onRetry={reload} /></Page>;
   const today = dateKey(now);
-  const days = [...new Set(data.log.map((x) => dateKey(new Date(x.at * 1000))))];
+  const dayAt = (x: LogLine) => dateKey(new Date(x.at * 1000));
   return (
     <Page testID="academy-log">
       <Hint>{t.hint}</Hint>
-      {days.length ? days.map((day) => {
-        const list = data.log.filter((x) => dateKey(new Date(x.at * 1000)) === day);
+      {data.log.length ? <Filtered id="log" items={data.log} nameOf={(x) => `${x.what} ${x.who}`} groups={[
+        { id: 'who', label: A.more.filter.who, quick: true, options: [...new Set(data.log.map((x) => x.who))].map((v) => ({ value: v, label: v })), has: (x, v) => x.who === v },
+        { id: 'act', label: A.more.filter.act, options: [...new Set(data.log.map(logWord))].map((v) => ({ value: v, label: t.acts[v] })), has: (x, v) => logWord(x) === v },
+      ]}>{(some) => [...new Set(some.map(dayAt))].map((day) => {
+        const list = some.filter((x) => dayAt(x) === day);
         return (
           <Field key={day} label={dayText(day, today, f)}>
             <Card>
@@ -129,7 +135,7 @@ export function LogPage() {
             </Card>
           </Field>
         );
-      }) : <Hint center>{t.none}</Hint>}
+      })}</Filtered> : <Hint center>{t.none}</Hint>}
     </Page>
   );
 }

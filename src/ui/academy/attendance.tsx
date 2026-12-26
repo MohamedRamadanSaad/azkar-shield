@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { may, type CircleInfo } from '../../domain/academyManage';
 import { CAME, firstMarks, holidayOn, lostWhy, nextState, type CameState, type Holiday, type Marks, type Sitting } from '../../domain/academyFollow';
-import { tidyName } from '../../domain/academy';
+import { ageOn, tidyName } from '../../domain/academy';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
 import { academyText as A } from '../../i18n/academy';
@@ -16,6 +16,7 @@ import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { clockAt, wordOfError } from './circles';
 import { DayPicker } from './DayPicker';
+import { byAge, byCircle, byGender, Filtered } from './filter';
 import { Asking, Avatar, Button, Card, Chips, dayOf, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, Row, styles as k, Tile, whole, Wrong } from './kit';
 import { useCircle } from './staff';
 import { useAcademy, useAsk, useStaff, useWork } from './store';
@@ -107,7 +108,9 @@ function DaySheet({ staff, academy, circle, name, day, head }: { staff: string; 
   const t = A.follow.came;
   if (!data) return <Page testID="academy-attendance">{head}<Asking error={error} onRetry={reload} /></Page>;
   const list = data.students;
-  const marks: Marks = { ...firstMarks(list), ...mine };
+  // The filter goes by what is saved, so nobody leaves the page under the finger that marks him.
+  const before = firstMarks(list);
+  const marks: Marks = { ...before, ...mine };
   const count = (s: CameState) => f.num(list.filter((x) => marks[x.id] === s).length);
   const saved = data.written && !Object.keys(mine).length;
   const away = saved ? list.filter((x) => marks[x.id] === 'away') : [];
@@ -133,12 +136,15 @@ function DaySheet({ staff, academy, circle, name, day, head }: { staff: string; 
       {list.length ? (
         <>
           <Hint>{t.hint}</Hint>
-          <Card>
-            {list.map((x, i) => (
+          <Filtered id="came" items={list} nameOf={(x) => x.name} groups={[
+            { id: 'state', label: A.more.filter.state, quick: true, options: CAME.map((s) => ({ value: s, label: t.states[s] })), has: (x, v) => before[x.id] === v },
+            byGender(),
+          ]}>{(some) => <Card>
+            {some.map((x, i) => (
               <Row
                 key={x.id}
                 testID={`came-${x.id}`}
-                last={i === list.length - 1}
+                last={i === some.length - 1}
                 lead={<Avatar name={x.name} />}
                 title={x.name}
                 sub={x.awayRun > 1 ? t.run(x.awayRun, f.num(x.awayRun)) : undefined}
@@ -147,7 +153,7 @@ function DaySheet({ staff, academy, circle, name, day, head }: { staff: string; 
                 onPress={() => setMine({ ...mine, [x.id]: nextState(marks[x.id]) })}
               />
             ))}
-          </Card>
+          </Card>}</Filtered>
           <Numbers items={CAME.map((s) => ({ n: count(s), text: t.states[s] }))} />
           {away.length ? (
             <Field label={t.absent}>
@@ -178,12 +184,17 @@ export function LostPage({ nav }: { nav: AcademyNav }) {
     <Page testID="academy-lost">
       <Hint>{t.hint}</Hint>
       {list.length ? (
-        list.map(({ x, why }) => (
+        <Filtered id="lost" items={list} nameOf={({ x }) => x.name} groups={[
+          { id: 'why', label: A.more.filter.reason, quick: true, options: Object.keys(t.why).map((w) => ({ value: w, label: t.why[w as keyof typeof t.why] })), has: ({ why }, v) => (why as readonly string[]).includes(v) },
+          byCircle<(typeof list)[number]>(data.circles ?? [], ({ x }) => x.circleId ?? ''),
+          { ...byGender<{ gender: string }>(), has: ({ x }, v) => x.gender === v },
+          byAge<(typeof list)[number]>(({ x }) => ageOn(x.birth, dateKey(now))),
+        ]}>{(some) => some.map(({ x, why }) => (
           <Card key={x.id} testID={`lost-${x.id}`}>
             <Row last lead={<Avatar name={x.name} />} title={x.name} sub={why.map((w) => t.why[w]).join('\n')} onPress={() => nav.go({ at: 'wird', id: x.id })} />
             {x.phone ? <Button testID={`lost-write-${x.id}`} kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone!, (x.gender === 'f' ? t.girlText : t.text)(x.name, staff.academy))} /> : null}
           </Card>
-        ))
+        ))}</Filtered>
       ) : (
         <Hint center testID="lost-none">{t.none}</Hint>
       )}

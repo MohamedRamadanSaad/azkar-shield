@@ -8,11 +8,12 @@ import { academyText as A } from '../../i18n/academy';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon } from '../components/Icon';
-import { FONTS, MIN_TOUCH } from '../theme';
+import { FONTS } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { ApplicationsList } from './apply';
 import { circleWhen } from './circles';
+import { SearchRow } from './filter';
 import { Asking, Button, Card, Chips, Field, Heading, Hint, HUES, Input, Page, Row, SheetBody, styles as k, tenths, Tile, whole, Wrong } from './kit';
 import { AcademyLinks } from './links';
 import { AcademyCard, AcademyMark } from './look';
@@ -55,12 +56,7 @@ export function Start({ nav }: { nav: AcademyNav }) {
         />
       ) : null}
       <Heading>{A.start.pick}</Heading>
-      <View style={l.search}>
-        <Input testID="find-query" value={find.query} onChangeText={(query) => setFind({ ...find, query })} placeholder={A.manage.find.search} accessibilityLabel={A.manage.find.search} style={l.query} />
-        <Pressable testID="find-filter" accessibilityRole="button" accessibilityLabel={on ? `${A.manage.find.filter}${A.comma}${f.num(on)}` : A.manage.find.filter} onPress={() => setSheet('filter')} style={({ pressed }) => [l.filter, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.line }, pressed && k.pressed]}>
-          <Icon name="filter" size={22} color={on ? c.onAccent : c.ink} />
-        </Pressable>
-      </View>
+      <SearchRow testID="find" query={find.query} onQuery={(query) => setFind({ ...find, query })} hint={A.manage.find.search} on={on} onOpen={() => setSheet('filter')} />
       {shown.map((a) => (
         <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="button" accessibilityLabel={[a.name, a.place, ...facts(a, f)].filter(Boolean).join(A.comma)} onPress={() => open(a)} style={({ pressed }) => (pressed ? k.pressed : null)}>
           <AcademyTop a={a} end={<Chevron direction={rtl ? 'left' : 'right'} size={20} color="#FFFFFF" />} />
@@ -212,9 +208,6 @@ function CodeSheet({ visible, onClose, onFound }: { visible: boolean; onClose: (
 }
 
 const l = StyleSheet.create({
-  search: { flexDirection: 'row', gap: 8 },
-  query: { flex: 1, minWidth: 0 },
-  filter: { width: 48, minHeight: MIN_TOUCH, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   factText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21, color: '#FFFFFF' },

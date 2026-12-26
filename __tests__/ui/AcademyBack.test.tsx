@@ -191,6 +191,8 @@ it('changes the role from the account, and back leaves everything as it was', as
   await press('confirm-open');
   await see('academy-circle');
   await press('academy-account-row');
+  await see('account-settings');
+  await press('account-settings');
   await press('account-role');
   await see('academy-enter');
   // Another academy, and back again.

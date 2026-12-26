@@ -12,7 +12,9 @@ import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { useUi } from '../useUi';
 import { DayPicker } from './DayPicker';
-import { Asking, Bar, Button, Card, Chips, dayOf, Field, GREEN, Heading, Hint, HUES, Input, NAVY, Numbers, Page, Pill, rangeText, Row, StarCard, Stepper, styles as k, tenths, Tile, Wrong, whole } from './kit';
+import { byAge, Filtered } from './filter';
+import { Asking, Bar, Button, Card, dayOf, Field, GREEN, Heading, Hint, HUES, Input, NAVY, Numbers, Page, Pill, rangeText, Row, StarCard, Stepper, styles as k, tenths, Tile, Wrong, whole } from './kit';
+import { Boxes, Night, UnderMoon } from './night';
 import { RangePicker } from './RangePicker';
 import { contestStyles as s, pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStaff, useWork } from './store';
@@ -26,21 +28,39 @@ export function StaffContests({ nav }: { nav: AcademyNav }) {
   return (
     <Page testID="academy-contests" footer={may(staff, 'contests') ? <Button testID="contest-new" icon="plus" text={A.committee.fresh} onPress={() => nav.go({ at: 'contestEdit' })} /> : undefined}>
       {data.contests.length ? (
-        <Card>
-          {data.contests.map((x, i) => (
-            <Row
-              key={x.id}
-              testID={`contest-${x.id}`}
-              last={i === data.contests.length - 1}
-              lead={<Tile icon="trophy" hue={x.done ? HUES.violet : HUES.amber} />}
-              title={x.name}
-              sub={`${rangeText(x.from, x.to, f)}\n${A.contest.recite(f.dayMonth(dayOf(x.test)))}${A.comma}${A.committee.entrants(x.entrants, f.num(x.entrants))}`}
-              end={x.done ? <Pill hue={HUES.violet} text={A.contest.over} /> : undefined}
-              onPress={() => nav.go({ at: 'contest', id: x.id })}
-            />
-          ))}
-        </Card>
-      ) : <Hint center>{A.committee.none}</Hint>}
+        <Filtered id="staff-contests" items={data.contests} nameOf={(x) => x.name} groups={[
+          { id: 'state', label: A.more.filter.state, quick: true, options: [{ value: 'on', label: A.more.filter.live }, { value: 'over', label: A.contest.over }], has: (x, v) => x.done === (v === 'over') },
+        ]}>{(some) => {
+          const [live, past] = [some.filter((x) => !x.done), some.filter((x) => x.done)];
+          const open = (x: StaffContest) => nav.go({ at: 'contest', id: x.id });
+          return (
+            <>
+              {live.map((x) => (
+                <Pressable key={x.id} testID={`contest-${x.id}`} accessibilityRole="button" accessibilityLabel={`${x.name}${A.comma}${A.committee.entrants(x.entrants, f.num(x.entrants))}`} onPress={() => open(x)} style={({ pressed }) => pressed && k.pressed}>
+                  <Night>
+                    <UnderMoon>
+                      <Text style={[k.onColor, s.big]}>{whole(x.name)}</Text>
+                      <Text style={k.onColorSub}>{whole(rangeText(x.from, x.to, f))}</Text>
+                    </UnderMoon>
+                    <Boxes items={[[f.dayMonth(dayOf(x.test)), A.contest.test], [f.num(x.entrants), A.more.contest.entrants]]} />
+                  </Night>
+                </Pressable>
+              ))}
+              {past.length ? <Heading>{A.more.contest.past}</Heading> : null}
+              {past.length ? (
+                <Card>
+                  {past.map((x, i) => <Row key={x.id} testID={`contest-${x.id}`} last={i === past.length - 1} lead={<Tile icon="trophy" hue={HUES.violet} />} title={x.name} sub={`${rangeText(x.from, x.to, f)}\n${A.committee.entrants(x.entrants, f.num(x.entrants))}`} end={<Pill hue={HUES.violet} text={A.contest.over} />} onPress={() => open(x)} />)}
+                </Card>
+              ) : null}
+            </>
+          );
+        }}</Filtered>
+      ) : (
+        <>
+          <Night mosque />
+          <Hint center>{A.committee.none}</Hint>
+        </>
+      )}
     </Page>
   );
 }
@@ -119,8 +139,6 @@ function ContestForm({ contest, nav }: { contest?: StaffContest; nav: AcademyNav
   );
 }
 
-const AGES: readonly [number, number][] = [[0, 9], [10, 12], [13, 15], [16, 200]];
-
 /** Who is in it and their marks so far, the highest first; the manager announces them from the day of the recitation. */
 export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
   const { tokens: c, rtl, f } = useUi();
@@ -128,14 +146,12 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
   const { api } = useAcademy();
   const staff = useStaff();
   const { data, error, reload } = useContestants(id);
-  const [age, setAge] = useState('all');
   const [asking, setAsking] = useState(false);
   const { busy, error: failed, run } = useWork();
   if (!data) return <Page testID="academy-contestants"><Asking error={error} onRetry={reload} /></Page>;
   const { contest } = data;
   const admin = may(staff, 'contests');
-  const used = AGES.map((_, i) => i).filter((i) => data.rows.some((r) => r.age >= AGES[i][0] && r.age <= AGES[i][1]));
-  const rows = data.rows.filter((r) => age === 'all' || (r.age >= AGES[Number(age)][0] && r.age <= AGES[Number(age)][1])).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ar'));
+  const ranked = [...data.rows].sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ar'));
   const missing = data.rows.filter((r) => r.quran === null).length;
   const due = dateKey(now) >= contest.test;
   const n = (x: number | null) => (x === null ? '-' : tenths(x, f));
@@ -156,9 +172,11 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
         <Text accessibilityRole="header" style={k.onColor}>{whole(contest.name)}</Text>
         <Text style={k.onColorSub}>{whole(`${rangeText(contest.from, contest.to, f)}${A.comma}${A.contest.recite(f.dayMonth(dayOf(contest.test)))}`)}</Text>
       </StarCard>
-      {used.length > 1 ? <Chips testID="results-age" label={A.request.age} options={[{ value: 'all', label: A.committee.all }, ...used.map((i) => ({ value: String(i), label: A.committee.ages[i] }))]} value={age} onPick={setAge} /> : null}
-      {rows.length ? (
-        <Card>
+      {ranked.length ? (
+        <Filtered id={`contest-${id}`} items={ranked} nameOf={(x) => x.name} groups={[
+          { ...byAge<Contestant>((x) => x.age), quick: true },
+          { id: 'mark', label: A.more.filter.state, options: [{ value: 'yes', label: A.more.filter.marked }, { value: 'no', label: A.more.filter.unmarked }], has: (x, v) => (x.quran !== null) === (v === 'yes') },
+        ]}>{(rows) => <Card>
           <View style={[s.row, { minHeight: 30, borderBottomWidth: 1, borderBottomColor: c.line }]}>
             <View style={k.words} />
             {(['quran', 'worship', 'jabr', 'total'] as const).map((h) => <Text key={h} maxFontSizeMultiplier={1} style={[s.headCell, { color: c.muted }]}>{head[h]}</Text>)}
@@ -173,7 +191,7 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
               <Text maxFontSizeMultiplier={1.1} style={[s.cell, { color: c.ink, fontSize: 15.5 }]}>{n(r.total)}</Text>
             </Pressable>
           ))}
-        </Card>
+        </Card>}</Filtered>
       ) : <Hint center>{A.committee.noOne}</Hint>}
       <Hint>{contest.done ? A.committee.announced : A.committee.private}</Hint>
       {admin && !contest.done && !due ? <Hint testID="publish-from">{A.committee.from(f.gregorian(dayOf(contest.test)))}</Hint> : null}

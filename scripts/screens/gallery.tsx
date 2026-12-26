@@ -542,14 +542,14 @@ function GalleryPlayer() {
  */
 const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-start': { at: 'home' }, 'academy-enter': { at: 'enter' }, 'academy-again': { at: 'home' }, 'academy-no-student': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
-  'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'home' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
+  'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'account' }, 'academy-settings': { at: 'account' }, 'academy-out': { at: 'account' }, 'academy-wipe': { at: 'account' }, 'academy-photo': { at: 'account' }, 'academy-me-staff': { at: 'account' }, 'academy-none': { at: 'contests' }, 'academy-only': { at: 'contests' }, 'academy-filtering': { at: 'pupils' }, 'academy-filtered': { at: 'pupils' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-not-staff': { at: 'home' },
   'academy-attendance': { at: 'attendance' }, 'academy-came': { at: 'attendance' }, 'academy-lost': { at: 'lost' }, 'academy-timetable': { at: 'table' }, 'academy-holiday': { at: 'table' }, 'academy-news': { at: 'news' }, 'academy-news-new': { at: 'news' }, 'academy-plan': { at: 'plan', id: 's2' }, 'academy-plan-again': { at: 'plan', id: 's2' },
   'academy-exams': { at: 'exams' }, 'academy-exam-new': { at: 'exams' }, 'academy-exam-one': { at: 'exams' }, 'academy-certs': { at: 'certs' }, 'academy-report': { at: 'report' }, 'academy-watch': { at: 'watch' }, 'academy-branches': { at: 'branches' }, 'academy-branch-new': { at: 'branches' }, 'academy-log': { at: 'log' }, 'academy-cups': { at: 'cups' },
   'academy-mynews': { at: 'news' }, 'academy-guardian': { at: 'home' }, 'academy-child': { at: 'child', id: 's2' }, 'academy-children': { at: 'home' },
-  'academy-filter': { at: 'home' }, 'academy-code': { at: 'home' }, 'academy-invited': { at: 'enter' }, 'academy-mycard': { at: 'join2' }, 'academy-leave': { at: 'home' },
+  'academy-filter': { at: 'home' }, 'academy-code': { at: 'home' }, 'academy-invited': { at: 'enter' }, 'academy-mycard': { at: 'join2' }, 'academy-leave': { at: 'account' },
   'academy-apply': { at: 'apply' }, 'academy-apply-wrong': { at: 'apply' }, 'academy-apply2': { at: 'apply' }, 'academy-apply3': { at: 'apply' }, 'academy-apply4': { at: 'apply' }, 'academy-asked': { at: 'home' }, 'academy-asked-one': { at: 'home' },
   'academy-new': { at: 'home' }, 'academy-super': { at: 'home' }, 'academy-teachers': { at: 'teachers' }, 'academy-teacher-new': { at: 'teachers' }, 'academy-teacher-one': { at: 'teachers' }, 'academy-supers': { at: 'supers' }, 'academy-super-new': { at: 'supers' },
   'academy-circles': { at: 'circles' }, 'academy-circle-one': { at: 'circles' }, 'academy-invite': { at: 'circles' }, 'academy-pupils': { at: 'pupils' }, 'academy-place': { at: 'pupils' }, 'academy-pupils-all': { at: 'pupils' }, 'academy-pupil-one': { at: 'pupils' }, 'academy-pupil-new': { at: 'pupils' }, 'academy-look': { at: 'look' }, 'academy-follow': { at: 'follow' },
@@ -557,15 +557,17 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
 /** The manager's pages, and the one pressed on each. */
 const ACADEMY_RUN: Record<string, string[]> = {
   admin: [], new: [], super: [], teachers: [], 'teacher-new': ['staff-new'], 'teacher-one': ['staff-t1'], supers: [], 'super-new': ['staff-new'], circles: [], 'circle-one': ['circle-h1'], invite: ['circle-invite-h1'],
-  pupils: [], place: ['accept-s1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], follow: [],
+  pupils: [], place: ['accept-s1'], 'me-staff': [], filtering: ['pupils-tab-all', 'list-filter'], filtered: ['pupils-tab-all', 'quick-circle:h1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], follow: [],
   attendance: [], came: ['came-s3', 'came-s4', 'came-s4', 'came-save'], lost: [], timetable: [], holiday: ['holiday-new'], news: [], 'news-new': ['news-new'], plan: [], 'plan-again': ['plan-stop'],
   exams: [], 'exam-new': ['exam-new'], 'exam-one': ['exam-e2'], report: [], watch: [], branches: [], 'branch-new': ['branch-new'], log: [], cups: [],
 };
 /** What is pressed on the others, in order. */
 const ACADEMY_PRESS: Record<string, string[]> = {
-  guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], story: ['sahabi-4'], account: ['academy-account-row'], leave: ['academy-account-row', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
+  guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], story: ['sahabi-4'], settings: ['account-settings'], out: ['account-out'], wipe: ['account-settings', 'account-remove'], photo: ['account-photo'], leave: ['account-settings', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
   filter: ['find-filter'], code: ['find-code'], 'apply-wrong': ['apply-next'], 'asked-one': ['application-p1'], ...ACADEMY_RUN,
 };
+/** A drawn face, for the pages that show a picture. */
+const FACE = 'data:image/webp;base64,UklGRl4CAABXRUJQVlA4IFICAADwGACdASrAAMAAPrVaqE2nJaQiJ9ZoSOAWiWdu4W0Q2J8zP3sW4jqVaqvAWuzc839yrNEhh7c839jmcrfWm/T2vyAObTD24s2HbA7yW0DWB0yZoVpSrLibB0FWYVExt+ig8TntI1gh6s3FuVFrJ1pWrT4RdAnCPXEIEQE2+VWaIElgTCvgm0gKjV2zTrAMy5gAAtu1v1+3fr5mw3jQrd8qj9QjRAneq413Z0LRDmYQ6KqEKmZOD/7NQk+5VYdjA/IDRy4Rn6xWhiE86OAOUv4AAP77kFvzbyNvo5VX985J/DkQCTKIgAVodD6DzpfJvjO7o7DukleNiGLntUOjrbZYXo3MltMyBkbNJFg5LgbJaB+XBTzYZO7/sAN+rj88++XAHVBaFHoGARQ4Pq1ZvcYLgQHff6ig8mS74KtPJxYKthPvqYo87Cjr384Tm62Jy9Zu0PfPjiJn8g4m6cKeBoZ89Skv0zHu2syNza2Nf/2HACV8hHON/Pl+stl5K3zPLcg5AtmxPhMi0eYouVqfMY0ymNqsydYNE6FL7GFVjhLSw5ipsGD88WAfvMOBiEb3zOQjT3ebhK5gTVMgymKTrl9Zm8Yh+hwRQSqyyARe/xKMts5v+l4oehkUFlqxznkxO5J+l2hYnaCYlPooCoMNaBQbIhwW2bhDFvXMK2fhworkcMuQq73zBQBWOkUpGkW+QT8BaACQJGfnies7vKfhR5+B2cF02F+/L5mEClL/z4MkNpOzXKzKT364LMlpADaMaqu6603bg/25ofXErBsXVST34AA=';
 const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff'];
 function AcademyPage() {
   const [ready, setReady] = useState(false);
@@ -610,7 +612,7 @@ function AcademyPage() {
             await api.putAudio(`submissions/${b.id}/audio`, 'x', 84);
             await api.send('POST', `submissions/${b.id}`, { grade: 'repeat', reply: 'أحسنت، بقي موضعان فقط.', notes: [{ at: 14, text: 'قف على رأس الآية، ولا تصل الثانية بالثالثة' }, { at: 52, text: 'أطِل المدّ، وأعدها ثلاث مرات' }] });
             await api.send('POST', 'submissions', { student: id, kind: 'question', body: 'هل أراجع جزء عمّ مع الحفظ الجديد؟' });
-            if (['myday', 'result', 'home', 'contests'].includes(what)) {
+            if (['myday', 'result', 'home', 'contests', 'account', 'only'].includes(what)) {
               const today = dateKey(NOW);
               const five = { fajr: 'm+', dhuhr: 'm+', asr: 'm', maghrib: 'h+', isha: 'm' };
               for (let i = 1; i <= 18; i += 1) if (i % 7) await api.send('PUT', 'days', { student: id, day: addDaysToKey(today, -i), morning: 2, evening: i % 5 ? 2 : 0, dhikr: 100, beads: 33, prayers: five });
@@ -640,13 +642,21 @@ function AcademyPage() {
           const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
           await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
         }
+        if (what === 'account') await api.send('PUT', `photos/${me.students[0].id}`, { photo: FACE });
+        if (what === 'account') me = await api.get<Me>('me');
         if (what === 'supers' || what === 'teacher-one') await api.send('POST', 'staff', { role: 'super', name: 'عبدالعزيز سالم', phone: '+201055555555', perms: ['students', 'circles', 'contests'] });
         const empty = async (path: string, q?: never) => {
           const got = (await api.get(path, q)) as Panel;
           return path === 'manage' ? { ...got, academy: { ...got.academy, links: {}, rating: { stars: 0, raters: 0 } }, staff: got.staff.slice(0, 1), circles: [], students: [], counts: { students: 0, waiting: 0 } } : got;
         };
         if (what === 'super') me = { ...me, staff: me.staff.map((x) => (x.role === 'admin' ? { ...x, role: 'super' as const, name: 'عبدالعزيز سالم', perms: ['students', 'circles'] as const } : x)) };
-        academy.use(what === 'new' ? { ...api, get: empty as never } : api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
+        if (what.startsWith('filter') && role === 'admin') for (const [name, birth] of [['مريم خالد علي', '2013-03-01'], ['سارة محمود علي', '2009-03-01']]) await api.send('POST', 'students', { phone: '+201000000077', name, birth, gender: 'f', juz: 12, guardian: '', circle: 'h2' });
+        // One contest opens itself; none has its own page.
+        const fewer = async (path: string, q?: never) => {
+          const got = (await api.get(path, q)) as StudentHome;
+          return path === 'home' ? { ...got, contests: got.contests.filter((x) => what === 'only' && x.id === 'c1') } : got;
+        };
+        academy.use(what === 'new' ? { ...api, get: empty as never } : what === 'only' || what === 'none' ? { ...api, get: fewer as never } : api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
       }
       setReady(true);
     })();

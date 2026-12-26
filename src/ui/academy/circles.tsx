@@ -13,6 +13,7 @@ import { useBackStep } from '../backSteps';
 import { softLayout } from '../motion';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
+import { byTeacher, Filtered } from './filter';
 import { PickSheet } from './join';
 import { Asking, Button, Card, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, Stepper, styles as k, Tile, whole, Wrong } from './kit';
 import { useAcademy, useAsk, useStaff, useWork } from './store';
@@ -53,7 +54,12 @@ export function CirclesPage({ nav }: { nav: AcademyNav }) {
     <Page testID="academy-circles" footer={open === null && mayEdit ? <Button testID="circle-new" icon="plus" text={t.add} onPress={() => show('new')} /> : undefined}>
       {open === 'new' ? <CircleForm data={data} staff={staff.id} onDone={() => reload().then(() => show(null))} onCancel={() => show(null)} /> : null}
       {data.circles.length || open === 'new' ? null : <Hint center>{t.none}</Hint>}
-      {data.circles.map((x) =>
+      <Filtered id="circles" items={data.circles} nameOf={(x) => x.name} groups={[
+        byTeacher<CircleInfo>(data.staff.filter((s) => s.role === 'teacher'), (x) => x.teacherId),
+        { id: 'way', label: t.way, quick: true, options: (['in', 'on'] as const).map((v) => ({ value: v, label: t.ways[v] })), has: (x, v) => x.way === v },
+        { id: 'who', label: t.who, quick: true, options: (['all', 'm', 'f'] as const).map((v) => ({ value: v, label: A.manage.staff.whoAll[v] })), has: (x, v) => (x.students || 'all') === v },
+        { id: 'branch', label: A.shine.branches.pick, options: (data.branches ?? []).map((b) => ({ value: b.id, label: b.name })), has: (x, v) => x.branch === v },
+      ]}>{(some) => some.map((x) =>
         open === x.id ? (
           <CircleForm key={x.id} data={data} staff={staff.id} start={x} onDone={() => reload().then(() => show(null))} onCancel={() => show(null)} />
         ) : (
@@ -70,7 +76,7 @@ export function CirclesPage({ nav }: { nav: AcademyNav }) {
             <Button testID={`circle-invite-${x.id}`} kind="soft" icon="share" text={t.invite} onPress={() => setInvite(x)} />
           </Card>
         ),
-      )}
+      )}</Filtered>
       <InviteSheet circle={invite} academy={data.academy.name} onClose={() => setInvite(null)} />
       {data.staff.some((x) => x.role === 'teacher') || !may(staff, 'teachers') ? null : <Button testID="circles-teachers" kind="soft" icon="teacher" text={A.manage.staff.add.teacher} onPress={() => nav.go({ at: 'teachers' })} />}
     </Page>

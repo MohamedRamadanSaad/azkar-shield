@@ -36,6 +36,8 @@ export interface AcademyApi {
   audio(path: string): { readonly uri: string; readonly headers?: Record<string, string> } | null;
   /** Where an academy's mark is (AcademyLook.logo); null when there is no server. */
   logo(logo: string): string | null;
+  /** His picture, under its name so a new one is never taken for the old; null when there is no server. */
+  photo(id: string, name: string): { readonly uri: string; readonly headers?: Record<string, string> } | null;
   setToken(token: string | null): void;
 }
 
@@ -77,6 +79,7 @@ export function httpAcademyApi(base: string): AcademyApi {
       await ask(`${path}?secs=${Math.max(1, Math.round(secs))}`, { method: 'PUT', body: bytes, headers: { 'Content-Type': 'audio/mp4' } }, UPLOAD_TIMEOUT, raw);
     },
     audio: (path) => ({ uri: `${base}/v1/${path}`, headers: headers() }),
+    photo: (id, name) => ({ uri: `${base}/v1/photos/${id}?v=${name}`, headers: headers() }),
     setToken: (t) => {
       token = t;
     },

@@ -7,7 +7,7 @@ import { academyText as A } from '../../i18n/academy';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
-import { AccountSheet } from './account';
+import { MeButton } from './account';
 import { Colors } from './apply';
 import { usePanel, wordOfError } from './circles';
 import { AcademyTop } from './find';
@@ -28,7 +28,6 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
   // Two beside each other have no room for a long word on a small phone or in large text: one under the other.
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 340;
-  const [account, setAccount] = useState(false);
   if (!data) return <Page testID="academy-manage"><Asking error={error} onRetry={reload} /></Page>;
   const t = A.manage.panel;
   const teachers = data.staff.filter((x) => x.role === 'teacher');
@@ -58,7 +57,7 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
   ];
   return (
     <Page testID="academy-manage">
-      <AcademyTop a={{ ...data.academy, members: students }} all />
+      <AcademyTop a={{ ...data.academy, members: students }} all end={<MeButton nav={nav} />} />
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {staff.role === 'admin' && steps.some((x) => !x.done) ? (
         <Field label={t.start}>
@@ -78,9 +77,8 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
         {may(staff, 'circles') ? <Row testID="part-branches" lead={<Tile icon="pin" hue={HUES.violet} />} title={A.shine.branches.title} sub={A.shine.branches.sub} onPress={() => nav.go({ at: 'branches' })} /> : null}
         {staff.role === 'admin' ? <Row testID="part-cups" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.shine.cup.title} sub={A.shine.cup.sub} onPress={() => nav.go({ at: 'cups' })} /> : null}
         {staff.role === 'admin' ? <Row testID="part-log" lead={<Tile icon="history" hue={HUES.green} />} title={A.shine.log.title} sub={A.shine.log.sub} onPress={() => nav.go({ at: 'log' })} /> : null}
-        <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />
+        <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => nav.go({ at: 'account' })} />
       </Card>
-      <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
     </Page>
   );
 }

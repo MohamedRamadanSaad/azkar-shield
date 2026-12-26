@@ -2,6 +2,7 @@
 import type { AcademyText } from './academy';
 import { followUr } from './academyFollow.ur';
 import { manageUr } from './academyManage.ur';
+import { moreUr } from './academyMore.ur';
 import { shineUr } from './academyShine.ur';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -203,7 +204,7 @@ export const academyUr: AcademyText = {
     openContests: counted('مقابلے کی رجسٹریشن کھلی ہے', 'مقابلوں کی رجسٹریشن کھلی ہے'),
     noContests: 'ابھی کوئی مقابلہ کھلا نہیں',
     account: 'میرا اکاؤنٹ',
-    accountHint: 'بھائی یا بہن شامل کریں، باہر نکلیں، اکاؤنٹ حذف کریں',
+    accountHint: 'آپ کی تصویر، اعداد اور اکاؤنٹ کی ترتیبات',
   },
   account: {
     who: 'ابھی ایپ کون استعمال کر رہا ہے؟',
@@ -454,6 +455,7 @@ export const academyUr: AcademyText = {
   manage: manageUr,
   follow: followUr,
   shine: shineUr,
+  more: moreUr,
   days: { today: 'آج', tomorrow: 'کل' },
   range: (a, x, b, y) => (a === b ? `${a}، ${x} تا ${y}` : `${a} ${x} تا ${b} ${y}`),
   whole: (a) => `${a}، مکمل`,

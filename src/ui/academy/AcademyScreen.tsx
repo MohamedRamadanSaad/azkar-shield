@@ -6,6 +6,7 @@ import { useUi } from '../useUi';
 import { ContestEdit, ContestTable, Judge, StaffContests } from './committee';
 import { ContestPage, ContestsPage } from './contest';
 import { isManager } from '../../domain/academyManage';
+import { AccountPage } from './account';
 import { ApplyPage } from './apply';
 import { AttendancePage, LostPage, TimetablePage } from './attendance';
 import { CirclesPage } from './circles';
@@ -50,6 +51,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (st.session.role !== 'student') {
     const place = currentStaff(st);
     if (!place) return <NotStaff nav={nav} />;
+    if (view.at === 'account') return <AccountPage nav={nav} />;
     switch (view.at) {
       case 'request':
         return <RequestPage id={view.id} nav={nav} />;
@@ -107,6 +109,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (view.at === 'sahaba') return <Sahaba nav={nav} />;
   const student = currentStudent(st);
   if (!student) return st.signUp ? <Join nav={nav} /> : <NoStudent nav={nav} />;
+  if (view.at === 'account') return <AccountPage nav={nav} />;
   if (student.state !== 'accepted') return <Waiting student={student} nav={nav} />;
   switch (view.at) {
     case 'join2':

@@ -1,7 +1,7 @@
 /** Who teaches and who helps, and who asks to join and who is in: the manager's lists (Mohamed, 25 Dec). */
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ageOn, birthOf, EMPTY_FORM, fold, fullPhone, joinProblems, phoneProblem, tidyName, type JoinForm } from '../../domain/academy';
+import { ageOn, birthOf, EMPTY_FORM, fullPhone, joinProblems, phoneProblem, tidyName, type JoinForm } from '../../domain/academy';
 import { APP_URL, circlesFor, PERMS, type ManagedStudent, type Panel, type Perm, type StaffMember } from '../../domain/academyManage';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
@@ -12,6 +12,7 @@ import { useBackStep } from '../backSteps';
 import { softLayout } from '../motion';
 import { useUi } from '../useUi';
 import { usePanel, wordOfError } from './circles';
+import { byAge, byCircle, byGender, byJuz, byTeacher, Filtered, type FilterGroup } from './filter';
 import { IdentityFields, PickSheet } from './join';
 import { Asking, Avatar, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { countryOf, PhoneField } from './phoneField';
@@ -43,9 +44,16 @@ export function StaffPage({ role }: { role: 'teacher' | 'super' }) {
         show(false);
       }} onCancel={() => show(false)} /> : null}
       {list.length ? (
-        <Card>
-          {list.map((x, i) => <Row key={x.id} testID={`staff-${x.id}`} last={i === list.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={sub(x)} end={x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} onPress={() => setShown(x.id)} />)}
-        </Card>
+        <Filtered id={role} items={list} nameOf={(x) => x.name} groups={[
+          { id: 'role', label: A.more.filter.role, quick: true, options: (['all', 'm', 'f'] as const).map((v) => ({ value: v, label: t.whoAll[v] })), has: (x, v) => role === 'teacher' && (x.students || 'all') === v },
+          { id: 'state', label: A.more.filter.state, options: [{ value: 'on', label: A.more.filter.working }, { value: 'off', label: t.stopped }], has: (x, v) => x.active === (v === 'on') },
+        ]}>
+          {(some) => (
+            <Card>
+              {some.map((x, i) => <Row key={x.id} testID={`staff-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={sub(x)} end={x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} onPress={() => setShown(x.id)} />)}
+            </Card>
+          )}
+        </Filtered>
       ) : adding ? null : <Hint center>{t.none[role]}</Hint>}
       <StaffSheet key={shown} member={list.find((x) => x.id === shown) ?? null} data={data} staff={staff.id} reload={reload} onClose={() => setShown(null)} />
     </Page>
@@ -153,7 +161,6 @@ export function PupilsPage() {
   const { api } = useAcademy();
   const [tab, setTab] = useState<'waiting' | 'all' | null>(null);
   const [adding, setAdding] = useState(false);
-  const [query, setQuery] = useState('');
   const [shown, setShown] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<ManagedStudent | null>(null);
   const [refusing, setRefusing] = useState<string | null>(null);
@@ -167,7 +174,7 @@ export function PupilsPage() {
   if (!data) return <Page testID="academy-pupils"><Asking error={error} onRetry={reload} /></Page>;
   const today = dateKey(now);
   const waiting = data.students.filter((x) => x.state === 'waiting').sort((a, b) => b.createdAt - a.createdAt);
-  const all = data.students.filter((x) => x.state === 'accepted' && (!query || fold(x.name).includes(fold(query))));
+  const all = data.students.filter((x) => x.state === 'accepted');
   const at = tab ?? (waiting.length ? 'waiting' : 'all');
   const circleOf = (x: ManagedStudent) => data.circles.find((y) => y.id === x.circleId)?.name ?? '';
   const teacherOf = (x: ManagedStudent) => data.staff.find((s) => s.id === x.teacherId)?.name ?? '';
@@ -184,6 +191,7 @@ export function PupilsPage() {
     void api.send('POST', `students/${x.id}`, { staff: staff.id, messaged: true }).then(reload).catch(() => undefined);
   };
   const student = data.students.find((x) => x.id === shown) ?? null;
+  const groups: FilterGroup<ManagedStudent>[] = [byCircle(data.circles, (x) => x.circleId ?? '', true), byGender(), byAge((x) => ageOn(x.birth, today)), byTeacher(data.staff.filter((s) => s.role === 'teacher'), (x) => x.teacherId), byJuz((x) => x.juz)];
   return (
     <Page testID="academy-pupils" footer={adding ? undefined : <Button testID="pupil-new" icon="plus" kind={at === 'waiting' ? 'soft' : 'main'} text={t.add} onPress={() => show(true)} />}>
       <Segmented testID="pupils-tab" fill label={A.manage.panel.students} value={at} onChange={setTab} options={[{ value: 'waiting', label: waiting.length ? `${t.waiting} ${f.num(waiting.length)}` : t.waiting }, { value: 'all', label: t.all }]} colors={segColors(c)} />
@@ -195,9 +203,9 @@ export function PupilsPage() {
       {failed ? <Wrong>{wordOfError(failed)}</Wrong> : null}
       {at === 'waiting' ? (
         waiting.length ? (
-          waiting.map((x) => (
+          <Filtered key="waiting" id="waiting" items={waiting} nameOf={(x) => x.name} groups={groups}>{(some) => some.map((x) => (
             <Card key={x.id} testID={`waiting-${x.id}`}>
-              <Row lead={<Avatar name={x.name} />} title={x.name} sub={[age(x), A.juz(x.juz, f.num(x.juz)), circleOf(x) && t.byCode(circleOf(x))].filter(Boolean).join(A.comma)} />
+              <Row lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={[age(x), A.juz(x.juz, f.num(x.juz)), circleOf(x) && t.byCode(circleOf(x))].filter(Boolean).join(A.comma)} />
               <Row last lead={<Tile icon="userCheck" hue={HUES.green} />} title={`\u2066+${x.phone}\u2069`} sub={x.messagedAt ? t.written(dayText(dateKey(new Date(x.messagedAt * 1000)), today, f)) : t.checked} />
               <View style={k.buttons}>
                 <Button testID={`write-${x.id}`} flex kind={x.messagedAt ? 'soft' : 'main'} icon="whatsapp" text={t.write} onPress={() => write(x)} />
@@ -207,15 +215,14 @@ export function PupilsPage() {
                 <Button testID={`refuse-${x.id}`} kind="danger" busy={busy && refusing === x.id} text={refusing === x.id ? A.request.declineYes : t.decline} onPress={() => (refusing === x.id ? answer(x.id, { answer: 'decline' }) : setRefusing(x.id))} />
               </View>
             </Card>
-          ))
+          ))}</Filtered>
         ) : <Hint center>{t.noneWaiting}</Hint>
       ) : (
         <>
-          {data.counts.students > 8 ? <Input testID="pupils-search" value={query} onChangeText={setQuery} placeholder={t.search} accessibilityLabel={t.search} /> : null}
           {all.length ? (
-            <Card>
-              {all.map((x, i) => <Row key={x.id} testID={`pupil-${x.id}`} last={i === all.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={[circleOf(x) || t.noCircle, teacherOf(x)].filter(Boolean).join(A.comma)} onPress={() => setShown(x.id)} />)}
-            </Card>
+            <Filtered key="pupils" id="pupils" items={all} nameOf={(x) => x.name} groups={groups}>{(some) => <Card>
+              {some.map((x, i) => <Row key={x.id} testID={`pupil-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={[circleOf(x) || t.noCircle, teacherOf(x)].filter(Boolean).join(A.comma)} onPress={() => setShown(x.id)} />)}
+            </Card>}</Filtered>
           ) : adding ? null : <Hint center>{t.none}</Hint>}
         </>
       )}
@@ -258,7 +265,7 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
         <>
           <SheetBody>
             <Card>
-              <Row lead={<Avatar name={x.name} />} title={x.name} sub={`${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`} />
+              <Row lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={`${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`} />
               <Row last lead={<Tile icon="users" hue={HUES.green} />} title={data.circles.find((y) => y.id === x.circleId)?.name ?? t.noCircle} sub={data.staff.find((s) => s.id === x.teacherId)?.name} />
             </Card>
             {x.guardian ? <Hint>{A.request.agreed(x.guardian)}</Hint> : null}

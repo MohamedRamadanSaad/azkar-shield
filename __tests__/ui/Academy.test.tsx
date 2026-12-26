@@ -94,7 +94,9 @@ const accept = async (id: string) => {
 };
 const out = async () => {
   await press('academy-account-row');
+  await see('account-out');
   await press('account-out');
+  await press('account-out-yes');
   await see('academy-start');
 };
 
@@ -528,10 +530,16 @@ describe('when something is wrong', () => {
     await fill();
     await see('academy-waiting');
     await press('academy-account-row');
+    await see('account-settings');
+    // Nothing that cannot be undone is on the page itself.
+    expect(screen.queryByTestId('account-remove')).toBeNull();
+    await press('account-settings');
     await press('account-remove');
     expect(screen.getByTestId('account-sure')).toHaveTextContent(A.account.removeAsk);
-    await press('account-remove-no');
+    await press('account-no');
     await press('account-remove');
+    expect(screen.getByTestId('account-remove-yes')).toBeDisabled();
+    await type('account-word', A.more.account.word);
     await press('account-remove-yes');
     await see('academy-start');
     expect(academy.get().me).toBeNull();
