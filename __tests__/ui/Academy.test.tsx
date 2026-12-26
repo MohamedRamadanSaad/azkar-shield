@@ -496,6 +496,7 @@ describe('when something is wrong', () => {
     await waitFor(() => expect(screen.getByTestId('confirm-left')).toHaveTextContent(/١:(٢٠|١٩)/), { timeout: 3000 });
     await act(async () => academy.set({ loginAt: Date.now() - 190_000 }));
     await waitFor(() => expect(screen.getByTestId('confirm-wrong')).toHaveTextContent(A.confirm.expired), { timeout: 3000 });
+    expect(screen.queryByTestId('confirm-code')).toBeNull();
     // Another code begins its own three minutes, and WhatsApp is to be opened again with it (26 Dec).
     await press('confirm-fresh');
     await waitFor(() => expect(screen.getByTestId('confirm-left')).toHaveTextContent('٣:٠٠'));

@@ -219,15 +219,20 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
         )
       }
     >
-      <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.confirm.ask}</Text>
-      <Hint center>{A.confirm.how}</Hint>
-      <View style={s.chat}>
-        <View style={s.bubble}>
-          <Text style={s.bubbleText}>{A.confirm.message}</Text>
-          <Text testID="confirm-code" style={s.bubbleCode}>{f.num(login.code)}</Text>
-          <Text style={s.bubbleWarn}>{A.confirm.warn}</Text>
-        </View>
-      </View>
+      {/* A code that is over is not shown, so nobody sends it. */}
+      {state === 'expired' ? null : (
+        <>
+          <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.confirm.ask}</Text>
+          <Hint center>{A.confirm.how}</Hint>
+          <View style={s.chat}>
+            <View style={s.bubble}>
+              <Text style={s.bubbleText}>{A.confirm.message}</Text>
+              <Text testID="confirm-code" style={s.bubbleCode}>{f.num(login.code)}</Text>
+              <Text style={s.bubbleWarn}>{A.confirm.warn}</Text>
+            </View>
+          </View>
+        </>
+      )}
       {bad ? <Card><Wrong testID="confirm-wrong">{A.confirm[state as 'other' | 'hidden' | 'expired']}</Wrong></Card> : (
         <Card>
           {step(opened, A.confirm.opened)}
