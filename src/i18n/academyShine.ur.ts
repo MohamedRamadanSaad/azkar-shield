@@ -16,7 +16,7 @@ export const shineUr: AcademyText['shine'] = {
   },
   honor: { title: 'اعزازی فہرست', hint: 'جنھوں نے اس مہینے کوئی پارہ مکمل کیا', pray: 'اللہ انھیں برکت دے اور ان سے نفع پہنچائے۔' },
   report: {
-    title: 'ماہانہ رپورٹ', tile: 'اکیڈمی اور ہر طالب علم کی', month: 'مہینہ', circle: 'حلقہ', all: 'سب', branch: 'شاخ', students: 'طلبہ', came: 'حاضری', fresh: 'حفظ کے صفحات', review: 'دہرائی کے صفحات', juz: 'پاس کیے پارے',
+    title: 'ماہانہ رپورٹ', tile: 'اکیڈمی اور ہر طالب علم کی', month: 'مہینہ', circle: 'حلقہ', all: 'سب', branch: 'شاخ', students: 'طلبہ', came: 'حاضری', fresh: 'حفظ کے صفحات', review: 'دہرائی کے صفحات', juz: 'پاس کیے ہوئے پارے',
     share: 'رپورٹ تصویر میں بھیجیں', each: 'ہر طالب علم کی رپورٹ', send: 'سرپرست کو بھیجیں', empty: 'یہاں کوئی طالب علم نہیں۔', line: (came, fresh, review) => `حاضری ${came}، حفظ ${fresh}، دہرائی ${review}`,
     text: (name, month, academy, lines) => `السلام علیکم ورحمۃ اللہ،\n${name} کی ${month} کی رپورٹ، «${academy}» کی طرف سے:\n${lines}\nآپ کی توجہ پر اللہ آپ کو جزائے خیر دے۔`,
     lineCame: (n) => `حاضری: ${n}`, lineFresh: (n) => `حفظ کے صفحات: ${n}`, lineReview: (n) => `دہرائی کے صفحات: ${n}`, lineAzkar: (n) => `جن دنوں صبح و شام کے اذکار مکمل کیے: ${n}`, lineJuz: (l) => `امتحان پاس کیا: ${l}`, noCame: 'درج نہیں',

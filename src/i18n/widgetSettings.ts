@@ -168,7 +168,7 @@ export const WIDGET_SETTINGS_TEXT: Record<Lang, WidgetSettingsText> = {
       sky: 'تمام ویجٹس پر آسمانی',
       dawn: 'تمام ویجٹس پر فجر',
       emerald: 'تمام ویجٹس پر زمردی',
-      auto: 'دن میں آسمانی، فجر اور مغرب کے وقت فجر، رات کو نیلگوں',
+      auto: 'دن میں آسمانی، فجر اور مغرب کے وقت فجر، رات کو نیوی',
     },
     opacity: 'پس منظر کی شفافیت',
     opacityDown: 'پس منظر گہرا کریں',

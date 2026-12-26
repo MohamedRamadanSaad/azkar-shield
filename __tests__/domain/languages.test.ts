@@ -62,6 +62,11 @@ describe('five languages', () => {
       if (z.id !== 'z08') expect(zikrMeaning(z.id, 'e', 'en')).not.toMatch(/morning|this day/);
     }
     expect(zikrMeaning('z08', 'e', 'en')).toMatch(/the return\.$/);
+    // Urdu follows its own printed Hisn: morning in the morning, evening in the evening.
+    for (const z of twice) {
+      expect(zikrMeaning(z.id, 'e', 'ur')).toMatch(/شام|اس رات/);
+      if (z.id !== 'z08') expect(zikrMeaning(z.id, 'e', 'ur')).not.toMatch(/صبح|اس دن/);
+    }
   });
 
   it('formats dates and times in each language', () => {
