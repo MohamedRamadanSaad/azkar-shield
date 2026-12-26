@@ -16,7 +16,7 @@ export const shineDe: AcademyText['shine'] = {
   },
   honor: { title: 'Ehrentafel', hint: 'Wer diesen Monat einen Dschuz beendet hat', pray: 'Möge Allah sie segnen und nützlich machen.' },
   report: {
-    title: 'Monatsbericht', tile: 'Für Akademie und Schüler', month: 'Monat', circle: 'Kreis', all: 'Alle', branch: 'Zweigstelle', students: 'Schüler', came: 'Anwesend', fresh: 'Seiten gelernt', review: 'Seiten wiederholt', juz: 'Bestandene Dschuz',
+    title: 'Bericht', tile: 'Monatlich, auch je Schüler', month: 'Monat', circle: 'Kreis', all: 'Alle', branch: 'Zweigstelle', students: 'Schüler', came: 'Anwesend', fresh: 'Seiten gelernt', review: 'Seiten wiederholt', juz: 'Bestandene Dschuz',
     share: 'Bericht als Bild teilen', each: 'Jeder Schüler', send: 'An die Eltern senden', empty: 'Keine Schüler in dieser Auswahl.', line: (came, fresh, review) => `Anwesend ${came}, gelernt ${fresh}, wiederholt ${review}`,
     text: (name, month, academy, lines) => `As-salamu alaykum,\nBericht über ${name} für ${month}, von ${academy}:\n${lines}\nMöge Allah euch für eure Begleitung belohnen.`,
     lineCame: (n) => `Anwesend: ${n}`, lineFresh: (n) => `Gelernte Seiten: ${n}`, lineReview: (n) => `Wiederholte Seiten: ${n}`, lineAzkar: (n) => `Tage mit vollständigen Morgen- und Abend-Adhkar: ${n}`, lineJuz: (l) => `Bestanden: ${l}`, noCame: 'nicht eingetragen',
