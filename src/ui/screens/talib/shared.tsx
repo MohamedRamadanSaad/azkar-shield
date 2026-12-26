@@ -1,9 +1,8 @@
 /** The pieces the طالب العلم pages share: its tint, the hadith in words, a lesson's verses, and the styles. */
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { wordsOf } from '../../../domain/talib';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { type TalibEntry } from '../../talibData';
-import { ARABIC_TEXT } from '../../quranUi';
 import { AyahNumberMark } from '../../mushaf/QuranWord';
 import { FONTS, MIN_TOUCH, RADIUS } from '../../theme';
 import { useUi } from '../../useUi';
@@ -48,11 +47,18 @@ export function HadithWords({ matn, hidden, blanks, filled, verse }: { matn: str
 
 /** Memorising or reviewing, hadith after hadith: read it three times, fill its gaps, recite it hidden. */
 
+/**
+ * Not justified, unlike ARABIC_TEXT: Android places a box inside a justified line where it would stand
+ * without the stretched spaces, so a number in the middle of a line lay over its word's last letter
+ * (Mohamed, 26 Dec: «الرقم داخل في الآية»). A number at the text's end is on a line that never stretches.
+ */
+const VERSES_TEXT = { writingDirection: 'rtl' } as const;
+
 /** A Quran lesson's verses, whole, in the King Fahd Complex font, each with its number's mark. */
 export function VerseBlock({ entry, size = 23 }: { entry: TalibEntry; size?: number }) {
   const { tokens: c } = useUi();
   return (
-    <Text testID="talib-verse-arabic" accessibilityLanguage="ar" style={[styles.verse, ARABIC_TEXT, { color: c.ink, fontSize: size, lineHeight: size * 2 }]}>
+    <Text testID="talib-verse-arabic" accessibilityLanguage="ar" style={[styles.verse, VERSES_TEXT, { color: c.ink, fontSize: size, lineHeight: size * 2 }]}>
       {(entry.verses ?? []).map((v, k) => (
         <Text key={v.g}>
           {`${k ? ' ' : ''}${v.text}`}
@@ -60,6 +66,41 @@ export function VerseBlock({ entry, size = 23 }: { entry: TalibEntry; size?: num
         </Text>
       ))}
     </Text>
+  );
+}
+
+/**
+ * A lesson's three stages as a stepper (Mohamed, 26 Dec: «ستيبر بأرقام ١ ٢ ٣ وتحت كل رقم اسم
+ * المرحلة»): a number in a circle, a line between them that fills as they are done, the name under each.
+ * A stage already done opens again (16 Dec).
+ */
+export function Steps({ names, at, onStep }: { names: readonly string[]; at: number; onStep: (i: 0 | 1 | 2) => void }) {
+  const { f, tokens: c } = useUi();
+  return (
+    <View accessibilityRole="tablist" style={styles.steps}>
+      {names.map((x, i) => (
+        <Pressable
+          key={x}
+          testID={`talib-step-${i}`}
+          accessibilityRole="tab"
+          accessibilityLabel={`${f.num(i + 1)}، ${x}`}
+          accessibilityState={{ selected: i === at, disabled: i >= at }}
+          disabled={i >= at}
+          onPress={() => onStep(i as 0 | 1 | 2)}
+          style={styles.step}
+        >
+          <View style={styles.stepRow}>
+            <View style={[styles.stepLine, { backgroundColor: i === 0 ? 'transparent' : i <= at ? c.accent : c.line }]} />
+            <View style={[styles.stepDot, { backgroundColor: i === at ? c.accent : i < at ? c.accentSoft : c.card, borderColor: i <= at ? c.accent : c.line }]}>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.stepNum, { color: i === at ? c.onAccent : i < at ? c.accent : c.muted }]}>{f.num(i + 1)}</Text>
+            </View>
+            <View style={[styles.stepLine, { backgroundColor: i === names.length - 1 ? 'transparent' : i < at ? c.accent : c.line }]} />
+          </View>
+          {/* A third of the row: «compreensão» left its cell at 320 with large text. */}
+          <Text maxFontSizeMultiplier={1.1} style={[styles.stepText, { color: i === at ? c.ink : i < at ? c.accent : c.muted }]}>{x}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -119,9 +160,13 @@ export const styles = StyleSheet.create({
   gateText: { fontFamily: FONTS.bold, fontSize: 12.5, flexShrink: 1 },
   station: { position: 'absolute', width: 40, height: 40, borderRadius: 20, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   stationText: { fontFamily: FONTS.bold, fontSize: 13 },
-  steps: { flexDirection: 'row', gap: 6 },
-  step: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  stepText: { fontFamily: FONTS.bold, fontSize: 12, textAlign: 'center' },
+  steps: { flexDirection: 'row' },
+  step: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH, alignItems: 'center', gap: 4 },
+  stepRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
+  stepLine: { flex: 1, height: 3 },
+  stepDot: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  stepNum: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 24 },
+  stepText: { fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 19, textAlign: 'center', paddingHorizontal: 3 },
   bars: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
   bar: { height: 14, borderRadius: 7 },
   opt: { minHeight: MIN_TOUCH + 4, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center' },

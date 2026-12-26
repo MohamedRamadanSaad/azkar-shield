@@ -215,7 +215,28 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
     left: t.home.leftBadge(widest(f.duration((23 * 60 + 33) * 60_000))),
     name: snapshot.prayers.map((p) => p.name).reduce((a, b) => (b.length > a.length ? b : a), ''),
     time: longest(snapshot.prayers.map((p) => p.time)),
-    temp: longest(snapshot.prayers.map((p) => hourOf(p.atMs)).map((h) => (h ? `${f.num(h.temp)}°` : ''))),
+    temp: longest([...snapshot.prayers, snapshot.sunrise].map((p) => hourOf(p.atMs)).map((h) => (h ? `${f.num(h.temp)}°` : ''))),
+  };
+  /** That hour's weather in a row's middle band; nothing when it is off or not known. */
+  const hourCell = (id: string, atMs: number | undefined, dim: boolean) => {
+    const h = hourOf(atMs);
+    return h ? (
+      <View style={s.hourCell}>
+        <View testID={`prayer-weather-cell-${id}`} style={s.hourBox}>
+          <Hold><HourRoom text={holds.temp} /></Hold>
+          <HourChip
+            testID={`prayer-weather-${id}`}
+            temp={h.temp}
+            look={h.look}
+            ink={c.ink}
+            surface={c.mode === 'dark' ? 'dark' : 'light'}
+            dim={dim}
+            label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.look.kind]}`}
+            moon={h.look.night ? moonPhaseAt(new Date(atMs ?? now.getTime()), settings.location) : undefined}
+          />
+        </View>
+      </View>
+    ) : null;
   };
   // How far the phone's text size may grow a row: on the narrowest phones not at all, for one line comes first.
   const rowScale = screenW < 360 ? 1 : 1.3;
@@ -318,26 +339,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                 </Text>
               ) : null}
             </View>
-            {(() => {
-              const h = hourOf(p.atMs);
-              return h ? (
-                <View style={s.hourCell}>
-                  <View testID={`prayer-weather-cell-${p.id}`} style={s.hourBox}>
-                  <Hold><HourRoom text={holds.temp} /></Hold>
-                  <HourChip
-                    testID={`prayer-weather-${p.id}`}
-                    temp={h.temp}
-                    look={h.look}
-                    ink={c.ink}
-                    surface={c.mode === 'dark' ? 'dark' : 'light'}
-                    dim={!p.isNext && !leftOf(p.id)}
-                    label={`${f.num(h.temp)}°${t.common.comma}${t.settings.weatherKinds[h.look.kind]}`}
-                    moon={h.look.night ? moonPhaseAt(new Date(p.atMs ?? now.getTime()), settings.location) : undefined}
-                  />
-                  </View>
-                </View>
-              ) : null;
-            })()}
+            {hourCell(p.id, p.atMs, !p.isNext && !leftOf(p.id))}
             <View testID={`prayer-time-cell-${p.id}`} style={s.timeCol}>
             <Hold><View style={s.timeCell}><Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, s.bold]}>{holds.time}</Text><View style={s.bellRoom} /></View></Hold>
             <View style={s.timeCell}>
@@ -360,11 +362,22 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
                 // Sunrise sits between Fajr and Dhuhr, quieter: it is not a prayer.
                 <Pressable key="sunrise" testID="prayer-row-sunrise" accessibilityRole="button" accessibilityLabel={t.home.prayerA11y(snapshot.sunrise.name, snapshot.sunrise.time)} onPress={onOpenSettings} disabled={!onOpenSettings} style={(st) => [s.prayerRow, s.sunriseRow, { borderBottomWidth: 1, borderBottomColor: c.line }, st.pressed && { backgroundColor: c.highlightRow }]}>
                   {rowFlash('sunrise')}
-                  <View style={s.sunriseName}>
-                    <Icon name="sun" size={16} color={c.muted} />
-                    <Text maxFontSizeMultiplier={rowScale} style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
+                  {/* The same columns as the prayers, so its temperature stands under theirs (Mohamed, 26 Dec). */}
+                  <View testID="prayer-name-cell-sunrise" style={s.nameCell}>
+                    <Hold>
+                      <Text maxFontSizeMultiplier={rowScale} style={[s.prayerName, s.bold]}>{`${holds.name} `}</Text>
+                      <Text maxFontSizeMultiplier={rowScale} style={[s.leftLine, s.bold]}>{`${holds.left} `}</Text>
+                    </Hold>
+                    <View style={s.sunriseName}>
+                      <Icon name="sun" size={16} color={c.muted} />
+                      <Text maxFontSizeMultiplier={rowScale} style={[s.prayerName, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.name}</Text>
+                    </View>
                   </View>
-                  <Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
+                  {hourCell('sunrise', snapshot.sunrise.atMs, snapshot.sunrise.atMs <= now.getTime())}
+                  <View testID="prayer-time-cell-sunrise" style={s.timeCol}>
+                    <Hold><View style={s.timeCell}><Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, s.bold]}>{holds.time}</Text><View style={s.bellRoom} /></View></Hold>
+                    <Text maxFontSizeMultiplier={rowScale} style={[s.prayerTime, s.sunriseText, { color: c.muted }]}>{snapshot.sunrise.time}</Text>
+                  </View>
                 </Pressable>,
               ]
             : [row],

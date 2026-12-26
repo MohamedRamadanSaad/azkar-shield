@@ -25,6 +25,8 @@ export function TalibPopup({ onStart }: { onStart: (mode: 'new' | 'review') => v
   return (
     <BottomSheet visible onClose={close} background={c.card} rtl={rtl} testID="talib-popup">
       <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{mode === 'new' ? t.talib.popupTitle : t.talib.notifReview}</Text>
+      {/* Whose lesson it is, when the programme has a name (Mohamed, 26 Dec: each programme on its own). */}
+      {v.s.title ? <Text testID="talib-popup-programme" style={[styles.small, { color: c.muted }]}>{v.s.title}</Text> : null}
       {item.kind === 'quran' ? (
         <Text testID="talib-opening-ref" style={[styles.label, { color: SECTION_COLORS.quran }]}>{item.lead}</Text>
       ) : (

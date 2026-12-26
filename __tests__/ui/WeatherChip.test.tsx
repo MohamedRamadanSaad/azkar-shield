@@ -41,7 +41,8 @@ describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
     const noon = new Date(2026, 11, 16, 13, 0);
     const deps2b = { load: jest.fn(async () => ({ ...withHours, at: noon.getTime() - 60_000 })), fetch: jest.fn(async () => null) };
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={deps2b} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
-    for (const id of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) expect(await screen.findByTestId(`prayer-weather-${id}`)).toBeTruthy();
+    // Sunrise too (Mohamed, 26 Dec).
+    for (const id of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']) expect(await screen.findByTestId(`prayer-weather-${id}`)).toBeTruthy();
     // At 13:00 Fajr has passed: faded; Isha is still to come: not faded.
     const style = (id: string) => [screen.getByTestId(`prayer-weather-${id}`).props.style].flat(3);
     expect(style('fajr').some((x: { opacity?: number } | undefined) => x?.opacity === 0.55)).toBe(true);
@@ -54,7 +55,7 @@ describe('the weather beside each prayer (Mohamed, 21 Dec, design أ)', () => {
     const noon = new Date(2026, 11, 16, 13, 0);
     const d = { load: jest.fn(async () => ({ ...withHours, at: noon.getTime() - 60_000 })), fetch: jest.fn(async () => null) };
     await renderWithApp(<HomeScreen onOpenAzkar={jest.fn()} weather={d} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true }, now: noon });
-    const ids = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    const ids = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
     for (const id of ids) await screen.findByTestId(`prayer-weather-${id}`);
     // Nothing is measured: every row carries, unseen, the same widest name, countdown, reading and time.
     const held = (id: string) => {

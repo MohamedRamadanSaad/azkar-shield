@@ -11,7 +11,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, V
 import Svg, { Path } from 'react-native-svg';
 import { NAWAWI } from '../../data/nawawi';
 import type { HadithCategory } from '../../domain/hadith';
-import { deleteProgram, learnedEverywhere, matnOf, poolOf } from '../../domain/talib';
+import { changeProgram, deleteProgram, learnedEverywhere, matnOf, poolOf } from '../../domain/talib';
 import { NO_SOURCES, juzOfKey, mixedPool, sourcePools, suraKey, type TalibSources } from '../../domain/talibSources';
 import { isRtl, type PrayerId } from '../../domain/types';
 import { refOf } from '../../domain/wird';
@@ -56,6 +56,8 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const { t, f, tokens: c, lang, rtl } = useUi();
   const { settings, updateSettings } = useApp();
   const s = settings.talib;
+  // The programme this page was opened for: what is chosen here is saved to it alone.
+  const [id] = useState(s.id);
   const still = useReducedMotion();
   const data = hadithData(lang);
   const [step, setStep] = useState<'sources' | 'settings'>('sources');
@@ -240,7 +242,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   ];
 
   const save = () => {
-    updateSettings((x) => ({ ...x, talib: { ...x.talib, on: true, chapters, sources: src, perDay, remind, quiz, name: name.trim(), gender, title: progTitle.trim().slice(0, 40) } }));
+    updateSettings((x) => ({ ...x, ...changeProgram(x.talib, x.talibPrograms, id, (p) => ({ ...p, on: true, chapters, sources: src, perDay, remind, quiz, name: name.trim(), gender, title: progTitle.trim().slice(0, 40) })) }));
     onDone();
   };
 

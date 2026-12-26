@@ -1,6 +1,8 @@
 /**
  * Bottom navigation: icon + label per tab, and a soft pill that glides to the
  * selected tab (native-driver spring). Follows the theme and dark mode.
+ * A tab is as wide as its name needs and the rest is shared out, so «القرآن الكريم» and «حصن المسلم» stand
+ * whole beside the short ones (Mohamed, 26 Dec).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -42,20 +44,28 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
     0,
     items.findIndex((i) => i.key === active),
   );
-  const tabW = width / Math.max(1, items.length);
+  /** Each tab's own box, from the bar's start. Until all are known they are taken as equal. */
+  const [boxes, setBoxes] = useState<Readonly<Record<string, { x: number; w: number }>>>({});
+  const equal = width / Math.max(1, items.length);
+  const box = items.every((i) => boxes[i.key]) ? boxes[items[index].key] : null;
+  const tabW = width ? (box?.w ?? equal) : 0;
+  const tabX = box ? (rtl ? width - box.x - box.w : box.x) : index * equal;
+  // Never past a narrow tab's own place: «الرئيسية» at the screen's edge is narrower than the pill.
+  const pillW = Math.min(PILL_W, Math.max(40, tabW - 4));
   const x = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
 
   useEffect(() => {
     if (!tabW) return;
-    const target = (rtl ? -1 : 1) * (index * tabW + (tabW - PILL_W) / 2);
+    const target = (rtl ? -1 : 1) * (tabX + (tabW - pillW) / 2);
     if (first.current) {
       x.setValue(target);
-      first.current = false;
+      // It glides only once the tabs' own places are known.
+      if (box) first.current = false;
       return;
     }
     Animated.spring(x, { toValue: target, useNativeDriver: true, damping: 18, stiffness: 180, mass: 0.8 }).start();
-  }, [index, tabW, rtl, x]);
+  }, [tabX, tabW, rtl, x]);
 
   return (
     <View
@@ -71,6 +81,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
           style={[
             styles.pill,
             {
+              width: pillW,
               backgroundColor: colorOf(items[index]) ? (tokens.mode === 'dark' ? `${colorOf(items[index])}40` : lighter(colorOf(items[index])!, 0.84)) : tokens.tabActiveBg,
               transform: [{ translateX: x }],
             },
@@ -87,6 +98,10 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
             accessibilityState={{ selected }}
             accessibilityLabel={item.label}
             onPress={() => onChange(item.key)}
+            onLayout={(e) => {
+              const { x: at, width: w } = e.nativeEvent.layout;
+              setBoxes((b) => (b[item.key]?.x === at && b[item.key]?.w === w ? b : { ...b, [item.key]: { x: at, w } }));
+            }}
             style={styles.tab}
           >
             <View style={styles.iconBox}>
@@ -114,7 +129,7 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   pill: { position: 'absolute', top: 8, start: 0, width: PILL_W, height: PILL_H, borderRadius: PILL_H / 2 },
-  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
+  tab: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 44, minHeight: 52, alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
   iconWrap: { alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: -4, end: -7, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
   iconBox: { height: PILL_H, alignItems: 'center', justifyContent: 'center' },

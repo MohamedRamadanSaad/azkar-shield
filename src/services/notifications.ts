@@ -242,7 +242,7 @@ export function toRequest(p: PlannedNotification, settings: Settings, os: OS = P
       ...(isPrayerAlert(p) ? { priority: Notifications.AndroidNotificationPriority.MAX } : {}),
       // Tapping the adhan opens its screen without silencing it: «إيقاف الأذان» there stops it.
       ...(p.kind === 'adhan' ? { autoDismiss: false } : {}),
-      data: { kind: p.kind, prayer: p.prayer ?? null, ...(p.sunnah ? { sunnah: p.sunnah } : {}) },
+      data: { kind: p.kind, prayer: p.prayer ?? null, ...(p.sunnah ? { sunnah: p.sunnah } : {}), ...(p.programme ? { programme: p.programme } : {}) },
       // «سؤال بعد الصلاة»: its three answers as the notification's buttons.
       ...(p.options ? { categoryIdentifier: quizCategory(p) } : {}),
     },
@@ -382,7 +382,7 @@ async function write(
   }
   // Pre-prayer alarms are played by the app itself (above), not by a notification.
   // iOS keeps at most 64 pending notifications: the regular sunnah (above the cap) is left out there.
-  const notified = plan.filter((p) => p.kind !== 'pre' && !(os === 'ios' && p.kind === 'rawatib'));
+  const notified = plan.filter((p) => p.kind !== 'pre' && !(os === 'ios' && (p.kind === 'rawatib' || p.extra)));
   for (const p of notified) {
     if (p.options && api.setNotificationCategoryAsync) {
       try {
@@ -417,14 +417,18 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | 'academy' | `talibquiz:${number}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talib:${string}` | 'academy' | `talibquiz:${number}` | `talibquiz:${number}:${string}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
 
 export function openTargetOf(data: unknown, action?: string): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
+  // «طالب العلم»: the programme it is about (none in those sent before 26 Dec).
+  const said = (data as { programme?: unknown } | null)?.programme;
+  const programme = typeof said === 'string' && /^[a-z0-9]{1,16}$/.test(said) ? said : null;
   // The question: the button pressed (0 to 2), or −1 when the notification itself was tapped.
   if (kind === 'talib-quiz') {
     const m = /^talibopt([0-2])$/.exec(action ?? '');
-    return `talibquiz:${m ? Number(m[1]) : -1}`;
+    const pick = m ? Number(m[1]) : -1;
+    return programme ? `talibquiz:${pick}:${programme}` : `talibquiz:${pick}`;
   }
   // The regular sunnah: its hadith (Mohamed, 13 Dec: «افتح الحديث»).
   if (kind === 'rawatib') {
@@ -432,7 +436,7 @@ export function openTargetOf(data: unknown, action?: string): OpenTarget | null 
     return typeof key === 'string' && key in SUNNAH_HADITH ? `rawatib:${key as SunnahKey}` : null;
   }
   const adhan = adhanPrayerOf(data);
-  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? 'talib' : kind === 'class' ? 'academy' : azkarKindOf(data);
+  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? (programme ? `talib:${programme}` : 'talib') : kind === 'class' ? 'academy' : azkarKindOf(data);
 }
 
 /** Source of "open this" requests from tapped notifications (cold start included). */

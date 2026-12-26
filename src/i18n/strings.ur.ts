@@ -20,7 +20,7 @@ function WIRD_UNIT_UR(u: 'juz' | 'hizb' | 'quarter' | 'page', n: number): string
 
 export const ur: Strings = {
   appName: 'درع المسلم',
-  tabs: { home: 'ہوم', azkar: 'اذکار', misbaha: 'تسبیح', hisn: 'حصن المسلم', hisnTab: 'حصن', hadith: 'حدیث', quran: 'قرآن', stats: 'اعداد و شمار', qibla: 'قبلہ', calendar: 'کیلنڈر', more: 'مزید', settings: 'ترتیبات' },
+  tabs: { home: 'ہوم', azkar: 'اذکار', misbaha: 'تسبیح', hisn: 'حصن المسلم', hisnTab: 'حصن المسلم', hadith: 'حدیث', quran: 'القرآن الکریم', stats: 'اعداد و شمار', qibla: 'قبلہ', calendar: 'کیلنڈر', more: 'مزید', settings: 'ترتیبات' },
   prayers: { fajr: 'فجر', sunrise: 'طلوع', dhuhr: 'ظہر', asr: 'عصر', maghrib: 'مغرب', isha: 'عشاء' },
   methods: {
     ummalqura: 'ام القریٰ',
@@ -569,7 +569,6 @@ export const ur: Strings = {
     genderF: 'طالبہ',
     notifTitle: 'طالبِ علم: آج کا سبق',
     notifTitleOf: (name: string) => `${name}: آج کا سبق`,
-    notifMany: (names: string) => `آج کے اسباق منتظر ہیں: ${names}`,
     notifSaid: (opening: string) => `رسول اللہ ﷺ نے فرمایا: ”${opening}“`,
     notifReview: 'جو یاد کیا اسے دہرانے کا وقت ہے',
     popupTitle: 'آج کا سبق آپ کا منتظر ہے',

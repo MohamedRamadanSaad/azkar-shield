@@ -2,7 +2,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, AppState, StyleSheet, Text, View, type AppStateStatus } from 'react-native';
 import { BEAT_MS, MOTION_OF, STAR_TURN_MS } from '../../src/ui/components/CardMotion';
-import { QuickCarousel, type QuickCard } from '../../src/ui/components/QuickCarousel';
+import { QUICK_EVERY_MS, QuickCarousel, type QuickCard } from '../../src/ui/components/QuickCarousel';
 import { renderWithApp } from '../helpers';
 
 const card = (key: string, onOpen = jest.fn()): QuickCard => ({ key, title: key, sub: 'sub', color: '#047857', art: <Text>art</Text>, onOpen });
@@ -76,6 +76,23 @@ describe('Home card motion', () => {
       await r.unmount();
     });
     expect(loops.every((l) => l.stopped)).toBe(true);
+  });
+
+  it('lights the dot of the card that is coming, in its colour, as the move begins (Mohamed, 26 Dec)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    // Moves that never end: the dots may not wait for the end.
+    const real = Animated.timing;
+    jest.spyOn(Animated, 'timing').mockImplementation((v, cfg) => (cfg.duration === 520 ? ({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() } as never) : real(v, cfg)));
+    const every = jest.spyOn(global, 'setInterval');
+    await renderWithApp(<QuickCarousel cards={[{ ...card('hisn'), color: '#0284C7' }, { ...card('wird'), color: '#15803D' }, card('qibla')]} />);
+    await fireEvent(screen.getByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 152 } } });
+    await act(async () => undefined);
+    const dot = (key: string) => StyleSheet.flatten(screen.getByTestId(`home-cards-dot-${key}`).props.style);
+    expect(dot('hisn').backgroundColor).toBe('#0284C7');
+    const next = every.mock.calls.filter(([, ms]) => ms === QUICK_EVERY_MS).at(-1)![0] as () => void;
+    await act(async () => next());
+    expect(dot('wird')).toMatchObject({ backgroundColor: '#15803D', width: 16 });
+    expect(dot('hisn').width).toBe(6);
   });
 
   it('keeps each card a button that opens its section', async () => {

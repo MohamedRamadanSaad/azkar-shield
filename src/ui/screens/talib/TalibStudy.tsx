@@ -11,7 +11,7 @@ import { refOf } from '../../../domain/wird';
 import { ARABIC_TEXT, tafsirCredit } from '../../quranUi';
 import { AyahNumberMark } from '../../mushaf/QuranWord';
 import { useUi } from '../../useUi';
-import { HADITH_TEXT, HadithWords, VerseBlock, rtlArrow, styles } from './shared';
+import { HADITH_TEXT, HadithWords, Steps, VerseBlock, rtlArrow, styles } from './shared';
 import { TALIB_COLORS as K } from './palette';
 
 export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; onDone: () => void }) {
@@ -80,22 +80,7 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
   return (
     <ScrollView testID="talib-study" contentContainerStyle={styles.page}>
       <Text style={[styles.small, { color: c.muted }]}>{t.talib.hadithOf(f.num(at + 1), f.num(queue.length))}</Text>
-      <View style={styles.steps}>
-        {steps.map((x, i) => (
-          // A step already done can be opened again, to read once more before reciting (Mohamed, 16 Dec).
-          <Pressable
-            key={x}
-            testID={`talib-step-${i}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: i === step, disabled: i > step }}
-            disabled={i >= step}
-            onPress={() => goTo(i as 0 | 1 | 2)}
-            style={[styles.step, { backgroundColor: i < step ? c.accentSoft : i === step ? c.accent : c.chip }]}
-          >
-            <Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={[styles.stepText, { color: i < step ? c.accent : i === step ? c.onAccent : c.muted }]}>{x}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Steps names={steps} at={step} onStep={goTo} />
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
         <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{cur.lead}</Text>
         <HadithWords matn={cur.matn} hidden={step === 2 && !shown} blanks={step === 1 ? gaps : undefined} filled={filled} />
@@ -256,24 +241,14 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
   return (
     <ScrollView testID="talib-verse" contentContainerStyle={styles.page}>
       <Text style={[styles.small, { color: c.muted }]}>{count}</Text>
-      <View style={styles.steps}>
-        {steps.map((x, i) => (
-          <Pressable
-            key={x}
-            testID={`talib-step-${i}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: i === step, disabled: i >= step }}
-            disabled={i >= step}
-            onPress={() => {
-              setStep(i as 0 | 1 | 2);
-              setChoice(null);
-            }}
-            style={[styles.step, { backgroundColor: i < step ? c.accentSoft : i === step ? c.accent : c.chip }]}
-          >
-            <Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={[styles.stepText, { color: i < step ? c.accent : i === step ? c.onAccent : c.muted }]}>{x}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <Steps
+        names={steps}
+        at={step}
+        onStep={(i) => {
+          setStep(i);
+          setChoice(null);
+        }}
+      />
       {step < 2 ? (
         <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
           <Text testID="talib-lead-arabic" style={[styles.small, { color: SECTION_COLORS.quran }]}>{entry.lead}</Text>

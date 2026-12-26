@@ -313,6 +313,15 @@ export function renameProgram(active: TalibState, others: readonly TalibState[],
   return { talib: named(active), talibPrograms: others.map(named) };
 }
 
+/**
+ * Changes programme `id` alone, open or waiting in «برامجي» (Mohamed, 26 Dec: «المفروض كل برنامج على
+ * حدة»): a page begun on one programme never writes into another opened meanwhile by a reminder.
+ */
+export function changeProgram(active: TalibState, others: readonly TalibState[], id: string, change: (p: TalibState) => TalibState): { talib: TalibState; talibPrograms: TalibState[] } {
+  const own = (p: TalibState) => (p.id === id ? change(p) : p);
+  return { talib: own(active), talibPrograms: others.map(own) };
+}
+
 /** Every lesson learned in any programme: none is offered again in another (Mohamed, 16 Dec). */
 export function learnedEverywhere(active: TalibState, others: readonly TalibState[]): Set<number> {
   return new Set([active, ...others].flatMap((p) => p.items.map((i) => i.id)));
@@ -345,10 +354,12 @@ export function settleActive(active: TalibState, others: readonly TalibState[]):
 /**
  * What a tapped reminder opens: the programme it is about, whichever was open before. One waiting
  * today (or one running at all) opens itself; several open «برامجي»; with none running, home:
- * never the page that makes a programme.
+ * never the page that makes a programme. A reminder that names its programme (`about0`, since 26 Dec)
+ * opens that one; the rest is for those sent before.
  */
-export function programReminded(active: TalibState, others: readonly TalibState[], today: string, quiz = false): { open: 'program' | 'list' | 'home'; id?: string } {
+export function programReminded(active: TalibState, others: readonly TalibState[], today: string, quiz = false, about0?: string): { open: 'program' | 'list' | 'home'; id?: string } {
   const running = allPrograms(active, others).filter((p) => p.on);
+  if (about0 && running.some((p) => p.id === about0)) return { open: 'program', id: about0 };
   if (quiz) {
     const asked = running.find((p) => p.quizCue?.day === today) ?? running.find((p) => p.quizCue);
     return asked ? { open: 'program', id: asked.id } : { open: running.length ? 'list' : 'home' };

@@ -570,7 +570,6 @@ export const en: Strings = {
     genderF: 'a female student',
     notifTitle: 'Student of Knowledge: today’s lesson',
     notifTitleOf: (name: string) => `${name}: today’s lesson`,
-    notifMany: (names: string) => `Today’s lessons are waiting: ${names}`,
     notifSaid: (opening: string) => `The Messenger of Allah ﷺ said: “${opening}”`,
     notifReview: 'Time to review what you memorised',
     popupTitle: 'Today’s lesson is waiting',

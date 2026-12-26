@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
@@ -11,6 +12,7 @@ import { DEFAULT_TALIB, STAGE_SIZE, buildTest, deleteProgram, learnedEverywhere,
 import type { PrayerId, Settings } from '../../src/domain/types';
 import { AppShell } from '../../src/ui/AppShell';
 import { TalibCert, TalibFree, TalibQuiz, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
+import { openTalibTarget } from '../../src/ui/routes';
 import { renderWithApp } from '../helpers';
 
 const NOW = new Date(2026, 11, 15, 13, 0);
@@ -96,6 +98,8 @@ describe('«طالب العلم»', () => {
     await renderWithApp(<TalibStudy mode="new" onDone={done} />, { settings: withTalib({ chapters: [], sources: { quran: [], suras: [1001], nawawi: [], riyadh: [] } }), now: NOW });
     expect(await screen.findByTestId('talib-verse')).toBeTruthy();
     expect(screen.getByTestId('talib-verse-arabic')).toBeTruthy();
+    // Never justified: Android lays the number's box over its word in a stretched line (Mohamed, 26 Dec).
+    expect(StyleSheet.flatten(screen.getByTestId('talib-verse-arabic').props.style).textAlign).not.toBe('justify');
     await fireEvent.press(screen.getByTestId('talib-verse-read'));
     expect(await screen.findByTestId('talib-tafsir')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('talib-verse-understood'));
@@ -308,6 +312,19 @@ describe('«طالب العلم»', () => {
     expect(openTargetOf({ kind: 'talib-quiz' }, 'expo.modules.notifications.actions.DEFAULT')).toBe('talibquiz:-1');
   });
 
+  it('asks only about what the programme itself learned, never another\'s (Mohamed, 26 Dec)', async () => {
+    const theirs = pool.slice(0, 5).map((h) => ({ id: h.id, learned: '2026-12-10', reviews: [] }));
+    const s = { ...withTalib({ quiz: true, popupDay: TODAY, title: 'حفظ الأربعين' }), talibPrograms: [{ ...DEFAULT_TALIB, id: 'k1', on: true, chapters: [5], items: theirs }] };
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: s, now: NOW });
+    await fireEvent.press(await screen.findByTestId('home-bell'));
+    await fireEvent.press(screen.getByTestId('home-bell-row-talib'));
+    await fireEvent.press(await screen.findByTestId('talib-program-main'));
+    expect(await screen.findByTestId('talib-road')).toBeTruthy();
+    const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talib.id).toBe('main');
+    expect(saved.talib.quizCue).toBeNull();
+  });
+
   it('opens the question on the answer pressed, right or wrong, with the hadith in full', async () => {
     const learned = pool.slice(0, 5).map((h) => ({ id: h.id, matn: matnOf(h)! }));
     const quizCue = quizOf(learned, TODAY, 7)!;
@@ -366,15 +383,26 @@ describe('«طالب العلم»', () => {
     expect(saved.talibPrograms.map((p) => p.title)).toEqual(['برنامج الأسرة']);
   });
 
-  it('never offers in a new programme what another learned, and reminds once per prayer naming the programmes', () => {
+  it('never offers in a new programme what another learned, and gives each programme a reminder of its own that opens it (Mohamed, 26 Dec)', () => {
     const a = { ...DEFAULT_TALIB, on: true, chapters: [5], remind: ['asr'] as PrayerId[], items: pool.slice(0, 2).map((h) => ({ id: h.id, learned: '2026-12-10', reviews: [] })) };
     const b = { ...DEFAULT_TALIB, id: 'k1', title: 'برنامج الأسرة', on: true, chapters: [5], remind: ['asr', 'isha'] as PrayerId[] };
     expect([...learnedEverywhere(b, [a])]).toEqual(a.items.map((i) => i.id));
     const s = { ...withTalib({}), talib: b, talibPrograms: [a] };
     const plan = planNotifications(NOW, s, 1).filter((p) => p.kind === 'talib');
-    const asr = plan.find((p) => p.id === `${TODAY}:talib:asr`)!;
-    expect(asr.body).toBe('دروس اليوم تنتظرك: برنامج الأسرة، طالب العلم');
-    expect(plan.find((p) => p.id === `${TODAY}:talib:isha`)!.title).toBe('برنامج الأسرة: درس اليوم');
+    expect(plan.map((p) => [p.id, p.programme])).toEqual([[`${TODAY}:talib:asr`, 'main'], [`${TODAY}:talib:asr:k1`, 'k1'], [`${TODAY}:talib:isha:k1`, 'k1']]);
+    expect(plan.every((p) => !p.body.includes('برنامج الأسرة') && !p.body.includes('طالب العلم'))).toBe(true);
+    expect(plan[1].title).toBe('برنامج الأسرة: درس اليوم');
+    // The phone carries which programme it is about, and the tap opens that one with both waiting.
+    const data = toRequest(plan[1], s, 'android').content.data;
+    expect(openTargetOf(data)).toBe('talib:k1');
+    expect(openTalibTarget('talib:k1', s, TODAY)).toMatchObject({ id: 'k1', route: { name: 'talib' } });
+    expect(openTalibTarget('talib:main', s, TODAY)).toMatchObject({ id: 'main', route: { name: 'talib' } });
+    expect(openTargetOf({ kind: 'talib-quiz', programme: 'k1' }, 'talibopt1')).toBe('talibquiz:1:k1');
+    expect(openTalibTarget('talibquiz:1:k1', s, TODAY)).toMatchObject({ id: 'k1', route: { name: 'talibQuiz', pick: 1 } });
+    // Four programmes take no place from the adhan: only the first counts under the cap.
+    const many = { ...s, talibPrograms: [a, ...['k2', 'k3'].map((id) => ({ ...b, id }))] };
+    const adhans = (x: Settings) => planNotifications(NOW, x).filter((p) => p.kind === 'adhan').length;
+    expect(adhans(many)).toBe(adhans({ ...s, talib: { ...a, remind: ['asr', 'isha'] as PrayerId[] }, talibPrograms: [] }));
     // Opening one sends the other back to the list; deleting opens the next.
     const sw = switchProgram(b, [a], 'main');
     expect(sw.talib.id).toBe('main');

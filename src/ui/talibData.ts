@@ -15,6 +15,7 @@ import { dateKey } from '../domain/sessions';
 import { refOf } from '../domain/wird';
 import {
   STAGE_SIZE,
+  changeProgram,
   currentStage,
   dueReviews,
   itemsOfStage,
@@ -283,7 +284,7 @@ export function useTalib(): TalibView {
   const stageItems = list(stageIds);
   const shownItems = list(shownIds);
   const due = list(dueIds);
-  const update = useCallback((change: (x: TalibState) => TalibState) => updateSettings((x) => ({ ...x, talib: change(x.talib) })), [updateSettings]);
+  const update = useCallback((change: (x: TalibState) => TalibState) => updateSettings((x) => ({ ...x, ...changeProgram(x.talib, x.talibPrograms, s.id, change) })), [updateSettings, s.id]);
 
   // Whether anything new is left goes to the reminders too: none waits once all is learned.
   useEffect(() => {
@@ -303,12 +304,13 @@ export function useTalib(): TalibView {
     update((x) => ({ ...x, cue: want }));
   }, [s.on, cueText, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The day's notification question, from what is learned (sayings only), made once a day.
+  // The day's notification question, from what this programme learned, never another's (Mohamed, 26
+  // Dec); sayings only, made once a day.
   const quizNeeded = s.on && s.quiz && s.quizCue?.day !== today;
   useEffect(() => {
     if (!quizNeeded) return;
-    const learned = [...done].filter((id) => kindOf(id) !== 'quran').slice(-30).map((id) => byId(id)).filter((x): x is TalibEntry => !!x && !!x.matn);
-    const seed = Number(today.replace(/-/g, '')) + done.size;
+    const learned = s.items.map((i) => i.id).filter((id) => kindOf(id) !== 'quran').slice(-30).map((id) => byId(id)).filter((x): x is TalibEntry => !!x && !!x.matn);
+    const seed = Number(today.replace(/-/g, '')) + s.items.length;
     const q = quizOf(learned.map((x) => ({ id: x.id, matn: x.matn })), today, seed);
     update((x) => ({ ...x, quizCue: q }));
   }, [quizNeeded, today]); // eslint-disable-line react-hooks/exhaustive-deps

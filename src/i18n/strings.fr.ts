@@ -581,7 +581,6 @@ export const fr: Strings = {
     genderF: 'une étudiante',
     notifTitle: 'Étudiant en science : leçon du jour',
     notifTitleOf: (name: string) => `${name} : leçon du jour`,
-    notifMany: (names: string) => `Vos leçons du jour vous attendent : ${names}`,
     notifSaid: (opening: string) => `Le Messager d’Allah ﷺ a dit : « ${opening} »`,
     notifReview: 'C’est l’heure de réviser ce que vous avez mémorisé',
     popupTitle: 'Votre leçon du jour vous attend',

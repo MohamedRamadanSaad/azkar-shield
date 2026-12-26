@@ -17,6 +17,7 @@ import {
   learn,
   matnOf,
   newLeft,
+  changeProgram,
   programReminded,
   waitsToday,
   settleActive,
@@ -273,6 +274,12 @@ describe('which programme a reminder opens (Mohamed, 26 Dec: it opened the page 
     expect(programReminded(other, [draft, running], today)).toEqual({ open: 'program', id: 'main' });
     // Two waiting: the list. None running: home, not the page that makes one.
     expect(programReminded(running, [on({ id: 'b3' })], today)).toEqual({ open: 'list' });
+    // A reminder that names its programme opens it, whatever else waits.
+    expect(programReminded(running, [on({ id: 'b3' })], today, false, 'b3')).toEqual({ open: 'program', id: 'b3' });
+    expect(programReminded(running, [draft], today, false, 'k9')).toEqual({ open: 'program', id: 'main' });
+    // A change meant for one touches no other, open or waiting.
+    const ch = changeProgram(running, [other, draft], 'b2', (p) => ({ ...p, title: 'x' }));
+    expect([ch.talib, ch.talibPrograms[0].title, ch.talibPrograms[1]]).toEqual([running, 'x', draft]);
     expect(programReminded(draft, [], today)).toEqual({ open: 'home' });
     expect(programReminded(DEFAULT_TALIB, [], today, true)).toEqual({ open: 'home' });
   });

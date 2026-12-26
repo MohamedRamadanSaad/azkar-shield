@@ -9,7 +9,7 @@
  * one line of title and one of body, so nothing may need truncating.
  */
 import { alertSound, type AlertSound } from '../data/alertSounds';
-import { waitsToday } from './talib';
+import { allPrograms, waitsToday, type TalibState } from './talib';
 import { kindOf } from './talibSources';
 import { adhanOf, muezzinOf } from './adhanSound';
 import { locationLabel } from '../data/places';
@@ -42,6 +42,8 @@ export const TALIB_QUIZ_AFTER_MIN = 70;
 export const RAWATIB_AFTER_MIN = 6;
 /** How many of the coming adhans carry it in the plan (one day). */
 export const RAWATIB_AHEAD = 5;
+/** The second and later programmes reminding at one prayer: this many ahead, above the cap too, so they take no place from the adhan. */
+export const PROGRAMMES_AHEAD = 20;
 
 export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz' | 'rawatib' | 'class';
 
@@ -58,6 +60,10 @@ export interface PlannedNotification {
   readonly endsAt?: Date;
   /** «سؤال بعد الصلاة»: the three answers, one button each (the right one is in the settings). */
   readonly options?: readonly string[];
+  /** «طالب العلم»: the programme it is about, which a tap opens. */
+  readonly programme?: string;
+  /** The second and later programmes at one prayer (PROGRAMMES_AHEAD). */
+  readonly extra?: boolean;
   /** The regular sunnah notification: which line it carries (Dhuhr on a Friday is the Friday line). */
   readonly sunnah?: SunnahKey;
 }
@@ -170,22 +176,30 @@ export function planNotifications(now: Date, settings: Settings, days = 10, cap 
     // «طالب العلم»: forty minutes after the chosen prayers' adhan (past the congregation; quiet, see
     // CHANNELS.talib), today's hadith opening said to be his ﷺ
     // (kept in settings when the day's hadith is set; later days say the hadith is waiting).
-    const tb = settings.talib;
-    // Every programme that is on (Mohamed, 16 Dec): one reminder per prayer, naming the programmes
-    // when several remind at the same prayer.
+    // Every programme that is on, each with a reminder of its own that opens it (Mohamed, 26 Dec:
+    // «المفروض كل برنامج على حدة»; one naming them all came before).
     // Today none for a programme whose lesson and reviews are done, nor any day for one with nothing
     // left to learn or review (Mohamed, 26 Dec: a reminder came with nothing behind it).
-    const progs = [tb, ...(settings.talibPrograms ?? [])].filter((p) => p?.on && p.items !== undefined && waitsToday(p, dk));
+    const on = settings.talib ? allPrograms(settings.talib, settings.talibPrograms ?? []).filter((p) => p.on && p.items !== undefined) : [];
+    const progs = on.filter((p) => waitsToday(p, dk));
+    const own = (p: TalibState) => (p.id === 'main' ? '' : `:${p.id}`);
     for (const id of PRAYER_IDS) {
-      const here = progs.filter((p) => p.remind.includes(id));
-      if (!here.length) continue;
-      const one = here.length === 1 ? here[0] : null;
-      const cue = one && one.cue && one.cue.day === dk ? one.cue.text : null;
-      const titled = one && one.title ? t.talib.notifTitleOf(one.title) : t.talib.notifTitle;
-      const body = one ? (cue ? t.talib.notifSaid(cue) : t.talib.popupTitle) : t.talib.notifMany(here.map((p) => p.title || t.talib.title).join(t.common.comma));
-      plan.push({ id: `${dk}:talib:${id}`, at: new Date(times[id].getTime() + TALIB_AFTER_MIN * 60_000), kind: 'talib', title: titled, body });
+      progs
+        .filter((p) => p.remind.includes(id))
+        .forEach((p, n) => {
+          const cue = p.cue && p.cue.day === dk ? p.cue.text : null;
+          plan.push({
+            id: `${dk}:talib:${id}${own(p)}`,
+            at: new Date(times[id].getTime() + TALIB_AFTER_MIN * 60_000),
+            kind: 'talib',
+            title: p.title ? t.talib.notifTitleOf(p.title) : t.talib.notifTitle,
+            body: cue ? t.talib.notifSaid(cue) : t.talib.popupTitle,
+            programme: p.id,
+            ...(n ? { extra: true } : {}),
+          });
+        });
     }
-    if (tb?.on && tb.items !== undefined) {
+    for (const tb of on) {
       // The question (Mohamed, 16 Dec): once a day, after the last chosen prayer's reminder (after
       // the isha when none is chosen), with the day's learned hadith; it only exists for today.
       const q = tb.quiz && tb.quizCue && tb.quizCue.day === dk && kindOf(tb.quizCue.id) !== 'quran' ? tb.quizCue : null;
@@ -199,7 +213,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10, cap 
         const night = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 22, 0).getTime();
         const at = Math.min(from + TALIB_QUIZ_AFTER_MIN * MIN, next ? times[next].getTime() - 15 * MIN : Infinity, night);
         if (at >= from + (TALIB_AFTER_MIN + 5) * MIN)
-          plan.push({ id: `${dk}:talibquiz`, at: new Date(at), kind: 'talib-quiz', title: t.talib.quizTitle, body: `«${q.text}»`, options: q.options });
+          plan.push({ id: `${dk}:talibquiz${own(tb)}`, at: new Date(at), kind: 'talib-quiz', programme: tb.id, title: t.talib.quizTitle, body: `«${q.text}»`, options: q.options });
       }
     }
   }
@@ -208,8 +222,9 @@ export function planNotifications(now: Date, settings: Settings, days = 10, cap 
   // The regular sunnah only for the next RAWATIB_AHEAD adhans, on top of the cap, so the prayers'
   // own alerts keep all their days ahead (Android holds far more; iOS leaves these out, see reschedule).
   const rawatib = ahead.filter((p) => p.kind === 'rawatib').slice(0, RAWATIB_AHEAD);
-  const rest = ahead.filter((p) => p.kind !== 'rawatib').slice(0, cap);
-  return [...rest, ...rawatib].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const extra = ahead.filter((p) => p.extra).slice(0, PROGRAMMES_AHEAD);
+  const rest = ahead.filter((p) => p.kind !== 'rawatib' && !p.extra).slice(0, cap);
+  return [...rest, ...extra, ...rawatib].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /** One sound the app plays itself (modules/prayer-vibration AlarmSound): see AlarmItem there. */

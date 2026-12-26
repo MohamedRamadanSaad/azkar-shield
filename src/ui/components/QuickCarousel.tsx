@@ -11,7 +11,7 @@
  * Each card lives a little (20 Dec, option ب): a turning star, a drifting pattern and a small motion
  * of its picture (CardMotion), all still under reduced motion.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
@@ -68,12 +68,14 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
   // +1: towards the next card. In Arabic the next card waits on the left.
   const dir = rtl ? -1 : 1;
   const at = (i: number) => ((i % n) + n) % n;
-  const index = at(pos);
+  /** The dots, told where a move is going the moment it begins (see Dots). */
+  const light = useRef<(at: number) => void>(() => undefined);
 
   const go = (to: 1 | -1) => {
     if (busy.current || n < 2) return;
     busy.current = true;
     const target = posRef.current + to;
+    light.current(target);
     Animated.timing(move, { toValue: target, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
       posRef.current = target;
       setPos(target);
@@ -142,29 +144,53 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
             : null}
           </View>
         </View>
-        {/* The dots: where the strip is, and a tap jumps to that card. */}
-        <View style={[styles.dots, { direction: rtl ? 'rtl' : 'ltr' }]}>
-          {cards.map((c, i) => (
-            <Pressable
-              key={c.key}
-              testID={`${testID}-dot-${c.key}`}
-              accessibilityRole="button"
-              accessibilityLabel={c.title}
-              accessibilityState={{ selected: i === index }}
-              hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
-              onPress={() => {
-                held.current = Date.now();
-                const target = posRef.current - index + i;
-                posRef.current = target;
-                move.setValue(target);
-                setPos(target);
-              }}
-              style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: cards[index].color }]]}
-            />
-          ))}
-        </View>
+        <Dots
+          cards={cards}
+          pos={pos}
+          light={light}
+          rtl={rtl}
+          testID={testID}
+          onPick={(i) => {
+            held.current = Date.now();
+            const target = posRef.current - at(posRef.current) + i;
+            posRef.current = target;
+            move.setValue(target);
+            setPos(target);
+          }}
+        />
       </View>
     </CardMotionProvider>
+  );
+}
+
+/**
+ * Where the strip is, and a tap jumps to that card. They change as a move begins, not when it ends: the card
+ * slows into its place, so for half a second it stood there over the dot and the colour of the one before
+ * (Mohamed, 26 Dec). On their own, so the cards are not drawn again in the middle of the move.
+ */
+function Dots({ cards, pos, light, rtl, testID, onPick }: { cards: readonly QuickCard[]; pos: number; light: RefObject<(at: number) => void>; rtl: boolean; testID: string; onPick: (i: number) => void }) {
+  const [on, setOn] = useState(pos);
+  useEffect(() => setOn(pos), [pos]);
+  useEffect(() => {
+    light.current = setOn;
+  }, [light]);
+  const n = cards.length;
+  const index = ((on % n) + n) % n;
+  return (
+    <View style={[styles.dots, { direction: rtl ? 'rtl' : 'ltr' }]}>
+      {cards.map((c, i) => (
+        <Pressable
+          key={c.key}
+          testID={`${testID}-dot-${c.key}`}
+          accessibilityRole="button"
+          accessibilityLabel={c.title}
+          accessibilityState={{ selected: i === index }}
+          hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
+          onPress={() => onPick(i)}
+          style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: c.color }]]}
+        />
+      ))}
+    </View>
   );
 }
 

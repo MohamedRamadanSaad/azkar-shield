@@ -240,7 +240,7 @@ export function openForTarget(target: string): TargetOpen {
 }
 
 /** Whether a tapped notification is the programme's (its lesson, or the question after the prayer). */
-export const isTalibTarget = (target: string) => target === 'talib' || target.startsWith('talibquiz:');
+export const isTalibTarget = (target: string) => target === 'talib' || target.startsWith('talib:') || target.startsWith('talibquiz:');
 
 /**
  * The programme's notification: the programme it is about opens, whichever was open before. A new
@@ -249,10 +249,11 @@ export const isTalibTarget = (target: string) => target === 'talib' || target.st
 export function openTalibTarget(target: string, settings: Settings, today: string): { readonly route: Route; readonly id?: string } {
   const home: Route = { name: 'home' };
   const quiz = target.startsWith('talibquiz:');
-  const about = programReminded(settings.talib, settings.talibPrograms, today, quiz);
+  const [, one, two] = target.split(':');
+  const about = programReminded(settings.talib, settings.talibPrograms, today, quiz, quiz ? two : one);
   if (about.open === 'home') return { route: home };
   if (about.open === 'list') return { route: { name: 'talibPrograms', back: home } };
-  return { id: about.id, route: quiz ? { name: 'talibQuiz', pick: Number(target.slice(10)), back: home } : { name: 'talib', back: home } };
+  return { id: about.id, route: quiz ? { name: 'talibQuiz', pick: Number(one), back: home } : { name: 'talib', back: home } };
 }
 
 /** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */
