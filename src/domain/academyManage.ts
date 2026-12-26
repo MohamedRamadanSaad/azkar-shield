@@ -3,6 +3,7 @@
  * the server (academies/src/Manage.php) say to each other about it, and the rules the screens need. Pure.
  */
 import type { Holiday } from './academyFollow';
+import type { Branch } from './academyShine';
 import { fold, initialOf, phoneProblem, tidyName, type Academy, type AcademyLook, type StaffPlace, type Student } from './academy';
 
 export type AcademyKind = 'academy' | 'charity' | 'circle';
@@ -55,6 +56,8 @@ export interface CircleInfo {
   readonly students: '' | 'm' | 'f';
   readonly code: string;
   readonly count: number;
+  /** '' for none. */
+  readonly branch?: string;
 }
 export interface ManagedStudent extends Student {
   readonly phone: string;
@@ -68,6 +71,8 @@ export interface Panel {
   readonly counts: { readonly students: number; readonly waiting: number };
   readonly students: readonly ManagedStudent[];
   readonly holidays?: readonly Holiday[];
+  /** Absent from a server before the third stage. */
+  readonly branches?: readonly Branch[];
 }
 export interface Invite {
   readonly academy: string;

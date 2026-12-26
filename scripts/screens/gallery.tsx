@@ -547,6 +547,7 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-not-staff': { at: 'home' },
   'academy-attendance': { at: 'attendance' }, 'academy-came': { at: 'attendance' }, 'academy-lost': { at: 'lost' }, 'academy-timetable': { at: 'table' }, 'academy-holiday': { at: 'table' }, 'academy-news': { at: 'news' }, 'academy-news-new': { at: 'news' }, 'academy-plan': { at: 'plan', id: 's2' }, 'academy-plan-again': { at: 'plan', id: 's2' },
+  'academy-exams': { at: 'exams' }, 'academy-exam-new': { at: 'exams' }, 'academy-exam-one': { at: 'exams' }, 'academy-certs': { at: 'certs' }, 'academy-report': { at: 'report' }, 'academy-watch': { at: 'watch' }, 'academy-branches': { at: 'branches' }, 'academy-branch-new': { at: 'branches' }, 'academy-log': { at: 'log' }, 'academy-cups': { at: 'cups' },
   'academy-mynews': { at: 'news' }, 'academy-guardian': { at: 'home' }, 'academy-child': { at: 'child', id: 's2' }, 'academy-children': { at: 'home' },
   'academy-filter': { at: 'home' }, 'academy-code': { at: 'home' }, 'academy-invited': { at: 'enter' }, 'academy-mycard': { at: 'join2' }, 'academy-leave': { at: 'home' },
   'academy-apply': { at: 'apply' }, 'academy-apply-wrong': { at: 'apply' }, 'academy-apply2': { at: 'apply' }, 'academy-apply3': { at: 'apply' }, 'academy-apply4': { at: 'apply' }, 'academy-asked': { at: 'home' }, 'academy-asked-one': { at: 'home' },
@@ -558,6 +559,7 @@ const ACADEMY_RUN: Record<string, string[]> = {
   admin: [], new: [], super: [], teachers: [], 'teacher-new': ['staff-new'], 'teacher-one': ['staff-t1'], supers: [], 'super-new': ['staff-new'], circles: [], 'circle-one': ['circle-h1'], invite: ['circle-invite-h1'],
   pupils: [], place: ['accept-s1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], follow: [],
   attendance: [], came: ['came-s3', 'came-s4', 'came-s4', 'came-save'], lost: [], timetable: [], holiday: ['holiday-new'], news: [], 'news-new': ['news-new'], plan: [], 'plan-again': ['plan-stop'],
+  exams: [], 'exam-new': ['exam-new'], 'exam-one': ['exam-e2'], report: [], watch: [], branches: [], 'branch-new': ['branch-new'], log: [], cups: [],
 };
 /** What is pressed on the others, in order. */
 const ACADEMY_PRESS: Record<string, string[]> = {
@@ -628,6 +630,10 @@ function AcademyPage() {
           await api.send('POST', 'wirds', { students: ['s2'], kind: 'new', from: [67, 1], to: [67, 14], due: addDaysToKey(dateKey(NOW), 1) });
           await api.send('POST', 'submissions/b5', { grade: 'mutqin', reply: 'ما شاء الله، بارك الله فيك.', notes: [] });
           me = await api.get<Me>('me');
+        }
+        if (what === 'certs' || what === 'home') {
+          await api.send('POST', 'exams', { students: [me.students[0].id], juz: 30, day: dateKey(NOW), time: '17:00', committee: 'الشيخ عبدالله والشيخ أحمد' });
+          if (what === 'certs') await api.send('POST', 'exams/' + (await api.get<{ exams: { id: string }[] }>('exams', { staff: 'a1' })).exams.at(-1)!.id, { grade: 'mutqin', note: '' });
         }
         if (what === 'plan-again') await api.send('POST', 'plans', { student: 's2', items: planItems({ from: [67, 1], way: 'down', amount: 0.5, days: [0, 2, 4], weeks: 4, review: 3 }, dateKey(NOW)) });
         if (what === 'publish') {

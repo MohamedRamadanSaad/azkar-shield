@@ -79,6 +79,8 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
             <Row testID="look-attendance" lead={<Tile icon="userCheck" hue={HUES.green} />} title={A.follow.came.title} sub={nextCircle} onPress={() => nav.go({ at: 'attendance' })} />
             {lost ? <Row testID="look-lost" lead={<Tile icon="careHeart" hue={HUES.red} />} title={A.follow.lost.title} end={<Pill hue={HUES.red} text={f.num(lost)} />} onPress={() => nav.go({ at: 'lost' })} /> : null}
             <Row testID="look-news" lead={<Tile icon="broadcast" hue={HUES.violet} />} title={A.follow.news.title} onPress={() => nav.go({ at: 'news' })} />
+            <Row testID="look-exams" lead={<Tile icon="school" hue={HUES.violet} />} title={A.shine.exams.title} onPress={() => nav.go({ at: 'exams' })} />
+            <Row testID="look-report" lead={<Tile icon="stats" hue={HUES.green} />} title={A.shine.report.title} onPress={() => nav.go({ at: 'report' })} />
             <Row testID="look-table" lead={<Tile icon="calendar" hue={HUES.blue} />} title={A.follow.table.title} onPress={() => nav.go({ at: 'table' })} />
             <Row testID="look-contests" lead={<Tile icon="trophy" hue={HUES.violet} />} title={A.circle.contests} sub={A.circle.contestsHint} onPress={() => nav.go({ at: 'contests' })} />
             <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />

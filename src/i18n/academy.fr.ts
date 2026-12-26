@@ -2,6 +2,7 @@
 import type { AcademyText } from './academy';
 import { followFr } from './academyFollow.fr';
 import { manageFr } from './academyManage.fr';
+import { shineFr } from './academyShine.fr';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n <= 1 ? one : many}`;
 
@@ -453,6 +454,7 @@ export const academyFr: AcademyText = {
   },
   manage: manageFr,
   follow: followFr,
+  shine: shineFr,
   days: { today: 'Aujourd’hui', tomorrow: 'Demain' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} à ${y}` : `${a} ${x} à ${b} ${y}`),
   whole: (a) => `${a}, en entier`,

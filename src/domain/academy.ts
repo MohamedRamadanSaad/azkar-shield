@@ -8,6 +8,7 @@ import { SURAS } from '../data/quranMeta';
 import { toWesternDigits } from './arabic';
 import { azkarWindow } from './azkarTime';
 import type { CameCount, Child, Drift, Holiday, News } from './academyFollow';
+import type { Exam, HonorRow } from './academyShine';
 import type { AcademyKind, CircleInfo, Links, Perm, Rating } from './academyManage';
 import type { SessionRecord } from './stats';
 import type { DayTimes, PrayerId } from './types';
@@ -199,6 +200,8 @@ export interface StudentHome {
   readonly came?: CameCount;
   readonly holidays?: readonly Holiday[];
   readonly news?: readonly News[];
+  readonly exams?: readonly Exam[];
+  readonly honor?: readonly HonorRow[];
 }
 export type Grade = 'mutqin' | 'jayyid2' | 'jayyid' | 'repeat';
 export const GRADES: readonly Grade[] = ['mutqin', 'jayyid2', 'jayyid', 'repeat'];

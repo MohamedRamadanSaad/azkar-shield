@@ -9,6 +9,7 @@ import { isManager } from '../../domain/academyManage';
 import { ApplyPage } from './apply';
 import { AttendancePage, LostPage, TimetablePage } from './attendance';
 import { CirclesPage } from './circles';
+import { CertsPage, ExamsPage } from './exams';
 import { ChildPage } from './family';
 import { Confirm, Enter, NoStudent, NotStaff, Phone } from './entry';
 import { Start } from './find';
@@ -18,6 +19,8 @@ import { LookPage, ManagePage } from './manage';
 import { NewsPage, StudentNews } from './news';
 import { PlanPage } from './plan';
 import { PupilsPage, StaffPage } from './people';
+import { ReportPage } from './report';
+import { BranchesPage, CupsPage, LogPage, WatchPage } from './run';
 import { CirclePage, RequestPage, SetWird } from './staff';
 import { academy, currentStaff, currentStudent, useAcademy, useWork } from './store';
 import { Dhikr, PrayersPage, StudentPage } from './student';
@@ -74,6 +77,18 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
         return <PupilsPage />;
       case 'look':
         return <LookPage />;
+      case 'exams':
+        return <ExamsPage />;
+      case 'report':
+        return <ReportPage />;
+      case 'watch':
+        return <WatchPage />;
+      case 'branches':
+        return <BranchesPage />;
+      case 'log':
+        return <LogPage />;
+      case 'cups':
+        return <CupsPage />;
       case 'attendance':
         return <AttendancePage />;
       case 'lost':
@@ -106,6 +121,8 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
       return <ContestPage id={view.id} nav={nav} />;
     case 'send':
       return <Send view={view} nav={nav} />;
+    case 'certs':
+      return <CertsPage />;
     case 'news':
       return <StudentNews />;
     case 'replies':

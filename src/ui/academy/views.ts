@@ -40,6 +40,14 @@ export type AcademyView =
   | { at: 'table' }
   | { at: 'news' }
   | { at: 'plan'; id: string }
+  /** The third stage: tests, certificates, the report, and the manager's quieter parts. */
+  | { at: 'exams' }
+  | { at: 'certs' }
+  | { at: 'report' }
+  | { at: 'watch' }
+  | { at: 'branches' }
+  | { at: 'log' }
+  | { at: 'cups' }
   /** A guardian looks at one of his children. */
   | { at: 'child'; id: string };
 
@@ -78,6 +86,20 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       return A.manage.panel.students;
     case 'look':
       return A.manage.panel.look;
+    case 'exams':
+      return A.shine.exams.title;
+    case 'certs':
+      return A.shine.cert.title;
+    case 'report':
+      return A.shine.report.title;
+    case 'watch':
+      return A.shine.watch.title;
+    case 'branches':
+      return A.shine.branches.title;
+    case 'log':
+      return A.shine.log.title;
+    case 'cups':
+      return A.shine.cup.title;
     case 'attendance':
       return A.follow.came.title;
     case 'lost':

@@ -23,6 +23,11 @@ export function usePanel() {
   const staff = useStaff();
   return { staff, ...useAsk<Panel>('manage', { staff: staff.id }) };
 }
+/** The manager's panel for a page a teacher may open too: he is not asked for what he may not see. */
+export function usePanelIf(on: boolean): Panel | null {
+  const staff = useStaff();
+  return useAsk<Panel>(on ? 'manage' : null, { staff: staff.id }).data;
+}
 export const clockAt = (time: string, f: Fmt) => f.clock(new Date(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3))));
 /** «السبت، الاثنين، ٥:٣٠ ص». The 4th of January 2026 was a Sunday. */
 export const circleWhen = (x: Pick<CircleInfo, 'days' | 'time'>, f: Fmt) => [...x.days.map((d) => f.weekday(new Date(2026, 0, 4 + d))), ...(x.time ? [clockAt(x.time, f)] : [])].join(A.comma);
@@ -72,12 +77,12 @@ export function CirclesPage({ nav }: { nav: AcademyNav }) {
   );
 }
 
-const SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+export const SLOTS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
 
 function CircleForm({ data, staff, start, onDone, onCancel }: { data: Panel; staff: string; start?: CircleInfo; onDone: () => Promise<void>; onCancel: () => void }) {
   const { tokens: c, f } = useUi();
   const { api } = useAcademy();
-  const [x, setX] = useState({ name: start?.name ?? '', teacher: start?.teacherId ?? '', days: start?.days ?? [], time: start?.time ?? '', seats: start?.seats ?? 0, way: start?.way ?? ('in' as 'in' | 'on'), meet: start?.meet ?? '', students: start?.students ?? ('' as '' | 'm' | 'f') });
+  const [x, setX] = useState({ name: start?.name ?? '', teacher: start?.teacherId ?? '', days: start?.days ?? [], time: start?.time ?? '', seats: start?.seats ?? 0, way: start?.way ?? ('in' as 'in' | 'on'), meet: start?.meet ?? '', students: start?.students ?? ('' as '' | 'm' | 'f'), branch: start?.branch ?? '' });
   const [sheet, setSheet] = useState<'teacher' | 'time' | null>(null);
   const [sure, setSure] = useState(false);
   const { busy, error, run } = useWork();
@@ -107,6 +112,7 @@ function CircleForm({ data, staff, start, onDone, onCancel }: { data: Panel; sta
         </View>
         <Field label={t.way}><Segmented testID="circle-way" fill label={t.way} value={x.way} onChange={(way) => (softLayout(), edit({ way }))} options={(['in', 'on'] as const).map((v) => ({ value: v, label: t.ways[v] }))} colors={colors} /></Field>
         {x.way === 'on' ? <Field label={t.meet}><Input testID="circle-meet" value={x.meet} onChangeText={(meet) => edit({ meet })} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={300} accessibilityLabel={t.meet} /></Field> : null}
+        {data.branches?.length ? <Field label={A.shine.branches.pick}><Chips testID="circle-branch" label={A.shine.branches.pick} options={[{ value: '', label: A.shine.branches.noBranch }, ...data.branches.map((b) => ({ value: b.id, label: b.name }))]} value={x.branch} onPick={(branch) => edit({ branch })} /></Field> : null}
         <Field label={t.who}><Segmented testID="circle-who" fill label={t.who} value={x.students || 'all'} onChange={(v) => edit({ students: v === 'all' ? '' : v })} options={(['all', 'm', 'f'] as const).map((v) => ({ value: v, label: A.manage.staff.whoAll[v] }))} colors={colors} /></Field>
         {sure ? <Hint>{t.removeAsk}</Hint> : null}
         {error ? <Wrong>{wordOfError(error)}</Wrong> : null}

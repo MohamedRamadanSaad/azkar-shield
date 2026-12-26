@@ -5,7 +5,7 @@ const counted = (one: string, many: string) => (n: number, s: string) => `${s} $
 
 export const followPt: AcademyText['follow'] = {
   came: {
-    title: 'Presenças', before: 'Dia anterior', after: 'Dia seguinte', sub: 'Quem veio hoje', hint: 'Todos estão presentes até você tocar. Cada toque passa ao estado seguinte.', states: { here: 'Presente', late: 'Atrasado', away: 'Ausente', excused: 'Justificado' }, girls: { here: 'Presente', late: 'Atrasada', away: 'Ausente', excused: 'Justificada' },
+    title: 'Presenças', before: 'Dia anterior', after: 'Dia seguinte', sub: 'Quem veio hoje', hint: 'Todos estão presentes até você tocar. Cada toque passa ao estado seguinte.', states: { here: 'Presente', late: 'Atrasado', away: 'Ausente', excused: 'Com aviso' }, girls: { here: 'Presente', late: 'Atrasada', away: 'Ausente', excused: 'Com aviso' },
     circle: 'Que círculo?', noCircle: 'Sem círculo', nobody: 'Ainda não há alunos neste círculo.', holiday: (name) => `Férias: ${name}`, save: 'Salvar presenças', saved: 'Presenças salvas', run: counted('falta', 'faltas seguidas'),
     absent: 'Ausentes', tell: 'Avisar a família',
     tellText: (name, circle, academy) => `As-salamu alaykum,\nSentimos hoje a falta de ${name}: ${circle}, ${academy}.\nEsperamos que esteja tudo bem, e até a próxima vez, in sha Allah.`,

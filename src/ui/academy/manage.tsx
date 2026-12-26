@@ -20,7 +20,7 @@ import { entryStyles as s } from './sheets';
 import { useAcademy, useWork } from './store';
 import type { AcademyNav, AcademyView } from './views';
 
-type Part = 'attendance' | 'news' | 'table' | 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look';
+type Part = 'exams' | 'report' | 'attendance' | 'news' | 'table' | 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look';
 
 export function ManagePage({ nav }: { nav: AcademyNav }) {
   const { f } = useUi();
@@ -43,6 +43,8 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
     { at: 'follow', title: t.follow, sub: t.followHint, icon: 'stats', color: '#5B4190', on: may(staff, 'students') },
     { at: 'table', title: A.follow.table.title, sub: data.holidays?.[0]?.name ?? t.circlesN(data.circles.length, f.num(data.circles.length)), icon: 'calendar', color: '#17568D', on: may(staff, 'students') },
     { at: 'news', title: A.follow.news.title, sub: A.follow.news.all, icon: 'broadcast', color: '#8A2F3B', on: may(staff, 'students') },
+    { at: 'exams', title: A.shine.exams.title, sub: A.shine.exams.tile, icon: 'school', color: '#5B4190', on: may(staff, 'students') },
+    { at: 'report', title: A.shine.report.title, sub: A.shine.report.tile, icon: 'stats', color: '#0F6674', on: may(staff, 'students') },
     { at: 'contests', title: t.contests, sub: t.contestsHint, icon: 'trophy', color: '#8A2F3B', on: may(staff, 'contests') },
     { at: 'supers', title: t.supers, sub: supers.length ? t.supersN(supers.length, f.num(supers.length)) : t.supersHint, icon: 'userShield', color: '#1E3A66', on: staff.role === 'admin' },
     { at: 'look', title: t.look, sub: t.lookHint, icon: 'sliders', color: '#2F3A45', on: may(staff, 'academy') },
@@ -72,6 +74,10 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
       </View>
       {data.academy.rating?.raters || !students ? null : <Hint>{t.noRating}</Hint>}
       <Card>
+        {may(staff, 'teachers') ? <Row testID="part-watch" lead={<Tile icon="teacher" hue={HUES.blue} />} title={A.shine.watch.title} sub={A.shine.watch.sub} onPress={() => nav.go({ at: 'watch' })} /> : null}
+        {may(staff, 'circles') ? <Row testID="part-branches" lead={<Tile icon="pin" hue={HUES.violet} />} title={A.shine.branches.title} sub={A.shine.branches.sub} onPress={() => nav.go({ at: 'branches' })} /> : null}
+        {staff.role === 'admin' ? <Row testID="part-cups" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.shine.cup.title} sub={A.shine.cup.sub} onPress={() => nav.go({ at: 'cups' })} /> : null}
+        {staff.role === 'admin' ? <Row testID="part-log" lead={<Tile icon="history" hue={HUES.green} />} title={A.shine.log.title} sub={A.shine.log.sub} onPress={() => nav.go({ at: 'log' })} /> : null}
         <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />
       </Card>
       <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
