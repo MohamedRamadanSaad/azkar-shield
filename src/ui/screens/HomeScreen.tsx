@@ -313,7 +313,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
               {/* How long is left until it, on its own line under the name (Mohamed, 15 Dec, design أ);
                   nothing once it has passed. */}
               {leftOf(p.id) ? (
-                <Text testID={`prayer-left-${p.id}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={rowScale} style={[s.leftLine, { color: p.isNext ? c.accent : c.muted }, p.isNext && s.bold]}>
+                <Text testID={`prayer-left-${p.id}`} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.58} maxFontSizeMultiplier={rowScale} style={[s.leftLine, { color: p.isNext ? c.accent : c.muted }, p.isNext && s.bold]}>
                   {t.home.leftBadge(f.duration(leftOf(p.id) as number))}
                 </Text>
               ) : null}
