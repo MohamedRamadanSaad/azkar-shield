@@ -11,6 +11,7 @@ import { academyPt } from './academy.pt';
 import { academyUr } from './academy.ur';
 import { followAr } from './academyFollow';
 import { manageAr } from './academyManage';
+import { shineAr } from './academyShine';
 
 /** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
 export const MUTUN = ['الأربعون النووية', 'تحفة الأطفال', 'الجزرية', 'الأصول الثلاثة'] as const;
@@ -470,6 +471,7 @@ const ar = {
   },
   manage: manageAr,
   follow: followAr,
+  shine: shineAr,
   days: { today: 'اليوم', tomorrow: 'غدًا' },
   /** «الجاثية، من ١ إلى ٦». */
   range: (a: string, x: string, b: string, y: string) => (a === b ? `${a}، من ${x} إلى ${y}` : `من ${a} ${x} إلى ${b} ${y}`),

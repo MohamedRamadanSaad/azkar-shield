@@ -2,6 +2,7 @@
 import type { AcademyText } from './academy';
 import { followUr } from './academyFollow.ur';
 import { manageUr } from './academyManage.ur';
+import { shineUr } from './academyShine.ur';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
 
@@ -452,6 +453,7 @@ export const academyUr: AcademyText = {
   },
   manage: manageUr,
   follow: followUr,
+  shine: shineUr,
   days: { today: 'آج', tomorrow: 'کل' },
   range: (a, x, b, y) => (a === b ? `${a}، ${x} تا ${y}` : `${a} ${x} تا ${b} ${y}`),
   whole: (a) => `${a}، مکمل`,
