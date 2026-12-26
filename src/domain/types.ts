@@ -192,6 +192,8 @@ export interface Settings {
   readonly rawatib: boolean;
   /** «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen comes up by itself at each adhan. */
   readonly adhanScreen: boolean;
+  /** «خدمة الأذان»: the app stays awake with a quiet notification, so the phone never drops the adhan. */
+  readonly adhanService: boolean;
   readonly silence: PrayerSilence;
   /** A Friday reminder to read Surat al-Kahf (Mohamed, 12 Dec): on, and the minute of the day. */
   readonly kahf: { readonly on: boolean; readonly minute: number };

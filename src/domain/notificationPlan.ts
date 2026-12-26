@@ -80,7 +80,7 @@ export function kahfAt(day: Date, minute: number, times: Pick<Record<'asr' | 'dh
   return at.getTime() > last ? new Date(last) : at;
 }
 
-export function planNotifications(now: Date, settings: Settings, days = 10): PlannedNotification[] {
+export function planNotifications(now: Date, settings: Settings, days = 10, cap = MAX_SCHEDULED): PlannedNotification[] {
   const plan: PlannedNotification[] = [];
   const t = strings(settings.language ?? 'ar');
   const f = fmt(settings.language ?? 'ar');
@@ -208,7 +208,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
   // The regular sunnah only for the next RAWATIB_AHEAD adhans, on top of the cap, so the prayers'
   // own alerts keep all their days ahead (Android holds far more; iOS leaves these out, see reschedule).
   const rawatib = ahead.filter((p) => p.kind === 'rawatib').slice(0, RAWATIB_AHEAD);
-  const rest = ahead.filter((p) => p.kind !== 'rawatib').slice(0, MAX_SCHEDULED);
+  const rest = ahead.filter((p) => p.kind !== 'rawatib').slice(0, cap);
   return [...rest, ...rawatib].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 

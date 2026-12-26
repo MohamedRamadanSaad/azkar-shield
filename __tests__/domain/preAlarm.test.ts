@@ -63,7 +63,7 @@ describe('المنبّه قبل الصلاة', () => {
   });
 
   it('reschedule hands the alarms to the native player and does not schedule them as notifications', async () => {
-    const api = { setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(), cancelAllScheduledNotificationsAsync: jest.fn(), scheduleNotificationAsync: jest.fn() };
+    const api = { setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn(), getAllScheduledNotificationsAsync: jest.fn(async () => []), cancelScheduledNotificationAsync: jest.fn(), scheduleNotificationAsync: jest.fn() };
     const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
     const n = await reschedule(withAlarm(), NOW, api as never, 'android', sink);
     const ids = api.scheduleNotificationAsync.mock.calls.map((c) => c[0].identifier as string);

@@ -1,11 +1,12 @@
 /** Settings, alerts: each prayer's alert with its adhan and pre-alarm, sunrise, the adhan screen and vibration. */
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { prayerVibration } from '../../../../modules/prayer-vibration';
 import { MUEZZINS } from '../../../data/muezzins';
 import { PRAYER_IDS } from '../../../domain/prayerTimes';
 import { SILENCE_AFTER, SILENCE_LASTS } from '../../../domain/silence';
 import type { PrayerId, SunriseAlert } from '../../../domain/types';
+import { askExactAlarms, exactAlarmsAllowed } from '../../../services/notifications';
 import { useOnForeground } from '../../useOnForeground';
 import { AlarmBell } from '../../components/AlarmBell';
 import { Icon } from '../../components/Icon';
@@ -27,7 +28,10 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
   // Android 14+ asks the user before an app shows over the lock screen; checked again on return.
   const [fullScreen, setFullScreen] = useState(() => prayerVibration.canFullScreen());
   const [maySilence, setMaySilence] = useState(() => prayerVibration.canSilence());
+  const [exact, setExact] = useState(true);
+  useEffect(() => void exactAlarmsAllowed().then(setExact), []);
   useOnForeground(() => {
+    void exactAlarmsAllowed().then(setExact);
     setFullScreen(prayerVibration.canFullScreen());
     setMaySilence(prayerVibration.canSilence());
   });
@@ -86,6 +90,31 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
         ))}
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
+
+      {/* «خدمة الأذان» (Mohamed, 26 Dec): starts with the phone, and keeps the adhan while the app is closed. */}
+      <SectionTitle tokens={c}>{t.settings.adhanService.title}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.adhanService.show}
+          hint={t.settings.adhanService.hint}
+          value={settings.adhanService}
+          onChange={(v) => {
+            updateSettings((s) => ({ ...s, adhanService: v }));
+            if (v && !exact) void askExactAlarms().then(setExact);
+          }}
+          testID="adhan-service-on"
+          last={!settings.adhanService || exact}
+        />
+        {settings.adhanService && !exact ? (
+          <View testID="adhan-service-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
+            <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{t.settings.adhanService.allow}</Text>
+            <Pressable testID="adhan-service-allow-button" accessibilityRole="button" onPress={() => void askExactAlarms().then(setExact)} style={[styles.allowBtn, { borderColor: c.accent }]}>
+              <Text style={[styles.allowText, { color: c.accent }]}>{t.settings.adhanScreenAllowButton}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </SettingsCard>
 
       {/* «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen by itself at each adhan. */}
       <SectionTitle tokens={c}>{t.settings.adhanScreen}</SectionTitle>

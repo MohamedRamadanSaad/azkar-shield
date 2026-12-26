@@ -97,6 +97,7 @@ class AlarmSoundService : Service() {
       mp.start()
       player = mp
       current = item.toString()
+      lastId = shownId
       val seconds = item.optInt("seconds", 0)
       handler.removeCallbacks(stopper)
       if (seconds > 0) handler.postDelayed(stopper, seconds * 1000L)
@@ -222,6 +223,11 @@ class AlarmSoundService : Service() {
     /** The item being played now (its JSON), or null: the app shows the adhan screen while it is an adhan. */
     @Volatile
     var current: String? = null
+
+    /** The item whose sound began last: the guard then knows it was heard (AdhanGuard). */
+    @Volatile
+    var lastId = ""
+      private set
     const val EXTRA_ITEM = "item"
     private const val CHANNEL = "alarm_sound"
     private const val CHANNEL_DONE = "alarm_sound_done"

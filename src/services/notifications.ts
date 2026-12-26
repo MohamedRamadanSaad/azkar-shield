@@ -22,7 +22,8 @@ import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 import { silentWindows, type SilentWindow } from '../domain/silence';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
-import { prayerVibration, type AdhanScreenItem } from '../../modules/prayer-vibration';
+import { prayerVibration, type AdhanGuardList, type AdhanScreenItem } from '../../modules/prayer-vibration';
+import { fmt } from '../i18n/format';
 import { STRINGS } from '../i18n/strings';
 
 const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -58,6 +59,7 @@ export interface VibrationSink {
   scheduleAlarms(items: readonly AlarmPlan[]): void;
   scheduleAdhanScreens?(items: readonly AdhanScreenItem[]): void;
   scheduleSilence?(windows: readonly SilentWindow[]): void;
+  setGuard?(guard: AdhanGuardList): void;
   /** The vibrating reminder's notification words, in the app's language. */
   nudgeTexts?(texts: { readonly title: string; readonly body: string; readonly stop: string }): void;
 }
@@ -68,7 +70,8 @@ type NotificationsApi = Pick<
   | 'setNotificationChannelAsync'
   | 'getPermissionsAsync'
   | 'requestPermissionsAsync'
-  | 'cancelAllScheduledNotificationsAsync'
+  | 'cancelScheduledNotificationAsync'
+  | 'getAllScheduledNotificationsAsync'
   | 'scheduleNotificationAsync'
 > &
   Partial<Pick<typeof Notifications, 'setNotificationCategoryAsync' | 'deleteNotificationChannelAsync'>>;
@@ -309,8 +312,57 @@ export function liveTestNudges(now: number = Date.now()): Nudge[] {
   return [...testNudges.values()];
 }
 
+/** How far ahead the guard holds the alerts: two months without opening the app. */
+export const GUARD_DAYS = 60;
+const GUARDED: readonly PlannedNotification['kind'][] = ['adhan', 'notify', 'pre', 'azkar-m', 'azkar-e', 'sunrise-notify', 'sunrise-vibrate', 'kahf'];
+
+/**
+ * Every alert of the coming two months, for the guard (AdhanGuard.kt; Mohamed, 26 Dec: «أحيانا الأذان
+ * بيأذن وأحيانا لا»): the schedule holds about a week, so whoever did not open the app for longer had
+ * no adhan. `kept` are those the schedule holds too.
+ */
+export function guardList(now: Date, settings: Settings, kept: readonly PlannedNotification[]): AdhanGuardList {
+  const t = STRINGS[settings.language];
+  const f = fmt(settings.language);
+  const held = new Set(kept.map((p) => p.id));
+  const plan = planNotifications(now, settings, GUARD_DAYS, Infinity).filter((p) => GUARDED.includes(p.kind));
+  const sounds = new Map(alarmItems(plan, settings).map((x) => [x.id, x]));
+  const screens = new Map(adhanScreenItems(plan, settings, t.settings.adhanScreen).map((x) => [x.at, x]));
+  return {
+    service: settings.adhanService,
+    title: t.settings.adhanService.title,
+    items: plan.map((p) => {
+      const at = p.at.getTime();
+      const sound = sounds.get(p.id);
+      const screen = p.kind === 'adhan' ? screens.get(at) : undefined;
+      return {
+        id: p.id,
+        at,
+        kept: held.has(p.id),
+        channel: p.kind === 'pre' ? '' : channelFor(p, settings),
+        title: p.title,
+        body: p.body,
+        link: p.kind === 'adhan' ? `muslimshield://adhan/${p.prayer}` : p.kind === 'azkar-m' ? 'muslimshield://azkar/m' : p.kind === 'azkar-e' ? 'muslimshield://azkar/e' : '',
+        buzz: p.kind !== 'pre' && vibrates(p, settings),
+        ...(sound ? { sound } : {}),
+        ...(screen ? { screen } : {}),
+        ...(isPrayerAlert(p) ? { line: `${t.prayers[p.prayer!]}${t.common.comma}${f.clock(p.at)}` } : {}),
+      };
+    }),
+  };
+}
+
+/** One at a time: two quick changes of a setting must not write over each other. */
+let writing: Promise<unknown> = Promise.resolve();
+
 /** Replaces every pending notification with a fresh plan. Returns how many were scheduled. */
-export async function reschedule(
+export function reschedule(...args: Parameters<typeof write>): Promise<number> {
+  const next = writing.catch(() => undefined).then(() => write(...args));
+  writing = next;
+  return next;
+}
+
+async function write(
   settings: Settings,
   now: Date = new Date(),
   api: NotificationsApi = Notifications,
@@ -318,8 +370,17 @@ export async function reschedule(
   vibration: VibrationSink = prayerVibration,
 ): Promise<number> {
   const plan = planNotifications(now, settings);
-  await api.cancelAllScheduledNotificationsAsync();
-  // Pre-prayer alarms are played by the app itself (below), not by a notification.
+  // First, and in one step: whatever cuts the rest short, no adhan is lost.
+  if (os === 'android') vibration.setGuard?.(guardList(now, settings, plan));
+  if (os === 'android') {
+    vibration.schedule(vibrationTimes(plan, settings));
+    vibration.nudgeTexts?.(STRINGS[settings.language].settings.azkarNudgeRunning);
+    vibration.scheduleNudges([...nudgesAt(now, settings), ...liveTestNudges()]);
+    vibration.scheduleAlarms(alarmItems(plan, settings));
+    vibration.scheduleSilence?.(silentWindows(now, settings));
+    vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));
+  }
+  // Pre-prayer alarms are played by the app itself (above), not by a notification.
   // iOS keeps at most 64 pending notifications: the regular sunnah (above the cap) is left out there.
   const notified = plan.filter((p) => p.kind !== 'pre' && !(os === 'ios' && p.kind === 'rawatib'));
   for (const p of notified) {
@@ -341,14 +402,11 @@ export async function reschedule(
     if (at && at.getTime() > Date.now()) await api.scheduleNotificationAsync(req);
     else pendingTests.delete(id);
   }
-  if (os === 'android') {
-    vibration.schedule(vibrationTimes(plan, settings));
-    vibration.nudgeTexts?.(STRINGS[settings.language].settings.azkarNudgeRunning);
-    vibration.scheduleNudges([...nudgesAt(now, settings), ...liveTestNudges()]);
-    vibration.scheduleAlarms(alarmItems(plan, settings));
-    vibration.scheduleSilence?.(silentWindows(now, settings));
-    vibration.scheduleAdhanScreens?.(adhanScreenItems(plan, settings, STRINGS[settings.language].settings.adhanScreen));
-  }
+  // The new ones took the place of the old under the same names; what is no longer wanted goes last.
+  // It used to go first, all of it: closing the app right after opening it left the phone without an
+  // adhan (Mohamed, 26 Dec).
+  const wanted = new Set([...notified.map((p) => p.id), ...pendingTests.keys()]);
+  for (const old of await api.getAllScheduledNotificationsAsync()) if (!wanted.has(old.identifier)) await api.cancelScheduledNotificationAsync(old.identifier);
   return notified.length;
 }
 

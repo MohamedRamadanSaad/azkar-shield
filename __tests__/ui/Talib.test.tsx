@@ -297,7 +297,7 @@ describe('«طالب العلم»', () => {
       setNotificationChannelAsync: jest.fn(),
       getPermissionsAsync: jest.fn(),
       requestPermissionsAsync: jest.fn(),
-      cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+      getAllScheduledNotificationsAsync: jest.fn(async () => []), cancelScheduledNotificationAsync: jest.fn(),
       scheduleNotificationAsync: jest.fn(async () => 'id'),
       setNotificationCategoryAsync: jest.fn(async () => ({}) as never),
     };

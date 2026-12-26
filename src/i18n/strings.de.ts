@@ -1315,6 +1315,14 @@ export const de: Strings = {
     adhanScreenHint: 'Der Moschee-Bildschirm und das Bittgebet nach dem Adhan erscheinen beim Adhan von selbst, auch bei gesperrtem Handy',
     adhanScreenAllow: 'Damit das funktioniert, erlaube der App, sich über dem Sperrbildschirm anzuzeigen',
     adhanScreenAllowButton: 'Erlauben',
+    /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    adhanService: {
+      title: 'Adhan-Dienst',
+      show: 'Startet von selbst mit dem Handy',
+      hint: 'Hält den Adhan bereit, auch wenn die App geschlossen ist, mit einer stillen Benachrichtigung zum nächsten Gebet',
+      allow: 'Damit der Dienst läuft, erlaube „Wecker und Erinnerungen“',
+      until: (day) => `Der Adhan ist bis ${day} gespeichert`,
+    },
     silence: {
       title: 'Handy während des Gebets',
       show: 'Lautlos zur Gebetszeit',

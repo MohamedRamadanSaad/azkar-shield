@@ -84,7 +84,7 @@ describe('«إظهار شاشة الأذان»: the screen by itself at each adh
   });
 
   it('hands them to the native alarms when rescheduling, and an empty list when off', async () => {
-    const api = { cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined), scheduleNotificationAsync: jest.fn(async () => 'id') };
+    const api = { getAllScheduledNotificationsAsync: jest.fn(async () => []), cancelScheduledNotificationAsync: jest.fn(), scheduleNotificationAsync: jest.fn(async () => 'id') };
     const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), scheduleAdhanScreens: jest.fn() };
     await reschedule({ ...DEFAULT_SETTINGS, adhanScreen: true }, at(3, 0), api as never, 'android', sink);
     expect(sink.scheduleAdhanScreens.mock.calls[0][0].length).toBeGreaterThan(0);

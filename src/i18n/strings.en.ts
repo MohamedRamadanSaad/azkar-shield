@@ -1308,6 +1308,14 @@ export const en: Strings = {
     adhanScreenHint: 'The mosque and the dua after the adhan come up by themselves at the adhan, even on the lock screen',
     adhanScreenAllow: 'Allow the app to show over the lock screen for this to work',
     adhanScreenAllowButton: 'Allow',
+    /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    adhanService: {
+      title: 'Adhan service',
+      show: 'Runs by itself when the phone starts',
+      hint: 'Keeps the adhan ready while the app is closed, with a quiet notification of the next prayer',
+      allow: 'For the service to run, allow “Alarms & reminders”',
+      until: (day: string) => `The adhan is saved until ${day}`,
+    },
     silence: {
       title: 'Phone during prayer',
       show: 'Silent at prayer time',

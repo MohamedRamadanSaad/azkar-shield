@@ -1329,6 +1329,14 @@ export const pt: Strings = {
     adhanScreenHint: 'O ecrã da mesquita e a súplica após o adhan aparecem automaticamente à hora do adhan, mesmo com o telemóvel bloqueado',
     adhanScreenAllow: 'Para que isto funcione, permita que a aplicação apareça sobre o ecrã de bloqueio',
     adhanScreenAllowButton: 'Permitir',
+    /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    adhanService: {
+      title: 'Serviço do adhan',
+      show: 'Inicia sozinho com o telemóvel',
+      hint: 'Mantém o adhan pronto com a aplicação fechada, com uma notificação discreta da próxima oração',
+      allow: 'Para o serviço funcionar, permita “Alarmes e lembretes”',
+      until: (day) => `O adhan está guardado até ${day}`,
+    },
     silence: {
       title: 'Telemóvel durante a oração',
       show: 'Silencioso na hora da oração',
