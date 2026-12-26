@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { STRINGS } from '../../src/i18n/strings';
 import { SURAS } from '../../src/data/quranMeta';
-import { hasOwnHeader, isRiyadh, isTalib, KAHF, openForTarget, parentOf, parseDeepLink, tabOf, titleOf, type Route, type TabKey } from '../../src/ui/routes';
+import { hasOwnHeader, isRiyadh, isTalib, isTalibTarget, KAHF, openForTarget, openTalibTarget, parentOf, parseDeepLink, tabOf, titleOf, type Route, type TabKey } from '../../src/ui/routes';
 
 const home: Route = { name: 'home' };
 const bookOf = (page: number) => page * 10;
@@ -72,10 +72,13 @@ describe('routes: the rules for every page', () => {
 describe('notification targets and links', () => {
   it('maps each notification target', () => {
     expect(openForTarget('adhan:maghrib')).toEqual({ adhan: 'maghrib' });
-    expect(openForTarget('talibquiz:4')).toEqual({ route: { name: 'talibQuiz', pick: 4, back: home } });
     expect(openForTarget('wird')).toEqual({ route: { name: 'wird' } });
     expect(openForTarget('kahf')).toEqual({ route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } });
-    expect(openForTarget('talib')).toEqual({ route: { name: 'talib', back: home } });
+    // The programme's own notifications open the programme they are about (openTalibTarget).
+    expect(isTalibTarget('talib') && isTalibTarget('talibquiz:4')).toBe(true);
+    const on = { ...DEFAULT_SETTINGS, talib: { ...DEFAULT_SETTINGS.talib, on: true } };
+    expect(openTalibTarget('talib', on, '2026-12-26')).toEqual({ id: 'main', route: { name: 'talib', back: home } });
+    expect(openTalibTarget('talib', DEFAULT_SETTINGS, '2026-12-26')).toEqual({ route: home });
     expect(openForTarget('e')).toEqual({ route: { name: 'azkar', kind: 'e', essential: false } });
   });
   it('reads the app links', () => {

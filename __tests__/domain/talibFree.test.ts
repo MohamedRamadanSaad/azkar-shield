@@ -33,7 +33,7 @@ describe('«اختبار حرّ» (Mohamed, 21 Dec, design ب)', () => {
     expect(juzOfLesson(QURAN_BASE)).toBe(1);
     const opts = { stage: lastStageIds(b), missed: missedIds([a, b]), nawawi: [], picked: new Set([1]), groupOf: (id: number) => (id === verses[5] ? 1 : 2) };
     expect(freePool(verses, 'juz30', opts)).toEqual(verses);
-    expect(freePool(verses, 'stage', opts)).toEqual(verses.slice(0, 10));
+    expect(freePool(verses, 'stage', opts)).toEqual(verses.slice(20, 30)); // thirty memorised: the third ten
     expect(freePool(verses, 'missed', opts)).toEqual([verses[3]]);
     expect(freePool(verses, 'custom', opts)).toEqual([verses[5]]);
   });

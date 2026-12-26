@@ -61,7 +61,13 @@ describe('«طالب العلم»', () => {
     expect(screen.getByTestId('talib-basket-count').props.children).toBeTruthy();
     // A juz of the Quran, with its verses counted.
     await fireEvent.press(screen.getByTestId('talib-source-quran-head'));
+    // It opens on its suras (Mohamed, 26 Dec): one alone, then all of them.
     await fireEvent.press(screen.getByTestId('talib-tile-quran-30'));
+    await fireEvent.press(await screen.findByTestId('talib-sura-78'));
+    expect(screen.getByTestId('talib-tile-quran-30').props.accessibilityState.checked).toBe('mixed');
+    expect(screen.getByTestId('talib-sura-79').props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(screen.getByTestId('talib-suras-all'));
+    await fireEvent.press(screen.getByTestId('talib-suras-done'));
     expect(screen.getByTestId('talib-tile-quran-30').props.accessibilityState.checked).toBe(true);
     await fireEvent.press(screen.getByTestId('talib-next-settings'));
     expect(await screen.findByTestId('talib-setup-settings')).toBeTruthy();
@@ -87,7 +93,7 @@ describe('«طالب العلم»', () => {
 
   it('teaches a verse: read it, understand its tafsir, then choose its meaning among three', async () => {
     const done = jest.fn();
-    await renderWithApp(<TalibStudy mode="new" onDone={done} />, { settings: withTalib({ chapters: [], sources: { quran: [1], nawawi: [], riyadh: [] } }), now: NOW });
+    await renderWithApp(<TalibStudy mode="new" onDone={done} />, { settings: withTalib({ chapters: [], sources: { quran: [], suras: [1001], nawawi: [], riyadh: [] } }), now: NOW });
     expect(await screen.findByTestId('talib-verse')).toBeTruthy();
     expect(screen.getByTestId('talib-verse-arabic')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('talib-verse-read'));
@@ -214,6 +220,29 @@ describe('«طالب العلم»', () => {
     expect(channelFor(p, s)).toBe(CHANNELS.talib);
     expect(vibrates(p, { ...s, vibration: { ...s.vibration, notifications: true } })).toBe(false);
     expect(planNotifications(NOW, { ...s, talib: { ...s.talib, on: false } }, 2).some((p) => p.kind === 'talib')).toBe(false);
+  });
+
+  it('sends no reminder today once the day\'s lesson is done, and none for a programme never started (Mohamed, 26 Dec)', () => {
+    const kinds = (x: Settings) => planNotifications(NOW, x, 2).filter((p) => p.kind === 'talib').map((p) => p.id);
+    const learned = withTalib({ remind: ['asr'], items: [{ id: pool[0].id, learned: TODAY, reviews: [] }] });
+    expect(kinds(learned)).toEqual(['2026-12-16:talib:asr']);
+    expect(kinds(withTalib({ remind: ['asr'], finished: true }))).toEqual([]);
+    expect(kinds({ ...learned, talib: { ...DEFAULT_TALIB, id: 'k9', title: 'برنامج الأسرة' }, talibPrograms: [] })).toEqual([]);
+  });
+
+  it('opens the programme its reminder is about, not the one left unfinished at its sources (Mohamed, 26 Dec)', async () => {
+    let tap: (target: string) => void = () => undefined;
+    const opens = { subscribe: (cb: (t: string) => void) => ((tap = cb), () => undefined) };
+    const running = withTalib({ popupDay: TODAY }).talib;
+    const draft = { ...DEFAULT_TALIB, id: 'k9', title: 'برنامج الأسرة', guided: true };
+    await renderWithApp(<AppShell azkarOpens={opens as never} onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: { ...withTalib({}), talib: draft, talibPrograms: [running] }, now: NOW });
+    await screen.findByTestId('home-bell');
+    await act(async () => tap('talib'));
+    expect(await screen.findByTestId('talib-road')).toBeTruthy();
+    expect(screen.queryByTestId('talib-setup')).toBeNull();
+    // The unfinished one is still there to finish, in «برامجي», with nothing waiting on it.
+    await act(async () => tap('talibquiz:1'));
+    expect(screen.queryByTestId('talib-setup')).toBeNull();
   });
 
   it('rings the home bell while today\'s lesson waits, and its row opens the programme', async () => {

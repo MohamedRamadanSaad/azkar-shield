@@ -18,11 +18,11 @@ import {
   currentStage,
   dueReviews,
   itemsOfStage,
+  shownStage,
   learnedEverywhere,
   matnOf,
   quizOf,
   newLeft,
-  roomLeft,
   phaseOf,
   type Phase,
   type TalibState,
@@ -33,6 +33,7 @@ import {
   juzVerses,
   kindOf,
   mixedPool,
+  poolKeyOf,
   quranId,
   riyadhNumber,
   riyadhSayings,
@@ -77,8 +78,11 @@ export interface TalibView {
   readonly today: string;
   readonly stage: number;
   readonly phase: Phase;
-  /** The current stage's lessons, in order. */
+  /** The lessons of the stage whose review and test come next, in order. */
   readonly stageItems: readonly TalibEntry[];
+  /** The stage on view and its lessons: the one the new lessons go into. */
+  readonly shown: number;
+  readonly shownItems: readonly TalibEntry[];
   /** The next new lessons for today (up to what is left today). */
   readonly nextNew: readonly TalibEntry[];
   /** The next one to learn ahead, today's number done (Mohamed, 16 Dec: «احفظ التالي الآن»). */
@@ -246,19 +250,22 @@ export function useTalib(): TalibView {
       return e ? wordsKey(e.matn) : null;
     };
     const taken = new Set([...done].map((id) => keyOf(id)).filter((k): k is string => !!k));
-    return mixedPool(pools, keyOf, taken);
-  }, [data, s.id, s.chapters, s.sources, done, byId]); // eslint-disable-line react-hooks/exhaustive-deps
+    return mixedPool(pools, keyOf, taken, s.items.map((i) => poolKeyOf(i.id, NAWAWI_IDS)));
+  }, [data, s.id, s.chapters, s.sources, s.items, done, byId]); // eslint-disable-line react-hooks/exhaustive-deps
   const stage = currentStage(s);
   const phase = phaseOf(s, today);
-  const left = newLeft(s, today);
+  const over = pool.length === 0;
+  const left = over ? 0 : newLeft({ ...s, finished: false }, today);
   const list = (ids: readonly number[]) => ids.map(byId).filter((x): x is TalibEntry => !!x);
   const nextIds = useMemo(() => pool.slice(0, left), [pool, left]);
-  const aheadId = left === 0 && roomLeft(s, today) > 0 ? pool[0] : undefined;
+  const aheadId = left === 0 ? pool[0] : undefined;
   const stageIds = useMemo(() => itemsOfStage(s, stage).map((i) => i.id), [s, stage]);
+  const shown = shownStage(s);
+  const shownIds = useMemo(() => itemsOfStage(s, shown).map((i) => i.id), [s, shown]);
   const dueIds = useMemo(() => dueReviews(s, today).map((i) => i.id), [s, today]);
 
   // The verses on view: their text and tafsir from the Quran database.
-  const verses = [...nextIds, ...stageIds, ...dueIds, ...(aheadId !== undefined ? [aheadId] : [])].filter((id) => kindOf(id) === 'quran').flatMap((id) => lessonVerses(ayahOf(id)));
+  const verses = [...nextIds, ...stageIds, ...shownIds, ...dueIds, ...(aheadId !== undefined ? [aheadId] : [])].filter((id) => kindOf(id) === 'quran').flatMap((id) => lessonVerses(ayahOf(id)));
   const verseKey = verses.join(',');
   useEffect(() => {
     let live = true;
@@ -274,8 +281,14 @@ export function useTalib(): TalibView {
   const nextNew = list(nextIds);
   const ahead = aheadId !== undefined ? byId(aheadId) : null;
   const stageItems = list(stageIds);
+  const shownItems = list(shownIds);
   const due = list(dueIds);
   const update = useCallback((change: (x: TalibState) => TalibState) => updateSettings((x) => ({ ...x, talib: change(x.talib) })), [updateSettings]);
+
+  // Whether anything new is left goes to the reminders too: none waits once all is learned.
+  useEffect(() => {
+    if (s.on && s.finished !== over) update((x) => ({ ...x, finished: over }));
+  }, [s.on, s.finished, over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Today's opening goes to the reminders (planned without the sources loaded).
   // Only a hadith: the reminder says «قال رسول الله ﷺ», never before a verse of the Quran.
@@ -304,13 +317,15 @@ export function useTalib(): TalibView {
   const doneStage = (s.stageReviews[String(stage)] ?? []).includes(today);
   const waiting =
     s.on &&
-    (nextIds.length > 0 || dueIds.length > 0 || (phase.kind === 'review' && !doneStage) || phase.kind === 'test');
+    (nextIds.length > 0 || dueIds.length > 0 || (phase.kind === 'review' && !doneStage) || (phase.kind === 'test' && over));
   return {
     s,
     today,
     stage,
     phase,
     stageItems,
+    shown,
+    shownItems,
     nextNew,
     ahead,
     poolSize: pool.length,

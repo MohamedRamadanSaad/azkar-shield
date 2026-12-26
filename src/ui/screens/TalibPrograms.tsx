@@ -26,7 +26,7 @@ const SOURCE_CHIPS: { key: 'quran' | 'nawawi' | 'riyadh' | 'hadith'; icon: IconN
   { key: 'riyadh', icon: 'riyadh', color: SECTION_COLORS.riyadh },
   { key: 'hadith', icon: 'hadith', color: SECTION_COLORS.hadith },
 ];
-const usesSource = (p: TalibState, k: 'quran' | 'nawawi' | 'riyadh' | 'hadith') => (k === 'hadith' ? p.chapters.length > 0 : p.sources[k].length > 0);
+const usesSource = (p: TalibState, k: 'quran' | 'nawawi' | 'riyadh' | 'hadith') => (k === 'hadith' ? p.chapters.length > 0 : k === 'quran' ? p.sources.quran.length > 0 || !!p.sources.suras?.length : p.sources[k].length > 0);
 
 /** The home tile: the picture, and over it the programme's name and where it is. */
 export function TalibTile({ onPress }: { onPress: () => void }) {

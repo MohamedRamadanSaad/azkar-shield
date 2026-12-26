@@ -9,6 +9,7 @@ import type { Strings } from '../i18n/strings';
 import type { KunuzId } from '../data/kunuz';
 import type { AcademyView } from './academy/views';
 import { SURAS } from '../data/quranMeta';
+import { programReminded } from '../domain/talib';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
 
 /**
@@ -225,17 +226,33 @@ export type TargetOpen = { readonly adhan: PrayerId } | { readonly route: Route 
 /** What a tapped notification's target opens (the tapping azkar reminder is decided by the caller). */
 export function openForTarget(target: string): TargetOpen {
   if (target.startsWith('adhan:')) return { adhan: target.slice(6) as PrayerId };
-  if (target.startsWith('talibquiz:')) return { route: { name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } } };
+  // «طالب العلم» depends on which programme waits: the shell asks openTalibTarget.
+  if (isTalibTarget(target)) return { route: { name: 'talibPrograms', back: { name: 'home' } } };
   if (target === 'wird') return { route: { name: 'wird' } };
   if (target === 'kahf') return { route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } };
   if (target === 'academy') return { route: { name: 'academy', view: { at: 'home' }, back: { name: 'home' } } };
-  if (target === 'talib') return { route: { name: 'talib', back: { name: 'home' } } };
   // The regular sunnah: its hadith in the encyclopedia; the Friday line has none, so the adhan screen's prayer list (home).
   if (target.startsWith('rawatib:')) {
     const id = SUNNAH_HADITH[target.slice(8) as SunnahKey];
     return { route: id ? { name: 'hadithRead', id: Number(id), list: [Number(id)], back: { name: 'home' } } : { name: 'home' } };
   }
   return { route: { name: 'azkar', kind: target as SessionKind, essential: false } };
+}
+
+/** Whether a tapped notification is the programme's (its lesson, or the question after the prayer). */
+export const isTalibTarget = (target: string) => target === 'talib' || target.startsWith('talibquiz:');
+
+/**
+ * The programme's notification: the programme it is about opens, whichever was open before. A new
+ * one left unfinished at its sources used to open instead, on its «ماذا تتعلم؟» (Mohamed, 26 Dec).
+ */
+export function openTalibTarget(target: string, settings: Settings, today: string): { readonly route: Route; readonly id?: string } {
+  const home: Route = { name: 'home' };
+  const quiz = target.startsWith('talibquiz:');
+  const about = programReminded(settings.talib, settings.talibPrograms, today, quiz);
+  if (about.open === 'home') return { route: home };
+  if (about.open === 'list') return { route: { name: 'talibPrograms', back: home } };
+  return { id: about.id, route: quiz ? { name: 'talibQuiz', pick: Number(target.slice(10)), back: home } : { name: 'talib', back: home } };
 }
 
 /** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */

@@ -83,7 +83,7 @@ export function TalibGuide({ onDone }: { onDone: () => void }) {
 function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { onGuide: () => void }) {
   const { t, f, tokens: c, rtl } = useUi();
   const v = useTalib();
-  const { s, phase, stage, stageItems, nextNew, due } = v;
+  const { s, phase, stage, shown, shownItems, nextNew, due } = v;
   const { settings } = useApp();
   const otherLearned = settings.talibPrograms.some((p) => p.items.length > 0);
   const total = STAGE_SIZE;
@@ -91,7 +91,9 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
   // the road's end: the certificate it leads to, shown locked (Mohamed, 16 Dec)
   const [peek, setPeek] = useState(false);
 
-  const today = (() => {
+  // The ten just completed: their two review days, then their test. Beside the day's new lesson,
+  // never instead of it: the next ten begin by themselves (Mohamed, 26 Dec).
+  const exam = (() => {
     if (phase.kind === 'test')
       return (
         <View testID="talib-today-test" style={[styles.card, { backgroundColor: K.gold.card, borderColor: K.gold.border }]}>
@@ -122,11 +124,15 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
         </View>
       );
     }
+    return null;
+  })();
+
+  const today = (() => {
     if (nextNew.length)
       return (
         <View testID="talib-today-new" style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
           <View style={styles.grow}>
-            <Text style={[styles.small, { color: c.muted }]}>{`${t.talib.today}${rtl ? '، ' : ', '}${t.talib.lessonOf(f.num(stageItems.length + 1), f.num(total))}`}</Text>
+            <Text style={[styles.small, { color: c.muted }]}>{`${t.talib.today}${rtl ? '، ' : ', '}${t.talib.lessonOf(f.num((shownItems.length % total) + 1), f.num(total))}`}</Text>
             {/* A verse by its place only (never cut, never in a hadith's quotes); a hadith by its opening. */}
             {nextNew[0].kind === 'quran' ? (
               <Text testID="talib-opening-ref" style={[styles.label, { color: SECTION_COLORS.quran }]}>{nextNew[0].lead}</Text>
@@ -155,7 +161,7 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
   return (
     <ScrollView testID="talib-road" contentContainerStyle={styles.page}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Text style={[styles.small, styles.grow, { color: c.muted }]}>{v.stageTitle(stage)}</Text>
+        <Text style={[styles.small, styles.grow, { color: c.muted }]}>{v.stageTitle(shown)}</Text>
         {s.certs.length ? (
           <Pressable testID="talib-certs" accessibilityRole="button" onPress={() => onCert(s.certs[s.certs.length - 1].stage)} style={[styles.pill, { backgroundColor: c.card, borderColor: c.line }]}>
             <Icon name="star" size={14} color={K.gold.starStroke} fill={K.gold.starFill} />
@@ -164,6 +170,7 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
         ) : null}
       </View>
       {today}
+      {exam}
       {due.length && phase.kind !== 'review' ? (
         <View testID="talib-today-review" style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
           <Text style={[styles.label, styles.grow, { color: c.ink }]}>{t.talib.reviewToday(f.num(due.length))}</Text>
@@ -180,13 +187,13 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
         </Pressable>
       ) : null}
       <Road
-        stage={stage}
-        items={stageItems}
-        gate={phase.kind === 'test' ? 'open' : 'locked'}
+        stage={shown}
+        items={shownItems}
+        gate={phase.kind === 'test' && shown === stage ? 'open' : 'locked'}
         onStation={(id) => onStudy('review', [id])}
-        onGate={() => (phase.kind === 'test' ? onTest() : setPeek(true))}
+        onGate={() => (phase.kind === 'test' && shown === stage ? onTest() : setPeek(true))}
       />
-      {peek ? <CertPeek stage={stage} items={stageItems} onClose={() => setPeek(false)} /> : null}
+      {peek ? <CertPeek stage={shown} items={shownItems} onClose={() => setPeek(false)} /> : null}
       <TalibVirtue />
       <Pressable testID="talib-guide-open" accessibilityRole="button" onPress={onGuide} style={styles.link}>
         <Text style={[styles.linkText, { color: c.accent }]}>{t.talib.guideOpen}</Text>

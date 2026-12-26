@@ -1,7 +1,7 @@
 /**
  * «طالب العلم» from the app's own sections (Mohamed, 16 Dec, design أ): the Quran with its
  * التفسير الميسر, the Forty of an-Nawawi, Riyadh as-Salihin and the hadith encyclopedia, in the
- * app's order. A stage mixes them, one from each in turn.
+ * app's order. The programme mixes them: a verse, then a hadith from one of the others in turn.
  *
  * Every item is a number in one space, so a hadith or verse taken stays taken across programmes
  * and the stored lists (items, a test's misses) need no new shape:
@@ -12,6 +12,7 @@
 import type { Hadith, HadithIndex } from './hadith';
 import type { RiyadhPage } from './riyadh';
 import { STAGE_SIZE, matnOf, prophetWords, rng } from './talib';
+import { refOf } from './wird';
 
 export const RIYADH_BASE = 20_000_000;
 export const QURAN_BASE = 30_000_000;
@@ -28,13 +29,20 @@ export const riyadhNumber = (id: number) => id - RIYADH_BASE;
 export interface TalibSources {
   /** Juz numbers, 1–30. */
   readonly quran: readonly number[];
+  /** Suras picked inside a juz (Mohamed, 26 Dec), each as suraKey(juz, sura); a juz taken whole is in `quran`. */
+  readonly suras?: readonly number[];
   /** The Forty's halves: 1 = hadiths 1–20, 2 = 21–42. */
   readonly nawawi: readonly number[];
   /** Riyadh as-Salihin's books, by their place in RIYADH_BOOKS (ui/screens/RiyadhScreen). */
   readonly riyadh: readonly number[];
 }
 
-export const NO_SOURCES: TalibSources = { quran: [], nawawi: [], riyadh: [] };
+/** A sura within a juz (a long sura lies in several), as one number. */
+export const suraKey = (juz: number, sura: number) => juz * 1000 + sura;
+export const juzOfKey = (key: number) => Math.floor(key / 1000);
+export const suraOfKey = (key: number) => key % 1000;
+
+export const NO_SOURCES: TalibSources = { quran: [], suras: [], nawawi: [], riyadh: [] };
 
 const ints = (v: unknown, min: number, max: number): number[] =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is number => Number.isInteger(x) && x >= min && x <= max))] : [];
@@ -42,7 +50,9 @@ const ints = (v: unknown, min: number, max: number): number[] =>
 export function cleanSources(raw: unknown): TalibSources {
   if (!raw || typeof raw !== 'object') return NO_SOURCES;
   const r = raw as Record<string, unknown>;
-  return { quran: ints(r.quran, 1, 30), nawawi: ints(r.nawawi, 1, 2), riyadh: ints(r.riyadh, 0, 99) };
+  const quran = ints(r.quran, 1, 30);
+  const suras = ints(r.suras, 1001, 30114).filter((k) => suraOfKey(k) >= 1 && suraOfKey(k) <= 114 && !quran.includes(juzOfKey(k)));
+  return { quran, suras, nawawi: ints(r.nawawi, 1, 2), riyadh: ints(r.riyadh, 0, 99) };
 }
 
 // ---------- the Quran ----------
@@ -156,10 +166,40 @@ export function spreadRounds<T>(items: readonly T[], k: number, r: () => number)
   return out;
 }
 
-/** Each group spread in turn (a sura, a chapter, a book of Riyadh, a half of the Forty), groups in their order. */
+/**
+ * A round in no order (Mohamed, 26 Dec: «مرة من النص، مرة من الربع، مرة من الآخر، مرة من الأول»): the
+ * same lessons, shuffled so that two neighbours in the book do not follow each other when the round
+ * is long enough to keep them apart.
+ */
+export function mixRound<T>(round: readonly T[], r: () => number): T[] {
+  let best = round.map((_, i) => i);
+  let bestClose = Infinity;
+  for (let attempt = 0; attempt < 24 && bestClose > 0; attempt++) {
+    const order = round.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const close = order.filter((x, i) => i > 0 && Math.abs(x - order[i - 1]) < 2).length;
+    if (close < bestClose) {
+      best = order;
+      bestClose = close;
+    }
+  }
+  return best.map((i) => round[i]);
+}
+
+/** Each group spread in turn (a sura, a chapter, a book of Riyadh, a half of the Forty), every round of it in no order. */
 export function spreadGroups<T>(groups: readonly (readonly T[])[], seed: number, k: number = STAGE_SIZE): T[] {
   const r = rng(seed);
-  return groups.flatMap((g) => spreadRounds(g, k, r));
+  // The generator's first numbers are alike for seeds one apart: the four sources would move together.
+  for (let i = 0; i < 12; i++) r();
+  return groups.flatMap((g) => {
+    const spread = spreadRounds(g, k, r);
+    const out: T[] = [];
+    for (let i = 0; i < spread.length; i += k) out.push(...mixRound(spread.slice(i, i + k), r));
+    return out;
+  });
 }
 
 /** The encyclopedia's offset from a programme's seed (poolOf uses the same). */
@@ -190,7 +230,7 @@ export interface SourceData {
  * chosen juz (from juz 30 down), all the chosen topics, all the chosen books of Riyadh, the chosen
  * halves of the Forty (Mohamed, 21 Dec 05:22: on 257 a juz of short suras still came sura after
  * sura, in order, because a sura of fewer than ten lessons was a round of its own). Every round of
- * ten reaches the whole range evenly and is given in its order. The order is made over the whole
+ * ten reaches the whole range evenly, in no order (26 Dec). The order is made over the whole
  * source before what is learned is left out, so it stays the same from one day to the next.
  */
 export function sourcePools(d: SourceData, chapters: readonly number[], src: TalibSources, done: ReadonlySet<number>, seed = seedOf('main')) {
@@ -198,12 +238,15 @@ export function sourcePools(d: SourceData, chapters: readonly number[], src: Tal
   // (Tanzil's, before 17 Dec) may start a verse or two inside today's group: any learned verse
   // inside a group counts the group as learned, so it is not offered again.
   const learnedVerses = [...done].filter((id) => kindOf(id) === 'quran').map((id) => id - QURAN_BASE);
-  const verses = [...src.quran]
+  const picked = new Set(src.suras ?? []);
+  const verses = [...new Set([...src.quran, ...[...picked].map(juzOfKey)])]
     .sort((a, b) => b - a)
     .flatMap((j) => {
       const starts = d.juzVerses(j);
       const after = j < 30 ? (d.juzVerses(j + 1)[0] ?? 6236) : 6236;
-      return starts.map((g, i) => ({ g, learned: learnedVerses.some((x) => x >= g && x < (starts[i + 1] ?? after)) }));
+      return starts
+        .map((g, i) => ({ g, learned: learnedVerses.some((x) => x >= g && x < (starts[i + 1] ?? after)) }))
+        .filter((v) => src.quran.includes(j) || picked.has(suraKey(j, refOf(v.g).sura)));
     });
   const quran = spreadGroups([verses], seed)
     .filter((v) => !v.learned)
@@ -235,9 +278,21 @@ export function sourcePools(d: SourceData, chapters: readonly number[], src: Tal
   return { quran, nawawi: forty, riyadh, hadith };
 }
 
-/** One from each chosen source in turn, in the app's order: a verse, then the Forty, Riyadh, the encyclopedia. */
+export type PoolKey = 'quran' | 'nawawi' | 'riyadh' | 'hadith';
+/** Which source a lesson came from (the Forty are encyclopedia hadiths, told apart by their list). */
+export const poolKeyOf = (id: number, nawawi: readonly number[]): PoolKey => {
+  const k = kindOf(id);
+  return k === 'hadith' && nawawi.includes(id) ? 'nawawi' : k;
+};
+
+/**
+ * The lessons to come: a verse, then a hadith, then a verse (Mohamed, 26 Dec: «يوم حديث ويوم آية»),
+ * the hadith from each chosen book in turn. It goes on from what the programme already learned
+ * (`learnt`, in order): the list is made again each day without the lessons learned, so starting it
+ * from the first source gave a verse every day and the hadith never came.
+ */
 export function mixedPool(
-  pools: { readonly quran: readonly number[]; readonly nawawi: readonly number[]; readonly riyadh: readonly number[]; readonly hadith: readonly number[] },
+  pools: Readonly<Record<PoolKey, readonly number[]>>,
   /**
    * The same hadith in two books (Riyadh and the encyclopedia, the Forty and the encyclopedia) is
    * taken once (Mohamed, 16 Dec: «ميتكررش في برنامج تاني»): `keyOf` names a hadith by its words,
@@ -245,24 +300,45 @@ export function mixedPool(
    */
   keyOf?: (id: number) => string | null,
   taken: ReadonlySet<string> = new Set(),
+  learnt: readonly PoolKey[] = [],
 ): number[] {
-  const lists = [pools.quran, pools.nawawi, pools.riyadh, pools.hadith].filter((l) => l.length);
+  const at: Record<PoolKey, number> = { quran: 0, nawawi: 0, riyadh: 0, hadith: 0 };
+  // When each book was last used: the one waiting longest comes next.
+  const used: Record<PoolKey, number> = { quran: -1, nawawi: -1, riyadh: -1, hadith: -1 };
+  learnt.forEach((k, i) => (used[k] = i));
+  let turn = learnt.length;
+  let last: PoolKey | undefined = learnt[learnt.length - 1];
   const out: number[] = [];
   const seen = new Set<number>();
   const said = new Set(taken);
-  for (let i = 0; lists.some((l) => i < l.length); i++)
-    for (const l of lists) {
-      const id = l[i];
-      if (id === undefined || seen.has(id)) continue;
-      seen.add(id);
+  /** The next one of a source not offered yet, or undefined at its end. */
+  const take = (k: PoolKey): number | undefined => {
+    while (at[k] < pools[k].length) {
+      const id = pools[k][at[k]++];
+      if (seen.has(id)) continue;
       const key = keyOf?.(id) ?? null;
-      if (key !== null) {
-        if (said.has(key)) continue;
-        said.add(key);
-      }
-      out.push(id);
+      if (key !== null && said.has(key)) continue;
+      seen.add(id);
+      if (key !== null) said.add(key);
+      return id;
     }
-  return out;
+    return undefined;
+  };
+  for (;;) {
+    const books = (['nawawi', 'riyadh', 'hadith'] as const).filter((k) => at[k] < pools[k].length).sort((a, b) => used[a] - used[b]);
+    const order: PoolKey[] = last === 'quran' ? [...books, 'quran'] : ['quran', ...books];
+    let found = false;
+    for (const k of order) {
+      const id = take(k);
+      if (id === undefined) continue;
+      out.push(id);
+      used[k] = turn++;
+      last = k;
+      found = true;
+      break;
+    }
+    if (!found) return out;
+  }
 }
 
 /** A hadith's name by its words: its first letters without marks, so two books' copies meet. */

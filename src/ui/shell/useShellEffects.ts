@@ -13,7 +13,7 @@ import { playingAdhan } from '../../services/adhanPlayback';
 import { availableBuild } from '../../services/appUpdate';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../../services/notifications';
 import { purgeRecordings } from '../../services/tasmeeRecordings';
-import { openForTarget, parseDeepLink, type Route } from '../routes';
+import { isTalibTarget, openForTarget, parseDeepLink, type Route } from '../routes';
 import { useOnForeground } from '../useOnForeground';
 
 /** «تحديث متاح»: what Play offers this phone, asked at launch and whenever the app comes back. */
@@ -102,10 +102,16 @@ export function useAdhanScreen(adhanScreen: boolean, arrivals?: AdhanArrivalSour
 }
 
 /** A tapped notification: the adhan screen comes first; any other gives way to the tapping azkar. */
-export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void): void {
+export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openTalib: (target: string) => void): void {
+  const talib = useRef(openTalib);
+  talib.current = openTalib;
   useEffect(
     () =>
       opens?.subscribe((target) => {
+        if (isTalibTarget(target)) {
+          if (!toNudge()) talib.current(target);
+          return;
+        }
         const open = openForTarget(target);
         if ('adhan' in open) showAdhan(open.adhan);
         else if (!toNudge()) setRoute(open.route);

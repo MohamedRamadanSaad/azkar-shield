@@ -17,6 +17,10 @@ import {
   learn,
   matnOf,
   newLeft,
+  programReminded,
+  waitsToday,
+  settleActive,
+  shownStage,
   partsOf,
   passed,
   phaseOf,
@@ -53,24 +57,23 @@ describe('«طالب العلم»: which hadiths', () => {
     expect(matnOf({ text: 'عن أنس عن النبي ﷺ قال: «يسروا ولا تعسروا، وبشروا ولا تنفروا».', grade: 'حسن لغيره' })).not.toBeNull();
   });
 
-  it('finds hundreds in the encyclopedia, spread over the chosen topics and in their order, without the ones already learned', () => {
+  it('finds hundreds in the encyclopedia, spread over the chosen topics in no order, without the ones already learned', () => {
     const all = poolOf(index, ROOTS, new Set());
     expect(all.length).toBeGreaterThan(200);
     const five = poolOf(index, [5], new Set());
     expect(five.length).toBeGreaterThan(60);
-    // The first round of ten reaches from the topic's beginning to its end, in the book's order.
+    // The first round of ten reaches from the topic's beginning to its end, and is not in the book's order (26 Dec).
     const book = index.inCategory(5).filter((h) => matnOf(h)).map((h) => h.id);
     const round = five.slice(0, 10).map((h) => book.indexOf(h.id));
-    expect([...round].sort((a, b) => a - b)).toEqual(round);
-    expect(round[0]).toBeLessThan(book.length / 10);
-    expect(round[9]).toBeGreaterThanOrEqual((book.length * 9) / 10 - 1);
+    expect([...round].sort((a, b) => a - b)).not.toEqual(round);
+    expect(Math.min(...round)).toBeLessThan(book.length / 10);
+    expect(Math.max(...round)).toBeGreaterThanOrEqual((book.length * 9) / 10 - 1);
     // Several topics are one range: the first ten reach from the first topic to the end of the last.
     const pair = [5, ROOTS.find((r) => r !== 5 && !index.inCategory(5).some((h) => index.inCategory(r).includes(h)))!];
     const range: number[] = [];
     for (const c of pair) for (const h of index.inCategory(c)) if (matnOf(h) && !range.includes(h.id)) range.push(h.id);
     const two = poolOf(index, pair, new Set()).slice(0, 10).map((h) => range.indexOf(h.id));
-    expect([...two].sort((a, b) => a - b)).toEqual(two);
-    expect(two[9]).toBeGreaterThanOrEqual(range.length * 0.9 - 1);
+    expect(Math.max(...two)).toBeGreaterThanOrEqual(range.length * 0.9 - 1);
     // Learning one leaves the rest of the order as it was.
     expect(poolOf(index, [5], new Set([five[0].id])).map((h) => h.id)).toEqual(five.slice(1).map((h) => h.id));
     // Another programme, another draw.
@@ -79,7 +82,7 @@ describe('«طالب العلم»: which hadiths', () => {
 });
 
 describe('«طالب العلم»: the days', () => {
-  it('lets one a day be learned (as set), and none past the stage\'s ten', () => {
+  it('lets the day\'s number be learned, and the next ten begin by themselves after a stage\'s ten (Mohamed, 26 Dec)', () => {
     let s = on({ perDay: 2 });
     expect(newLeft(s, '2026-12-01')).toBe(2);
     s = learn(s, 1, '2026-12-01');
@@ -87,7 +90,18 @@ describe('«طالب العلم»: the days', () => {
     s = learn(learn(s, 1, '2026-12-01'), 2, '2026-12-01');
     expect(s.items).toHaveLength(2);
     expect(newLeft(s, '2026-12-01')).toBe(0);
-    expect(newLeft(ten(on()), '2026-12-20')).toBe(0);
+    // The ten are in, their review and test still to come: the day's new lesson comes all the same.
+    const full = ten(on());
+    expect(newLeft(full, '2026-12-20')).toBe(1);
+    expect(shownStage(full)).toBe(1);
+    const next = learn(full, 99, '2026-12-20');
+    expect(shownStage(next)).toBe(2);
+    expect(itemsOfStage(next, 2).map((i) => i.id)).toEqual([99]);
+    // The first ten keep their two review days and their test, beside the second ten.
+    expect(phaseOf(next, '2026-12-20')).toEqual({ kind: 'review', done: 0 });
+    expect(phaseOf(stageReviewed(stageReviewed(next, '2026-12-20'), '2026-12-21'), '2026-12-22')).toEqual({ kind: 'test' });
+    // Nothing left to learn: no lesson waits.
+    expect(newLeft({ ...full, finished: true }, '2026-12-20')).toBe(0);
   });
 
   it('brings a hadith back a day, three days and a week after, once each, even when late', () => {
@@ -244,5 +258,36 @@ describe('«طالب العلم»: «المهملات» of «برامجي» (Moh
     const full = restoreProgram(a, nine, [{ program: b, endedAt: 1 }], 0);
     expect(full.talibPrograms).toHaveLength(9);
     expect(full.talibTrash).toHaveLength(1);
+  });
+});
+
+describe('which programme a reminder opens (Mohamed, 26 Dec: it opened the page of one he had not finished making)', () => {
+  const today = '2026-12-26';
+  const running = on({ id: 'main', items: [{ id: 1, learned: '2026-12-20', reviews: ['2026-12-21', '2026-12-24'] }] });
+  const draft = { ...DEFAULT_TALIB, id: 'k9', title: 'برنامج الأسرة', guided: true };
+
+  it('opens the running one, never the unfinished one', () => {
+    expect(programReminded(draft, [running], today)).toEqual({ open: 'program', id: 'main' });
+    // One done today, one still waiting: the waiting one.
+    const other = on({ id: 'b2', items: [{ id: 5, learned: today, reviews: [] }] });
+    expect(programReminded(other, [draft, running], today)).toEqual({ open: 'program', id: 'main' });
+    // Two waiting: the list. None running: home, not the page that makes one.
+    expect(programReminded(running, [on({ id: 'b3' })], today)).toEqual({ open: 'list' });
+    expect(programReminded(draft, [], today)).toEqual({ open: 'home' });
+    expect(programReminded(DEFAULT_TALIB, [], today, true)).toEqual({ open: 'home' });
+  });
+
+  it('gives way to the running one once left, and keeps the unfinished one in «برامجي»', () => {
+    const next = settleActive(draft, [running])!;
+    expect(next.talib.id).toBe('main');
+    expect(next.talibPrograms.map((p) => p.id)).toEqual(['k9']);
+    expect(settleActive(running, [draft])).toBeNull();
+    expect(settleActive(draft, [])).toBeNull();
+  });
+
+  it('waits for nothing in an unfinished programme, nor in one whose lessons are all learned', () => {
+    expect(waitsToday(draft, today)).toBe(false);
+    expect(waitsToday(running, today)).toBe(true);
+    expect(waitsToday({ ...running, finished: true }, today)).toBe(false);
   });
 });

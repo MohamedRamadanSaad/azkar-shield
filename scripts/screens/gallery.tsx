@@ -903,6 +903,8 @@ function Page() {
       return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><PressN id="talib-guide-next" n={2} /></Frame>;
     case 'talib-setup-kids':
       return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id={`talib-tile-hadith-${talibKidsRoot}`} /></Frame>;
+    case 'talib-setup-suras':
+      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /><Press id="talib-tile-quran-30" /><Press id="talib-sura-78" /></Frame>;
     case 'talib-setup-quran':
       return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /></Frame>;
     case 'talib-setup-riyadh':
