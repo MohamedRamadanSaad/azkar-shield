@@ -84,7 +84,7 @@ import { DEFAULT_TALIB, matnOf, plusDays, poolOf, quizOf, type TalibState } from
 import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
-const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'gps', 'long'];
+const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'ur', 'gps', 'long'];
 const parts = hash.split('-');
 const flags = parts.filter((x) => FLAGS.includes(x));
 // «fsNNN» is the phone's font-size setting, read by the react-native shim.
@@ -92,7 +92,7 @@ const page = parts.filter((x) => !FLAGS.includes(x) && !/^fs\d+$/.test(x) && !/^
 /** «toneblue» etc.: the background pattern's colour (Settings «لون الزخرفة»). */
 const toneFlag = parts.find((x) => /^tone[a-z]+$/.test(x))?.slice(4);
 const light = flags.includes('light');
-const uiLang: Lang = (['en', 'fr', 'de', 'pt'] as const).find((l) => flags.includes(l)) ?? 'ar';
+const uiLang: Lang = (['en', 'fr', 'de', 'pt', 'ur'] as const).find((l) => flags.includes(l)) ?? 'ar';
 /**
  * Location variants: «gps» is a fix named by an Arabic-language geocoder with no
  * listed place near it; «long» is the longest listed city name.
@@ -195,6 +195,7 @@ const settings = {
   nawawiMemo: (page.startsWith('nawawi') && page !== 'nawawi-start' ? { '66511': 'done', '4563': 'done', '66512': 'done', '66513': 'review', '66514': 'review' } : {}) as Settings['nawawiMemo'],
   quran: {
     ...DEFAULT_SETTINGS.quran,
+    ...(uiLang === 'ur' ? { tafsir: 'junagarhi' as const } : {}),
     recitations: [
       { id: 'g1', name: 'حفظ جزء عمّ', reciter: 'minshawi' as const, repeatAyah: 3, repeatRange: 1, pause: 5, from: 5672, to: 5681, continues: true, count: 10, stopAt: 'sura' as const, next: 5692, last: { from: 5682, to: 5691, day: '2026-11-27' } },
       { id: 'g2', name: 'الملك قبل النوم', reciter: 'husary' as const, repeatAyah: 1, repeatRange: 1, pause: 0, from: 5241, to: 5270, continues: false, count: 30, stopAt: 'none' as const, next: 5241 },
@@ -966,7 +967,7 @@ function Page() {
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;
     case 'more-search':
     case 'more-nomatch':
-      return <Frame tab="home" more moreQuery={page === 'more-search' ? (uiLang === 'ar' ? 'ال' : 'a') : 'zzz'}><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
+      return <Frame tab="home" more moreQuery={page === 'more-search' ? (uiLang === 'ar' ? 'ال' : uiLang === 'ur' ? 'ن' : 'a') : 'zzz'}><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'more':
       return <Frame tab="home" more><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} /></Frame>;
     case 'home-wird':

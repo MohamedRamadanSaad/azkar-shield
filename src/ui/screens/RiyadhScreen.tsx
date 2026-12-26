@@ -7,9 +7,10 @@
  */
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { RIYADH_BOOKS_EN, RIYADH_SOURCE, RIYADH_TITLES_EN, RIYADH_TOC } from '../../data/riyadhToc';
+import { RIYADH_SOURCE, RIYADH_TOC } from '../../data/riyadhToc';
+import { riyadhBookName, riyadhTitle } from '../../data/riyadhI18n';
 import { riyadhArabic } from '../../data/riyadhLoad';
-import { bareTitle, hadithSnippet, pageHadiths, riyadhBooks, searchHadiths, searchTitles, toggleIn, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
+import { hadithSnippet, pageHadiths, riyadhBooks, searchHadiths, searchTitles, toggleIn, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
 import { useApp } from '../../state/AppState';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon } from '../components/Icon';
@@ -30,7 +31,7 @@ type Ui = ReturnType<typeof useUi>;
 export function bookTitle(b: RiyadhBook, t: Ui['t'], lang: Lang): string {
   if (b.book === null) return t.riyadh.intro;
   if (b.book === '') return t.riyadh.firstChapters;
-  return isRtl(lang) ? b.book : (RIYADH_BOOKS_EN[b.book] ?? b.book);
+  return riyadhBookName(b.book, lang);
 }
 
 function bookMeta(b: RiyadhBook, t: Ui['t'], f: Ui['f']): string {
@@ -56,7 +57,7 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
-  const titleOf = (e: RiyadhTocEntry) => bareTitle(isRtl(lang) ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const titleOf = (e: RiyadhTocEntry) => riyadhTitle(e, lang);
   const titleArabic = isRtl(lang);
 
   const sections = useMemo(() => {
@@ -262,7 +263,7 @@ function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const fav = settings.riyadh.favPages.includes(e.p);
-  const title = bareTitle(isRtl(lang) ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const title = riyadhTitle(e, lang);
   const toggle = () => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, favPages: toggleIn(s.riyadh.favPages, e.p) } }));
   return (
     <View style={[styles.row, { backgroundColor: c.card, borderColor: c.line }]}>

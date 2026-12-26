@@ -45,6 +45,7 @@ import {
 import type { QuranText } from '../services/quranText';
 import { useApp } from '../state/AppState';
 import { hadithData } from './hadithData';
+import { riyadhUrdu } from '../data/riyadhI18n';
 import { useUi } from './useUi';
 import { isRtl, type Lang } from '../domain/types';
 import type { TafsirId } from '../data/quranMeta';
@@ -209,7 +210,8 @@ export function useTalib(): TalibView {
       }
       if (kind === 'riyadh') {
         const r = riyadhSayingsOnce().get(riyadhNumber(id));
-        return r ? { id, kind, matn: r.matn, lead: r.lead, source: r.ref } : null;
+        const own = lang === 'ur' ? riyadhUrdu(riyadhNumber(id)) : undefined;
+        return r ? { id, kind, matn: r.matn, lead: r.lead, source: r.ref, tr: own ? data.tr?.hadiths[own]?.title : undefined } : null;
       }
       const h = data.index.byId.get(id);
       const matn = h ? matnOf(h) : null;

@@ -11,6 +11,8 @@ import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 
 const GROUPS: readonly PlaceGroup[] = ['riyadh', 'saudi', 'egypt', 'france', 'germany', 'portugal', 'pakistan', 'india'];
+/** In Urdu the cities of Pakistan and India come first. */
+const GROUPS_UR: readonly PlaceGroup[] = ['pakistan', 'india', ...GROUPS.filter((g) => g !== 'pakistan' && g !== 'india')];
 
 interface Props {
   visible: boolean;
@@ -49,7 +51,7 @@ export function PlacePicker({ visible, selectedId, onPick, onUseGps, onClose, to
           </Pressable>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
             {results.length === 0 ? <Text testID="place-empty" style={[styles.empty, { color: c.muted }]}>{t.places.empty}</Text> : null}
-            {GROUPS.map((g) => {
+            {(lang === 'ur' ? GROUPS_UR : GROUPS).map((g) => {
               const items = results.filter((p) => p.group === g);
               if (items.length === 0) return null;
               return (

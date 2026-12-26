@@ -49,7 +49,7 @@ it('keeps «ص» and «م» where they cost little: five Arabic columns', () => 
   expect(panelFit(snap('ar', false), 345, 16, 17).cols.every((p) => /[صم]$/.test(p.time))).toBe(true);
 });
 
-it.each(['ar', 'en', 'fr', 'de', 'pt'] as const)('%s: every name and time inside its column, sunrise never shrinking the others', (lang) => {
+it.each(['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const)('%s: every name and time inside its column, sunrise never shrinking the others', (lang) => {
   for (const width of [275, 300, 345, 368]) {
     const s = snap(lang);
     const fit = panelFit(s, width, 16, 17);

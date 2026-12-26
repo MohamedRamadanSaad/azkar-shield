@@ -24,7 +24,7 @@ describe('the daily wird reminder', () => {
   });
 
   it('fits one banner line in every language and never vibrates until opened', () => {
-    for (const lang of ['ar', 'en', 'fr', 'de', 'pt'] as const) {
+    for (const lang of ['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const) {
       const s = withWird({}, lang);
       for (const p of planNotifications(NOW, s, 10).filter((x) => x.kind === 'wird')) {
         expect([lang, p.title, p.title.length <= BANNER_LINE_MAX]).toEqual([lang, p.title, true]);

@@ -20,6 +20,7 @@ import { SECTION_COLORS } from '../components/ColorTile';
 import { Icon, type IconName } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { hadithData } from '../hadithData';
+import { riyadhBookName } from '../../data/riyadhI18n';
 import { TALIB_RIYADH_BOOKS, juzLessonVerses, riyadhSayingsOnce } from '../talibData';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useReducedMotion } from '../useBreath';
@@ -166,7 +167,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const title = (cat: HadithCategory) => data.tr?.categoryTitles[cat.id] || cat.title;
   const riyadhTitle = (i: number) => {
     const b = TALIB_RIYADH_BOOKS[i].book;
-    return b ? b : t.talib.riyadhOpening;
+    return b ? riyadhBookName(b, isRtl(lang) ? lang : 'ar') : t.talib.riyadhOpening;
   };
 
   const sources: { key: SourceKey; name: string; sub: string; picked: number; tiles: Tile[] }[] = [

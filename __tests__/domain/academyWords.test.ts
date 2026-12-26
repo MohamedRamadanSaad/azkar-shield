@@ -6,7 +6,9 @@ import { sahabiIn, sahabiName } from '../../src/data/sahabaI18n';
 import { academyText, MUTUN, setAcademyLang } from '../../src/i18n/academy';
 
 const ARABIC = /[\u0621-\u064a\u0660-\u0669،]/;
-const OTHERS = ['en', 'fr', 'de', 'pt'] as const;
+/** What must not be left from the Arabic: any of its script, or in Urdu the letters and digits Urdu writes differently. */
+const left = (lang: string) => (lang === 'ur' ? /[\u0629\u0643\u0649\u064a\u0660-\u0669]/ : ARABIC);
+const OTHERS = ['en', 'fr', 'de', 'pt', 'ur'] as const;
 afterEach(() => setAcademyLang('ar'));
 
 /** Every word of a table; a word that takes numbers or names is asked with plain ones. */
@@ -24,7 +26,7 @@ it.each(OTHERS)('says every word of the academies in %s, with no Arabic left but
   expect(said.map(([path]) => path)).toEqual(arabic);
   for (const [path, text] of said) {
     expect(`${path}: ${text}`).not.toMatch(/undefined|\[object|·/);
-    if (path !== '.dhikr.text') expect([path, ARABIC.test(text)]).toEqual([path, false]);
+    if (path !== '.dhikr.text') expect([path, left(lang).test(text)]).toEqual([path, false]);
     if (path !== '.comma') expect([path, text.trim()]).toEqual([path, text]);
     expect([path, text !== '']).toEqual([path, true]);
   }
@@ -36,7 +38,7 @@ it.each(OTHERS)('tells every companion and names every country in %s', (lang) =>
   expect(all).toHaveLength(60);
   expect(new Set(all.map((x) => x.name)).size).toBe(60);
   for (const [i, x] of all.entries()) {
-    for (const part of [x.name, x.title, x.story, x.source]) expect([SAHABA[i].name, part !== '' && !ARABIC.test(part)]).toEqual([SAHABA[i].name, true]);
+    for (const part of [x.name, x.title, x.story, x.source]) expect([SAHABA[i].name, part !== '' && !left(lang).test(part)]).toEqual([SAHABA[i].name, true]);
     // The number of the hadith stays the same.
     expect(x.source.match(/\d+/g) ?? []).toEqual((SAHABA[i].source.match(/[٠-٩]+/g) ?? []).map((n) => [...n].map((d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).join('')));
   }

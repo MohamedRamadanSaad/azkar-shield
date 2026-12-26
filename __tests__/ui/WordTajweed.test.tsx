@@ -17,7 +17,7 @@ const full = new Map<number, string>();
 for (const pg of mushaf) for (const l of pg.lines) if (l.k === 'txt') for (const [g, t] of l.p!) full.set(g, (full.get(g) ?? '') + t);
 const { SURAS } = require('../../src/data/quranMeta') as { SURAS: { start: number }[] };
 const gOf = (s: number, a: number) => SURAS[s - 1].start + a - 1;
-const LANGS = ['ar', 'en', 'fr', 'de', 'pt'] as const;
+const LANGS = ['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const;
 
 describe('«تجويد الكلمة»: what the sheet says', () => {
   it('has an explanation in every language for every rule, and every verse it cites exists in the poems', () => {

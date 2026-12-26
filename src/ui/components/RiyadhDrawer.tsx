@@ -8,8 +8,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { RIYADH_TITLES_EN, RIYADH_TOC } from '../../data/riyadhToc';
-import { bareTitle, bookIndexOf, searchTitles, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
+import { RIYADH_TOC } from '../../data/riyadhToc';
+import { riyadhTitle } from '../../data/riyadhI18n';
+import { bookIndexOf, searchTitles, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
 import { useApp } from '../../state/AppState';
 import { RIYADH_BOOKS, RIYADH_STAR, bookTitle } from '../screens/RiyadhScreen';
 import { FONTS, MIN_TOUCH } from '../theme';
@@ -59,7 +60,7 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
     onOpen(p);
   };
 
-  const titleOf = (e: RiyadhTocEntry) => bareTitle(isRtl(lang) ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const titleOf = (e: RiyadhTocEntry) => riyadhTitle(e, lang);
   const rows = useMemo((): Row[] => {
     const q = query.trim();
     if (q) return searchTitles(RIYADH_TOC, q, titleOf).map((e): Row => ({ kind: 'chapter', e }));

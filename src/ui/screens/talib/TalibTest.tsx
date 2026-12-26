@@ -1,4 +1,5 @@
 /** طالب العلم: the stage test and the question after the prayer. */
+import { nastaliq } from '../../theme';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { PASS_SHARE, buildTest, certNo, isRight, passed, recordTest, type Question } from '../../../domain/talib';
@@ -64,7 +65,7 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
             <View key={id} testID={`talib-correct-${id}`} style={[styles.card, styles.stretch, { backgroundColor: c.card, borderColor: c.line }]}>
               <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{x.lead}</Text>
               {x.kind === 'quran' ? <VerseBlock entry={x} size={20} /> : <HadithWords matn={x.matn} />}
-              {x.kind === 'quran' && x.tafsir ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }]}>{x.tafsir}</Text> : null}
+              {x.kind === 'quran' && x.tafsir ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }, nastaliq(lang)]}>{x.tafsir}</Text> : null}
               <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{x.source}</Text>
             </View>
           ) : null;
@@ -104,7 +105,7 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
                 <View key={id} testID={`talib-correct-${id}`} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
                   <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{x.lead}</Text>
                   {x.kind === 'quran' ? <VerseBlock entry={x} size={20} /> : <HadithWords matn={x.matn} />}
-                  {x.kind === 'quran' && x.tafsir ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }]}>{x.tafsir}</Text> : null}
+                  {x.kind === 'quran' && x.tafsir ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }, nastaliq(lang)]}>{x.tafsir}</Text> : null}
                   <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{x.source}</Text>
                 </View>
               ) : null;
@@ -181,7 +182,7 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
         <>
           <View style={[styles.card, { backgroundColor: c.mode === 'dark' ? K.calm.dark : K.calm.light, borderColor: c.mode === 'dark' ? K.calm.darkBorder : K.calm.lightBorder }]}>
             <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
-            <Text testID="talib-q-text-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{q.tafsir}</Text>
+            <Text testID="talib-q-text-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }, nastaliq(lang)]}>{q.tafsir}</Text>
             <Text style={[styles.credit, { color: c.muted }]}>{tafsirCredit(lessonBook(lang), t, lang).text}</Text>
           </View>
           {q.options.map((m, i) => {

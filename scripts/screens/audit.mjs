@@ -180,7 +180,7 @@ for (const [w, h] of SIZES)
             jobs.push({ name: `${hash}@${w}x${h}`, url: `file://${web}/index.html#${hash}`, w, h, lang, theme, page: [page, v, fsFlag].filter(Boolean).join('/') });
           }
 for (const f of widgetPages) {
-  const m = f.match(/widgets@(.+)-(ar|en|fr|de|pt)-(dark|light|clear)(?:-(\w+))?\.html$/);
+  const m = f.match(/widgets@(.+)-(ar|en|fr|de|pt|ur)-(dark|light|clear)(?:-(\w+))?\.html$/);
   if (!m) continue;
   jobs.push({ name: `widgets-${m[1]}-${m[2]}-${m[3]}${m[4] ? '-' + m[4] : ''}`, url: `file://${f}`, w: Math.max(420, Number(/^w(\d+)-/.exec(m[1])?.[1] ?? 0) + 40), h: 1400, lang: m[2], theme: m[3], page: `widgets/${m[1]}${m[4] ? '/' + m[4] : ''}`, widget: true });
 }

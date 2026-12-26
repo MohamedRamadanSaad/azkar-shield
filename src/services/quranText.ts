@@ -73,7 +73,7 @@ export function countRules(rules: readonly number[]): (readonly [number, number]
 
 /** A source over pages already in memory (tests, the gallery). What it lacks comes back empty. */
 export function memoryQuran(sample: {
-  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[]; tajweed?: readonly number[] })[];
+  readonly ayahs: readonly (AyahText & { tafsir?: string; mokhtasar?: string; seraj?: string; junagarhi?: string; sarf?: readonly { tokens: readonly number[]; segs: readonly (readonly string[])[] }[]; tajweed?: readonly number[] })[];
   readonly pages: readonly { readonly page: number; readonly lines: readonly MushafLine[] }[];
 }): QuranText {
   const by = new Map(sample.ayahs.map((r) => [r.g, r]));
@@ -83,7 +83,7 @@ export function memoryQuran(sample: {
     page: async (n) => [...(pages.get(n) ?? [])],
     tafsir: async (g, source = 'muyassar') => {
       const r = by.get(g);
-      return (source === 'mokhtasar' ? r?.mokhtasar : source === 'seraj' ? r?.seraj : r?.tafsir) ?? '';
+      return (source === 'mokhtasar' ? r?.mokhtasar : source === 'seraj' ? r?.seraj : source === 'junagarhi' ? r?.junagarhi : r?.tafsir) ?? '';
     },
     sarf: async (g) => (by.get(g)?.sarf ?? []).map((r) => ({ tokens: [...r.tokens], segs: r.segs.map((s) => [s[0] ?? '', s[1] ?? '', s[2] ?? ''] as const) })),
     tajweed: async (g) => [...new Set(by.get(g)?.tajweed ?? [])],

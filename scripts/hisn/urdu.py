@@ -122,6 +122,18 @@ TITLES = {27: 'صبح کے اذکار', 28: 'شام کے اذکار', 8: 'وضو
 NOTE = re.compile(r'\s*اور شام کے وقت (?:یہ )?جب یہ دعا پڑھے.*$')
 
 
+QUOTES = '’‘“”"'
+
+
+def unquoted(x: str) -> str:
+    """The marks around a whole text go (the book opens and closes them unevenly); marks inside it stay."""
+    m = re.match(f'^[{QUOTES}]+\\s*(.*?)\\s*[{QUOTES}]+([۔.]?)$', x)
+    if m and not re.search(f'[{QUOTES}]', m[1]):
+        return m[1].rstrip('۔ ') + '۔'
+    m = re.match(r'^\(\s*([^()]*(?:\([^()]*\)[^()]*)*)\)\s*[۔.]?$', x)
+    return m[1].strip().rstrip('۔ ') + '۔' if m else x
+
+
 def finish(chapter: int, n: int, item):
     if (chapter, n) in SURAS:
         return {'text': SURAS[(chapter, n)], 'ref': REFS[(chapter, n)]}
@@ -138,7 +150,7 @@ def finish(chapter: int, n: int, item):
             text = text.replace(*e)
         else:
             text = e
-    return {'text': text, 'ref': ref}
+    return {'text': unquoted(text), 'ref': ref}
 
 
 out, lost = {}, []
