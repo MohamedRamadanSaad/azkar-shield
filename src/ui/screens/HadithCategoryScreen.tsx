@@ -11,6 +11,7 @@ import { ColorTile } from '../components/ColorTile';
 import { hadithData } from '../hadithData';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { isRtl } from '../../domain/types';
 
 interface Props {
   id: number;
@@ -28,7 +29,7 @@ export function HadithCategoryScreen({ id, onOpenCategory, onOpenHadith }: Props
   const items = data.index.inCategory(id);
   const ids = useMemo(() => items.map((h) => h.id), [items]);
   const subs = (data.index.children.get(id) ?? []).map((s) => ({ ...s, n: data.index.inCategory(s.id).length })).filter((s) => s.n > 0);
-  const sep = lang === 'ar' ? ' ‹ ' : ' › ';
+  const sep = isRtl(lang) ? ' ‹ ' : ' › ';
 
   const head = (
     <View style={styles.head}>

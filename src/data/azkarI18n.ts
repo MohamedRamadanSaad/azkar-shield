@@ -4,12 +4,14 @@ import { AZKAR_DE } from './azkarDe';
 import { AZKAR_EN, type ZikrEn } from './azkarEn';
 import { AZKAR_FR } from './azkarFr';
 import { AZKAR_PT } from './azkarPt';
+import { AZKAR_UR } from './azkarUr';
 
 export const AZKAR_TR: Readonly<Record<Exclude<Lang, 'ar'>, Readonly<Record<string, ZikrEn>>>> = {
   en: AZKAR_EN,
   fr: AZKAR_FR ?? AZKAR_EN,
   de: AZKAR_DE ?? AZKAR_EN,
   pt: AZKAR_PT ?? AZKAR_EN,
+  ur: AZKAR_UR,
 };
 
 /** The translation for one dhikr in `lang`, or null in Arabic (the original is shown). */

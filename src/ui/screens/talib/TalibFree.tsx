@@ -17,6 +17,7 @@ import { hadithData } from '../../hadithData';
 import { FONTS, MIN_TOUCH } from '../../theme';
 import { useUi } from '../../useUi';
 import { styles as shared } from './shared';
+import { isRtl } from '../../../domain/types';
 
 const NAWAWI_IDS = NAWAWI.map((n) => n.id);
 /** A hadith's group for «أبواب أختارها بنفسي»: the Forty, Riyadh, or the programme's topic it came from. */
@@ -44,7 +45,7 @@ export function TalibFree({ onStart }: { onStart: (ids: number[]) => void }) {
   }, [programs, data]);
   const groupOf = (id: number) => (side === 'quran' ? suraOfLesson(id) : NAWAWI_IDS.includes(id) ? FORTY : kindOf(id) === 'riyadh' ? RIYADH : (topicOf.get(id) ?? 0));
   const groupName = (g: number) =>
-    side === 'quran' ? (lang === 'ar' ? SURAS[g - 1].name : SURAS[g - 1].tname) : g === FORTY ? t.talib.presetForty : g === RIYADH ? t.talib.groupRiyadh : (data.index.category.get(g)?.title ?? '');
+    side === 'quran' ? (isRtl(lang) ? SURAS[g - 1].name : SURAS[g - 1].tname) : g === FORTY ? t.talib.presetForty : g === RIYADH ? t.talib.groupRiyadh : (data.index.category.get(g)?.title ?? '');
   const opts = { stage: lastStageIds(settings.talib), missed: missedIds(programs), nawawi: NAWAWI_IDS, picked, groupOf };
   const poolOf = (p: FreePreset) => freePool(learned, p, opts);
   const presets: FreePreset[] = side === 'quran' ? ['all', 'juz30', 'stage', 'missed'] : ['all', 'forty', 'stage', 'missed'];
@@ -144,7 +145,7 @@ export function TalibFree({ onStart }: { onStart: (ids: number[]) => void }) {
       </Pressable>
 
       {picking ? (
-        <BottomSheet visible onClose={() => setPicking(false)} background={c.card} rtl={lang === 'ar'} testID="talib-free-picker">
+        <BottomSheet visible onClose={() => setPicking(false)} background={c.card} rtl={isRtl(lang)} testID="talib-free-picker">
           <Text accessibilityRole="header" style={[shared.label, { color: c.ink }]}>{presetName('custom')}</Text>
           {groups.length ? (
             <ScrollView style={ui.pickList} contentContainerStyle={ui.pickBody}>

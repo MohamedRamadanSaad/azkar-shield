@@ -8,6 +8,7 @@ import { academyDe } from './academy.de';
 import { academyEn } from './academy.en';
 import { academyFr } from './academy.fr';
 import { academyPt } from './academy.pt';
+import { academyUr } from './academy.ur';
 import { manageAr } from './academyManage';
 
 /** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
@@ -477,7 +478,7 @@ const ar = {
 type Words<T> = T extends string ? string : T extends (...a: infer P) => string ? (...a: P) => string : { readonly [K in keyof T]: Words<T[K]> };
 export type AcademyText = Words<typeof ar>;
 
-const TEXTS: Record<Lang, AcademyText> = { ar, en: academyEn, fr: academyFr, de: academyDe, pt: academyPt };
+const TEXTS: Record<Lang, AcademyText> = { ar, en: academyEn, fr: academyFr, de: academyDe, pt: academyPt, ur: academyUr };
 
 /** The words in the app's language now. The shell sets it before it draws (setAcademyLang). */
 export let academyText: AcademyText = ar;

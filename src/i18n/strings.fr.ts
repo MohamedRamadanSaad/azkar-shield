@@ -1577,7 +1577,7 @@ export const fr: Strings = {
     note: 'Les dates suivent le calendrier Umm al-Qura ; le début du mois est mis à jour automatiquement lorsqu’une observation du croissant est annoncée.',
     noteSighted: 'Ce mois commence selon l’observation du croissant annoncée.',
   },
-  places: { title: 'Choisir une ville ou un quartier', search: 'Rechercher : Ishbiliyah, Djeddah, Le Caire, Lyon…', searchA11y: 'Rechercher une ville ou un quartier', useGps: 'Utiliser ma position actuelle (GPS)', empty: 'Aucun résultat', groups: { riyadh: 'Quartiers de Riyad', saudi: 'Villes saoudiennes', egypt: 'Villes égyptiennes', france: 'Villes de France', germany: 'Villes d’Allemagne', portugal: 'Villes du Portugal' } },
+  places: { title: 'Choisir une ville ou un quartier', search: 'Rechercher : Ishbiliyah, Djeddah, Le Caire, Lyon…', searchA11y: 'Rechercher une ville ou un quartier', useGps: 'Utiliser ma position actuelle (GPS)', empty: 'Aucun résultat', groups: { riyadh: 'Quartiers de Riyad', saudi: 'Villes saoudiennes', egypt: 'Villes égyptiennes', france: 'Villes de France', germany: 'Villes d’Allemagne', portugal: 'Villes du Portugal', pakistan: 'Villes du Pakistan', india: 'Villes de l’Inde' } },
   notif: {
     prayerTitle: (name) => `${name} : c’est l’heure de la prière`,
     preTitle: (name, minutes) => `${minutes === '1' ? 'Plus qu’une minute' : `Plus que ${minutes} minutes`} avant l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,

@@ -15,6 +15,7 @@ import { weatherLook, type Weather, type WeatherLook } from '../../domain/weathe
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
 import { useSkyMorph } from '../useSkyMorph';
+import { isRtl } from '../../domain/types';
 
 /** The drawing's tree as react-native-svg shapes (the one-colour cut-out is for the widgets only). `id`: keeps its clip ids apart from another drawing's in the same picture. */
 export function SkyShapes({ nodes, id = 'sk' }: { nodes: readonly SkyNode[]; id?: string }) {
@@ -83,7 +84,7 @@ export function WeatherChip({ w, ink, compact = false, day, surface = 'dark', ro
   // About half an em a letter (a little less in Arabic), at the text's size as the phone scales it.
   const fs = Math.min(fontScale || 1, 1.15);
   const word = t.settings.weatherKinds[kind];
-  const need = 44 + deg(w.temp).length * 13.5 * 0.62 * fs + word.length * 12 * (lang === 'ar' ? 0.42 : 0.5) * fs;
+  const need = 44 + deg(w.temp).length * 13.5 * 0.62 * fs + word.length * 12 * (isRtl(lang) ? 0.42 : 0.5) * fs;
   const short = compact || (room !== undefined && need > room);
   return (
     <View

@@ -5,12 +5,12 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { placeName, searchPlaces, type Place, type PlaceGroup } from '../../data/places';
-import type { Lang } from '../../domain/types';
+import { isRtl, type Lang } from '../../domain/types';
 import type { Strings } from '../../i18n/strings';
 import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 
-const GROUPS: readonly PlaceGroup[] = ['riyadh', 'saudi', 'egypt', 'france', 'germany', 'portugal'];
+const GROUPS: readonly PlaceGroup[] = ['riyadh', 'saudi', 'egypt', 'france', 'germany', 'portugal', 'pakistan', 'india'];
 
 interface Props {
   visible: boolean;
@@ -28,7 +28,7 @@ export function PlacePicker({ visible, selectedId, onPick, onUseGps, onClose, to
   const results = useMemo(() => searchPlaces(query), [query]);
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={lang === 'ar'} maxHeight="85%" testID="place-picker">
+    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={isRtl(lang)} maxHeight="85%" testID="place-picker">
           <View style={styles.header}>
             <Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{t.places.title}</Text>
             <Pressable testID="place-close" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={onClose} style={styles.close}>

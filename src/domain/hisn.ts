@@ -19,6 +19,12 @@ export interface HisnChapter {
   readonly items: readonly HisnItem[];
 }
 
+/** A chapter in another language: its title, and beside each dhikr its meaning and reference (null: none). */
+export interface HisnTranslation {
+  readonly title: string;
+  readonly items: readonly ({ readonly text: string; readonly ref: string } | null)[];
+}
+
 const DIACRITICS = /[ً-ْٰـ]/g;
 
 /** For search: no diacritics, one alef, ة as ه, ى as ي, Arabic-Indic digits as Latin. */

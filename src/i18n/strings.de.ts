@@ -1576,7 +1576,7 @@ export const de: Strings = {
     searchA11y: 'Nach Stadt oder Stadtteil suchen',
     useGps: 'Aktuellen Standort verwenden (GPS)',
     empty: 'Keine Ergebnisse',
-    groups: { riyadh: 'Stadtteile von Riad', saudi: 'Saudische Städte', egypt: 'Ägyptische Städte', france: 'Französische Städte', germany: 'Deutsche Städte', portugal: 'Portugiesische Städte' },
+    groups: { riyadh: 'Stadtteile von Riad', saudi: 'Saudische Städte', egypt: 'Ägyptische Städte', france: 'Französische Städte', germany: 'Deutsche Städte', portugal: 'Portugiesische Städte', pakistan: 'Städte in Pakistan', india: 'Städte in Indien' },
   },
   notif: {
     prayerTitle: (name) => `Gebetszeit: ${name}`,

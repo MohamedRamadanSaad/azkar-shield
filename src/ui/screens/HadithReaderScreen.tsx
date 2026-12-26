@@ -22,6 +22,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { hadithData, hadithUrl } from '../hadithData';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
 import { useUi } from '../useUi';
+import { isRtl } from '../../domain/types';
 
 const STAR = '#2F6FE0';
 const SIZES = [17, 19, 21, 24, 27] as const;
@@ -62,7 +63,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
   };
   const path = h.categories.length ? categoryPath(data.index, h.categories[0]) : [];
   const look = rootLook(path[0]?.id ?? 0);
-  const sep = lang === 'ar' ? ' ‹ ' : ' › ';
+  const sep = isRtl(lang) ? ' ‹ ' : ' › ';
   // Copy and share carry the text as published, with its narrators, grade and source.
   const trVersion = data.tr ? t.hadith.translationVersion(data.tr.version, data.tr.updated) : undefined;
   const plain = [

@@ -15,6 +15,7 @@ import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
+import { isRtl } from '../../domain/types';
 
 interface Props {
   /** 0-based sura index, or null when closed. */
@@ -29,7 +30,7 @@ const MAX_HITS = 12;
 export function AyahPickSheet({ sura, onOpen, onClose }: Props) {
   const { t, lang, tokens: c } = useUi();
   const { quran } = useApp();
-  const rtl = lang === 'ar';
+  const rtl = isRtl(lang);
   const [query, setQuery] = useState('');
   const [openJuz, setOpenJuz] = useState<number | null>(null);
   // The sura's text, loaded the first time a word is searched.
@@ -86,7 +87,7 @@ export function AyahPickSheet({ sura, onOpen, onClose }: Props) {
     <BottomSheet visible={sura !== null} onClose={onClose} background={c.bg} rtl={rtl} maxHeight="92%" testID="ayah-pick">
       <View style={styles.head}>
         <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: c.ink }]}>
-          {lang === 'ar' ? t.quran.suraName(name) : name}
+          {isRtl(lang) ? t.quran.suraName(name) : name}
         </Text>
         <Text style={[styles.count, { color: c.muted }]}>{sura === null ? '' : t.quran.ayatCount(SURAS[sura].ayas)}</Text>
       </View>

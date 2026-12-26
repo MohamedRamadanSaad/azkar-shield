@@ -13,7 +13,7 @@ import { NAWAWI } from '../../data/nawawi';
 import type { HadithCategory } from '../../domain/hadith';
 import { deleteProgram, learnedEverywhere, matnOf, poolOf } from '../../domain/talib';
 import { NO_SOURCES, mixedPool, sourcePools, type TalibSources } from '../../domain/talibSources';
-import type { PrayerId } from '../../domain/types';
+import { isRtl, type PrayerId } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { SECTION_COLORS } from '../components/ColorTile';
@@ -391,7 +391,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
       ) : null}
 
       {sheet ? (
-        <BottomSheet visible onClose={() => setSheet(null)} background={c.card} rtl={lang === 'ar'} testID="talib-kids">
+        <BottomSheet visible onClose={() => setSheet(null)} background={c.card} rtl={isRtl(lang)} testID="talib-kids">
           <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.chooseIn(title(sheet))}</Text>
           <ScrollView style={styles.sheetList}>
             {[{ id: -1, all: true }, ...kidsOf(sheet.id).map((k) => ({ id: k.id, all: false }))].map((row) => {

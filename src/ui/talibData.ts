@@ -46,6 +46,7 @@ import type { QuranText } from '../services/quranText';
 import { useApp } from '../state/AppState';
 import { hadithData } from './hadithData';
 import { useUi } from './useUi';
+import { isRtl } from '../domain/types';
 
 export interface TalibEntry {
   readonly id: number;
@@ -150,7 +151,7 @@ export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, read
       const m = new Map<number, readonly VerseOption[]>();
       const optionOf = (g: number): VerseOption => {
         const { sura, aya } = refOf(g);
-        const name = lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
+        const name = isRtl(lang) ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
         return { g, text: verseCache.get(g)?.text ?? '', ref: t.talib.verseOf(name, f.num(aya)) };
       };
       for (const g of gs) {
@@ -189,7 +190,7 @@ export function useTalib(): TalibView {
         const g = ayahOf(id);
         const gs = lessonVerses(g);
         const { sura, aya } = refOf(gs[0]);
-        const name = lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
+        const name = isRtl(lang) ? SURAS[sura - 1].name : SURAS[sura - 1].tname;
         const lead = gs.length > 1 ? t.talib.versesOf(name, f.num(aya), f.num(aya + gs.length - 1)) : t.talib.verseOf(name, f.num(aya));
         const loaded = gs.every((x) => verseCache.get(x)?.text);
         const verses = loaded ? gs.map((x, k) => ({ g: x, aya: aya + k, text: verseCache.get(x)!.text })) : [];

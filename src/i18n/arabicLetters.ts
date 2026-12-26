@@ -13,6 +13,7 @@ const NAMES: Record<Lang, readonly string[]> = {
   fr: ['hamza', 'ba', 'ta', 'tha', 'jim', 'ḥa', 'kha', 'dal', 'dhal', 'ra', 'zay', 'sin', 'chin', 'ṣad', 'ḍad', 'ṭa', 'ẓa', 'ʿayn', 'ghayn', 'fa', 'qaf', 'kaf', 'lam', 'mim', 'noun', 'ha', 'waw', 'ya'],
   de: ['Hamza', 'Bā', 'Tā', 'Thā', 'Dschīm', 'Ḥā', 'Chā', 'Dāl', 'Dhāl', 'Rā', 'Zāy', 'Sīn', 'Schīn', 'Ṣād', 'Ḍād', 'Ṭā', 'Ẓā', 'ʿAin', 'Ghain', 'Fā', 'Qāf', 'Kāf', 'Lām', 'Mīm', 'Nūn', 'Hā', 'Wāw', 'Yā'],
   pt: ['hamza', 'ba', 'ta', 'tha', 'jim', 'ḥa', 'kha', 'dal', 'dhal', 'ra', 'zay', 'sin', 'shin', 'ṣad', 'ḍad', 'ṭa', 'ẓa', 'ʿayn', 'ghayn', 'fa', 'qaf', 'kaf', 'lam', 'mim', 'nun', 'ha', 'waw', 'ya'],
+  ur: ['ہمزہ', 'با', 'تا', 'ثا', 'جیم', 'حا', 'خا', 'دال', 'ذال', 'را', 'زا', 'سین', 'شین', 'صاد', 'ضاد', 'طا', 'ظا', 'عین', 'غین', 'فا', 'قاف', 'کاف', 'لام', 'میم', 'نون', 'ہا', 'واو', 'یا'],
 };
 const SEATS: Record<string, string> = { أ: 'ء', إ: 'ء', آ: 'ء', ؤ: 'ء', ئ: 'ء', ى: 'ي', ة: 'ت' };
 

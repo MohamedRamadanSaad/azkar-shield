@@ -1621,7 +1621,7 @@ export const ar = {
     note: 'التواريخ حسب تقويم أم القرى، وتتعدّل بداية الشهر تلقائيًا عند إعلان رؤية الهلال.',
     noteSighted: 'بداية هذا الشهر حسب رؤية الهلال المعلنة.',
   },
-  places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة، باريس…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر', france: 'مدن فرنسا', germany: 'مدن ألمانيا', portugal: 'مدن البرتغال' } },
+  places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة، باريس…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر', france: 'مدن فرنسا', germany: 'مدن ألمانيا', portugal: 'مدن البرتغال', pakistan: 'مدن باكستان', india: 'مدن الهند' } },
   notif: {
     // Kept short: a heads-up banner shows one line of title and one of body.
     prayerTitle: (name: string) => `حان وقت صلاة ${name}`,

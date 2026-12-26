@@ -7,7 +7,8 @@
 import { PLACE_NAMES_DE } from '../i18n/extra.de';
 import { PLACE_NAMES_FR } from '../i18n/extra.fr';
 import { PLACE_NAMES_PT } from '../i18n/extra.pt';
-import type { AppLocation, CalcMethod, Lang } from '../domain/types';
+import { PLACE_NAMES_UR } from '../i18n/extra.ur';
+import { isRtl, type AppLocation, type CalcMethod, type Lang } from '../domain/types';
 
 export interface Place {
   readonly id: string;
@@ -19,7 +20,7 @@ export interface Place {
   readonly method: CalcMethod;
 }
 
-export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt' | 'france' | 'germany' | 'portugal';
+export type PlaceGroup = 'riyadh' | 'saudi' | 'egypt' | 'france' | 'germany' | 'portugal' | 'pakistan' | 'india';
 
 const EN: Record<string, string> = {
   'riyadh': 'Riyadh (city centre)',
@@ -123,6 +124,36 @@ const EN: Record<string, string> = {
   'aveiro': 'Aveiro',
   'evora': 'Évora',
   'funchal': 'Funchal',
+  'karachi': 'Karachi',
+  'lahore': 'Lahore',
+  'islamabad': 'Islamabad',
+  'rawalpindi': 'Rawalpindi',
+  'faisalabad': 'Faisalabad',
+  'multan': 'Multan',
+  'gujranwala': 'Gujranwala',
+  'sialkot': 'Sialkot',
+  'peshawar': 'Peshawar',
+  'quetta': 'Quetta',
+  'hyderabad-pk': 'Hyderabad (Sindh)',
+  'bahawalpur': 'Bahawalpur',
+  'sukkur': 'Sukkur',
+  'muzaffarabad': 'Muzaffarabad',
+  'delhi': 'Delhi',
+  'mumbai': 'Mumbai',
+  'hyderabad-in': 'Hyderabad (Deccan)',
+  'lucknow': 'Lucknow',
+  'kolkata': 'Kolkata',
+  'bengaluru': 'Bengaluru',
+  'chennai': 'Chennai',
+  'ahmedabad': 'Ahmedabad',
+  'srinagar': 'Srinagar',
+  'bhopal': 'Bhopal',
+  'patna': 'Patna',
+  'aligarh': 'Aligarh',
+  'deoband': 'Deoband',
+  'aurangabad': 'Aurangabad',
+  'pune': 'Pune',
+  'jaipur': 'Jaipur',
 };
 
 const sa = (id: string, name: string, group: 'riyadh' | 'saudi', latitude: number, longitude: number): Place =>
@@ -136,6 +167,12 @@ const pt = (id: string, name: string, latitude: number, longitude: number): Plac
   ({ id, name, nameEn: EN[id] ?? id, group: 'portugal', latitude, longitude, method: 'portugal' });
 const eg = (id: string, name: string, latitude: number, longitude: number): Place =>
   ({ id, name, nameEn: EN[id] ?? id, group: 'egypt', latitude, longitude, method: 'egyptian' });
+
+// Pakistan and India: the University of Islamic Sciences, Karachi, the convention followed there.
+const south = (group: 'pakistan' | 'india') => (id: string, name: string, latitude: number, longitude: number): Place =>
+  ({ id, name, nameEn: EN[id] ?? id, group, latitude, longitude, method: 'karachi' });
+const pk = south('pakistan');
+const india = south('india');
 
 export const PLACES: readonly Place[] = [
   sa('riyadh', 'الرياض (وسط المدينة)', 'riyadh', 24.6312, 46.7135),
@@ -239,6 +276,36 @@ export const PLACES: readonly Place[] = [
   pt('aveiro', 'أفيرو', 40.6405, -8.6538),
   pt('evora', 'إيفورا', 38.5714, -7.9135),
   pt('funchal', 'فونشال', 32.6669, -16.9241),
+  pk('karachi', 'كراتشي', 24.8607, 67.0011),
+  pk('lahore', 'لاهور', 31.5497, 74.3436),
+  pk('islamabad', 'إسلام آباد', 33.6844, 73.0479),
+  pk('rawalpindi', 'راولبندي', 33.5651, 73.0169),
+  pk('faisalabad', 'فيصل آباد', 31.4504, 73.135),
+  pk('multan', 'ملتان', 30.1575, 71.5249),
+  pk('gujranwala', 'غوجرانوالا', 32.1877, 74.1945),
+  pk('sialkot', 'سيالكوت', 32.4945, 74.5229),
+  pk('peshawar', 'بيشاور', 34.0151, 71.5249),
+  pk('quetta', 'كويتا', 30.1798, 66.975),
+  pk('hyderabad-pk', 'حيدر آباد (السند)', 25.396, 68.3578),
+  pk('bahawalpur', 'بهاولبور', 29.3956, 71.6836),
+  pk('sukkur', 'سكر', 27.7052, 68.8574),
+  pk('muzaffarabad', 'مظفر آباد', 34.37, 73.4711),
+  india('delhi', 'دلهي', 28.6139, 77.209),
+  india('mumbai', 'مومباي', 19.076, 72.8777),
+  india('hyderabad-in', 'حيدر آباد (الدكن)', 17.385, 78.4867),
+  india('lucknow', 'لكناو', 26.8467, 80.9462),
+  india('kolkata', 'كلكتا', 22.5726, 88.3639),
+  india('bengaluru', 'بنغالور', 12.9716, 77.5946),
+  india('chennai', 'تشيناي', 13.0827, 80.2707),
+  india('ahmedabad', 'أحمد آباد', 23.0225, 72.5714),
+  india('srinagar', 'سريناغار', 34.0837, 74.7973),
+  india('bhopal', 'بوبال', 23.2599, 77.4126),
+  india('patna', 'باتنا', 25.5941, 85.1376),
+  india('aligarh', 'عليكرة', 27.8974, 78.088),
+  india('deoband', 'ديوبند', 29.692, 77.677),
+  india('aurangabad', 'أورانغ آباد', 19.8762, 75.3433),
+  india('pune', 'بونه', 18.5204, 73.8567),
+  india('jaipur', 'جايبور', 26.9124, 75.7873),
 ];
 
 /** Arabic-insensitive search: ignores hamza forms, taa marbuta and diacritics. */
@@ -259,26 +326,26 @@ export function searchPlaces(query: string): readonly Place[] {
   if (!q) return PLACES;
   const lower = query.trim().toLowerCase();
   return PLACES.filter(
-    (p) => normalizeArabic(p.name).includes(q) || [p.nameEn, PLACE_NAMES_FR[p.id], PLACE_NAMES_DE[p.id], PLACE_NAMES_PT[p.id]].some((n) => n?.toLowerCase().includes(lower)),
+    (p) => normalizeArabic(p.name).includes(q) || [p.nameEn, PLACE_NAMES_FR[p.id], PLACE_NAMES_DE[p.id], PLACE_NAMES_PT[p.id], PLACE_NAMES_UR[p.id]].some((n) => n?.toLowerCase().includes(lower)),
   );
 }
 
-const PLACE_NAMES: Partial<Record<Lang, Readonly<Record<string, string>>>> = { fr: PLACE_NAMES_FR, de: PLACE_NAMES_DE, pt: PLACE_NAMES_PT };
+const PLACE_NAMES: Partial<Record<Lang, Readonly<Record<string, string>>>> = { fr: PLACE_NAMES_FR, de: PLACE_NAMES_DE, pt: PLACE_NAMES_PT, ur: PLACE_NAMES_UR };
 
 export function placeName(p: Place, lang: Lang): string {
   if (lang === 'ar') return p.name;
-  return PLACE_NAMES[lang]?.[p.id] ?? p.nameEn;
+  return PLACE_NAMES[lang]?.[p.id] ?? (lang === 'ur' ? p.name : p.nameEn);
 }
 
 /** Location label in the interface language (manual places have both names; GPS keeps the device's label). */
 /** For a GPS fix with no listed place near it, in a script the interface does not use. */
-const HERE: Record<Lang, string> = { ar: 'موقعي الحالي', en: 'My location', fr: 'Ma position', de: 'Mein Standort', pt: 'A minha localização' };
+const HERE: Record<Lang, string> = { ar: 'موقعي الحالي', en: 'My location', fr: 'Ma position', de: 'Mein Standort', pt: 'A minha localização', ur: 'میرا موجودہ مقام' };
 
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 const LATIN = /[A-Za-z\u00C0-\u024F]/;
 /** Whether a name reads in the interface language's script (Arabic for Arabic, Latin otherwise). */
 function fitsScript(text: string, lang: Lang): boolean {
-  return lang === 'ar' ? !LATIN.test(text) : !ARABIC.test(text);
+  return isRtl(lang) ? !LATIN.test(text) : !ARABIC.test(text);
 }
 
 /** Kilometres between two points (equirectangular: plenty for "is a listed place nearby"). */

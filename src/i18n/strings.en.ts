@@ -1563,7 +1563,7 @@ export const en: Strings = {
     note: 'Dates follow the Umm al-Qura calendar; a month start is updated automatically when a moon sighting is announced.',
     noteSighted: 'This month starts as announced by the moon sighting.',
   },
-  places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities', portugal: 'Portuguese cities' } },
+  places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities', portugal: 'Portuguese cities', pakistan: 'Cities of Pakistan', india: 'Cities of India' } },
   notif: {
     prayerTitle: (name) => `Time for ${name}`,
     preTitle: (name, minutes) => `${minutes} ${minutes === '1' ? 'minute' : 'minutes'} left until the ${name} adhan`,

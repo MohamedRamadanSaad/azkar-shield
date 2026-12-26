@@ -24,6 +24,8 @@ import { memoColors } from '../components/MemoPill';
 import { NAWAWI_TINT } from './NawawiScreen';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { comma, listSep } from '../../i18n/format';
+import { isRtl } from '../../domain/types';
 
 /** At most `max` characters, cut after a whole word, with «…» when shortened. */
 export function shortTitle(title: string, max = 45): string {
@@ -49,7 +51,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
   // («Quranwissenschaften»), so two a row there, and one on a small phone with large text.
   const screen = useScreenSize();
   const big = screen.fontScale > 1.15;
-  const cols = lang === 'ar' ? (big ? 3 : 4) : big && screen.width < 380 ? 1 : 2;
+  const cols = isRtl(lang) ? (big ? 3 : 4) : big && screen.width < 380 ? 1 : 2;
   const tileWidth = cols === 4 ? '22.9%' : cols === 3 ? '31%' : cols === 2 ? '48%' : '100%';
   const data = hadithData(lang);
   const tr = data.tr;
@@ -182,7 +184,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
         <ScrollView testID="hadith-topics" contentContainerStyle={styles.topics}>
           {/* The count line scrolls with the topics; it used to sit in the fixed header. */}
           <Text style={[styles.subtitle, { color: c.muted }]}>
-            {tr ? `${t.hadith.subtitle(f.num(data.hadiths.length))}${lang === 'ar' ? '، ' : ' · '}${t.hadith.translatedCount(f.num(trCount))}` : t.hadith.subtitle(f.num(data.hadiths.length))}
+            {tr ? `${t.hadith.subtitle(f.num(data.hadiths.length))}${listSep(lang)}${t.hadith.translatedCount(f.num(trCount))}` : t.hadith.subtitle(f.num(data.hadiths.length))}
           </Text>
           {continueCard}
           <View style={styles.grid}>
@@ -212,7 +214,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
                   key="nawawi"
                   testID="hadith-nawawi"
                   accessibilityRole="button"
-                  accessibilityLabel={`${t.nawawi.title}${lang === 'ar' ? '، ' : ', '}${nawawiDone ? t.nawawi.progress(f.num(nawawiDone), f.num(nawawiCount)) : t.nawawi.tileCount(f.num(nawawiCount))}`}
+                  accessibilityLabel={`${t.nawawi.title}${comma(lang)}${nawawiDone ? t.nawawi.progress(f.num(nawawiDone), f.num(nawawiCount)) : t.nawawi.tileCount(f.num(nawawiCount))}`}
                   onPress={onOpenNawawi}
                   style={[styles.tile, { width: tileWidth, backgroundColor: c.card, borderColor: c.line }]}
                 >

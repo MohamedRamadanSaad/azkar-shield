@@ -93,6 +93,8 @@ import { releasePlayer, useRecordingPlayer } from './tasmee/useRecordingPlayer';
 import { logTasmee } from '../../services/quranStats';
 import { DetailsAyahs, DetailsWord, notedAyahs, notesOn, useAyahWords } from './tasmee/TasmeeDetails';
 import { Btn, Chip, Head, Notice, Ring, Toggle } from './tasmee/TasmeeParts';
+import { isRtl } from '../../domain/types';
+import { comma } from '../../i18n/format';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
 type Step =
@@ -908,7 +910,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     testID={`tasmee-mode-${m.id}`}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={`${m.label}، ${m.hint}`.replace('،', lang === 'ar' ? '،' : ',')}
+                    accessibilityLabel={`${m.label}، ${m.hint}`.replace('،', isRtl(lang) ? '،' : ',')}
                     onPress={() => set({ hide: m.hide })}
                     style={[styles.modeCard, { borderColor: on ? c.green : c.line, backgroundColor: on ? c.hl : c.card }]}
                   >
@@ -1081,7 +1083,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     <View style={styles.flex}>
                       <Text style={[styles.rowLabel, { color: c.ink }]}>{rangeLabel({ kind: 'range', from: h.from, to: h.to })}</Text>
                       <Text style={[styles.hint, { color: c.muted }]}>
-                        {[`${f.gregorian(new Date(h.at))} ${f.clock(new Date(h.at))}`, ...(h.ms ? [duration(h.ms)] : [])].join(lang === 'ar' ? '، ' : ', ')}
+                        {[`${f.gregorian(new Date(h.at))} ${f.clock(new Date(h.at))}`, ...(h.ms ? [duration(h.ms)] : [])].join(comma(lang))}
                       </Text>
                     </View>
                     {can ? (
@@ -1375,7 +1377,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   key={x.sura}
                   testID={`tasmee-suras-row-${x.sura}`}
                   accessibilityRole="button"
-                  accessibilityLabel={[s.surasA11y(name, x.done, x.of), ...(complete ? [s.suraDone, s.fromStart] : [s.goOn(refOf(go).aya)])].join(lang === 'ar' ? '، ' : ', ')}
+                  accessibilityLabel={[s.surasA11y(name, x.done, x.of), ...(complete ? [s.suraDone, s.fromStart] : [s.goOn(refOf(go).aya)])].join(comma(lang))}
                   onPress={() => {
                     goToPage(pageOf(go));
                     setFrom(go);
@@ -1401,7 +1403,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                       </Text>
                     </View>
                     <Text style={[styles.hint, { color: c.muted }]}>
-                      {[`${s.ofAyat(x.done, x.of)} (${pct === null ? s.underOne : `${f.num(pct)}${lang === 'ar' ? '٪' : '%'}`})`, ...(x.last ? [s.lastOn(f.gregorian(new Date(x.last)))] : [])].join(lang === 'ar' ? '، ' : ', ')}
+                      {[`${s.ofAyat(x.done, x.of)} (${pct === null ? s.underOne : `${f.num(pct)}${lang === 'ar' ? '٪' : '%'}`})`, ...(x.last ? [s.lastOn(f.gregorian(new Date(x.last)))] : [])].join(comma(lang))}
                     </Text>
                     <Text style={[styles.small, { color: c.green }]}>{`${complete ? s.fromStart : s.goOn(refOf(go).aya)} ›`}</Text>
                   </View>
@@ -1589,7 +1591,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 {s.listenTitle}
               </Text>
               <Text numberOfLines={2} style={[styles.hint, { color: c.muted }]}>
-                {`${rangeLabel({ kind: 'range', from: play.rec.from, to: play.rec.to })}، ${f.gregorian(new Date(play.rec.at))}`.replace('،', lang === 'ar' ? '،' : ',')}
+                {`${rangeLabel({ kind: 'range', from: play.rec.from, to: play.rec.to })}، ${f.gregorian(new Date(play.rec.at))}`.replace('،', isRtl(lang) ? '،' : ',')}
               </Text>
             </View>
             <Pressable testID="tasmee-player-close" accessibilityRole="button" accessibilityLabel={s.close} onPress={closePlayer} style={[styles.iconBtn, { backgroundColor: c.chip }]}>
@@ -1773,7 +1775,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 <Pressable
                   key={x.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${shortRef(x.at.g)}، ${x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}، ${s.review}`.replace(/،/g, lang === 'ar' ? '،' : ',')}
+                  accessibilityLabel={`${shortRef(x.at.g)}، ${x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}، ${s.review}`.replace(/،/g, isRtl(lang) ? '،' : ',')}
                   onPress={() => {
                     goToPage(pageOf(x.at.g));
                     setNote(x.at);

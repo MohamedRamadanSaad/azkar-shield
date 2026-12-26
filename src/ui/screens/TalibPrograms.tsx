@@ -18,6 +18,7 @@ import { useUi } from '../useUi';
 import { NAWAWI_TINT } from './NawawiScreen';
 import { useStageLine } from './talib/TalibPopup';
 import { TALIB_COLORS as K } from './talib/palette';
+import { isRtl } from '../../domain/types';
 
 const SOURCE_CHIPS: { key: 'quran' | 'nawawi' | 'riyadh' | 'hadith'; icon: IconName; color: string }[] = [
   { key: 'quran', icon: 'quran', color: SECTION_COLORS.quran },
@@ -71,7 +72,7 @@ function TalibEndSheet({ program, onClose }: { program: TalibState; onClose: () 
   const { t, tokens: c, lang } = useUi();
   const { updateSettings, now } = useApp();
   return (
-    <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-program-ending">
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={isRtl(lang)} testID="talib-program-ending">
       <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{t.talib.endProgram}</Text>
       <Text style={[styles.hint, { color: c.ink }]}>{t.talib.endConfirm(program.title || t.talib.title)}</Text>
       <Pressable
@@ -106,7 +107,7 @@ function TalibTrashSheet({ onClose }: { onClose: () => void }) {
   const active = settings.talib;
   const full = (active.on || active.items.length > 0 || !!active.title) && programsFull(settings.talibPrograms);
   return (
-    <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-trash-sheet">
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={isRtl(lang)} testID="talib-trash-sheet">
       <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{t.talib.trash}</Text>
       {!trash.length ? <Text testID="talib-trash-empty" style={[styles.hint, { color: c.muted }]}>{t.talib.trashEmpty}</Text> : null}
       {trash.length > 0 && full ? <Text testID="talib-trash-full" style={[styles.hint, { color: c.muted }]}>{t.talib.restoreFull}</Text> : null}
@@ -240,7 +241,7 @@ export function TalibPrograms({ onOpen, onNew, trashOpen = false, onCloseTrash }
       {ending ? <TalibEndSheet program={ending} onClose={() => setEnding(null)} /> : null}
       {trashOpen ? <TalibTrashSheet onClose={() => onCloseTrash?.()} /> : null}
       {naming ? (
-        <BottomSheet visible onClose={() => setNaming(false)} background={c.card} rtl={lang === 'ar'} testID="talib-program-naming">
+        <BottomSheet visible onClose={() => setNaming(false)} background={c.card} rtl={isRtl(lang)} testID="talib-program-naming">
           <Text accessibilityRole="header" style={[styles.cardTitle, { color: c.ink }]}>{naming === 'new' ? t.talib.newProgram : t.talib.renameProgram}</Text>
           <TextInput
             testID="talib-program-name"

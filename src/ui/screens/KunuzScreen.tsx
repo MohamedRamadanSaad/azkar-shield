@@ -14,6 +14,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { FONTS, MIN_TOUCH, softCard } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { useUi } from '../useUi';
+import { comma } from '../../i18n/format';
 
 const GROUPS: readonly KunuzGroup[] = ['quran', 'ilm', 'talab', 'usra'];
 
@@ -33,7 +34,7 @@ export function KunuzScreen({ onOpen, initialQuery = '' }: { onOpen: (id: KunuzI
       key={id}
       testID={`kunuz-${id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${title}${lang === 'ar' ? '، ' : ', '}${k.count(n, f.num(n))}`}
+      accessibilityLabel={`${title}${comma(lang)}${k.count(n, f.num(n))}`}
       onPress={() => onOpen(id)}
       style={({ pressed }) => [softCard(c, 20), styles.tile, wide ? styles.full : styles.half, pressed && styles.pressed]}
     >

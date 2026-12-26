@@ -27,6 +27,7 @@ import { useScreenSize } from '../useScreen';
 import { useKeptScroll } from '../useKeptScroll';
 import { useOnHide } from '../useOnHide';
 import { useUi } from '../useUi';
+import { isRtl } from '../../domain/types';
 
 type Tab = 'suras' | 'juz' | 'marks' | 'recs';
 
@@ -291,7 +292,7 @@ export function QuranScreen({ onOpen }: Props) {
   // The sura list as in the printed indexes (Mohamed's picture, 4 Dec): a starred number,
   // the name in the Quran font, Makki or Madani and the ayah count under it, and the page at the end.
   const suraRow = (s: SuraEntry) => {
-    const title = lang === 'ar' ? t.quran.suraName(s.name) : s.tname;
+    const title = isRtl(lang) ? t.quran.suraName(s.name) : s.tname;
     return (
       <Pressable
         key={`s${s.n}`}
@@ -305,7 +306,7 @@ export function QuranScreen({ onOpen }: Props) {
         <StarNumber text={f.num(s.n)} size={40} color={c.accent} fill={c.accentSoft} gold={DESIGN.gold} />
         <View style={styles.flex}>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55} maxFontSizeMultiplier={1.15} style={[styles.suraName, { color: c.ink }]}>
-            {lang === 'ar' ? s.name : s.tname}
+            {isRtl(lang) ? s.name : s.tname}
           </Text>
           <Text numberOfLines={subLines} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.6} style={[styles.rowSub, { color: c.muted }]}>
             {[t.quran.place[s.place], t.quran.ayatCount(s.ayas)].join(t.common.comma)}

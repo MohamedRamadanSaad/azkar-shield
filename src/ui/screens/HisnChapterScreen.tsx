@@ -16,6 +16,7 @@ import { Icon } from '../components/Icon';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { HISN_STAR } from './HisnScreen';
+import { listSep } from '../../i18n/format';
 
 interface Props {
   id: number;
@@ -26,7 +27,7 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, rtl, lang } = useUi();
   // Arabic separates with a comma: « · » reads like the digit zero there.
-  const sep = lang === 'ar' ? '، ' : ' · ';
+  const sep = listSep(lang);
   const chapter = HISN[id - 1];
   const [counts, setCounts] = useState<number[]>(() => chapter.items.map(() => 0));
   const fav = settings.hisnFavorites.includes(id);

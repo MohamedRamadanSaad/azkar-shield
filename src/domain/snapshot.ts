@@ -17,7 +17,7 @@ import { summarize, type SessionSummary } from './progress';
 import { activeSession, sessionKey, type ActiveSession } from './sessions';
 import { azkarDay, type AzkarDay } from './azkarDay';
 import { RIYADH } from './settings';
-import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetShow, WidgetTheme } from './types';
+import { isRtl, type DayTimes, type IconKey, type Lang, type PrayerId, type ProgressState, type Settings, type SessionKind, type WidgetShow, type WidgetTheme } from './types';
 import { autoPhase, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
 import { isDayAt, shownWeather, weatherDim, weatherKind, type Weather, type WeatherKind } from './weather';
@@ -153,7 +153,7 @@ export function wirdCard(now: Date, w: WirdSettings, fajr: Date, lang: Lang): Wi
   const today = todayOf(plan, wirdDay(now, w.dayStart, fajr));
   const pct = f.percent(today.progress * 100);
   if (today.finished) return { state: 'finished', title: t.wird.done.title, line: t.wird.done.accept, sub: '', progress: 1, percentLabel: pct };
-  const name = (sura: number) => (lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
+  const name = (sura: number) => (isRtl(lang) ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
   const range = (from: number, to: number) => {
     const d = describe(plan.startAyah, { from, to });
     return { line: t.wird.range(t.wird.ref(name(d.first.sura), d.first.aya), t.wird.ref(name(d.last.sura), d.last.aya)), pages: t.wird.pagesRange(d.fromPage, d.toPage) };
@@ -243,8 +243,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       gregorian: f.gregorian(now),
       hijri: f.hijriShort(now),
       hijriYear: `${hijriNum} ${ERA[lang].hijri}`,
-      line: `${f.hijriShort(now)} ${hijriNum}${lang === 'ar' ? '، ' : ', '}${f.gregorian(now)}`,
-      short: `${f.hijriShort(now)}${lang === 'ar' ? '، ' : ', '}${f.dayMonth(now)}`,
+      line: `${f.hijriShort(now)} ${hijriNum}${isRtl(lang) ? '، ' : ', '}${f.gregorian(now)}`,
+      short: `${f.hijriShort(now)}${isRtl(lang) ? '، ' : ', '}${f.dayMonth(now)}`,
       dayMonth: f.dayMonth(now),
     },
     place: locationLabel(settings.location, lang),

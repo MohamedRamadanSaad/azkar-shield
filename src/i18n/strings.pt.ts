@@ -1590,7 +1590,7 @@ export const pt: Strings = {
     searchA11y: 'Pesquisar cidade ou bairro',
     useGps: 'Usar a minha localização atual (GPS)',
     empty: 'Sem resultados',
-    groups: { riyadh: 'Bairros de Riade', saudi: 'Cidades sauditas', egypt: 'Cidades egípcias', france: 'Cidades francesas', germany: 'Cidades alemãs', portugal: 'Cidades portuguesas' },
+    groups: { riyadh: 'Bairros de Riade', saudi: 'Cidades sauditas', egypt: 'Cidades egípcias', france: 'Cidades francesas', germany: 'Cidades alemãs', portugal: 'Cidades portuguesas', pakistan: 'Cidades do Paquistão', india: 'Cidades da Índia' },
   },
   notif: {
     prayerTitle: (name) => `Hora do ${name}`,

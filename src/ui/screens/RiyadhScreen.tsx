@@ -17,6 +17,7 @@ import { SECTION_COLORS } from '../components/ColorTile';
 import { TopBar } from '../components/TopBar';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { isRtl, type Lang } from '../../domain/types';
 
 export const RIYADH_STAR = '#2F6FE0';
 const CHAPTERS = RIYADH_TOC.filter((e) => e.n !== undefined).length;
@@ -26,10 +27,10 @@ export const RIYADH_BOOKS = riyadhBooks(RIYADH_TOC);
 type Ui = ReturnType<typeof useUi>;
 
 /** A contents entry's name in the app's language: the site's English name outside Arabic. */
-export function bookTitle(b: RiyadhBook, t: Ui['t'], lang: string): string {
+export function bookTitle(b: RiyadhBook, t: Ui['t'], lang: Lang): string {
   if (b.book === null) return t.riyadh.intro;
   if (b.book === '') return t.riyadh.firstChapters;
-  return lang === 'ar' ? b.book : (RIYADH_BOOKS_EN[b.book] ?? b.book);
+  return isRtl(lang) ? b.book : (RIYADH_BOOKS_EN[b.book] ?? b.book);
 }
 
 function bookMeta(b: RiyadhBook, t: Ui['t'], f: Ui['f']): string {
@@ -55,8 +56,8 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
-  const titleOf = (e: RiyadhTocEntry) => bareTitle(lang === 'ar' ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
-  const titleArabic = lang === 'ar';
+  const titleOf = (e: RiyadhTocEntry) => bareTitle(isRtl(lang) ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const titleArabic = isRtl(lang);
 
   const sections = useMemo(() => {
     const q = query.trim();
@@ -119,7 +120,7 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
     if (item.kind === 'book') {
       const b = item.b;
       const title = bookTitle(b, t, lang);
-      const arabic = lang !== 'ar' && /[\u0600-\u06FF]/.test(title);
+      const arabic = !isRtl(lang) && /[\u0600-\u06FF]/.test(title);
       return (
         <Pressable
           testID={`riyadh-book-${b.i}`}
@@ -137,7 +138,7 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
             </Text>
             <Text style={[styles.rowMeta, { color: c.muted }]}>{bookMeta(b, t, f)}</Text>
           </View>
-          <Icon name={lang === 'ar' ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
+          <Icon name={isRtl(lang) ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
         </Pressable>
       );
     }
@@ -233,7 +234,7 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
         renderItem={renderItem}
         renderSectionHeader={({ section }) =>
           section.title ? (
-            <Text testID={lang !== 'ar' && /[\u0600-\u06FF]/.test(section.title) ? 'riyadh-arabic-book' : undefined} style={[styles.book, { color: c.accent, backgroundColor: c.bg }]}>
+            <Text testID={!isRtl(lang) && /[\u0600-\u06FF]/.test(section.title) ? 'riyadh-arabic-book' : undefined} style={[styles.book, { color: c.accent, backgroundColor: c.bg }]}>
               {section.title}
             </Text>
           ) : null
@@ -261,7 +262,7 @@ function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const fav = settings.riyadh.favPages.includes(e.p);
-  const title = bareTitle(lang === 'ar' ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const title = bareTitle(isRtl(lang) ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
   const toggle = () => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, favPages: toggleIn(s.riyadh.favPages, e.p) } }));
   return (
     <View style={[styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
@@ -274,7 +275,7 @@ function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?
           </View>
         )}
         <View style={styles.rowText}>
-          <Text testID={lang === 'ar' ? `riyadh-arabic-title-${e.p}` : `riyadh-title-${e.p}`} style={[styles.rowTitle, { color: c.ink }]}>
+          <Text testID={isRtl(lang) ? `riyadh-arabic-title-${e.p}` : `riyadh-title-${e.p}`} style={[styles.rowTitle, { color: c.ink }]}>
             {title}
           </Text>
           {note !== undefined ? (
@@ -307,7 +308,7 @@ export function RiyadhBookScreen({ book, onOpen }: { book: number; onOpen: (page
   const { t, f, tokens: c, lang } = useUi();
   const b = RIYADH_BOOKS[book] ?? RIYADH_BOOKS[0];
   const title = bookTitle(b, t, lang);
-  const arabic = lang !== 'ar' && /[\u0600-\u06FF]/.test(title);
+  const arabic = !isRtl(lang) && /[\u0600-\u06FF]/.test(title);
   return (
     <FlatList
       testID="riyadh-book"

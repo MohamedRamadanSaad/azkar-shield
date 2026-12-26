@@ -127,7 +127,10 @@ export interface VibrationSettings {
 
 export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';
 
-export type Lang = 'ar' | 'en' | 'fr' | 'de' | 'pt';
+export type Lang = 'ar' | 'en' | 'fr' | 'de' | 'pt' | 'ur';
+
+/** Languages written from the right: the layout, not the words. */
+export const isRtl = (lang: Lang): boolean => lang === 'ar' || lang === 'ur';
 export type Appearance = 'light' | 'dark';
 
 export interface Coordinates {

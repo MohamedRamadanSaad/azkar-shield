@@ -17,6 +17,7 @@ import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { FindKinds, type FindKind } from './FindKinds';
 import { Icon } from './Icon';
+import { isRtl } from '../../domain/types';
 
 /** The colours the list needs, so it works on the app's tokens and on the mushaf's. */
 export interface SearchColors {
@@ -147,8 +148,8 @@ export function QuranSearchSheet({ visible, c, onOpen, onPage, onClose }: SheetP
             <View style={styles.hits}>
               {suras.map((s) => (
                 <Pressable key={s.n} testID={`mushaf-search-sura-${s.n}`} accessibilityRole="button" onPress={() => onPage(pageOf(s.start))} style={[styles.suraHit, { backgroundColor: c.card, borderColor: c.line }]}>
-                  <Text numberOfLines={1} style={[styles.hitTitle, styles.grow, lang === 'ar' && ARABIC_TEXT, { color: c.ink }]}>
-                    {`${f.num(s.n)}. ${lang === 'ar' ? t.quran.suraName(s.name) : s.tname}`}
+                  <Text numberOfLines={1} style={[styles.hitTitle, styles.grow, isRtl(lang) && ARABIC_TEXT, { color: c.ink }]}>
+                    {`${f.num(s.n)}. ${isRtl(lang) ? t.quran.suraName(s.name) : s.tname}`}
                   </Text>
                   <Text style={[styles.chip, { backgroundColor: c.chip, color: c.ink }]}>{t.quran.pick.page(pageOf(s.start))}</Text>
                 </Pressable>

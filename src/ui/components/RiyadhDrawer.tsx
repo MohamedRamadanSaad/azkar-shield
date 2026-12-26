@@ -16,6 +16,7 @@ import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { SECTION_COLORS } from './ColorTile';
 import { Icon } from './Icon';
+import { isRtl } from '../../domain/types';
 
 interface Props {
   visible: boolean;
@@ -58,7 +59,7 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
     onOpen(p);
   };
 
-  const titleOf = (e: RiyadhTocEntry) => bareTitle(lang === 'ar' ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  const titleOf = (e: RiyadhTocEntry) => bareTitle(isRtl(lang) ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
   const rows = useMemo((): Row[] => {
     const q = query.trim();
     if (q) return searchTitles(RIYADH_TOC, q, titleOf).map((e): Row => ({ kind: 'chapter', e }));
@@ -91,7 +92,7 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
     if (item.kind === 'book') {
       const b = item.b;
       const title = bookTitle(b, t, lang);
-      const arabic = lang !== 'ar' && /[؀-ۿ]/.test(title);
+      const arabic = !isRtl(lang) && /[؀-ۿ]/.test(title);
       const count = b.book === null ? t.riyadh.introMeta : t.riyadh.chapterCount(b.chapters, f.num(b.chapters));
       return (
         <Pressable
@@ -134,7 +135,7 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
             <Icon name="riyadh" size={14} color={here ? c.onAccent : SECTION_COLORS.riyadh} />
           )}
         </View>
-        <Text testID={lang === 'ar' ? `drawer-arabic-title-${e.p}` : `drawer-title-${e.p}`} style={[styles.chapterTitle, { color: here ? c.onAccent : c.ink }]}>
+        <Text testID={isRtl(lang) ? `drawer-arabic-title-${e.p}` : `drawer-title-${e.p}`} style={[styles.chapterTitle, { color: here ? c.onAccent : c.ink }]}>
           {titleOf(e)}
         </Text>
         {fav ? <Icon name="star" size={16} color={here ? c.onAccent : RIYADH_STAR} fill={here ? c.onAccent : RIYADH_STAR} strokeWidth={1.6} /> : null}

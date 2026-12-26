@@ -22,7 +22,7 @@ import { ayahPlace } from '../../domain/ayahPick';
 import { toggleMark } from '../../domain/quranNotes';
 import { afterDone, restart, sessionOf, type Recitation } from '../../domain/recitations';
 import { applyRead, juzOf, pageOf, refOf, TOTAL_AYAHS, type Portion } from '../../domain/wird';
-import { fmt } from '../../i18n/format';
+import { comma, fmt } from '../../i18n/format';
 import { listenController } from '../../services/quranListen';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
@@ -53,6 +53,7 @@ import { FullGlyph, Headphones, LookPicker, MenuItem, PaperPicker, MushafSegment
 import { SaveRecitationSheet } from '../mushaf/SaveRecitationSheet';
 import { lastOfSura, ListenSheet } from '../mushaf/ListenSheet';
 import { PlayerBar } from '../mushaf/PlayerBar';
+import { isRtl } from '../../domain/types';
 
 export { PlayerBar };
 interface Props {
@@ -429,8 +430,8 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} />
           </Pressable>
           <View style={styles.headText}>
-            <Text testID="mushaf-sura" accessibilityLabel={lang === 'ar' ? t.quran.suraName(suraName(first.sura, lang)) : undefined} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.hTitle, { color: c.ink }]}>
-              {lang === 'ar' && !plainTitle ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
+            <Text testID="mushaf-sura" accessibilityLabel={isRtl(lang) ? t.quran.suraName(suraName(first.sura, lang)) : undefined} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={[styles.hTitle, { color: c.ink }]}>
+              {isRtl(lang) && !plainTitle ? t.quran.suraName(suraName(first.sura, lang)) : suraName(first.sura, lang)}
             </Text>
             <Text testID="mushaf-head-sub" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.hSub, { color: c.muted }]}>
               {compactSub || !inHafs ? t.wird.reader.page(page) : t.quran.pageJuz(page, ...juzSpan(page))}
@@ -592,7 +593,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                   <View key={e.color} style={[styles.ruleChip, { backgroundColor: c.chip }]}>
                     <View style={[styles.keyDot, { backgroundColor: e.color }]} />
                     <Text maxFontSizeMultiplier={1.15} style={[styles.keyText, { color: c.ink }]}>
-                      {e.rules.includes('silent') ? t.quran.tajweed.greyGroup : e.rules.map((r) => t.quran.tajweed.rules[r]).join(lang === 'ar' ? '، ' : ', ')}
+                      {e.rules.includes('silent') ? t.quran.tajweed.greyGroup : e.rules.map((r) => t.quran.tajweed.rules[r]).join(comma(lang))}
                     </Text>
                   </View>
                 ))}
@@ -727,7 +728,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
                     tajweedKey(night, ayahRules.rules).map((e) => (
                       <View key={e.color} style={[styles.ruleChip, { backgroundColor: c.chip }]}>
                         <View style={[styles.keyDot, { backgroundColor: e.color }]} />
-                        <Text style={[styles.keyText, { color: c.ink }]}>{e.rules.map((r) => t.quran.tajweed.rules[r]).join(lang === 'ar' ? '، ' : ', ')}</Text>
+                        <Text style={[styles.keyText, { color: c.ink }]}>{e.rules.map((r) => t.quran.tajweed.rules[r]).join(comma(lang))}</Text>
                       </View>
                     ))
                   ) : (

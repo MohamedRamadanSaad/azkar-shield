@@ -29,6 +29,7 @@ const LOADERS: Readonly<Record<Exclude<Lang, 'ar'>, () => Translated>> = {
   fr: () => require('../data/hadeethenc.fr'),
   de: () => require('../data/hadeethenc.de'),
   pt: () => require('../data/hadeethenc.pt'),
+  ur: () => require('../data/hadeethenc.ur'),
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
 

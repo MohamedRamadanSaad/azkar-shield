@@ -7,6 +7,7 @@ import { useUi } from '../useUi';
 
 import { styles } from './mushafStyles';
 import { Glyph, RoundBtn } from './MushafControls';
+import { isRtl } from '../../domain/types';
 
 /** The player: one slim row (the ayah and reciter or round, previous, play or pause, next, stop). */
 export function PlayerBar({ c, state, label, onSettings }: { c: MushafColors; state: ListenState; label: string; onSettings: () => void }) {
@@ -31,7 +32,7 @@ export function PlayerBar({ c, state, label, onSettings }: { c: MushafColors; st
         </Text>
       </Pressable>
       {/* Next is on the left in the mushaf's direction. */}
-      <View style={[styles.playerBtns, { direction: lang === 'ar' ? 'rtl' : 'ltr' }]}>
+      <View style={[styles.playerBtns, { direction: isRtl(lang) ? 'rtl' : 'ltr' }]}>
         <RoundBtn testID="player-prev" label={t.quran.listen.prev} onPress={() => ctl.skip(-1)}>
           <Glyph kind="prev" />
         </RoundBtn>

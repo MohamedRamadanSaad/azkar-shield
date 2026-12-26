@@ -7,6 +7,7 @@ import { installedBuild } from '../../../services/appUpdate';
 import VERSION from '../../../../version.json';
 import { PRIVACY_POLICY_URL, WEBSITE_URL } from '../../links';
 import { styles, useSettingsLook } from './look';
+import { isRtl } from '../../../domain/types';
 
 export function SettingsFooter({ adhanCheck, testTools }: { adhanCheck?: AdhanCheckDeps; testTools?: TestToolsDeps }) {
   const { settings, updateSettings, t, f, lang, c } = useSettingsLook();
@@ -22,7 +23,7 @@ export function SettingsFooter({ adhanCheck, testTools }: { adhanCheck?: AdhanCh
           <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.website}</Text>
         </Pressable>
         {/* No dot between the links in Arabic: «·» reads like the digit zero there. */}
-        {lang === 'ar' ? null : <Text style={[styles.linkDot, { color: c.muted }]}>·</Text>}
+        {isRtl(lang) ? null : <Text style={[styles.linkDot, { color: c.muted }]}>·</Text>}
         <Pressable testID="privacy-policy" accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => undefined)} style={styles.privacyLink}>
           <Text style={[styles.privacyText, { color: c.accent }]}>{t.settings.privacy}</Text>
         </Pressable>

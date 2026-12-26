@@ -36,6 +36,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { FONTS, MIN_TOUCH, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { RIYADH_STAR } from './RiyadhScreen';
+import { listSep } from '../../i18n/format';
 
 interface Props {
   page: number;
@@ -101,7 +102,7 @@ function inCards(items: readonly ReactNode[], isCard: readonly boolean[], c: Tok
 export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, rtl, lang } = useUi();
-  const sep = lang === 'ar' ? '، ' : ' · ';
+  const sep = listSep(lang);
   const r = settings.riyadh;
   const idx = INDEX.get(page) ?? 0;
   const entry = RIYADH_TOC[idx];

@@ -295,7 +295,7 @@ export function Asking({ error, onRetry }: { error: string | null; onRetry: () =
 
 /** Tenths of a mark as the language writes them: «٨٥٫٨», "85.8", «85,8»; a whole mark has no point. */
 export function tenths(n: number, f: Fmt): string {
-  const point = academyLang === 'ar' ? '٫' : academyLang === 'en' ? '.' : ',';
+  const point = academyLang === 'ar' ? '٫' : academyLang === 'en' || academyLang === 'ur' ? '.' : ',';
   return `${f.num(Math.trunc(n / 10))}${n % 10 ? `${point}${f.num(n % 10)}` : ''}`;
 }
 
