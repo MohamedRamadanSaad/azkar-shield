@@ -51,6 +51,7 @@ class AdhanService : Service() {
         addAction(Intent.ACTION_SCREEN_ON)
       })
     }
+    if (!running) Log.i(TAG, "service awake")
     running = true
     AdhanGuard.arm(this)
     return START_STICKY
@@ -66,6 +67,7 @@ class AdhanService : Service() {
     if (listening) runCatching { unregisterReceiver(clock) }
     listening = false
     running = false
+    Log.i(TAG, "service closed")
     if (AdhanGuard.serviceOn(this)) AdhanGuard.wakeSoon(this)
     super.onDestroy()
   }
@@ -127,6 +129,8 @@ class AdhanService : Service() {
           context.stopService(intent)
         } else if (allowed(context)) {
           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
+        } else {
+          Log.i(TAG, "service waits for the exact-alarm permission")
         }
       } catch (e: Exception) {
         // Not allowed from here: the next alarm, or opening the app, starts it.

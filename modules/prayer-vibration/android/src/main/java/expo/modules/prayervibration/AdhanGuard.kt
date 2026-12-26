@@ -48,6 +48,8 @@ object AdhanGuard {
   private const val LATE_MS = 3 * 60_000L
   private const val WATCH_MS = 8_000L
   private const val LOOK_MS = 400L
+  /** The phone holds so many notifications of one app (50, 25 on some) and drops the next without a word. */
+  private const val ROOM = 20
 
   @Volatile
   private var cached: List<JSONObject>? = null
@@ -93,6 +95,7 @@ object AdhanGuard {
   /** An alarm rang, or a minute passed with the service awake. */
   fun onTime(context: Context, pending: BroadcastReceiver.PendingResult?) {
     val now = System.currentTimeMillis()
+    tidy(context)
     val done = done(context)
     val due = items(context).filter { it.optLong("at") in (now - LATE_MS)..(now + 500) && it.optString("id") !in done }
     val waits = due.filter { it.optBoolean("kept") && now - it.optLong("at") < WATCH_MS && !shown(context, it) }
@@ -129,6 +132,16 @@ object AdhanGuard {
   }
 
   private fun manager(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+  /** Old alerts nobody swept away are taken down, oldest first, so the coming adhan always has room. */
+  private fun tidy(context: Context) {
+    try {
+      val nm = manager(context)
+      nm.activeNotifications.filter { it.isClearable }.sortedByDescending { it.postTime }.drop(ROOM).forEach { nm.cancel(it.tag, it.id) }
+    } catch (e: Exception) {
+      Log.w(TAG, "not tidied", e)
+    }
+  }
 
   private fun shown(context: Context, item: JSONObject): Boolean = try {
     val id = item.optString("id")

@@ -1091,7 +1091,7 @@ export const en: Strings = {
     hadithBody: 'And its translations, with their version numbers',
     hisn: 'Hisn al-Muslim',
     hisnName: 'Hisn al-Muslim, 42nd edition',
-    hisnBody: 'Its author permits free distribution without change',
+    hisnBody: 'Its author permits free distribution without change. The English of the azkar worded differently in the morning and the evening follows its translation published by the Presidency of Religious Affairs of the Two Holy Mosques.',
     riyadh: 'Riyad as-Salihin',
     riyadhName: (d) => `Riyad as-Salihin with benefits and guidance, IslamHouse.com, copy of ${d}`,
     riyadhBody: 'The text, guidance and English translation as the site publishes them, unchanged; the verses in the text of the Madinah mushaf of the King Fahd Complex; the chapters are heard online from the same site, read by Sheikh Hamad al-Duraihim.',
