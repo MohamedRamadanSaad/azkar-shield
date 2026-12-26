@@ -69,7 +69,7 @@ function tree(name: string, s: Snapshot, width: number, height: number): Node {
 }
 
 describe('the wide widgets at the full width of the screen', () => {
-  it.each(['ar', 'en', 'fr', 'de', 'pt'] as const)('keep all they draw inside the card, at the usual and the large text (%s)', (language) => {
+  it.each(['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const)('keep all they draw inside the card, at the usual and the large text (%s)', (language) => {
     const over: string[] = [];
     for (const widgetFont of [1, 1.3]) {
       const s = snap({ language, widgetFont });

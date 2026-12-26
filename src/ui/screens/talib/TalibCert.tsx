@@ -13,6 +13,7 @@ import { useUi } from '../../useUi';
 import { GenderPick } from './TalibSetup';
 import { styles } from './shared';
 import { TALIB_COLORS as K } from './palette';
+import { isRtl } from '../../../domain/types';
 
 // ---------------------------------------------------------------- the certificate
 
@@ -33,7 +34,7 @@ export function CertPeek({ stage, items, onClose }: { stage: number; items: read
     return x ? (x.kind === 'quran' ? x.lead : opening(x.matn, 34)) : '…';
   });
   return (
-    <BottomSheet visible onClose={onClose} background={c.card} rtl={lang === 'ar'} testID="talib-cert-peek">
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={isRtl(lang)} testID="talib-cert-peek">
       <Text accessibilityRole="header" style={[styles.h2, styles.center, { color: c.ink }]}>{t.talib.certPeekTitle(v.stageTitle(stage))}</Text>
       <Text testID="talib-cert-peek-hint" style={[styles.body, styles.center, { color: c.muted }]}>{t.talib.certPeekHint}</Text>
       <ScrollView style={styles.peekScroll} contentContainerStyle={styles.peekBody}>

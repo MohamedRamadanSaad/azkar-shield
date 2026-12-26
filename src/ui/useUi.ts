@@ -4,7 +4,7 @@
  */
 import { useMemo } from 'react';
 import { locationLabel as labelFor } from '../data/places';
-import type { Lang, Settings } from '../domain/types';
+import { isRtl, type Lang, type Settings } from '../domain/types';
 import { fmt, type Fmt } from '../i18n/format';
 import { strings, type Strings } from '../i18n/strings';
 import { useApp } from '../state/AppState';
@@ -20,7 +20,7 @@ export interface Ui {
 
 export function uiFor(settings: Pick<Settings, 'language' | 'themeId' | 'appearance'>): Ui {
   const lang = settings.language;
-  return { lang, t: strings(lang), f: fmt(lang), rtl: lang === 'ar', tokens: tokensFor(settings.themeId, settings.appearance) };
+  return { lang, t: strings(lang), f: fmt(lang), rtl: isRtl(lang), tokens: tokensFor(settings.themeId, settings.appearance) };
 }
 
 export function useUi(): Ui {

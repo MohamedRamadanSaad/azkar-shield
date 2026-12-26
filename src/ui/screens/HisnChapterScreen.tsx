@@ -8,14 +8,16 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { HISN } from '../../data/hisn';
+import { hisnBook, hisnTitle } from '../../data/hisnI18n';
 import { toggleFavorite } from '../../domain/hisn';
 import { useApp } from '../../state/AppState';
 import { Chevron } from '../components/Chevron';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon } from '../components/Icon';
-import { FONTS, MIN_TOUCH } from '../theme';
+import { FONTS, MIN_TOUCH, nastaliq } from '../theme';
 import { useUi } from '../useUi';
 import { HISN_STAR } from './HisnScreen';
+import { listSep } from '../../i18n/format';
 
 interface Props {
   id: number;
@@ -26,8 +28,11 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, rtl, lang } = useUi();
   // Arabic separates with a comma: « · » reads like the digit zero there.
-  const sep = lang === 'ar' ? '، ' : ' · ';
+  const sep = listSep(lang);
   const chapter = HISN[id - 1];
+  const title = hisnTitle(chapter, lang);
+  // The book in the app's language (Urdu): each dhikr's meaning under it, and its own references.
+  const tr = hisnBook(lang)?.[id];
   const [counts, setCounts] = useState<number[]>(() => chapter.items.map(() => 0));
   const fav = settings.hisnFavorites.includes(id);
   const done = chapter.items.filter((z, i) => counts[i] >= z.count).length;
@@ -41,7 +46,8 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
   const tap = (i: number) => setCounts((cs) => cs.map((n, j) => (j === i ? Math.min(chapter.items[i].count, n + 1) : n)));
   const share = (i: number) => {
     const z = chapter.items[i];
-    Share.share({ message: `${z.text}\n\n${z.ref}\n— ${t.hisn.source}` }).catch(() => undefined);
+    const own = tr?.items[i];
+    Share.share({ message: `${z.text}\n\n${own ? `${own.text}\n\n${own.ref || z.ref}` : z.ref}\n— ${t.hisn.source}` }).catch(() => undefined);
   };
 
   return (
@@ -50,7 +56,7 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
         <HisnBadge label={f.num(id)} size={40} fill={c.accent} stroke={c.accent} ink={c.onAccent} />
         <View style={styles.headText}>
           <Text testID="hisn-arabic-chapter-title" style={[styles.title, { color: c.ink }]}>
-            {chapter.title}
+            {title}
           </Text>
           <Text style={[styles.meta, { color: c.muted }]}>
             {t.hisn.chapterOf(f.num(id), f.num(HISN.length))}
@@ -61,7 +67,7 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
         <Pressable
           testID="hisn-chapter-star"
           accessibilityRole="button"
-          accessibilityLabel={fav ? t.hisn.favRemove(chapter.title) : t.hisn.favAdd(chapter.title)}
+          accessibilityLabel={fav ? t.hisn.favRemove(title) : t.hisn.favAdd(title)}
           accessibilityState={{ selected: fav }}
           onPress={() => updateSettings((s) => ({ ...s, hisnFavorites: toggleFavorite(s.hisnFavorites, id) }))}
           style={[styles.iconBtn, { backgroundColor: c.card }]}
@@ -74,17 +80,19 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
         {chapter.items.map((z, i) => {
           const finished = counts[i] >= z.count;
           const left = z.count - counts[i];
+          const own = tr?.items[i];
           return (
             <View key={i} testID={`hisn-item-${i}`} style={[styles.card, { backgroundColor: c.card, borderColor: finished ? c.accentSoft : c.line }]}>
               <Pressable accessibilityRole="button" accessibilityLabel={t.hisn.countA11y(f.num(left))} disabled={finished} onPress={() => tap(i)} style={styles.textTap}>
                 <Text testID={`hisn-arabic-text-${i}`} style={[styles.text, { color: c.ink }]}>
                   {z.text}
                 </Text>
+                {own ? <Text testID={`hisn-meaning-${i}`} style={[styles.meaning, { color: c.ink }, nastaliq(lang, 14)]}>{own.text}</Text> : null}
               </Pressable>
               {/* Design أ (15 Dec): the reference, share and count share one line under the dhikr. */}
               <View style={[styles.foot, { borderTopColor: c.line }]}>
                 <Text testID={`hisn-arabic-ref-${i}`} style={[styles.ref, { color: c.muted }]}>
-                  {z.ref}
+                  {own?.ref || z.ref}
                 </Text>
                 <Pressable testID={`hisn-share-${i}`} accessibilityRole="button" accessibilityLabel={t.hisn.share} onPress={() => share(i)} style={[styles.small, { backgroundColor: c.bg }]}>
                   <Icon name="share" size={18} color={c.muted} />
@@ -113,23 +121,23 @@ export function HisnChapterScreen({ id, onOpen }: Props) {
 
       <View style={[styles.nav, { borderTopColor: c.line }]}>
         {prev ? (
-          <Pressable testID="hisn-prev" accessibilityRole="button" accessibilityLabel={t.hisn.prev(prev.title)} onPress={() => onOpen(prev.id)} style={[styles.navBtn, { backgroundColor: c.card }]}>
+          <Pressable testID="hisn-prev" accessibilityRole="button" accessibilityLabel={t.hisn.prev(hisnTitle(prev, lang))} onPress={() => onOpen(prev.id)} style={[styles.navBtn, { backgroundColor: c.card }]}>
             <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} size={16} />
             <Text testID="hisn-prev-arabic" style={[styles.navText, { color: c.ink }]}>
               {f.num(prev.id)}
               {sep}
-              {prev.title}
+              {hisnTitle(prev, lang)}
             </Text>
           </Pressable>
         ) : (
           <View style={styles.navSpacer} />
         )}
         {next ? (
-          <Pressable testID="hisn-next" accessibilityRole="button" accessibilityLabel={t.hisn.next(next.title)} onPress={() => onOpen(next.id)} style={[styles.navBtn, styles.navEnd, { backgroundColor: c.card }]}>
+          <Pressable testID="hisn-next" accessibilityRole="button" accessibilityLabel={t.hisn.next(hisnTitle(next, lang))} onPress={() => onOpen(next.id)} style={[styles.navBtn, styles.navEnd, { backgroundColor: c.card }]}>
             <Text testID="hisn-next-arabic" style={[styles.navText, { color: c.ink }]}>
               {f.num(next.id)}
               {sep}
-              {next.title}
+              {hisnTitle(next, lang)}
             </Text>
             <Chevron direction={rtl ? 'left' : 'right'} color={c.ink} size={16} />
           </Pressable>
@@ -152,6 +160,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, gap: 4 },
   textTap: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   text: { fontFamily: FONTS.quran, fontSize: 20, lineHeight: 38, textAlign: 'justify', writingDirection: 'rtl' },
+  meaning: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, paddingTop: 4 },
   ref: { flex: 1, minWidth: 0, fontFamily: FONTS.regular, fontSize: 12, lineHeight: 18 },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
   small: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

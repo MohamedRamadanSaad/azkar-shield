@@ -555,6 +555,7 @@ export const pt: Strings = {
     fillHint: 'Escolha a palavra em falta',
     fillWrong: 'Não é esta, tente de novo',
     reciteHint: 'Diga o hadith de cor, depois mostre-o e compare',
+    footnotes: 'Notas',
     recallMeaning: 'Recorde o sentido dos versículos e depois toque para ver o tafsir',
     reveal: 'Mostrar o hadith',
     memorised: 'Já memorizei',
@@ -713,6 +714,7 @@ export const pt: Strings = {
       share: 'Partilhar',
       tafsir: 'Tafsir e análise das palavras',
       books: {
+        junagarhi: { tab: 'Urdu', name: 'Tradução dos significados do Alcorão para o urdu', by: 'Muhammad Junagarhi' },
         muyassar: { tab: 'Muyassar', name: 'At-Tafsir al-Muyassar', by: 'Complexo do Rei Fahd para a Impressão do Nobre Alcorão' },
         mokhtasar: { tab: 'Mukhtasar', name: 'Al-Mukhtasar fi Tafsir al-Qur’an al-Karim', by: 'Centro Tafsir de Estudos Corânicos' },
         seraj: { tab: 'Glossário', name: 'Significado das palavras, de As-Siraj fi Bayan Gharib al-Qur’an', by: '' },
@@ -1398,6 +1400,7 @@ export const pt: Strings = {
     method: 'Método de cálculo',
     methodPick: 'Escolher o método de cálculo',
     methodNote: 'Os métodos só diferem no Fajr e no Isha. Escolha o da sua mesquita; muda automaticamente quando escolhe uma cidade.',
+    asr: { title: 'Hora do Asr', hint: 'Sem contar a sombra do meio-dia, começa quando a sombra iguala o objeto, segundo a maioria, e o dobro, segundo a opinião conhecida dos hanafitas. Escolha o que a sua mesquita segue.', standard: 'Maioria', hanafi: 'Hanafita' },
     methodAngles: (fajr, isha, minutes) => `Fajr ${String(fajr).replace('.', ',')}°, Isha ${isha === null ? `${minutes} min após o Maghrib` : `${String(isha).replace('.', ',')}°`}`,
     offsets: 'Ajustar horários (minutos)',
     offsetsHint: 'Se a sua mesquita chamar o adhan um minuto depois da app, toque uma vez em +. Os alertas e os widgets atualizam-se sozinhos.',
@@ -1590,7 +1593,7 @@ export const pt: Strings = {
     searchA11y: 'Pesquisar cidade ou bairro',
     useGps: 'Usar a minha localização atual (GPS)',
     empty: 'Sem resultados',
-    groups: { riyadh: 'Bairros de Riade', saudi: 'Cidades sauditas', egypt: 'Cidades egípcias', france: 'Cidades francesas', germany: 'Cidades alemãs', portugal: 'Cidades portuguesas' },
+    groups: { riyadh: 'Bairros de Riade', saudi: 'Cidades sauditas', egypt: 'Cidades egípcias', france: 'Cidades francesas', germany: 'Cidades alemãs', portugal: 'Cidades portuguesas', pakistan: 'Cidades do Paquistão', india: 'Cidades da Índia' },
   },
   notif: {
     prayerTitle: (name) => `Hora do ${name}`,

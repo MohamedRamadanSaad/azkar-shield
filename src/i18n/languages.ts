@@ -11,4 +11,5 @@ export const LANGUAGES: readonly { id: Lang; name: string; short: string; flag: 
   { id: 'fr', name: 'Français', short: 'FR', flag: '\u{1F1EB}\u{1F1F7}' },
   { id: 'de', name: 'Deutsch', short: 'DE', flag: '\u{1F1E9}\u{1F1EA}' },
   { id: 'pt', name: 'Português', short: 'PT', flag: '\u{1F1F5}\u{1F1F9}' },
+  { id: 'ur', name: 'اردو', short: 'اردو', flag: '\u{1F1F5}\u{1F1F0}' },
 ];

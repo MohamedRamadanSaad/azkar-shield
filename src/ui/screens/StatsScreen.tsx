@@ -47,6 +47,7 @@ import { QuranStatsTab } from '../stats/QuranStatsTab';
 import type { QuranLog } from '../../domain/quranStats';
 import { MisbahaStatsTab } from '../stats/MisbahaStatsTab';
 import { MISSED_PAGE, SAT_FIRST, downColor, statValue } from '../stats/statsLook';
+import { isRtl } from '../../domain/types';
 
 export { MISSED_PAGE, ZERO, dayLook, statValue, type DayLook } from '../stats/statsLook';
 
@@ -324,7 +325,7 @@ export function StatsScreen({ misbaha = loadMisbaha, initialTab = 'azkar', quran
         <Text style={[sharedStyles.blockTitle, { color: c.ink }]}>{sinceDate ? t.stats.missedTitleSince(f.gregorian(sinceDate)) : t.stats.mostMissed}</Text>
         {/* Muslim 747 on making up a missed portion: a missed dhikr can be made up below. */}
         <View testID="stat-debt" style={[styles.debt, { backgroundColor: c.accentSoft }]}>
-          <Text style={[styles.debtText, lang !== 'ar' && styles.debtLatin, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{t.stats.debtVerse}</Text>
+          <Text style={[styles.debtText, !isRtl(lang) && styles.debtLatin, { color: c.mode === 'dark' ? c.ink : c.accent }]}>{t.stats.debtVerse}</Text>
           <Text style={[styles.debtSource, { color: c.muted }]}>{t.stats.debtSource}</Text>
         </View>
         {/* Where counting starts: a day and its first session. */}

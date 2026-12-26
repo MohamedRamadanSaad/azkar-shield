@@ -174,7 +174,7 @@ export function PrayersPage() {
   const { error: failed, run } = useWork();
   if (!data) return <Page testID="academy-prayers"><Asking error={error} onRetry={reload} /></Page>;
   const prayers = local[day] ?? data.days.find((d) => d.day === day)?.prayers ?? {};
-  const times = computeDayTimes(dayOf(day), settings.location, settings.offsets, settings.method);
+  const times = computeDayTimes(dayOf(day), settings.location, settings.offsets, settings.method, settings.asr);
   const save = (next: Prayers) => {
     setLocal((x) => ({ ...x, [day]: next }));
     void run(async () => {

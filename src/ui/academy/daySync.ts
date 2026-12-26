@@ -19,9 +19,9 @@ import { dayOf } from './kit';
 const BACK = 6;
 export type AzkarDay = Pick<DayLog, 'day' | 'morning' | 'evening' | 'dhikr' | 'beads'>;
 
-export function azkarDays(data: StatsData, days: readonly string[], settings: Pick<Settings, 'location' | 'offsets' | 'method'>, beads: Readonly<Record<string, number>> = {}): AzkarDay[] {
+export function azkarDays(data: StatsData, days: readonly string[], settings: Pick<Settings, 'location' | 'offsets' | 'method' | 'asr'>, beads: Readonly<Record<string, number>> = {}): AzkarDay[] {
   return days.map((day) => {
-    const times = computeDayTimes(dayOf(day), settings.location, settings.offsets, settings.method);
+    const times = computeDayTimes(dayOf(day), settings.location, settings.offsets, settings.method, settings.asr);
     const mark = (kind: 'm' | 'e') => azkarMark(data.sessions.find((r) => r.day === day && r.kind === kind), times);
     return { day, morning: mark('m'), evening: mark('e'), dhikr: data.extras[day] ?? 0, beads: beads[day] ?? 0 };
   });

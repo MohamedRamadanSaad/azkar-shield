@@ -7,6 +7,7 @@
  * the widgets. «تخطٍّ» or «ابدأ» ends it for good (settings.onboarded). The location can always be
  * set later in the settings; nothing here is required.
  */
+import { asrAfter } from '../../domain/prayerTimes';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -61,7 +62,7 @@ export function Onboarding({ onRequestLocation, onAskNotifications, keepDeps = K
       return;
     }
     const { method, ...location } = got;
-    updateSettings((s) => ({ ...s, location, method: method ?? s.method }));
+    updateSettings((s) => ({ ...s, location, method: method ?? s.method, asr: asrAfter(s, method) }));
     setLoc('done');
   };
 

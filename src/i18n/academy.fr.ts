@@ -318,7 +318,7 @@ export const academyFr: AcademyText = {
     plusSunnah: '+ sunna',
     dhikr: (times) => `Dhikr en supplément : ${times}`,
     times: counted('fois', 'fois'),
-    dhikrHint: 'Le jury en décide à la fin, mais soyez sûr qu’il compense ce qui manque, in cha Allah.',
+    dhikrHint: 'Le jury en décide à la fin, mais soyez sûr qu’il compense les points manquants, in cha Allah.',
     yourDays: 'Vos jours',
     full: 'Complet',
     part: 'En partie',

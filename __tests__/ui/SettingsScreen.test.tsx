@@ -168,7 +168,7 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('theme-navy-ivory').props.accessibilityState.selected).toBe(true);
     // The five languages are tiles, each with its flag and its own name.
     expect(screen.getByTestId('language-ar').props.accessibilityState.selected).toBe(true);
-    for (const id of ['en', 'fr', 'de', 'pt']) expect(screen.getByTestId(`language-${id}`)).toBeTruthy();
+    for (const id of ['en', 'fr', 'de', 'pt', 'ur']) expect(screen.getByTestId(`language-${id}`)).toBeTruthy();
     expect(screen.getByText('Português')).toBeTruthy();
     expect(screen.getByText('\u{1F1F8}\u{1F1E6}')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('language-en'));

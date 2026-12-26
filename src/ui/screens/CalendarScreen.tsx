@@ -62,7 +62,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
   const showsToday = focus ? weekOf(sel).some((d) => dayKey(d) === todayKey) : days.some((d) => dayKey(d) === todayKey);
   const era = ERA[lang];
   const cellEra = ERA_SHORT[lang];
-  const timesOf = (d: Date) => computeDayTimes(d, settings.location, settings.offsets, settings.method);
+  const timesOf = (d: Date) => computeDayTimes(d, settings.location, settings.offsets, settings.method, settings.asr);
 
   const first = days[0];
   const last = days[days.length - 1];
@@ -108,8 +108,8 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
   };
 
   const selEvents = eventsOn(sel);
-  const selTimes = useMemo(() => timesOf(sel), [sel, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
-  const todayTimes = useMemo(() => timesOf(now), [todayKey, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selTimes = useMemo(() => timesOf(sel), [sel, settings.location, settings.offsets, settings.method, settings.asr]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todayTimes = useMemo(() => timesOf(now), [todayKey, settings.location, settings.offsets, settings.method, settings.asr]); // eslint-disable-line react-hooks/exhaustive-deps
   const isSelToday = selected === todayKey;
   const shiftText = (id: TimeId): string => {
     const m = shiftFromToday(selTimes[id], todayTimes[id]);
@@ -119,7 +119,7 @@ export function CalendarScreen({ initialLead = 'hijri', openToday = false }: { i
   };
   // The next time still to come, when the folded day is today.
   const nextId = selected === todayKey ? DAY_TIMES.find((id) => selTimes[id].getTime() > now.getTime()) : undefined;
-  const table = useMemo(() => (view === 'times' ? days.map((d) => ({ d, times: timesOf(d) })) : []), [view, days, settings.location, settings.offsets, settings.method]); // eslint-disable-line react-hooks/exhaustive-deps
+  const table = useMemo(() => (view === 'times' ? days.map((d) => ({ d, times: timesOf(d) })) : []), [view, days, settings.location, settings.offsets, settings.method, settings.asr]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Per column, its ص/م when every day of the table shares it; '' when it changes in the month. */
   const columnMarks = useMemo(() => columnMarksOf(table.map((r) => r.times), f.clock), [table, f]);
   // The timetable's header stays at the top while its rows scroll (Mohamed, 14 Dec): a copy of it

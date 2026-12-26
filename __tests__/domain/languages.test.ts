@@ -10,7 +10,7 @@ import { THEMES, themeName } from '../../src/ui/themes';
 
 describe('five languages', () => {
   it('offers Arabic, English, French, German and Portuguese, and keeps a saved choice', () => {
-    expect(LANGUAGES.map((l) => l.id)).toEqual(['ar', 'en', 'fr', 'de', 'pt']);
+    expect(LANGUAGES.map((l) => l.id)).toEqual(['ar', 'en', 'fr', 'de', 'pt', 'ur']);
     expect(mergeSettings({ language: 'pt' }).language).toBe('pt');
     expect(mergeSettings({ language: 'fr' }).language).toBe('fr');
     expect(mergeSettings({ language: 'de' }).language).toBe('de');

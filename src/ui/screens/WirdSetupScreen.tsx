@@ -19,6 +19,7 @@ import { useUi } from '../useUi';
 import { Primary, Secondary } from './WirdScreen';
 import { tintYears } from '../components/HijriYear';
 import { toWesternDigits } from '../../domain/arabic';
+import { isRtl } from '../../domain/types';
 
 type Start = { kind: 'fatiha' } | { kind: 'sura'; sura: number } | { kind: 'page'; page: number };
 const UNITS: readonly WirdUnit[] = ['juz', 'hizb', 'quarter', 'page'];
@@ -176,7 +177,7 @@ export function WirdSetupScreen({ onStarted }: Props) {
               style={[styles.suraRow, { borderBottomColor: c.line }]}
             >
               <Text style={[styles.suraNo, { color: c.muted }]}>{f.num(index + 1)}</Text>
-              <Text style={[styles.suraName, { color: c.ink }]}>{lang === 'ar' ? item.name : `${item.tname}  ${item.name}`}</Text>
+              <Text style={[styles.suraName, { color: c.ink }]}>{isRtl(lang) ? item.name : `${item.tname}  ${item.name}`}</Text>
             </Pressable>
           )}
         />

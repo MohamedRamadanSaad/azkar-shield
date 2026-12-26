@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TAFSIRS } from '../../src/data/quranMeta';
-import { cleanQuran, DEFAULT_QURAN } from '../../src/domain/quranSettings';
-import { DEFAULT_SETTINGS } from '../../src/domain/settings';
+import { cleanQuran, DEFAULT_QURAN, sheetTab, sheetTabs } from '../../src/domain/quranSettings';
+import { DEFAULT_SETTINGS, inLanguage } from '../../src/domain/settings';
 import type { Settings } from '../../src/domain/types';
 import { oldCopies } from '../../src/services/quranDb';
 import type { AyahText } from '../../src/services/quranText';
@@ -101,13 +101,23 @@ describe('the tafsir setting and the database', () => {
     expect(cleanQuran({ tafsir: 'jalalayn' }).tafsir).toBe('muyassar');
   });
 
-  it('lists the three tafsirs from QuranEnc with their versions', () => {
+  it('lists the three tafsirs and the Urdu translation from QuranEnc with their versions', () => {
     expect(TAFSIRS.map((x) => [x.id, x.version])).toEqual([
       ['muyassar', '1.0.1'],
       ['mokhtasar', '1.0.0'],
       ['seraj', '1.0.0'],
+      ['junagarhi', '1.1.3'],
     ]);
     expect(TAFSIRS.every((x) => x.url.startsWith('https://quranenc.com/'))).toBe(true);
+  });
+
+  it('leads with the Urdu translation in Urdu alone', () => {
+    expect(sheetTabs('ur')).toEqual(['junagarhi', 'muyassar', 'mokhtasar', 'seraj', 'sarf']);
+    expect(sheetTabs('en')).not.toContain('junagarhi');
+    expect(sheetTab('junagarhi', 'ar')).toBe('muyassar');
+    const ur = inLanguage(DEFAULT_SETTINGS, 'ur');
+    expect([ur.language, ur.quran.tafsir]).toEqual(['ur', 'junagarhi']);
+    expect(inLanguage(ur, 'fr').quran.tafsir).toBe('muyassar');
   });
 
   it('deletes only the copies left by earlier builds of the Quran database', () => {

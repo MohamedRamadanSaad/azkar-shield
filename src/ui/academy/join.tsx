@@ -6,11 +6,11 @@ import { ageOn, birthOf, fold, joinProblems, SCHOOL_YEARS, tidyName, type JoinFi
 import { dateKey } from '../../domain/sessions';
 import { inLangDigits } from '../../i18n/format';
 import { sahabiIn, sahabiName, withRad } from '../../data/sahabaI18n';
-import { academyText as A, MUTUN } from '../../i18n/academy';
+import { academyLang, academyText as A, MUTUN } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Segmented } from '../components/Segmented';
-import { softCard } from '../theme';
+import { nastaliq, softCard } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
@@ -274,7 +274,7 @@ export function SahabiStory({ x }: { x: Sahabi }) {
               <Pill text={A.sahaba.about(x.about, x.woman)} />
             </View>
             <Text style={[p.storyTitle, { color: c.ink }]}>{said.title}</Text>
-            <Text style={[p.story, { color: c.ink }]}>{said.story}</Text>
+            <Text style={[p.story, { color: c.ink }, nastaliq(academyLang)]}>{said.story}</Text>
             <Text style={[k.rowSub, { color: c.muted }]}>{said.source}</Text>
           </View>
         </Card>

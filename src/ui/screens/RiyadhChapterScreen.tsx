@@ -12,7 +12,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
-import { RIYADH_TITLES_EN, RIYADH_TOC } from '../../data/riyadhToc';
+import { RIYADH_TOC } from '../../data/riyadhToc';
+import { riyadhTitle, riyadhUrdu } from '../../data/riyadhI18n';
+import { hadithData } from '../hadithData';
 import { riyadhPage } from '../../data/riyadhLoad';
 import {
   bareTitle,
@@ -33,9 +35,10 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon, type IconName } from '../components/Icon';
-import { FONTS, MIN_TOUCH, softCard, type Tokens } from '../theme';
+import { FONTS, MIN_TOUCH, nastaliq, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { RIYADH_STAR } from './RiyadhScreen';
+import { listSep } from '../../i18n/format';
 
 interface Props {
   page: number;
@@ -101,14 +104,16 @@ function inCards(items: readonly ReactNode[], isCard: readonly boolean[], c: Tok
 export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, rtl, lang } = useUi();
-  const sep = lang === 'ar' ? '، ' : ' · ';
+  const sep = listSep(lang);
   const r = settings.riyadh;
   const idx = INDEX.get(page) ?? 0;
   const entry = RIYADH_TOC[idx];
   const prev = idx > 0 ? RIYADH_TOC[idx - 1] : null;
   const next = idx < RIYADH_TOC.length - 1 ? RIYADH_TOC[idx + 1] : null;
-  const arabicUi = lang === 'ar';
-  const titleOf = (e: (typeof RIYADH_TOC)[number]) => bareTitle(arabicUi ? e.t : (RIYADH_TITLES_EN[e.p] ?? e.t));
+  // Urdu reads the Arabic pages, with the Encyclopedia's Urdu under each hadith it has.
+  const urdu = lang === 'ur';
+  const arabicUi = lang === 'ar' || urdu;
+  const titleOf = (e: (typeof RIYADH_TOC)[number]) => riyadhTitle(e, lang);
   const title = titleOf(entry);
   const ar = useMemo(() => riyadhPage(page, 'ar'), [page]);
   const shown = useMemo(() => (arabicUi ? ar : (riyadhPage(page, 'en') ?? ar)), [page, arabicUi, ar]);
@@ -194,6 +199,7 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
     const arabic = num !== undefined ? arabicHadith.get(num) : undefined;
     const favH = num !== undefined && r.favHadiths.includes(num);
     const source = arabicUi || arabicOnly ? b : (arabic ?? b);
+    const ur = urdu && num !== undefined ? hadithData(lang).tr?.hadiths[riyadhUrdu(num) ?? 0]?.text : undefined;
     const sourceExtra = arabicUi || arabicOnly ? extra : (arabic ? (arAttached.get(arabic) ?? []) : extra);
     return (
       <View
@@ -238,7 +244,8 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
             latin={!arabicUi && !arabicOnly}
           />
         ))}
-        {arabicOnly && t.riyadh.noTranslation ? <Text style={[styles.noTr, { color: c.muted }]}>{t.riyadh.noTranslation}</Text> : null}
+        {ur ? <Text testID={`riyadh-qt-${num}`} style={[styles.para, styles.translated, { color: c.ink }, nastaliq(lang, size - 4)]}>{ur}</Text> : null}
+        {(arabicOnly || (urdu && !ur)) && t.riyadh.noTranslation ? <Text style={[styles.noTr, { color: c.muted }]}>{t.riyadh.noTranslation}</Text> : null}
         {copied === num ? <Text style={[styles.copied, { color: c.accent }]}>{t.riyadh.copied}</Text> : null}
       </View>
     );
@@ -263,7 +270,7 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
         <View style={styles.head}>
           {entry.n !== undefined ? <HisnBadge label={f.num(entry.n)} size={48} fill={c.accent} stroke={c.accent} ink={c.onAccent} /> : null}
           <View style={styles.headText}>
-            <Text testID={arabicUi ? 'riyadh-arabic-chapter-title' : 'riyadh-chapter-title'} style={[styles.title, { color: c.ink }]}>
+            <Text testID={arabicUi && !urdu ? 'riyadh-arabic-chapter-title' : 'riyadh-chapter-title'} style={[styles.title, { color: c.ink }]}>
               {title}
             </Text>
             {entry.n !== undefined ? (
@@ -309,7 +316,7 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
           ) : null}
         </View>
           {ar?.a ? <Text style={[styles.audioError, { color: c.muted }]}>{audio === 'error' ? t.riyadh.audioFailed : t.riyadh.audioBy}</Text> : null}
-        {!arabicUi && t.riyadh.translation ? (
+        {(!arabicUi || urdu) && t.riyadh.translation ? (
           <View style={[styles.notice, { backgroundColor: c.accentSoft }]}>
             <Icon name="globe" size={16} color={c.accent} />
             <Text style={[styles.noticeText, { color: c.ink }]}>{t.riyadh.translation}</Text>

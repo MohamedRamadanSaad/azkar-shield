@@ -3,15 +3,17 @@
  * digits and no « · » separators (the dot reads like the digit zero «٠»).
  */
 import { toHijri } from '../domain/hijri';
-import type { Lang } from '../domain/types';
+import { isRtl, type Lang } from '../domain/types';
 import { toArabicDigits, toWesternDigits } from '../domain/arabic';
 
 /**
  * A typed count shown in the app's digits: the keypad sends Western digits,
  * so the text is kept as digits only and shown the way the language writes them.
  */
-/** Joins two parts of a line: Arabic uses its comma, since «·» reads like the digit zero there. */
-export const listSep = (lang: Lang): string => (lang === 'ar' ? '، ' : ' · ');
+/** Joins two parts of a line: Arabic and Urdu use their comma, since «·» reads like the digit zero there. */
+export const listSep = (lang: Lang): string => (isRtl(lang) ? '، ' : ' · ');
+/** The comma of the language, with its space. */
+export const comma = (lang: Lang): string => (isRtl(lang) ? '، ' : ', ');
 
 export function inLangDigits(typed: string, num: (n: string) => string): string {
   const western = toWesternDigits(typed).replace(/\D/g, '');
@@ -26,6 +28,7 @@ export const HIJRI_MONTHS: Record<Lang, readonly string[]> = {
   fr: ['Mouharram', 'Safar', 'Rabi’ al-Awwal', 'Rabi’ al-Akhir', 'Joumada al-Oula', 'Joumada al-Akhira', 'Rajab', 'Chaabane', 'Ramadan', 'Chawwal', 'Dhou al-Qi’da', 'Dhou al-Hijja'],
   de: ['Muharram', 'Safar', 'Rabi’ al-Awwal', 'Rabi’ al-Achir', 'Dschumada al-Ula', 'Dschumada al-Achira', 'Radschab', 'Scha’ban', 'Ramadan', 'Schawwal', 'Dhul-Qa’da', 'Dhul-Hiddscha'],
   pt: ['Muharram', 'Safar', 'Rabi’ al-Awwal', 'Rabi’ al-Akhir', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Sha’ban', 'Ramadão', 'Shawwal', 'Dhul-Qa’dah', 'Dhul-Hijjah'],
+  ur: ['محرم', 'صفر', 'ربیع الاول', 'ربیع الثانی', 'جمادی الاولیٰ', 'جمادی الثانیہ', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ'],
 };
 
 export const GREG_MONTHS: Record<Lang, readonly string[]> = {
@@ -34,6 +37,7 @@ export const GREG_MONTHS: Record<Lang, readonly string[]> = {
   fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
   de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
   pt: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
+  ur: ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'],
 };
 
 /** Sunday-first, matching Date.getDay(). */
@@ -43,6 +47,7 @@ export const WEEKDAYS: Record<Lang, readonly string[]> = {
   fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
   de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
   pt: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'],
+  ur: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'],
 };
 export const WEEKDAYS_SHORT: Record<Lang, readonly string[]> = {
   ar: ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
@@ -50,6 +55,7 @@ export const WEEKDAYS_SHORT: Record<Lang, readonly string[]> = {
   fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
   de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
   pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+  ur: ['اتوار', 'پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ'],
 };
 
 /** Era suffixes shown beside day numbers: «هـ» for Hijri, «م» for Gregorian. */
@@ -59,6 +65,7 @@ export const ERA: Record<Lang, { hijri: string; greg: string }> = {
   fr: { hijri: 'H', greg: 'apr. J.-C.' },
   de: { hijri: 'n. H.', greg: 'n. Chr.' },
   pt: { hijri: 'H', greg: 'd.C.' },
+  ur: { hijri: 'ھ', greg: 'ء' },
 };
 
 /** Era marks short enough for a calendar day cell (H = Hijri, G = Gregorian beside the calendar switch). */
@@ -68,6 +75,7 @@ export const ERA_SHORT: Record<Lang, { hijri: string; greg: string }> = {
   fr: { hijri: 'H', greg: 'G' },
   de: { hijri: 'H', greg: 'G' },
   pt: { hijri: 'H', greg: 'G' },
+  ur: { hijri: 'ھ', greg: 'ء' },
 };
 
 export interface Fmt {
@@ -330,5 +338,44 @@ const portuguese: Fmt = {
   },
 };
 
-export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english, fr: french, de: german, pt: portuguese };
+/** Urdu: Western digits, as most phones in Pakistan and India show them; «پیر، 23 نومبر», «13 جمادی الثانیہ 1448ھ». */
+const urdu: Fmt = {
+  lang: 'ur',
+  num: (n) => String(n),
+  percent: (n) => `${Math.round(n)}%`,
+  clock: english.clock,
+  countdown(fromMs, toMs) {
+    const { h, m, totalMin } = clockParts(fromMs, toMs);
+    if (totalMin === 0) return toMs > fromMs ? 'ایک منٹ سے کم میں' : 'ابھی';
+    const parts: string[] = [];
+    if (h > 0) parts.push(h === 1 ? '1 گھنٹہ' : `${h} گھنٹے`);
+    if (m > 0) parts.push(`${m} منٹ`);
+    return `${parts.join(' ')} بعد`;
+  },
+  countdownClock: plainClock,
+  times: (n) => (n === 1 ? 'ایک بار' : `${n} بار`),
+  days: (n) => (n === 0 ? 'آج' : `${n} دن`),
+  weekday: (d) => WEEKDAYS.ur[d.getDay()],
+  gregorian: (d) => `${WEEKDAYS.ur[d.getDay()]}، ${d.getDate()} ${GREG_MONTHS.ur[d.getMonth()]}`,
+  gregorianFull: (d) => `${d.getDate()} ${GREG_MONTHS.ur[d.getMonth()]} ${d.getFullYear()}ء`,
+  dayMonth: (d) => `${d.getDate()} ${GREG_MONTHS.ur[d.getMonth()]}`,
+  gregorianYear: (d) => `${WEEKDAYS.ur[d.getDay()]}، ${d.getDate()} ${GREG_MONTHS.ur[d.getMonth()]} ${d.getFullYear()}ء`,
+  hijri(d) {
+    const h = toHijri(d);
+    return `${h.day} ${HIJRI_MONTHS.ur[h.month - 1]} ${h.year}ھ`;
+  },
+  hijriShort(d) {
+    const h = toHijri(d);
+    return `${h.day} ${HIJRI_MONTHS.ur[h.month - 1]}`;
+  },
+  outOf: (a, b) => `${b} میں سے ${a}`,
+  duration(ms) {
+    const { h, m, s } = durationParts(ms);
+    if (h > 0) return m > 0 ? `${h} گھنٹے ${m} منٹ` : `${h} گھنٹے`;
+    if (m > 0) return s > 0 ? `${m} منٹ ${s} سیکنڈ` : `${m} منٹ`;
+    return `${s} سیکنڈ`;
+  },
+};
+
+export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english, fr: french, de: german, pt: portuguese, ur: urdu };
 export const fmt = (lang: Lang): Fmt => FORMATTERS[lang] ?? arabic;

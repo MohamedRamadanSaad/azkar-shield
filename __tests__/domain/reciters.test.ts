@@ -10,7 +10,7 @@ describe('the seventeen reciters (Mohamed, 14 Dec)', () => {
   });
 
   it('names every reciter in all five languages', () => {
-    for (const lang of ['ar', 'en', 'fr', 'de', 'pt'] as const) {
+    for (const lang of ['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const) {
       for (const r of RECITERS) expect(STRINGS[lang].quran.listen.reciters[r.id]).toBeTruthy();
     }
     expect(STRINGS.ar.quran.listen.reciters.alafasy).toBe('مشاري العفاسي');

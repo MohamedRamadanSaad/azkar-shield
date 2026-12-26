@@ -13,6 +13,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { TopBar } from '../components/TopBar';
 import { Chevron } from '../components/Chevron';
 import { HISN } from '../../data/hisn';
+import { hisnBook, hisnTitle } from '../../data/hisnI18n';
 import { searchHisn, toggleFavorite, type HisnChapter } from '../../domain/hisn';
 import { useApp } from '../../state/AppState';
 import { HisnBadge } from '../components/HisnBadge';
@@ -30,32 +31,33 @@ interface Props {
 
 export function HisnScreen({ onOpen, initialSearch = '' }: Props) {
   const { settings, updateSettings } = useApp();
-  const { t, f, tokens: c, rtl } = useUi();
+  const { t, f, tokens: c, rtl, lang } = useUi();
   const [tab, setTab] = useState<'all' | 'fav'>('all');
   const [query, setQuery] = useState(initialSearch);
   const [searching, setSearching] = useState(false);
   const favs = settings.hisnFavorites;
   const list = useMemo(() => {
     const base = tab === 'fav' ? favs.map((id) => HISN[id - 1]) : HISN;
-    return searchHisn(base, query);
-  }, [tab, favs, query]);
+    return searchHisn(base, query, hisnBook(lang));
+  }, [tab, favs, query, lang]);
   const last = settings.hisnLast ? HISN[settings.hisnLast - 1] : null;
   const toggle = (id: number) => updateSettings((s) => ({ ...s, hisnFavorites: toggleFavorite(s.hisnFavorites, id) }));
 
   const row = ({ item }: { item: HisnChapter }) => {
     const fav = favs.includes(item.id);
+    const title = hisnTitle(item, lang);
     return (
       <View style={[styles.row, { borderBottomColor: c.line }]}>
-        <Pressable testID={`hisn-row-${item.id}`} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => onOpen(item.id)} style={styles.rowMain}>
+        <Pressable testID={`hisn-row-${item.id}`} accessibilityRole="button" accessibilityLabel={title} onPress={() => onOpen(item.id)} style={styles.rowMain}>
           <HisnBadge label={f.num(item.id)} size={34} fill={c.accentSoft} stroke={c.accent} ink={c.ink} />
           <Text testID={`hisn-arabic-title-${item.id}`} style={[styles.rowTitle, { color: c.ink }]}>
-            {item.title}
+            {title}
           </Text>
         </Pressable>
         <Pressable
           testID={`hisn-star-${item.id}`}
           accessibilityRole="button"
-          accessibilityLabel={fav ? t.hisn.favRemove(item.title) : t.hisn.favAdd(item.title)}
+          accessibilityLabel={fav ? t.hisn.favRemove(title) : t.hisn.favAdd(title)}
           accessibilityState={{ selected: fav }}
           onPress={() => toggle(item.id)}
           style={styles.star}
@@ -126,7 +128,7 @@ export function HisnScreen({ onOpen, initialSearch = '' }: Props) {
           <Pressable testID="hisn-continue" accessibilityRole="button" onPress={() => onOpen(last.id)} style={[styles.continue, { backgroundColor: c.accentSoft }]}>
             <Icon name="bookmark" size={16} color={c.accent} />
             <Text testID="hisn-continue-arabic" style={[styles.continueText, { color: c.ink }]}>
-              {t.hisn.continueAt(last.title)}
+              {t.hisn.continueAt(hisnTitle(last, lang))}
             </Text>
             <Chevron direction={rtl ? 'left' : 'right'} color={c.muted} size={14} />
           </Pressable>

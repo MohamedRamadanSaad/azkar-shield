@@ -4,7 +4,7 @@
  */
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { METHODS } from '../../domain/prayerTimes';
-import type { CalcMethod, Lang } from '../../domain/types';
+import { isRtl, type CalcMethod, type Lang } from '../../domain/types';
 import type { Strings } from '../../i18n/strings';
 import { BottomSheet } from './BottomSheet';
 import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
@@ -21,7 +21,7 @@ interface Props {
 
 export function MethodPicker({ visible, value, onPick, onClose, tokens: c, t, lang }: Props) {
   return (
-    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={lang === 'ar'} maxHeight="85%" testID="method-picker">
+    <BottomSheet visible={visible} onClose={onClose} background={c.bg} rtl={isRtl(lang)} maxHeight="85%" testID="method-picker">
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{t.settings.methodPick}</Text>
         <Pressable testID="method-close" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={onClose} style={styles.close}>

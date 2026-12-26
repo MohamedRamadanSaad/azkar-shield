@@ -2,13 +2,14 @@
 import { Pressable, Text, View } from 'react-native';
 import { METHODS } from '../../../domain/prayerTimes';
 import { stepFontSize } from '../../../domain/settings';
-import type { CalcMethod } from '../../../domain/types';
+import type { AsrSchool, CalcMethod } from '../../../domain/types';
+import { Segmented } from '../../components/Segmented';
 import { SwitchRow } from '../../components/SettingsKit';
 import { locationLabel } from '../../useUi';
 import { styles, useSettingsLook } from './look';
 
 export function LocationSection({ locating, locError, onChoose, onGps, onMethod }: { locating: boolean; locError: boolean; onChoose: () => void; onGps: () => void; onMethod: () => void }) {
-  const { settings, updateSettings, t, f, c, card, row, divider, title, hint, h2, stepBtn, stepText } = useSettingsLook();
+  const { settings, updateSettings, t, f, c, card, row, divider, title, hint, h2, stepBtn, stepText, seg } = useSettingsLook();
   const methodAngles = (id: CalcMethod) => {
     const m = METHODS.find((x) => x.id === id)!;
     return t.settings.methodAngles(m.fajr, m.isha, m.ishaMinutes);
@@ -47,6 +48,19 @@ export function LocationSection({ locating, locError, onChoose, onGps, onMethod 
           <Pressable testID="method" accessibilityRole="button" accessibilityLabel={t.settings.methodPick} onPress={onMethod} style={styles.linkBtn}>
             <Text style={[styles.value, { color: c.accent }]}>{t.settings.choose}</Text>
           </Pressable>
+        </View>
+        <View style={[styles.langBlock, divider]}>
+          <Text style={title}>{t.settings.asr.title}</Text>
+          <Text style={hint}>{t.settings.asr.hint}</Text>
+          <Segmented
+            testID="asr-school"
+            label={t.settings.asr.title}
+            fill
+            value={settings.asr}
+            onChange={(asr: AsrSchool) => updateSettings((s) => ({ ...s, asr }))}
+            options={[{ value: 'standard', label: t.settings.asr.standard }, { value: 'hanafi', label: t.settings.asr.hanafi }]}
+            colors={seg}
+          />
         </View>
         <View style={row}>
           <Text style={title}>{t.settings.fontSize}</Text>

@@ -22,7 +22,7 @@ export interface UpdateConfig {
   readonly productionBuild: number;
 }
 
-const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
+const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
 
 /** Reads the file; anything malformed forces nobody. */
 export function cleanUpdateConfig(raw: unknown): UpdateConfig | null {

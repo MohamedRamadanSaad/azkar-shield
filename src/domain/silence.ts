@@ -28,7 +28,7 @@ export function silentWindows(now: Date, settings: Settings, days = 10): SilentW
   const out: SilentWindow[] = [];
   for (let i = 0; i < days; i++) {
     const day = addDays(now, i);
-    const times = computeDayTimes(day, settings.location, settings.offsets, settings.method);
+    const times = computeDayTimes(day, settings.location, settings.offsets, settings.method, settings.asr);
     for (const id of PRAYER_IDS) {
       const from = times[id].getTime() + after * 60_000;
       if (from > now.getTime()) out.push({ from, to: from + (id === 'dhuhr' && day.getDay() === 5 ? FRIDAY_LASTS : lasts) * 60_000 });

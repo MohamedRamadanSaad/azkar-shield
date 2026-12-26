@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import type { Place } from '../../data/places';
-import { computeDayTimes } from '../../domain/prayerTimes';
+import { asrAfter, computeDayTimes } from '../../domain/prayerTimes';
 import { forgetSound, pickAudioFile, pickRingtone } from '../../services/soundPick';
 import type { DeviceLocation, MuezzinId, PrayerId } from '../../domain/types';
 import { useApp } from '../../state/AppState';
@@ -57,7 +57,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [pickingMethod, setPickingMethod] = useState(false);
   const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
   const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
-  const todayTimes = computeDayTimes(new Date(), settings.location, settings.offsets, settings.method);
+  const todayTimes = computeDayTimes(new Date(), settings.location, settings.offsets, settings.method, settings.asr);
   const pickAdhanFile = async () => {
     const picked = await pickers.file();
     if (!picked) return;
@@ -88,13 +88,13 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       return;
     }
     const { method, ...location } = loc;
-    updateSettings((s) => ({ ...s, location, method: method ?? s.method }));
+    updateSettings((s) => ({ ...s, location, method: method ?? s.method, asr: asrAfter(s, method) }));
   };
 
   const pickPlace = (p: Place) => {
     setPicking(false);
     setLocError(false);
-    updateSettings((s) => ({ ...s, location: { latitude: p.latitude, longitude: p.longitude, label: p.name, placeId: p.id }, method: p.method }));
+    updateSettings((s) => ({ ...s, location: { latitude: p.latitude, longitude: p.longitude, label: p.name, placeId: p.id }, method: p.method, asr: asrAfter(s, p.method) }));
   };
 
   const stage = useStaged(5);

@@ -3,7 +3,7 @@
  * interface language, the ayah-number mark, and dates from wird day keys.
  */
 import { SURAS, TAFSIRS, type TafsirId } from '../data/quranMeta';
-import type { Lang } from '../domain/types';
+import { isRtl, type Lang } from '../domain/types';
 import { describe, refOf, type Portion, type PortionInfo } from '../domain/wird';
 import { fmt } from '../i18n/format';
 import type { Strings } from '../i18n/strings';
@@ -23,10 +23,10 @@ export function tafsirCredit(id: TafsirId, t: Strings, lang: Lang): { text: stri
  * digits the zeros are dots and it reads as a fraction (Quran review, 17 Dec). Kept as one piece
  * inside Arabic text.
  */
-export const tafsirVersion = (v: string, lang: Lang) => (lang === 'ar' ? `\u2066${v}\u2069` : v);
+export const tafsirVersion = (v: string, lang: Lang) => (isRtl(lang) ? `\u2066${v}\u2069` : v);
 
 /** Arabic name in Arabic, the Latin transliteration in other languages. */
-export const suraName = (sura: number, lang: Lang) => (lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
+export const suraName = (sura: number, lang: Lang) => (isRtl(lang) ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
 
 /** The end-of-ayah sign with its number (U+06DD and Arabic-Indic digits), as the Complex writes it; its font draws the medallion. */
 export const ayahMark = (aya: number) => `\u00a0\u06dd${fmt('ar').num(aya)}`;

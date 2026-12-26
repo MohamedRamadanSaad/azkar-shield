@@ -12,6 +12,7 @@ trimming inside the text — and records the version.
 
 Usage:
   python3 scripts/hadeethenc/build.py --fetch            all hadiths from the API (needs hadeethenc.com)
+  python3 scripts/hadeethenc/build.py --lang ur          one translation alone, for the hadiths already in the app
   python3 scripts/hadeethenc/build.py --sample           the small sample in this folder (development only)
 
 --fetch also builds src/data/hadeethenc.<lang>.ts for the app's other languages
@@ -37,7 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'src', 'data', 'hadeethenc.ts')
 RAW = os.path.join(HERE, 'raw')
 BASE = 'https://hadeethenc.com'
-TRANSLATIONS = ('en', 'fr', 'de', 'pt')
+TRANSLATIONS = ('en', 'fr', 'de', 'pt', 'ur')
 
 
 def get(url: str, binary: bool = False):
@@ -213,6 +214,10 @@ if __name__ == '__main__':
         arabic_ids = {int(h['id']) for h in built[2]}
         for lang in TRANSLATIONS:
             fetch_translation(lang, arabic_ids)
+    elif '--lang' in sys.argv:
+        with open(OUT, encoding='utf-8') as f:
+            ours = json.loads(f.read().split('HADITHS: readonly Hadith[] = ', 1)[1].rstrip().rstrip(';'))
+        fetch_translation(sys.argv[sys.argv.index('--lang') + 1], {h['id'] for h in ours})
     elif '--sample' in sys.argv:
         build(*sample())
     else:

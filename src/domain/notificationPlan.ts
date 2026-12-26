@@ -85,7 +85,7 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
   const place = locationLabel(settings.location, settings.language ?? 'ar');
   for (let i = 0; i < days; i++) {
     const day = addDays(now, i);
-    const times = computeDayTimes(day, settings.location, settings.offsets, settings.method);
+    const times = computeDayTimes(day, settings.location, settings.offsets, settings.method, settings.asr);
     const dk = dateKey(day);
 
     for (const id of PRAYER_IDS) {
@@ -291,7 +291,7 @@ export function nudgesAt(now: Date, settings: Settings, days = 10): Nudge[] {
  * every vibrating reminder up to that moment.
  */
 export function sessionEnd(kind: SessionKind, now: Date, settings: Settings): Date {
-  const times = (d: Date) => computeDayTimes(d, settings.location, settings.offsets, settings.method);
+  const times = (d: Date) => computeDayTimes(d, settings.location, settings.offsets, settings.method, settings.asr);
   const today = times(now);
   if (kind === 'm') return today.sunrise;
   return now.getTime() < today.fajr.getTime() ? times(addDays(now, -1)).maghrib : today.maghrib;

@@ -10,12 +10,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { readSarf, rowWords, type SarfRow, type SarfWord } from '../../domain/sarf';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
+import { comma } from '../../i18n/format';
 
 export function SarfTable({ ayahText, rows }: { ayahText: string; rows: readonly SarfRow[] }) {
   const { t, tokens: c, lang } = useUi();
   const s = t.wird.sheet.sarf;
   const [open, setOpen] = useState<number | null>(null);
-  const kind = (w: SarfWord) => (w.allah ? s.allah : w.kinds.map((k) => s.tags[k] ?? k).join(lang === 'ar' ? '، ' : ', '));
+  const kind = (w: SarfWord) => (w.allah ? s.allah : w.kinds.map((k) => s.tags[k] ?? k).join(comma(lang)));
   const state = (w: SarfWord) => (w.caseOf ? s.caseOf[w.caseOf] : w.mood ? s.mood[w.mood] : '—');
   const details = (w: SarfWord): [string, string][] => {
     const out: [string, string][] = [];

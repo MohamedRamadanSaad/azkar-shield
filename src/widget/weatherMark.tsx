@@ -8,6 +8,7 @@ import { OverlapWidget, SvgWidget } from 'react-native-android-widget';
 import type { Snapshot } from '../domain/snapshot';
 import { MARK_STYLE, markInk, weatherMarkSvg, type MarkStyle } from '../art/weatherMark';
 import type { WidgetSize } from './ShieldWidgets';
+import { isRtl } from '../domain/types';
 
 type Style = Record<string, unknown>;
 const BACKGROUND = ['backgroundColor', 'backgroundGradient'] as const;
@@ -38,7 +39,7 @@ export function withWeatherMark(el: ReactElement, s: Snapshot, size: WidgetSize 
   const radius = typeof st.borderRadius === 'number' ? st.borderRadius : 24;
   const light = s.look ? s.look.id === 'base-light' : s.theme === 'light';
   const text = s.look?.text ?? (light ? '#1B1F27' : '#FFFFFF');
-  const svg = weatherMarkSvg(kind, W, H, radius, s.lang === 'ar', markInk(light, text, style), style, !!s.wxNight, !!s.wxDim, s.sky.moonPhase);
+  const svg = weatherMarkSvg(kind, W, H, radius, isRtl(s.lang), markInk(light, text, style), style, !!s.wxNight, !!s.wxDim, s.sky.moonPhase);
   const back: Style = { width: 'match_parent', height: 'match_parent', borderRadius: radius };
   for (const k of BACKGROUND) if (st[k] !== undefined) back[k] = st[k];
   const front: Style = { ...st };

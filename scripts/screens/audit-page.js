@@ -18,7 +18,7 @@
  */
 // eslint-disable-next-line no-unused-vars
 function __audit({ lang, mode }) {
-  const rtl = lang === 'ar';
+  const rtl = lang === 'ar' || lang === 'ur';
   const issues = [];
   const vw = window.innerWidth;
   // ﷺ (U+FDFA) and ﷻ (U+FDFB) belong after the names in every language.
@@ -243,7 +243,7 @@ function __audit({ lang, mode }) {
 
     // Script: Arabic letters in another language, Latin words in Arabic.
     if (!rtl && !PEOPLE_WROTE && ARABIC.test(text) && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER)) add('wrong-script', el, 'Arabic letters in a non-Arabic interface');
-    if (rtl && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER) && LATIN.test(text.replace(LATIN_OK_TOKENS, '')))
+    if (lang === 'ar' && !hasAncestorId(el, ARABIC_ORIGINAL) && !hasAncestorId(el, LATIN_OK_CONTAINER) && LATIN.test(text.replace(LATIN_OK_TOKENS, '')))
       add('wrong-script', el, 'Latin letters in the Arabic interface');
 
     // Alignment: text should sit against the reading edge unless centred.

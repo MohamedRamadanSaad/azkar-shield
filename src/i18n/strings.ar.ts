@@ -564,6 +564,7 @@ export const ar = {
     fillHint: 'اختر الكلمة الناقصة',
     fillWrong: 'ليست هذه، حاول مرة أخرى',
     reciteHint: 'اقرأ الحديث من حفظك، ثم اكشفه وقارن',
+    footnotes: 'الحواشي',
     recallMeaning: 'تذكّر معنى الآيات، ثم اضغط لترى التفسير',
     reveal: 'اكشف الحديث',
     memorised: 'حفظته',
@@ -722,6 +723,7 @@ export const ar = {
       tafsir: 'التفسير وتحليل الكلمات',
       /** The three tafsirs: the button over the text, and the book and who issued it, under it. */
       books: {
+        junagarhi: { tab: 'الأردية', name: 'ترجمة معاني القرآن الكريم إلى الأردية', by: 'محمد جوناكري' },
         muyassar: { tab: 'الميسر', name: 'التفسير الميسر', by: 'مجمع الملك فهد لطباعة المصحف الشريف' },
         mokhtasar: { tab: 'المختصر', name: 'المختصر في تفسير القرآن الكريم', by: 'مركز تفسير للدراسات القرآنية' },
         seraj: { tab: 'معاني الكلمات', name: 'معاني الكلمات، من كتاب «السراج في بيان غريب القرآن»', by: '' },
@@ -1433,6 +1435,7 @@ export const ar = {
     method: 'طريقة الحساب',
     methodPick: 'اختر طريقة الحساب',
     methodNote: 'تختلف الطرق في وقتي الفجر والعشاء فقط. اختر طريقة مسجدك، وتتغير تلقائيًا عند اختيار مدينة.',
+    asr: { title: 'وقت العصر', hint: 'يبدأ عند الجمهور حين يصير ظل الشيء مثله سوى ظل الزوال، وفي المشهور عن أبي حنيفة حين يصير مثليه. اختر ما عليه مسجدك.', standard: 'الجمهور', hanafi: 'الحنفية' },
     methodAngles: (fajr: number, isha: number | null, minutes: number | null) =>
       `الفجر ${arDeg(fajr)}، العشاء ${isha === null ? `بعد المغرب بـ${fmt('ar').num(minutes ?? 0)} دقيقة` : arDeg(isha)}`,
     offsets: 'تعديل الأوقات بالدقائق',
@@ -1621,7 +1624,7 @@ export const ar = {
     note: 'التواريخ حسب تقويم أم القرى، وتتعدّل بداية الشهر تلقائيًا عند إعلان رؤية الهلال.',
     noteSighted: 'بداية هذا الشهر حسب رؤية الهلال المعلنة.',
   },
-  places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة، باريس…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر', france: 'مدن فرنسا', germany: 'مدن ألمانيا', portugal: 'مدن البرتغال' } },
+  places: { title: 'اختر المدينة أو الحي', search: 'ابحث: إشبيلية، جدة، القاهرة، باريس…', searchA11y: 'بحث عن مدينة أو حي', useGps: 'استخدم موقعي الحالي (GPS)', empty: 'لا توجد نتائج', groups: { riyadh: 'أحياء الرياض', saudi: 'مدن السعودية', egypt: 'مدن مصر', france: 'مدن فرنسا', germany: 'مدن ألمانيا', portugal: 'مدن البرتغال', pakistan: 'مدن باكستان', india: 'مدن الهند' } },
   notif: {
     // Kept short: a heads-up banner shows one line of title and one of body.
     prayerTitle: (name: string) => `حان وقت صلاة ${name}`,

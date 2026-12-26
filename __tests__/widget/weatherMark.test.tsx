@@ -133,6 +133,6 @@ describe('the weather behind the widgets', () => {
 
   it('has its switch in every language', () => {
     expect(WIDGET_SETTINGS_TEXT.ar.mark).toBe('رسم الطقس في الخلفية');
-    for (const lang of ['en', 'fr', 'de', 'pt'] as const) expect(WIDGET_SETTINGS_TEXT[lang].mark.length).toBeGreaterThan(5);
+    for (const lang of ['en', 'fr', 'de', 'pt', 'ur'] as const) expect(WIDGET_SETTINGS_TEXT[lang].mark.length).toBeGreaterThan(5);
   });
 });

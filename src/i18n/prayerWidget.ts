@@ -80,4 +80,16 @@ export const PRAYER_WIDGET_TEXT: Record<Lang, PrayerWidgetText> = {
     openAzkar: (s, st) => `Adhkar da ${s.toLowerCase()}, ${st}, abrir`,
     names: { wide: 'Próxima oração', list: 'Próxima oração: lista', arc: 'Próxima oração: arco', times: 'Horários e arco', line: 'Linha do dia' },
   },
+  ur: {
+    next: 'اگلی نماز',
+    sunrise: 'طلوع',
+    sunset: 'غروب',
+    session: { m: 'صبح', e: 'شام' },
+    read: 'پڑھ لیے',
+    now: 'وقت ہو گیا',
+    missed: 'نہیں پڑھے',
+    setPlace: 'اپنا مقام مقرر کریں',
+    openAzkar: (s, st) => `${s} کے اذکار، ${st}، کھولیں`,
+    names: { wide: 'اگلی نماز', list: 'اگلی نماز: فہرست', arc: 'اگلی نماز: قوس', times: 'اوقات اور قوس', line: 'دن کی لکیر' },
+  },
 };

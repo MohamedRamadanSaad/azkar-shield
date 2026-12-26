@@ -17,7 +17,15 @@ export const FONTS = {
   quranBold: 'Amiri_700Bold',
   /** The King Fahd Complex's Hafs font: the mushaf pages and the ayah text. */
   mushaf: 'KFGQPCHafs',
+  /** Urdu reading texts (meanings, hadith, adhkar): the script Urdu readers know. The interface keeps the Naskh font. */
+  nastaliq: 'NotoNastaliqUrdu_400Regular',
 } as const;
+
+/**
+ * Lays an Urdu reading text in Nastaliq: its words slope down, so a line needs about twice its size.
+ * Spread after a text's own style; for the other languages it changes nothing.
+ */
+export const nastaliq = (lang: string, size = 15) => (lang === 'ur' ? ({ fontFamily: FONTS.nastaliq, fontSize: size, lineHeight: Math.round(size * 2.15), writingDirection: 'rtl' } as const) : null);
 
 export const GOLD = {
   light: '#F6DC8C',

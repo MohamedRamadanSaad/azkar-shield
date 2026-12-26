@@ -1,4 +1,5 @@
 /** طالب العلم: choosing what to learn, the virtue of seeking knowledge, and the gender pick. */
+import { nastaliq } from '../../theme';
 import { Text, View } from 'react-native';
 import { Icon } from '../../components/Icon';
 import { Segmented } from '../../components/Segmented';
@@ -30,7 +31,7 @@ export function TalibVirtue() {
   const tr = data.tr?.hadiths[VIRTUE_ID]?.text;
   // Three sentences, as far as the Arabic shown (Islamic review, 16 Dec), closed with «…» and the
   // quotation mark it opened.
-  const cut = tr ? tr.split(/(?<=[.!])\s+/).slice(0, 3).join(' ').replace(/[.!]$/, '') : '';
+  const cut = tr ? tr.split(/(?<=[.!۔])\s+/).slice(0, 3).join(' ').replace(/[.!۔]$/, '') : '';
   const opened = (cut.match(/"/g) ?? []).length % 2 === 1 ? '"' : (cut.match(/«/g) ?? []).length > (cut.match(/»/g) ?? []).length ? '\u00a0»' : (cut.match(/“/g) ?? []).length > (cut.match(/”/g) ?? []).length ? '”' : (cut.match(/„/g) ?? []).length > (cut.match(/“/g) ?? []).length ? '“' : '';
   const trCut = cut ? `${cut}…${opened}` : '';
   return (
@@ -42,7 +43,7 @@ export function TalibVirtue() {
       <Text testID="talib-virtue-lead-arabic" style={[styles.small, { color: c.muted }]}>{h.text.slice(0, q).trim()}</Text>
       <Text testID="talib-virtue-arabic" style={[styles.hadithLine, HADITH_TEXT, { color: c.ink }]}>{`«${words}»`}</Text>
       <Text testID="talib-virtue-source-arabic" style={[styles.small, { color: c.muted }]}>{`${h.attribution} (${h.grade})`}</Text>
-      {lang !== 'ar' && trCut ? <Text style={[styles.body, { color: c.muted }]}>{trCut}</Text> : null}
+      {lang !== 'ar' && trCut ? <Text style={[styles.body, { color: c.muted }, nastaliq(lang, 14)]}>{trCut}</Text> : null}
     </View>
   );
 }

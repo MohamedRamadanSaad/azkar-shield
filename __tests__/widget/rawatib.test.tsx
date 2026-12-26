@@ -74,7 +74,7 @@ describe('the rawatib line', () => {
   it('is never cut: whole lines on one line each, no wider than the widget, at 10 dp or more', () => {
     const times = [at(5, 20), at(12, 30), at(12, 30, new Date(2026, 11, 25)), at(17, 30), at(19, 30)];
     const sizes = [{ width: 180, height: 110 }, { width: 250, height: 110 }, { width: 250, height: 180 }, { width: 340, height: 170 }, { width: 340, height: 300 }, { width: 110, height: 180 }, { width: 170, height: 300 }];
-    for (const lang of ['ar', 'en', 'fr', 'de', 'pt'] as const)
+    for (const lang of ['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const)
       for (const font of [1, 1.3])
         for (const when of times) {
           const s = snap(when, lang, { widgetFont: font });

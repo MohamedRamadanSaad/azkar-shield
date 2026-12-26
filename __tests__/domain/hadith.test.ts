@@ -111,7 +111,7 @@ describe('the encyclopedia data', () => {
 });
 
 describe('the encyclopedia translations', () => {
-  it.each(['en', 'fr', 'de', 'pt'] as const)('%s: its own version, only known hadiths, and some text in each', (lang) => {
+  it.each(['en', 'fr', 'de', 'pt', 'ur'] as const)('%s: its own version, only known hadiths, and some text in each', (lang) => {
     const tr = hadithTranslation(lang)!;
     expect(tr.lang).toBe(lang);
     // Its terms: give the translation's version number and keep its version information.

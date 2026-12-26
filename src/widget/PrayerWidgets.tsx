@@ -19,7 +19,7 @@ import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from
 import type { Snapshot } from '../domain/snapshot';
 import { weatherOver, wordsClip, wxFaint, wxOf, wxRays, wxToneOf, type Rect } from '../art/weatherOver';
 import type { AzkarDayLine } from '../domain/azkarDay';
-import type { SessionKind } from '../domain/types';
+import { isRtl, type SessionKind } from '../domain/types';
 import { fmt } from '../i18n/format';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { shieldSvg } from './svg';
@@ -57,7 +57,7 @@ const MISSED = '#F0A39C';
 const CLEAR: ColorProp = '#00000000';
 
 const line = (size: number) => Math.ceil(size * LINE_EM);
-const rtlOf = (s: Snapshot) => s.lang === 'ar';
+const rtlOf = (s: Snapshot) => isRtl(s.lang);
 /** Children in reading order: Arabic rows run right to left. */
 const ordered = (s: Snapshot, items: ReactElement[]) => (rtlOf(s) ? [...items].reverse() : items);
 

@@ -536,6 +536,7 @@ export const en: Strings = {
     fillHint: 'Choose the missing word',
     fillWrong: 'Not this one, try again',
     reciteHint: 'Say the hadith from memory, then reveal it and compare',
+    footnotes: 'Notes',
     recallMeaning: 'Recall what the verses mean, then tap to see the tafsir',
     reveal: 'Reveal the hadith',
     memorised: 'I memorised it',
@@ -693,6 +694,7 @@ export const en: Strings = {
       share: 'Share',
       tafsir: 'Tafsir and word analysis',
       books: {
+        junagarhi: { tab: 'Urdu', name: 'Urdu translation of the meanings of the Quran', by: 'Muhammad Junagarhi' },
         muyassar: { tab: 'Muyassar', name: 'Al-Tafsir al-Muyassar', by: "King Fahd Glorious Qur'an Printing Complex" },
         mokhtasar: { tab: 'Mukhtasar', name: "Al-Mukhtasar fi Tafsir al-Qur'an al-Karim", by: 'Tafsir Center for Quranic Studies' },
         seraj: { tab: 'Word meanings', name: 'Word meanings, from Al-Siraj fi Bayan Gharib al-Quran', by: '' },
@@ -1377,6 +1379,7 @@ export const en: Strings = {
     method: 'Calculation method',
     methodPick: 'Choose a calculation method',
     methodNote: 'Methods differ only in Fajr and Isha. Choose the one your mosque uses; it changes by itself when you pick a city.',
+    asr: { title: 'Asr time', hint: 'Beyond the shadow at noon, it begins when a shadow is as long as its object in most schools, and twice as long in the well-known Hanafi view. Choose what your mosque follows.', standard: 'Most schools', hanafi: 'Hanafi' },
     methodAngles: (fajr, isha, minutes) => `Fajr ${fajr}°, Isha ${isha === null ? `${minutes} min after Maghrib` : `${isha}°`}`,
     offsets: 'Adjust times by minutes',
     offsetsHint: 'If your mosque calls the adhan a minute after the app, press + once. Alerts and widgets update by themselves.',
@@ -1563,7 +1566,7 @@ export const en: Strings = {
     note: 'Dates follow the Umm al-Qura calendar; a month start is updated automatically when a moon sighting is announced.',
     noteSighted: 'This month starts as announced by the moon sighting.',
   },
-  places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities', portugal: 'Portuguese cities' } },
+  places: { title: 'Choose a city or district', search: 'Search: Ishbiliyah, Jeddah, Cairo, Paris…', searchA11y: 'Search for a city or district', useGps: 'Use my current location (GPS)', empty: 'No results', groups: { riyadh: 'Riyadh districts', saudi: 'Saudi cities', egypt: 'Egyptian cities', france: 'French cities', germany: 'German cities', portugal: 'Portuguese cities', pakistan: 'Cities of Pakistan', india: 'Cities of India' } },
   notif: {
     prayerTitle: (name) => `Time for ${name}`,
     preTitle: (name, minutes) => `${minutes} ${minutes === '1' ? 'minute' : 'minutes'} left until the ${name} adhan`,

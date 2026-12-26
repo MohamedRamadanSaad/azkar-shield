@@ -26,7 +26,13 @@ export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 export const SETTINGS_VERSION = 7;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
-export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
+export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
+/** The app in another language: in Urdu an ayah's sheet opens on its Urdu translation, and leaves it with the language. */
+export const inLanguage = (s: Settings, language: Lang): Settings => ({
+  ...s,
+  language,
+  quran: language === 'ur' && s.language !== 'ur' ? { ...s.quran, tafsir: 'junagarhi' } : s.quran.tafsir === 'junagarhi' && language !== 'ur' ? { ...s.quran, tafsir: 'muyassar' } : s.quran,
+});
 export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
 export const DEFAULT_THEME_ID = DESIGN.theme;
 /** Voices removed in v3 and what replaces them. */
@@ -93,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
   method: 'ummalqura',
+  asr: 'standard',
   fontSize: DEFAULT_FONT_SIZE,
   tapAnywhere: false,
   azkarSettingsSeen: false,
@@ -221,6 +228,7 @@ export function mergeSettings(raw: unknown): Settings {
         }
       : DEFAULT_SETTINGS.location,
     method: isCalcMethod(s.method) ? s.method : (RENAMED_METHODS[String(s.method)] ?? 'ummalqura'),
+    asr: s.asr === 'hanafi' ? 'hanafi' : 'standard',
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
     azkarSettingsSeen: s.azkarSettingsSeen === true,

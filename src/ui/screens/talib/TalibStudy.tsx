@@ -1,11 +1,12 @@
 /** طالب العلم: memorising and reviewing, hadith after hadith or verse after verse, and the stage review. */
+import { nastaliq } from '../../theme';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { gapsOf, learn, reviewed, stageReviewed, wordsOf } from '../../../domain/talib';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
 import { ayahOf } from '../../../domain/talibSources';
-import { useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
+import { lessonBook, useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
 import { refOf } from '../../../domain/wird';
 import { ARABIC_TEXT, tafsirCredit } from '../../quranUi';
 import { AyahNumberMark } from '../../mushaf/QuranWord';
@@ -14,7 +15,7 @@ import { HADITH_TEXT, HadithWords, VerseBlock, rtlArrow, styles } from './shared
 import { TALIB_COLORS as K } from './palette';
 
 export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; onDone: () => void }) {
-  const { t, f, tokens: c, rtl } = useUi();
+  const { t, f, tokens: c, rtl, lang } = useUi();
   const v = useTalib();
   // The queue is fixed when the screen opens, so it does not shift as the hadiths are marked.
   const [queue] = useState<readonly TalibHadith[]>(() =>
@@ -99,7 +100,7 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
         <Text testID="talib-lead-arabic" style={[styles.small, { color: c.muted }]}>{cur.lead}</Text>
         <HadithWords matn={cur.matn} hidden={step === 2 && !shown} blanks={step === 1 ? gaps : undefined} filled={filled} />
         <Text testID="talib-source-arabic" style={[styles.small, { color: c.muted }]}>{cur.source}</Text>
-        {cur.tr && step === 0 ? <Text style={[styles.body, { color: c.muted }]}>{cur.tr}</Text> : null}
+        {cur.tr && step === 0 ? <Text style={[styles.body, { color: c.muted }, nastaliq(lang, 14)]}>{cur.tr}</Text> : null}
       </View>
 
       {step === 0 ? (
@@ -218,6 +219,7 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
   const choices = useVerseChoices([g]);
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [choice, setChoice] = useState<number | null>(null);
+  const [notes, setNotes] = useState(false);
   const options = useMemo(() => {
     const list = choices?.get(g) ?? [];
     if (list.length < 3) return null;
@@ -234,8 +236,15 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
         <Icon name="quran" size={16} color={SECTION_COLORS.quran} />
         <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
       </View>
-      <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{entry.tafsir}</Text>
-      <Text testID="talib-tafsir-credit" style={[styles.credit, { color: c.muted }]}>{tafsirCredit('muyassar', t, lang).text}</Text>
+      <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }, nastaliq(lang)]}>{entry.tafsir}</Text>
+      {entry.notes ? (
+        <Pressable testID="talib-notes" accessibilityRole="button" accessibilityState={{ expanded: notes }} onPress={() => setNotes(!notes)} style={styles.row}>
+          <Text style={[styles.label, { color: SECTION_COLORS.quran, paddingVertical: 10 }]}>{t.talib.footnotes}</Text>
+          <Icon name={notes ? 'up' : 'down'} size={16} color={SECTION_COLORS.quran} />
+        </Pressable>
+      ) : null}
+      {entry.notes && notes ? <Text testID="talib-notes-text-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }, nastaliq(lang, 15)]}>{entry.notes}</Text> : null}
+      <Text testID="talib-tafsir-credit" style={[styles.credit, { color: c.muted }]}>{tafsirCredit(lessonBook(lang), t, lang).text}</Text>
     </View>
   );
   if (!entry.verses?.length)
@@ -327,7 +336,7 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
 
 /** The whole stage's review: each hadith hidden, revealed one by one, then «راجعتها كلها». */
 function StageReview({ queue, onDone }: { queue: readonly TalibHadith[]; onDone: () => void }) {
-  const { t, f, tokens: c } = useUi();
+  const { t, f, tokens: c, lang } = useUi();
   const v = useTalib();
   const [shown, setShown] = useState<number[]>([]);
   return (
@@ -341,7 +350,7 @@ function StageReview({ queue, onDone }: { queue: readonly TalibHadith[]; onDone:
             <>
               <Text style={[styles.small, { color: SECTION_COLORS.quran }]}>{q.lead}</Text>
               <VerseBlock entry={q} size={20} />
-              {shown.includes(i) ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }]}>{q.tafsir}</Text> : <Text style={[styles.small, { color: c.muted }]}>{t.talib.recallMeaning}</Text>}
+              {shown.includes(i) ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }, nastaliq(lang)]}>{q.tafsir}</Text> : <Text style={[styles.small, { color: c.muted }]}>{t.talib.recallMeaning}</Text>}
             </>
           ) : (
             <HadithWords matn={q.matn} hidden={!shown.includes(i)} />

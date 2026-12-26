@@ -255,6 +255,8 @@ const TAFSIRS = [
   { id: 'mokhtasar', key: 'arabic_mokhtasar', file: 'quranenc-arabic_mokhtasar-v1.0.0.json', name: 'المختصر في تفسير القرآن الكريم', by: 'مركز تفسير للدراسات القرآنية', version: '1.0.0', date: '2017-02-15' },
   // QuranEnc names this one «معاني الكلمات» and names no author on its page; so does the app.
   { id: 'seraj', key: 'arabic_seraj', file: 'quranenc-arabic_seraj-v1.0.0.json', name: 'معاني الكلمات', by: '', version: '1.0.0', date: '2017-02-15' },
+  // For the app in Urdu: the translation of the meanings with its notes under it, numbered as in the text.
+  { id: 'junagarhi', key: 'urdu_junagarhi', file: 'quranenc-urdu_junagarhi-v1.1.3.json', name: 'ترجمۂ معانیِ قرآن', by: 'مولانا محمد جوناگڑھی', version: '1.1.3', date: '2025-08-13' },
 ];
 const tafsirSums = {};
 const tafsirs = Object.fromEntries(
@@ -269,7 +271,7 @@ const tafsirs = Object.fromEntries(
     });
     // معاني الكلمات explains the uncommon words only: an ayah may have none. The other two explain every ayah.
     if (d.id !== 'seraj' && rows.some((r) => !r.translation.trim())) fail(`${d.file}: an ayah without tafsir`);
-    const texts = rows.map((r) => r.translation);
+    const texts = rows.map((r) => (r.footnotes ? `${r.translation}\n\n${r.footnotes}` : r.translation));
     tafsirSums[d.id] = { file: fileSum, text: sha(texts.map((t, g) => `${ayahs[g].sura}|${ayahs[g].aya}|${t}\n`).join('')) };
     return [d.id, texts];
   }),
@@ -551,7 +553,7 @@ export const TAFSIR_GROUP_STARTS: readonly number[] = ${JSON.stringify(groupStar
 const samplePages = new Set([1, 2, 3, 22, 23, 42, 78, 79, 562, 582, 583, 603, 604]);
 const sample = {
   ayahs: ayahs
-    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], sarf: sarf[g], tajweed: tajweedUnits(g, TAJWEED.ayahs[String(g)] ?? []) }))
+    .map((a, g) => ({ g, ...a, page: lastStartAtOrBefore(pageStarts, g), tafsir: tafsirs.muyassar[g], mokhtasar: tafsirs.mokhtasar[g], seraj: tafsirs.seraj[g], junagarhi: tafsirs.junagarhi[g], sarf: sarf[g], tajweed: tajweedUnits(g, TAJWEED.ayahs[String(g)] ?? []) }))
     .filter((a) => samplePages.has(a.page)),
   pages: MUSHAF.filter((p) => samplePages.has(p.page)).map((p) => ({
     page: p.page,

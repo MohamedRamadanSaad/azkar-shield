@@ -53,7 +53,7 @@ const SIZES = [
 const sizesOf = (name: string) => [MIN[name], ...SIZES.filter((z) => z.width >= MIN[name].width && z.height >= MIN[name].height)];
 /** Long month names: Jumada al-Akhirah with November, Rabi' al-Awwal with September; and today. */
 const DAYS = [new Date(2026, 10, 25, 9, 0), new Date(2026, 8, 16, 14, 0), new Date(2026, 11, 21, 7, 23)];
-const LANGS: Lang[] = ['ar', 'en', 'fr', 'de', 'pt'];
+const LANGS: Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
 
 function snap(day: Date, lang: Lang, font: number): Snapshot {
   return buildSnapshot(day, { ...DEFAULT_SETTINGS, onboarded: true, language: lang, widgetFont: font } as Settings, EMPTY_PROGRESS);

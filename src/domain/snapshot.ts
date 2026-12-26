@@ -17,7 +17,7 @@ import { summarize, type SessionSummary } from './progress';
 import { activeSession, sessionKey, type ActiveSession } from './sessions';
 import { azkarDay, type AzkarDay } from './azkarDay';
 import { RIYADH } from './settings';
-import type { DayTimes, IconKey, Lang, PrayerId, ProgressState, Settings, SessionKind, WidgetShow, WidgetTheme } from './types';
+import { isRtl, type DayTimes, type IconKey, type Lang, type PrayerId, type ProgressState, type Settings, type SessionKind, type WidgetShow, type WidgetTheme } from './types';
 import { autoPhase, widgetLook, type WidgetLook } from './widgetLook';
 import { SURAS } from '../data/quranMeta';
 import { isDayAt, shownWeather, weatherDim, weatherKind, type Weather, type WeatherKind } from './weather';
@@ -153,7 +153,7 @@ export function wirdCard(now: Date, w: WirdSettings, fajr: Date, lang: Lang): Wi
   const today = todayOf(plan, wirdDay(now, w.dayStart, fajr));
   const pct = f.percent(today.progress * 100);
   if (today.finished) return { state: 'finished', title: t.wird.done.title, line: t.wird.done.accept, sub: '', progress: 1, percentLabel: pct };
-  const name = (sura: number) => (lang === 'ar' ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
+  const name = (sura: number) => (isRtl(lang) ? SURAS[sura - 1].name : SURAS[sura - 1].tname);
   const range = (from: number, to: number) => {
     const d = describe(plan.startAyah, { from, to });
     return { line: t.wird.range(t.wird.ref(name(d.first.sura), d.first.aya), t.wird.ref(name(d.last.sura), d.last.aya)), pages: t.wird.pagesRange(d.fromPage, d.toPage) };
@@ -191,22 +191,22 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const lang = settings.language ?? 'ar';
   const f = fmt(lang);
   const t = strings(lang);
-  const today = computeDayTimes(now, settings.location, settings.offsets, settings.method);
+  const today = computeDayTimes(now, settings.location, settings.offsets, settings.method, settings.asr);
   const session = activeSession(now, today);
   const azkar = userAzkar(settings);
   const summary = summarize(progress, session.key, azkar);
-  const upcoming = nextPrayer(now, settings.location, settings.offsets, settings.method);
+  const upcoming = nextPrayer(now, settings.location, settings.offsets, settings.method, settings.asr);
   // The list always marks the next prayer. Once Isha has passed the next one
   // is tomorrow's Fajr, so the list moves on to tomorrow's times.
-  const listTimes = upcoming.at.getDate() === now.getDate() ? today : computeDayTimes(upcoming.at, settings.location, settings.offsets, settings.method);
+  const listTimes = upcoming.at.getDate() === now.getDate() ? today : computeDayTimes(upcoming.at, settings.location, settings.offsets, settings.method, settings.asr);
   // After midnight the evening shield still belongs to yesterday's evening.
   const sessionTimes =
     session.kind === 'e' && now.getTime() < today.fajr.getTime()
-      ? computeDayTimes(addDays(now, -1), settings.location, settings.offsets, settings.method)
+      ? computeDayTimes(addDays(now, -1), settings.location, settings.offsets, settings.method, settings.asr)
       : today;
   const alert = azkarAlert(now, session.kind, sessionTimes, settings, summary.complete);
   // The sky moves slowly; a redraw every half hour keeps the sun and moon in place (a cheap, non-waking update).
-  const auto = autoPhase(now, today, computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method).fajr);
+  const auto = autoPhase(now, today, computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method, settings.asr).fajr);
   const style = settings.widgetStyle ?? 'auto';
   const look = widgetLook(style, settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
   const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true, mark: true };
@@ -243,8 +243,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
       gregorian: f.gregorian(now),
       hijri: f.hijriShort(now),
       hijriYear: `${hijriNum} ${ERA[lang].hijri}`,
-      line: `${f.hijriShort(now)} ${hijriNum}${lang === 'ar' ? '، ' : ', '}${f.gregorian(now)}`,
-      short: `${f.hijriShort(now)}${lang === 'ar' ? '، ' : ', '}${f.dayMonth(now)}`,
+      line: `${f.hijriShort(now)} ${hijriNum}${isRtl(lang) ? '، ' : ', '}${f.gregorian(now)}`,
+      short: `${f.hijriShort(now)}${isRtl(lang) ? '، ' : ', '}${f.dayMonth(now)}`,
       dayMonth: f.dayMonth(now),
     },
     place: locationLabel(settings.location, lang),

@@ -45,7 +45,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
               softLayout();
               onChange(o.value);
             }}
-            style={[styles.option, compact && styles.optionCompact, fill && styles.optionFill, selected && { backgroundColor: colors.active }]}
+            style={[styles.option, compact && styles.optionCompact, fill && styles.optionFill, options.length > 4 && styles.optionMany, selected && { backgroundColor: colors.active }]}
           >
             {o.icon ? (
               <Icon name={o.icon} size={20} color={selected ? colors.activeInk : colors.ink} />
@@ -68,6 +68,8 @@ const styles = StyleSheet.create({
   optionFill: { flex: 1 },
   option: { minHeight: MIN_TOUCH, minWidth: 52, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 1 },
   optionCompact: { minWidth: MIN_TOUCH, paddingHorizontal: 12 },
+  /** Five in one row (the Urdu ayah sheet) on a narrow phone. */
+  optionMany: { minWidth: MIN_TOUCH, paddingHorizontal: 3 },
   textFill: { alignSelf: 'stretch' },
   text: { fontFamily: FONTS.semibold, fontSize: 13, textAlign: 'center' },
 });

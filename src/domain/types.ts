@@ -127,7 +127,10 @@ export interface VibrationSettings {
 
 export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar';
 
-export type Lang = 'ar' | 'en' | 'fr' | 'de' | 'pt';
+export type Lang = 'ar' | 'en' | 'fr' | 'de' | 'pt' | 'ur';
+
+/** Languages written from the right: the layout, not the words. */
+export const isRtl = (lang: Lang): boolean => lang === 'ar' || lang === 'ur';
 export type Appearance = 'light' | 'dark';
 
 export interface Coordinates {
@@ -161,6 +164,8 @@ export interface AppLocation extends Coordinates {
   /** GPS only: the region the place lies in (e.g. the emirate), shown after its name in the widget. */
   readonly area?: string;
 }
+
+export type AsrSchool = 'standard' | 'hanafi';
 
 /** A GPS fix plus the calculation method suggested by its country. */
 export interface DeviceLocation extends AppLocation {
@@ -196,6 +201,8 @@ export interface Settings {
   readonly location: AppLocation;
   /** Calculation method: Umm al-Qura (Saudi) or the Egyptian authority. */
   readonly method: CalcMethod;
+  /** Asr at a shadow of one length, or of two (the Hanafi school). */
+  readonly asr: AsrSchool;
   readonly fontSize: number;
   /** Lock open: a tap anywhere on the zikr card counts, like the counter button. */
   readonly tapAnywhere: boolean;

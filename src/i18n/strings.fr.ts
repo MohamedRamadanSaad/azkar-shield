@@ -546,6 +546,7 @@ export const fr: Strings = {
     fillHint: 'Choisissez le mot manquant',
     fillWrong: 'Ce n’est pas celui-ci, réessayez',
     reciteHint: 'Récitez le hadith de mémoire, puis affichez-le et comparez',
+    footnotes: 'Notes',
     recallMeaning: 'Rappelez-vous le sens des versets, puis touchez pour voir le tafsir',
     reveal: 'Afficher le hadith',
     memorised: 'Je l’ai mémorisé',
@@ -704,6 +705,7 @@ export const fr: Strings = {
       share: 'Partager',
       tafsir: 'Tafsir et analyse des mots',
       books: {
+        junagarhi: { tab: 'Ourdou', name: 'Traduction du sens du Coran en ourdou', by: 'Muhammad Junagarhi' },
         muyassar: { tab: 'Muyassar', name: 'At-Tafsir al-Muyassar', by: 'Complexe du Roi Fahd pour l’impression du Noble Coran' },
         mokhtasar: { tab: 'Mukhtasar', name: 'Al-Mukhtasar fi Tafsir al-Qur’an al-Karim', by: 'Centre Tafsir pour les études coraniques' },
         seraj: { tab: 'Sens des mots', name: 'Sens des mots, tiré d’As-Siraj fi Bayan Gharib al-Qur’an', by: '' },
@@ -1391,6 +1393,7 @@ export const fr: Strings = {
     method: 'Méthode de calcul',
     methodPick: 'Choisir une méthode de calcul',
     methodNote: 'Les méthodes ne diffèrent que pour Fajr et Icha. Choisissez celle de votre mosquée ; elle s’adapte automatiquement quand vous sélectionnez une ville.',
+    asr: { title: 'Heure du Asr', hint: 'Sans compter l’ombre de midi, il commence quand l’ombre égale l’objet selon la majorité, et le double selon l’avis connu des hanafites. Choisissez l’usage de votre mosquée.', standard: 'Majorité', hanafi: 'Hanafite' },
     methodAngles: (fajr, isha, minutes) => `Fajr ${String(fajr).replace('.', ',')}°, Icha ${isha === null ? `${minutes} min après le Maghrib` : `${String(isha).replace('.', ',')}°`}`,
     offsets: 'Ajuster les horaires (minutes)',
     offsetsHint: 'Si votre mosquée appelle l’adhan une minute après l’application, appuyez une fois sur +. Les alertes et les widgets se mettent à jour d’eux-mêmes.',
@@ -1577,7 +1580,7 @@ export const fr: Strings = {
     note: 'Les dates suivent le calendrier Umm al-Qura ; le début du mois est mis à jour automatiquement lorsqu’une observation du croissant est annoncée.',
     noteSighted: 'Ce mois commence selon l’observation du croissant annoncée.',
   },
-  places: { title: 'Choisir une ville ou un quartier', search: 'Rechercher : Ishbiliyah, Djeddah, Le Caire, Lyon…', searchA11y: 'Rechercher une ville ou un quartier', useGps: 'Utiliser ma position actuelle (GPS)', empty: 'Aucun résultat', groups: { riyadh: 'Quartiers de Riyad', saudi: 'Villes saoudiennes', egypt: 'Villes égyptiennes', france: 'Villes de France', germany: 'Villes d’Allemagne', portugal: 'Villes du Portugal' } },
+  places: { title: 'Choisir une ville ou un quartier', search: 'Rechercher : Ishbiliyah, Djeddah, Le Caire, Lyon…', searchA11y: 'Rechercher une ville ou un quartier', useGps: 'Utiliser ma position actuelle (GPS)', empty: 'Aucun résultat', groups: { riyadh: 'Quartiers de Riyad', saudi: 'Villes saoudiennes', egypt: 'Villes égyptiennes', france: 'Villes de France', germany: 'Villes d’Allemagne', portugal: 'Villes du Portugal', pakistan: 'Villes du Pakistan', india: 'Villes de l’Inde' } },
   notif: {
     prayerTitle: (name) => `${name} : c’est l’heure de la prière`,
     preTitle: (name, minutes) => `${minutes === '1' ? 'Plus qu’une minute' : `Plus que ${minutes} minutes`} avant l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,

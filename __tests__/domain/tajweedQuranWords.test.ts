@@ -26,7 +26,7 @@ const texts = (lang: string) => [
 const quotes = (s: string) => [...s.matchAll(/﴿([^﴾]+)﴾|«\u00a0?([^»]+?)\u00a0?»|„([^“]+)“/g)].map((m) => ({ q: (m[1] ?? m[2] ?? m[3]).trim(), quran: m[1] !== undefined }));
 
 describe('Quran words in the word sheet’s texts', () => {
-  for (const lang of ['ar', 'en', 'fr', 'de', 'pt']) {
+  for (const lang of ['ar', 'en', 'fr', 'de', 'pt', 'ur']) {
     it(`are the Complex's own, letter for letter (${lang})`, () => {
       let n = 0;
       for (const s of texts(lang))
@@ -54,6 +54,6 @@ describe('Quran words in the word sheet’s texts', () => {
   });
 
   it('uses no U+0656 or U+065E for a tanween anywhere in these texts', () => {
-    for (const lang of ['ar', 'en', 'fr', 'de', 'pt']) for (const s of texts(lang)) expect(/[\u0656\u065e]/.test(s)).toBe(false);
+    for (const lang of ['ar', 'en', 'fr', 'de', 'pt', 'ur']) for (const s of texts(lang)) expect(/[\u0656\u065e]/.test(s)).toBe(false);
   });
 });

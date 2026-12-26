@@ -1,5 +1,5 @@
 /**
- * Interface text: Arabic (strings.ar.ts), English (strings.en.ts), French, German and Portuguese.
+ * Interface text: Arabic (strings.ar.ts), English (strings.en.ts), French, German, Portuguese and Urdu.
  * Azkar themselves stay in Arabic; their titles, rewards and meanings have translations in data/azkar*.ts.
  * Rule: no « · » separators in Arabic (the dot reads like the digit «٠»).
  */
@@ -9,10 +9,11 @@ import { en } from './strings.en';
 import { de, REWARD_NAMES_DE } from './strings.de';
 import { fr, REWARD_NAMES_FR } from './strings.fr';
 import { pt, REWARD_NAMES_PT } from './strings.pt';
+import { REWARD_NAMES_UR, ur } from './strings.ur';
 
 export type Strings = typeof ar;
 
-export const STRINGS: Record<Lang, Strings> = { ar, en, fr, de, pt };
+export const STRINGS: Record<Lang, Strings> = { ar, en, fr, de, pt, ur };
 export const strings = (lang: Lang): Strings => STRINGS[lang] ?? ar;
 
 /** Reward names (one per icon). */
@@ -43,4 +44,5 @@ export const REWARD_NAMES: Record<Lang, Record<IconKey, string>> = {
   fr: REWARD_NAMES_FR,
   de: REWARD_NAMES_DE,
   pt: REWARD_NAMES_PT,
+  ur: REWARD_NAMES_UR,
 };

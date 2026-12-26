@@ -23,8 +23,8 @@ export const ALERT_SOUNDS: readonly AlertSound[] = [
   {
     id: 'jamanahum',
     raw: 'alert_jamanahum',
-    title: { ar: 'فكيف إذا جمعناهم', en: 'Recitation from Al Imran', fr: 'Récitation d’Al Imran', de: 'Rezitation aus Al Imran', pt: 'Recitação de Al Imran' },
-    from: { ar: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', en: 'Surah Al Imran, verses 25 and 26', fr: 'Sourate Al Imran, versets 25 et 26', de: 'Sure Al Imran, Verse 25 und 26', pt: 'Surata Al Imran, versículos 25 e 26' },
+    title: { ar: 'فكيف إذا جمعناهم', en: 'Recitation from Al Imran', fr: 'Récitation d’Al Imran', de: 'Rezitation aus Al Imran', pt: 'Recitação de Al Imran', ur: 'سورۃ آل عمران کی تلاوت' },
+    from: { ar: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', en: 'Surah Al Imran, verses 25 and 26', fr: 'Sourate Al Imran, versets 25 et 26', de: 'Sure Al Imran, Verse 25 und 26', pt: 'Surata Al Imran, versículos 25 e 26', ur: 'سورۃ آل عمران، آیات 25 اور 26' },
     secs: 68,
   },
 ];

@@ -20,8 +20,9 @@ import { Chevron } from '../components/Chevron';
 import { GradeChip, SourceNote, rootLook } from '../components/HadithBits';
 import { Icon, type IconName } from '../components/Icon';
 import { hadithData, hadithUrl } from '../hadithData';
-import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
+import { FONTS, MIN_TOUCH, type Tokens, nastaliq } from '../theme';
 import { useUi } from '../useUi';
+import { isRtl } from '../../domain/types';
 
 const STAR = '#2F6FE0';
 const SIZES = [17, 19, 21, 24, 27] as const;
@@ -62,7 +63,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
   };
   const path = h.categories.length ? categoryPath(data.index, h.categories[0]) : [];
   const look = rootLook(path[0]?.id ?? 0);
-  const sep = lang === 'ar' ? ' ‹ ' : ' › ';
+  const sep = isRtl(lang) ? ' ‹ ' : ' › ';
   // Copy and share carry the text as published, with its narrators, grade and source.
   const trVersion = data.tr ? t.hadith.translationVersion(data.tr.version, data.tr.updated) : undefined;
   const plain = [
@@ -164,7 +165,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
 
         {x?.text ? (
           <Section c={c} icon="globe" title={t.hadith.translation} testID="hadith-translation">
-            <Text testID="hadith-original-tr-text" style={[styles.trText, { color: c.ink }]}>
+            <Text testID="hadith-original-tr-text" style={[styles.trText, { color: c.ink }, nastaliq(lang, 16)]}>
               {x.text}
             </Text>
             {x.attribution || x.grade ? (
@@ -183,7 +184,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
         {x?.explanation || h.explanation ? (
           <Section c={c} icon="hadith" title={t.hadith.explanation} testID="hadith-explanation">
             {x?.explanation ? (
-              <Text testID="hadith-original-tr-explanation" style={[styles.proseTr, { color: c.ink }]}>
+              <Text testID="hadith-original-tr-explanation" style={[styles.proseTr, { color: c.ink }, nastaliq(lang)]}>
                 {x.explanation}
               </Text>
             ) : (
@@ -202,7 +203,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
                   {m.word}
                 </Text>
                 {m.meaning ? (
-                  <Text testID={`${mPrefix}-meaning-${i}`} style={[x?.meanings.length ? styles.proseTr : styles.prose, { color: c.ink }]}>
+                  <Text testID={`${mPrefix}-meaning-${i}`} style={[x?.meanings.length ? styles.proseTr : styles.prose, { color: c.ink }, x?.meanings.length ? nastaliq(lang) : null]}>
                     {m.meaning}
                   </Text>
                 ) : null}
@@ -218,7 +219,7 @@ export function HadithReaderScreen({ id, list, onOpen }: Props) {
                 <View style={[styles.dot, { backgroundColor: c.accentSoft }]}>
                   <Text style={[styles.dotText, { color: c.accent }]}>{f.num(i + 1)}</Text>
                 </View>
-                <Text testID={`${hPrefix}-benefit-${i}`} style={[x?.hints.length ? styles.proseTr : styles.prose, styles.flex, { color: c.ink }]}>
+                <Text testID={`${hPrefix}-benefit-${i}`} style={[x?.hints.length ? styles.proseTr : styles.prose, styles.flex, { color: c.ink }, x?.hints.length ? nastaliq(lang) : null]}>
                   {b}
                 </Text>
               </View>

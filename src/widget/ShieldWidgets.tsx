@@ -21,7 +21,7 @@
 import type { ReactElement } from 'react';
 import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 import { type Snapshot } from '../domain/snapshot';
-import type { WidgetTheme } from '../domain/types';
+import { isRtl, type WidgetTheme } from '../domain/types';
 import { pinSvg } from '../art/pin';
 import { weatherSvg } from '../art/weather';
 import { arcSvg, domeHolds, domeSvg, planDome } from '../art/sky';
@@ -87,7 +87,7 @@ export function cardBackground(s: Snapshot): { backgroundColor: ColorProp } | { 
   if (!L) return { backgroundColor: paletteOf(s).bg };
   if (L.from === L.to) return { backgroundColor: L.from as ColorProp };
   // The darker end at the top corner where the reading starts.
-  return { backgroundGradient: { from: L.from as ColorProp, to: L.to as ColorProp, orientation: L.vertical ? 'TOP_BOTTOM' : s.lang === 'ar' ? 'TR_BL' : 'TL_BR' } };
+  return { backgroundGradient: { from: L.from as ColorProp, to: L.to as ColorProp, orientation: L.vertical ? 'TOP_BOTTOM' : isRtl(s.lang) ? 'TR_BL' : 'TL_BR' } };
 }
 export const AMBER = '#F2994A';
 /** Root click data: open the app, and redraw at the next change. */
@@ -182,7 +182,7 @@ const CLEAR: ColorProp = '#00000000';
 
 /** Children in reading order: Arabic rows run right to left. */
 function ordered(s: Snapshot, items: ReactElement[]): ReactElement[] {
-  return s.lang === 'ar' ? [...items].reverse() : items;
+  return isRtl(s.lang) ? [...items].reverse() : items;
 }
 
 /** While the azkar time is running out, the countdown, the closing time's name and the shield flash. */
@@ -316,7 +316,7 @@ function HijriLine({ snapshot, width, size, color }: { snapshot: Snapshot; width
   if (!withYear) {
     const lines = splitFit(hijri, width);
     const fs = Math.min(...lines.map((t) => fitSize(t, width, size)));
-    return <DatesLines d={{ lines, fs }} color={color ?? C.muted} align={snapshot.lang === 'ar' ? 'flex-end' : 'flex-start'} />;
+    return <DatesLines d={{ lines, fs }} color={color ?? C.muted} align={isRtl(snapshot.lang) ? 'flex-end' : 'flex-start'} />;
   }
   // Less the gap between the two parts, so the pair never runs past its width.
   const fs = Math.max(9, Math.min(size, Math.floor((width - 10) / pairEms)));
@@ -482,7 +482,7 @@ export function panelFit(snapshot: Snapshot, width: number, nameSize: number, ti
       ? [p, { id: 'sunrise', name: sunriseName(snapshot, colOf(6) * 0.92), time: snapshot.sunrise.time, isNext: false }]
       : [p],
   );
-  const full = snapshot.lang === 'ar' ? [...rows].reverse() : rows;
+  const full = isRtl(snapshot.lang) ? [...rows].reverse() : rows;
   // The card's padding (12 each side) and the panel's (4 each side), split into equal columns.
   const colW = colOf(full.length);
   const timesAt = (list: PanelRow[], pad: number) => Math.min(timeSize, ...list.map((p) => Math.floor((colW - 2 * pad - 2) / timeEms(p.time))));
@@ -659,7 +659,7 @@ const sc = (n: number, s: number) => Math.round(n * s);
  */
 export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: WidgetSize }) {
   const C = paletteOf(snapshot);
-  const rtl = snapshot.lang === 'ar';
+  const rtl = isRtl(snapshot.lang);
   const f = snapshot.font ?? 1;
   const W = size && size.width > 0 ? size.width : REF_W;
   const H = size && size.height > 0 ? size.height : REF_MEDIUM_H;
@@ -923,7 +923,7 @@ export function BoardWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   if (cell === 0 && size && size.height > 0)
     while (font > 0.8 && 24 + boardHeaderH(kb, font, dateLines(font), strip) + 8 + panelHeight(sc(18, kb * font), sc(19, kb * font)) > size.height) font -= 0.05;
   const fb = kb * font;
-  const rtl = snapshot.lang === 'ar';
+  const rtl = isRtl(snapshot.lang);
   const align = rtl ? 'flex-end' : 'flex-start';
   const nextW = sc(NEXT_W, kb);
   const showNext = snapshot.show?.next !== false;
@@ -1061,7 +1061,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
   const p = [0, 1, 2, 3].map(plan).find((x) => x.fits) ?? { ...plan(3), lineSize: 10 };
   const date = p.date;
   const lineSize = p.lineSize;
-  const align = snapshot.lang === 'ar' ? ('flex-end' as const) : ('flex-start' as const);
+  const align = isRtl(snapshot.lang) ? ('flex-end' as const) : ('flex-start' as const);
   const fill = Math.round(Math.max(0, Math.min(1, w.progress)) * 1000);
   return (
     <FlexWidget
@@ -1096,7 +1096,7 @@ export function WirdWidget({ snapshot, size }: { snapshot: Snapshot; size?: Widg
           <TextWidget allowFontScaling={false} key="p" text={w.percentLabel} maxLines={1} style={{ fontSize: Math.round(13 * kf), color: C.muted, fontFamily: FONT, fontWeight: 'bold' }} />,
         ])}
       </FlexWidget>
-      <TextWidget allowFontScaling={false} text={w.line} maxLines={p.lines} style={{ marginTop: p.lineGap, fontSize: lineSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: snapshot.lang === 'ar' ? 'right' : 'left' }} />
+      <TextWidget allowFontScaling={false} text={w.line} maxLines={p.lines} style={{ marginTop: p.lineGap, fontSize: lineSize, color: C.text, fontFamily: FONT, fontWeight: 'bold', textAlign: isRtl(snapshot.lang) ? 'right' : 'left' }} />
       {w.sub && p.sub ? <TextWidget allowFontScaling={false} text={w.sub} maxLines={1} style={{ marginTop: 2, fontSize: Math.round(13 * kf), color: C.muted, fontFamily: FONT }} /> : <FlexWidget style={{ height: 1 }} />}
       {w.state === 'none' ? (
         <FlexWidget style={{ height: 1 }} />
