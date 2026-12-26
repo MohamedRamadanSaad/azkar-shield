@@ -66,6 +66,15 @@ it('asks to join from «+»: four steps, a proved number, and where the request 
   await press('apply-next');
   await press('link-fb');
   await type('link-fb-input', 'facebook.com/noor');
+  // Each open link has a line of its own, outside the chips' row (Mohamed, 26 Dec: «لاينز تحت بعضها»).
+  await press('link-yt');
+  const chips = within(screen.getByTestId('links-chips'));
+  expect(chips.queryByTestId('link-fb')).toBeNull();
+  expect(chips.queryByTestId('link-yt')).toBeNull();
+  expect(chips.getByTestId('link-ig')).toBeTruthy();
+  expect(within(screen.getByTestId('link-yt-line')).getByTestId('link-yt-input')).toBeTruthy();
+  await press('link-yt');
+  expect(within(screen.getByTestId('links-chips')).getByTestId('link-yt')).toBeTruthy();
   await press('apply-next');
   await press('color-4');
   // Back is a step back, and what was written stays.

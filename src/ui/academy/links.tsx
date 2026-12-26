@@ -32,50 +32,62 @@ export function LinksEditor({ value, onChange, bad }: { value: Links; onChange: 
   const { tokens: c } = useUi();
   const red = useRed();
   const inputs = useRef<Partial<Record<LinkKey, { focus: () => void } | null>>>({});
+  const toggle = (key: LinkKey, on: boolean) => {
+    softLayout();
+    const { [key]: _gone, ...rest } = value;
+    onChange(on ? rest : { ...value, [key]: '' });
+    if (!on) setTimeout(() => inputs.current[key]?.focus(), 280);
+  };
+  const chip = (key: LinkKey, on: boolean) => (
+    <Pressable
+      testID={`link-${key}`}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={A.manage.pages[key]}
+      onPress={() => toggle(key, on)}
+      style={({ pressed }) => [l.press, pressed && k.pressed]}
+    >
+      <Icon name={LINK_ICONS[key]} size={20} color={on ? (c.mode === 'dark' ? c.ink : c.accent) : c.muted} />
+      {on ? null : <Text style={[k.chipText, { color: c.ink }]}>{whole(A.manage.pages[key])}</Text>}
+    </Pressable>
+  );
+  // In the order they were pressed: a new field opens under the last, next to the chips.
+  const open = Object.keys(value).filter((key): key is LinkKey => LINK_KEYS.includes(key as LinkKey) && value[key as LinkKey] !== undefined);
+  const rest = LINK_KEYS.filter((key) => !open.includes(key));
   return (
+    // The open fields stand in a column of their own, a whole line each. Inside the chips' wrapping row the phone gave
+    // them a chip's width, though the web gave them the line (Mohamed, 26 Dec: «لاينز تحت بعضها»).
     <View style={l.box}>
-      {LINK_KEYS.map((key) => {
-        const on = value[key] !== undefined;
-        const label = A.manage.pages[key];
-        return (
-          <View key={key} style={[l.chip, on && l.wide, { backgroundColor: c.card, borderColor: bad === key ? red : on ? c.accent : c.line }]}>
-            <Pressable
-              testID={`link-${key}`}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={label}
-              onPress={() => {
-                softLayout();
-                const { [key]: _gone, ...rest } = value;
-                onChange(on ? rest : { ...value, [key]: '' });
-                if (!on) setTimeout(() => inputs.current[key]?.focus(), 280);
-              }}
-              style={({ pressed }) => [l.press, pressed && k.pressed]}
-            >
-              <Icon name={LINK_ICONS[key]} size={20} color={on ? (c.mode === 'dark' ? c.ink : c.accent) : c.muted} />
-              {on ? null : <Text style={[k.chipText, { color: c.ink }]}>{whole(label)}</Text>}
-            </Pressable>
-            {on ? (
-              <TextInput
-                ref={(x) => {
-                  inputs.current[key] = x;
-                }}
-                testID={`link-${key}-input`}
-                value={value[key]}
-                onChangeText={(v) => onChange({ ...value, [key]: v })}
-                placeholder={A.manage.apply.linkOf(label)}
-                placeholderTextColor={c.muted}
-                accessibilityLabel={A.manage.apply.linkOf(label)}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                maxLength={200}
-                style={[l.input, { color: c.ink }]}
-              />
-            ) : null}
-          </View>
-        );
-      })}
+      {open.map((key) => (
+        <View key={key} testID={`link-${key}-line`} style={[l.chip, { backgroundColor: c.card, borderColor: bad === key ? red : c.accent }]}>
+          {chip(key, true)}
+          <TextInput
+            ref={(x) => {
+              inputs.current[key] = x;
+            }}
+            testID={`link-${key}-input`}
+            value={value[key]}
+            onChangeText={(v) => onChange({ ...value, [key]: v })}
+            placeholder={A.manage.apply.linkOf(A.manage.pages[key])}
+            placeholderTextColor={c.muted}
+            accessibilityLabel={A.manage.apply.linkOf(A.manage.pages[key])}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            maxLength={200}
+            style={[l.input, { color: c.ink }]}
+          />
+        </View>
+      ))}
+      {rest.length ? (
+        <View testID="links-chips" style={l.chips}>
+          {rest.map((key) => (
+            <View key={key} style={[l.chip, { backgroundColor: c.card, borderColor: bad === key ? red : c.line }]}>
+              {chip(key, false)}
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -87,9 +99,9 @@ export const badLink = (error: string | null): LinkKey | null => LINK_KEYS.find(
 
 const l = StyleSheet.create({
   wrap: { flexWrap: 'wrap', flexShrink: 1 },
-  box: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  box: { gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 16, minHeight: 48, overflow: 'hidden' },
-  wide: { flexBasis: '100%' },
   press: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 48, minWidth: 48, justifyContent: 'center', paddingHorizontal: 12 },
   input: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, fontFamily: FONTS.medium, fontSize: 15 },
 });
