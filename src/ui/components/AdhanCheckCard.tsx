@@ -94,6 +94,9 @@ export function AdhanCheckCard({ settings, reschedule, deps = DEFAULT_DEPS, keep
               {s.next(t.prayers[check.next.prayer], f.clock(check.next.at))}
             </Text>
           ) : null}
+          {check.next && check.until ? (
+            <Text testID="adhan-check-until" style={[styles.sub, { color: c.muted }]}>{t.settings.adhanService.until(f.dayMonth(check.until))}</Text>
+          ) : null}
         </View>
         <Icon name={open ? 'up' : 'down'} size={16} color={c.muted} />
       </Pressable>

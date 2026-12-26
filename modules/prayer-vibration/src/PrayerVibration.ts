@@ -19,6 +19,9 @@ interface Native {
   scheduleSilence?(froms: number[], tos: number[]): void;
   canSilence?(): boolean;
   openSilenceSettings?(): boolean;
+  setGuard?(json: string): void;
+  guardUntil?(): number;
+  serviceRunning?(): boolean;
   canFullScreen(): boolean;
   testAdhanScreen?(json: string): void;
   openFullScreenSettings(): boolean;
@@ -44,6 +47,33 @@ interface Native {
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
+
+/** An alert as the guard keeps it (AdhanGuard.kt). */
+export interface GuardItem {
+  readonly id: string;
+  /** Epoch milliseconds. */
+  readonly at: number;
+  /** The schedule holds it too: the guard only watches that it came. */
+  readonly kept: boolean;
+  /** The notification channel; '' for a sound with no notification of its own. */
+  readonly channel: string;
+  readonly title: string;
+  readonly body: string;
+  /** What a tap opens; '' for the app. */
+  readonly link: string;
+  readonly buzz: boolean;
+  readonly sound?: AlarmItem;
+  readonly screen?: AdhanScreenItem;
+  /** «العصر، ٣:١٢ م», of a prayer: the service's notification says the next one. */
+  readonly line?: string;
+}
+export interface AdhanGuardList {
+  readonly items: readonly GuardItem[];
+  /** «خدمة الأذان» is on. */
+  readonly service: boolean;
+  /** Its name, in the app's language. */
+  readonly title: string;
+}
 
 /** One sound the app plays itself at a moment (AlarmSound.kt). */
 export interface AlarmItem {
@@ -117,6 +147,30 @@ export const prayerVibration = {
       native?.scheduleAdhanScreens?.(JSON.stringify(items));
     } catch {
       // not available on this build
+    }
+  },
+  /** The coming two months of alerts, written at once, and «خدمة الأذان» on or off (AdhanGuard.kt). */
+  setGuard(guard: AdhanGuardList): void {
+    try {
+      native?.setGuard?.(JSON.stringify(guard));
+    } catch {
+      // not available on this build
+    }
+  },
+  /** The last moment the phone holds an adhan for (epoch ms); 0 when it holds none, or on an older build. */
+  guardUntil(): number {
+    try {
+      return native?.guardUntil?.() ?? 0;
+    } catch {
+      return 0;
+    }
+  },
+  /** Whether «خدمة الأذان» is awake now. */
+  serviceRunning(): boolean {
+    try {
+      return native?.serviceRunning?.() ?? false;
+    } catch {
+      return false;
     }
   },
   /** «صامت وقت الصلاة»: when the phone is silent (epoch ms); [] when it is off, and the phone is given back at once. */

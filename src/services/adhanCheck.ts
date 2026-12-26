@@ -21,6 +21,8 @@ export interface AdhanCheck {
   readonly battery: boolean;
   /** The next prayer alert as planned, and whether it is actually scheduled. */
   readonly next: { readonly at: Date; readonly prayer: PrayerId; readonly scheduled: boolean } | null;
+  /** The last day the phone holds an adhan for, whether or not the app is opened (AdhanGuard.kt). */
+  readonly until?: Date | null;
   /** All prayer alerts are switched to «صامت» in the settings. */
   readonly allSilent: boolean;
 }
@@ -29,7 +31,7 @@ export interface AdhanCheck {
 const IMPORTANCE_HIGH = 4;
 
 type Api = Pick<typeof Notifications, 'getPermissionsAsync' | 'getNotificationChannelAsync' | 'getAllScheduledNotificationsAsync' | 'getExactAlarmPermissionsAsync' | 'requestExactAlarmPermissionsAsync'>;
-type Battery = { batteryUnrestricted(): boolean };
+type Battery = { batteryUnrestricted(): boolean; guardUntil?(): number };
 
 const nextAlert = (settings: Settings, now: Date): PlannedNotification | undefined => planNotifications(now, settings, 2).find(isPrayerAlert);
 
@@ -48,6 +50,7 @@ export async function checkAdhan(settings: Settings, now: Date = new Date(), api
     channel: next ? { id: channelFor(next, settings), ok: !!channel && (channel.importance ?? 0) >= IMPORTANCE_HIGH } : null,
     battery: battery.batteryUnrestricted(),
     next: next ? { at: next.at, prayer: next.prayer ?? 'fajr', scheduled: scheduled.some((r) => r.identifier === next.id) } : null,
+    until: battery.guardUntil?.() ? new Date(battery.guardUntil()) : null,
     allSilent: !next,
   };
 }

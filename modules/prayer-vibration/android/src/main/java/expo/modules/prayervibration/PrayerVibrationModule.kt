@@ -167,6 +167,20 @@ class PrayerVibrationModule : Module() {
       AdhanScreen.schedule(context, json)
     }
 
+    // The whole list of the coming two months, and «خدمة الأذان» on or off (AdhanGuard, AdhanService).
+    Function("setGuard") { json: String ->
+      AdhanGuard.set(context.applicationContext, json)
+    }
+
+    // The last moment an adhan is held for (epoch ms, 0 for none).
+    Function("guardUntil") {
+      AdhanGuard.until(context).toDouble()
+    }
+
+    Function("serviceRunning") {
+      AdhanService.running
+    }
+
     Function("testAdhanScreen") { json: String ->
       AdhanScreen.test(context, json)
     }

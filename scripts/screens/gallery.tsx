@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-proof, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-sound, settings-suggested, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -715,6 +715,7 @@ function Page() {
     case 'azkar-browse':
     case 'azkar-seen':
     case 'azkar-opening':
+    case 'azkar-evening':
     case 'azkar-notice':
     case 'azkar-proof':
     case 'azkar-reset':
@@ -725,7 +726,7 @@ function Page() {
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
-          <AzkarScreen initialKind={page === 'azkar-reset-e' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : undefined} />
+          <AzkarScreen initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
           {/* azkar-proof: «حسبي الله» (z16), its «الفضل» tab with the evidence from the Quran and al-Bukhari (20 Dec). */}
           {page === 'azkar-proof' ? <Press id="tab-virtue" /> : null}

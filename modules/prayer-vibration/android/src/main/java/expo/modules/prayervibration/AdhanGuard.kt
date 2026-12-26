@@ -1,0 +1,245 @@
+package expo.modules.prayervibration
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * No adhan is missed (Mohamed, 26 Dec: «أحيانا الأذان بيأذن وأحيانا لا»). The schedule the app gives the
+ * phone holds about a week, and is written one notification at a time: whoever did not open the app
+ * for longer, or closed it while it was writing, had no adhan until he opened it again.
+ *
+ * Here is the whole list for the next two months, written at once. Only the nearest few have an
+ * alarm; each one that rings arms the next, and so do a restart of the phone, an update, a change of
+ * the clock or the time zone, and the service (AdhanService).
+ *
+ * At its time an alert that the schedule holds too is only watched: seen, there is nothing to do; not
+ * seen within a few seconds, it is given from here, under the same name so it can never show twice.
+ * One that is past the schedule is given from here at once.
+ *
+ * An item: id, at (epoch ms), kept (the schedule holds it), channel ('' for a sound alone), title,
+ * body, link, buzz, sound (an AlarmSound item), screen (an AdhanScreen item), line («العصر، ٣:١٢»).
+ */
+object AdhanGuard {
+  const val ACTION = "expo.modules.prayervibration.ADHAN_GUARD"
+  private const val TAG = "AdhanGuard"
+  private const val PREFS = "adhan_guard"
+  private const val KEY_ITEMS = "items"
+  private const val KEY_DONE = "done"
+  private const val KEY_SERVICE = "service"
+  private const val KEY_TITLE = "title"
+  private const val REQUEST_BASE = 0x6000
+  private const val REQUEST_WAKE = 0x60ff
+  private const val REQUEST_OPEN = 0x6100
+  /** How many of the coming alerts have an alarm at once. */
+  private const val AHEAD = 8
+  /** An alert this late is over: an adhan long after its time would only mislead. */
+  private const val LATE_MS = 3 * 60_000L
+  private const val WATCH_MS = 8_000L
+  private const val LOOK_MS = 400L
+  /** The phone holds so many notifications of one app (50, 25 on some) and drops the next without a word. */
+  private const val ROOM = 20
+
+  @Volatile
+  private var cached: List<JSONObject>? = null
+  private val watching = HashSet<String>()
+  private val handler = Handler(Looper.getMainLooper())
+
+  private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+  /** `json`: {items: [...], service: boolean, title: string}. */
+  @Synchronized
+  fun set(context: Context, json: String) {
+    val all = try { JSONObject(json) } catch (_: Exception) { return }
+    val items = all.optJSONArray("items") ?: JSONArray()
+    // One write: closing the app now leaves either the whole old list or the whole new one.
+    prefs(context).edit()
+      .putString(KEY_ITEMS, items.toString())
+      .putBoolean(KEY_SERVICE, all.optBoolean("service"))
+      .putString(KEY_TITLE, all.optString("title"))
+      .commit()
+    cached = parse(items.toString())
+    arm(context)
+    AdhanService.sync(context)
+  }
+
+  /** After a restart, an update, a change of the clock, or whenever the app is awake. */
+  fun restore(context: Context) {
+    onTime(context, null)
+    AdhanService.sync(context)
+  }
+
+  fun serviceOn(context: Context) = prefs(context).getBoolean(KEY_SERVICE, false) && items(context).isNotEmpty()
+  fun title(context: Context): String = prefs(context).getString(KEY_TITLE, "") ?: ""
+
+  /** «العصر، ٣:١٢ م»: the next prayer, for the service's notification; empty when the list is over. */
+  fun nextLine(context: Context): String {
+    val now = System.currentTimeMillis()
+    return items(context).firstOrNull { it.optLong("at") > now && it.optString("line").isNotEmpty() }?.optString("line") ?: ""
+  }
+
+  /** The last moment the phone holds an adhan for, or 0. */
+  fun until(context: Context): Long = items(context).lastOrNull { it.optString("line").isNotEmpty() }?.optLong("at") ?: 0L
+
+  /** An alarm rang, or a minute passed with the service awake. */
+  fun onTime(context: Context, pending: BroadcastReceiver.PendingResult?) {
+    val now = System.currentTimeMillis()
+    tidy(context)
+    val done = done(context)
+    val due = items(context).filter { it.optLong("at") in (now - LATE_MS)..(now + 500) && it.optString("id") !in done }
+    val waits = due.filter { it.optBoolean("kept") && now - it.optLong("at") < WATCH_MS && !shown(context, it) }
+    for (item in due) {
+      if (item in waits) continue
+      // Late for a look: seen on the screen, or its sound was heard, it came by itself.
+      if (item.optBoolean("kept") && came(context, item)) finish(context, item) else give(context, item)
+    }
+    arm(context)
+    if (waits.isEmpty()) {
+      pending?.finish()
+      return
+    }
+    var left = waits.size
+    for (item in waits) watch(context, item) { if (--left == 0) pending?.finish() }
+  }
+
+  private fun watch(context: Context, item: JSONObject, end: () -> Unit) {
+    val id = item.optString("id")
+    if (!watching.add(id)) return end()
+    val until = System.currentTimeMillis() + WATCH_MS
+    handler.post(object : Runnable {
+      override fun run() {
+        val here = came(context, item)
+        if (!here && System.currentTimeMillis() < until) {
+          handler.postDelayed(this, LOOK_MS)
+          return
+        }
+        if (here) finish(context, item) else give(context, item)
+        watching.remove(id)
+        end()
+      }
+    })
+  }
+
+  private fun manager(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+  /** Old alerts nobody swept away are taken down, oldest first, so the coming adhan always has room. */
+  private fun tidy(context: Context) {
+    try {
+      val nm = manager(context)
+      nm.activeNotifications.filter { it.isClearable }.sortedByDescending { it.postTime }.drop(ROOM).forEach { nm.cancel(it.tag, it.id) }
+    } catch (e: Exception) {
+      Log.w(TAG, "not tidied", e)
+    }
+  }
+
+  private fun shown(context: Context, item: JSONObject): Boolean = try {
+    val id = item.optString("id")
+    manager(context).activeNotifications.any { it.tag == id }
+  } catch (_: Exception) {
+    false
+  }
+
+  /** Its notification is up, or, for a sound alone, the sound began. */
+  private fun came(context: Context, item: JSONObject): Boolean =
+    if (item.optString("channel").isEmpty()) AlarmSoundService.lastId == item.optString("id") else shown(context, item)
+
+  private fun give(context: Context, item: JSONObject) {
+    // Written first: whatever happens next, it is never given twice.
+    finish(context, item)
+    Log.i(TAG, "given from the guard: ${item.optString("id")}")
+    try {
+      if (item.optString("channel").isNotEmpty()) {
+        post(context, item)
+        if (item.optBoolean("buzz")) Buzz.play(context, Buzz.ALERT)
+        item.optJSONObject("screen")?.let { AdhanScreen.onAlarm(context, it.toString()) }
+      }
+      item.optJSONObject("sound")?.let { if (AlarmSoundService.lastId != item.optString("id")) AlarmSoundService.play(context, it.toString()) }
+    } catch (e: Exception) {
+      Log.w(TAG, "not given", e)
+    }
+  }
+
+  /** The schedule's own notification, as it would have shown it: its name, channel and words. */
+  private fun post(context: Context, item: JSONObject) {
+    val link = item.optString("link")
+    val open = if (link.isNotEmpty()) {
+      Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    } else {
+      context.packageManager.getLaunchIntentForPackage(context.packageName)
+    }
+    val tap = open?.let { PendingIntent.getActivity(context, REQUEST_OPEN + (item.optString("id").hashCode() and 0xff), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
+    val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 } ?: context.applicationInfo.icon
+    @Suppress("DEPRECATION")
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, item.optString("channel")) else Notification.Builder(context).setPriority(Notification.PRIORITY_MAX)
+    val n = builder
+      .setSmallIcon(icon)
+      .setContentTitle(item.optString("title"))
+      .setContentText(item.optString("body"))
+      .setWhen(item.optLong("at"))
+      .setShowWhen(true)
+      .setOnlyAlertOnce(true)
+      .setAutoCancel(true)
+      .setContentIntent(tap)
+      .build()
+    manager(context).notify(item.optString("id"), 0, n)
+  }
+
+  /** The nearest alerts each get an alarm clock: the one alarm no battery saver puts off. */
+  @Synchronized
+  fun arm(context: Context) {
+    val now = System.currentTimeMillis()
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    val next = items(context).filter { it.optLong("at") > now }.map { it.optLong("at") }.distinct().take(AHEAD)
+    for (i in 0 until AHEAD) {
+      val pi = pendingIntent(context, REQUEST_BASE + i)
+      if (i < next.size) at(alarms, next[i], pi) else alarms.cancel(pi)
+    }
+  }
+
+  private fun at(alarms: AlarmManager, time: Long, pi: PendingIntent) {
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarms.canScheduleExactAlarms()) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pi)
+      else alarms.setAlarmClock(AlarmManager.AlarmClockInfo(time, pi), pi)
+    } catch (e: Exception) {
+      Log.w(TAG, "alarm not set", e)
+    }
+  }
+
+  /** The phone closed the service (a swipe from the recent apps on some makers): back in a few seconds. */
+  fun wakeSoon(context: Context) {
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    at(alarms, System.currentTimeMillis() + 3_000L, pendingIntent(context, REQUEST_WAKE))
+  }
+
+  private fun pendingIntent(context: Context, request: Int): PendingIntent =
+    PendingIntent.getBroadcast(context, request, Intent(context, PrayerVibrationReceiver::class.java).setAction(ACTION), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+  private fun items(context: Context): List<JSONObject> =
+    cached ?: parse(prefs(context).getString(KEY_ITEMS, "[]") ?: "[]").also { cached = it }
+
+  private fun parse(json: String): List<JSONObject> = try {
+    val a = JSONArray(json)
+    (0 until a.length()).mapNotNull { a.optJSONObject(it) }.sortedBy { it.optLong("at") }
+  } catch (_: Exception) {
+    emptyList()
+  }
+
+  private fun done(context: Context): List<String> = (prefs(context).getString(KEY_DONE, "") ?: "").split("\n")
+
+  @Synchronized
+  private fun finish(context: Context, item: JSONObject) {
+    val list = (listOf(item.optString("id")) + done(context)).distinct().take(24)
+    prefs(context).edit().putString(KEY_DONE, list.joinToString("\n")).commit()
+  }
+}

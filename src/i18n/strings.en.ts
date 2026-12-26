@@ -1091,7 +1091,7 @@ export const en: Strings = {
     hadithBody: 'And its translations, with their version numbers',
     hisn: 'Hisn al-Muslim',
     hisnName: 'Hisn al-Muslim, 42nd edition',
-    hisnBody: 'Its author permits free distribution without change',
+    hisnBody: 'Its author permits free distribution without change. The English of the azkar worded differently in the morning and the evening follows its translation published by the Presidency of Religious Affairs of the Two Holy Mosques.',
     riyadh: 'Riyad as-Salihin',
     riyadhName: (d) => `Riyad as-Salihin with benefits and guidance, IslamHouse.com, copy of ${d}`,
     riyadhBody: 'The text, guidance and English translation as the site publishes them, unchanged; the verses in the text of the Madinah mushaf of the King Fahd Complex; the chapters are heard online from the same site, read by Sheikh Hamad al-Duraihim.',
@@ -1308,6 +1308,14 @@ export const en: Strings = {
     adhanScreenHint: 'The mosque and the dua after the adhan come up by themselves at the adhan, even on the lock screen',
     adhanScreenAllow: 'Allow the app to show over the lock screen for this to work',
     adhanScreenAllowButton: 'Allow',
+    /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    adhanService: {
+      title: 'Adhan service',
+      show: 'Runs by itself when the phone starts',
+      hint: 'Keeps the adhan ready while the app is closed, with a quiet notification of the next prayer',
+      allow: 'For the service to run, allow “Alarms & reminders”',
+      until: (day: string) => `The adhan is saved until ${day}`,
+    },
     silence: {
       title: 'Phone during prayer',
       show: 'Silent at prayer time',

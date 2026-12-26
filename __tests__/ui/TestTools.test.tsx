@@ -59,7 +59,7 @@ describe('the vibration until the azkar are opened, from the test tools (17 Dec)
     const a = api();
     const r = await testAzkarNudge(settings, new Date(Date.now()), a as never, { scheduleNudges: jest.fn() });
     const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), scheduleAdhanScreens: jest.fn() };
-    await reschedule(settings, new Date(), { ...a, cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined) } as never, 'android', sink);
+    await reschedule(settings, new Date(), { ...a, getAllScheduledNotificationsAsync: jest.fn(async () => []), cancelScheduledNotificationAsync: jest.fn() } as never, 'android', sink);
     expect(sink.scheduleNudges.mock.calls[0][0]).toContainEqual({ at: r.at, until: r.until });
     expect(liveTestNudges(r.until + 1)).toEqual([]);
   });
@@ -105,7 +105,7 @@ describe('a test notification survives the reschedule its own question causes (M
     const a = api();
     const q = { day: '2026-12-16', id: 66511, text: 'إنما الأعمال …… بالنيات', answer: 'إنما', options: ['إنما', 'ليس', 'كل'] };
     await testTalibQuiz(settings, q, new Date(Date.now()), a as never);
-    const r = { ...a, cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined), setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn() };
+    const r = { ...a, getAllScheduledNotificationsAsync: jest.fn(async () => []), cancelScheduledNotificationAsync: jest.fn(), setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn(), getPermissionsAsync: jest.fn(), requestPermissionsAsync: jest.fn() };
     await reschedule(settings, new Date(), r as never, 'ios');
     const ids = r.scheduleNotificationAsync.mock.calls.map((c) => (c[0] as { identifier: string }).identifier);
     expect(ids.filter((id) => id === 'test-talibquiz')).toHaveLength(2);

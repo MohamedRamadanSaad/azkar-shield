@@ -17,6 +17,12 @@
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <!-- Some makers' fast restart, and what makes the alarms wrong: the clock, the zone, the permission. -->
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+        <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
       </intent-filter>
     </receiver>
     <!-- Plays the pre-prayer alarm or the user's own adhan sound (AlarmSound). -->
@@ -28,6 +34,12 @@
     <service
       android:name="expo.modules.prayervibration.NudgeService"
       android:exported="false"
+      android:foregroundServiceType="systemExempted" />
+    <!-- «خدمة الأذان»: awake all the time, so the adhan's alarms are never lost (AdhanService). -->
+    <service
+      android:name="expo.modules.prayervibration.AdhanService"
+      android:exported="false"
+      android:stopWithTask="false"
       android:foregroundServiceType="systemExempted" />
   </application>
 </manifest>

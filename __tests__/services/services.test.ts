@@ -2,7 +2,7 @@ import { computeDayTimes } from '../../src/domain/prayerTimes';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { DEFAULT_SETTINGS, withAlert } from '../../src/domain/settings';
-import type { PlannedNotification } from '../../src/domain/notificationPlan';
+import { planNotifications, type PlannedNotification } from '../../src/domain/notificationPlan';
 import { ANDROID_SOUND_FILES } from '../../src/data/muezzins';
 import {
   CHANNELS,
@@ -13,7 +13,7 @@ import {
   vibrationTimes,
   ensureChannels,
   ensurePermission,
-  reschedule,
+  GUARD_DAYS, guardList, reschedule,
   toRequest,
   askExactAlarms,
   exactAlarmsAllowed,
@@ -47,7 +47,8 @@ function fakeApi(granted = true, canAskAgain = true) {
     setNotificationChannelAsync: jest.fn(async () => null),
     getPermissionsAsync: jest.fn(async () => ({ granted, canAskAgain })),
     requestPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
-    cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
+    getAllScheduledNotificationsAsync: jest.fn(async () => [] as { identifier: string }[]),
+    cancelScheduledNotificationAsync: jest.fn(async (_id: string) => undefined),
     scheduleNotificationAsync: jest.fn(async () => 'id'),
   };
 }
@@ -112,16 +113,63 @@ describe('notifications service', () => {
     expect(adhanChannelId('chime.wav')).toBe('chime');
   });
 
-  it('replaces all pending notifications with the new plan', async () => {
+  it('writes the new plan first and takes off only what is no longer wanted, so closing the app midway leaves no day without an adhan (Mohamed, 26 Dec)', async () => {
     const api = fakeApi();
-    const count = await reschedule(DEFAULT_SETTINGS, new Date(2026, 10, 19, 13), api as never, 'android');
-    expect(api.cancelAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+    api.getAllScheduledNotificationsAsync.mockResolvedValue([{ identifier: '2026-11-19:asr' }, { identifier: '2026-11-18:isha' }]);
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), setGuard: jest.fn() };
+    const count = await reschedule(DEFAULT_SETTINGS, new Date(2026, 10, 19, 13), api as never, 'android', sink);
     expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(count);
     // The cap, and the regular sunnah of the next adhans above it.
     expect(count).toBe(65);
-    const cancelOrder = api.cancelAllScheduledNotificationsAsync.mock.invocationCallOrder[0];
-    const firstSchedule = api.scheduleNotificationAsync.mock.invocationCallOrder[0];
-    expect(cancelOrder).toBeLessThan(firstSchedule);
+    expect(api.cancelScheduledNotificationAsync.mock.calls).toEqual([['2026-11-18:isha']]);
+    expect(api.cancelScheduledNotificationAsync.mock.invocationCallOrder[0]).toBeGreaterThan(api.scheduleNotificationAsync.mock.invocationCallOrder[count - 1]);
+    // The phone's own list comes before any of it.
+    expect(sink.setGuard.mock.invocationCallOrder[0]).toBeLessThan(api.scheduleNotificationAsync.mock.invocationCallOrder[0]);
+  });
+
+  it('writes one plan at a time', async () => {
+    const api = fakeApi();
+    let open = 0;
+    let most = 0;
+    api.getAllScheduledNotificationsAsync.mockImplementation(async () => {
+      open -= 1;
+      return [];
+    });
+    api.scheduleNotificationAsync.mockImplementationOnce(async () => ((open += 1), (most = Math.max(most, open)), 'id'));
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
+    const now = new Date(2026, 10, 19, 13);
+    const first = reschedule(DEFAULT_SETTINGS, now, api as never, 'android', sink);
+    const second = reschedule(tobar, now, api as never, 'android', sink);
+    await first;
+    expect(sink.schedule).toHaveBeenCalledTimes(1);
+    await second;
+    expect(sink.schedule).toHaveBeenCalledTimes(2);
+    expect(most).toBe(1);
+  });
+
+  it('holds every adhan of two months for whoever does not open the app', () => {
+    const now = new Date(2026, 11, 26, 16);
+    const kept = planNotifications(now, DEFAULT_SETTINGS);
+    const g = guardList(now, DEFAULT_SETTINGS, kept);
+    const adhans = g.items.filter((x) => x.line);
+    // The first day has only what is left of it.
+    expect(adhans.length).toBeGreaterThanOrEqual(5 * GUARD_DAYS - 5);
+    expect(new Set(g.items.map((x) => x.id)).size).toBe(g.items.length);
+    expect(adhans.at(-1)!.at - now.getTime()).toBeGreaterThan((GUARD_DAYS - 1) * 86_400_000);
+    // The week the schedule holds is only watched; after it the guard gives the adhan itself.
+    expect([adhans[0].kept, adhans.at(-1)!.kept, g.service]).toEqual([true, false, true]);
+    expect(adhans[0]).toMatchObject({ channel: 'adhan_mulla_still', link: expect.stringMatching(/^muslimshield:\/\/adhan\//), line: expect.stringMatching(/، /) });
+    expect(JSON.stringify(g).length).toBeLessThan(400_000);
+  });
+
+  it('gives the guard the sound the app plays itself, and a pre-alarm as a sound alone', () => {
+    const now = new Date(2026, 11, 26, 16);
+    const s = { ...DEFAULT_SETTINGS, adhanSeconds: 60, adhanScreen: true, adhanService: false, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, isha: { ...DEFAULT_SETTINGS.preAlarms.isha, on: true } } };
+    const g = guardList(now, s, []);
+    const isha = g.items.find((x) => x.id.endsWith(':isha'))!;
+    expect(isha).toMatchObject({ kept: false, sound: { seconds: 60, open: 'adhan', prayer: 'isha' }, screen: { prayer: 'isha' } });
+    expect(g.items.find((x) => x.id.endsWith(':isha:pre'))).toMatchObject({ channel: '', sound: { kind: 'raw' } });
+    expect(g.service).toBe(false);
   });
 
   it('creates two Android channels per adhan sound (with and without vibration), plus prayer and azkar', async () => {
