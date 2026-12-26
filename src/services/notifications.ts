@@ -359,7 +359,7 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talibquiz:${number}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | 'academy' | `talibquiz:${number}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
 
 export function openTargetOf(data: unknown, action?: string): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
@@ -374,7 +374,7 @@ export function openTargetOf(data: unknown, action?: string): OpenTarget | null 
     return typeof key === 'string' && key in SUNNAH_HADITH ? `rawatib:${key as SunnahKey}` : null;
   }
   const adhan = adhanPrayerOf(data);
-  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? 'talib' : azkarKindOf(data);
+  return adhan ? `adhan:${adhan}` : kind === 'wird' ? 'wird' : kind === 'kahf' ? 'kahf' : kind === 'talib' ? 'talib' : kind === 'class' ? 'academy' : azkarKindOf(data);
 }
 
 /** Source of "open this" requests from tapped notifications (cold start included). */

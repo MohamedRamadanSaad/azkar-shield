@@ -1,5 +1,6 @@
 /** Die Wörter der Akademien auf Deutsch (Form und Hinweise: academy.ts). Anrede: du, wie im Rest der App. */
 import type { AcademyText } from './academy';
+import { followDe } from './academyFollow.de';
 import { manageDe } from './academyManage.de';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -451,6 +452,7 @@ export const academyDe: AcademyText = {
     gone: 'Die Antwort wurde gesendet.',
   },
   manage: manageDe,
+  follow: followDe,
   days: { today: 'Heute', tomorrow: 'Morgen' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} bis ${y}` : `${a} ${x} bis ${b} ${y}`),
   whole: (a) => `${a}, ganz`,

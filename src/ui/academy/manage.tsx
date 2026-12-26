@@ -20,7 +20,7 @@ import { entryStyles as s } from './sheets';
 import { useAcademy, useWork } from './store';
 import type { AcademyNav, AcademyView } from './views';
 
-type Part = 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look';
+type Part = 'attendance' | 'news' | 'table' | 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look';
 
 export function ManagePage({ nav }: { nav: AcademyNav }) {
   const { f } = useUi();
@@ -39,7 +39,10 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
     { at: 'pupils', title: t.students, sub: waiting ? t.waiting(waiting, f.num(waiting)) : count(students, A.manage.members), icon: 'school', color: waiting ? '#8A5A12' : '#0E7A53', wide: true, on: may(staff, 'students') },
     { at: 'teachers', title: t.teachers, sub: count(teachers.length, t.teachersN), icon: 'teacher', color: '#17568D', on: may(staff, 'teachers') },
     { at: 'circles', title: t.circles, sub: count(data.circles.length, t.circlesN), icon: 'users', color: '#0F6674', on: may(staff, 'circles') },
+    { at: 'attendance', title: A.follow.came.title, sub: A.follow.came.sub, icon: 'userCheck', color: '#0E7A53', on: may(staff, 'students') },
     { at: 'follow', title: t.follow, sub: t.followHint, icon: 'stats', color: '#5B4190', on: may(staff, 'students') },
+    { at: 'table', title: A.follow.table.title, sub: data.holidays?.[0]?.name ?? t.circlesN(data.circles.length, f.num(data.circles.length)), icon: 'calendar', color: '#17568D', on: may(staff, 'students') },
+    { at: 'news', title: A.follow.news.title, sub: A.follow.news.all, icon: 'broadcast', color: '#8A2F3B', on: may(staff, 'students') },
     { at: 'contests', title: t.contests, sub: t.contestsHint, icon: 'trophy', color: '#8A2F3B', on: may(staff, 'contests') },
     { at: 'supers', title: t.supers, sub: supers.length ? t.supersN(supers.length, f.num(supers.length)) : t.supersHint, icon: 'userShield', color: '#1E3A66', on: staff.role === 'admin' },
     { at: 'look', title: t.look, sub: t.lookHint, icon: 'sliders', color: '#2F3A45', on: may(staff, 'academy') },

@@ -1,5 +1,6 @@
 /** As palavras das academias em português europeu (forma e notas: academy.ts). Cortesia neutra, como no resto da aplicação. */
 import type { AcademyText } from './academy';
+import { followPt } from './academyFollow.pt';
 import { managePt } from './academyManage.pt';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -451,6 +452,7 @@ export const academyPt: AcademyText = {
     gone: 'A resposta foi enviada.',
   },
   manage: managePt,
+  follow: followPt,
   days: { today: 'Hoje', tomorrow: 'Amanhã' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} a ${y}` : `${a} ${x} a ${b} ${y}`),
   whole: (a) => `${a}, completa`,

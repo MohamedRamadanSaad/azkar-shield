@@ -1577,6 +1577,7 @@ export const en: Strings = {
     morningBody: 'Fill your morning shield',
     eveningTitle: 'Evening azkar',
     eveningBody: 'Fill your evening shield',
+    classTitle: 'Circle in half an hour',
     kahfTitle: 'Friday: Surat al-Kahf',
     kahfBody: 'Reading Surat al-Kahf on Friday is recommended. Tap to open it in the mushaf',
   },

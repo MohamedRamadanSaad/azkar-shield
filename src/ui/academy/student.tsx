@@ -1,7 +1,8 @@
 /** The student: his day (board «أ», the wird first), the extra dhikr, the prayers, his marks and the contest. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { ageOn, answered, contestStage, EMPTY_FORM, HAS_SUNNAH, PRAYER_IDS, type DayLog, type JoinForm, type OwnStudent, type PrayerAnswer, type Prayers, type StudentHome, type TeacherWird } from '../../domain/academy';
+import { classDays, classesOf, holidayOn } from '../../domain/academyFollow';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey, ayahIndex } from '../../domain/wird';
@@ -9,12 +10,14 @@ import { academyText as A } from '../../i18n/academy';
 import { zikrCountHaptic } from '../../services/haptics';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
+import { SwitchRow } from '../components/SettingsKit';
 import { useUi } from '../useUi';
 import { AccountSheet } from './account';
-import { circleWhen } from './circles';
+import { circleWhen, clockAt } from './circles';
 import { AzkarRows, ContestCard } from './contest';
 import { RateCard } from './rate';
 import { fresher, useAzkarDay } from './daySync';
+import { CameCard, ChildrenCard, GuardianSheet, refreshMe } from './family';
 import { AcademyCard, AcademyMark } from './look';
 import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
@@ -65,12 +68,22 @@ function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: stri
 
 export function StudentPage({ student, nav }: { student: OwnStudent; nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
-  const { now } = useApp();
+  const { now, settings, updateSettings } = useApp();
+  const { me } = useAcademy();
   const today = dateKey(now);
+  const [guardian, setGuardian] = useState(false);
   const [account, setAccount] = useState(false);
   const circle = student.circle;
   const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
   const { today: mine } = useAzkarDay(student.id);
+  // The phone keeps the circles' times and holidays, to remind him with no network.
+  const { classes } = settings;
+  const off = data?.holidays;
+  useEffect(() => {
+    if (!off) return;
+    const list = classesOf((me?.students ?? []).filter((x) => x.state === 'accepted'), student.academyId, off, classes.list);
+    if (JSON.stringify(list) !== JSON.stringify(classes.list)) updateSettings((s) => ({ ...s, classes: { ...s.classes, list } }));
+  }, [off, me, student.academyId, classes.list, updateSettings]);
   if (!data) return <Page testID="academy-home"><Asking error={error} onRetry={reload} /></Page>;
   const wirds = [...data.wirds].sort((a, b) => Number(a.state === 'done') - Number(b.state === 'done') || a.due.localeCompare(b.due) || (a.kind === 'new' ? -1 : 1)).slice(0, 4);
   const live = fresher(data.day, mine);
@@ -79,6 +92,11 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   const contests = data.contests ?? [];
   const joined = contests.filter((x) => ['joined', 'waiting'].includes(contestStage(x, today)));
   const open = contests.filter((x) => contestStage(x, today) === 'open').length;
+  // Today's circle counts until it begins.
+  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const nextDay = circle ? classDays(circle.days, data.holidays ?? [], today).find((d) => d > today || !circle.time || circle.time > clock) : undefined;
+  const holiday = holidayOn(data.holidays ?? [], today);
+  const unread = data.news?.filter((x) => !x.seen).length ?? 0;
   return (
     <Page testID="academy-home">
       <AcademyCard look={student.look} testID="academy-card">
@@ -94,6 +112,14 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
         <Card testID="my-circle">
           <Row last lead={<Tile icon="users" hue={HUES.green} />} title={circle.name} sub={circleWhen(circle, f) || undefined} end={circle.meet ? undefined : <Pill text={A.manage.circles.ways[circle.way]} />} />
           {circle.meet ? <Button testID="my-circle-enter" icon="external" kind="soft" text={A.manage.circles.enter} onPress={() => void Linking.openURL(circle.meet).catch(() => undefined)} /> : null}
+          {data.holidays && nextDay ? <Hint testID="next-circle">{A.follow.table.next(`${dayText(nextDay, today, f)}${circle.time ? `${A.comma}${clockAt(circle.time, f)}` : ''}`)}</Hint> : null}
+          {holiday ? <Hint>{`${A.follow.came.holiday(holiday.name)}${A.comma}${A.follow.table.span(f.dayMonth(dayOf(holiday.from)), f.dayMonth(dayOf(holiday.to)))}`}</Hint> : null}
+          {data.holidays && circle.time ? <SwitchRow tokens={c} last testID="class-remind" title={A.follow.table.remind} hint={A.follow.table.remindHint} value={classes.on} onChange={(on) => updateSettings((s) => ({ ...s, classes: { ...s.classes, on } }))} /> : null}
+        </Card>
+      ) : null}
+      {data.news?.length ? (
+        <Card>
+          <Row last testID="academy-news-row" lead={<Tile icon="broadcast" hue={HUES.violet} />} title={A.follow.news.title} sub={unread ? A.follow.news.fresh(unread, f.num(unread)) : data.news[0].title} end={unread ? <Pill hue={HUES.amber} text={f.num(unread)} /> : undefined} onPress={() => nav.go({ at: 'news' })} />
         </Card>
       ) : null}
       {/* His request was light: his year, what he holds and his example come now that he is in. */}
@@ -124,9 +150,13 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
       </Card>
       <Card>
         <Row testID="academy-replies-row" lead={<Tile icon="headphones" hue={HUES.violet} />} title={A.home.replies} sub={data.replies ? A.home.newReplies(data.replies, f.num(data.replies)) : A.home.noReplies} end={data.replies ? <Pill hue={HUES.amber} text={f.num(data.replies)} /> : undefined} onPress={() => nav.go({ at: 'replies' })} />
+        {data.came ? <Row testID="academy-guardian-row" lead={<Tile icon="careHeart" hue={HUES.red} />} title={A.follow.guardian.title} sub={student.guardianPhone ? `\u2066+${student.guardianPhone}\u2069` : A.follow.guardian.none} onPress={() => setGuardian(true)} /> : null}
         <Row testID="academy-account-row" last lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={A.home.accountHint} onPress={() => setAccount(true)} />
       </Card>
+      {data.came?.days.length ? <CameCard title={A.follow.came.mine} came={data.came} gender={student.gender} /> : null}
+      <ChildrenCard nav={nav} />
       <RateCard student={student} />
+      <GuardianSheet key={String(guardian)} student={student.id} phone={student.guardianPhone ?? ''} visible={guardian} onClose={() => setGuardian(false)} onSaved={refreshMe} />
       {error ? <Text style={[k.wrong, { color: c.muted }]}>{A.error(error)}</Text> : null}
       <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
     </Page>

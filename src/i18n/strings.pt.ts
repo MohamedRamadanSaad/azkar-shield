@@ -1605,6 +1605,7 @@ export const pt: Strings = {
     morningBody: 'Preencha o seu escudo da manhã',
     eveningTitle: 'Adhkar da tarde',
     eveningBody: 'Preencha o seu escudo da tarde',
+    classTitle: 'Círculo em 30 minutos',
     kahfTitle: 'Sexta-feira: surata al-Kahf',
     kahfBody: 'Recomenda-se ler a surata al-Kahf à sexta-feira. Toque para a abrir no mushaf',
   },

@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { SAHABA } from '../../data/sahaba';
 import { ageOn, clockOf, validRange, type Ayah, type Circle, type CircleStudent, type SchoolYear } from '../../domain/academy';
 import { isManager } from '../../domain/academyManage';
+import { classDays, holidayOn, lostWhy } from '../../domain/academyFollow';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
 import { sahabiName, withRad } from '../../data/sahabaI18n';
@@ -20,12 +21,13 @@ import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
 import { AccountSheet } from './account';
-import { MyCircles } from './circles';
+import { circleWhen, MyCircles } from './circles';
+import { GuardianSheet } from './family';
 import type { AcademyNav } from './views';
 
 type Tab = 'look' | 'requests' | 'students' | 'tasmee' | 'questions';
 
-const useCircle = () => {
+export const useCircle = () => {
   const { now } = useApp();
   const staff = useStaff();
   return useAsk<Circle>('circle', { staff: staff.id, day: dateKey(now) });
@@ -47,6 +49,11 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   const questions = data.inbox.filter((x) => x.kind === 'question');
   const opened = data.students.filter((x) => x.openedToday).length;
   const nameOf = (id: string) => data.students.find((x) => x.id === id)?.name ?? '';
+  const lost = data.students.filter((x) => lostWhy(x, today, now.getTime() / 1000).length).length;
+  // The first of his circles to meet, so the row says when; a holiday says its name.
+  const off = holidayOn(data.holidays ?? [], today);
+  const meets = (data.circles ?? []).filter((x) => classDays(x.days, data.holidays ?? [], today, 1).length);
+  const nextCircle = off ? A.follow.came.holiday(off.name) : meets.map((x) => circleWhen({ days: [], time: x.time }, f) ? `${x.name}${A.comma}${circleWhen({ days: [], time: x.time }, f)}` : x.name).slice(0, 2).join('\n') || undefined;
   const tabs: { value: Tab; label: string }[] = [
     { value: 'look', label: A.circle.look },
     { value: 'requests', label: data.requests.length ? `${A.circle.requests} ${f.num(data.requests.length)}` : A.circle.requests },
@@ -69,6 +76,10 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
             {data.requests.length ? <Row testID="look-requests" lead={<Tile icon="userCheck" hue={HUES.amber} />} title={A.circle.requests} end={<Pill hue={HUES.amber} text={f.num(data.requests.length)} />} onPress={() => setTab('requests')} /> : null}
             {tasmee.length ? <Row testID="look-tasmee" lead={<Tile icon="mic" hue={HUES.green} />} title={A.circle.tasmee} end={<Pill text={f.num(tasmee.length)} />} onPress={() => setTab('tasmee')} /> : null}
             {questions.length ? <Row testID="look-questions" lead={<Tile icon="ask" hue={HUES.blue} />} title={A.circle.questions} end={<Pill hue={HUES.blue} text={f.num(questions.length)} />} onPress={() => setTab('questions')} /> : null}
+            <Row testID="look-attendance" lead={<Tile icon="userCheck" hue={HUES.green} />} title={A.follow.came.title} sub={nextCircle} onPress={() => nav.go({ at: 'attendance' })} />
+            {lost ? <Row testID="look-lost" lead={<Tile icon="careHeart" hue={HUES.red} />} title={A.follow.lost.title} end={<Pill hue={HUES.red} text={f.num(lost)} />} onPress={() => nav.go({ at: 'lost' })} /> : null}
+            <Row testID="look-news" lead={<Tile icon="broadcast" hue={HUES.violet} />} title={A.follow.news.title} onPress={() => nav.go({ at: 'news' })} />
+            <Row testID="look-table" lead={<Tile icon="calendar" hue={HUES.blue} />} title={A.follow.table.title} onPress={() => nav.go({ at: 'table' })} />
             <Row testID="look-contests" lead={<Tile icon="trophy" hue={HUES.violet} />} title={A.circle.contests} sub={A.circle.contestsHint} onPress={() => nav.go({ at: 'contests' })} />
             <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />
           </Card>
@@ -202,10 +213,11 @@ export function SetWird({ id, nav }: { id: string; nav: AcademyNav }) {
   const { data, error, reload } = useCircle();
   if (!data) return <Page testID="academy-wird"><Asking error={error} onRetry={reload} /></Page>;
   const student = data.students.find((x) => x.id === id);
-  return student ? <WirdForm student={student} all={data.students} nav={nav} /> : <Page testID="academy-wird"><Hint center>{A.circle.noStudents}</Hint></Page>;
+  return student ? <WirdForm student={student} all={data.students} nav={nav} reload={reload} /> : <Page testID="academy-wird"><Hint center>{A.circle.noStudents}</Hint></Page>;
 }
 
-function WirdForm({ student, all, nav }: { student: CircleStudent; all: readonly CircleStudent[]; nav: AcademyNav }) {
+function WirdForm({ student, all, nav, reload }: { student: CircleStudent; all: readonly CircleStudent[]; nav: AcademyNav; reload: () => Promise<void> }) {
+  const [guardian, setGuardian] = useState(false);
   const { tokens: c, rtl, f } = useUi();
   const { now } = useApp();
   const { api } = useAcademy();
@@ -232,7 +244,12 @@ function WirdForm({ student, all, nav }: { student: CircleStudent; all: readonly
         </>
       }
     >
-      <Card><Row last lead={<Avatar name={student.name} />} title={student.name} sub={student.lastWird ? A.circle.lastWird(rangeText(student.lastWird.from, student.lastWird.to, f)) : A.circle.noWird} /></Card>
+      <Card>
+        <Row lead={<Avatar name={student.name} />} title={student.name} sub={student.lastWird ? A.circle.lastWird(rangeText(student.lastWird.from, student.lastWird.to, f)) : A.circle.noWird} />
+        <Row testID="wird-plan" lead={<Tile icon="calendar" hue={HUES.green} />} title={A.follow.plan.title} sub={A.follow.plan.row} onPress={() => nav.go({ at: 'plan', id: student.id })} />
+        <Row last testID="wird-guardian" lead={<Tile icon="careHeart" hue={HUES.violet} />} title={A.follow.guardian.title} sub={student.guardianPhone ? `\u2066+${student.guardianPhone}\u2069` : A.follow.guardian.noneStaff} onPress={() => setGuardian(true)} />
+      </Card>
+      <GuardianSheet key={String(guardian)} student={student.id} phone={student.guardianPhone ?? ''} visible={guardian} onClose={() => setGuardian(false)} onSaved={reload} />
       <Heading>{A.wird.kind}</Heading>
       <Segmented testID="wird-kind" fill label={A.wird.kind} options={[{ value: 'new', label: A.home.new }, { value: 'review', label: A.home.review }]} value={kind} onChange={setKind} colors={colors} />
       <RangePicker from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />

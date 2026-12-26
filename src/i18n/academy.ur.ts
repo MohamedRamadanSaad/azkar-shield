@@ -1,5 +1,6 @@
 /** The academies' words in Urdu (shape and notes: academy.ts). */
 import type { AcademyText } from './academy';
+import { followUr } from './academyFollow.ur';
 import { manageUr } from './academyManage.ur';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -450,6 +451,7 @@ export const academyUr: AcademyText = {
     gone: 'جواب بھیج دیا گیا۔',
   },
   manage: manageUr,
+  follow: followUr,
   days: { today: 'آج', tomorrow: 'کل' },
   range: (a, x, b, y) => (a === b ? `${a}، ${x} تا ${y}` : `${a} ${x} تا ${b} ${y}`),
   whole: (a) => `${a}، مکمل`,

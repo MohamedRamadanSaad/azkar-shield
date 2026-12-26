@@ -9,7 +9,7 @@ import { academyText as A } from '../../i18n/academy';
 import { BottomSheet } from '../components/BottomSheet';
 import { softCard } from '../theme';
 import { useUi } from '../useUi';
-import { Button, Field, Hint, Input, styles as k, suraOf } from './kit';
+import { Button, Field, Hint, Input, Opener, styles as k, suraOf } from './kit';
 import { pageStyles as p } from './sheets';
 
 const NAMES = SURAS.map((s, i) => ({ n: i + 1, names: [fold(s.name), fold(s.tname)], ayas: s.ayas }));
@@ -48,6 +48,18 @@ export function RangePicker({ from, to, onChange }: { from: Ayah; to: Ayah; onCh
         end={open === 'to'}
       />
     </View>
+  );
+}
+
+/** One ayah alone: where a plan begins. */
+export function AyahField({ value, onPick, label, testID }: { value: Ayah; onPick: (a: Ayah) => void; label: string; testID: string }) {
+  const { f } = useUi();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Opener testID={testID} label={label} hint={label} text={`${suraOf(value[0])}${A.comma}${A.wird.ayah(f.num(value[1]))}`} onPress={() => setOpen(true)} />
+      <AyahSheet key={String(open)} visible={open} start={value} end={false} onClose={() => setOpen(false)} onPick={(a) => (onPick(a), setOpen(false))} />
+    </>
   );
 }
 

@@ -195,6 +195,8 @@ export interface Settings {
   readonly silence: PrayerSilence;
   /** A Friday reminder to read Surat al-Kahf (Mohamed, 12 Dec): on, and the minute of the day. */
   readonly kahf: { readonly on: boolean; readonly minute: number };
+  /** The academy circles of this phone's students, for the reminder half an hour before each. */
+  readonly classes: import('./academyFollow').ClassReminder;
   readonly sunrise: { readonly alert: SunriseAlert; readonly showInWidget: boolean };
   /** Manual per-prayer adjustment in minutes (can be negative). */
   readonly offsets: Record<PrayerId, number>;

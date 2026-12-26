@@ -33,7 +33,15 @@ export type AcademyView =
   | { at: 'supers' }
   | { at: 'circles' }
   | { at: 'pupils' }
-  | { at: 'look' };
+  | { at: 'look' }
+  /** Following from day to day (the second stage). */
+  | { at: 'attendance' }
+  | { at: 'lost' }
+  | { at: 'table' }
+  | { at: 'news' }
+  | { at: 'plan'; id: string }
+  /** A guardian looks at one of his children. */
+  | { at: 'child'; id: string };
 
 export interface AcademyNav {
   /** Opens a page; back returns here. */
@@ -70,6 +78,18 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       return A.manage.panel.students;
     case 'look':
       return A.manage.panel.look;
+    case 'attendance':
+      return A.follow.came.title;
+    case 'lost':
+      return A.follow.lost.title;
+    case 'table':
+      return A.follow.table.title;
+    case 'news':
+      return A.follow.news.title;
+    case 'plan':
+      return A.follow.plan.title;
+    case 'child':
+      return s.me?.children?.find((x) => x.id === view.id)?.name ?? A.follow.child.title;
     case 'phone':
       return A.phone.title;
     case 'confirm':

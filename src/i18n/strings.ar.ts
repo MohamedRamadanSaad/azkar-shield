@@ -1638,6 +1638,7 @@ export const ar = {
     morningBody: 'املأ درع الصباح',
     eveningTitle: 'أذكار المساء',
     eveningBody: 'املأ درع المساء',
+    classTitle: 'حلقتك بعد نصف ساعة',
     kahfTitle: 'يوم الجمعة: سورة الكهف',
     kahfBody: 'يُستحب قراءة سورة الكهف يوم الجمعة. اضغط لفتحها في المصحف',
   },

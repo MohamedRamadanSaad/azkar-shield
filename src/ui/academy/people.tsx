@@ -1,8 +1,8 @@
 /** Who teaches and who helps, and who asks to join and who is in: the manager's lists (Mohamed, 25 Dec). */
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { ageOn, birthOf, EMPTY_FORM, fold, fullPhone, joinProblems, phoneProblem, tidyName, type JoinForm } from '../../domain/academy';
-import { APP_URL, circlesFor, PERMS, waLink, type ManagedStudent, type Panel, type Perm, type StaffMember } from '../../domain/academyManage';
+import { APP_URL, circlesFor, PERMS, type ManagedStudent, type Panel, type Perm, type StaffMember } from '../../domain/academyManage';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
@@ -16,9 +16,9 @@ import { IdentityFields, PickSheet } from './join';
 import { Asking, Avatar, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { countryOf, PhoneField } from './phoneField';
 import { useAcademy, useWork } from './store';
+import { openWhatsApp } from './whatsapp';
 
 const segColors = (c: ReturnType<typeof useUi>['tokens']) => ({ track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.ink });
-const openWhatsApp = (phone: string, text: string) => void Linking.openURL(waLink(phone, text)).catch(() => undefined);
 
 // ---- teachers and supervisors --------------------------------------------------------------------
 
