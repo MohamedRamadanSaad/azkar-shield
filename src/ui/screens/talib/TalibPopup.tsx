@@ -1,6 +1,6 @@
 /** طالب العلم: the reminder inside the app and the tile's stage line. */
 import { Pressable, Text, View } from 'react-native';
-import { STAGE_SIZE } from '../../../domain/talib';
+import { STAGE_SIZE, itemsOfStage, shownStage } from '../../../domain/talib';
 import { BottomSheet } from '../../components/BottomSheet';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import type { TalibState } from '../../../domain/talib';
@@ -18,8 +18,8 @@ import { HADITH_TEXT, styles } from './shared';
 export function TalibPopup({ onStart }: { onStart: (mode: 'new' | 'review') => void }) {
   const { t, tokens: c, rtl } = useUi();
   const v = useTalib();
-  const item = v.phase.kind === 'learn' && v.nextNew[0] ? v.nextNew[0] : v.due[0];
-  const mode = v.phase.kind === 'learn' && v.nextNew[0] ? 'new' : 'review';
+  const item = v.nextNew[0] ?? v.due[0];
+  const mode = v.nextNew[0] ? 'new' : 'review';
   const close = () => v.update((x) => ({ ...x, popupDay: v.today }));
   if (!item) return null;
   return (
@@ -56,8 +56,8 @@ export function TalibPopup({ onStart }: { onStart: (mode: 'new' | 'review') => v
 export function useStageLine() {
   const { t, f, rtl } = useUi();
   return (p: TalibState) => {
-    const stage = p.certs.length + 1;
-    const done = Math.min(STAGE_SIZE, Math.max(0, p.items.length - (stage - 1) * STAGE_SIZE));
+    const stage = shownStage(p);
+    const done = Math.min(STAGE_SIZE, itemsOfStage(p, stage).length);
     const names = t.talib.stageNames;
     return { done, line: t.talib.tileStage(`${t.talib.stage(stage)}${rtl ? '، ' : ', '}${names[Math.min(stage, names.length) - 1]}`, f.num(done)) };
   };

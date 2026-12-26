@@ -447,6 +447,7 @@ export const ur: Strings = {
     picked: (n: string) => `${n} چنے گئے`,
     basket: 'آپ کا انتخاب',
     allChapters: 'تمام ابواب',
+    allSuras: 'تمام سورتیں',
     chooseIn: (name: string) => `«${name}» میں سے چنیں`,
     chooseDone: 'ہو گیا',
     verseOf: (sura: string, aya: string) => `${sura}، آیت ${aya}`,

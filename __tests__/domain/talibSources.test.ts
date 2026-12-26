@@ -1,6 +1,6 @@
 import { riyadhArabic } from '../../src/data/riyadhLoad';
 import { AYAH_WEIGHTS, JUZ_STARTS } from '../../src/data/quranMeta';
-import { MAX_ID, QURAN_BASE, RIYADH_BASE, ayahOf, juzVerses, kindOf, mixedPool, quranId, riyadhId, riyadhSayings, seedOf, spreadGroups, spreadRounds, wordsKey } from '../../src/domain/talibSources';
+import { MAX_ID, QURAN_BASE, RIYADH_BASE, ayahOf, juzVerses, kindOf, mixedPool, quranId, riyadhId, riyadhSayings, seedOf, spreadGroups, spreadRounds, wordsKey, poolKeyOf, suraKey, cleanSources } from '../../src/domain/talibSources';
 import { rng } from '../../src/domain/talib';
 
 describe('«طالب العلم»: the sources', () => {
@@ -29,10 +29,10 @@ describe('«طالب العلم»: the sources', () => {
     }
   });
 
-  it('mixes the sources in turn and takes the same hadith once, even from two books', () => {
+  it('goes a verse, a hadith, a verse, and takes the same hadith once, even from two books', () => {
     const words: Record<number, string> = { 1: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ وإنما لكل امرئ', 2: 'انما الاعمال بالنيات وانما لكل امرئ', 3: 'الدين النصيحة قلنا لمن قال لله', 4: 'من حسن اسلام المرء تركه ما لا يعنيه' };
     const keyOf = (id: number) => (words[id] ? wordsKey(words[id]) : null);
-    expect(mixedPool({ quran: [quranId(9)], nawawi: [1, 3], riyadh: [], hadith: [2, 4] }, keyOf)).toEqual([quranId(9), 1, 3, 4]);
+    expect(mixedPool({ quran: [quranId(9)], nawawi: [1, 3], riyadh: [], hadith: [2, 4] }, keyOf)).toEqual([quranId(9), 1, 4, 3]);
     // Already learned in another programme: not offered again.
     expect(mixedPool({ quran: [], nawawi: [], riyadh: [], hadith: [2, 4] }, keyOf, new Set([wordsKey(words[1])!]))).toEqual([4]);
   });
@@ -70,7 +70,7 @@ describe('verse lessons learned under the earlier tafsir copy (17 Dec)', () => {
   });
 
   it('still offers every group when nothing was learned', () => {
-    expect(sourcePools(data([5906, 5910, 5915]), [], src, new Set()).quran).toEqual([5906, 5910, 5915].map(quranId));
+    expect(sourcePools(data([5906, 5910, 5915]), [], src, new Set()).quran.sort()).toEqual([5906, 5910, 5915].map(quranId));
   });
 });
 
@@ -114,7 +114,7 @@ describe('«طالب العلم»: lessons spread over the whole sura or chapter
   });
 });
 
-describe('«طالب العلم»: the chosen juz are one range, spread over and in order (Mohamed, 21 Dec 05:22)', () => {
+describe('«طالب العلم»: the chosen juz are one range, spread over (Mohamed, 21 Dec 05:22) and in no order (26 Dec)', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { sourcePools } = require('../../src/domain/talibSources');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -123,13 +123,13 @@ describe('«طالب العلم»: the chosen juz are one range, spread over and
   const data = { index: { inCategory: () => [] }, nawawi: [], hadith: () => undefined, riyadh: () => new Map(), books: [], juzVerses: lessons };
   const pool = (juz: number[], seed = seedOf('main')) => sourcePools(data, [], { quran: juz, nawawi: [], riyadh: [] }, new Set(), seed).quran.map((id: number) => ayahOf(id));
 
-  it('takes the first ten from the whole juz, beginning to end, in its order', () => {
+  it('takes the first ten from the whole juz, beginning to end, going back and forth in it', () => {
     const all = lessons(1);
     const q = pool([1]);
     const first = q.slice(0, 10).map((g: number) => all.indexOf(g));
-    expect([...first].sort((a, b) => a - b)).toEqual(first);
-    expect(first[0]).toBeLessThan(all.length * 0.1);
-    expect(first[9]).toBeGreaterThanOrEqual(all.length * 0.9 - 1);
+    expect([...first].sort((a, b) => a - b)).not.toEqual(first);
+    expect(Math.min(...first)).toBeLessThan(all.length * 0.1);
+    expect(Math.max(...first)).toBeGreaterThanOrEqual(all.length * 0.9 - 1);
     expect([...q].sort((a: number, b: number) => a - b)).toEqual(all);
   });
 
@@ -139,8 +139,54 @@ describe('«طالب العلم»: the chosen juz are one range, spread over and
     const suras = first.map((g: number) => refOf(g).sura);
     expect(new Set(suras).size).toBeGreaterThanOrEqual(8);
     expect(Math.max(...suras)).toBeGreaterThanOrEqual(refOf(all[Math.floor(all.length * 0.9)]).sura);
-    expect([...suras].sort((a, b) => a - b)).toEqual(suras);
+    expect([...suras].sort((a, b) => a - b)).not.toEqual(suras);
     // Another programme, another draw.
     expect(pool([30], seedOf('b2')).slice(0, 10)).not.toEqual(first);
+  });
+
+  it('is never in the mushaf\'s order, whichever programme, and seldom starts at the first sura', () => {
+    let atStart = 0;
+    for (let k = 0; k < 60; k++) {
+      const ten = pool([30], seedOf(`p${k}`)).slice(0, 10);
+      expect([...ten].sort((a, b) => a - b)).not.toEqual(ten);
+      if (refOf(ten[0]).sura <= 80) atStart++;
+    }
+    expect(atStart).toBeLessThan(30);
+  });
+
+  it('takes only the suras picked inside a juz (Mohamed, 26 Dec)', () => {
+    const picked = { quran: [29], suras: [suraKey(30, 78), suraKey(30, 112)], nawawi: [], riyadh: [] };
+    const got = new Set(sourcePools(data, [], picked, new Set()).quran.map((id: number) => refOf(ayahOf(id)).sura));
+    expect(got.has(78) && got.has(112) && got.has(67)).toBe(true);
+    expect(got.has(79) || got.has(114)).toBe(false);
+    // A long sura in several juz: only its part in the juz picked.
+    const part = sourcePools(data, [], { quran: [], suras: [suraKey(3, 2)], nawawi: [], riyadh: [] }, new Set()).quran.map((id: number) => ayahOf(id));
+    expect(part.every((g: number) => refOf(g).sura === 2 && g >= JUZ_STARTS[2])).toBe(true);
+    // Saved and read back; a sura inside a juz taken whole is dropped, and odd numbers too.
+    expect(cleanSources({ quran: [30], suras: [suraKey(30, 78), suraKey(2, 2), 5, 31001] }).suras).toEqual([suraKey(2, 2)]);
+  });
+});
+
+describe('a day a verse, a day a hadith (Mohamed, 26 Dec)', () => {
+  const nawawi = [1, 2, 3];
+  const pools = (done: Set<number>) => ({
+    quran: [10, 11, 12, 13, 14, 15].map(quranId).filter((x) => !done.has(x)),
+    nawawi: nawawi.filter((x) => !done.has(x)),
+    riyadh: [21, 22, 23].map(riyadhId).filter((x) => !done.has(x)),
+    hadith: [31, 32, 33].filter((x) => !done.has(x)),
+  });
+
+  it('goes on day after day, the list made again each day without what was learned', () => {
+    const learnt: number[] = [];
+    for (let day = 0; day < 12; day++) learnt.push(mixedPool(pools(new Set(learnt)), undefined, new Set(), learnt.map((id) => poolKeyOf(id, nawawi)))[0]);
+    const kinds = learnt.map((id) => poolKeyOf(id, nawawi));
+    expect(kinds).toEqual(['quran', 'nawawi', 'quran', 'riyadh', 'quran', 'hadith', 'quran', 'nawawi', 'quran', 'riyadh', 'quran', 'hadith']);
+    expect(new Set(learnt).size).toBe(12);
+  });
+
+  it('goes on with what is left when one side ends, or is not chosen', () => {
+    const only = { quran: [], nawawi: [1, 2], riyadh: [], hadith: [31] };
+    expect(mixedPool(only)).toEqual([1, 31, 2]);
+    expect(mixedPool({ quran: [quranId(1), quranId(2), quranId(3)], nawawi: [], riyadh: [], hadith: [31] }, undefined, new Set(), ['quran'])).toEqual([31, quranId(1), quranId(2), quranId(3)]);
   });
 });

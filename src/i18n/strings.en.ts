@@ -448,6 +448,7 @@ export const en: Strings = {
     picked: (n: string) => `${n} chosen`,
     basket: 'In your basket',
     allChapters: 'All chapters',
+    allSuras: 'All surahs',
     chooseIn: (name: string) => `Choose from “${name}”`,
     chooseDone: 'Done',
     verseOf: (sura: string, aya: string) => `${sura}, verse ${aya}`,

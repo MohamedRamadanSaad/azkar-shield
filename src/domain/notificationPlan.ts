@@ -9,6 +9,7 @@
  * one line of title and one of body, so nothing may need truncating.
  */
 import { alertSound, type AlertSound } from '../data/alertSounds';
+import { waitsToday } from './talib';
 import { kindOf } from './talibSources';
 import { adhanOf, muezzinOf } from './adhanSound';
 import { locationLabel } from '../data/places';
@@ -172,7 +173,9 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     const tb = settings.talib;
     // Every programme that is on (Mohamed, 16 Dec): one reminder per prayer, naming the programmes
     // when several remind at the same prayer.
-    const progs = [tb, ...(settings.talibPrograms ?? [])].filter((p) => p?.on && p.items !== undefined);
+    // Today none for a programme whose lesson and reviews are done, nor any day for one with nothing
+    // left to learn or review (Mohamed, 26 Dec: a reminder came with nothing behind it).
+    const progs = [tb, ...(settings.talibPrograms ?? [])].filter((p) => p?.on && p.items !== undefined && waitsToday(p, dk));
     for (const id of PRAYER_IDS) {
       const here = progs.filter((p) => p.remind.includes(id));
       if (!here.length) continue;

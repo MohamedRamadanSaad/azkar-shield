@@ -1,10 +1,12 @@
 /**
  * «طالب العلم» (Mohamed, 15 Dec): memorising hadiths in stages. The student picks the chapters
  * (the encyclopedia's topics); each stage is ten of their prophetic hadiths, spread from each topic's
- * beginning to its end and given in its order (21 Dec); a new
- * one comes each day, the ones before come back for review a day, three days and a week later;
- * when the stage's ten are memorised, two days of review open its test; passing it (8 of 10) gives
- * the stage's medal and certificate, failing sends the missed hadiths back to review for a day.
+ * beginning to its end, in no order (26 Dec: «مرة من النص، مرة من الربع، مرة من الآخر»); a new
+ * one comes each day, a verse one day and a hadith the next when both are chosen; the ones before
+ * come back for review a day, three days and a week later. The next ten begin by themselves the day
+ * after a stage's ten are in (26 Dec): the stage's two days of review and its test stay open beside
+ * them and hold nothing back. Passing the test (8 of 10) gives the stage's medal and certificate,
+ * failing sends the missed hadiths back to review for a day.
  *
  * Only the Prophet's words (ﷺ) are memorised: the text between «» of a hadith graded صحيح or حسن
  * whose lead names the Prophet. Questions never show a hadith with a changed word: the choices are
@@ -80,6 +82,8 @@ export interface TalibState {
   readonly popupDay: string | null;
   /** Today's hadith opening for the reminders, kept when the plan changes (the data is loaded on use). */
   readonly cue: { readonly day: string; readonly text: string } | null;
+  /** Every lesson of what was chosen is learned: no new one waits (kept when the data is loaded). */
+  readonly finished: boolean;
   /** Today's question for the notification («سؤال بعد الصلاة»), made when the data is loaded. */
   readonly quizCue: TalibQuiz | null;
 }
@@ -113,6 +117,7 @@ export const DEFAULT_TALIB: TalibState = {
   certs: [],
   popupDay: null,
   cue: null,
+  finished: false,
   quizCue: null,
 };
 
@@ -171,6 +176,7 @@ export function cleanTalib(raw: unknown): TalibState {
     certs,
     popupDay: typeof r.popupDay === 'string' && DAY.test(r.popupDay) ? r.popupDay : null,
     cue: r.cue && typeof (r.cue as { day?: unknown }).day === 'string' && typeof (r.cue as { text?: unknown }).text === 'string' ? { day: (r.cue as { day: string }).day, text: (r.cue as { text: string }).text.slice(0, 200) } : null,
+    finished: r.finished === true,
     quizCue: cleanQuiz(r.quizCue),
   };
 }
@@ -319,9 +325,38 @@ export function learnedEverywhere(active: TalibState, others: readonly TalibStat
 export function waitsToday(p: TalibState, today: string): boolean {
   if (!p.on) return false;
   const phase = phaseOf(p, today);
-  if (phase.kind === 'test') return true;
-  if (phase.kind === 'review') return !(p.stageReviews[String(currentStage(p))] ?? []).includes(today);
-  return dueReviews(p, today).length > 0 || (phase.kind === 'learn' && newLeft(p, today) > 0);
+  // The test is there to take when the student likes: it reminds only once no new lesson is left.
+  if (phase.kind === 'test' && p.finished) return true;
+  if (phase.kind === 'review' && !(p.stageReviews[String(currentStage(p))] ?? []).includes(today)) return true;
+  return dueReviews(p, today).length > 0 || newLeft(p, today) > 0;
+}
+
+/**
+ * The open programme when it was never started (a new one left at its sources) while others run:
+ * the one that ran last opens again, and the unfinished one waits in «برامجي» (Mohamed, 26 Dec: a
+ * reminder opened the page of a programme he had not finished making). Null when nothing changes.
+ */
+export function settleActive(active: TalibState, others: readonly TalibState[]): { talib: TalibState; talibPrograms: TalibState[] } | null {
+  if (active.on) return null;
+  const running = others.filter((p) => p.on);
+  return running.length ? switchProgram(active, others, running[running.length - 1].id) : null;
+}
+
+/**
+ * What a tapped reminder opens: the programme it is about, whichever was open before. One waiting
+ * today (or one running at all) opens itself; several open «برامجي»; with none running, home:
+ * never the page that makes a programme.
+ */
+export function programReminded(active: TalibState, others: readonly TalibState[], today: string, quiz = false): { open: 'program' | 'list' | 'home'; id?: string } {
+  const running = allPrograms(active, others).filter((p) => p.on);
+  if (quiz) {
+    const asked = running.find((p) => p.quizCue?.day === today) ?? running.find((p) => p.quizCue);
+    return asked ? { open: 'program', id: asked.id } : { open: running.length ? 'list' : 'home' };
+  }
+  const waiting = running.filter((p) => waitsToday(p, today));
+  const about = waiting.length ? waiting : running;
+  if (!about.length) return { open: 'home' };
+  return about.length === 1 ? { open: 'program', id: about[0].id } : { open: 'list' };
 }
 
 /** YYYY-MM-DD plus n days (calendar days, no clock). */
@@ -384,8 +419,8 @@ export const wordsOf = (s: string): string[] => s.split(/\s+/).filter(Boolean);
 
 /**
  * The encyclopedia's hadiths of the chosen topics the student can memorise, without those
- * memorised, in the order the programme offers them: each topic spread from its beginning to its
- * end, as sourcePools does (the same seed, so the two agree).
+ * memorised, as the programme offers them: spread over the topics from beginning to end, in no
+ * order, as sourcePools does (the same seed, so the two agree).
  */
 export function poolOf(index: HadithIndex, chapters: readonly number[], done: ReadonlySet<number>, programme = 'main'): Hadith[] {
   const seen = new Set<number>();
@@ -405,8 +440,15 @@ export function poolOf(index: HadithIndex, chapters: readonly number[], done: Re
 // ---------- where the student is ----------
 
 export const itemsOfStage = (s: TalibState, stage: number) => s.items.slice((stage - 1) * STAGE_SIZE, stage * STAGE_SIZE);
-/** The stage being worked on: the first one without a certificate. */
+/** The stage whose review and test come next: the first one without a certificate. */
 export const currentStage = (s: TalibState) => s.certs.length + 1;
+/** The stage the new lessons go into: the next ten begin by themselves (Mohamed, 26 Dec). */
+export const learningStage = (s: TalibState) => Math.max(currentStage(s), Math.floor(s.items.length / STAGE_SIZE) + 1);
+/** The stage on view: the one being filled, or the ten just completed until the next one's first lesson. */
+export function shownStage(s: TalibState): number {
+  const full = s.items.length / STAGE_SIZE;
+  return Number.isInteger(full) && full >= currentStage(s) ? full : learningStage(s);
+}
 
 export type Phase =
   | { readonly kind: 'learn' } // new hadiths to memorise in this stage
@@ -428,18 +470,10 @@ export function phaseOf(s: TalibState, today: string): Phase {
 
 export const passed = (a: Pick<TalibAttempt, 'score' | 'total'>) => a.score >= Math.ceil(a.total * PASS_SHARE);
 
-/** Room left in the stage for new hadiths, whatever the day's number (to learn ahead). */
-export function roomLeft(s: TalibState, today: string): number {
-  if (phaseOf(s, today).kind !== 'learn') return 0;
-  return Math.max(0, STAGE_SIZE - itemsOfStage(s, currentStage(s)).length);
-}
-
-/** How many new hadiths may still be learned today. */
+/** How many new lessons may still be learned today: the day's number, whatever the stage (none once all are learned). */
 export function newLeft(s: TalibState, today: string): number {
-  if (phaseOf(s, today).kind !== 'learn') return 0;
-  const room = STAGE_SIZE - itemsOfStage(s, currentStage(s)).length;
-  const todays = s.items.filter((i) => i.learned === today).length;
-  return Math.max(0, Math.min(room, s.perDay - todays));
+  if (s.finished) return 0;
+  return Math.max(0, s.perDay - s.items.filter((i) => i.learned === today).length);
 }
 
 /** Hadiths due for review today: a day, three days and a week after, and the ones missed in a test. */

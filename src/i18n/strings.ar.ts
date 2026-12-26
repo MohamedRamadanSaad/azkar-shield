@@ -476,6 +476,7 @@ export const ar = {
     picked: (n: string) => `اخترت ${n}`,
     basket: 'في سلّتك',
     allChapters: 'كل الأبواب',
+    allSuras: 'كل السور',
     chooseIn: (name: string) => `اختر من «${name}»`,
     chooseDone: 'تم',
     verseOf: (sura: string, aya: string) => `سورة ${sura}، الآية ${aya}`,

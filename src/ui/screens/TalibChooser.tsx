@@ -12,8 +12,10 @@ import Svg, { Path } from 'react-native-svg';
 import { NAWAWI } from '../../data/nawawi';
 import type { HadithCategory } from '../../domain/hadith';
 import { deleteProgram, learnedEverywhere, matnOf, poolOf } from '../../domain/talib';
-import { NO_SOURCES, mixedPool, sourcePools, type TalibSources } from '../../domain/talibSources';
+import { NO_SOURCES, juzOfKey, mixedPool, sourcePools, suraKey, type TalibSources } from '../../domain/talibSources';
 import { isRtl, type PrayerId } from '../../domain/types';
+import { refOf } from '../../domain/wird';
+import { SURAS } from '../../data/quranMeta';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { SECTION_COLORS } from '../components/ColorTile';
@@ -59,8 +61,10 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const [step, setStep] = useState<'sources' | 'settings'>('sources');
   const [chapters, setChapters] = useState<readonly number[]>(s.chapters);
   const [src, setSrc] = useState<TalibSources>(s.sources ?? NO_SOURCES);
-  const [open, setOpen] = useState<SourceKey | null>(s.sources.quran.length ? 'quran' : 'hadith');
+  const [open, setOpen] = useState<SourceKey | null>(s.sources.quran.length || s.sources.suras?.length ? 'quran' : 'hadith');
   const [sheet, setSheet] = useState<HadithCategory | null>(null);
+  // the juz whose suras are open to choose from (Mohamed, 26 Dec)
+  const [juzSheet, setJuzSheet] = useState<number | null>(null);
   const [perDay, setPerDay] = useState(s.perDay);
   const [remind, setRemind] = useState<readonly PrayerId[]>(s.remind);
   const [quiz, setQuiz] = useState(s.quiz);
@@ -78,6 +82,16 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
     };
   }, [data]);
   const juzCount = useMemo(() => Array.from({ length: 30 }, (_, i) => juzLessonVerses(i + 1).length), []);
+  // Each juz's suras with how many lessons each has in it, in the mushaf's order.
+  const juzSuras = useMemo(
+    () =>
+      Array.from({ length: 30 }, (_, i) => {
+        const m = new Map<number, number>();
+        for (const g of juzLessonVerses(i + 1)) m.set(refOf(g).sura, (m.get(refOf(g).sura) ?? 0) + 1);
+        return [...m].map(([sura, count]) => ({ key: suraKey(i + 1, sura), sura, count }));
+      }),
+    [],
+  );
   const nawawiCount = useMemo(() => [1, 2].map((part) => NAWAWI.filter((n, i) => (i < 20 ? 1 : 2) === part && !!data.index.byId.get(n.id) && !!matnOf(data.index.byId.get(n.id)!)).length), [data]);
   // Riyadh's book is several megabytes: counted only once its card is opened or a book is taken.
   const needRiyadh = open === 'riyadh' || src.riyadh.length > 0;
@@ -130,12 +144,26 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   };
 
   // ---- taking and leaving chapters
-  const toggleIn = <K extends 'quran' | 'nawawi' | 'riyadh'>(k: K, v: number, n: number, tileKey: string) =>
+  const toggleIn = <K extends 'nawawi' | 'riyadh'>(k: K, v: number, n: number, tileKey: string) =>
     setSrc((x) => {
       const on = x[k].includes(v);
-      // No coin over the Quran (Islamic review, 16 Dec: nothing like a game with it): the count is enough.
-      if (!on && k !== 'quran') celebrate(tileKey, n);
+      // The Quran has no coin (Islamic review, 16 Dec: nothing like a game with it): see setJuz.
+      if (!on) celebrate(tileKey, n);
       return { ...x, [k]: on ? x[k].filter((y) => y !== v) : [...x[k], v] };
+    });
+  const suras = src.suras ?? [];
+  const juzState = (j: number): Tile['state'] => (src.quran.includes(j) ? 'all' : suras.some((k) => juzOfKey(k) === j) ? 'some' : 'none');
+  const juzPicked = (j: number) => (src.quran.includes(j) ? juzCount[j - 1] : juzSuras[j - 1].filter((x) => suras.includes(x.key)).reduce((a, x) => a + x.count, 0));
+  const setJuz = (j: number, all: boolean) =>
+    setSrc((x) => ({ ...x, quran: all ? [...x.quran.filter((y) => y !== j), j] : x.quran.filter((y) => y !== j), suras: (x.suras ?? []).filter((k) => juzOfKey(k) !== j) }));
+  const toggleSura = (j: number, key: number) =>
+    setSrc((x) => {
+      // Leaving one of a juz taken whole: the juz becomes its other suras.
+      const every = juzSuras[j - 1].map((y) => y.key);
+      const picked = x.quran.includes(j) ? every : every.filter((k) => (x.suras ?? []).includes(k));
+      const next = picked.includes(key) ? picked.filter((k) => k !== key) : [...picked, key];
+      const whole = next.length === every.length;
+      return { ...x, quran: whole ? [...x.quran.filter((y) => y !== j), j] : x.quran.filter((y) => y !== j), suras: [...(x.suras ?? []).filter((k) => juzOfKey(k) !== j), ...(whole ? [] : next)] };
     });
   const kidsOf = (id: number) => (data.index.children.get(id) ?? []).filter((k) => hadithCount(k.id) > 0);
   const topicState = (r: HadithCategory): Tile['state'] => {
@@ -175,8 +203,8 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
       key: 'quran',
       name: t.talib.sources.quran,
       sub: t.talib.sources.quranSub,
-      picked: src.quran.reduce((a, j) => a + juzCount[j - 1], 0),
-      tiles: Array.from({ length: 30 }, (_, i) => 30 - i).map((j) => ({ key: `quran-${j}`, title: t.talib.juz(f.num(j)), count: juzCount[j - 1], state: src.quran.includes(j) ? 'all' : 'none', onPress: () => toggleIn('quran', j, juzCount[j - 1], `quran-${j}`) })),
+      picked: juzCount.reduce((a, _, i) => a + juzPicked(i + 1), 0),
+      tiles: Array.from({ length: 30 }, (_, i) => 30 - i).map((j) => ({ key: `quran-${j}`, title: t.talib.juz(f.num(j)), count: juzCount[j - 1], state: juzState(j), onPress: () => (juzSuras[j - 1].length > 1 ? setJuzSheet(j) : setJuz(j, juzState(j) !== 'all')) })),
     },
     {
       key: 'nawawi',
@@ -392,37 +420,77 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
       ) : null}
 
       {sheet ? (
-        <BottomSheet visible onClose={() => setSheet(null)} background={c.card} rtl={isRtl(lang)} testID="talib-kids">
-          <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.chooseIn(title(sheet))}</Text>
-          <ScrollView style={styles.sheetList}>
-            {[{ id: -1, all: true }, ...kidsOf(sheet.id).map((k) => ({ id: k.id, all: false }))].map((row) => {
-              const k = row.all ? null : kidsOf(sheet.id).find((x) => x.id === row.id)!;
-              const on = row.all ? topicState(sheet) === 'all' : topicState(sheet) === 'all' || chapters.includes(row.id);
-              const n = row.all ? hadithCount(sheet.id) : hadithCount(row.id);
-              return (
-                <Pressable
-                  key={row.id}
-                  testID={row.all ? 'talib-kids-all' : `talib-kid-${row.id}`}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => (row.all ? setTopic(sheet, !on) : toggleKid(sheet, k!))}
-                  style={[styles.kid, { borderColor: c.line }, row.all && { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]}
-                >
-                  <View style={[styles.check, { borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : 'transparent' }]}>{on ? <Icon name="check" size={13} color={c.onAccent} strokeWidth={3} /> : null}</View>
-                  <Text style={[styles.label, styles.grow, { color: row.all ? c.accent : c.ink }]}>{row.all ? t.talib.allChapters : title(k!)}</Text>
-                  <View style={[styles.badge, { backgroundColor: on ? c.accent : c.chip }]}>
-                    <Text maxFontSizeMultiplier={1.2} style={[styles.badgeText, { color: on ? c.onAccent : c.muted }]}>{f.num(n)}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <Pressable testID="talib-kids-done" accessibilityRole="button" onPress={() => setSheet(null)} style={[styles.btn, { backgroundColor: c.accent }]}>
-            <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.chooseDone}</Text>
-          </Pressable>
-        </BottomSheet>
+        <PickSheet
+          testID="talib-kids"
+          title={t.talib.chooseIn(title(sheet))}
+          rows={[
+            { key: 'all', all: true, title: t.talib.allChapters, count: hadithCount(sheet.id), on: topicState(sheet) === 'all', onPress: () => setTopic(sheet, topicState(sheet) !== 'all') },
+            ...kidsOf(sheet.id).map((k) => ({ key: String(k.id), title: title(k), count: hadithCount(k.id), on: topicState(sheet) === 'all' || chapters.includes(k.id), onPress: () => toggleKid(sheet, k) })),
+          ]}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {juzSheet !== null ? (
+        <PickSheet
+          testID="talib-suras"
+          title={t.talib.chooseIn(t.talib.juz(f.num(juzSheet)))}
+          rows={[
+            { key: 'all', all: true, title: t.talib.allSuras, count: juzCount[juzSheet - 1], on: juzState(juzSheet) === 'all', onPress: () => setJuz(juzSheet, juzState(juzSheet) !== 'all') },
+            ...juzSuras[juzSheet - 1].map((x) => ({
+              key: String(x.sura),
+              title: isRtl(lang) ? SURAS[x.sura - 1].name : SURAS[x.sura - 1].tname,
+              count: x.count,
+              on: juzState(juzSheet) === 'all' || suras.includes(x.key),
+              onPress: () => toggleSura(juzSheet, x.key),
+            })),
+          ]}
+          onClose={() => setJuzSheet(null)}
+        />
       ) : null}
     </View>
+  );
+}
+
+interface PickRow {
+  readonly key: string;
+  readonly title: string;
+  readonly count: number;
+  readonly on: boolean;
+  /** The first row: everything under it. */
+  readonly all?: boolean;
+  readonly onPress: () => void;
+}
+
+/** Choosing inside a topic (its sub-topics) or a juz (its suras): all of it, or some. */
+function PickSheet({ testID, title, rows, onClose }: { testID: 'talib-kids' | 'talib-suras'; title: string; rows: readonly PickRow[]; onClose: () => void }) {
+  const { t, f, tokens: c, rtl } = useUi();
+  const one = testID === 'talib-kids' ? 'talib-kid' : 'talib-sura';
+  return (
+    <BottomSheet visible onClose={onClose} background={c.card} rtl={rtl} testID={testID}>
+      <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{title}</Text>
+      <ScrollView style={styles.sheetList}>
+        {rows.map((r) => (
+          <Pressable
+            key={r.key}
+            testID={r.all ? `${testID}-all` : `${one}-${r.key}`}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: r.on }}
+            accessibilityLabel={`${r.title}${t.common.comma}${f.num(r.count)}`}
+            onPress={r.onPress}
+            style={[styles.kid, { borderColor: c.line }, r.all && { backgroundColor: c.accentSoft, borderColor: c.accentSoft }]}
+          >
+            <View style={[styles.check, { borderColor: r.on ? c.accent : c.muted, backgroundColor: r.on ? c.accent : 'transparent' }]}>{r.on ? <Icon name="check" size={13} color={c.onAccent} strokeWidth={3} /> : null}</View>
+            <Text style={[styles.label, styles.grow, { color: r.all ? c.accent : c.ink }]}>{r.title}</Text>
+            <View style={[styles.badge, { backgroundColor: r.on ? c.accent : c.chip }]}>
+              <Text maxFontSizeMultiplier={1.2} style={[styles.badgeText, { color: r.on ? c.onAccent : c.muted }]}>{f.num(r.count)}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <Pressable testID={`${testID}-done`} accessibilityRole="button" onPress={onClose} style={[styles.btn, { backgroundColor: c.accent }]}>
+        <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.chooseDone}</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 

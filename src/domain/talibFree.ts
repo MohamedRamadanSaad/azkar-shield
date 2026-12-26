@@ -5,7 +5,7 @@
  * order. It gives no certificate; what is missed goes back to review.
  */
 import { JUZ_STARTS } from '../data/quranMeta';
-import { currentStage, itemsOfStage, plusDays, rng, type TalibState } from './talib';
+import { itemsOfStage, learningStage, plusDays, rng, type TalibState } from './talib';
 import { ayahOf, kindOf, riyadhNumber, spreadRounds } from './talibSources';
 import { refOf } from './wird';
 
@@ -34,7 +34,7 @@ export function learnedOn(programs: readonly TalibState[], side: FreeSide, nawaw
 
 /** The lessons of the open programme's latest stage that has any (the one being worked on, else the last passed). */
 export function lastStageIds(s: TalibState): number[] {
-  for (let st = currentStage(s); st >= 1; st--) {
+  for (let st = learningStage(s); st >= 1; st--) {
     const ids = itemsOfStage(s, st).map((i) => i.id);
     if (ids.length) return ids;
   }

@@ -22,7 +22,9 @@ import { acceptInvite } from './academy/find';
 import { morphBack, MorphLayer, morphTo } from './academy/morph';
 import { academyTitle } from './academy/views';
 import { useTestBuild } from './useTestBuild';
-import { hasOwnHeader, isRiyadh, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
+import { dateKey } from '../domain/sessions';
+import { settleActive, switchProgram } from '../domain/talib';
+import { hasOwnHeader, isRiyadh, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
@@ -142,7 +144,18 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
   const toNudge = useAzkarNudge({ settings, now, route, setRoute, closeMore });
   const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
-  useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan);
+  useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan, (target) => {
+    const open = openTalibTarget(target, settings, dateKey(now));
+    if (open.id) updateSettings((x) => ({ ...x, ...switchProgram(x.talib, x.talibPrograms, open.id!) }));
+    setRoute(open.route);
+  });
+  // A new programme left before it was started gives way, on home, to the one that runs: the card,
+  // the bell and the day's reminder are that one's. The unfinished one waits in «برامجي».
+  const atHome = route.name === 'home';
+  useEffect(() => {
+    if (!atHome || !settleActive(settings.talib, settings.talibPrograms)) return;
+    updateSettings((x) => ({ ...x, ...(settleActive(x.talib, x.talibPrograms) ?? {}) }));
+  }, [atHome, settings.talib, settings.talibPrograms, updateSettings]);
   useAppLinks(toNudge, setRoute, showAdhan, (code) => {
     const first: Route = { name: 'academy', view: { at: 'home' }, back: { name: 'home' } };
     setRoute(first);
