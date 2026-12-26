@@ -63,6 +63,8 @@ export interface TalibEntry {
   readonly tr?: string;
   /** A lesson's التفسير الميسر (empty while it loads). */
   readonly tafsir?: string;
+  /** The translation's own notes on these verses (Urdu), each after its ayah's number. */
+  readonly notes?: string;
   /** A Quran lesson's verses (its group of التفسير الميسر), each with its number; empty while they load. */
   readonly verses?: readonly { readonly g: number; readonly aya: number; readonly text: string }[];
 }
@@ -101,13 +103,14 @@ export const riyadhSayingsOnce = () => (sayings ??= riyadhSayings(riyadhArabic()
 const NAWAWI_IDS = NAWAWI.map((n) => n.id);
 /** Riyadh's books as its screen lists them (the same places as TalibSources.riyadh). */
 export const TALIB_RIYADH_BOOKS = riyadhBooks(RIYADH_TOC);
-const verseCache = new Map<number, { text: string; tafsir: string }>();
+const verseCache = new Map<number, { text: string; tafsir: string; notes?: string }>();
 /** The language the cache's explanations are in: Urdu reads the Urdu translation, the others التفسير الميسر. */
 let cacheLang: Lang = 'ar';
 /** The book a lesson's verses are explained from. */
 export const lessonBook = (lang: Lang): TafsirId => (lang === 'ur' ? 'junagarhi' : 'muyassar');
 /** The translation alone, without its numbered notes. */
 const translationOnly = (text: string) => text.split('\n\n[')[0].replace(/\s*\[\d+\]/g, '');
+const notesOnly = (text: string, aya: number) => text.split('\n\n[').slice(1).map((n) => `(${aya}) ${n.replace(/^\d+\]\s*/, '').trim()}`);
 /** A juz's lessons' verses (each group of التفسير الميسر whose start lies in the juz). */
 export const juzLessonVerses = (juz: number) => juzVerses(juz, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0, TAFSIR_GROUP_STARTS);
 /** The verses of a lesson: its group of التفسير الميسر. */
@@ -123,10 +126,14 @@ export async function loadVerses(quran: QuranText, gs: readonly number[], lang: 
   const want = [...new Set(gs)].filter((g) => g >= 0 && g < 6236 && !verseCache.has(g));
   if (!want.length) return false;
   const ayahs = await quran.ayahs(want);
-  const explain = async (g: number) =>
-    lang === 'ur' ? (await Promise.all(lessonVerses(g).map((x) => quran.tafsir(x, 'junagarhi')))).map(translationOnly).join(' ') : quran.tafsir(g);
+  const explain = async (g: number): Promise<{ tafsir: string | null; notes?: string }> => {
+    if (lang !== 'ur') return { tafsir: await quran.tafsir(g) };
+    const own = lessonVerses(g);
+    const all = (await Promise.all(own.map((x) => quran.tafsir(x, 'junagarhi')))).map((x) => x ?? '');
+    return { tafsir: all.map(translationOnly).join(' '), notes: all.flatMap((x, i) => notesOnly(x, refOf(own[i]).aya)).join('\n') };
+  };
   const tafsirs = await Promise.all(want.map(explain));
-  want.forEach((g, i) => verseCache.set(g, { text: ayahs.find((a) => a.g === g)?.text ?? '', tafsir: tafsirs[i] ?? '' }));
+  want.forEach((g, i) => verseCache.set(g, { text: ayahs.find((a) => a.g === g)?.text ?? '', ...tafsirs[i], tafsir: tafsirs[i].tafsir ?? '' }));
   return true;
 }
 
@@ -206,7 +213,7 @@ export function useTalib(): TalibView {
         const lead = gs.length > 1 ? t.talib.versesOf(name, f.num(aya), f.num(aya + gs.length - 1)) : t.talib.verseOf(name, f.num(aya));
         const loaded = gs.every((x) => verseCache.get(x)?.text);
         const verses = loaded ? gs.map((x, k) => ({ g: x, aya: aya + k, text: verseCache.get(x)!.text })) : [];
-        return { id, kind, matn: verses.map((v) => v.text).join(' '), verses, tafsir: verseCache.get(g)?.tafsir ?? '', lead, source: t.talib.tafsirTitle };
+        return { id, kind, matn: verses.map((v) => v.text).join(' '), verses, tafsir: verseCache.get(g)?.tafsir ?? '', notes: verseCache.get(g)?.notes, lead, source: t.talib.tafsirTitle };
       }
       if (kind === 'riyadh') {
         const r = riyadhSayingsOnce().get(riyadhNumber(id));

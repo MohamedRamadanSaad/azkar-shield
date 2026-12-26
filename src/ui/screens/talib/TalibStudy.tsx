@@ -219,6 +219,7 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
   const choices = useVerseChoices([g]);
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [choice, setChoice] = useState<number | null>(null);
+  const [notes, setNotes] = useState(false);
   const options = useMemo(() => {
     const list = choices?.get(g) ?? [];
     if (list.length < 3) return null;
@@ -236,6 +237,13 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
         <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
       </View>
       <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }, nastaliq(lang)]}>{entry.tafsir}</Text>
+      {entry.notes ? (
+        <Pressable testID="talib-notes" accessibilityRole="button" accessibilityState={{ expanded: notes }} onPress={() => setNotes(!notes)} style={styles.row}>
+          <Text style={[styles.label, { color: SECTION_COLORS.quran, paddingVertical: 10 }]}>{t.talib.footnotes}</Text>
+          <Icon name={notes ? 'up' : 'down'} size={16} color={SECTION_COLORS.quran} />
+        </Pressable>
+      ) : null}
+      {entry.notes && notes ? <Text testID="talib-notes-text-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }, nastaliq(lang, 15)]}>{entry.notes}</Text> : null}
       <Text testID="talib-tafsir-credit" style={[styles.credit, { color: c.muted }]}>{tafsirCredit(lessonBook(lang), t, lang).text}</Text>
     </View>
   );

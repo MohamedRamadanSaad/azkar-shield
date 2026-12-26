@@ -318,7 +318,7 @@ export const academyEn: AcademyText = {
     plusSunnah: '+ sunnah',
     dhikr: (times) => `Dhikr on top: ${times}`,
     times: counted('time', 'times'),
-    dhikrHint: 'The committee decides in the end, but be sure it makes up for what is missing, in sha Allah.',
+    dhikrHint: 'The committee decides in the end, but be sure it makes up for missing marks, in sha Allah.',
     yourDays: 'Your days',
     full: 'Complete',
     part: 'In part',

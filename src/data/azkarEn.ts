@@ -54,7 +54,7 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   z07: {
     title: { m: 'We have reached the morning', e: 'We have reached the evening' },
-    meaning: 'We have reached this time and all dominion belongs to Allah; praise be to Allah. There is no god but Allah alone. My Lord, I ask You for the good of this day and what follows it, and seek refuge in You from its evil and what follows it, from laziness and the miseries of old age, and from punishment in the Fire and in the grave.',
+    meaning: 'We have reached this time and all dominion belongs to Allah; praise be to Allah. There is no god but Allah alone, with no partner; His is the dominion and His is the praise, and He is able to do all things. My Lord, I ask You for the good of this day (or this night) and what follows it, and seek refuge in You from its evil and what follows it, from laziness and the miseries of old age, and from punishment in the Fire and in the grave.',
     virtue: 'The Prophet ﷺ said it every morning and evening; it seeks refuge from laziness, the Fire and the grave.',
     source: 'Muslim',
   },
@@ -96,7 +96,7 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   z14: {
     title: { m: 'Reliance on Allah' },
-    meaning: 'O Allah, You are my Lord; there is no god but You. In You I trust, and You are Lord of the mighty Throne. What Allah wills happens and what He does not will does not. There is no power except through Allah. I know that Allah is able to do all things and encompasses everything in knowledge.',
+    meaning: 'O Allah, You are my Lord; there is no god but You. In You I trust, and You are Lord of the mighty Throne. What Allah wills happens and what He does not will does not. There is no power except through Allah. I know that Allah is able to do all things that He encompasses everything in knowledge, and that He has counted all things one by one. O Allah, I seek refuge in You from the evil of my own soul, and from the evil of every creature You hold by the forelock. My Lord is on a straight path.',
     virtue: 'It is narrated that whoever says it, nothing he dislikes will befall himself, his family or his wealth.',
     source: 'Ibn al-Sunni, from Abu al-Darda; weak chain',
   },
@@ -152,7 +152,7 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   z23: {
     title: { m: 'The good of this day', e: 'The good of this night' },
-    meaning: 'O Allah, I ask You for the good of this day: its openings, victory, light, blessing and guidance, and I seek refuge in You from the evil in it and the evil after it.',
+    meaning: 'There is no god but Allah alone, with no partner; His is the dominion and His is the praise, and He is able to do all things. O Allah, I ask You for the good of this day (or this night): its openings, victory, light, blessing and guidance, and I seek refuge in You from the evil in it and the evil after it.',
     virtue: 'The Prophet ﷺ guided people to say it morning and evening.',
     source: 'Abu Dawud',
   },

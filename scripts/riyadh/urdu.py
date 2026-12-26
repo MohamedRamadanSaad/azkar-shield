@@ -73,6 +73,10 @@ def same_narrator(book: str, own: str) -> bool:
     return not who or bool(who & set(head)) or 'عنه' in head[:4] or 'عنها' in head[:4] or 'وعنه' in head[:2]
 
 
+# The Islamic review of 26 Dec 2026: the Urdu of these says another word than the Arabic above it (fasting for standing
+# in prayer, wudu for every prayer), names another Companion, or leaves out what the ruling rests on.
+OUT = {336, 674, 690, 788, 807, 906, 1188, 1191, 1196, 1231, 1403, 1543, 1584, 1669}
+
 pairs, weak, total, other = {}, [], 0, []
 for page in RIYADH:
     qs = [b for b in page['b'] if b[0] == 'q']
@@ -91,6 +95,8 @@ for page in RIYADH:
             r = max(score(a, enc[k][1]), score(norm(words(b)), enc[k][2]))
             if r > best[0]:
                 best = (r, k)
+        if n in OUT:
+            continue
         if best[0] >= 0.82 and not same_narrator(norm(words(b)), enc[best[1]][2]):
             other.append((n, words(b)[:90], enc[best[1]][2][:70]))
         elif best[0] >= 0.82:
