@@ -27,7 +27,7 @@ export const followFr: AcademyText['follow'] = {
     read: (n, of) => `Lue par ${n} sur ${of}`, remove: 'Supprimer', removeYes: 'Oui, supprimer', fresh: counted('nouvelle annonce', 'nouvelles annonces'), hint: 'Les élèves la voient sur leur page, et les parents aussi.',
   },
   plan: {
-    title: 'Plan de mémorisation', row: 'L’application répartit mémorisation et révision sur les jours', from: 'Commence à', way: 'Sens', ways: { down: 'Vers an-Nas', up: 'Vers al-Baqara' }, amount: 'Nouveau à chaque fois',
+    title: 'Plan de hifz', row: 'L’application répartit mémorisation et révision sur les jours', from: 'Commence à', way: 'Sens', ways: { down: 'Vers an-Nas', up: 'Vers al-Baqara' }, amount: 'Nouveau à chaque fois',
     amounts: { 0.25: 'Quart de page', 0.5: 'Demi-page', 1: 'Une page', 2: 'Deux pages' }, days: 'Jours de mémorisation', needDay: 'Choisissez au moins un jour.', weeks: 'Durée', weeksN: counted('semaine', 'semaines'), review: 'Révision avant chaque nouvelle part',
     reviews: { 0: 'Sans révision', 1: 'Dernier wird', 3: '3 derniers wirds', 5: '5 derniers wirds' }, preview: 'Les premiers jours', sum: counted('wird de mémorisation', 'wirds de mémorisation'), ends: (day, at) => `Le dernier, ${day} : ${at}`, start: 'Commencer le plan', replace: 'Remplacer l’ancien plan',
     now: 'Plan actuel', done: (n, of) => `${n} sur ${of} faits`, again: 'Répartir le reste à nouveau', againHint: 'Choisissez ce qui lui convient maintenant, puis commencez. Ce qui est fait reste.', stop: 'Arrêter le plan', stopAsk: 'Les wirds du plan non faits sont supprimés. Ce qui est fait reste.', stopYes: 'Oui, l’arrêter',
