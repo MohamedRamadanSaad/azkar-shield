@@ -11,6 +11,7 @@ import { academyPt } from './academy.pt';
 import { academyUr } from './academy.ur';
 import { followAr } from './academyFollow';
 import { manageAr } from './academyManage';
+import { moreAr } from './academyMore';
 import { shineAr } from './academyShine';
 
 /** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
@@ -220,7 +221,7 @@ const ar = {
     openContests: counted('مسابقة مفتوحة للتسجيل', 'مسابقتان مفتوحتان للتسجيل', 'مسابقات مفتوحة للتسجيل', 'مسابقة مفتوحة للتسجيل'),
     noContests: 'لا مسابقات مفتوحة الآن',
     account: 'حسابي',
-    accountHint: 'إضافة أخ أو أخت، والخروج، وحذف الحساب',
+    accountHint: 'صورتك وأرقامك، وإعدادات الحساب',
   },
   account: {
     who: 'من يستعمل التطبيق الآن؟',
@@ -472,6 +473,7 @@ const ar = {
   manage: manageAr,
   follow: followAr,
   shine: shineAr,
+  more: moreAr,
   days: { today: 'اليوم', tomorrow: 'غدًا' },
   /** «الجاثية، من ١ إلى ٦». */
   range: (a: string, x: string, b: string, y: string) => (a === b ? `${a}، من ${x} إلى ${y}` : `من ${a} ${x} إلى ${b} ${y}`),

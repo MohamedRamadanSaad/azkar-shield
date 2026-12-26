@@ -15,7 +15,7 @@ import { at, renderWithApp } from '../helpers';
 
 jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
 const mockPick = jest.fn();
-jest.mock('../../src/ui/academy/pickLogo', () => ({ pickLogo: () => mockPick() }));
+jest.mock('../../src/ui/academy/pickLogo', () => ({ pickLogo: () => mockPick(), pickPhoto: () => mockPick() }));
 
 const M = A.manage;
 const clock = () => at(16, 0);
@@ -274,6 +274,8 @@ it('leaves the academy when he asks twice', async () => {
   await start();
   await see('academy-account-row');
   await press('academy-account-row');
+  await see('account-settings');
+  await press('account-settings');
   await press('account-leave');
   expect(academy.get().me!.students).toHaveLength(1);
   await press('account-leave-yes');

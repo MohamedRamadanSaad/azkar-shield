@@ -1,6 +1,6 @@
 /** The pieces the academies' pages are built of, as the board drew them, in the app's own colours. */
-import { useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ayahCount, ayahsIn, initialOf, type Ayah } from '../../domain/academy';
 import { academyLang, academyText as A } from '../../i18n/academy';
@@ -118,13 +118,21 @@ export function Tile({ icon, hue, size = 40 }: { icon: IconName; hue: string; si
 }
 /** A step darker than the tiles, for a letter on its own tint. */
 const AVATARS = ['#0A5F40', '#17568D', '#5B4190', '#7A4E0C'];
-export function Avatar({ name }: { name: string }) {
+/** His picture where he put one, else the first letter of his name. */
+export function Avatar({ name, id, photo, size = 40, onWhite = false }: { name: string; id?: string; photo?: string | null; size?: number; onWhite?: boolean }) {
   const { tokens: c } = useUi();
-  const dark = c.mode === 'dark';
+  const { api } = useAcademy();
+  const [failed, setFailed] = useState('');
+  const source = id && photo && failed !== photo ? api.photo(id, photo) : null;
+  const dark = c.mode === 'dark' && !onWhite;
   const hue = AVATARS[[...name].reduce((n, x) => n + x.charCodeAt(0), 0) % AVATARS.length];
   return (
-    <View style={[styles.tile, styles.avatar, { backgroundColor: tintOf(hue, dark) }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Text maxFontSizeMultiplier={1.2} style={[styles.avatarText, { color: dark ? '#E8EDF5' : hue }]}>{initialOf(name)}</Text>
+    <View style={[styles.tile, { width: size, height: size, borderRadius: size > 40 ? size / 2 : 12, backgroundColor: tintOf(hue, dark), overflow: 'hidden' }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {source ? (
+        <Image testID={`photo-${id}`} source={source} onError={() => setFailed(photo!)} style={{ width: size, height: size }} resizeMode="cover" accessibilityIgnoresInvertColors />
+      ) : (
+        <Text maxFontSizeMultiplier={size > 40 ? 1 : 1.2} style={[styles.avatarText, { color: dark ? '#E8EDF5' : hue }, size > 40 && { fontSize: size * 0.42, lineHeight: size * 0.65 }]}>{initialOf(name)}</Text>
+      )}
     </View>
   );
 }
@@ -365,7 +373,6 @@ export const styles = StyleSheet.create({
   card: { paddingHorizontal: 14, paddingVertical: 12 },
   starCard: { borderRadius: 22, padding: 14, overflow: 'hidden', gap: 10 },
   tile: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 40, height: 40 },
   avatarText: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 56, paddingVertical: 9 },
   words: { flex: 1, minWidth: 0 },

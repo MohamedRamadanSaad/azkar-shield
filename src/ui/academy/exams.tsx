@@ -17,6 +17,7 @@ import { FONTS } from '../theme';
 import { useUi } from '../useUi';
 import { clockAt, SLOTS, wordOfError } from './circles';
 import { DayPicker } from './DayPicker';
+import { byCircle, byGender, Filtered } from './filter';
 import { PickSheet } from './join';
 import { Asking, Avatar, Button, Card, Check, Chips, dayOf, dayText, Field, Heading, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, whole, Wrong } from './kit';
 import { AcademyMark } from './look';
@@ -44,8 +45,7 @@ export function ExamsPage() {
   if (!data || !circle.data) return <Page testID="academy-exams"><Asking error={error ?? circle.error} onRetry={() => (void reload(), void circle.reload())} /></Page>;
   const students = circle.data.students;
   const nameOf = (id: string) => students.find((x) => x.id === id)?.name ?? '';
-  const coming = data.exams.filter((x) => x.state === 'set');
-  const past = data.exams.filter((x) => x.state !== 'set').sort((a, b) => b.doneAt - a.doneAt);
+  const who = (x: StaffExam) => students.find((s) => s.id === x.student);
   const line = (x: StaffExam, i: number, all: readonly StaffExam[]) => (
     <Row
       key={x.id}
@@ -62,8 +62,21 @@ export function ExamsPage() {
     <Page testID="academy-exams" footer={adding || !students.length ? undefined : <Button testID="exam-new" icon="plus" text={t.add} onPress={() => show(true)} />}>
       {adding ? <ExamForm staff={staff.id} students={students} today={today} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /> : null}
       {data.exams.length || adding ? null : <Hint center>{t.none}</Hint>}
-      {coming.length ? <><Heading>{t.coming}</Heading><Card>{coming.map(line)}</Card></> : null}
-      {past.length ? <><Heading>{t.past}</Heading><Card>{past.map(line)}</Card></> : null}
+      <Filtered id="exams" items={data.exams} nameOf={(x) => nameOf(x.student)} groups={[
+        { id: 'state', label: A.more.filter.state, quick: true, options: [{ value: 'set', label: t.coming }, ...GRADES.map((g) => ({ value: g, label: A.grade[g] }))], has: (x, v) => (x.state === 'set' ? 'set' : x.grade) === v },
+        { id: 'juz', label: t.juz, options: Array.from({ length: 30 }, (_, i) => ({ value: String(30 - i), label: juzName(30 - i, f) })), has: (x, v) => x.juz === Number(v) },
+        byCircle<StaffExam>(circle.data.circles ?? [], (x) => who(x)?.circleId ?? ''),
+        { ...byGender<{ gender: string }>(), has: (x, v) => who(x)?.gender === v },
+      ]}>{(some) => {
+        const coming = some.filter((x) => x.state === 'set');
+        const past = some.filter((x) => x.state !== 'set').sort((a, b) => b.doneAt - a.doneAt);
+        return (
+          <>
+            {coming.length ? <><Heading>{t.coming}</Heading><Card>{coming.map(line)}</Card></> : null}
+            {past.length ? <><Heading>{t.past}</Heading><Card>{past.map(line)}</Card></> : null}
+          </>
+        );
+      }}</Filtered>
       <DecideSheet key={open ?? 'none'} exam={data.exams.find((x) => x.id === open) ?? null} name={nameOf(data.exams.find((x) => x.id === open)?.student ?? '')} onClose={() => setOpen(null)} onDone={reload} />
     </Page>
   );

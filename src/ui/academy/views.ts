@@ -10,6 +10,8 @@ export type AcademyView =
   | { at: 'enter' }
   /** «+»: his academy asks to join. */
   | { at: 'apply' }
+  /** «حسابي»: whoever is in. */
+  | { at: 'account' }
   | { at: 'phone' }
   | { at: 'confirm' }
   | { at: 'join' }
@@ -72,6 +74,8 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
     }
     case 'enter':
       return A.enter.title;
+    case 'account':
+      return A.home.account;
     case 'apply':
       return A.manage.apply.title;
     case 'follow':

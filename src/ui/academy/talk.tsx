@@ -10,6 +10,7 @@ import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { useUi } from '../useUi';
+import { Filtered } from './filter';
 import { Asking, Avatar, Button, Card, Chips, Field, Heading, Hint, HUES, Input, Page, Pill, rangeText, Row, styles as k, Tile, useRed, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
@@ -184,7 +185,10 @@ export function Replies({ nav }: { nav: AcademyNav }) {
   return (
     <Page testID="academy-replies">
       {data.submissions.length ? null : <Hint center>{A.replies.none}</Hint>}
-      {data.submissions.map((x) => {
+      <Filtered id="replies" items={data.submissions} groups={[
+        { id: 'state', label: A.more.filter.state, quick: true, options: [{ value: 'new', label: A.replies.waiting }, ...GRADES.map((g) => ({ value: g, label: A.grade[g] }))], has: (x, v) => (x.state === 'new' ? 'new' : x.grade) === v },
+        { id: 'kind', label: A.more.filter.kind, options: [{ value: 'tasmee', label: A.circle.tasmee }, { value: 'question', label: A.circle.questions }], has: (x, v) => x.kind === v },
+      ]}>{(some) => some.map((x) => {
         const sound = api.audio(`submissions/${x.id}/audio`);
         const said = api.audio(`submissions/${x.id}/reply-audio`);
         return (
@@ -213,7 +217,7 @@ export function Replies({ nav }: { nav: AcademyNav }) {
             </View>
           </Card>
         );
-      })}
+      })}</Filtered>
     </Page>
   );
 }

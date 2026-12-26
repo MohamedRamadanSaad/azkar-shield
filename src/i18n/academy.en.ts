@@ -2,6 +2,7 @@
 import type { AcademyText } from './academy';
 import { followEn } from './academyFollow.en';
 import { manageEn } from './academyManage.en';
+import { moreEn } from './academyMore.en';
 import { shineEn } from './academyShine.en';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -204,7 +205,7 @@ export const academyEn: AcademyText = {
     openContests: counted('contest open for registration', 'contests open for registration'),
     noContests: 'No open contests right now',
     account: 'My account',
-    accountHint: 'Add a brother or sister, sign out, delete the account',
+    accountHint: 'Your picture, your numbers and the account settings',
   },
   account: {
     who: 'Who is using the app now?',
@@ -455,6 +456,7 @@ export const academyEn: AcademyText = {
   manage: manageEn,
   follow: followEn,
   shine: shineEn,
+  more: moreEn,
   days: { today: 'Today', tomorrow: 'Tomorrow' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} to ${y}` : `${a} ${x} to ${b} ${y}`),
   whole: (a) => `${a}, complete`,

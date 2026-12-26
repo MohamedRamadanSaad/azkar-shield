@@ -70,6 +70,9 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   let cups: Cup[] = [{ id: 'k1', name: 'مسابقة الأكاديميات الأولى', prize: 'مصاحف وكتب لطلاب الأكاديميات الثلاث الأولى', from: addDaysToKey(today(), -5), to: addDaysToKey(today(), 25), done: false, entrants: 7, entered: false, board: [{ name: 'أكاديمية الفرقان', share: 81 }, { name: 'حلقة مسجد الفتح', share: 77 }, { name: 'أكاديمية الهدى', share: 64 }], place: 0, share: 0 }];
   const examsOf = (sid: string) => exams.filter((x) => x.student === sid).map(({ student: _s, ...x }) => x);
   const seen = new Set<string>();
+  /** The pictures put on, by whose they are. */
+  const photos = new Map<string, string>();
+  const photoOf = (sid: string) => (photos.has(sid) ? `p${photos.get(sid)!.length}` : '');
   const countOf = (sid: string) => {
     const list = came.filter((x) => x.student === sid).sort((a, b) => a.day.localeCompare(b.day)).map(({ day, state }) => ({ day, state }));
     return { days: list, ...(Object.fromEntries(CAME.map((k) => [k, list.filter((x) => x.state === k).length])) as Record<CameState, number>) };
@@ -121,7 +124,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const emptyDay = (day: string): DayLog => ({ day, morning: 0, evening: 0, dhikr: 0, beads: 0, prayers: {} });
   const own = (r: Row): OwnStudent => {
     const { lastOpen: _l, mine: _m, opened: _o, azkarDays: _a, dhikr: _d, phone: _p, messagedAt: _w, ...s } = r;
-    return { ...s, circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null };
+    return { ...s, photo: photoOf(r.id), circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null };
   };
   const me = (): Me => ({
     phone: signedIn ?? '',
@@ -129,8 +132,8 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     children: children(),
     students: students.filter((s) => s.mine).map(own),
     staff: [
-      { id: 't1', role: 'teacher', name: TEACHERS[0].name, circle: TEACHERS[0].circle, academyId: ACADEMY.id, academy: ACADEMY.name },
-      { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', circle: '', academyId: ACADEMY.id, academy: academyNow.name, look: academyNow.look, perms: PERMS },
+      { id: 't1', role: 'teacher', name: TEACHERS[0].name, circle: TEACHERS[0].circle, academyId: ACADEMY.id, academy: ACADEMY.name, photo: photoOf('t1') },
+      { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', circle: '', academyId: ACADEMY.id, academy: academyNow.name, look: academyNow.look, perms: PERMS, photo: photoOf('a1') },
     ] satisfies StaffPlace[],
   });
   const find = (sid: unknown): Row => students.find((s) => s.id === sid) ?? fail('not_found');
@@ -303,6 +306,11 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     if (path === 'me' && method === 'DELETE') {
       for (let i = students.length - 1; i >= 0; i--) if (students[i].mine) students.splice(i, 1);
       return { ok: true };
+    }
+    if (at === 'photos') {
+      if (b.photo) photos.set(sid, String(b.photo));
+      else photos.delete(sid);
+      return me();
     }
     if (path === 'requests') {
       const circle = b.code ? (circles.find((x) => x.code === b.code) ?? fail('bad_code')) : null;
@@ -501,6 +509,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   return {
     demo: true,
     logo: () => null,
+    photo: (sid) => (photos.has(sid) ? { uri: photos.get(sid)! } : null),
     get: async <T>(path: string, query?: Record<string, string>) => get(path, query ?? {}) as T,
     send: async <T>(method: string, path: string, body?: unknown) => send(method, path, (body ?? {}) as Record<string, unknown>) as T,
     putAudio: async (path, file, secs) => {

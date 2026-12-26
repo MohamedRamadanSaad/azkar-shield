@@ -1,15 +1,17 @@
 /** The contests of an academy as its student sees them (Mohamed, 25 Dec; board «أ»: his day first, no marks until the result). */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { answered, contestStage, dayState, HAS_SUNNAH, PRAYER_IDS, type ContestDay, type ContestResult, type DayLog, type DayState, type MyContest, type StudentHome } from '../../domain/academy';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { useUi } from '../useUi';
 import { fresher, useAzkarDay } from './daySync';
+import { Filtered } from './filter';
 import { AcademyMark } from './look';
+import { Boxes, Night, UnderMoon } from './night';
 import { Asking, Bar, BROWN, Button, Card, Check, dayOf, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, tenths, Tile, Wrong, whole } from './kit';
 import { contestStyles as s, pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStudent, useWork } from './store';
@@ -57,50 +59,89 @@ export function ContestCard({ contest, today, onPress }: { contest: MyContest; t
   ) : inside;
 }
 
-/** «المسابقات»: open to him, those he is in, and those that ended. */
-export function ContestsPage({ nav }: { nav: AcademyNav }) {
+/** How long is left of it, and how much has gone. */
+const spans = (x: MyContest, today: string, f: ReturnType<typeof useUi>['f']): (readonly [string, string])[] => {
+  const [start, test, gone] = [daysTo(today, x.start), daysTo(today, x.test), daysTo(x.start, today)];
+  const days = (n: number) => A.contest.days(n, f.num(n));
+  const t = A.more.contest;
+  return [...(start > 0 ? [[days(start), t.toStart] as const] : []), ...(x.number && gone > 0 && test >= 0 ? [[days(gone), t.gone] as const] : []), ...(test > 0 ? [[days(test), t.toTest] as const] : test === 0 ? [[A.contest.testToday, f.dayMonth(dayOf(x.test))] as const] : [])];
+};
+
+/** A contest under the night sky: its name, what is recited, and how long is left. */
+function Hero({ contest: x, today, over, testID, children }: { contest: MyContest; today: string; over?: string; testID?: string; children?: ReactNode }) {
   const { f } = useUi();
+  const boxes = spans(x, today, f);
+  return (
+    <Night testID={testID}>
+      <UnderMoon>
+        {over ? <Text style={k.onColorSub}>{whole(over)}</Text> : null}
+        <Text accessibilityRole="header" style={[k.onColor, s.big]}>{whole(x.name)}</Text>
+        {x.number ? <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{x.number}</Text> : null}
+        <Text style={k.onColorSub}>{whole(rangeText(x.from, x.to, f))}</Text>
+      </UnderMoon>
+      {boxes.length ? <Boxes items={boxes} /> : null}
+      {children}
+    </Night>
+  );
+}
+
+function Past({ list, nav }: { list: readonly MyContest[]; nav: AcademyNav }) {
+  const { f } = useUi();
+  if (!list.length) return null;
+  return (
+    <>
+      <Heading>{A.more.contest.past}</Heading>
+      <Card>
+        {list.map((x, i) => <Row key={x.id} testID={`contest-${x.id}`} last={i === list.length - 1} lead={<Tile icon="trophy" hue={HUES.violet} />} title={x.name} sub={`${A.contest.result}${A.comma}${tenths(x.result!.total, f)}`} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
+      </Card>
+    </>
+  );
+}
+
+/** «المسابقات»: where there is one, its own page; where there are more, a card each; where there is none, what he can do meanwhile. */
+export function ContestsPage({ nav }: { nav: AcademyNav }) {
+  const { tokens: c } = useUi();
   const { now } = useApp();
   const student = useStudent();
   const today = dateKey(now);
   const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
   if (!data) return <Page testID="academy-contests"><Asking error={error} onRetry={reload} /></Page>;
   const contests = data.contests ?? [];
-  const at = (...stages: string[]) => contests.filter((x) => stages.includes(contestStage(x, today)));
-  const go = (id: string) => nav.go({ at: 'contest', id });
-  const [open, joined, over] = [at('open'), at('joined', 'waiting'), at('result')];
-  const card = (x: MyContest, color: string, icon: IconName, button: string) => (
-    <StarCard key={x.id} color={color}>
-      <View style={p.line}>
-        <Icon name={icon} size={26} color="#FFFFFF" />
-        <View style={k.words}>
-          <Text style={k.onColor}>{whole(x.name)}</Text>
-          <Text style={k.onColorSub}>{whole(`${rangeText(x.from, x.to, f)}${A.comma}${A.contest.recite(f.dayMonth(dayOf(x.test)))}`)}</Text>
-        </View>
-      </View>
-      <Pressable testID={`contest-${x.id}`} accessibilityRole="button" accessibilityLabel={`${x.name}${A.comma}${button}`} onPress={() => go(x.id)} style={({ pressed }) => [p.wirdButton, s.cardButton, pressed && k.pressed]}>
-        <Text style={[p.wirdButtonText, { color }]}>{whole(button)}</Text>
-      </Pressable>
-    </StarCard>
-  );
+  const live = contests.filter((x) => contestStage(x, today) !== 'result');
+  const past = <Past list={contests.filter((x) => contestStage(x, today) === 'result')} nav={nav} />;
+  if (live.length === 1) return <ContestPage id={live[0].id} nav={nav} after={past} />;
+  if (!live.length)
+    return (
+      <Page testID="academy-contests">
+        <Night mosque />
+        <Text accessibilityRole="header" testID="contests-none" style={[k.big, { color: c.ink }]}>{A.more.contest.emptyTitle}</Text>
+        <Hint center>{A.more.contest.emptyBody}</Hint>
+        <Button testID="contests-recite" icon="mic" text={A.more.contest.recite} onPress={() => nav.go({ at: 'send', kind: 'tasmee' })} />
+        {past}
+      </Page>
+    );
   return (
     <Page testID="academy-contests">
-      {contests.length ? null : <Hint center>{A.contest.none}</Hint>}
-      {open.length ? <Heading>{A.contest.open}</Heading> : null}
-      {open.map((x, i) => card(x, i % 2 ? GREEN : NAVY, i % 2 ? 'star' : 'moonStars', A.contest.enterNow))}
-      {joined.length ? <Heading>{A.contest.joined}</Heading> : null}
-      {joined.map((x) => card(x, BROWN, 'trophy', A.contest.follow))}
-      {over.length ? <Heading>{A.contest.over}</Heading> : null}
-      {over.length ? (
-        <Card>
-          {over.map((x, i) => <Row key={x.id} testID={`contest-${x.id}`} last={i === over.length - 1} lead={<Tile icon="trophy" hue={HUES.violet} />} title={x.name} sub={`${A.contest.result}${A.comma}${tenths(x.result!.total, f)}`} onPress={() => go(x.id)} />)}
-        </Card>
-      ) : null}
+      <Filtered id="contests" items={live} groups={[
+        { id: 'stage', label: A.more.filter.state, quick: true, options: [{ value: 'open', label: A.contest.open }, { value: 'in', label: A.contest.joined }], has: (x, v) => (contestStage(x, today) === 'open') === (v === 'open') },
+      ]}>{(some) => some.map((x) => {
+        const open = contestStage(x, today) === 'open';
+        const button = open ? A.contest.enterNow : A.contest.follow;
+        return (
+          <Hero key={x.id} contest={x} today={today} over={open ? A.contest.open : A.contest.joined}>
+            <Pressable testID={`contest-${x.id}`} accessibilityRole="button" accessibilityLabel={`${x.name}${A.comma}${button}`} onPress={() => nav.go({ at: 'contest', id: x.id })} style={({ pressed }) => [p.wirdButton, s.cardButton, pressed && k.pressed]}>
+              <Text style={[p.wirdButtonText, { color: NAVY }]}>{whole(button)}</Text>
+            </Pressable>
+          </Hero>
+        );
+      })}</Filtered>
+      {past}
     </Page>
   );
 }
 
-export function ContestPage({ id, nav }: { id: string; nav: AcademyNav }) {
+/** `after`: what stands under it when «المسابقات» opened straight into it. */
+export function ContestPage({ id, nav, after }: { id: string; nav: AcademyNav; after?: ReactNode }) {
   const { now } = useApp();
   const student = useStudent();
   const today = dateKey(now);
@@ -110,8 +151,8 @@ export function ContestPage({ id, nav }: { id: string; nav: AcademyNav }) {
   if (!data) return <Page testID="academy-contest"><Asking error={error} onRetry={reload} /></Page>;
   const stage = contestStage(data.contest, today);
   if (stage === 'result') return <Result contest={data.contest} result={data.contest.result!} />;
-  if (stage === 'open') return <Details contest={data.contest} today={today} onEntered={async () => { setEntered(true); await reload(); }} />;
-  return entered ? <Entered contest={data.contest} onGo={() => setEntered(false)} /> : <Day data={data} today={today} nav={nav} />;
+  if (stage === 'open') return <Details contest={data.contest} today={today} after={after} onEntered={async () => { setEntered(true); await reload(); }} />;
+  return entered ? <Entered contest={data.contest} onGo={() => setEntered(false)} /> : <Day data={data} today={today} nav={nav} after={after} />;
 }
 
 /** The hundred in its three parts, and the dhikr above it. */
@@ -119,17 +160,17 @@ function Weights({ contest, girl }: { contest: MyContest; girl: boolean }) {
   const { tokens: c, f } = useUi();
   const parts = [
     { n: contest.weights[0], color: GREEN, title: A.contest.quran, sub: A.contest.quranHint },
-    { n: contest.weights[1], color: HUES.amber, title: A.contest.azkar, sub: A.contest.azkarHint },
+    { n: contest.weights[1], color: BROWN, title: A.contest.azkar, sub: A.contest.azkarHint },
     { n: contest.weights[2], color: HUES.blue, title: A.contest.prayers, sub: girl ? A.contest.prayersHintF : A.contest.prayersHint },
   ].filter((x) => x.n > 0);
   return (
     <Card>
       <View style={k.gap}>
         <Text accessibilityRole="header" style={[k.rowTitle, { color: c.ink }]}>{whole(A.contest.how)}</Text>
-        <View style={s.parts}>{parts.map((x) => <View key={x.title} style={{ flex: x.n, backgroundColor: x.color, borderRadius: 7 }} />)}</View>
+        <View style={s.hundred}>{parts.map((x) => <View key={x.title} style={[s.share, { flex: x.n, backgroundColor: x.color }]}><Text maxFontSizeMultiplier={1} style={s.shareN}>{f.num(x.n)}</Text></View>)}</View>
         {parts.map((x) => (
           <View key={x.title} style={p.line}>
-            <Text maxFontSizeMultiplier={1.2} style={[s.weight, { color: c.ink }]}>{f.num(x.n)}</Text>
+            <View style={[s.legendDot, { backgroundColor: x.color }]} />
             <View style={k.words}>
               <Text style={[k.rowTitle, { color: c.ink }]}>{whole(x.title)}</Text>
               <Text style={[k.rowSub, { color: c.muted }]}>{whole(x.sub)}</Text>
@@ -142,7 +183,7 @@ function Weights({ contest, girl }: { contest: MyContest; girl: boolean }) {
   );
 }
 
-function Details({ contest, today, onEntered }: { contest: MyContest; today: string; onEntered: () => Promise<void> }) {
+function Details({ contest, today, onEntered, after }: { contest: MyContest; today: string; onEntered: () => Promise<void>; after?: ReactNode }) {
   const { f } = useUi();
   const { api } = useAcademy();
   const student = useStudent();
@@ -160,14 +201,14 @@ function Details({ contest, today, onEntered }: { contest: MyContest; today: str
         </>
       }
     >
-      <StarCard color={NAVY}>
-        <Text style={k.onColorSub}>{whole(student.academy)}</Text>
-        <Text accessibilityRole="header" style={[k.onColor, s.big]}>{whole(contest.name)}</Text>
-        <Text style={k.onColorSub}>{whole(rangeText(contest.from, contest.to, f))}</Text>
-        <Dates items={[[f.dayMonth(dayOf(contest.start)), A.contest.start], [f.dayMonth(dayOf(contest.test)), A.contest.test]]} />
-      </StarCard>
+      <Hero contest={contest} today={today} over={A.contest.open} />
+      <Card>
+        <Row lead={<Tile icon="calendar" hue={HUES.blue} />} title={A.contest.start} sub={f.dayMonth(dayOf(contest.start))} />
+        <Row last lead={<Tile icon="mic" hue={HUES.green} />} title={A.contest.test} sub={f.dayMonth(dayOf(contest.test))} />
+      </Card>
       {contest.start < today ? <Hint testID="contest-began">{A.contest.began(f.dayMonth(dayOf(contest.start)))}</Hint> : null}
       <Weights contest={contest} girl={student.gender === 'f'} />
+      {after}
     </Page>
   );
 }
@@ -300,7 +341,7 @@ function Days({ states, at }: { states: readonly DayState[]; at: number }) {
   );
 }
 
-function Day({ data, today, nav }: { data: ContestDay; today: string; nav: AcademyNav }) {
+function Day({ data, today, nav, after }: { data: ContestDay; today: string; nav: AcademyNav; after?: ReactNode }) {
   const { f } = useUi();
   const student = useStudent();
   const { today: mine } = useAzkarDay(student.id);
@@ -313,7 +354,7 @@ function Day({ data, today, nav }: { data: ContestDay; today: string; nav: Acade
   const states = counting ? data.states.map((x, i) => (i === at ? dayState(day) : x)) : data.states;
   return (
     <Page testID="academy-contest">
-      <ContestCard contest={contest} today={today} />
+      <Hero testID="contest-head" contest={contest} today={today} over={A.contest.joined} />
       {today > contest.test || contest.done ? <Hint testID="contest-waiting">{A.contest.waiting}</Hint> : null}
       {at < 0 ? <Hint testID="contest-not-started">{A.contest.notStarted(f.dayMonth(dayOf(contest.start)))}</Hint> : null}
       {counting ? (
@@ -329,6 +370,8 @@ function Day({ data, today, nav }: { data: ContestDay; today: string; nav: Acade
         </Card>
       ) : null}
       <Days states={states} at={at} />
+      <Weights contest={contest} girl={student.gender === 'f'} />
+      {after}
     </Page>
   );
 }

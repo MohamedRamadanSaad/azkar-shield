@@ -13,7 +13,6 @@ import { Segmented } from '../components/Segmented';
 import { nastaliq, softCard } from '../theme';
 import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
-import { AccountSheet } from './account';
 import { InviteCard } from './find';
 import { AcademyMark } from './look';
 import { Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
@@ -287,7 +286,6 @@ export function SahabiStory({ x }: { x: Sahabi }) {
 export function Waiting({ student, nav }: { student: OwnStudent; nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
   const { busy, error, run } = useWork();
-  const [account, setAccount] = useState(false);
   const no = student.state === 'declined';
   const sent = new Date(student.createdAt * 1000);
   const fix = () => {
@@ -320,9 +318,8 @@ export function Waiting({ student, nav }: { student: OwnStudent; nav: AcademyNav
         </Card>
       )}
       <Card>
-        <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={student.name} sub={A.home.accountHint} onPress={() => setAccount(true)} />
+        <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={student.name} sub={A.home.accountHint} onPress={() => nav.go({ at: 'account' })} />
       </Card>
-      <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
     </Page>
   );
 }

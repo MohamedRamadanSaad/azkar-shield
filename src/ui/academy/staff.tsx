@@ -20,8 +20,8 @@ import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hi
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
-import { AccountSheet } from './account';
 import { circleWhen, MyCircles } from './circles';
+import { byAge, byCircle, byGender, byJuz, Filtered, type FilterGroup } from './filter';
 import { GuardianSheet } from './family';
 import type { AcademyNav } from './views';
 
@@ -41,7 +41,6 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   const { data, error, reload } = useCircle();
   const admin = isManager(staff);
   const tab = useAcademy().tab as Tab;
-  const [account, setAccount] = useState(false);
   const setTab = (t: Tab) => academy.set({ tab: t });
   useBackStep(tab !== 'look', () => setTab('look'));
   if (!data) return <Page testID="academy-circle"><Asking error={error} onRetry={reload} /></Page>;
@@ -65,6 +64,11 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
     const age = ageOn(x.birth, today);
     return `${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`;
   };
+  type Pupil = Circle['requests'][number] | CircleStudent;
+  const groups: FilterGroup<Pupil>[] = [byCircle(data.circles ?? [], (x) => x.circleId ?? ''), byGender(), byAge((x) => ageOn(x.birth, today)), byJuz((x) => x.juz)];
+  const opens: FilterGroup<CircleStudent> = { id: 'open', label: A.more.filter.day, quick: true, options: [{ value: 'yes', label: A.more.filter.opened }, { value: 'no', label: A.more.filter.notOpened }], has: (x, v) => x.openedToday === (v === 'yes') };
+  const sender = (x: { student: string }) => data.students.find((y) => y.id === x.student);
+  const inbox = tab === 'tasmee' ? tasmee : questions;
   return (
     <Page testID="academy-circle">
       <Chips testID="circle-tab" label={staff.circle || staff.academy} options={tabs} value={tab} onPick={setTab} />
@@ -83,7 +87,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
             <Row testID="look-report" lead={<Tile icon="stats" hue={HUES.green} />} title={A.shine.report.title} onPress={() => nav.go({ at: 'report' })} />
             <Row testID="look-table" lead={<Tile icon="calendar" hue={HUES.blue} />} title={A.follow.table.title} onPress={() => nav.go({ at: 'table' })} />
             <Row testID="look-contests" lead={<Tile icon="trophy" hue={HUES.violet} />} title={A.circle.contests} sub={A.circle.contestsHint} onPress={() => nav.go({ at: 'contests' })} />
-            <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => setAccount(true)} />
+            <Row last testID="academy-account-row" lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={staff.name} onPress={() => nav.go({ at: 'account' })} />
           </Card>
           {admin ? null : <MyCircles circles={data.circles ?? []} academy={staff.academy} />}
           {admin ? (
@@ -102,26 +106,28 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
       ) : null}
       {tab === 'requests' ? (
         data.requests.length ? (
-          <Card>
-            {data.requests.map((x, i) => <Row key={x.id} testID={`request-${x.id}`} last={i === data.requests.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={holds(x)} end={<Pill hue={HUES.amber} text={A.circle.fresh} />} onPress={() => nav.go({ at: 'request', id: x.id })} />)}
-          </Card>
+          <Filtered key="requests" id="requests" items={data.requests} nameOf={(x) => x.name} groups={groups}>{(some) => <Card>
+            {some.map((x, i) => <Row key={x.id} testID={`request-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={holds(x)} end={<Pill hue={HUES.amber} text={A.circle.fresh} />} onPress={() => nav.go({ at: 'request', id: x.id })} />)}
+          </Card>}</Filtered>
         ) : <Hint center>{A.circle.noRequests}</Hint>
       ) : null}
       {tab === 'students' ? (
         data.students.length ? (
-          <Card>
-            {data.students.map((x, i) => <Row key={x.id} testID={`student-${x.id}`} last={i === data.students.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={`${x.lastWird ? A.circle.lastWird(rangeText(x.lastWird.from, x.lastWird.to, f)) : A.circle.noWird}\n${A.circle.azkar(f.num(x.azkarDays))}`} end={<Pill text={A.circle.setWird} />} onPress={() => nav.go({ at: 'wird', id: x.id })} />)}
-          </Card>
+          <Filtered key="students" id="students" items={data.students} nameOf={(x) => x.name} groups={[opens, ...groups]}>{(some) => <Card>
+            {some.map((x, i) => <Row key={x.id} testID={`student-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={`${x.lastWird ? A.circle.lastWird(rangeText(x.lastWird.from, x.lastWird.to, f)) : A.circle.noWird}\n${A.circle.azkar(f.num(x.azkarDays))}`} end={<Pill text={A.circle.setWird} />} onPress={() => nav.go({ at: 'wird', id: x.id })} />)}
+          </Card>}</Filtered>
         ) : <Hint center>{A.circle.noStudents}</Hint>
       ) : null}
       {tab === 'tasmee' || tab === 'questions' ? (
-        (tab === 'tasmee' ? tasmee : questions).length ? (
-          <Card>
-            {(tab === 'tasmee' ? tasmee : questions).map((x, i, all) => <Row key={x.id} testID={`inbox-${x.id}`} last={i === all.length - 1} lead={<Avatar name={nameOf(x.student)} />} title={nameOf(x.student)} sub={x.kind === 'tasmee' ? rangeText(x.from, x.to, f) : x.body} end={x.kind === 'tasmee' ? <Pill text={f.num(clockOf(x.secs))} /> : undefined} onPress={() => nav.go({ at: 'review', id: x.id })} />)}
-          </Card>
+        inbox.length ? (
+          <Filtered key={tab} id={tab} items={inbox} nameOf={(x) => nameOf(x.student)} groups={[
+            byCircle<(typeof inbox)[number]>(data.circles ?? [], (x) => sender(x)?.circleId ?? ''),
+            { ...byGender<{ gender: string }>(), has: (x, v) => sender(x)?.gender === v },
+          ]}>{(some) => <Card>
+            {some.map((x, i, all) => <Row key={x.id} testID={`inbox-${x.id}`} last={i === all.length - 1} lead={<Avatar name={nameOf(x.student)} />} title={nameOf(x.student)} sub={x.kind === 'tasmee' ? rangeText(x.from, x.to, f) : x.body} end={x.kind === 'tasmee' ? <Pill text={f.num(clockOf(x.secs))} /> : undefined} onPress={() => nav.go({ at: 'review', id: x.id })} />)}
+          </Card>}</Filtered>
         ) : <Hint center>{tab === 'tasmee' ? A.circle.noTasmee : A.circle.noQuestions}</Hint>
       ) : null}
-      <AccountSheet visible={account} onClose={() => setAccount(false)} nav={nav} />
     </Page>
   );
 }

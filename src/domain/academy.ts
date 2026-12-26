@@ -63,6 +63,8 @@ export interface Student {
   readonly sahabi: string;
   readonly guardian: string;
   readonly circleId?: string;
+  /** The name of his picture, '' for none; absent from a server before it. */
+  readonly photo?: string;
   readonly state: StudentState;
   /** Unix seconds, like every moment from the server. */
   readonly createdAt: number;
@@ -89,6 +91,8 @@ export interface StaffPlace {
   readonly academyId: string;
   readonly academy: string;
   readonly look?: AcademyLook;
+  /** As a student's; null in a place the owner only looks from. */
+  readonly photo?: string | null;
 }
 export interface Me {
   readonly phone: string;
@@ -269,6 +273,23 @@ export const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib
 /** Asr has no regular sunnah among the twelve. */
 export const HAS_SUNNAH: Readonly<Record<PrayerId, boolean>> = { fajr: true, dhuhr: true, asr: false, maghrib: true, isha: true };
 export const answered = (p: Prayers) => PRAYER_IDS.filter((id) => p[id]).length;
+
+/** How many days in a row he did something, up to today; a day of excuse is passed over, and today is not missed while it lasts. */
+export function streakOf(days: readonly DayLog[], today: string, before: (day: string) => string): number {
+  const by = new Map(days.map((d) => [d.day, dayState(d)]));
+  let n = 0;
+  for (let day = today, i = 0; i < 366; day = before(day), i++) {
+    const state = by.get(day) ?? 'none';
+    if (state === 'none' && day !== today) return n;
+    if (state === 'full' || state === 'part') n += 1;
+  }
+  return n;
+}
+/** How much of a day's azkar and prayers he did, 0 to 1; on a day of excuse the azkar alone. */
+export function dayShare(d: DayLog): number {
+  const said = (Number(d.morning > 0) + Number(d.evening > 0)) / 2;
+  return d.prayers.excused ? said : (2 * said + answered(d.prayers) / 5) / 3;
+}
 
 /** School years: before school, primary, preparatory, secondary, university, finished. */
 export const SCHOOL_YEARS = ['pre', 'kg', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'm1', 'm2', 'm3', 's1', 's2', 's3', 'uni', 'done'] as const;
