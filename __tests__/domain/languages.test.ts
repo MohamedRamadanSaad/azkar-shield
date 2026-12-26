@@ -1,5 +1,5 @@
 import { AZKAR } from '../../src/data/azkar';
-import { AZKAR_TR, zikrTranslation } from '../../src/data/azkarI18n';
+import { AZKAR_TR, zikrMeaning, zikrTranslation } from '../../src/data/azkarI18n';
 import { EVENT_NAMES_DE } from '../../src/i18n/extra.de';
 import { EVENT_NAMES_FR } from '../../src/i18n/extra.fr';
 import { fmt } from '../../src/i18n/format';
@@ -41,6 +41,27 @@ describe('five languages', () => {
       expect(themeName(th, 'fr')).toBeTruthy();
       expect(themeName(th, 'de')).toBeTruthy();
     }
+  });
+
+  it('says evening in the evening, in every language (a user, 26 Dec: «Translation is a bit off»)', () => {
+    const words = { en: [/morning|this day/i, /evening|night/i], fr: [/matin/i, /soir|nuit/i], de: [/morgen/i, /abend|nacht/i], pt: [/manhã/i, /tarde|noite/i], ur: [/صبح/, /شام|رات/] } as const;
+    const twice = AZKAR.filter((z) => z.text.e && z.text.e !== z.text.m);
+    expect(twice.map((z) => z.id)).toEqual(['z07', 'z08', 'z10', 'z11', 'z12', 'z22', 'z23']);
+    for (const lang of ['en', 'fr', 'de', 'pt', 'ur'] as const) {
+      const [morning, evening] = words[lang];
+      for (const z of twice) {
+        const said = zikrMeaning(z.id, 'e', lang);
+        // One wording for both times names both of them, or neither.
+        if (morning.test(said)) expect([lang, z.id, evening.test(said)]).toEqual([lang, z.id, true]);
+      }
+    }
+    for (const z of twice) {
+      expect(zikrMeaning(z.id, 'e', 'en')).not.toBe(zikrMeaning(z.id, 'm', 'en'));
+      expect(zikrMeaning(z.id, 'm', 'en')).toMatch(/morning|this day|resurrection/);
+      expect(zikrMeaning(z.id, 'e', 'en')).toMatch(/evening|this night/);
+      if (z.id !== 'z08') expect(zikrMeaning(z.id, 'e', 'en')).not.toMatch(/morning|this day/);
+    }
+    expect(zikrMeaning('z08', 'e', 'en')).toMatch(/the return\.$/);
   });
 
   it('formats dates and times in each language', () => {

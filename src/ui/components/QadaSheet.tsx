@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
-import { zikrTranslation } from '../../data/azkarI18n';
+import { zikrMeaning } from '../../data/azkarI18n';
 import type { Lang, SessionKind } from '../../domain/types';
 import { listSep, type Fmt } from '../../i18n/format';
 import type { Strings } from '../../i18n/strings';
@@ -56,7 +56,7 @@ export function QadaSheet({ item, onClose, onDone, tokens: c, t, f, lang, rtl, f
   if (!item) return null;
   const zikr = AZKAR[item.index];
   const text = item.kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
-  const meaning = zikrTranslation(zikr.id, lang);
+  const meaning = zikrMeaning(zikr.id, item.kind, lang);
   const pal = sessionPalette(item.kind, c);
   const left = Math.max(0, item.left - said);
   const [y, m, d] = item.day.split('-').map(Number);
@@ -80,7 +80,7 @@ export function QadaSheet({ item, onClose, onDone, tokens: c, t, f, lang, rtl, f
       <Text testID="qada-zikr-title" style={[styles.zikrTitle, { color: c.ink }]}>{zikrTitle(item.index, item.kind, lang)}</Text>
       <ScrollView style={[styles.textBox, { maxHeight: textMax }]} contentContainerStyle={styles.textPad}>
         <Text testID="qada-text" style={[styles.zikrText, { color: c.ink, fontSize, lineHeight: Math.round(fontSize * 1.85) }]}>{text}</Text>
-        {meaning ? <Text style={[styles.meaning, { color: c.muted }, nastaliq(lang, 14)]}>{meaning.meaning}</Text> : null}
+        {meaning ? <Text style={[styles.meaning, { color: c.muted }, nastaliq(lang, 14)]}>{meaning}</Text> : null}
       </ScrollView>
       <View style={styles.counterRow}>
         {left === 0 ? (

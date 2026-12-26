@@ -9,7 +9,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
-import { zikrTranslation } from '../../data/azkarI18n';
+import { zikrMeaning, zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
 import { counted, visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
@@ -576,7 +576,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               {tab === 'zikr' && en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
                   <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
-                  <Text style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en.meaning}</Text>
+                  <Text style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{zikrMeaning(zikr.id, kind, lang)}</Text>
                 </View>
               ) : null}
             </Pressable>

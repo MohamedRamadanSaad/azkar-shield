@@ -1,11 +1,16 @@
 /**
  * English for each dhikr: title, a plain-English meaning, and the reward with
- * its source. The Arabic text is always shown as the original; the meaning is
+ * its source. The dhikrs whose Arabic differs between morning and evening have a meaning for each, in the
+ * words of the published English «Hisn Al-Muslim» (Presidency of Religious Affairs of the Two Holy
+ * Mosques, risala.prh.gov.sa/en/content/51); z12 is not in the book, and the opening of z23 is the book's
+ * wording of the same sentence in z07. The Arabic text is always shown as the original; the meaning is
  * an explanation, not a replacement. Keyed by zikr id.
  */
 export interface ZikrEn {
   readonly title: { m: string; e?: string };
   readonly meaning: string;
+  /** Said in the evening, where the Arabic has its own evening wording. */
+  readonly evening?: string;
   readonly virtue: string;
   readonly source: string;
   /** The line under the text, when the Arabic has one (`notice`). */
@@ -54,13 +59,15 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   z07: {
     title: { m: 'We have reached the morning', e: 'We have reached the evening' },
-    meaning: 'We have reached this time and all dominion belongs to Allah; praise be to Allah. There is no god but Allah alone, with no partner; His is the dominion and His is the praise, and He is able to do all things. My Lord, I ask You for the good of this day (or this night) and what follows it, and seek refuge in You from its evil and what follows it, from laziness and the miseries of old age, and from punishment in the Fire and in the grave.',
+    meaning: 'We have reached the morning and in this morning all sovereignty belongs to Allah, and all praise is due to Allah. There is no god but Allah, alone, without a partner, to Him belongs all sovereignty and all praise and He is Competent over all things. My Lord, I ask You for the good of this day and the good of what follows it, and I seek refuge in You from the evil of this day and the evil of what follows it. My Lord, I seek refuge in You from laziness and woeful aging. My Lord, I seek refuge in You from torment in Hellfire and torment in the grave.',
+    evening: 'We have reached the evening and in this evening all sovereignty belongs to Allah, and all praise is due to Allah. There is no god but Allah, alone, without a partner, to Him belongs all sovereignty and all praise and He is Competent over all things. My Lord, I ask You for the good of this night and the good of what follows it, and I seek refuge with You from the evil of this night and the evil of what follows it. My Lord, I seek refuge with You from laziness and woeful aging. My Lord, I seek refuge with You from torment in Hellfire and punishment in the grave.',
     virtue: 'The Prophet ﷺ said it every morning and evening; it seeks refuge from laziness, the Fire and the grave.',
     source: 'Muslim',
   },
   z08: {
     title: { m: 'O Allah, by You we reach the morning', e: 'O Allah, by You we reach the evening' },
-    meaning: 'O Allah, by You we reach the morning and by You the evening, by You we live and by You we die, and to You is the rising.',
+    meaning: 'O Allah, with Your Power we have reached the morning, with Your Power we have reached the evening, with Your Power we live and we die, and to You will be the resurrection.',
+    evening: 'O Allah, with Your Power we have reached the evening, with Your Power we have reached the morning, with Your Power we live and we die, and to You will be the return.',
     virtue: 'The Prophet ﷺ taught it to his companions to say morning and evening.',
     source: 'Abu Dawud and al-Tirmidhi',
   },
@@ -72,19 +79,22 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   z10: {
     title: { m: 'Bearing witness' },
-    meaning: 'O Allah, this morning I call You to witness, and the bearers of Your Throne, Your angels and all Your creation, that You are Allah, there is no god but You alone, and that Muhammad is Your servant and Messenger.',
+    meaning: 'O Allah, I have reached the morning and call on You, the bearers of Your Throne, Your angels, and all of Your creation to bear witness that You are Allah, none has the right to be worshiped except You, alone without partner, and that Muhammad is Your slave and Messenger.',
+    evening: 'O Allah, I have reached the evening and call on You, the bearers of Your Throne, Your angels, and all of Your creation to bear witness that You are Allah, none has the right to be worshiped except You, alone without partner, and that Muhammad is Your slave and Messenger.',
     virtue: 'Whoever says it four times, Allah frees him from the Fire.',
     source: 'Abu Dawud and al-Tirmidhi; graded weak by al-Albani',
   },
   z11: {
     title: { m: 'Thanks for blessings' },
-    meaning: 'O Allah, every blessing that I or any of Your creation have this morning is from You alone, without partner. To You belong praise and thanks.',
+    meaning: 'O Allah, whatever blessing I or any of Your creation have in this morning, it is from You alone, without any partner; so, to You belongs all praise, and unto You is all thanks.',
+    evening: 'O Allah, whatever blessing I or any of Your creation have in this evening, it is from You alone, without any partner; so, to You belongs all praise, and unto You is all thanks.',
     virtue: 'Whoever says it in the morning has given thanks for his day, and in the evening for his night.',
     source: 'Abu Dawud; graded weak by al-Albani',
   },
   z12: {
     title: { m: 'Complete blessing, well-being and cover' },
-    meaning: 'O Allah, this morning I am in blessing, well-being and cover from You, so complete Your blessing, well-being and cover for me in this world and the next.',
+    meaning: 'O Allah, I have reached the morning in blessing, well-being and covering from You, so complete for me Your blessing, Your well-being and Your covering in this world and the Hereafter.',
+    evening: 'O Allah, I have reached the evening in blessing, well-being and covering from You, so complete for me Your blessing, Your well-being and Your covering in this world and the Hereafter.',
     virtue: 'It is narrated that whoever says it three times morning and evening, Allah will complete His blessing upon him.',
     source: 'Ibn al-Sunni; weak chain',
   },
@@ -146,13 +156,15 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
   },
   z22: {
     title: { m: 'The natural faith of Islam' },
-    meaning: 'We have reached this time upon the natural faith of Islam, the word of sincerity, the religion of our Prophet Muhammad ﷺ, and the way of our father Ibrahim, upright and submitting, and he was not of those who associate partners with Allah.',
+    meaning: 'We have reached the morning upon the natural disposition of Islam, upon the word of sincerity (the testimony of faith), upon the religion of our Prophet Muhammad ﷺ, and upon the creed of our father Abraham, inclining toward truth, a Muslim, and he was not one of the polytheists.',
+    evening: 'We have reached the evening upon the natural disposition of Islam, upon the word of sincerity (the testimony of faith), upon the religion of our Prophet Muhammad ﷺ, and upon the creed of our father Abraham, inclining toward truth, a Muslim, and he was not one of the polytheists.',
     virtue: 'The Prophet ﷺ said it every morning and evening.',
     source: 'Ahmad; authenticated by al-Albani',
   },
   z23: {
     title: { m: 'The good of this day', e: 'The good of this night' },
-    meaning: 'There is no god but Allah alone, with no partner; His is the dominion and His is the praise, and He is able to do all things. O Allah, I ask You for the good of this day (or this night): its openings, victory, light, blessing and guidance, and I seek refuge in You from the evil in it and the evil after it.',
+    meaning: 'There is no god but Allah, alone, without a partner, to Him belongs all sovereignty and all praise and He is Competent over all things. O Allah, I ask You for the good of this day: its success, victory, light, blessing, and guidance; and I seek refuge with You from its evil and the evil of what comes after it.',
+    evening: 'There is no god but Allah, alone, without a partner, to Him belongs all sovereignty and all praise and He is Competent over all things. O Allah, I ask You for the good of this night: its success, victory, light, blessing, and guidance; and I seek refuge with You from its evil and the evil of what comes after it.',
     virtue: 'The Prophet ﷺ guided people to say it morning and evening.',
     source: 'Abu Dawud',
   },
