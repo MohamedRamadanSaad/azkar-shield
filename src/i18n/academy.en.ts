@@ -1,5 +1,6 @@
 /** The academies' words in English (shape and notes: academy.ts). */
 import type { AcademyText } from './academy';
+import { followEn } from './academyFollow.en';
 import { manageEn } from './academyManage.en';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -451,6 +452,7 @@ export const academyEn: AcademyText = {
     gone: 'The answer was sent.',
   },
   manage: manageEn,
+  follow: followEn,
   days: { today: 'Today', tomorrow: 'Tomorrow' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} to ${y}` : `${a} ${x} to ${b} ${y}`),
   whole: (a) => `${a}, complete`,

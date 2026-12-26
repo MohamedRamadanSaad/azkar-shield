@@ -9,6 +9,7 @@ import { academyEn } from './academy.en';
 import { academyFr } from './academy.fr';
 import { academyPt } from './academy.pt';
 import { academyUr } from './academy.ur';
+import { followAr } from './academyFollow';
 import { manageAr } from './academyManage';
 
 /** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
@@ -468,6 +469,7 @@ const ar = {
     gone: 'أُرسل الردّ.',
   },
   manage: manageAr,
+  follow: followAr,
   days: { today: 'اليوم', tomorrow: 'غدًا' },
   /** «الجاثية، من ١ إلى ٦». */
   range: (a: string, x: string, b: string, y: string) => (a === b ? `${a}، من ${x} إلى ${y}` : `من ${a} ${x} إلى ${b} ${y}`),
