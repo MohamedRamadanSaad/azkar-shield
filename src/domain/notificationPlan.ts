@@ -17,6 +17,7 @@ import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { azkarWindow, reminderAt } from './azkarTime';
 import { dateKey } from './sessions';
+import { CLASS_BEFORE_MIN, classDays } from './academyFollow';
 import { sunnahKey, type SunnahKey } from './sunnah';
 import { soundBase } from '../data/muezzins';
 import type { PrayerId, SessionKind, Settings } from './types';
@@ -41,7 +42,7 @@ export const RAWATIB_AFTER_MIN = 6;
 /** How many of the coming adhans carry it in the plan (one day). */
 export const RAWATIB_AHEAD = 5;
 
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz' | 'rawatib';
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz' | 'rawatib' | 'class';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -142,6 +143,15 @@ export function planNotifications(now: Date, settings: Settings, days = 10): Pla
     // Friday: Surat al-Kahf (Mohamed, 12 Dec). A tap opens it in the mushaf.
     if (day.getDay() === 5 && settings.kahf?.on) {
       plan.push({ id: `${dk}:kahf`, at: kahfAt(day, settings.kahf.minute, times), kind: 'kahf', title: t.notif.kahfTitle, body: t.notif.kahfBody });
+    }
+
+    // The academy circle, half an hour before it, on its days and never on a holiday.
+    if (settings.classes?.on) {
+      for (const x of settings.classes.list) {
+        if (!classDays(x.days, x.off, dk, 1).length) continue;
+        const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Number(x.time.slice(0, 2)), Number(x.time.slice(3)));
+        plan.push({ id: `${dk}:class:${x.id}`, at: new Date(start.getTime() - CLASS_BEFORE_MIN * MIN), kind: 'class', title: t.notif.classTitle, body: `${x.name}${t.common.comma}${f.clock(start)}` });
+      }
     }
 
     // The khatma reminder, with the pages of that day's portion as the plan now stands

@@ -228,6 +228,7 @@ export function openForTarget(target: string): TargetOpen {
   if (target.startsWith('talibquiz:')) return { route: { name: 'talibQuiz', pick: Number(target.slice(10)), back: { name: 'home' } } };
   if (target === 'wird') return { route: { name: 'wird' } };
   if (target === 'kahf') return { route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } };
+  if (target === 'academy') return { route: { name: 'academy', view: { at: 'home' }, back: { name: 'home' } } };
   if (target === 'talib') return { route: { name: 'talib', back: { name: 'home' } } };
   // The regular sunnah: its hadith in the encyclopedia; the Friday line has none, so the adhan screen's prayer list (home).
   if (target.startsWith('rawatib:')) {

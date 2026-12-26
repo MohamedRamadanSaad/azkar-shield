@@ -1591,6 +1591,7 @@ export const fr: Strings = {
     morningBody: 'Remplissez votre bouclier du matin',
     eveningTitle: 'Adhkar du soir',
     eveningBody: 'Remplissez votre bouclier du soir',
+    classTitle: 'Cercle dans 30 minutes',
     kahfTitle: 'Vendredi : sourate al-Kahf',
     kahfBody: 'Il est recommandé de lire la sourate al-Kahf le vendredi. Touchez pour l’ouvrir dans le Mushaf',
   },

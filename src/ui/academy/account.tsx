@@ -5,6 +5,7 @@ import type { Me } from '../../domain/academy';
 import { academyText as A } from '../../i18n/academy';
 import { BottomSheet } from '../components/BottomSheet';
 import { useUi } from '../useUi';
+import { ChildrenCard } from './family';
 import { Avatar, Button, Card, Check, HUES, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { academy, currentStudent, useAcademy, useWork } from './store';
 import type { AcademyNav } from './views';
@@ -40,6 +41,7 @@ export function AccountSheet({ visible, onClose, nav }: { visible: boolean; onCl
             academy.set({ choosing: 'role' });
           }} />
         </Card>
+        <ChildrenCard nav={nav} onOpen={close} />
       </SheetBody>
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {sure === 'leave' && now ? (

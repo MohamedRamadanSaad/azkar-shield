@@ -4,6 +4,8 @@
  * the three; a request sent as a student is there for the sheikh to accept.
  */
 import { PERMS, type Application, type ApplyForm, type CircleInfo, type Invite, type Links, type Panel, type Perm, type StaffMember } from '../domain/academyManage';
+import type { CameState, Child, ChildPage, Holiday, PlanItem, Sitting } from '../domain/academyFollow';
+import { CAME } from '../domain/academyFollow';
 import type { Academy, AcademyLook, Ayah, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
 import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, PRAYER_IDS } from '../domain/academy';
 import { dateKey } from '../domain/sessions';
@@ -25,7 +27,7 @@ const CIRCLES: readonly CircleInfo[] = [
   { id: 'h2', name: 'حلقة البنات', teacherId: 't3', teacher: 'المعلّمة فاطمة', days: [0, 2], time: '17:00', seats: 0, way: 'in', meet: '', students: 'f', code: 'BANAT2', count: 0 },
 ];
 
-type Row = { -readonly [K in keyof OwnStudent]: OwnStudent[K] } & { phone: string; messagedAt: number; mine: boolean; opened: boolean; azkarDays: number; dhikr: number };
+type Row = { -readonly [K in keyof OwnStudent]: OwnStudent[K] } & { phone: string; messagedAt: number; mine: boolean; opened: boolean; azkarDays: number; dhikr: number; lastOpen?: string };
 type Entry = { contest: string; student: string; number: string; quran: number | null; prayers: number | null; jabr: number | null; result: ContestResult | null };
 
 export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2500): AcademyApi {
@@ -44,9 +46,32 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     student('يوسف أحمد سالم', 14, 12, 'waiting', { sahabi: 'عمر بن الخطاب' }),
     student('حمزة خالد إبراهيم', 12, 3, 'accepted', { dhikr: 1900, azkarDays: 6 }),
     student('سلمان علي حسن', 10, 2, 'accepted', { dhikr: 1400, azkarDays: 7 }),
-    student('مازن سعيد محمود', 13, 8, 'accepted', { opened: false, azkarDays: 2, dhikr: 300 }),
+    student('مازن سعيد محمود', 13, 8, 'accepted', { opened: false, azkarDays: 2, dhikr: 300, lastOpen: addDaysToKey(today(), -9) }),
   ];
-  const wirds: (TeacherWird & { student: string })[] = [];
+  const wirds: (TeacherWird & { student: string; plan?: boolean })[] = [];
+  const came: { student: string; circle: string; day: string; state: CameState }[] = [[-2, 'here', 'here', 'away'], [-4, 'here', 'late', 'away'], [-7, 'here', 'here', 'here'], [-9, 'here', 'excused', 'late']].flatMap(([n, ...s]) =>
+    students.slice(1).map((x, i) => ({ student: x.id, circle: 'h1', day: addDaysToKey(today(), n as number), state: s[i] as CameState })));
+  let holidays: Holiday[] = [{ id: 'o1', name: 'إجازة نصف العام', from: addDaysToKey(today(), 20), to: addDaysToKey(today(), 27) }];
+  const news: { id: string; circle: string; title: string; body: string; at: number; read: number }[] = [
+    { id: 'n1', circle: '', title: 'مسابقة رمضان: موعد الاختبار', body: 'الاختبار بعد صلاة العصر في مقر الأكاديمية. راجعوا ما حفظتم، وأحضروا بطاقة المتسابق.', at: now() - 86400, read: 2 },
+    { id: 'n2', circle: 'h1', title: 'حلقة الغد تبدأ متأخرة ربع ساعة', body: '', at: now() - 3 * 86400, read: 3 },
+  ];
+  const seen = new Set<string>();
+  const countOf = (sid: string) => {
+    const list = came.filter((x) => x.student === sid).sort((a, b) => a.day.localeCompare(b.day)).map(({ day, state }) => ({ day, state }));
+    return { days: list, ...(Object.fromEntries(CAME.map((k) => [k, list.filter((x) => x.state === k).length])) as Record<CameState, number>) };
+  };
+  const awayRun = (sid: string, day: string) => {
+    let n = 0;
+    for (const x of came.filter((y) => y.student === sid && y.day <= day && y.state !== 'excused').sort((a, b) => b.day.localeCompare(a.day))) {
+      if (x.state !== 'away') break;
+      n += 1;
+    }
+    return n;
+  };
+  const newsFor = (s: Row) => news.filter((x) => !x.circle || x.circle === s.circleId).map(({ read: _r, ...x }) => ({ ...x, seen: seen.has(x.id) }));
+  const children = (): Child[] =>
+    signedIn ? students.filter((s) => s.guardianPhone === signedIn && !s.mine && s.state === 'accepted').map((s) => ({ id: s.id, name: s.name, gender: s.gender, academyId: s.academyId, academy: s.academy, look: academyNow.look, teacher: s.teacher })) : [];
   const subs: (Submission & { teacher: string })[] = [
     { id: id('b'), teacher: 't1', student: students[1].id, kind: 'tasmee', from: [67, 1], to: [67, 14], body: '', audio: true, secs: 96, state: 'new', grade: '', reply: '', notes: [], replyAudio: false, replySecs: 0, createdAt: now() - 5400, repliedAt: 0, seen: false },
     { id: id('b'), teacher: 't1', student: students[2].id, kind: 'question', from: [0, 0], to: [0, 0], body: 'هل أراجع جزء عمّ مع الحفظ الجديد كل يوم؟', audio: false, secs: 0, state: 'new', grade: '', reply: '', notes: [], replyAudio: false, replySecs: 0, createdAt: now() - 7200, repliedAt: 0, seen: false },
@@ -82,12 +107,13 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
 
   const emptyDay = (day: string): DayLog => ({ day, morning: 0, evening: 0, dhikr: 0, beads: 0, prayers: {} });
   const own = (r: Row): OwnStudent => {
-    const { mine: _m, opened: _o, azkarDays: _a, dhikr: _d, phone: _p, messagedAt: _w, ...s } = r;
+    const { lastOpen: _l, mine: _m, opened: _o, azkarDays: _a, dhikr: _d, phone: _p, messagedAt: _w, ...s } = r;
     return { ...s, circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null };
   };
   const me = (): Me => ({
     phone: signedIn ?? '',
     owner: false,
+    children: children(),
     students: students.filter((s) => s.mine).map(own),
     staff: [
       { id: 't1', role: 'teacher', name: TEACHERS[0].name, circle: TEACHERS[0].circle, academyId: ACADEMY.id, academy: ACADEMY.name },
@@ -99,7 +125,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     throw new AcademyError(word);
   };
   const under = (staff: string, state: Student['state']) => students.filter((s) => s.state === state && (staff === 'a1' || s.teacherId === staff));
-  const wirdOut = ({ student: _s, ...w }: TeacherWird & { student: string }): TeacherWird => w;
+  const wirdOut = ({ student: _s, plan: _p, ...w }: TeacherWird & { student: string; plan?: boolean }): TeacherWird => w;
   const subOut = ({ teacher: _t, ...b }: Submission & { teacher: string }): Submission => b;
   const contest = (cid: unknown): Contest => contests.find((x) => x.id === cid) ?? fail('not_found');
   const entryOf = (cid: string, sid: string) => entries.find((x) => x.contest === cid && x.student === sid) ?? null;
@@ -144,7 +170,26 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       const x = counted(c, find(q.student));
       return { contest: mineOf(c, q.student), today: days.get(`${q.student}:${q.day}`) ?? emptyDay(q.day), dhikr: x.dhikr + x.beads, states: daysOf(c, q.student).map((d) => (d ? dayState(d) : 'none')) } satisfies ContestDay;
     }
+    if (path.startsWith('plans/')) return { items: wirds.filter((w) => w.plan && w.student === path.split('/')[1]).map(wirdOut) };
+    if (path.startsWith('children/')) {
+      const s = find(path.split('/')[1]);
+      const c = circlesNow().find((x) => x.id === s.circleId);
+      return {
+        came: countOf(s.id), wirds: wirds.filter((w) => w.student === s.id).map(wirdOut), azkarDays: s.azkarDays, openDays: s.opened ? 6 : 0,
+        words: subs.filter((b) => b.student === s.id && b.kind === 'tasmee' && b.state === 'done').map((b) => ({ from: b.from, to: b.to, grade: b.grade, reply: b.reply, at: b.repliedAt })),
+        circle: c ?? null, holidays, news: newsFor(s),
+      } satisfies ChildPage;
+    }
     switch (path) {
+      case 'attendance': {
+        const list = students.filter((s) => s.state === 'accepted' && (s.circleId ?? '') === q.circle && (q.staff === 'a1' || s.teacherId === q.staff));
+        const marks = came.filter((x) => x.day === q.day && x.circle === q.circle);
+        return { written: marks.length > 0, students: list.map((s): Sitting => ({ id: s.id, name: s.name, gender: s.gender, state: marks.find((x) => x.student === s.id)?.state ?? '', awayRun: awayRun(s.id, q.day), phone: s.guardianPhone || s.phone })) };
+      }
+      case 'news': {
+        const list = news.filter((x) => q.staff === 'a1' || !x.circle || circles.find((c) => c.id === x.circle)?.teacherId === q.staff);
+        return { news: list.map((x) => ({ ...x, reached: students.filter((s) => s.state === 'accepted' && (!x.circle || s.circleId === x.circle)).length, mine: q.staff === 'a1' || !!x.circle })) };
+      }
       case 'academies':
         return { academies: [{ ...academyNow, members: accepted() }, ...OTHERS], sms: false };
       case 'applications':
@@ -152,6 +197,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       case 'manage':
         return {
           academy: academyNow, powers: PERMS, circles: circlesNow(), counts: { students: accepted(), waiting: students.filter((s) => s.state === 'waiting').length },
+          holidays,
           staff: people.map((x) => ({ ...x, count: students.filter((s) => s.teacherId === x.id && s.state === 'accepted').length })),
           students: students.filter((s) => s.state !== 'declined').map((s) => ({ ...own(s), phone: s.phone, messagedAt: s.messagedAt })),
         } satisfies Panel;
@@ -167,6 +213,9 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
           day: days.get(`${s.id}:${q.day}`) ?? emptyDay(q.day),
           replies: subs.filter((b) => b.student === s.id && b.state === 'done' && !b.seen).length,
           contests: contests.map((c) => mineOf(c, s.id)).filter((c) => c.number || (!c.done && today() < c.test)),
+          came: countOf(s.id),
+          holidays,
+          news: newsFor(s),
         };
         return home;
       }
@@ -187,9 +236,11 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
           requests: under(q.staff, 'waiting').map((s) => ({ ...own(s), phone: s.phone })),
           students: under(q.staff, 'accepted').map((s): CircleStudent => {
             const last = wirds.filter((w) => w.student === s.id).at(-1);
-            return { ...own(s), openedToday: s.opened, azkarDays: s.azkarDays, lastDoneAt: 0, lastWird: last ? wirdOut(last) : null };
+            const late = wirds.filter((w) => w.student === s.id && w.state === 'open' && w.due < today()).map((w) => w.due).sort()[0] ?? '';
+            return { ...own(s), lastOpen: s.lastOpen ?? today(), awayRun: awayRun(s.id, today()), waitingSince: late, phone: s.guardianPhone || s.phone, openedToday: s.opened, azkarDays: s.azkarDays, lastDoneAt: 0, lastWird: last ? wirdOut(last) : null };
           }),
           inbox: subs.filter((b) => b.state === 'new' && (q.staff === 'a1' || b.teacher === q.staff)).map(subOut),
+          holidays,
           teachers: teachersNow(),
           circles: circlesNow().filter((x) => q.staff === 'a1' || x.teacherId === q.staff),
         };
@@ -235,6 +286,35 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       applications.unshift(x);
       return { id: x.id, mine: [x], waiting: [] };
     }
+    if (path === 'attendance') {
+      for (const [sid2, state] of Object.entries(b.marks as Record<string, CameState>)) {
+        const i = came.findIndex((x) => x.student === sid2 && x.circle === b.circle && x.day === b.day);
+        const x = { student: sid2, circle: String(b.circle), day: String(b.day), state };
+        if (i >= 0) came[i] = x;
+        else came.push(x);
+      }
+      return { ok: true };
+    }
+    if (at === 'holidays') {
+      if (method === 'DELETE') holidays = holidays.filter((x) => x.id !== sid);
+      else holidays = [...holidays, { id: id('o'), name: String(b.name), from: String(b.from), to: String(b.to) }].sort((x, y) => x.from.localeCompare(y.from));
+      return { ok: true };
+    }
+    if (at === 'news') {
+      if (method === 'DELETE') news.splice(news.findIndex((x) => x.id === sid), 1);
+      else news.unshift({ id: id('n'), circle: String(b.circle), title: String(b.title), body: String(b.body), at: now(), read: 0 });
+      return { ok: true };
+    }
+    if (path === 'reads') {
+      for (const x of news) seen.add(x.id);
+      return { ok: true };
+    }
+    if (at === 'plans') {
+      const who = sid ?? String(b.student);
+      for (let i = wirds.length - 1; i >= 0; i--) if (wirds[i].plan && wirds[i].student === who && wirds[i].state === 'open') wirds.splice(i, 1);
+      for (const x of (b.items as PlanItem[] | undefined) ?? []) wirds.push({ ...x, id: id('w'), student: who, state: 'open', doneAt: 0, plan: true });
+      return { ok: true };
+    }
     if (path === 'rating') {
       for (const s of students) if (s.mine) s.stars = Number(b.stars);
       return { ok: true };
@@ -276,6 +356,10 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
         return { ok: true };
       }
       const s = find(sid);
+      if (path.endsWith('/guardian')) {
+        s.guardianPhone = String(b.phone).replace(/\D/g, '');
+        return { phone: s.guardianPhone };
+      }
       if (method === 'DELETE') {
         students.splice(students.indexOf(s), 1);
         return me();

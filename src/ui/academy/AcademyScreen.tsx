@@ -1,17 +1,22 @@
 /** «المسابقات والأكاديميات»: the page of the route, or what the visitor must do before it. */
 import { useEffect } from 'react';
 import { setAcademyLang } from '../../i18n/academy';
+import { useApp } from '../../state/AppState';
 import { useUi } from '../useUi';
 import { ContestEdit, ContestTable, Judge, StaffContests } from './committee';
 import { ContestPage, ContestsPage } from './contest';
 import { isManager } from '../../domain/academyManage';
 import { ApplyPage } from './apply';
+import { AttendancePage, LostPage, TimetablePage } from './attendance';
 import { CirclesPage } from './circles';
+import { ChildPage } from './family';
 import { Confirm, Enter, NoStudent, NotStaff, Phone } from './entry';
 import { Start } from './find';
 import { Join, Join2, Sahaba, Waiting } from './join';
 import { Asking, Page } from './kit';
 import { LookPage, ManagePage } from './manage';
+import { NewsPage, StudentNews } from './news';
+import { PlanPage } from './plan';
 import { PupilsPage, StaffPage } from './people';
 import { CirclePage, RequestPage, SetWird } from './staff';
 import { academy, currentStaff, currentStudent, useAcademy, useWork } from './store';
@@ -27,10 +32,17 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   useEffect(() => {
     if (!ready) void run(academy.open);
   }, [ready, run]);
+  // Out of every circle, no circle is reminded of.
+  const { settings, updateSettings } = useApp();
+  const none = ready && settings.classes.list.length > 0 && (!st.session || (!!st.me && !st.me.students.some((x) => x.state === 'accepted' && x.circle?.time)));
+  useEffect(() => {
+    if (none) updateSettings((s) => ({ ...s, classes: { ...s.classes, list: [] } }));
+  }, [none, updateSettings]);
   if (!ready) return <Page testID="academy-opening"><Asking error={null} onRetry={() => undefined} /></Page>;
   if (view.at === 'apply') return <ApplyPage nav={nav} />;
   if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : view.at === 'enter' && st.academy ? <Enter nav={nav} /> : <Start nav={nav} />;
   if (!st.me) return <Page testID="academy-opening"><Asking error={error} onRetry={() => void run(academy.refresh)} /></Page>;
+  if (view.at === 'child') return <ChildPage id={view.id} />;
   if (st.choosing) return st.choosing === 'academy' ? <Start nav={nav} /> : <Enter nav={nav} />;
   if (st.session.role !== 'student') {
     const place = currentStaff(st);
@@ -62,6 +74,16 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
         return <PupilsPage />;
       case 'look':
         return <LookPage />;
+      case 'attendance':
+        return <AttendancePage />;
+      case 'lost':
+        return <LostPage nav={nav} />;
+      case 'table':
+        return <TimetablePage nav={nav} />;
+      case 'news':
+        return <NewsPage />;
+      case 'plan':
+        return <PlanPage id={view.id} nav={nav} />;
       default:
         return isManager(place) ? <ManagePage nav={nav} /> : <CirclePage nav={nav} />;
     }
@@ -84,6 +106,8 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
       return <ContestPage id={view.id} nav={nav} />;
     case 'send':
       return <Send view={view} nav={nav} />;
+    case 'news':
+      return <StudentNews />;
     case 'replies':
       return <Replies nav={nav} />;
     default:

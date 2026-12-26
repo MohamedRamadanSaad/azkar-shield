@@ -38,34 +38,51 @@ export interface Holiday {
   readonly to: string;
 }
 const weekday = (day: string) => new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), 12).getDay();
-export const holidayOn = (list: readonly Pick<Holiday, 'from' | 'to'>[], day: string) => list.find((h) => h.from <= day && day <= h.to) ?? null;
+export const holidayOn = <T extends Pick<Holiday, 'from' | 'to'>>(list: readonly T[], day: string): T | null => list.find((h) => h.from <= day && day <= h.to) ?? null;
 /** The coming days of a circle, holidays left out. */
 export function classDays(days: readonly number[], off: readonly Pick<Holiday, 'from' | 'to'>[], from: string, ahead = 14): string[] {
   return Array.from({ length: ahead }, (_, i) => addDaysToKey(from, i)).filter((d) => days.includes(weekday(d)) && !holidayOn(off, d));
 }
 /** What the phone keeps of a student's circle, to remind him half an hour before it with no network. */
 export interface ClassTime {
+  /** The circle's. */
+  readonly id: string;
   readonly name: string;
   readonly days: readonly number[];
   readonly time: string;
   readonly off: readonly Pick<Holiday, 'from' | 'to'>[];
 }
 export const CLASS_BEFORE_MIN = 30;
+/** In the settings: `on` is the student's own switch. */
+export interface ClassReminder {
+  readonly on: boolean;
+  readonly list: readonly ClassTime[];
+}
+export const NO_CLASSES: ClassReminder = { on: true, list: [] };
+export const cleanClassReminder = (raw: unknown): ClassReminder => {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as { on?: unknown; list?: unknown };
+  return { on: o.on !== false, list: cleanClasses(o.list) };
+};
 export function cleanClasses(raw: unknown): readonly ClassTime[] {
   if (!Array.isArray(raw)) return [];
   const isDay = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   return raw.slice(0, 12).flatMap((x: Partial<ClassTime> | null) =>
     x && typeof x.name === 'string' && typeof x.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) && Array.isArray(x.days)
-      ? [{ name: x.name.slice(0, 80), time: x.time, days: x.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6), off: Array.isArray(x.off) ? x.off.filter((h) => isDay(h?.from) && isDay(h?.to)).map((h) => ({ from: h.from, to: h.to })) : [] }]
+      ? [{ id: String(x.id ?? '').slice(0, 40), name: x.name.slice(0, 80), time: x.time, days: x.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6), off: Array.isArray(x.off) ? x.off.filter((h) => isDay(h?.from) && isDay(h?.to)).map((h) => ({ from: h.from, to: h.to })) : [] }]
       : [],
   );
 }
-/** One circle for each student of this phone, told apart by what it is: two brothers in one circle are reminded once. */
-export const classesOf = (circles: readonly (CircleInfo | null | undefined)[], off: readonly Holiday[]): readonly ClassTime[] => {
+/**
+ * One time for each circle of this phone's students: two brothers in one circle are reminded once. The holidays are
+ * this academy's; a circle of another keeps the ones known from when its page was open.
+ */
+export function classesOf(students: readonly { readonly academyId: string; readonly circle?: CircleInfo | null }[], academy: string, off: readonly Holiday[], before: readonly ClassTime[]): readonly ClassTime[] {
   const seen = new Map<string, ClassTime>();
-  for (const c of circles) if (c?.time && c.days.length) seen.set(c.id, { name: c.name, days: c.days, time: c.time, off: off.map((h) => ({ from: h.from, to: h.to })) });
+  for (const { academyId, circle: c } of students)
+    if (c?.time && c.days.length)
+      seen.set(c.id, { id: c.id, name: c.name, days: c.days, time: c.time, off: academyId === academy ? off.map((h) => ({ from: h.from, to: h.to })) : (before.find((x) => x.id === c.id)?.off ?? []) });
   return [...seen.values()];
-};
+}
 
 // ---- announcements -------------------------------------------------------------------------------
 

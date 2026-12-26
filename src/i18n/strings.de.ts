@@ -1591,6 +1591,7 @@ export const de: Strings = {
     morningBody: 'Fülle deinen Morgenschild',
     eveningTitle: 'Abend-Adhkar',
     eveningBody: 'Fülle deinen Abendschild',
+    classTitle: 'Kreis in 30 Minuten',
     kahfTitle: 'Freitag: Sure al-Kahf',
     kahfBody: 'Es ist empfehlenswert, am Freitag die Sure al-Kahf zu lesen. Tippe, um sie im Mushaf zu öffnen',
   },

@@ -1,4 +1,5 @@
 /** Default settings and a defensive merge for stored settings. */
+import { cleanClassReminder, NO_CLASSES } from './academyFollow';
 import { alertSound } from '../data/alertSounds';
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
@@ -95,6 +96,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanScreen: false,
   silence: DEFAULT_SILENCE,
   kahf: DEFAULT_KAHF,
+  classes: NO_CLASSES,
   sunrise: { alert: 'notify', showInWidget: false },
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   location: RIYADH,
@@ -213,6 +215,7 @@ export function mergeSettings(raw: unknown): Settings {
     adhanScreen: s.adhanScreen === true,
     silence: cleanSilence(s.silence),
     kahf: cleanKahf(s.kahf),
+    classes: cleanClassReminder(s.classes),
     sunrise: {
       alert: migrateSunrise(s),
       showInWidget: s.sunrise?.showInWidget === true,

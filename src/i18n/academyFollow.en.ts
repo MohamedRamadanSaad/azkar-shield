@@ -6,7 +6,7 @@ const states = { here: 'Present', late: 'Late', away: 'Absent', excused: 'Excuse
 
 export const followEn: AcademyText['follow'] = {
   came: {
-    title: 'Attendance', hint: 'Everyone is present until you tap. Each tap moves to the next state.', states, girls: states, day: 'Which day?', circle: 'Which circle?', noCircle: 'No circle',
+    title: 'Attendance', before: 'Day before', after: 'Next day', sub: 'Who came today, and who did not', hint: 'Everyone is present until you tap. Each tap moves to the next state.', states, girls: states, circle: 'Which circle?', noCircle: 'No circle',
     nobody: 'No students in this circle yet.', holiday: (name) => `Holiday: ${name}`, save: 'Save attendance', saved: 'Attendance saved', run: counted('absence', 'absences in a row'),
     absent: 'Absent', tell: 'Tell the family',
     tellText: (name, circle, academy) => `As-salamu alaykum,\n${name} did not reach us today in ${circle}, ${academy}.\nWe hope all is well, and look forward to next time, in sha Allah.`,
@@ -21,7 +21,7 @@ export const followEn: AcademyText['follow'] = {
   table: {
     title: 'Timetable and holidays', none: 'No circle has days yet. Choose their days and time under Circles.', off: 'Coming holidays', noOff: 'No coming holidays.', add: 'Add a holiday', name: 'Name of the holiday', example: 'e.g. Eid break',
     from: 'First day', to: 'Last day', save: 'Save the holiday', remove: 'Delete', removeYes: 'Yes, delete', hint: 'On a holiday there is no reminder of the circle, and new plans place no wird on it.',
-    wrong: 'The last day cannot come before the first, and a holiday is 90 days at most.', span: (from, to) => `${from} to ${to}`, remind: 'Remind me before the circle', remindHint: 'Half an hour before', next: (when) => `Next circle: ${when}`, notif: 'Circle in half an hour',
+    wrong: 'The last day cannot come before the first, and a holiday is 90 days at most.', span: (from, to) => `${from} to ${to}`, remind: 'Remind me before the circle', remindHint: 'Half an hour before', next: (when) => `Next circle: ${when}`,
   },
   news: {
     title: 'Announcements', add: 'New announcement', to: 'For whom?', all: 'The whole academy', name: 'Title', example: 'e.g. Juz Amma test on Thursday', body: 'Details (optional)', send: 'Send the announcement', none: 'No announcements yet.',

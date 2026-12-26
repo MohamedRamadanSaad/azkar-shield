@@ -7,6 +7,7 @@ import { ARAB_COUNTRIES, OTHER_COUNTRIES, type Country } from '../data/countries
 import { SURAS } from '../data/quranMeta';
 import { toWesternDigits } from './arabic';
 import { azkarWindow } from './azkarTime';
+import type { CameCount, Child, Drift, Holiday, News } from './academyFollow';
 import type { AcademyKind, CircleInfo, Links, Perm, Rating } from './academyManage';
 import type { SessionRecord } from './stats';
 import type { DayTimes, PrayerId } from './types';
@@ -72,6 +73,8 @@ export interface OwnStudent extends Student {
   readonly teacher: string;
   readonly reason: string;
   readonly circle?: CircleInfo | null;
+  /** Digits; '' until it is written. */
+  readonly guardianPhone?: string;
   /** What he himself gave this academy, 1 to 5; 0 before he does. */
   readonly stars?: number;
 }
@@ -92,6 +95,8 @@ export interface Me {
   readonly owner?: boolean;
   readonly students: readonly OwnStudent[];
   readonly staff: readonly StaffPlace[];
+  /** Children whose guardian's number is this phone's, and who sign in with another. */
+  readonly children?: readonly Child[];
 }
 export interface Teacher {
   readonly id: string;
@@ -190,6 +195,10 @@ export interface StudentHome {
   /** Answers of the teacher not read yet. */
   readonly replies: number;
   readonly contests: readonly MyContest[];
+  /** Absent from a server before the follow-up stage. */
+  readonly came?: CameCount;
+  readonly holidays?: readonly Holiday[];
+  readonly news?: readonly News[];
 }
 export type Grade = 'mutqin' | 'jayyid2' | 'jayyid' | 'repeat';
 export const GRADES: readonly Grade[] = ['mutqin', 'jayyid2', 'jayyid', 'repeat'];
@@ -217,7 +226,10 @@ export interface Submission {
   readonly repliedAt: number;
   readonly seen: boolean;
 }
-export interface CircleStudent extends Student {
+export interface CircleStudent extends Student, Drift {
+  readonly guardianPhone?: string;
+  /** Where his news is told: his guardian's number, or his own. */
+  readonly phone?: string;
   readonly openedToday: boolean;
   /** Days of the last seven with both azkar whole and in time. */
   readonly azkarDays: number;
@@ -231,6 +243,7 @@ export interface Circle {
   readonly teachers: readonly Teacher[];
   /** Absent from a server before the circles. */
   readonly circles?: readonly CircleInfo[];
+  readonly holidays?: readonly Holiday[];
 }
 /** Tenths of a mark: the dhikr gives ten marks at most (Mohamed, 25 Dec). */
 export const JABR_MAX = 100;
@@ -291,6 +304,13 @@ export function searchCountries(query: string, nameOf: (c: Country) => string = 
 export function fullPhone(code: string, typed: string): string {
   const digits = toWesternDigits(typed).replace(/\D/g, '');
   return `+${code}${['39', '378'].includes(code) ? digits : digits.replace(/^0+/, '')}`;
+}
+
+/** A whole number again as its country and the rest, for the field it is changed in; null where no country has it. */
+export function splitPhone(phone: string): { readonly iso: string; readonly local: string } | null {
+  const digits = phone.replace(/\D/g, '');
+  const own = digits && COUNTRIES.filter(([, code]) => digits.startsWith(code)).sort((a, b) => b[1].length - a[1].length)[0];
+  return own ? { iso: own[0], local: digits.slice(own[1].length) } : null;
 }
 
 export type PhoneProblem = 'empty' | 'short' | 'long' | null;

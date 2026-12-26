@@ -11,6 +11,7 @@ import { useAppActive } from '../useAppActive';
 import { useUi } from '../useUi';
 import { Button, Card, Check, Heading, Hint, HUES, Page, Row, Spin, styles as k, Tile, useRed, whole, Wrong } from './kit';
 import { sendApplication } from './apply';
+import { ChildrenCard } from './family';
 import { AcademyTop, InviteCard } from './find';
 import { countryOf, PhoneField } from './phoneField';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork, wordOf } from './store';
@@ -266,24 +267,25 @@ export function NotStaff({ nav }: { nav: AcademyNav }) {
 /** The phone is his, and no student of this academy has it: he signed in where he needs a new account. */
 export function NoStudent({ nav }: { nav: AcademyNav }) {
   const { tokens: c } = useUi();
+  const guards = (useAcademy().me?.children?.length ?? 0) > 0;
   useBackStep(true, () => academy.set({ choosing: 'role' }));
   return (
     <Page
       testID="academy-no-student"
       footer={
         <>
-          <Button testID="no-student-sign-up" text={A.enter.signUp} onPress={() => academy.set({ signUp: true })} />
+          <Button testID="no-student-sign-up" kind={guards ? 'soft' : 'main'} text={A.enter.signUp} onPress={() => academy.set({ signUp: true })} />
           <Button testID="no-student-other" kind="soft" text={A.notStaff.other} onPress={() => void academy.leave().then(() => nav.go({ at: 'phone' }))} />
         </>
       }
     >
-      <Card>
+      {guards ? <ChildrenCard nav={nav} /> : <Card>
         <View style={s.head}>
           <Tile icon="school" hue={HUES.amber} size={48} />
           <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.enter.none}</Text>
           <Hint center>{A.enter.noneBody}</Hint>
         </View>
-      </Card>
+      </Card>}
     </Page>
   );
 }

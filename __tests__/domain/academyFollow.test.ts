@@ -74,5 +74,5 @@ it('says why a student is drifting away', () => {
 
 it('keeps only class times it can read', () => {
   expect(cleanClasses(null)).toEqual([]);
-  expect(cleanClasses([{ name: 'الفجر', days: [0, 9], time: '05:30', off: [{ from: '2026-12-28', to: 'x' }] }, { name: 'x', days: [], time: '25:00' }, null])).toEqual([{ name: 'الفجر', days: [0], time: '05:30', off: [] }]);
+  expect(cleanClasses([{ name: 'الفجر', days: [0, 9], time: '05:30', off: [{ from: '2026-12-28', to: 'x' }] }, { name: 'x', days: [], time: '25:00' }, null])).toEqual([{ id: '', name: 'الفجر', days: [0], time: '05:30', off: [] }]);
 });

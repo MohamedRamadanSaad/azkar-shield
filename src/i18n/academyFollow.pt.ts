@@ -5,8 +5,8 @@ const counted = (one: string, many: string) => (n: number, s: string) => `${s} $
 
 export const followPt: AcademyText['follow'] = {
   came: {
-    title: 'Presenças', hint: 'Todos estão presentes até você tocar. Cada toque passa ao estado seguinte.', states: { here: 'Presente', late: 'Atrasado', away: 'Ausente', excused: 'Justificado' }, girls: { here: 'Presente', late: 'Atrasada', away: 'Ausente', excused: 'Justificada' },
-    day: 'Que dia?', circle: 'Que círculo?', noCircle: 'Sem círculo', nobody: 'Ainda não há alunos neste círculo.', holiday: (name) => `Férias: ${name}`, save: 'Salvar presenças', saved: 'Presenças salvas', run: counted('falta', 'faltas seguidas'),
+    title: 'Presenças', before: 'Dia anterior', after: 'Dia seguinte', sub: 'Quem veio hoje', hint: 'Todos estão presentes até você tocar. Cada toque passa ao estado seguinte.', states: { here: 'Presente', late: 'Atrasado', away: 'Ausente', excused: 'Justificado' }, girls: { here: 'Presente', late: 'Atrasada', away: 'Ausente', excused: 'Justificada' },
+    circle: 'Que círculo?', noCircle: 'Sem círculo', nobody: 'Ainda não há alunos neste círculo.', holiday: (name) => `Férias: ${name}`, save: 'Salvar presenças', saved: 'Presenças salvas', run: counted('falta', 'faltas seguidas'),
     absent: 'Ausentes', tell: 'Avisar a família',
     tellText: (name, circle, academy) => `As-salamu alaykum,\nSentimos hoje a falta de ${name}: ${circle}, ${academy}.\nEsperamos que esteja tudo bem, e até a próxima vez, in sha Allah.`,
     mine: 'Suas presenças', month: (here, of) => `${here} de ${of} no último mês`, none: 'Nenhuma presença anotada ainda.',
@@ -20,7 +20,7 @@ export const followPt: AcademyText['follow'] = {
   table: {
     title: 'Horários e férias', none: 'Nenhum círculo tem dias ainda. Escolha os dias e a hora em “Círculos”.', off: 'Próximas férias', noOff: 'Sem férias marcadas.', add: 'Adicionar férias', name: 'Nome das férias', example: 'ex. Férias do Eid',
     from: 'Primeiro dia', to: 'Último dia', save: 'Salvar as férias', remove: 'Apagar', removeYes: 'Sim, apagar', hint: 'Nas férias não há lembrete do círculo, e os novos planos não põem nenhum wird nelas.',
-    wrong: 'O último dia não pode vir antes do primeiro, e as férias têm no máximo 90 dias.', span: (from, to) => `de ${from} a ${to}`, remind: 'Lembrar antes do círculo', remindHint: 'Meia hora antes', next: (when) => `Próximo círculo: ${when}`, notif: 'Círculo em 30 minutos',
+    wrong: 'O último dia não pode vir antes do primeiro, e as férias têm no máximo 90 dias.', span: (from, to) => `de ${from} a ${to}`, remind: 'Lembrar antes do círculo', remindHint: 'Meia hora antes', next: (when) => `Próximo círculo: ${when}`,
   },
   news: {
     title: 'Avisos', add: 'Novo aviso', to: 'Para quem?', all: 'Toda a academia', name: 'Título', example: 'ex. Prova do juz Amma na quinta', body: 'Detalhes (opcional)', send: 'Enviar o aviso', none: 'Ainda não há avisos.',

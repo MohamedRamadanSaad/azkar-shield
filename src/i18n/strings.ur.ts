@@ -1576,6 +1576,7 @@ export const ur: Strings = {
     morningBody: 'صبح کی ڈھال مکمل کریں',
     eveningTitle: 'شام کے اذکار',
     eveningBody: 'شام کی ڈھال مکمل کریں',
+    classTitle: 'حلقہ آدھے گھنٹے میں',
     kahfTitle: 'جمعہ: سورۃ الکہف',
     kahfBody: 'جمعہ کے دن سورۃ الکہف پڑھنا مستحب ہے۔ مصحف میں کھولنے کے لیے دبائیں',
   },

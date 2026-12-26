@@ -2,6 +2,7 @@
  * Running an academy from the app (Mohamed, 25 Dec 2026; board «نظام إدارة الأكاديميات», design أ): what the phone and
  * the server (academies/src/Manage.php) say to each other about it, and the rules the screens need. Pure.
  */
+import type { Holiday } from './academyFollow';
 import { fold, initialOf, phoneProblem, tidyName, type Academy, type AcademyLook, type StaffPlace, type Student } from './academy';
 
 export type AcademyKind = 'academy' | 'charity' | 'circle';
@@ -66,6 +67,7 @@ export interface Panel {
   readonly circles: readonly CircleInfo[];
   readonly counts: { readonly students: number; readonly waiting: number };
   readonly students: readonly ManagedStudent[];
+  readonly holidays?: readonly Holiday[];
 }
 export interface Invite {
   readonly academy: string;

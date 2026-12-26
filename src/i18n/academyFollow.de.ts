@@ -6,7 +6,7 @@ const states = { here: 'Anwesend', late: 'Verspätet', away: 'Abwesend', excused
 
 export const followDe: AcademyText['follow'] = {
   came: {
-    title: 'Anwesenheit', hint: 'Alle sind anwesend, bis du tippst. Jedes Tippen wechselt zum nächsten Stand.', states, girls: states, day: 'Welcher Tag?', circle: 'Welcher Kreis?', noCircle: 'Ohne Kreis',
+    title: 'Anwesenheit', before: 'Tag davor', after: 'Nächster Tag', sub: 'Wer heute da war', hint: 'Alle sind anwesend, bis du tippst. Jedes Tippen wechselt zum nächsten Stand.', states, girls: states, circle: 'Welcher Kreis?', noCircle: 'Ohne Kreis',
     nobody: 'Noch keine Schüler in diesem Kreis.', holiday: (name) => `Ferien: ${name}`, save: 'Anwesenheit speichern', saved: 'Anwesenheit gespeichert', run: counted('Fehltag', 'Fehltage in Folge'),
     absent: 'Abwesende', tell: 'Familie benachrichtigen',
     tellText: (name, circle, academy) => `As-salamu alaykum,\nwir haben ${name} heute vermisst: ${circle}, ${academy}.\nWir hoffen, dass alles gut ist, und freuen uns auf das nächste Mal, in scha Allah.`,
@@ -21,7 +21,7 @@ export const followDe: AcademyText['follow'] = {
   table: {
     title: 'Zeitplan und Ferien', none: 'Noch hat kein Kreis Tage. Wähle Tage und Uhrzeit unter „Kreise“.', off: 'Kommende Ferien', noOff: 'Keine Ferien geplant.', add: 'Ferien hinzufügen', name: 'Name der Ferien', example: 'z. B. Eid-Ferien',
     from: 'Erster Tag', to: 'Letzter Tag', save: 'Ferien speichern', remove: 'Löschen', removeYes: 'Ja, löschen', hint: 'In den Ferien gibt es keine Erinnerung an den Kreis, und neue Pläne legen keinen Wird darauf.',
-    wrong: 'Der letzte Tag darf nicht vor dem ersten liegen, höchstens 90 Tage.', span: (from, to) => `${from} bis ${to}`, remind: 'Vor dem Kreis erinnern', remindHint: 'Eine halbe Stunde vorher', next: (when) => `Nächster Kreis: ${when}`, notif: 'Kreis in 30 Minuten',
+    wrong: 'Der letzte Tag darf nicht vor dem ersten liegen, höchstens 90 Tage.', span: (from, to) => `${from} bis ${to}`, remind: 'Vor dem Kreis erinnern', remindHint: 'Eine halbe Stunde vorher', next: (when) => `Nächster Kreis: ${when}`,
   },
   news: {
     title: 'Mitteilungen', add: 'Neue Mitteilung', to: 'Für wen?', all: 'Die ganze Akademie', name: 'Titel', example: 'z. B. Prüfung zu Dschuz Amma am Donnerstag', body: 'Einzelheiten (freiwillig)', send: 'Mitteilung senden', none: 'Noch keine Mitteilungen.',

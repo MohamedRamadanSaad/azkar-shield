@@ -61,6 +61,7 @@ import { academy } from '../../src/ui/academy/store';
 import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
 import { demoAcademyApi } from '../../src/services/academyDemo';
 import type { Academy, Me, StaffContest, StudentHome } from '../../src/domain/academy';
+import { planItems } from '../../src/domain/academyFollow';
 import { CARD_COLORS, type Application, type Applications, type ApplyForm, type Invite, type Panel } from '../../src/domain/academyManage';
 import { dateKey } from '../../src/domain/sessions';
 import { addDaysToKey } from '../../src/domain/wird';
@@ -545,6 +546,8 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-not-staff': { at: 'home' },
+  'academy-attendance': { at: 'attendance' }, 'academy-came': { at: 'attendance' }, 'academy-lost': { at: 'lost' }, 'academy-timetable': { at: 'table' }, 'academy-holiday': { at: 'table' }, 'academy-news': { at: 'news' }, 'academy-news-new': { at: 'news' }, 'academy-plan': { at: 'plan', id: 's2' }, 'academy-plan-again': { at: 'plan', id: 's2' },
+  'academy-mynews': { at: 'news' }, 'academy-guardian': { at: 'home' }, 'academy-child': { at: 'child', id: 's2' }, 'academy-children': { at: 'home' },
   'academy-filter': { at: 'home' }, 'academy-code': { at: 'home' }, 'academy-invited': { at: 'enter' }, 'academy-mycard': { at: 'join2' }, 'academy-leave': { at: 'home' },
   'academy-apply': { at: 'apply' }, 'academy-apply-wrong': { at: 'apply' }, 'academy-apply2': { at: 'apply' }, 'academy-apply3': { at: 'apply' }, 'academy-apply4': { at: 'apply' }, 'academy-asked': { at: 'home' }, 'academy-asked-one': { at: 'home' },
   'academy-new': { at: 'home' }, 'academy-super': { at: 'home' }, 'academy-teachers': { at: 'teachers' }, 'academy-teacher-new': { at: 'teachers' }, 'academy-teacher-one': { at: 'teachers' }, 'academy-supers': { at: 'supers' }, 'academy-super-new': { at: 'supers' },
@@ -554,10 +557,11 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
 const ACADEMY_RUN: Record<string, string[]> = {
   admin: [], new: [], super: [], teachers: [], 'teacher-new': ['staff-new'], 'teacher-one': ['staff-t1'], supers: [], 'super-new': ['staff-new'], circles: [], 'circle-one': ['circle-h1'], invite: ['circle-invite-h1'],
   pupils: [], place: ['accept-s1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], follow: [],
+  attendance: [], came: ['came-s3', 'came-s4', 'came-s4', 'came-save'], lost: [], timetable: [], holiday: ['holiday-new'], news: [], 'news-new': ['news-new'], plan: [], 'plan-again': ['plan-stop'],
 };
 /** What is pressed on the others, in order. */
 const ACADEMY_PRESS: Record<string, string[]> = {
-  countries: ['phone-country'], 'join-wrong': ['join-send'], story: ['sahabi-4'], account: ['academy-account-row'], leave: ['academy-account-row', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
+  guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], story: ['sahabi-4'], account: ['academy-account-row'], leave: ['academy-account-row', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
   filter: ['find-filter'], code: ['find-code'], 'apply-wrong': ['apply-next'], 'asked-one': ['application-p1'], ...ACADEMY_RUN,
 };
 const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff'];
@@ -591,7 +595,7 @@ function AcademyPage() {
       else if (['phone', 'countries', 'confirm'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login, loginAt: Date.now() - 19_000, sending: what === 'confirm' });
       else {
         let me = await api.get<Me>('me');
-        if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story' && what !== 'no-student') {
+        if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story' && what !== 'no-student' && what !== 'child' && what !== 'children') {
           me = await api.send<Me>('POST', 'requests', { academy: 'alnoor', ...form, ...(what === 'girl' ? { gender: 'f', name: 'مريم محمد علي' } : {}), birth: '2015-05-10' });
           const id = me.students[0].id;
           if (what !== 'waiting') {
@@ -619,6 +623,13 @@ function AcademyPage() {
             me = await api.get<Me>('me');
           }
         }
+        if (what === 'child' || what === 'children') {
+          for (const s of ['s2', 's3']) await api.send('PUT', `students/${s}/guardian`, { phone: '+201001234567' });
+          await api.send('POST', 'wirds', { students: ['s2'], kind: 'new', from: [67, 1], to: [67, 14], due: addDaysToKey(dateKey(NOW), 1) });
+          await api.send('POST', 'submissions/b5', { grade: 'mutqin', reply: 'ما شاء الله، بارك الله فيك.', notes: [] });
+          me = await api.get<Me>('me');
+        }
+        if (what === 'plan-again') await api.send('POST', 'plans', { student: 's2', items: planItems({ from: [67, 1], way: 'down', amount: 0.5, days: [0, 2, 4], weeks: 4, review: 3 }, dateKey(NOW)) });
         if (what === 'publish') {
           const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
           await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });

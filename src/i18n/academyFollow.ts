@@ -10,11 +10,10 @@ const counted = (one: string, two: string, few: string, many: string) => (n: num
 
 export const followAr = {
   came: {
-    title: 'الحضور والغياب',
+    title: 'الحضور والغياب', before: 'اليوم السابق', after: 'اليوم التالي', sub: 'من حضر اليوم ومن غاب',
     hint: 'الجميع حاضرون حتى تضغط. كل ضغطة تنقل إلى الحال التالية.',
     states: { here: 'حاضر', late: 'متأخر', away: 'غائب', excused: 'بعذر' } satisfies Record<CameState, string>,
     girls: { here: 'حاضرة', late: 'متأخرة', away: 'غائبة', excused: 'بعذر' } satisfies Record<CameState, string>,
-    day: 'أي يوم؟',
     circle: 'أي حلقة؟',
     noCircle: 'بلا حلقة',
     nobody: 'لا طلاب في هذه الحلقة بعد.',
@@ -57,7 +56,6 @@ export const followAr = {
     remind: 'ذكّرني قبل الحلقة',
     remindHint: 'بنصف ساعة',
     next: (when: string) => `الحلقة القادمة: ${when}`,
-    notif: 'حلقتك بعد نصف ساعة',
   },
   news: {
     title: 'الإعلانات',
