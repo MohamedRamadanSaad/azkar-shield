@@ -8,7 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { CUP, metalOf } from '../art/cup';
 import { ACADEMY_URL, firstName, type AcademyAlert } from '../domain/academy';
-import { academyText as A, setAcademyLang } from '../i18n/academy';
+import { academyLang, academyText as A, setAcademyLang } from '../i18n/academy';
 import { fmt, type Fmt } from '../i18n/format';
 import { prayerVibration } from '../../modules/prayer-vibration';
 import { httpAcademyApi, loadAcademySession, type AcademyApi } from './academyApi';
@@ -80,14 +80,17 @@ export const academyFeed = {
 };
 
 /** Its words, the same in the list and in the phone's notification. */
-export function alertWords(x: AcademyAlert, f: Fmt): { readonly title: string; readonly body: string } {
+export function alertWords(said: AcademyAlert, f: Fmt): { readonly title: string; readonly body: string } {
+  // An Arabic name inside another language's line keeps its own direction, and the line keeps its order.
+  const own = (text: string) => (text && academyLang !== 'ar' && academyLang !== 'ur' ? `\u2068${text}\u2069` : text);
+  const x = { ...said, who: own(said.who), title: said.kind === 'reply' || said.kind === 'examDone' || said.kind === 'news' ? said.title : own(said.title), academyName: own(said.academyName) };
   const t = A.alerts;
   const day = (key: string) => (key ? f.dayMonth(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)))) : '');
   switch (x.kind) {
     case 'news':
       return { title: x.title, body: x.body };
     case 'result':
-      return x.place ? { title: A.win.noteTitle(firstName(x.who), A.win.place(x.place, f.num(x.place))), body: A.win.contest(x.title) } : { title: A.win.resultTitle(x.title), body: '' };
+      return x.place ? { title: A.win.noteTitle(own(firstName(said.who)), A.win.place(x.place, f.num(x.place))), body: A.win.contest(x.title) } : { title: A.win.resultTitle(x.title), body: '' };
     case 'accepted':
       return { title: t.accepted(x.who), body: x.academyName };
     case 'declined':

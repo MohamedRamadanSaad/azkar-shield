@@ -23,6 +23,7 @@ import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
 import { circleWhen, MyCircles } from './circles';
 import { byAge, byCircle, byGender, byJuz, Filtered, type FilterGroup } from './filter';
 import { GuardianSheet } from './family';
+import { NextClass } from './next';
 import type { AcademyNav } from './views';
 
 type Tab = 'look' | 'requests' | 'students' | 'tasmee' | 'questions';
@@ -71,6 +72,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   const inbox = tab === 'tasmee' ? tasmee : questions;
   return (
     <Page testID="academy-circle">
+      {tab === 'look' && !admin ? <NextClass data={data} nav={nav} reload={reload} onAll={() => setTab('students')} /> : null}
       <Chips testID="circle-tab" label={staff.circle || staff.academy} options={tabs} value={tab} onPick={setTab} />
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {tab === 'look' ? (

@@ -1,7 +1,7 @@
 /** The manager's panel (Mohamed, 25 Dec; design أ): each part a tile that turns into its page. And the academy's own card, changed from here. */
 import { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
-import { lookOf, tidyName, type AcademyLook } from '../../domain/academy';
+import { lookOf, tidyName, type AcademyLook, type StaffContest } from '../../domain/academy';
 import { may, MOTIONS, type Links } from '../../domain/academyManage';
 import { academyText as A } from '../../i18n/academy';
 import { Icon, type IconName } from '../components/Icon';
@@ -15,9 +15,10 @@ import { Asking, Button, Card, Check, Chips, Field, Hint, HUES, Input, Page, Row
 import { badLink, LinksEditor, tidyLinks } from './links';
 import { AcademyCard, AcademyMark } from './look';
 import { morphTo } from './morph';
+import { ManagerNow } from './next';
 import { pickLogo } from './pickLogo';
 import { entryStyles as s } from './sheets';
-import { useAcademy, useWork } from './store';
+import { useAcademy, useAsk, useWork } from './store';
 import type { AcademyNav, AcademyView } from './views';
 
 type Part = 'exams' | 'report' | 'attendance' | 'news' | 'table' | 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look';
@@ -25,6 +26,7 @@ type Part = 'exams' | 'report' | 'attendance' | 'news' | 'table' | 'pupils' | 'c
 export function ManagePage({ nav }: { nav: AcademyNav }) {
   const { f } = useUi();
   const { staff, data, error, reload } = usePanel();
+  const contests = useAsk<{ contests: StaffContest[] }>(may(staff, 'contests') ? 'contests' : null, { staff: staff.id }).data?.contests ?? [];
   // Two beside each other have no room for a long word on a small phone or in large text: one under the other.
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 340;
@@ -35,7 +37,7 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
   const { students, waiting } = data.counts;
   const count = (n: number, words: (n: number, s: string) => string) => (n ? words(n, f.num(n)) : t.noneYet);
   const parts: { at: Part; title: string; sub: string; icon: IconName; color: string; wide?: boolean; on: boolean }[] = [
-    { at: 'pupils', title: t.students, sub: waiting ? t.waiting(waiting, f.num(waiting)) : count(students, A.manage.members), icon: 'school', color: waiting ? '#8A5A12' : '#0E7A53', wide: true, on: may(staff, 'students') },
+    { at: 'pupils', title: t.students, sub: count(students, A.manage.members), icon: 'school', color: '#0E7A53', wide: true, on: may(staff, 'students') },
     { at: 'teachers', title: t.teachers, sub: count(teachers.length, t.teachersN), icon: 'teacher', color: '#17568D', on: may(staff, 'teachers') },
     { at: 'circles', title: t.circles, sub: count(data.circles.length, t.circlesN), icon: 'users', color: '#0F6674', on: may(staff, 'circles') },
     { at: 'attendance', title: A.follow.came.title, sub: A.follow.came.sub, icon: 'userCheck', color: '#0E7A53', on: may(staff, 'students') },
@@ -58,6 +60,7 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
   return (
     <Page testID="academy-manage">
       <AcademyTop a={{ ...data.academy, members: students }} all end={<MeButton nav={nav} />} />
+      <ManagerNow waiting={may(staff, 'students') ? waiting : 0} waitingText={t.waiting(waiting, f.num(waiting))} contests={contests} nav={nav} />
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {staff.role === 'admin' && steps.some((x) => !x.done) ? (
         <Field label={t.start}>

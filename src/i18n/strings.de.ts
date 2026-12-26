@@ -1156,7 +1156,7 @@ export const de: Strings = {
     search: 'Bereiche durchsuchen',
     closeSearch: 'Suche schließen',
     noMatch: 'Kein Bereich mit diesem Namen',
-    sections: { reading: 'Lesen', tools: 'Werkzeuge', app: 'Die App' },
+    sections: { reading: 'Lesen', programs: 'Programme', tools: 'Werkzeuge', app: 'Die App' },
   },
   counts: {
     /** The two tabs of the azkar page's settings. */

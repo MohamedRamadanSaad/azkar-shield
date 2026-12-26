@@ -19,7 +19,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 const SECTION_LOOK = SECTION_COLORS as Record<string, string | undefined>;
 
-export type MoreGroup = 'reading' | 'tools' | 'app';
+export type MoreGroup = 'reading' | 'programs' | 'tools' | 'app';
 
 export interface MoreItem {
   key: string;
@@ -61,7 +61,7 @@ interface Props {
 export const PACE = 2.5;
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 
-const SECTION_ORDER: readonly MoreGroup[] = ['reading', 'tools', 'app'];
+const SECTION_ORDER: readonly MoreGroup[] = ['reading', 'programs', 'tools', 'app'];
 
 /** Letters as one types them: no marks, one alif, ى as ي, ة as ه, any case. */
 export function foldForSearch(s: string): string {

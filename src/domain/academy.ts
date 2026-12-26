@@ -251,6 +251,8 @@ export interface CircleStudent extends Student, Drift {
   readonly azkarDays: number;
   readonly lastDoneAt: number;
   readonly lastWird: TeacherWird | null;
+  /** The first still open: what he recites next. Not said by a server before 27 December. */
+  readonly openWird?: TeacherWird | null;
 }
 export interface Circle {
   readonly requests: readonly (Student & { readonly phone: string })[];

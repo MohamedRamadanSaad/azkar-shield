@@ -32,7 +32,7 @@ export function usePanelIf(on: boolean): Panel | null {
 }
 export const clockAt = (time: string, f: Fmt) => f.clock(new Date(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3))));
 /** «السبت، الاثنين، ٥:٣٠ ص». The 4th of January 2026 was a Sunday. */
-export const circleWhen = (x: Pick<CircleInfo, 'days' | 'time'>, f: Fmt) => [...x.days.map((d) => f.weekday(new Date(2026, 0, 4 + d))), ...(x.time ? [clockAt(x.time, f)] : [])].join(A.comma);
+export const circleWhen = (x: Pick<CircleInfo, 'days' | 'time'>, f: Fmt) => [...(x.days.length === 7 ? [A.next.daily] : x.days.map((d) => f.weekday(new Date(2026, 0, 4 + d)))), ...(x.time ? [clockAt(x.time, f).replace(' ', '\u00A0')] : [])].join(A.comma);
 
 /** A saved change is read back before its form closes, so the list never shows the old one. */
 export const wordOfError = (error: string) => A.manage.errors[error] ?? A.error(error);

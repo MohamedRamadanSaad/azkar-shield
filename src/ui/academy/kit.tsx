@@ -32,7 +32,7 @@ export const HUES = { green: '#0E7A53', amber: '#B7791F', violet: '#6B4FA0', blu
  * In Arabic and Urdu what starts with Latin letters still reads from the right: «Test محفظ ١» stood as «محفظ ١ Test»
  * alone and the other way round in a list (Mohamed, 26 Dec).
  */
-export const whole = (text: string) => `${/^[A-Za-z]/.test(text) && (academyLang === 'ar' || academyLang === 'ur') ? '\u200F' : ''}${text} `;
+export const whole = (text: string) => `${/^[A-Za-z]/.test(text) && (academyLang === 'ar' || academyLang === 'ur') ? '\u200F' : /^[\u0600-\u06FF]/.test(text) && academyLang !== 'ar' && academyLang !== 'ur' && /[A-Za-z]/.test(text) ? '\u200E' : ''}${text} `;
 
 export function useRed() {
   return RED[useUi().tokens.mode];

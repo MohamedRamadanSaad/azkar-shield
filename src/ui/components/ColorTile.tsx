@@ -20,6 +20,7 @@ export const SECTION_COLORS = {
   settings: '#64748B',
   kunuz: '#0E7FB8',
   academy: '#0E7A53',
+  talib: '#9A6B1F',
   share: '#0891B2',
   heart: '#E11D48',
   moon: '#7C3AED',

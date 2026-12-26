@@ -23,6 +23,7 @@ import { AcademyCard, AcademyMark } from './look';
 import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useStudent, useWork } from './store';
+import { StudentNow } from './next';
 import type { AcademyNav } from './views';
 
 function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: string; nav: AcademyNav; onDone: () => void }) {
@@ -110,6 +111,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
           <MeButton nav={nav} />
         </View>
       </AcademyCard>
+      <StudentNow day={live} finished={finished} wirds={wirds} circle={circle} holidays={data.holidays ?? []} contests={contests} nav={nav} />
       {circle ? (
         <Card testID="my-circle">
           <Row last lead={<Tile icon="users" hue={HUES.green} />} title={circle.name} sub={circleWhen(circle, f) || undefined} end={circle.meet ? undefined : <Pill text={A.manage.circles.ways[circle.way]} />} />

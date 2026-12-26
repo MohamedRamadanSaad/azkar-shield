@@ -130,10 +130,12 @@ export function AlertsPage({ nav }: { nav: AcademyNav }) {
   const many = (me?.students.length ?? 0) + (me?.staff.length ?? 0) > 1;
   const sub = (x: AcademyAlert) => {
     const at = new Date(x.at * 1000);
-    const when = `${dayText(dateKey(at), dateKey(now), f)}${A.comma}${f.clock(at)}`;
+    const when = `${dayText(dateKey(at), dateKey(now), f)}${A.comma}${f.clock(at).replace(' ', '\u00A0')}`;
     const { body } = alertWords(x, f);
     const whose = many ? (x.student && x.kind !== 'accepted' && x.kind !== 'declined' ? x.who : x.staff ? x.academyName : '') : '';
-    return [body.split('\n')[0], [whose, when].filter(Boolean).join(A.comma)].filter(Boolean).join('\n');
+    // «الفائزون:» says nothing without the first of them.
+    const [one, two] = body.split('\n');
+    return [one?.endsWith(':') && two ? `${one} ${two}` : one, [whose, when].filter(Boolean).join(A.comma)].filter(Boolean).join('\n');
   };
   const open = (x: AcademyAlert) => void run(async () => {
     const view = await openAlert(x);

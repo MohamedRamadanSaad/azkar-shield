@@ -1149,7 +1149,7 @@ export const en: Strings = {
     search: 'Search the sections',
     closeSearch: 'Close search',
     noMatch: 'No section by that name',
-    sections: { reading: 'Reading', tools: 'Tools', app: 'The app' },
+    sections: { reading: 'Reading', programs: 'Programmes', tools: 'Tools', app: 'The app' },
   },
   counts: {
     /** The two tabs of the azkar page's settings. */
