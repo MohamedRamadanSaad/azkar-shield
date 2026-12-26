@@ -97,6 +97,8 @@ export function isCalcMethod(x: unknown): x is CalcMethod {
  * place there sets it, and the settings change it.
  */
 export const asrOf = (method: CalcMethod): AsrSchool => (method === 'karachi' ? 'hanafi' : 'standard');
+/** After a new place: only another method brings its own Asr, so refreshing the place never undoes what the user chose. */
+export const asrAfter = (s: { readonly method: CalcMethod; readonly asr: AsrSchool }, method?: CalcMethod): AsrSchool => (method && method !== s.method ? asrOf(method) : s.asr);
 
 /**
  * Parameters for a day. Umm al-Qura sets Isha two hours after Maghrib in

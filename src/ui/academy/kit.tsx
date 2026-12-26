@@ -307,7 +307,7 @@ export function Bar({ title, sub, n, max, color, last = false, testID, children 
     <View testID={testID} style={[styles.barRow, !last && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
       <View style={styles.barHead}>
         <Text style={[styles.rowTitle, { color: c.ink, flexShrink: 1 }]}>{whole(title)}</Text>
-        <Text style={[styles.barN, { color: c.ink }]}>{n === null ? A.contest.noMark : `${tenths(n, f)} ${A.contest.of(tenths(max, f))}`}</Text>
+        <Text style={[styles.barN, { color: c.ink }]}>{n === null ? A.contest.noMark : academyLang === 'ur' ? `${A.contest.of(tenths(max, f))} ${tenths(n, f)}` : `${tenths(n, f)} ${A.contest.of(tenths(max, f))}`}</Text>
       </View>
       <View style={[styles.bar, { backgroundColor: c.track }]}><View style={{ width: `${Math.round((100 * (n ?? 0)) / max)}%`, backgroundColor: color }} /></View>
       <Text style={[styles.rowSub, { color: c.muted }]}>{whole(sub)}</Text>

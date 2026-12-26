@@ -8,7 +8,7 @@ import { RIYADH_TOC } from '../../src/data/riyadhToc';
 import { AZKAR } from '../../src/data/azkar';
 import { AZKAR_UR } from '../../src/data/azkarUr';
 import { searchHisn } from '../../src/domain/hisn';
-import { asrOf, computeDayTimes } from '../../src/domain/prayerTimes';
+import { asrAfter, asrOf, computeDayTimes } from '../../src/domain/prayerTimes';
 import { mergeSettings } from '../../src/domain/settings';
 import { isRtl } from '../../src/domain/types';
 
@@ -78,6 +78,8 @@ describe('the school of Asr', () => {
     expect([b.fajr, b.dhuhr, b.maghrib, b.isha]).toEqual([a.fajr, a.dhuhr, a.maghrib, a.isha]);
   });
   it('comes with the countries of Karachi’s method, and stays as saved', () => {
+    // Refreshing the place keeps the choice; another country's method brings its own.
+    expect([asrAfter({ method: 'karachi', asr: 'standard' }, 'karachi'), asrAfter({ method: 'karachi', asr: 'hanafi' }, 'ummalqura'), asrAfter({ method: 'ummalqura', asr: 'hanafi' })]).toEqual(['standard', 'standard', 'hanafi']);
     expect([asrOf('karachi'), asrOf('ummalqura'), asrOf('turkey')]).toEqual(['hanafi', 'standard', 'standard']);
     expect(mergeSettings({}).asr).toBe('standard');
     expect(mergeSettings({ method: 'karachi' }).asr).toBe('standard');

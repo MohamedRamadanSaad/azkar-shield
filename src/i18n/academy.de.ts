@@ -319,7 +319,7 @@ export const academyDe: AcademyText = {
     plusSunnah: '+ Sunna',
     dhikr: (times) => `Dhikr obendrauf: ${times}`,
     times: counted('Mal', 'Mal'),
-    dhikrHint: 'Die Jury entscheidet am Ende, doch sei gewiss: Er gleicht in scha Allah aus, was fehlt.',
+    dhikrHint: 'Die Jury entscheidet am Ende, doch sei gewiss: Er gleicht in scha Allah fehlende Punkte aus.',
     yourDays: 'Deine Tage',
     full: 'Vollständig',
     part: 'Teilweise',
