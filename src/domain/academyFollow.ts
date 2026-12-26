@@ -6,6 +6,7 @@
 import { AYAH_WEIGHTS, SURAS } from '../data/quranMeta';
 import type { AcademyLook, Ayah, TeacherWird } from './academy';
 import type { CircleInfo } from './academyManage';
+import type { Exam } from './academyShine';
 import { addDaysToKey, ayahIndex, refOf, TOTAL_AYAHS, TOTAL_PAGES } from './wird';
 
 // ---- who came ------------------------------------------------------------------------------------
@@ -122,6 +123,7 @@ export interface ChildPage {
   readonly circle: Pick<CircleInfo, 'id' | 'name' | 'days' | 'time' | 'way' | 'teacher'> | null;
   readonly holidays: readonly Holiday[];
   readonly news: readonly News[];
+  readonly exams?: readonly Exam[];
 }
 
 // ---- who is drifting away ------------------------------------------------------------------------

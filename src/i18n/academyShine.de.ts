@@ -6,7 +6,7 @@ const counted = (one: string, many: string) => (n: number, s: string) => `${s} $
 export const shineDe: AcademyText['shine'] = {
   exams: {
     title: 'Dschuz-Prüfungen', tile: 'Termin, Jury, Urkunde', add: 'Prüfung ansetzen', who: 'Wer wird geprüft?', juz: 'In welchem Dschuz?', juzN: (n) => `Dschuz ${n}`, day: 'Tag', time: 'Uhrzeit', noTime: 'Noch offen', committee: 'Jury (freiwillig)', save: 'Termin speichern',
-    coming: 'Kommende', past: 'Abgelegt', none: 'Noch keine Prüfungen.', decide: 'Ergebnis eintragen', grade: 'Bewertung', note: 'Worte der Jury (freiwillig)', send: 'Ergebnis speichern', change: 'Ergebnis ändern', remove: 'Termin absagen', removeYes: 'Ja, absagen', mine: 'Deine nächste Prüfung', with: (c) => `Jury: ${c}`,
+    coming: 'Kommende', past: 'Abgelegt', none: 'Noch keine Prüfungen.', grade: 'Bewertung', note: 'Worte der Jury (freiwillig)', send: 'Ergebnis speichern', change: 'Ergebnis ändern', remove: 'Termin absagen', removeYes: 'Ja, absagen', mine: 'Deine nächste Prüfung', with: (c) => `Jury: ${c}`,
   },
   cert: {
     title: 'Deine Urkunden', open: 'Urkunde', name: 'Urkunde', given: 'Die Akademie bestätigt:', givenGirl: 'Die Akademie bestätigt:',

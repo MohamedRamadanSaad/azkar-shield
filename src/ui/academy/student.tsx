@@ -17,6 +17,7 @@ import { circleWhen, clockAt } from './circles';
 import { AzkarRows, ContestCard } from './contest';
 import { RateCard } from './rate';
 import { fresher, useAzkarDay } from './daySync';
+import { ExamCard, HonorCard } from './exams';
 import { CameCard, ChildrenCard, GuardianSheet, refreshMe } from './family';
 import { AcademyCard, AcademyMark } from './look';
 import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
@@ -96,6 +97,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const nextDay = circle ? classDays(circle.days, data.holidays ?? [], today).find((d) => d > today || !circle.time || circle.time > clock) : undefined;
   const holiday = holidayOn(data.holidays ?? [], today);
+  const passed = data.exams?.filter((x) => x.state === 'passed').length ?? 0;
   const unread = data.news?.filter((x) => !x.seen).length ?? 0;
   return (
     <Page testID="academy-home">
@@ -138,6 +140,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
         <Button testID="academy-recite" flex kind="soft" icon="mic" text={A.home.recite} onPress={() => { const w = wirds.find((x) => x.state === 'open'); nav.go({ at: 'send', kind: 'tasmee', from: w?.from, to: w?.to }); }} />
         <Button testID="academy-ask" flex kind="soft" icon="ask" text={A.home.ask} onPress={() => nav.go({ at: 'send', kind: 'question' })} />
       </View>
+      <ExamCard exams={data.exams ?? []} />
       {joined.map((x) => <ContestCard key={x.id} contest={x} today={today} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
       <Card>
         <Row last testID="academy-contests-row" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.home.contests} sub={open ? A.home.openContests(open, f.num(open)) : A.home.noContests} end={open ? <Pill hue={HUES.amber} text={f.num(open)} /> : undefined} onPress={() => nav.go({ at: 'contests' })} />
@@ -150,10 +153,12 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
       </Card>
       <Card>
         <Row testID="academy-replies-row" lead={<Tile icon="headphones" hue={HUES.violet} />} title={A.home.replies} sub={data.replies ? A.home.newReplies(data.replies, f.num(data.replies)) : A.home.noReplies} end={data.replies ? <Pill hue={HUES.amber} text={f.num(data.replies)} /> : undefined} onPress={() => nav.go({ at: 'replies' })} />
+        {data.exams ? <Row testID="academy-certs-row" lead={<Tile icon="school" hue={HUES.green} />} title={A.shine.cert.title} sub={passed ? A.shine.cert.some(passed, f.num(passed)) : A.shine.cert.none} onPress={() => nav.go({ at: 'certs' })} /> : null}
         {data.came ? <Row testID="academy-guardian-row" lead={<Tile icon="careHeart" hue={HUES.red} />} title={A.follow.guardian.title} sub={student.guardianPhone ? `\u2066+${student.guardianPhone}\u2069` : A.follow.guardian.none} onPress={() => setGuardian(true)} /> : null}
         <Row testID="academy-account-row" last lead={<Tile icon="userCircle" hue={HUES.blue} />} title={A.home.account} sub={A.home.accountHint} onPress={() => setAccount(true)} />
       </Card>
       {data.came?.days.length ? <CameCard title={A.follow.came.mine} came={data.came} gender={student.gender} /> : null}
+      <HonorCard rows={data.honor ?? []} />
       <ChildrenCard nav={nav} />
       <RateCard student={student} />
       <GuardianSheet key={String(guardian)} student={student.id} phone={student.guardianPhone ?? ''} visible={guardian} onClose={() => setGuardian(false)} onSaved={refreshMe} />

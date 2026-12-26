@@ -254,7 +254,7 @@ it('shows a supervisor only what he was handed', async () => {
   await as('admin', (demo) => ({ ...demo, get: async (path, q) => (path === 'me' ? { ...(await demo.get<Me>('me')), staff: [{ id: 'a1', role: 'super', name: 'مشرف', students: '', academyId: 'alnoor', academy: 'أكاديمية النور المبين', perms: ['circles'] }] } : demo.get(path, q)) as never }));
   await start();
   await see('academy-manage');
-  expect(screen.getAllByTestId(/^part-/).map((x) => x.props.testID)).toEqual(['part-circles']);
+  expect(screen.getAllByTestId(/^part-/).map((x) => x.props.testID)).toEqual(['part-circles', 'part-branches']);
   expect(screen.queryByTestId('manage-steps')).toBeNull();
 });
 

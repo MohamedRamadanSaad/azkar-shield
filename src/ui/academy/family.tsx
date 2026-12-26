@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { fullPhone, phoneProblem, splitPhone, type Me } from '../../domain/academy';
+import type { Grade } from '../../domain/academy';
 import type { CameCount, ChildPage as Child } from '../../domain/academyFollow';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
@@ -13,6 +14,7 @@ import { CAME_LOOK, cameWord } from './attendance';
 import { circleWhen, wordOfError } from './circles';
 import { AcademyCard, AcademyMark } from './look';
 import { Asking, Button, Card, Check, dayOf, dayText, Field, Heading, Hint, HUES, Page, Pill, rangeText, Row, styles as k, Tile, whole, Wrong } from './kit';
+import { ExamCard } from './exams';
 import { NewsCard } from './news';
 import { countryOf, PhoneField } from './phoneField';
 import { pageStyles as p } from './sheets';
@@ -113,6 +115,12 @@ export function ChildPage({ id }: { id: string }) {
       <Hint>{t.hint}</Hint>
       {data.circle ? <Card><Row last lead={<Tile icon="users" hue={HUES.green} />} title={data.circle.name} sub={circleWhen(data.circle, f) || undefined} /></Card> : null}
       <CameCard title={t.came} came={data.came} gender={child.gender} />
+      <ExamCard exams={data.exams ?? []} />
+      {data.exams?.some((x) => x.state === 'passed') ? (
+        <Card testID="child-passed">
+          {data.exams.filter((x) => x.state === 'passed').map((x, i, all) => <Row key={x.id} last={i === all.length - 1} lead={<Tile icon="school" hue={HUES.green} />} title={A.shine.exams.juzN(f.num(x.juz))} sub={dayText(x.day, today, f)} end={<Pill text={A.grade[x.grade as Grade]} />} />)}
+        </Card>
+      ) : null}
       <Heading>{t.week}</Heading>
       <Card>
         <Row lead={<Tile icon="sun" hue={HUES.amber} />} title={t.azkar} end={<Pill hue={HUES.amber} text={t.ofWeek(f.num(data.azkarDays))} />} />
