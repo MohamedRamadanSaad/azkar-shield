@@ -1,8 +1,11 @@
 /** The mushaf screen's small controls: choices, menu rows, segmented pickers, toggles, steppers and glyphs. */
+import { useState } from 'react';
 import { Pressable, Switch, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { MUSHAF_LOOKS, MUSHAF_PAPERS, type MushafLook, type MushafPaper } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
+import { NUMBER_INKS, NUMBER_SHAPES, numberColors, SHAPE_LOOK, shapeOf, type AyahNumberLook, type NumberColors, type NumberInk, type NumberShape } from '../../domain/ayahNumber';
+import { MARK_DIGIT, MARK_H, MARK_OUTER, MARK_RING, MARK_STROKE, MARK_W } from './ayahMarkPaths';
 import { mushafColors, PAPERS, type MushafColors } from './mushafArt';
 import { FONTS } from '../theme';
 
@@ -108,6 +111,60 @@ export function PaperPicker({ c, value, labels, onChange }: { c: MushafColors; v
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** The sign of an ayah's end with its number ٧, from the font's own outlines, in these colours. */
+export function AyahMarkPicture({ colors, size }: { colors: NumberColors; size: number }) {
+  return (
+    <Svg width={(size * MARK_W) / MARK_H} height={size} viewBox={`-1 -1 ${MARK_W + 2} ${MARK_H + 2}`}>
+      {colors.fill ? <Path d={MARK_OUTER} fill={colors.fill} /> : null}
+      <Path d={MARK_RING} fill={colors.ring} />
+      <Path d={MARK_DIGIT} fill={colors.num} stroke={colors.num} strokeWidth={MARK_STROKE} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+type NumberPart = keyof AyahNumberLook;
+const NUMBER_PARTS: readonly NumberPart[] = ['ring', 'fill', 'num'];
+
+/**
+ * «رقم الآية» (Mohamed, 26 Dec): one of three ready shapes, then its parts: choose the medallion, the fill
+ * or the number, and its colour in one row. The chosen shape's picture shows the colours as they are.
+ */
+export function NumberPicker({ c, value, night, labels, onChange }: { c: MushafColors; value: AyahNumberLook; night: boolean; labels: { shapes: Record<NumberShape, string>; parts: Record<NumberPart, string>; inks: Record<NumberInk | 'none', string> }; onChange: (v: AyahNumberLook) => void }) {
+  const [part, setPart] = useState<NumberPart>('ring');
+  const shape = shapeOf(value);
+  return (
+    <View style={styles.numberBox}>
+      <View accessibilityRole="radiogroup" style={styles.looks}>
+        {NUMBER_SHAPES.map((k) => {
+          const on = k === shape;
+          return (
+            <Pressable key={k} testID={`number-${k}`} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={labels.shapes[k]} onPress={() => onChange(SHAPE_LOOK[k])} style={[styles.numberShape, { backgroundColor: c.page, borderColor: on ? c.green : c.line, borderWidth: on ? 2.5 : 1 }]}>
+              <AyahMarkPicture size={58} colors={numberColors(on ? value : SHAPE_LOOK[k], night, c.ink)} />
+              <Text numberOfLines={2} style={[styles.lookLabel, { color: on ? c.green : c.ink, fontFamily: on ? FONTS.bold : FONTS.medium }]}>
+                {labels.shapes[k]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <MushafSegmented c={c} value={part} items={NUMBER_PARTS.map((k) => ({ value: k, label: labels.parts[k], testID: `number-part-${k}` }))} onChange={setPart} />
+      <View accessibilityRole="radiogroup" accessibilityLabel={labels.parts[part]} style={styles.numberInks}>
+        {[...(part === 'fill' ? (['none'] as const) : []), ...NUMBER_INKS].map((k) => {
+          const on = value[part] === k;
+          const ink = k === 'none' ? null : numberColors({ ring: k, fill: 'none', num: k }, night, c.ink).ring;
+          return (
+            <Pressable key={k} testID={`number-ink-${k}`} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={labels.inks[k]} onPress={() => onChange({ ...value, [part]: k })} style={styles.numberInk}>
+              <View style={[styles.numberDot, { backgroundColor: ink ?? c.card, borderColor: on ? c.green : c.line, borderWidth: on ? 3 : 1 }]}>
+                {on ? <Icon name="check" size={17} color={ink ? c.page : c.green} strokeWidth={3} /> : ink ? null : <Icon name="close" size={16} color={c.muted} />}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

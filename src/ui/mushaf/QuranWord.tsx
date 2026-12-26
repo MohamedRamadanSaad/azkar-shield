@@ -16,6 +16,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Platform, processColor, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { QuranWordNative, type QuranWordNativeProps } from '../../../modules/quran-text';
 import { joinedPieces, tajweedPieces } from '../../domain/tajweed';
+import type { NumberColors } from '../../domain/ayahNumber';
 import { FONTS } from '../theme';
 
 export type Runs = readonly (readonly [number, number, number])[];
@@ -83,12 +84,17 @@ export interface WordDraw {
   readonly fontFamily: string;
   readonly fontSize: number;
   readonly ink: string;
+  /** The ayah number's own colours (the medallion, its fill, the digits); none: the ink. */
+  readonly number?: NumberColors;
   /** Lines under letters (the word sheet's pair): [from, to) over `word`, a colour, 0 solid or 1 dotted. */
   readonly marks?: readonly WordMark[];
 }
 
 /** A line under some of a word's letters: [from, to) over the word, its colour, 0 solid or 1 dotted. */
 export type WordMark = readonly [number, number, string, 0 | 1];
+
+/** The three colours as the native view takes them: the medallion, its fill (0 for none), the digits. */
+const nativeNumber = (n: NumberColors) => [processColor(n.ring) as number, n.fill ? (processColor(n.fill) as number) : 0, processColor(n.num) as number];
 
 /**
  * The native view's props for a word: the Text's own string, and the runs shifted past the leading
@@ -118,6 +124,7 @@ export function nativeWordProps(d: WordDraw): Omit<QuranWordNativeProps, keyof V
     numberFrom: big ? d.lead + d.word.indexOf('\u06DD') : -1,
     numberTo: big ? d.lead + d.word.length + 1 : -1,
     color: processColor(d.ink) as number,
+    ...(big && d.number ? { numberColors: nativeNumber(d.number) } : {}),
     runs,
     runColors,
     ...(d.marks?.length
@@ -183,7 +190,14 @@ export function QuranWordText({ draw, style, boxStyle, ...textProps }: Props) {
   if (!Native) {
     // The Text path (the web gallery, the tests) draws the number as before, at the words' size and with no
     // room reserved for it (MushafPage counts the room on Android only): only the native view draws it larger.
-    const body: ReactNode =
+    // One glyph holds the medallion and the digits here, so the number takes one colour: the medallion's.
+    const [own, number] = big && draw.number ? splitAyahNumber(draw.word) : [draw.word, ''];
+    const body: ReactNode = number ? (
+      <>
+        {draw.colors && draw.runs?.length ? <TajweedPieces text={own} runs={draw.runs.filter(([s]) => s < own.length)} colors={draw.colors} bold={draw.bold} /> : own}
+        <Text allowFontScaling={false} style={[draw.bold && styles.regular, { color: draw.number!.ring }]}>{number}</Text>
+      </>
+    ) :
       draw.colors && draw.runs?.length ? <TajweedPieces text={draw.word} runs={draw.runs} colors={draw.colors} bold={draw.bold} /> : draw.bold ? <BoldWord text={draw.word} /> : draw.word;
     return (
       <Text allowFontScaling={false} {...textProps} style={style}>
@@ -222,12 +236,12 @@ const DESCENT_EM = 1200 / 2048;
  * with bold digits; elsewhere the font's own glyph, larger. `size` is the paragraph's font size. It comes
  * after a no-break space, as `ayahMark` puts it.
  */
-export function AyahNumberMark({ aya, size, color }: { aya: number; size: number; color: string }) {
+export function AyahNumberMark({ aya, size, color, number }: { aya: number; size: number; color: string; number?: NumberColors }) {
   const mark = `\u06DD${ARABIC_DIGITS(aya)}`;
   const Native = QuranWordNative;
   if (!Native)
     return (
-      <Text allowFontScaling={false} style={{ color, fontSize: size * NUMBER_SCALE }}>
+      <Text allowFontScaling={false} style={{ color: number?.ring ?? color, fontSize: size * NUMBER_SCALE }}>
         {`${NBSP}${mark}`}
       </Text>
     );
@@ -253,6 +267,7 @@ export function AyahNumberMark({ aya, size, color }: { aya: number; size: number
           numberFrom={0}
           numberTo={text.length}
           color={processColor(color) as number}
+          {...(number ? { numberColors: nativeNumber(number) } : {})}
           runs={[]}
           runColors={[]}
         />

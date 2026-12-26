@@ -8,7 +8,6 @@ import {
   TRASH_MAX,
   DEFAULT_TALIB,
   STAGE_SIZE,
-  buildTest,
   cleanTalib,
   dueReviews,
   gapsOf,
@@ -29,7 +28,6 @@ import {
   poolOf,
   recordTest,
   reviewed,
-  stageReviewed,
   wordsOf,
   type TalibState,
 } from '../../src/domain/talib';
@@ -98,9 +96,8 @@ describe('«طالب العلم»: the days', () => {
     const next = learn(full, 99, '2026-12-20');
     expect(shownStage(next)).toBe(2);
     expect(itemsOfStage(next, 2).map((i) => i.id)).toEqual([99]);
-    // The first ten keep their two review days and their test, beside the second ten.
-    expect(phaseOf(next, '2026-12-20')).toEqual({ kind: 'review', done: 0 });
-    expect(phaseOf(stageReviewed(stageReviewed(next, '2026-12-20'), '2026-12-21'), '2026-12-22')).toEqual({ kind: 'test' });
+    // The first ten keep their test, beside the second ten.
+    expect(phaseOf(next, '2026-12-20')).toEqual({ kind: 'test' });
     // Nothing left to learn: no lesson waits.
     expect(newLeft({ ...full, finished: true }, '2026-12-20')).toBe(0);
   });
@@ -118,13 +115,9 @@ describe('«طالب العلم»: the days', () => {
     expect(dueReviews(s, '2026-12-08')).toHaveLength(1);
   });
 
-  it('goes learn → two review days → test; a pass gives the certificate and opens the next stage', () => {
+  it('goes learn → test the day the ten are in (its review is on the way to it, 26 Dec); a pass gives the certificate and opens the next stage', () => {
     let s = ten(on());
     expect(phaseOf(on(), '2026-12-01').kind).toBe('learn');
-    expect(phaseOf(s, '2026-12-11')).toEqual({ kind: 'review', done: 0 });
-    s = stageReviewed(stageReviewed(s, '2026-12-11'), '2026-12-11');
-    expect(phaseOf(s, '2026-12-11')).toEqual({ kind: 'review', done: 1 });
-    s = stageReviewed(s, '2026-12-12');
     expect(phaseOf(s, '2026-12-12').kind).toBe('test');
     s = recordTest(s, 9, 10, [1003], '2026-12-12', 27);
     expect(s.certs).toEqual([{ stage: 1, day: '2026-12-12', score: 9, total: 10, no: 27 }]);
@@ -135,7 +128,7 @@ describe('«طالب العلم»: the days', () => {
   });
 
   it('after a miss: no test the same day, the missed ones to review, the test again tomorrow', () => {
-    let s = stageReviewed(stageReviewed(ten(on()), '2026-12-11'), '2026-12-12');
+    let s = ten(on());
     s = recordTest(s, 7, 10, [1000, 1001, 1002], '2026-12-12', 1);
     expect(s.certs).toHaveLength(0);
     expect(phaseOf(s, '2026-12-12')).toEqual({ kind: 'retry', from: '2026-12-13' });
@@ -156,48 +149,6 @@ describe('«طالب العلم»: the days', () => {
 });
 
 describe('«طالب العلم»: the test', () => {
-  const stage = poolOf(index, ROOTS, new Set()).slice(0, 10).map((h) => ({ id: h.id, matn: matnOf(h)! }));
-
-  it('asks one question a hadith, taking turns, the same for the same seed', () => {
-    const q = buildTest(stage, 42);
-    expect(q).toHaveLength(10);
-    expect(new Set(q.map((x) => x.id)).size).toBe(10);
-    expect(new Set(q.map((x) => x.kind))).toEqual(new Set(['fill', 'order', 'rest']));
-    expect(buildTest(stage, 42)).toEqual(q);
-  });
-
-  it('asks in the stage\'s own order, going down each topic, and a retake may ask another way (21 Dec)', () => {
-    for (const seed of [1, 2, 3, 42]) expect(buildTest(stage, seed).map((x) => x.id)).toEqual(stage.map((x) => x.id));
-    const kinds = new Set([1, 2, 3, 4, 5, 6].map((seed) => buildTest(stage, seed)[0].kind));
-    expect(kinds.size).toBeGreaterThan(1);
-  });
-
-  it('builds every question from the hadiths\' own words, with one right answer', () => {
-    for (const seed of [1, 2, 3, 99]) {
-      for (const q of buildTest(stage, seed)) {
-        const matn = stage.find((x) => x.id === q.id)!.matn;
-        if (q.kind === 'fill') {
-          expect(`${q.before} ${q.answer} ${q.after}`.replace(/\s+/g, ' ').length).toBeGreaterThan(0);
-          expect(matn).toContain(q.answer);
-          expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
-          expect(q.options).toHaveLength(4);
-          // No option carries a mark or bracket cut from another hadith.
-          for (const o of q.options) expect(o).not.toMatch(/[-()[\]{}«»،؟]/);
-          expect(isRight(q, q.answer)).toBe(true);
-        } else if (q.kind === 'rest') {
-          expect(matn).toContain(q.answer);
-          expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
-          expect(isRight(q, q.options.find((o) => o !== q.answer) ?? '')).toBe(false);
-        } else if (q.kind === 'order') {
-          expect(q.parts.join(' ').replace(/\s+/g, ' ')).toBe(wordsOf(matn).join(' '));
-          expect(q.shuffled.every((v, k) => v === k)).toBe(false);
-          expect(isRight(q, q.parts.map((_, k) => k))).toBe(true);
-          expect(isRight(q, q.shuffled)).toBe(q.shuffled.every((v, k) => q.parts[v] === q.parts[k]));
-        }
-      }
-    }
-  });
-
   it('counts a repeated part right in either place («خذوا عني، خذوا عني»)', () => {
     const q = { kind: 'order' as const, id: 1, parts: ['خذوا عني،', 'خذوا عني،', 'قد جعل الله لهن سبيلا'], shuffled: [2, 1, 0] };
     expect(isRight(q, [1, 0, 2])).toBe(true);

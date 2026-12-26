@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Path, Pattern, Rect } from 'react-native-svg';
 import type { MushafLook, MushafPaper } from '../../domain/quranSettings';
+import type { NumberColors } from '../../domain/ayahNumber';
 import { FONTS } from '../theme';
 
 export interface MushafColors {
@@ -38,6 +39,8 @@ export interface MushafColors {
   readonly card: string;
   readonly onGreen: string;
   readonly shade: string;
+  /** The ayah numbers' colours when chosen («رقم الآية»); none: the page's ink. */
+  readonly number?: NumberColors;
 }
 
 export const MUSHAF_DAY: MushafColors = {

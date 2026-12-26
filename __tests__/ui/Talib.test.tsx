@@ -8,10 +8,11 @@ import { planNotifications } from '../../src/domain/notificationPlan';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { CHANNELS, QUIZ_ACTION, channelFor, openTargetOf, quizCategory, reschedule, soundFor, toRequest, vibrates } from '../../src/services/notifications';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
-import { DEFAULT_TALIB, STAGE_SIZE, buildTest, deleteProgram, learnedEverywhere, matnOf, newProgram, plusDays, poolOf, quizOf, switchProgram, type TalibState } from '../../src/domain/talib';
+import { DEFAULT_TALIB, STAGE_SIZE, deleteProgram, learnedEverywhere, matnOf, newProgram, plusDays, poolOf, quizOf, switchProgram, type TalibState } from '../../src/domain/talib';
 import type { PrayerId, Settings } from '../../src/domain/types';
 import { AppShell } from '../../src/ui/AppShell';
-import { TalibCert, TalibFree, TalibQuiz, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
+import { buildExam, examPlan } from '../../src/domain/talibExam';
+import { TalibCert, TalibQuiz, TalibReview, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
 import { openTalibTarget } from '../../src/ui/routes';
 import { renderWithApp } from '../helpers';
 
@@ -22,7 +23,7 @@ const withTalib = (over: Partial<TalibState>): Settings => ({ ...DEFAULT_SETTING
 /** The first stage's ten, learned on the ten days before today. */
 const tenItems = pool.slice(0, STAGE_SIZE).map((h, i) => ({ id: h.id, learned: plusDays('2026-12-01', i), reviews: [plusDays('2026-12-01', i + 1), plusDays('2026-12-01', i + 3), plusDays('2026-12-01', i + 7)] }));
 const readyForTest = withTalib({ items: tenItems, stageReviews: { '1': ['2026-12-13', '2026-12-14'] } });
-const road = { onStudy: jest.fn(), onTest: jest.fn(), onCert: jest.fn(), onSetup: jest.fn() };
+const road = { onStudy: jest.fn(), onReview: jest.fn(), onCert: jest.fn(), onSetup: jest.fn() };
 
 describe('«طالب العلم»', () => {
   it('lives on home under «البرامج», and opens on its guide with the virtue of seeking knowledge', async () => {
@@ -155,31 +156,40 @@ describe('«طالب العلم»', () => {
     expect(onStudy).toHaveBeenCalledWith('new', [pool[1].id]);
   });
 
-  it('holds the test until the ten are in and reviewed twice, then opens the gate', async () => {
+  it('opens the review, then the test, once the ten are in (Mohamed, 26 Dec: no days to wait)', async () => {
     await renderWithApp(<TalibScreen {...road} />, { settings: withTalib({ items: tenItems }), now: NOW });
-    expect(await screen.findByTestId('talib-today-stage')).toBeTruthy();
+    expect(await screen.findByTestId('talib-today-test')).toBeTruthy();
+    // The practice's row gives way to the test itself.
+    expect(screen.queryByTestId('talib-practice')).toBeNull();
+    await fireEvent.press(screen.getByTestId('talib-test-start'));
+    await fireEvent.press(screen.getByTestId('talib-gate'));
+    expect(road.onReview).toHaveBeenCalledTimes(2);
     await fireEvent.press(screen.getByTestId('talib-station-3'));
     expect(road.onStudy).toHaveBeenCalledWith('review', [pool[2].id]);
   });
 
-  it('passes the test with 8 of 10 or more, then gives the medal and the certificate', async () => {
+  it('asks fifteen, harder every five, passes with twelve or more, then gives the medal and the certificate', async () => {
     const onCert = jest.fn();
     await renderWithApp(<TalibTest onCert={onCert} onDone={jest.fn()} />, { settings: readyForTest, now: NOW });
     expect(await screen.findByTestId('talib-test')).toBeTruthy();
-    const questions = buildTest(tenItems.map((i) => ({ id: i.id, matn: matnOf(HADITHS.find((h) => h.id === i.id)!)! })), 1007);
+    const questions = buildExam(examPlan(tenItems.map((i) => i.id), [], 1007), new Map(tenItems.map((i) => [i.id, { id: i.id, matn: matnOf(HADITHS.find((h) => h.id === i.id)!)! }])), 1007);
+    expect(questions).toHaveLength(15);
     for (const [n, q] of questions.entries()) {
+      // «سهلة», «متوسطة», «صعبة»: the level it is at.
+      const at = within(screen.getByTestId('talib-levels')).getAllByLabelText(/سهلة|متوسطة|صعبة/).findIndex((x) => x.props.accessibilityState.selected);
+      expect(at).toBe(Math.floor(n / 5));
       if (q.kind === 'order') for (let k = 0; k < q.parts.length; k++) await fireEvent.press(screen.getByTestId(`talib-part-${k}`));
       else {
-        // One wrong answer on the first question: 9 of 10 still passes.
+        // One wrong answer on the first question: 14 of 15 still passes.
         const pick = n === 0 ? q.options.findIndex((o) => o !== q.answer) : q.options.indexOf(q.answer);
         await fireEvent.press(screen.getByTestId(`talib-opt-${pick}`));
       }
       await fireEvent.press(screen.getByTestId('talib-next'));
     }
     expect(await screen.findByTestId('talib-result')).toBeTruthy();
-    expect(screen.getByTestId('talib-score').props.children).toBe(questions[0].kind === 'order' ? '١٠ من ١٠' : '٩ من ١٠');
+    expect(screen.getByTestId('talib-score').props.children).toBe('١٤ من ١٥');
     // The missed hadith is shown in full, right, under «الصواب».
-    if (questions[0].kind !== 'order') expect(screen.getByTestId(`talib-correct-${questions[0].id}`)).toBeTruthy();
+    expect(screen.getByTestId(`talib-correct-${questions[0].id}`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('talib-show-cert'));
     expect(onCert).toHaveBeenCalledWith(1);
   });
@@ -333,16 +343,6 @@ describe('«طالب العلم»', () => {
     expect(await screen.findByTestId('talib-quiz-result')).toBeTruthy();
     expect(within(screen.getByTestId('talib-quiz-result')).getByText('الإجابة الصحيحة')).toBeTruthy();
     expect(screen.getByTestId('talib-text-arabic')).toBeTruthy();
-  });
-
-  it('asks in the stage test which whole verse a full tafsir explains, never changing either', () => {
-    const qs = buildTest([{ id: 30_000_010, matn: 'ذَٰلِكَ ٱلۡكِتَٰبُ', tafsir: 'ذلك القرآن هو الكتاب العظيم الذي لا شك أنه من عند الله.', choices: [8, 3, 13] }], 3);
-    expect(qs[0].kind).toBe('meaning');
-    if (qs[0].kind === 'meaning') {
-      expect(qs[0].tafsir).toBe('ذلك القرآن هو الكتاب العظيم الذي لا شك أنه من عند الله.');
-      expect(qs[0].answer).toBe('8');
-      expect([...qs[0].options].sort()).toEqual(['13', '3', '8']);
-    }
   });
 
   it('keeps several programmes by name: «برامجي», a new one with its name, and none repeats another\'s lessons', async () => {
@@ -537,27 +537,57 @@ describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', ()
     expect(screen.getByTestId('talib-trash')).toBeTruthy();
   });
 
-  it('opens «اختبار حرّ» from the road and starts it with questions spread over the choice, in order', async () => {
-    const onStart = jest.fn();
-    const items = tenItems;
-    await renderWithApp(<TalibFree onStart={onStart} />, { settings: withTalib({ items }), now: NOW });
-    // Hadiths only here: the side opens on them.
-    expect(screen.getByTestId('talib-free-side-hadith').props.accessibilityState.selected).toBe(true);
-    expect(screen.getByTestId('talib-free-forty')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('talib-free-count-5'));
-    expect(screen.getByTestId('talib-free-spread')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('talib-free-start'));
-    const ids = onStart.mock.calls[0][0] as number[];
-    expect(ids).toHaveLength(5);
-    const order = items.map((i) => i.id).sort((x, y) => x - y);
-    expect(ids.map((id) => order.indexOf(id))).toEqual([...ids.map((id) => order.indexOf(id))].sort((x, y) => x - y));
-    // «ما أخطأتُ فيه» is off while nothing was missed.
-    expect(screen.getByTestId('talib-free-missed').props.accessibilityState.disabled).toBe(true);
+  it('hides every verse and hadith in the review, and a tap shows one or hides it again (Mohamed, 26 Dec)', async () => {
+    const onTest = jest.fn();
+    await renderWithApp(<TalibReview onTest={onTest} />, { settings: withTalib({ items: tenItems }), now: NOW });
+    expect((await screen.findByTestId('talib-review-tip')).props.children).toBe('اضغط على الآية أو الحديث لتُظهره أو تُخفيه، وسمّعه غيبًا');
+    expect(screen.getAllByTestId('talib-hidden-arabic', { includeHiddenElements: true })).toHaveLength(10);
+    const first = () => screen.getByTestId(`talib-review-${tenItems[0].id}`);
+    await fireEvent.press(first());
+    expect(within(first()).getByTestId('talib-text-arabic')).toBeTruthy();
+    expect(first().props.accessibilityState.expanded).toBe(true);
+    await fireEvent.press(first());
+    expect(within(first()).queryByTestId('talib-text-arabic')).toBeNull();
+    // Nothing has to be opened first: the test's button is always there.
+    await fireEvent.press(screen.getByTestId('talib-review-test'));
+    expect(onTest).toHaveBeenCalled();
   });
 
-  it('shows the free test\'s entry on the road once something is memorised', async () => {
-    await renderWithApp(<TalibScreen {...road} onFree={jest.fn()} />, { settings: withTalib({ items: tenItems.slice(0, 2) }), now: NOW });
-    expect(await screen.findByTestId('talib-free-open')).toBeTruthy();
+  it('reviews the stages before too, and asks twenty from the second stage', async () => {
+    const twenty = pool.slice(0, 20).map((h, i) => ({ id: h.id, learned: plusDays('2026-11-10', i), reviews: [] }));
+    const s = withTalib({ items: twenty, certs: [{ stage: 1, day: '2026-12-01', score: 14, total: 15, no: 1 }] });
+    const r1 = await renderWithApp(<TalibReview onTest={jest.fn()} />, { settings: s, now: NOW });
+    expect(await screen.findByText('من المراحل السابقة')).toBeTruthy();
+    expect(screen.getAllByTestId(/^talib-review-\d+$/).map((x) => x.props.testID)).toEqual([...twenty.slice(10), ...twenty.slice(0, 10)].map((i) => `talib-review-${i.id}`));
+    await act(async () => { await r1.unmount(); });
+    await renderWithApp(<TalibTest onCert={jest.fn()} onDone={jest.fn()} />, { settings: s, now: NOW });
+    expect(await screen.findByText('السؤال ١ من ٢٠')).toBeTruthy();
+  });
+
+  it('lets what is learned so far be reviewed and tried before the stage ends, with no certificate', async () => {
+    const few = tenItems.slice(0, 4);
+    const r1 = await renderWithApp(<TalibScreen {...road} />, { settings: withTalib({ items: tenItems.slice(0, 3) }), now: NOW });
+    await screen.findByTestId('talib-road');
+    expect(screen.queryByTestId('talib-practice')).toBeNull();
+    await act(async () => { await r1.unmount(); });
+    const { services } = await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />, { settings: withTalib({ items: few, popupDay: TODAY }), now: NOW });
+    await fireEvent.press(await screen.findByTestId('hadith-talib'));
+    await fireEvent.press(await screen.findByTestId('talib-program-main'));
+    await fireEvent.press(await screen.findByTestId('talib-practice'));
+    await fireEvent.press(await screen.findByTestId('talib-review-test'));
+    expect(await screen.findByText('السؤال ١ من ٨')).toBeTruthy();
+    for (let n = 0; n < 8; n++) {
+      for (let k = 0; k < 6; k++) if (screen.queryByTestId(`talib-part-${k}`)) await fireEvent.press(screen.getByTestId(`talib-part-${k}`));
+      if (screen.queryByTestId('talib-opt-0')) await fireEvent.press(screen.getByTestId('talib-opt-0'));
+      await fireEvent.press(screen.getByTestId('talib-next'));
+    }
+    expect(await screen.findByTestId('talib-free-result')).toBeTruthy();
+    const saved = (services.saveSettings as jest.Mock).mock.calls.at(-1)?.[0] as Settings;
+    expect(saved.talib.certs).toEqual([]);
+    expect(saved.talib.attempts).toEqual([]);
+    // Back from it is the programme.
+    await fireEvent.press(screen.getByTestId('talib-back-road'));
+    expect(await screen.findByTestId('talib-road')).toBeTruthy();
   });
 
   it('shows the real certificate locked at the road\'s end, with nothing to share or save', async () => {
@@ -572,10 +602,10 @@ describe('«طالب العلم» from Mohamed\'s phone, 16 Dec (afternoon)', ()
   });
 
   it('opens the test from the road\'s end once it is open', async () => {
-    road.onTest.mockClear();
+    road.onReview.mockClear();
     await renderWithApp(<TalibScreen {...road} />, { settings: readyForTest, now: NOW });
     await fireEvent.press(await screen.findByTestId('talib-gate'));
-    expect(road.onTest).toHaveBeenCalled();
+    expect(road.onReview).toHaveBeenCalled();
     expect(screen.queryByTestId('talib-cert-peek')).toBeNull();
   });
 });

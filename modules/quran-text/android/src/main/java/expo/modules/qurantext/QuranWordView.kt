@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.fonts.Font
@@ -78,6 +79,8 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
   var numberFrom = -1
   var numberTo = -1
   var ink = Color.BLACK
+  /** The number's own colours: the medallion, its fill (0 for none), the digits; empty, all in [ink]. */
+  var numberColors: List<Int> = emptyList()
   var runs: List<Int> = emptyList()
   var runColors: List<Int> = emptyList()
   /** Lines under letters: start, end pairs over [text] (the word sheet's pair), their colours and styles (0 solid, 1 dotted). */
@@ -455,7 +458,6 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       val p = TextPaint(Paint.ANTI_ALIAS_FLAG)
       p.typeface = plainFace()
       p.textSize = size
-      p.color = ink
       p.style = Paint.Style.FILL
       val gx = x + room - NUMBER_INK_RIGHT_EM * size
       val gy = y + NUMBER_CENTRE_EM * paint.textSize * (NUMBER_SCALE - 1)
@@ -464,6 +466,12 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
       p.getTextPath(number, 0, number.length, gx, gy, whole)
       val medallion = Path()
       p.getTextPath("\u06DD", 0, 1, gx, gy, medallion)
+      val fill = numberColors.getOrElse(1) { 0 }
+      if (fill != 0) {
+        p.color = fill
+        canvas.drawPath(outline(medallion), p)
+      }
+      p.color = numberColors.getOrElse(0) { ink }
       canvas.drawPath(medallion, p)
       val digits = Path(whole)
       if (!digits.op(digitsRegion(gx, gy, size), Path.Op.INTERSECT)) return
@@ -474,12 +482,33 @@ class QuranWordView(context: Context, appContext: AppContext) : ExpoView(context
         m.setScale(THREE_DIGITS_SCALE, THREE_DIGITS_SCALE, b.centerX(), b.centerY())
         digits.transform(m)
       }
+      p.color = numberColors.getOrElse(2) { ink }
       p.style = Paint.Style.FILL_AND_STROKE
       p.strokeWidth = DIGITS_STROKE_EM * size
       p.strokeJoin = Paint.Join.ROUND
       p.strokeCap = Paint.Cap.ROUND
       canvas.drawPath(digits, p)
     }
+  }
+
+  /** The medallion's outer outline alone (its widest contour), which a fill colours to the ring's edge. */
+  private fun outline(medallion: Path): Path {
+    val pm = PathMeasure(medallion, false)
+    val b = RectF()
+    var widest = -1f
+    var out = Path()
+    do {
+      val c = Path()
+      if (pm.getSegment(0f, pm.length, c, true)) {
+        c.close()
+        c.computeBounds(b, true)
+        if (b.width() * b.height() > widest) {
+          widest = b.width() * b.height()
+          out = c
+        }
+      }
+    } while (pm.nextContour())
+    return out
   }
 
   /** The inside of the circle where the digits stand (a superellipse), at the number's origin and size. */

@@ -34,6 +34,7 @@ interface NativeProps {
   regularFrom: number;
   numberFrom: number;
   numberTo: number;
+  numberColors?: number[];
   bold: boolean;
   fontSize: number;
   color: number;
@@ -274,6 +275,23 @@ describe('AyahNumberMark (the ayah sheet, the ayah menu, Talib)', () => {
     expect(box.width).toBe(Math.ceil(23 * ((1595 + 450 - 127.5) / 2048)));
     expect(box.height).toBe(Math.ceil(23 * (3600 / 2048)));
     expect(box.transform[0].translateY).toBeCloseTo(23 * (1200 / 2048));
+  });
+});
+
+describe('the ayah number in its own colours (Mohamed, 26 Dec)', () => {
+  it('colours the sign alone: the medallion, its fill and the digits; no word changes, and none are given when none are chosen', async () => {
+    const p = sample.pages[0];
+    const number = { ring: '#0B7A5A', fill: '#9C2F2A3D', num: '#1A1A17' };
+    await render(<MushafPage page={p.page} lines={p.lines as never} width={400} height={700} c={{ ...c, number } as never} tints={{ tajweed: null }} onAyah={jest.fn()} ayahLabel={(g) => `a${g}`} look="plain" />);
+    const all = natives();
+    const signs = all.filter((n) => n.numberFrom >= 0);
+    expect(signs.length).toBeGreaterThan(0);
+    for (const n of signs) expect(n.numberColors).toEqual([processColor('#0B7A5A'), processColor('#9C2F2A3D'), processColor('#1A1A17')]);
+    for (const n of all) {
+      expect(n.color).toBe(processColor(c.ink));
+      if (n.numberFrom < 0) expect(n.numberColors).toBeUndefined();
+    }
+    expect(nativeWordProps({ word: `كَ${NBSP}\u06DD١`, lead: 0, trail: 0, bold: true, fontFamily: FONTS.mushaf, fontSize: 20, ink: '#000' })).not.toHaveProperty('numberColors');
   });
 });
 

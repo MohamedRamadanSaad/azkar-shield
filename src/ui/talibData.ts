@@ -186,7 +186,7 @@ export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, read
             const v = verseCache.get(x);
             return !!v?.text && v.tafsir !== tafsir && !mine.has(bareVerse(v.text));
           })
-          .slice(0, 2)
+          .slice(0, 4)
           .map(optionOf);
         m.set(g, [optionOf(g), ...others]);
       }
@@ -197,6 +197,24 @@ export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, read
     };
   }, [key, quran, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return out;
+}
+
+/** Lessons by their ids, their verses' text and tafsir loaded (empty until they are). */
+export function useLessons(ids: readonly number[]): TalibEntry[] {
+  const { quran } = useApp();
+  const { lang } = useUi();
+  const v = useTalib();
+  const [, setTick] = useState(0);
+  const key = ids.join(',');
+  useEffect(() => {
+    let live = true;
+    const gs = ids.filter((id) => kindOf(id) === 'quran').flatMap((id) => lessonVerses(ayahOf(id)));
+    if (gs.length) void loadVerses(quran, gs, lang).then((changed) => live && changed && setTick((n) => n + 1));
+    return () => {
+      live = false;
+    };
+  }, [key, quran, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ids.map(v.byId).filter((x): x is TalibEntry => !!x);
 }
 
 export function useTalib(): TalibView {
@@ -316,10 +334,9 @@ export function useTalib(): TalibView {
   }, [quizNeeded, today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stageName = (n: number) => t.talib.stageNames[Math.min(n, t.talib.stageNames.length) - 1];
-  const doneStage = (s.stageReviews[String(stage)] ?? []).includes(today);
   const waiting =
     s.on &&
-    (nextIds.length > 0 || dueIds.length > 0 || (phase.kind === 'review' && !doneStage) || (phase.kind === 'test' && over));
+    (nextIds.length > 0 || dueIds.length > 0 || (phase.kind === 'test' && over));
   return {
     s,
     today,

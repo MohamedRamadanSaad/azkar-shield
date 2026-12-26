@@ -28,12 +28,15 @@ import type { Lang } from '../../src/domain/types';
 import type { SessionRecord } from '../../src/domain/stats';
 import { memoryStatsStore } from '../../src/services/statsDb';
 import { addListen as addQuranListen, addSeconds as addQuranSeconds, EMPTY_LOG as EMPTY_QURAN_LOG, type QuranLog } from '../../src/domain/quranStats';
+import { TAFSIR_GROUP_STARTS } from '../../src/data/tafsirGroups';
+import { quranId } from '../../src/domain/talibSources';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
 import { WirdColorIcon } from '../../src/ui/components/ColorIcons';
 import { MushafScreen, PlayerBar } from '../../src/ui/screens/MushafScreen';
 import { AppShell } from '../../src/ui/AppShell';
+import { DEFAULT_AYAH_NUMBER, SHAPE_LOOK } from '../../src/domain/ayahNumber';
 import { MUSHAF_DAY, mushafColors } from '../../src/ui/mushaf/mushafArt';
 import { tokensOf } from '../../src/ui/mushaf/MushafPage';
 import { WordTajweedSheet } from '../../src/ui/components/WordTajweedSheet';
@@ -78,7 +81,7 @@ import { QiblaScreen } from '../../src/ui/screens/QiblaScreen';
 import { StatsScreen } from '../../src/ui/screens/StatsScreen';
 import { useUi } from '../../src/ui/useUi';
 import { TalibPrograms } from '../../src/ui/screens/TalibPrograms';
-import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
+import { TalibCert, TalibPopup, TalibQuiz, TalibScreen, TalibSetup, TalibReview, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
 import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex } from '../../src/domain/hadith';
 import { DEFAULT_TALIB, matnOf, plusDays, poolOf, quizOf, type TalibState } from '../../src/domain/talib';
@@ -142,6 +145,16 @@ const talibIdx = page.startsWith('talib-setup') ? buildIndex(HADITHS, HADITH_CAT
 /** A topic with sub-topics, for the sheet's page (the first such root). */
 const talibKidsRoot = talibIdx ? ((talibIdx.children.get(0) ?? []).find((r) => (talibIdx.children.get(r.id) ?? []).length >= 2)?.id ?? 0) : 0;
 const talibVerses = page.startsWith('talib-verse');
+/** The test and its review, on a programme of verses and hadiths: a stage, or (-two) the second one. */
+const talibMixed = page.startsWith('talib-test') || page.startsWith('talib-stage-review');
+const talibMix = talibMixed
+  ? (() => {
+      const has = new Set((require('../quran/sample.json') as { ayahs: { g: number }[] }).ayahs.map((a) => a.g));
+      const verses = TAFSIR_GROUP_STARTS.filter((g) => g >= 5672 && has.has(g)).map(quranId);
+      const n = page.includes('-two') ? 10 : 5;
+      return Array.from({ length: n }, (_, i) => [verses[i], talibPool[i].id]).flat();
+    })()
+  : [];
 const talibQuizCue = page === 'talib-quiz' ? quizOf(talibPool.slice(0, talibCount).map((h) => ({ id: h.id, matn: matnOf(h)! })), '2026-11-28', 7) : null;
 const talib: TalibState = page.startsWith('talib-setup') || page.startsWith('talib-guide')
   ? { ...DEFAULT_TALIB, guided: !page.startsWith('talib-guide'), chapters: page === 'talib-setup-settings' ? [5] : [] }
@@ -155,9 +168,8 @@ const talib: TalibState = page.startsWith('talib-setup') || page.startsWith('tal
       chapters: talibVerses ? [] : [5],
       sources: talibVerses ? { quran: [30], nawawi: [], riyadh: [] } : DEFAULT_TALIB.sources,
       name: uiLang === 'ar' ? 'عبد الله بن محمد' : 'Abdullah ibn Muhammad',
-      items: talibVerses ? [] : talibPool.slice(0, talibCount).map((h, i) => ({ id: h.id, learned: plusDays('2026-11-28', i - talibCount), reviews: [] })),
-      stageReviews: page === 'talib-stage' ? { '1': ['2026-11-27'] } : page === 'talib-gate' || page === 'talib-test' || page === 'talib-cert' ? { '1': ['2026-11-26', '2026-11-27'] } : {},
-      certs: page === 'talib-cert' ? [{ stage: 1, day: '2026-11-28', score: 9, total: 10, no: 27 }] : [],
+      items: talibVerses ? [] : talibMixed ? talibMix.map((id, i) => ({ id, learned: plusDays('2026-11-28', i - talibMix.length), reviews: [] })) : talibPool.slice(0, talibCount).map((h, i) => ({ id: h.id, learned: plusDays('2026-11-28', i - talibCount), reviews: [] })),
+      certs: page === 'talib-cert' || (talibMixed && page.includes('-two')) ? [{ stage: 1, day: '2026-11-28', score: 9, total: 10, no: 27 }] : [],
       popupDay: page === 'talib-popup' ? null : '2026-11-28',
     }
   : DEFAULT_TALIB;
@@ -243,7 +255,8 @@ const settings = {
     },
     // «التجويد الملوّن» (18 Dec): the layer on, its key open unless folded.
     tajweed: page.includes('tajweed'), tajweedKey: !page.endsWith('-folded'),
-    page: 22, night: page === 'mushaf-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night' || page === 'mushaf-plain-tajweed-pair-night', paper: page.endsWith('-white') ? ('white' as const) : page.endsWith('-green') ? ('green' as const) : page.endsWith('-blue') ? ('blue' as const) : ('yellow' as const), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
+    ayahNumber: page === 'quran-options-number' || page === 'quran-plain-number' ? SHAPE_LOOK.one : page.startsWith('quran-options-number') ? { ring: 'green' as const, fill: 'red' as const, num: 'ink' as const } : DEFAULT_AYAH_NUMBER,
+    page: 22, night: page === 'mushaf-night' || page === 'quran-options-number-night' || page === 'mushaf-plain-night' || page === 'mushaf-plain-tajweed-night' || page === 'mushaf-plain-tajweed-word-night' || page === 'mushaf-plain-tajweed-pair-night', paper: page.endsWith('-white') ? ('white' as const) : page.endsWith('-green') ? ('green' as const) : page.endsWith('-blue') ? ('blue' as const) : ('yellow' as const), view: page === 'mushaf-scroll' || page === 'mushaf-plain-scroll' ? ('scroll' as const) : ('pages' as const), look: page.includes('plain') ? ('plain' as const) : ('green' as const) },
   appearance: light ? ('light' as const) : ('dark' as const),
   ...(toneFlag ? { backgroundTone: toneFlag as never } : {}),
   language: uiLang,
@@ -305,6 +318,27 @@ function ScrollTo({ id }: { id: string }) {
     }, 200);
     return () => clearInterval(t);
   }, [id]);
+  return null;
+}
+
+/** Answers `n` questions of the test, whatever they are, and stops at the next. */
+function Answer({ n }: { n: number }) {
+  useEffect(() => {
+    let left = n;
+    const el = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    const t = setInterval(() => {
+      if (left <= 0) return clearInterval(t);
+      const part = [0, 1, 2, 3, 4].map((k) => el(`talib-part-${k}`)).find(Boolean);
+      const next = el('talib-next');
+      if (part) return part.click();
+      if (next && next.getAttribute('aria-disabled') !== 'true') {
+        left--;
+        return next.click();
+      }
+      el('talib-opt-0')?.click();
+    }, 60);
+    return () => clearInterval(t);
+  }, [n]);
   return null;
 }
 
@@ -907,21 +941,21 @@ function Page() {
     case 'talib':
     case 'talib-stage':
     case 'talib-gate':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /></Frame>;
     case 'talib-end':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><ScrollTo id="talib-virtue" /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><ScrollTo id="talib-virtue" /></Frame>;
     case 'talib-guide-2':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><PressN id="talib-guide-next" n={2} /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><PressN id="talib-guide-next" n={2} /></Frame>;
     case 'talib-setup-kids':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id={`talib-tile-hadith-${talibKidsRoot}`} /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><Press id={`talib-tile-hadith-${talibKidsRoot}`} /></Frame>;
     case 'talib-setup-suras':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /><Press id="talib-tile-quran-30" /><Press id="talib-sura-78" /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /><Press id="talib-tile-quran-30" /><Press id="talib-sura-78" /></Frame>;
     case 'talib-setup-quran':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-quran-head" /></Frame>;
     case 'talib-setup-riyadh':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-riyadh-head" /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><Press id="talib-source-riyadh-head" /></Frame>;
     case 'talib-setup-settings':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-next-settings" /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><Press id="talib-next-settings" /></Frame>;
     case 'talib-verse':
       return <Frame tab="home"><TalibStudy mode="new" onDone={noop} /></Frame>;
     case 'talib-verse-tafsir':
@@ -939,7 +973,7 @@ function Page() {
     case 'talib-programs-trash-full':
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} trashOpen onCloseTrash={noop} /></Frame>;
     case 'talib-cert-peek':
-      return <Frame tab="home"><TalibScreen onStudy={noop} onTest={noop} onCert={noop} onSetup={noop} /><Press id="talib-gate" /></Frame>;
+      return <Frame tab="home"><TalibScreen onStudy={noop} onReview={noop} onCert={noop} onSetup={noop} /><Press id="talib-gate" /></Frame>;
     case 'talib-programs-rename':
       return <Frame tab="home"><TalibPrograms onOpen={noop} onNew={noop} /><Press id="talib-program-main-rename" /></Frame>;
     case 'talib-programs-new':
@@ -970,9 +1004,18 @@ function Page() {
     case 'talib-review':
       return <Frame tab="hadith"><TalibStudy mode="review" ids={talib.items.slice(0, 1).map((i) => i.id)} onDone={noop} /><Press id="talib-read" /></Frame>;
     case 'talib-stage-review':
-      return <Frame tab="hadith"><TalibStudy mode="stage" onDone={noop} /><Press id="talib-stage-item-1" /></Frame>;
+    case 'talib-stage-review-two':
+      return <Frame tab="hadith"><TalibReview onTest={noop} /><PressN id={`talib-review-${talib.items[1]?.id}`} n={1} /></Frame>;
     case 'talib-test':
       return <Frame tab="hadith"><TalibTest onCert={noop} onDone={noop} /><Press id="talib-opt-1" /></Frame>;
+    case 'talib-test-6':
+    case 'talib-test-11':
+    case 'talib-test-12':
+    case 'talib-test-two-17':
+    case 'talib-test-two-18':
+      return <Frame tab="hadith"><TalibTest onCert={noop} onDone={noop} /><Answer n={Number(page.split('-').pop()) - 1} /></Frame>;
+    case 'talib-test-result':
+      return <Frame tab="hadith"><TalibTest onCert={noop} onDone={noop} /><Answer n={15} /></Frame>;
     case 'talib-cert':
       return <Frame tab="hadith"><TalibCert stage={1} /></Frame>;
     case 'talib-popup':
@@ -1026,6 +1069,10 @@ function Page() {
     case 'quran-save':
     case 'quran-pick':
     case 'quran-options':
+    case 'quran-options-number':
+    case 'quran-options-number-fill':
+    case 'quran-options-number-night':
+    case 'quran-plain-number':
     case 'quran-plain':
     case 'quran-plain-sheet':
     case 'quran-plain-tafsir':
@@ -1057,7 +1104,9 @@ function Page() {
           {page === 'quran-pick' || page === 'quran-plain-pick' ? <Press id="scope-range" /> : null}
           {page === 'quran-save' ? <Press id="mushaf-listen" /> : null}
           {page === 'quran-save' ? <Press id="listen-save" /> : null}
-          {page === 'quran-options' || page === 'quran-plain-options' ? <Press id="mushaf-options" /> : null}
+          {page.startsWith('quran-options') || page === 'quran-plain-options' ? <Press id="mushaf-options" /> : null}
+          {page.startsWith('quran-options-number') ? <ScrollTo id="number-one" /> : null}
+          {page === 'quran-options-number-fill' ? <Press id="number-part-fill" /> : null}
         </Frame>
       );
     }

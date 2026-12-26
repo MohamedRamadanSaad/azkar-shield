@@ -2,7 +2,7 @@
 import { nastaliq } from '../../theme';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { gapsOf, learn, reviewed, stageReviewed, wordsOf } from '../../../domain/talib';
+import { gapsOf, learn, reviewed, wordsOf } from '../../../domain/talib';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
 import { ayahOf } from '../../../domain/talibSources';
@@ -14,12 +14,12 @@ import { useUi } from '../../useUi';
 import { HADITH_TEXT, HadithWords, Steps, VerseBlock, rtlArrow, styles } from './shared';
 import { TALIB_COLORS as K } from './palette';
 
-export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'stage'; ids?: readonly number[]; onDone: () => void }) {
+export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review'; ids?: readonly number[]; onDone: () => void }) {
   const { t, f, tokens: c, rtl, lang } = useUi();
   const v = useTalib();
   // The queue is fixed when the screen opens, so it does not shift as the hadiths are marked.
   const [queue] = useState<readonly TalibHadith[]>(() =>
-    ids ? ids.map((id) => v.byId(id)).filter((x): x is TalibHadith => !!x) : mode === 'new' ? v.nextNew : mode === 'review' ? v.due : v.stageItems,
+    ids ? ids.map((id) => v.byId(id)).filter((x): x is TalibHadith => !!x) : mode === 'new' ? v.nextNew : v.due,
   );
   const [at, setAt] = useState(0);
   const [step, setStep] = useState<0 | 1 | 2>(0);
@@ -37,12 +37,11 @@ export function TalibStudy({ mode, ids, onDone }: { mode: 'new' | 'review' | 'st
 
   // Nothing left to study (today's lesson already done, the page reached again): leave at once
   // rather than show an empty page under the program's title (Mohamed, 20 Dec).
-  const empty = mode !== 'stage' && queue.length === 0;
+  const empty = queue.length === 0;
   useEffect(() => {
     if (empty) onDone();
   }, [empty]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (mode === 'stage') return <StageReview queue={queue} onDone={onDone} />;
   if (!cur) return null;
   const nextHadith = () => {
     if (at + 1 >= queue.length) onDone();
@@ -305,46 +304,6 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
           ) : null}
         </>
       ) : null}
-    </ScrollView>
-  );
-}
-
-/** The whole stage's review: each hadith hidden, revealed one by one, then «راجعتها كلها». */
-function StageReview({ queue, onDone }: { queue: readonly TalibHadith[]; onDone: () => void }) {
-  const { t, f, tokens: c, lang } = useUi();
-  const v = useTalib();
-  const [shown, setShown] = useState<number[]>([]);
-  return (
-    <ScrollView testID="talib-stage" contentContainerStyle={styles.page}>
-      <Text style={[styles.body, { color: c.muted }]}>{t.talib.reciteHint}</Text>
-      {queue.map((q, i) => (
-        <Pressable key={q.id} testID={`talib-stage-item-${i + 1}`} accessibilityRole="button" accessibilityLabel={t.talib.lessonOf(f.num(i + 1), f.num(queue.length))} onPress={() => setShown((x) => (x.includes(i) ? x : [...x, i]))} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Text style={[styles.small, { color: c.accent }]}>{t.talib.lessonOf(f.num(i + 1), f.num(queue.length))}</Text>
-          {q.kind === 'quran' ? (
-            // A verse stays shown; what is recalled is its meaning, revealed on a tap.
-            <>
-              <Text style={[styles.small, { color: SECTION_COLORS.quran }]}>{q.lead}</Text>
-              <VerseBlock entry={q} size={20} />
-              {shown.includes(i) ? <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.muted, writingDirection: 'rtl' }, nastaliq(lang)]}>{q.tafsir}</Text> : <Text style={[styles.small, { color: c.muted }]}>{t.talib.recallMeaning}</Text>}
-            </>
-          ) : (
-            <HadithWords matn={q.matn} hidden={!shown.includes(i)} />
-          )}
-        </Pressable>
-      ))}
-      <Pressable
-        testID="talib-stage-done"
-        accessibilityRole="button"
-        accessibilityState={{ disabled: shown.length < queue.length }}
-        disabled={shown.length < queue.length}
-        onPress={() => {
-          v.update((x) => stageReviewed(x, v.today));
-          onDone();
-        }}
-        style={[styles.btn, { backgroundColor: shown.length < queue.length ? c.chip : c.accent }]}
-      >
-        <Text style={[styles.btnText, { color: shown.length < queue.length ? c.muted : c.onAccent }]}>{t.talib.stageReviewFinish}</Text>
-      </Pressable>
     </ScrollView>
   );
 }

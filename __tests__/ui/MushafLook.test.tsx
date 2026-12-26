@@ -217,4 +217,25 @@ describe('the page colour (Mohamed, 20 Dec: white, yellow, green, blue; yellow b
       expect(StyleSheet.flatten(screen.getByTestId('mushaf-screen').props.style).backgroundColor).toBe(PAPERS[k].page);
     }
   });
+
+  it('«رقم الآية»: a ready shape, then a part and its colour, kept (Mohamed, 26 Dec)', async () => {
+    const { services } = await renderWithApp(<MushafScreen page={22} onBack={jest.fn()} />, { settings: plain });
+    await layout();
+    await screen.findAllByTestId(`ayah-${B142}`);
+    await fireEvent.press(screen.getByTestId('mushaf-options'));
+    const kept = (ayahNumber: object) => waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ quran: expect.objectContaining({ ayahNumber }) })));
+    await fireEvent.press(await screen.findByTestId('number-filled'));
+    await kept({ ring: 'green', fill: 'green', num: 'green' });
+    await fireEvent.press(screen.getByTestId('number-part-fill'));
+    await fireEvent.press(screen.getByTestId('number-ink-red'));
+    await fireEvent.press(screen.getByTestId('number-part-num'));
+    expect(screen.queryByTestId('number-ink-none')).toBeNull();
+    await fireEvent.press(screen.getByTestId('number-ink-ink'));
+    await kept({ ring: 'green', fill: 'red', num: 'ink' });
+    expect(screen.getByTestId('number-filled').props.accessibilityState).toEqual({ selected: true });
+    await fireEvent.press(screen.getByTestId('number-part-fill'));
+    await fireEvent.press(screen.getByTestId('number-ink-none'));
+    await kept({ ring: 'green', fill: 'none', num: 'ink' });
+    expect(screen.getByTestId('number-two').props.accessibilityState).toEqual({ selected: true });
+  });
 });

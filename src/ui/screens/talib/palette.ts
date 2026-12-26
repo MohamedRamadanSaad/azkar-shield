@@ -20,6 +20,10 @@ export const TALIB_COLORS = {
     certLight: '#FFF6D8',
     certInk: '#7A5200',
   },
+  /** A verse's place on the dark cards. */
+  verseDark: '#4CC79A',
+  /** The test's levels, easy to hardest. */
+  levels: { light: ['#0B7A5A', '#8A5F0C', '#A33A2C', '#6B2E7A'], dark: ['#4CC79A', '#D9AE55', '#F0938A', '#CF9BE0'] },
   /** The calm green card behind a virtue or a tafsir. */
   calm: {
     light: '#EEF7F1',

@@ -20,8 +20,6 @@ import { HADITH_SEED, MAX_ID, cleanSources, kindOf, seedOf, spreadGroups, type T
 export const STAGE_SIZE = 10;
 /** Review a memorised hadith this many days after it was learned. */
 export const REVIEW_AFTER = [1, 3, 7] as const;
-/** Days of whole-stage review before its test opens. */
-export const STAGE_REVIEW_DAYS = 2;
 export const PASS_SHARE = 0.8;
 
 export interface TalibItem {
@@ -336,7 +334,6 @@ export function waitsToday(p: TalibState, today: string): boolean {
   const phase = phaseOf(p, today);
   // The test is there to take when the student likes: it reminds only once no new lesson is left.
   if (phase.kind === 'test' && p.finished) return true;
-  if (phase.kind === 'review' && !(p.stageReviews[String(currentStage(p))] ?? []).includes(today)) return true;
   return dueReviews(p, today).length > 0 || newLeft(p, today) > 0;
 }
 
@@ -463,8 +460,7 @@ export function shownStage(s: TalibState): number {
 
 export type Phase =
   | { readonly kind: 'learn' } // new hadiths to memorise in this stage
-  | { readonly kind: 'review'; readonly done: number } // the stage's ten are in: whole-stage review days
-  | { readonly kind: 'test' } // the test is open
+  | { readonly kind: 'test' } // the stage's ten are in: review them, then the test
   | { readonly kind: 'retry'; readonly from: string }; // failed: review the missed ones, test again from this day
 
 export function phaseOf(s: TalibState, today: string): Phase {
@@ -475,8 +471,8 @@ export function phaseOf(s: TalibState, today: string): Phase {
     const from = plusDays(last.day, 1);
     return today >= from ? { kind: 'test' } : { kind: 'retry', from };
   }
-  const done = (s.stageReviews[String(stage)] ?? []).length;
-  return done >= STAGE_REVIEW_DAYS ? { kind: 'test' } : { kind: 'review', done };
+  // The review comes first, on its own page, with the test's button under it (Mohamed, 26 Dec): no days to wait.
+  return { kind: 'test' };
 }
 
 export const passed = (a: Pick<TalibAttempt, 'score' | 'total'>) => a.score >= Math.ceil(a.total * PASS_SHARE);
@@ -509,13 +505,6 @@ export function reviewed(s: TalibState, id: number, today: string): TalibState {
   return { ...s, items: s.items.map((i) => (i.id === id && !i.reviews.includes(today) ? { ...i, reviews: [...i.reviews, today] } : i)) };
 }
 
-/** A whole-stage review session, once a day. */
-export function stageReviewed(s: TalibState, today: string): TalibState {
-  const k = String(currentStage(s));
-  const list = s.stageReviews[k] ?? [];
-  return list.includes(today) ? s : { ...s, stageReviews: { ...s.stageReviews, [k]: [...list, today] } };
-}
-
 /** Records a test: a pass gives the certificate, a miss sends the missed hadiths back to review tomorrow. */
 export function recordTest(s: TalibState, score: number, total: number, wrong: readonly number[], today: string, no: number): TalibState {
   const stage = currentStage(s);
@@ -528,6 +517,13 @@ export function recordTest(s: TalibState, score: number, total: number, wrong: r
     certs: ok ? [...s.certs, { stage, day: today, score, total, no }] : s.certs,
     items: wrong.length ? s.items.map((i) => (wrong.includes(i.id) ? { ...i, again } : i)) : s.items,
   };
+}
+
+/** What a practice test missed goes back to review tomorrow. */
+export function missedAgain(p: TalibState, wrong: readonly number[], today: string): TalibState {
+  if (!wrong.length) return p;
+  const again = plusDays(today, 1);
+  return { ...p, items: p.items.map((i) => (wrong.includes(i.id) ? { ...i, again } : i)) };
 }
 
 // ---------- the test ----------
@@ -599,7 +595,7 @@ export function rng(seed: number) {
     return (x >>> 0) / 4294967296;
   };
 }
-function shuffle<T>(a: readonly T[], r: () => number): T[] {
+export function shuffle<T>(a: readonly T[], r: () => number): T[] {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
@@ -608,19 +604,19 @@ function shuffle<T>(a: readonly T[], r: () => number): T[] {
   return b;
 }
 
-const bare = (w: string) => searchable(w).replace(/[^ء-ي]/g, '');
+export const bare = (w: string) => searchable(w).replace(/[^ء-ي]/g, '');
 /** A word that can be blanked or offered as it stands: letters only, no mark or bracket on it. */
-const plain = (w: string) => !/[«»"،,.:؛!؟?\-()[\]{}]/.test(w);
+export const plain = (w: string) => !/[«»"،,.:؛!؟?\-()[\]{}]/.test(w);
 const SMALL = new Set(['من', 'في', 'على', 'الى', 'ان', 'عن', 'ما', 'لا', 'و', 'او', 'ثم', 'الله', 'قال', 'هو', 'هي', 'كان', 'به', 'له', 'لم', 'ولا', 'يا', 'اذا', 'ان']);
 /**
  * Words never blanked nor offered in a blank's place: the name of Allah and His names (Islamic
  * review, 16 Dec: no other word is shown as a candidate where His name stands).
  */
 const SACRED = /الله|لله|^[وفبل]?(?:رب|ربك|ربكم|ربه|ربي|ربنا|ربها|ربهم|الرب)$|الرحمن|الرحيم|القدوس|العزيز|الغفور|الغفار|الوهاب|الرزاق|العليم|الحكيم|السميع|البصير|اللطيف|الخبير|الحليم|العظيم|الكريم|الرقيب|المجيب|الواسع|الودود|المجيد|الحميد|الحق|القوي|المتين|الولي|الحي|القيوم|الأحد|الاحد|الصمد|القادر|المقتدر|الأول|الاول|الآخر|الظاهر|الباطن|التواب|العفو|الرؤوف|الرءوف|الغني|النور|الهادي|البديع|الوارث|الرشيد|الصبور|الجبار|المتكبر|الخالق|البارئ|المصور|الملك|المؤمن|المهيمن|السلام/;
-const skipWord = (b: string) => SMALL.has(b) || SACRED.test(b);
+export const skipWord = (b: string) => SMALL.has(b) || SACRED.test(b);
 
 /** The word to blank out: the longest meaningful one, from the middle when they tie. */
-function pickWord(words: readonly string[]): number {
+export function pickWord(words: readonly string[]): number {
   let best = -1;
   let score = -1;
   words.forEach((w, i) => {
@@ -646,52 +642,6 @@ export function partsOf(matn: string): string[] {
   const out: string[] = [];
   for (let i = 0; i < w.length; i += size) out.push(w.slice(i, i + size).join(' '));
   return out;
-}
-
-/**
- * One question for each of the stage's lessons, taking turns: complete the missing word, put the
- * parts in order, choose how it ends. The questions follow the stage's own order, which goes down
- * each sura and chapter (Mohamed, 21 Dec: «الراندوم زي ما هو بس يكون مرتب»); which kind of
- * question a lesson gets starts at a turn that moves with each retake, so it is asked another way.
- */
-export function buildTest(items: readonly TestItem[], seed: number): Question[] {
-  const r = rng(seed);
-  const order = items;
-  // Sayings take their choices from sayings, verses from verses.
-  const hadiths = items.filter((x) => x.tafsir === undefined);
-  const allWords = hadiths.flatMap((h) => wordsOf(h.matn).filter((w) => plain(w) && bare(w).length >= 3 && !skipWord(bare(w))));
-  let k = ((seed >>> 0) % 3) - 1;
-  return order.map((h): Question => {
-    if (h.tafsir !== undefined && h.choices?.length) {
-      const answer = String(h.choices[0]);
-      return { kind: 'meaning', id: h.id, tafsir: h.tafsir, answer, options: shuffle([...new Set(h.choices.map(String))], r) };
-    }
-    const i = ++k;
-    const words = wordsOf(h.matn);
-    const kind = (['fill', 'order', 'rest'] as const)[i % 3];
-    if (kind === 'fill' || words.length < 4) {
-      const at = pickWord(words);
-      if (at >= 0) {
-        const answer = words[at];
-        const others = shuffle([...new Map(allWords.map((w) => [bare(w), w])).entries()].filter(([b]) => b !== bare(answer)).map(([, w]) => w), r).slice(0, 3);
-        if (others.length === 3)
-          return { kind: 'fill', id: h.id, before: words.slice(0, at).join(' '), after: words.slice(at + 1).join(' '), answer, options: shuffle([answer, ...others], r) };
-      }
-    }
-    if (kind === 'order') {
-      const parts = partsOf(h.matn);
-      if (parts.length >= 3) {
-        let shuffled = shuffle(parts.map((_, k) => k), r);
-        if (shuffled.every((v, k) => v === k)) shuffled = [...shuffled.slice(1), shuffled[0]];
-        return { kind: 'order', id: h.id, parts, shuffled };
-      }
-    }
-    const cut = Math.max(2, Math.floor(words.length / 2));
-    const ending = (m: string) => wordsOf(m).slice(Math.max(2, Math.floor(wordsOf(m).length / 2))).join(' ');
-    const answer = words.slice(cut).join(' ');
-    const others = shuffle(hadiths.filter((x) => x.id !== h.id).map((x) => ending(x.matn)).filter((e) => e && !/[-()[\]{}]/.test(e) && bare(e) !== bare(answer)), r).slice(0, 3);
-    return { kind: 'rest', id: h.id, start: words.slice(0, cut).join(' '), answer, options: shuffle([answer, ...others], r) };
-  });
 }
 
 /** Whether an answer is right: the chosen option, or the parts' indices in the order chosen. */

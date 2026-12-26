@@ -49,7 +49,8 @@ import { useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 
 import { styles, MENU_AYAH_SIZE, MIC_END, TAJWEED_BTN_END } from '../mushaf/mushafStyles';
-import { FullGlyph, Headphones, LookPicker, MenuItem, PaperPicker, MushafSegmented, ToggleRow } from '../mushaf/MushafControls';
+import { DEFAULT_AYAH_NUMBER, numberColors, sameLook } from '../../domain/ayahNumber';
+import { FullGlyph, Headphones, LookPicker, MenuItem, NumberPicker, PaperPicker, MushafSegmented, ToggleRow } from '../mushaf/MushafControls';
 import { SaveRecitationSheet } from '../mushaf/SaveRecitationSheet';
 import { lastOfSura, ListenSheet } from '../mushaf/ListenSheet';
 import { PlayerBar } from '../mushaf/PlayerBar';
@@ -96,6 +97,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const q = settings.quran;
   const [night, setNight] = useState(q.night || tokens.mode === 'dark');
   const [paper, setPaper] = useState<MushafPaper>(q.paper);
+  const numberLook = settings.quran.ayahNumber;
   const [view, setView] = useState(q.view);
   const [look, setLook] = useState<MushafLook>(q.look);
   const [bold, setBold] = useState(q.bold);
@@ -165,7 +167,11 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
     if (openWithListen) openListen(PAGE_STARTS[page - 1]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [copied, setCopied] = useState(false);
-  const c: MushafColors = mushafColors(look, night, paper);
+  const c: MushafColors = useMemo(() => {
+    const base = mushafColors(look, night, paper);
+    // The page's own ink until something is chosen: nothing is passed, and it draws as it always did.
+    return sameLook(numberLook, DEFAULT_AYAH_NUMBER) ? base : { ...base, number: numberColors(numberLook, night, base.ink) };
+  }, [look, night, paper, numberLook]);
   const plan = settings.wird.plan;
 
   const pageRef = useRef(page);
@@ -716,7 +722,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               ) : (
                 <Text testID="ayah-menu-arabic" accessibilityLanguage="ar" style={[styles.menuAyah, ARABIC_TEXT, { color: c.ink }]}>
                   {selected.text}
-                  <AyahNumberMark aya={selected.aya} size={MENU_AYAH_SIZE} color={c.ink} />
+                  <AyahNumberMark aya={selected.aya} size={MENU_AYAH_SIZE} color={c.ink} number={c.number} />
                 </Text>
               )}
               {showTajweed && ayahRules?.g === selected.g ? (
@@ -895,6 +901,12 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
               setQuran({ paper: v });
             }}
           />
+          {inHafs ? (
+            <>
+              <Text style={[styles.sheetTitle, { color: c.ink }]}>{t.quran.number.title}</Text>
+              <NumberPicker c={c} value={numberLook} night={night} labels={t.quran.number} onChange={(v) => setQuran({ ayahNumber: v })} />
+            </>
+          ) : null}
           <ToggleRow
             c={c}
             label={t.quran.night}

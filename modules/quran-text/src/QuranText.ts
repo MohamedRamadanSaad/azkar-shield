@@ -23,6 +23,8 @@ export interface QuranWordNativeProps extends ViewProps {
   readonly numberTo: number;
   /** The ink, as processColor gives it. */
   readonly color: number;
+  /** The ayah number's own colours: the medallion, its fill (0 for none), the digits; absent, the ink. */
+  readonly numberColors?: readonly number[];
   /** The tajweed runs over `text`, flattened: start, end, start, end… (UTF-16 indexes). Each glyph takes its letter's run. */
   readonly runs: readonly number[];
   /** The colour of each run, as processColor gives it. */

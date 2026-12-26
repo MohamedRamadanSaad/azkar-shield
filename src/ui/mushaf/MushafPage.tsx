@@ -423,7 +423,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                               accessibilityLabel={j === 0 || tokens[j - 1].g !== t.g ? ayahLabel(t.g) : undefined}
                               onPress={onPress}
                               suppressHighlighting
-                              draw={{ word: tail.word, lead: room, trail: 0, runs: colors && t.runs ? t.runs.filter(([s]) => s < tail.word.length) : null, colors, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink }}
+                              draw={{ word: tail.word, lead: room, trail: 0, runs: colors && t.runs ? t.runs.filter(([s]) => s < tail.word.length) : null, colors, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink, number: c.number }}
                               style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                             />
                           </View>
@@ -431,7 +431,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                             <QuranWordText
                               onPress={onPress}
                               suppressHighlighting
-                              draw={{ word: tail.sign, lead: 0, trail: room, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink }}
+                              draw={{ word: tail.sign, lead: 0, trail: room, bold, fontFamily: font ?? FONTS.mushaf, fontSize: lineFs, ink: c.ink, number: c.number }}
                               style={[styles.word, styles.splitText, face, bold && styles.bold, { fontSize: lineFs, color: c.ink }]}
                             />
                           </View>
@@ -460,6 +460,7 @@ export const MushafPage = memo(function MushafPage({ page, lines, width, height,
                             fontFamily: font ?? FONTS.mushaf,
                             fontSize: lineFs,
                             ink: c.ink,
+                            number: c.number,
                           }}
                         />
                       )}

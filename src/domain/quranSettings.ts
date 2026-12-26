@@ -11,6 +11,7 @@ import { TAFSIRS, type TafsirId } from '../data/quranMeta';
 import type { Lang } from './types';
 import { cleanHistory } from './readingHistory';
 import { cleanRecitations } from './recitations';
+import { cleanAyahNumber, DEFAULT_AYAH_NUMBER, type AyahNumberLook } from './ayahNumber';
 import { cleanRiwayat, DEFAULT_RIWAYAT, type RiwayatSettings } from './riwayat';
 import { cleanTasmee, DEFAULT_TASMEE, type TasmeeSettings } from './tasmee';
 
@@ -131,6 +132,8 @@ export interface QuranSettings {
   readonly night: boolean;
   /** The page's paper by day (Mohamed, 20 Dec); the night keeps its own dark page. Was a white switch (16 Dec). */
   readonly paper: MushafPaper;
+  /** «رقم الآية»: the colours of the sign that ends an ayah (Hafs). */
+  readonly ayahNumber: AyahNumberLook;
   readonly listen: ListenSettings;
   /** Saved recitations («تلاوات»). */
   readonly recitations: readonly import('./recitations').Recitation[];
@@ -150,7 +153,7 @@ export interface QuranSettings {
 }
 
 export const DEFAULT_LISTEN: ListenSettings = { reciter: 'minshawi', recent: [], scope: 'open', repeatAyah: 1, repeatRange: 1, pause: 0, follow: true, background: true, keep: true };
-export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, paper: 'yellow', listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true, tajweedHint: false };
+export const DEFAULT_QURAN: QuranSettings = { view: 'pages', look: 'plain', bold: true, page: 1, night: false, paper: 'yellow', ayahNumber: DEFAULT_AYAH_NUMBER, listen: DEFAULT_LISTEN, recitations: [], history: [], riwayat: DEFAULT_RIWAYAT, tafsir: 'muyassar', tasmee: DEFAULT_TASMEE, tajweed: false, tajweedKey: true, tajweedHint: false };
 
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 
@@ -166,6 +169,7 @@ export function cleanQuran(raw: unknown): QuranSettings {
     night: q.night === true,
     // The old white switch: whoever turned it on keeps white; everyone else gets the yellow default.
     paper: MUSHAF_PAPERS.includes(q.paper as MushafPaper) ? (q.paper as MushafPaper) : (q as { white?: unknown }).white === true ? 'white' : 'yellow',
+    ayahNumber: cleanAyahNumber(q.ayahNumber),
     listen: {
       reciter: RECITERS.some((r) => r.id === l.reciter) ? (l.reciter as ReciterId) : DEFAULT_LISTEN.reciter,
       recent: Array.isArray(l.recent) ? (l.recent.filter((id, i, a) => RECITERS.some((r) => r.id === id) && a.indexOf(id) === i) as ReciterId[]) : [],

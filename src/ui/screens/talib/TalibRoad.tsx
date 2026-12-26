@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { PASS_SHARE, STAGE_REVIEW_DAYS, STAGE_SIZE } from '../../../domain/talib';
+import { PASS_SHARE, STAGE_SIZE } from '../../../domain/talib';
 import { useApp } from '../../../state/AppState';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
@@ -10,6 +10,7 @@ import { physicalLeft } from '../../sides';
 import { opening, useTalib, type TalibHadith } from '../../talibData';
 import { useUi } from '../../useUi';
 import { CertPeek } from './TalibCert';
+import { EXAM_FIRST, EXAM_NEXT, PRACTICE_FROM } from '../../../domain/talibExam';
 import { TalibSetup, TalibVirtue } from './TalibSetup';
 import { HADITH_TEXT, TALIB_TINT, styles } from './shared';
 import { TALIB_COLORS as K } from './palette';
@@ -17,10 +18,9 @@ import { TALIB_COLORS as K } from './palette';
 // ---------------------------------------------------------------- the road
 
 interface HomeProps {
-  readonly onStudy: (mode: 'new' | 'review' | 'stage', ids?: readonly number[]) => void;
-  readonly onTest: () => void;
-  /** «اختبار حرّ» from what is memorised (Mohamed, 21 Dec). */
-  readonly onFree?: () => void;
+  readonly onStudy: (mode: 'new' | 'review', ids?: readonly number[]) => void;
+  /** The review page: the stage's before its test, or what is learned so far (Mohamed, 26 Dec). */
+  readonly onReview: () => void;
   readonly onCert: (stage: number) => void;
   readonly onSetup: () => void;
 }
@@ -80,27 +80,26 @@ export function TalibGuide({ onDone }: { onDone: () => void }) {
   );
 }
 
-function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { onGuide: () => void }) {
+function TalibRoad({ onStudy, onReview, onCert, onGuide }: HomeProps & { onGuide: () => void }) {
   const { t, f, tokens: c, rtl } = useUi();
   const v = useTalib();
   const { s, phase, stage, shown, shownItems, nextNew, due } = v;
-  const { settings } = useApp();
-  const otherLearned = settings.talibPrograms.some((p) => p.items.length > 0);
   const total = STAGE_SIZE;
-  const need = Math.ceil(total * PASS_SHARE);
+  const asked = stage > 1 ? EXAM_NEXT : EXAM_FIRST;
+  const need = Math.ceil(asked * PASS_SHARE);
   // the road's end: the certificate it leads to, shown locked (Mohamed, 16 Dec)
   const [peek, setPeek] = useState(false);
 
-  // The ten just completed: their two review days, then their test. Beside the day's new lesson,
+  // The ten just completed: their review, then their test. Beside the day's new lesson,
   // never instead of it: the next ten begin by themselves (Mohamed, 26 Dec).
   const exam = (() => {
     if (phase.kind === 'test')
       return (
         <View testID="talib-today-test" style={[styles.card, { backgroundColor: K.gold.card, borderColor: K.gold.border }]}>
           <Text style={[styles.h2, { color: K.gold.ink }]}>{t.talib.testOpen(v.stageTitle(stage))}</Text>
-          <Text style={[styles.body, { color: K.gold.ink }]}>{t.talib.testHint(f.num(need), f.num(total))}</Text>
-          <Pressable testID="talib-test-start" accessibilityRole="button" onPress={onTest} style={[styles.btn, { backgroundColor: K.gold.button }]}>
-            <Text style={[styles.btnText, { color: K.onBadge }]}>{t.talib.testStart}</Text>
+          <Text style={[styles.body, { color: K.gold.ink }]}>{t.talib.testHint(f.num(need), f.num(asked))}</Text>
+          <Pressable testID="talib-test-start" accessibilityRole="button" onPress={onReview} style={[styles.btn, { backgroundColor: K.gold.button }]}>
+            <Text style={[styles.btnText, { color: K.onBadge }]}>{t.talib.reviewThenTest}</Text>
           </Pressable>
         </View>
       );
@@ -110,20 +109,6 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
           <Text style={[styles.body, { color: c.ink }]}>{t.talib.retry}</Text>
         </View>
       );
-    if (phase.kind === 'review') {
-      const doneToday = (s.stageReviews[String(stage)] ?? []).includes(v.today);
-      return (
-        <View testID="talib-today-stage" style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
-          <Text style={[styles.h2, { color: c.ink }]}>{t.talib.stageReview(f.num(Math.min(phase.done + (doneToday ? 0 : 1), STAGE_REVIEW_DAYS)), f.num(STAGE_REVIEW_DAYS))}</Text>
-          <Text style={[styles.body, { color: c.muted }]}>{doneToday ? t.talib.stageReviewDoneToday : t.talib.stageReviewHint}</Text>
-          {doneToday ? null : (
-            <Pressable testID="talib-stage-review" accessibilityRole="button" onPress={() => onStudy('stage')} style={[styles.btn, { backgroundColor: c.accent }]}>
-              <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.stageReviewStart}</Text>
-            </Pressable>
-          )}
-        </View>
-      );
-    }
     return null;
   })();
 
@@ -171,7 +156,7 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
       </View>
       {today}
       {exam}
-      {due.length && phase.kind !== 'review' ? (
+      {due.length ? (
         <View testID="talib-today-review" style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
           <Text style={[styles.label, styles.grow, { color: c.ink }]}>{t.talib.reviewToday(f.num(due.length))}</Text>
           <Pressable testID="talib-review" accessibilityRole="button" onPress={() => onStudy('review')} style={[styles.btnSmall, { backgroundColor: c.accentSoft }]}>
@@ -179,10 +164,10 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
           </Pressable>
         </View>
       ) : null}
-      {onFree && (s.items.length || otherLearned) ? (
-        <Pressable testID="talib-free-open" accessibilityRole="button" onPress={onFree} style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
+      {phase.kind !== 'test' && s.items.length >= PRACTICE_FROM ? (
+        <Pressable testID="talib-practice" accessibilityRole="button" onPress={onReview} style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.line }]}>
           <Icon name="contents" size={18} color={c.accent} />
-          <Text style={[styles.label, styles.grow, { color: c.ink }]}>{t.talib.freeOpen}</Text>
+          <Text style={[styles.label, styles.grow, { color: c.ink }]}>{t.talib.practice}</Text>
           <Icon name={rtl ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
         </Pressable>
       ) : null}
@@ -191,7 +176,7 @@ function TalibRoad({ onStudy, onTest, onCert, onGuide, onFree }: HomeProps & { o
         items={shownItems}
         gate={phase.kind === 'test' && shown === stage ? 'open' : 'locked'}
         onStation={(id) => onStudy('review', [id])}
-        onGate={() => (phase.kind === 'test' && shown === stage ? onTest() : setPeek(true))}
+        onGate={() => (phase.kind === 'test' && shown === stage ? onReview() : setPeek(true))}
       />
       {peek ? <CertPeek stage={shown} items={shownItems} onClose={() => setPeek(false)} /> : null}
       <TalibVirtue />

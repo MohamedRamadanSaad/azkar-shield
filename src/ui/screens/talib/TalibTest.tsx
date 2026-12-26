@@ -2,12 +2,12 @@
 import { nastaliq } from '../../theme';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { PASS_SHARE, buildTest, certNo, isRight, passed, recordTest, type Question } from '../../../domain/talib';
+import { PASS_SHARE, certNo, isRight, missedAgain, passed, recordTest, type Question, type TestItem } from '../../../domain/talib';
 import { useApp } from '../../../state/AppState';
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
 import { ayahOf, kindOf } from '../../../domain/talibSources';
-import { freeMissed } from '../../../domain/talibFree';
+import { EXAM_STEP, buildExam, examItems, examPlan } from '../../../domain/talibExam';
 import { lessonBook, useTalib, useVerseChoices } from '../../talibData';
 import { tafsirCredit } from '../../quranUi';
 import { useUi } from '../../useUi';
@@ -17,28 +17,37 @@ import { TALIB_COLORS as K } from './palette';
 
 // ---------------------------------------------------------------- the test
 
-export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => void; onDone: () => void; ids?: readonly number[] }) {
+/**
+ * The test (Mohamed, 26 Dec): 15 questions, 20 from the second stage, harder every five. Opened before the
+ * stage's test is due it is a practice of what is learned so far: no certificate, the missed back to review.
+ */
+export function TalibTest({ onCert, onDone }: { onCert: (stage: number) => void; onDone: () => void }) {
   const { t, f, tokens: c, lang } = useUi();
   const v = useTalib();
-  const { clock, updateSettings } = useApp();
-  // «اختبار حرّ» (Mohamed, 21 Dec): the lessons chosen, no certificate, the missed back to review.
-  const free = !!ids;
-  // The lessons asked, kept from the start: once passed, the programme moves on to the next stage.
-  const [askedIds] = useState(() => ids ?? v.stageItems.map((x) => x.id));
+  const { clock } = useApp();
+  // What is asked and how hard, kept from the start: once passed, the programme moves on to the next stage.
+  const [exam] = useState(() => {
+    const { practice, current, earlier } = examItems(v.s, v.today);
+    const seed = practice ? Math.floor(clock().getTime() / 60_000) : v.stage * 1000 + v.s.attempts.length + 7;
+    return { practice, seed, plan: examPlan(current, earlier, seed) };
+  });
+  const free = exam.practice;
+  const askedIds = useMemo(() => [...new Set(exam.plan.map((x) => x.id))], [exam]);
   const items = askedIds.map((id) => v.byId(id)).filter((x): x is NonNullable<typeof x> => !!x);
   // The stage being tested, kept: once passed, the programme moves on to the next one.
   const [stage] = useState(v.stage);
   // A verse is asked about its meaning: the test waits until the verses and their tafsir are in.
-  const [verseGs] = useState(() => askedIds.filter((id) => kindOf(id) === 'quran').map(ayahOf));
+  const verseGs = useMemo(() => askedIds.filter((id) => kindOf(id) === 'quran').map(ayahOf), [askedIds]);
   const choices = useVerseChoices(verseGs);
   const ready = !!choices && items.length > 0 && items.every((x) => x.kind !== 'quran' || (x.verses?.length && x.tafsir));
   const optionOf = useMemo(() => new Map([...(choices?.values() ?? [])].flat().map((o) => [String(o.g), o])), [choices]);
   const questions = useMemo<Question[]>(
     () =>
       ready
-        ? buildTest(
-            items.map((x) => (x.kind === 'quran' ? { id: x.id, matn: x.matn, tafsir: x.tafsir ?? '', choices: (choices.get(ayahOf(x.id)) ?? []).map((o) => o.g) } : { id: x.id, matn: x.matn })),
-            free ? Number(v.today.replace(/-/g, '')) + items.length : stage * 1000 + v.s.attempts.length + 7,
+        ? buildExam(
+            exam.plan,
+            new Map(items.map((x): [number, TestItem] => [x.id, x.kind === 'quran' ? { id: x.id, matn: x.matn, tafsir: x.tafsir ?? '', choices: (choices.get(ayahOf(x.id)) ?? []).map((o) => o.g) } : { id: x.id, matn: x.matn }])),
+            exam.seed,
           )
         : [],
     [ready], // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +67,7 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
           <Text testID="talib-score" style={[styles.medalText, { color: c.accent }]}>{t.talib.score(f.num(result.score), f.num(total))}</Text>
         </View>
         <Text accessibilityRole="header" style={[styles.h1, { color: c.ink }]}>{t.talib.freeDone}</Text>
-        <Text style={[styles.body, styles.center, { color: c.muted }]}>{result.wrong.length ? t.talib.freeMissed(f.num(result.wrong.length)) : t.talib.freeAll}</Text>
+        <Text style={[styles.body, styles.center, { color: c.muted }]}>{result.wrong.length ? t.talib.freeMissed(f.num(total - result.score)) : t.talib.freeAll}</Text>
         {result.wrong.map((id) => {
           const x = v.byId(id);
           return x ? (
@@ -87,7 +96,7 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
         {ok ? (
           <>
             <Text style={[styles.body, styles.center, { color: c.muted }]}>{t.talib.medal(v.stageTitle(stage))}</Text>
-            {result.wrong.length ? <Text style={[styles.body, styles.center, { color: c.muted }]}>{t.talib.missed(f.num(result.wrong.length))}</Text> : null}
+            {result.wrong.length ? <Text style={[styles.body, styles.center, { color: c.muted }]}>{t.talib.missed(f.num(total - result.score))}</Text> : null}
             <Pressable testID="talib-show-cert" accessibilityRole="button" onPress={() => onCert(stage)} style={[styles.btn, styles.stretch, { backgroundColor: c.accent }]}>
               <Text style={[styles.btnText, { color: c.onAccent }]}>{t.talib.showCert}</Text>
             </Pressable>
@@ -136,9 +145,11 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
       setOrder([]);
       return;
     }
-    const wrong = questions.filter((qq, i) => !isRight(qq, all[i])).map((qq) => qq.id);
-    const score = total - wrong.length;
-    if (free) updateSettings((x) => ({ ...x, talib: freeMissed(x.talib, wrong, v.today), talibPrograms: x.talibPrograms.map((p) => freeMissed(p, wrong, v.today)) }));
+    const missed = questions.filter((qq, i) => !isRight(qq, all[i])).map((qq) => qq.id);
+    const score = total - missed.length;
+    // A lesson may be asked twice: it is corrected, and comes back to review, once.
+    const wrong = [...new Set(missed)];
+    if (free) v.update((x) => missedAgain(x, wrong, v.today));
     else v.update((x) => recordTest(x, score, total, wrong, v.today, certNo(clock().getTime())));
     setResult({ score, wrong });
   };
@@ -151,10 +162,21 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
   return (
     <ScrollView testID="talib-test" contentContainerStyle={styles.page}>
       <Text style={[styles.small, { color: c.muted }]}>{t.talib.question(f.num(at + 1), f.num(total))}</Text>
-      <View style={styles.progress}>
-        {questions.map((_, i) => (
-          <View key={i} style={[styles.progressStep, { backgroundColor: i < at ? c.accent : c.chip }]} />
-        ))}
+      <View testID="talib-levels" style={styles.levels}>
+        {Array.from({ length: Math.ceil(total / EXAM_STEP) }, (_, l) => {
+          const here = Math.floor(at / EXAM_STEP) === l;
+          const tint = K.levels[c.mode === 'dark' ? 'dark' : 'light'][l];
+          return (
+            <View key={l} accessible accessibilityLabel={t.talib.levels[l]} accessibilityState={{ selected: here }} style={styles.level}>
+              <View style={styles.progress}>
+                {questions.slice(l * EXAM_STEP, (l + 1) * EXAM_STEP).map((_q, i) => (
+                  <View key={i} style={[styles.progressStep, { backgroundColor: l * EXAM_STEP + i <= at ? tint : c.chip }]} />
+                ))}
+              </View>
+              <Text maxFontSizeMultiplier={1.15} style={[styles.levelText, { color: here ? tint : c.muted }]}>{t.talib.levels[l]}</Text>
+            </View>
+          );
+        })}
       </View>
       <Text accessibilityRole="header" style={[styles.h2, { color: c.ink }]}>{t.talib.q[q.kind]}</Text>
       {q.kind === 'fill' ? (
