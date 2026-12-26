@@ -29,8 +29,10 @@ export const HUES = { green: '#0E7A53', amber: '#B7791F', violet: '#6B4FA0', blu
  * A line of text as wide as its own words is measured a hair too narrow on some phones (Samsung), and its last
  * word drops to a line nobody sees: «جرّب رقمًا» for «جرّب رقمًا آخر» (Mohamed, 25 Dec). A space at the end is
  * measured with the words but never needs room of its own, so the words always fit.
+ * In Arabic and Urdu what starts with Latin letters still reads from the right: «Test محفظ ١» stood as «محفظ ١ Test»
+ * alone and the other way round in a list (Mohamed, 26 Dec).
  */
-export const whole = (text: string) => `${text} `;
+export const whole = (text: string) => `${/^[A-Za-z]/.test(text) && (academyLang === 'ar' || academyLang === 'ur') ? '\u200F' : /^[\u0600-\u06FF]/.test(text) && academyLang !== 'ar' && academyLang !== 'ur' && /[A-Za-z]/.test(text) ? '\u200E' : ''}${text} `;
 
 export function useRed() {
   return RED[useUi().tokens.mode];
@@ -209,7 +211,7 @@ export function Button({ text, onPress, testID, kind = 'main', icon, busy = fals
       style={({ pressed }) => [styles.button, flex && styles.flex, main ? { backgroundColor: c.accent } : { backgroundColor: c.card, borderWidth: 1, borderColor: c.line }, (pressed || off) && styles.pressed]}
     >
       {busy ? <ActivityIndicator color={ink} /> : icon ? <Icon name={icon} size={20} color={ink} /> : null}
-      <Text style={[styles.buttonText, !icon && !busy && styles.words, { color: ink }]}>{whole(text)}</Text>
+      <Text style={[styles.buttonText, !icon && !busy && styles.grow, { color: ink }]}>{whole(text)}</Text>
     </Pressable>
   );
 }
@@ -376,6 +378,9 @@ export const styles = StyleSheet.create({
   avatarText: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 26 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 56, paddingVertical: 9 },
   words: { flex: 1, minWidth: 0 },
+  // As wide as the button where the button has a width, and its own words where it has none: with no basis of its own
+  // the words of a button in a row counted as nothing, and «إلغاء» was a strip (Mohamed, 26 Dec).
+  grow: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 },
   rowTitle: { alignSelf: 'flex-start', fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 23 },
   rowSub: { alignSelf: 'flex-start', fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20 },
   check: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },

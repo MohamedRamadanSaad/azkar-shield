@@ -225,6 +225,8 @@ export function openForTarget(target: string): TargetOpen {
   if (isTalibTarget(target)) return { route: { name: 'talibPrograms', back: { name: 'home' } } };
   if (target === 'wird') return { route: { name: 'wird' } };
   if (target === 'kahf') return { route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } };
+  // The cup waits on the home page itself.
+  if (target === 'cup') return { route: { name: 'home' } };
   if (target === 'academy') return { route: { name: 'academy', view: { at: 'home' }, back: { name: 'home' } } };
   // The regular sunnah: its hadith in the encyclopedia; the Friday line has none, so the adhan screen's prayer list (home).
   if (target.startsWith('rawatib:')) {
@@ -233,6 +235,9 @@ export function openForTarget(target: string): TargetOpen {
   }
   return { route: { name: 'azkar', kind: target as SessionKind, essential: false } };
 }
+
+/** Something that reached him from an academy: which of «الإشعارات» it is. */
+export const alertTarget = (target: string): string | null => (target.startsWith('academyalert:') ? target.slice(13) : null);
 
 /** Whether a tapped notification is the programme's (its lesson, or the question after the prayer). */
 export const isTalibTarget = (target: string) => target === 'talib' || target.startsWith('talib:') || target.startsWith('talibquiz:');
@@ -252,12 +257,12 @@ export function openTalibTarget(target: string, settings: Settings, today: strin
 }
 
 /** The app's links: the wird widget's muslimshield://wird and the adhan alarm's muslimshield://adhan/<prayer>. */
-export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind; readonly circle?: string } {
+export function parseDeepLink(url: string | null | undefined): { readonly wird: boolean; readonly adhan: PrayerId | null; readonly azkar?: SessionKind; readonly circle?: string; readonly cup?: true } {
   if (!url) return { wird: false, adhan: null };
   const adhan = /^muslimshield:\/\/adhan\/(fajr|dhuhr|asr|maghrib|isha)/.exec(url);
   // The prayer widgets' shield and azkar lines (20 Dec): muslimshield://azkar/m or /e.
   const azkar = /^muslimshield:\/\/azkar\/(m|e)\b/.exec(url);
   // An academy's invitation, from its page on the site (sabil-elmomneen.org/join/<code>).
   const circle = /^muslimshield:\/\/circle\/([A-Za-z0-9]{6})\b/.exec(url);
-  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}), ...(circle ? { circle: circle[1].toUpperCase() } : {}) };
+  return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}), ...(circle ? { circle: circle[1].toUpperCase() } : {}), ...(/^muslimshield:\/\/cup\b/.test(url) ? { cup: true as const } : {}) };
 }

@@ -13,7 +13,7 @@ import { playingAdhan } from '../../services/adhanPlayback';
 import { availableBuild } from '../../services/appUpdate';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../../services/notifications';
 import { purgeRecordings } from '../../services/tasmeeRecordings';
-import { isTalibTarget, openForTarget, parseDeepLink, type Route } from '../routes';
+import { alertTarget, isTalibTarget, openForTarget, parseDeepLink, type Route } from '../routes';
 import { useOnForeground } from '../useOnForeground';
 
 /** «تحديث متاح»: what Play offers this phone, asked at launch and whenever the app comes back. */
@@ -102,9 +102,11 @@ export function useAdhanScreen(adhanScreen: boolean, arrivals?: AdhanArrivalSour
 }
 
 /** A tapped notification: the adhan screen comes first; any other gives way to the tapping azkar. */
-export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openTalib: (target: string) => void): void {
+export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openTalib: (target: string) => void, openAcademy: (target: string) => void): void {
   const talib = useRef(openTalib);
   talib.current = openTalib;
+  const school = useRef(openAcademy);
+  school.current = openAcademy;
   useEffect(
     () =>
       opens?.subscribe((target) => {
@@ -112,6 +114,7 @@ export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNud
           if (!toNudge()) talib.current(target);
           return;
         }
+        if (alertTarget(target)) return school.current(target);
         const open = openForTarget(target);
         if ('adhan' in open) showAdhan(open.adhan);
         else if (!toNudge()) setRoute(open.route);
@@ -133,6 +136,7 @@ export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void
       if (link.azkar && !toNudge()) setRoute({ name: 'azkar', kind: link.azkar, essential: false });
       if (link.adhan) showAdhan(link.adhan);
       if (link.circle) openCircle(link.circle);
+      if (link.cup) setRoute({ name: 'home' });
     };
     Linking.getInitialURL().then(open).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => open(e.url));

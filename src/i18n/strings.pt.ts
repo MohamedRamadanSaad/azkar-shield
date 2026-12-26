@@ -1170,7 +1170,7 @@ export const pt: Strings = {
     search: 'Procurar uma secção',
     closeSearch: 'Fechar a pesquisa',
     noMatch: 'Nenhuma secção com esse nome',
-    sections: { reading: 'Leitura', tools: 'Ferramentas', app: 'A aplicação' },
+    sections: { reading: 'Leitura', programs: 'Programas', tools: 'Ferramentas', app: 'A aplicação' },
   },
   counts: {
     /** The two tabs of the azkar page's settings. */

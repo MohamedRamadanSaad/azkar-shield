@@ -55,14 +55,14 @@ export function Start({ nav }: { nav: AcademyNav }) {
           }}
         />
       ) : null}
-      <Heading>{A.start.pick}</Heading>
-      <SearchRow testID="find" query={find.query} onQuery={(query) => setFind({ ...find, query })} hint={A.manage.find.search} on={on} onOpen={() => setSheet('filter')} />
+      {data.academies.length ? <Heading>{A.start.pick}</Heading> : null}
+      {data.academies.length ? <SearchRow testID="find" query={find.query} onQuery={(query) => setFind({ ...find, query })} hint={A.manage.find.search} on={on} onOpen={() => setSheet('filter')} /> : null}
       {shown.map((a) => (
         <Pressable key={a.id} testID={`academy-${a.id}`} accessibilityRole="button" accessibilityLabel={[a.name, a.place, ...facts(a, f)].filter(Boolean).join(A.comma)} onPress={() => open(a)} style={({ pressed }) => (pressed ? k.pressed : null)}>
           <AcademyTop a={a} end={<Chevron direction={rtl ? 'left' : 'right'} size={20} color="#FFFFFF" />} />
         </Pressable>
       ))}
-      {shown.length ? null : (
+      {shown.length || !data.academies.length ? null : (
         <>
           <Hint center testID="find-none">{A.manage.find.none}</Hint>
           <Button testID="find-clear" kind="soft" text={A.manage.find.clear} onPress={() => setFind(FIND_ALL)} />
@@ -103,6 +103,18 @@ const facts = (a: Academy, f: ReturnType<typeof useUi>['f']): string[] => [
   ...(a.members ? [A.manage.members(a.members, f.num(a.members))] : []),
 ];
 
+/** The five stars of an academy, its average and how many gave it; empty ones while nobody has (Mohamed, 27 Dec). */
+function Stars({ id, stars, raters }: { id: string; stars: number; raters: number }) {
+  const { f } = useUi();
+  const full = Math.round(stars / 10);
+  return (
+    <View testID={`academy-stars-${id}`} style={l.fact}>
+      {[1, 2, 3, 4, 5].map((n) => <Icon key={n} name="star" size={15} color={n <= full ? '#FFD479' : 'rgba(255,255,255,0.55)'} fill={n <= full ? '#FFD479' : 'none'} />)}
+      <Text style={l.factText}>{whole(raters ? `${tenths(stars, f)} (${f.num(raters)})` : A.manage.panel.noRating)}</Text>
+    </View>
+  );
+}
+
 /** An academy's card. `all`: on its own page, with every one of its pages; on the list only the first two. */
 export function AcademyTop({ a, end, all = false }: { a: Academy; end?: ReactNode; all?: boolean }) {
   const { f } = useUi();
@@ -115,20 +127,14 @@ export function AcademyTop({ a, end, all = false }: { a: Academy; end?: ReactNod
         <View style={k.words}>
           <Text style={k.onColor}>{whole(a.name)}</Text>
           <Text style={k.onColorSub}>{whole([kind, a.place].filter(Boolean).join(A.comma))}</Text>
-          {a.rating?.raters || a.members ? (
-            <View style={l.facts}>
-              {a.rating?.raters ? (
-                <View testID={`academy-stars-${a.id}`} style={l.fact}>
-                  <Icon name="star" size={15} color="#FFD479" fill="#FFD479" />
-                  <Text style={l.factText}>{whole(tenths(a.rating.stars, f))}</Text>
-                </View>
-              ) : null}
-              {a.members ? <Text style={l.factText}>{whole(A.manage.members(a.members, f.num(a.members)))}</Text> : null}
-            </View>
-          ) : null}
         </View>
         {all ? null : <AcademyLinks id={a.id} name={a.name} links={links} max={2} />}
         {end}
+      </View>
+      {/* Under the name and its links, the whole width of the card: nothing of it breaks in two. */}
+      <View style={l.facts}>
+        <Stars id={a.id} stars={a.rating?.raters ? a.rating.stars : 0} raters={a.rating?.raters ?? 0} />
+        {a.members ? <Text style={l.factText}>{whole(A.manage.members(a.members, f.num(a.members)))}</Text> : null}
       </View>
       {all ? <AcademyLinks id={a.id} name={a.name} links={links} /> : null}
     </AcademyCard>
@@ -176,7 +182,7 @@ function FilterSheet({ visible, onClose, list, find, onChange }: { visible: bool
       </SheetBody>
       <View style={k.buttons}>
         <Button testID="find-show" flex text={t.show(f.num(n))} onPress={onClose} />
-        <Button testID="find-reset" kind="soft" text={t.clear} onPress={() => onChange({ ...FIND_ALL, query: find.query })} />
+        <Button testID="find-reset" flex kind="soft" text={t.clear} onPress={() => onChange({ ...FIND_ALL, query: find.query })} />
       </View>
     </BottomSheet>
   );
@@ -208,7 +214,7 @@ function CodeSheet({ visible, onClose, onFound }: { visible: boolean; onClose: (
 }
 
 const l = StyleSheet.create({
-  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   factText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21, color: '#FFFFFF' },
   code: { fontFamily: FONTS.bold, fontSize: 20, letterSpacing: 3, textAlign: 'center' },

@@ -59,9 +59,11 @@ import type { Settings } from '../../src/domain/types';
 import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
+import { WinnerCup } from '../../src/ui/components/WinnerCup';
 import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
 import { academy } from '../../src/ui/academy/store';
 import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
+import { httpAcademyApi } from '../../src/services/academyApi';
 import { demoAcademyApi } from '../../src/services/academyDemo';
 import type { Academy, Me, StaffContest, StudentHome } from '../../src/domain/academy';
 import { planItems } from '../../src/domain/academyFollow';
@@ -454,7 +456,7 @@ const services = {
   updateWidgets: async () => undefined,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   quran: memoryQuran(require('../quran/sample.json')),
-  stats: memoryStatsStore(page === 'stats-store' ? STORE_MONTH : { sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
+  stats: memoryStatsStore(page === 'app-live' ? undefined : page === 'stats-store' ? STORE_MONTH : { sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
 };
 const noop = () => undefined;
 const asyncNoop = async () => undefined;
@@ -526,7 +528,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'wird', group: 'reading', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', group: 'reading', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
               { key: 'riyadh', group: 'reading', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
-              { key: 'academy', group: 'reading' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
+              { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
+              { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'qibla', group: 'tools', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },
@@ -579,6 +582,7 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'account' }, 'academy-settings': { at: 'account' }, 'academy-out': { at: 'account' }, 'academy-wipe': { at: 'account' }, 'academy-photo': { at: 'account' }, 'academy-me-staff': { at: 'account' }, 'academy-none': { at: 'contests' }, 'academy-only': { at: 'contests' }, 'academy-filtering': { at: 'pupils' }, 'academy-filtered': { at: 'pupils' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
+  'academy-marks': { at: 'marks', id: 'c1' }, 'academy-alerts': { at: 'alerts' }, 'academy-alerts-staff': { at: 'alerts' },
   'academy-not-staff': { at: 'home' },
   'academy-attendance': { at: 'attendance' }, 'academy-came': { at: 'attendance' }, 'academy-lost': { at: 'lost' }, 'academy-timetable': { at: 'table' }, 'academy-holiday': { at: 'table' }, 'academy-news': { at: 'news' }, 'academy-news-new': { at: 'news' }, 'academy-plan': { at: 'plan', id: 's2' }, 'academy-plan-again': { at: 'plan', id: 's2' },
   'academy-exams': { at: 'exams' }, 'academy-exam-new': { at: 'exams' }, 'academy-exam-one': { at: 'exams' }, 'academy-certs': { at: 'certs' }, 'academy-report': { at: 'report' }, 'academy-watch': { at: 'watch' }, 'academy-branches': { at: 'branches' }, 'academy-branch-new': { at: 'branches' }, 'academy-log': { at: 'log' }, 'academy-cups': { at: 'cups' },
@@ -602,7 +606,7 @@ const ACADEMY_PRESS: Record<string, string[]> = {
 };
 /** A drawn face, for the pages that show a picture. */
 const FACE = 'data:image/webp;base64,UklGRl4CAABXRUJQVlA4IFICAADwGACdASrAAMAAPrVaqE2nJaQiJ9ZoSOAWiWdu4W0Q2J8zP3sW4jqVaqvAWuzc839yrNEhh7c839jmcrfWm/T2vyAObTD24s2HbA7yW0DWB0yZoVpSrLibB0FWYVExt+ig8TntI1gh6s3FuVFrJ1pWrT4RdAnCPXEIEQE2+VWaIElgTCvgm0gKjV2zTrAMy5gAAtu1v1+3fr5mw3jQrd8qj9QjRAneq413Z0LRDmYQ6KqEKmZOD/7NQk+5VYdjA/IDRy4Rn6xWhiE86OAOUv4AAP77kFvzbyNvo5VX985J/DkQCTKIgAVodD6DzpfJvjO7o7DukleNiGLntUOjrbZYXo3MltMyBkbNJFg5LgbJaB+XBTzYZO7/sAN+rj88++XAHVBaFHoGARQ4Pq1ZvcYLgQHff6ig8mS74KtPJxYKthPvqYo87Cjr384Tm62Jy9Zu0PfPjiJn8g4m6cKeBoZ89Skv0zHu2syNza2Nf/2HACV8hHON/Pl+stl5K3zPLcg5AtmxPhMi0eYouVqfMY0ymNqsydYNE6FL7GFVjhLSw5ipsGD88WAfvMOBiEb3zOQjT3ebhK5gTVMgymKTrl9Zm8Yh+hwRQSqyyARe/xKMts5v+l4oehkUFlqxznkxO5J+l2hYnaCYlPooCoMNaBQbIhwW2bhDFvXMK2fhworkcMuQq73zBQBWOkUpGkW+QT8BaACQJGfnies7vKfhR5+B2cF02F+/L5mEClL/z4MkNpOzXKzKT364LMlpADaMaqu6603bg/25ofXErBsXVST34AA=';
-const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff'];
+const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff', 'marks', 'alerts-staff'];
 function AcademyPage() {
   const [ready, setReady] = useState(false);
   const { tokens, rtl, t } = useUi();
@@ -612,7 +616,7 @@ function AcademyPage() {
   useEffect(() => {
     void (async () => {
       const api = demoAcademyApi(() => NOW, 0);
-      const role = ACADEMY_STAFF.includes(what) ? (what in ACADEMY_RUN || ['announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request'].includes(what) ? 'admin' : 'teacher') : 'student';
+      const role = ACADEMY_STAFF.includes(what) ? (what in ACADEMY_RUN || ['announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request', 'marks', 'alerts-staff'].includes(what) ? 'admin' : 'teacher') : 'student';
       const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
       const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
       const { academies } = await api.get<{ academies: Academy[] }>('academies');
@@ -646,12 +650,12 @@ function AcademyPage() {
             await api.putAudio(`submissions/${b.id}/audio`, 'x', 84);
             await api.send('POST', `submissions/${b.id}`, { grade: 'repeat', reply: 'أحسنت، بقي موضعان فقط.', notes: [{ at: 14, text: 'قف على رأس الآية، ولا تصل الثانية بالثالثة' }, { at: 52, text: 'أطِل المدّ، وأعدها ثلاث مرات' }] });
             await api.send('POST', 'submissions', { student: id, kind: 'question', body: 'هل أراجع جزء عمّ مع الحفظ الجديد؟' });
-            if (['myday', 'result', 'home', 'contests', 'account', 'only'].includes(what)) {
+            if (['myday', 'result', 'alerts', 'home', 'contests', 'account', 'only'].includes(what)) {
               const today = dateKey(NOW);
               const five = { fajr: 'm+', dhuhr: 'm+', asr: 'm', maghrib: 'h+', isha: 'm' };
               for (let i = 1; i <= 18; i += 1) if (i % 7) await api.send('PUT', 'days', { student: id, day: addDaysToKey(today, -i), morning: 2, evening: i % 5 ? 2 : 0, dhikr: 100, beads: 33, prayers: five });
               await api.send('POST', 'contests/c1/enter', { student: id });
-              if (what === 'result') {
+              if (what === 'result' || what === 'alerts') {
                 await api.send('PUT', 'contests/c1/marks', { student: id, quran: 610, jabr: 45 });
                 const c1 = (await api.get<StudentHome>('home', { student: id, day: today })).contests[0];
                 await api.send('POST', 'contests', { ...c1, test: today });
@@ -735,6 +739,19 @@ function AppAcademy() {
       academy.use(api, { ready: true, role: 'admin', me: await api.get<Me>('me'), session: { token: 'demo', role: 'admin', academyId: 'alnoor' } });
       setReady(true);
     })();
+  }, []);
+  return ready ? <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /> : null;
+}
+
+/**
+ * The real app shell on a real academies' server (?api=http://…), with the clock running: academy-cycle.mjs drives it
+ * through an academy's whole life, a phone for each person (needs useTestBuild true).
+ */
+function AppLive() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    academy.use(httpAcademyApi(new URLSearchParams(window.location.search).get('api')!));
+    setReady(true);
   }, []);
   return ready ? <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /> : null;
 }
@@ -1121,6 +1138,13 @@ function Page() {
           <PressN id="onboarding-next" n={page === 'onboarding' ? 0 : page === 'onboarding-location' ? 1 : page === 'onboarding-quran' ? 3 : 5} />
         </>
       );
+    case 'winner':
+    case 'winner-2':
+    case 'winner-3':
+    case 'winner-12':
+      return <WinnerCup win={{ id: 'w', kind: 'result', student: 's1', staff: '', academy: 'a', academyName: '', who: 'عبدالرحمن محمد علي', ref: 'c1', title: 'مسابقة رمضان الكبرى', body: '', place: Number(page.slice(7)) || 1, total: 980, n: 0, day: '', at: 1, fresh: true }} onSee={noop} onClose={noop} />;
+    case 'app-live':
+      return <AppLive />;
     case 'app-academy':
       return <AppAcademy />;
     case 'app-mushaf':
@@ -1480,7 +1504,7 @@ function Root() {
     // The insets are given directly (a provider would measure the browser's, which are zero).
     <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }}>
       <SafeAreaInsetsContext.Provider value={SYSTEM_BARS}>
-        <AppProvider services={services} clock={() => NOW}>
+        <AppProvider services={services} clock={() => (page === 'app-live' ? new Date() : NOW)}>
           <Page />
         </AppProvider>
         <SystemBars />

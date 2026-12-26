@@ -1,7 +1,7 @@
 /** The contests as the manager and the teachers see them: announcing one, marking who is in it, and its results. */
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { DEFAULT_JABR, DEFAULT_WEIGHTS, JABR_MAX, validRange, type Ayah, type Contest, type Contestant, type StaffContest } from '../../domain/academy';
+import { DEFAULT_JABR, DEFAULT_PER, DEFAULT_WEIGHTS, DEFAULT_WINNERS, JABR_MAX, tenthsOf, validRange, winnersOf, type Ayah, type Contest, type Contestant, type StaffContest } from '../../domain/academy';
 import { may } from '../../domain/academyManage';
 import { toWesternDigits } from '../../domain/arabic';
 import { dateKey } from '../../domain/sessions';
@@ -13,20 +13,22 @@ import { BottomSheet } from '../components/BottomSheet';
 import { useUi } from '../useUi';
 import { DayPicker } from './DayPicker';
 import { byAge, Filtered } from './filter';
-import { Asking, Bar, Button, Card, dayOf, Field, GREEN, Heading, Hint, HUES, Input, NAVY, Numbers, Page, Pill, rangeText, Row, StarCard, Stepper, styles as k, tenths, Tile, Wrong, whole } from './kit';
+import { Asking, Bar, Button, Card, dayOf, Field, GREEN, Heading, Hint, HUES, Input, NAVY, Numbers, Page, Pill, rangeText, Row, SheetBody, StarCard, Stepper, styles as k, tenths, Tile, Wrong, whole } from './kit';
 import { Boxes, Night, UnderMoon } from './night';
+import { MorphButton, morphTo, useFormMorph } from './morph';
 import { RangePicker } from './RangePicker';
 import { contestStyles as s, pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStaff, useWork } from './store';
 import type { AcademyNav } from './views';
 
 export function StaffContests({ nav }: { nav: AcademyNav }) {
-  const { f } = useUi();
+  const { tokens: c, f } = useUi();
+  const morph = useFormMorph();
   const staff = useStaff();
   const { data, error, reload } = useAsk<{ contests: StaffContest[] }>('contests', { staff: staff.id });
   if (!data) return <Page testID="academy-contests"><Asking error={error} onRetry={reload} /></Page>;
   return (
-    <Page testID="academy-contests" footer={may(staff, 'contests') ? <Button testID="contest-new" icon="plus" text={A.committee.fresh} onPress={() => nav.go({ at: 'contestEdit' })} /> : undefined}>
+    <Page testID="academy-contests" footer={may(staff, 'contests') ? <MorphButton morph={morph}><Button testID="contest-new" icon="plus" text={A.committee.fresh} onPress={() => morphTo(morph.button, 'contestEdit', c.accent, () => nav.go({ at: 'contestEdit' }))} /></MorphButton> : undefined}>
       {data.contests.length ? (
         <Filtered id="staff-contests" items={data.contests} nameOf={(x) => x.name} groups={[
           { id: 'state', label: A.more.filter.state, quick: true, options: [{ value: 'on', label: A.more.filter.live }, { value: 'over', label: A.contest.over }], has: (x, v) => x.done === (v === 'over') },
@@ -65,7 +67,7 @@ export function StaffContests({ nav }: { nav: AcademyNav }) {
   );
 }
 
-const useContestants = (id: string | null) => {
+export const useContestants = (id: string | null) => {
   const { now } = useApp();
   const staff = useStaff();
   return useAsk<{ contest: StaffContest; rows: Contestant[] }>(id && `contests/${id}`, { staff: staff.id, day: dateKey(now) });
@@ -89,10 +91,19 @@ function ContestForm({ contest, nav }: { contest?: StaffContest; nav: AcademyNav
   const [start, setStart] = useState(contest?.start ?? today);
   const [test, setTest] = useState(contest?.test ?? addDaysToKey(today, 28));
   const [weights, setWeights] = useState<Contest['weights']>(contest?.weights ?? DEFAULT_WEIGHTS);
-  const [jabr, setJabr] = useState(contest?.jabr ?? DEFAULT_JABR);
+  // «كل ١٠٠٠ بـ ١٪» (Mohamed, 26 Dec): both are his to write.
+  const [per, setPer] = useState(String(contest?.per ?? DEFAULT_PER));
+  const [jabrText, setJabrText] = useState(String((contest?.jabr ?? DEFAULT_JABR) / 10));
+  const [winners, setWinners] = useState(contest?.winners ?? DEFAULT_WINNERS);
+  /** The announcement as he changed it; until he does, it follows the contest. */
+  const [body, setBody] = useState<string | null>(null);
   const { busy, error, run } = useWork();
   const sum = weights.reduce((n, w) => n + w, 0);
-  const good = name.trim() !== '' && validRange(range.from, range.to) && test > start && sum === 100;
+  const times = Number(toWesternDigits(per));
+  const jabr = tenthsOf(jabrText);
+  const rule = jabr !== null && times >= 1 && times <= 100_000;
+  const told = body ?? A.committee.newBody(rangeText(range.from, range.to, f), f.dayMonth(dayOf(start)), f.dayMonth(dayOf(test)));
+  const good = rule && name.trim() !== '' && validRange(range.from, range.to) && test > start && sum === 100;
   const parts = [
     { title: A.committee.quran, color: GREEN },
     { title: A.contest.azkar, color: HUES.amber },
@@ -105,7 +116,7 @@ function ContestForm({ contest, nav }: { contest?: StaffContest; nav: AcademyNav
         <>
           {error ? <Wrong>{A.error(error)}</Wrong> : null}
           <Button testID="contest-save" busy={busy} disabled={!good} text={contest ? A.committee.save : A.committee.announce} onPress={() => void run(async () => {
-            await api.send('POST', 'contests', { staff: staff.id, ...(contest ? { id: contest.id } : {}), name: name.trim(), ...range, start, test, weights, jabr });
+            await api.send('POST', 'contests', { staff: staff.id, ...(contest ? { id: contest.id } : {}), name: name.trim(), ...range, start, test, weights, jabr, per: times, winners, ...(contest ? {} : { news: { title: A.committee.newTitle(name.trim()), body: told.trim() } }) });
             nav.back();
           })} />
         </>
@@ -128,14 +139,44 @@ function ContestForm({ contest, nav }: { contest?: StaffContest; nav: AcademyNav
             <Stepper testID={`weight-${i}`} label={x.title} value={weights[i]} max={100} step={5} show={f.num(weights[i])} onChange={(n) => setWeights(weights.map((w, j) => (j === i ? n : w)) as unknown as Contest['weights'])} />
           </View>
         ))}
-        <View style={s.weightRow}>
-          <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{whole(A.committee.perThousand)}</Text>
-          <Stepper testID="weight-jabr" label={A.committee.perThousand} value={jabr} max={JABR_MAX} step={5} show={tenths(jabr, f)} onChange={setJabr} />
-        </View>
       </Card>
       {sum === 100 ? null : <Wrong testID="contest-sum-wrong">{A.committee.needHundred}</Wrong>}
+      <Card>
+        <View style={k.gap}>
+          <Text accessibilityRole="header" style={[k.rowTitle, { color: c.ink }]}>{whole(A.committee.rule)}</Text>
+          <View style={s.ruleRow}>
+            <Text style={[k.rowTitle, s.ruleWord, { color: c.ink }]}>{whole(A.committee.every)}</Text>
+            <Input testID="jabr-per" value={inLangDigits(per, f.num)} onChangeText={(v) => setPer(toWesternDigits(v).replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} accessibilityLabel={A.committee.every} bad={!rule && !(times >= 1 && times <= 100_000)} style={s.ruleBox} />
+            <Text style={[k.rowTitle, s.ruleWord, { color: c.ink }]}>{whole(A.committee.gives)}</Text>
+            <Input testID="jabr-gives" value={jabrText.replace(/\d/g, (d) => f.num(d)).replace('.', tenths(5, f).slice(1, 2))} onChangeText={(v) => setJabrText(toWesternDigits(v).replace(/[٫,،]/, '.').replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" maxLength={4} accessibilityLabel={A.committee.gives} bad={jabr === null} style={s.ruleBox} />
+            <Text style={[k.rowTitle, s.ruleWord, { color: c.ink }]}>{whole(A.committee.percent)}</Text>
+          </View>
+          {rule ? <Text style={[k.rowSub, { color: c.muted }]}>{whole(A.committee.cap)}</Text> : <Wrong testID="jabr-wrong">{A.committee.badRule}</Wrong>}
+        </View>
+      </Card>
+      <Card>
+        <View style={s.weightRow}>
+          <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{whole(A.committee.winners)}</Text>
+          <Stepper testID="contest-winners" label={A.committee.winners} value={winners} min={1} max={50} step={1} show={f.num(winners)} onChange={setWinners} />
+        </View>
+      </Card>
+      {contest ? null : <Tell testID="contest-tell" title={A.committee.newTitle(name.trim() || A.committee.example.split(': ').pop()!)} body={told} onChange={setBody} />}
       {contest?.entrants ? <Hint>{A.committee.again}</Hint> : null}
     </Page>
+  );
+}
+
+/** What the whole academy reads with it, and his to change before it goes. */
+function Tell({ testID, title, body, onChange }: { testID: string; title: string; body: string; onChange: (v: string) => void }) {
+  const { tokens: c } = useUi();
+  return (
+    <Card>
+      <View style={k.gap}>
+        <Row last lead={<Tile icon="broadcast" hue={HUES.amber} />} title={A.committee.tell} sub={A.committee.tellHint} />
+        <Text testID={`${testID}-title`} style={[k.rowTitle, { color: c.ink }]}>{whole(title)}</Text>
+        <Input testID={`${testID}-body`} value={body} onChangeText={onChange} multiline maxLength={1000} accessibilityLabel={A.committee.tell} style={s.tell} />
+      </View>
+    </Card>
   );
 }
 
@@ -147,6 +188,7 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
   const staff = useStaff();
   const { data, error, reload } = useContestants(id);
   const [asking, setAsking] = useState(false);
+  const [body, setBody] = useState<string | null>(null);
   const { busy, error: failed, run } = useWork();
   if (!data) return <Page testID="academy-contestants"><Asking error={error} onRetry={reload} /></Page>;
   const { contest } = data;
@@ -156,15 +198,23 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
   const due = dateKey(now) >= contest.test;
   const n = (x: number | null) => (x === null ? '-' : tenths(x, f));
   const head = A.committee.head;
+  const gives = (r: Contestant) => r.gives ?? r.jabr;
+  const names = winnersOf(data.rows, contest.winners ?? DEFAULT_WINNERS, contest.weights[0] > 0).map((x) => `${A.win.place(x.place, f.num(x.place))}: ${x.row.name}`).join('\n');
+  const told = (body ?? (names ? A.committee.resultsBody(names) : '')).slice(0, 1000);
   return (
     <Page
       testID="academy-contestants"
       footer={
-        admin ? (
-          <View style={k.buttons}>
-            {contest.done || !data.rows.length ? null : <Button testID="contest-publish" flex disabled={!due} text={A.committee.publish} onPress={() => setAsking(true)} />}
-            <Button testID="contest-edit" flex kind="soft" text={A.committee.edit} onPress={() => nav.go({ at: 'contestEdit', id })} />
-          </View>
+        admin || data.rows.length ? (
+          <>
+            {data.rows.length && contest.weights[0] ? <Button testID="contest-marks" icon="edit" kind={missing && !contest.done ? 'main' : 'soft'} text={A.committee.marks} onPress={() => nav.go({ at: 'marks', id })} /> : null}
+            {admin ? (
+              <View style={k.buttons}>
+                {contest.done || !data.rows.length ? null : <Button testID="contest-publish" flex kind={missing ? 'soft' : 'main'} disabled={!due} text={A.committee.publish} onPress={() => setAsking(true)} />}
+                <Button testID="contest-edit" flex kind="soft" text={A.committee.edit} onPress={() => nav.go({ at: 'contestEdit', id })} />
+              </View>
+            ) : null}
+          </>
         ) : undefined
       }
     >
@@ -182,12 +232,12 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
             {(['quran', 'worship', 'jabr', 'total'] as const).map((h) => <Text key={h} maxFontSizeMultiplier={1} style={[s.headCell, { color: c.muted }]}>{head[h]}</Text>)}
           </View>
           {rows.map((r, i) => (
-            <Pressable key={r.id} testID={`contestant-${r.id}`} accessibilityRole="button" accessibilityLabel={`${r.name}${A.comma}${head.quran} ${n(r.quran)}${A.comma}${head.worship} ${n(r.azkar + r.prayers)}${A.comma}${head.jabr} ${n(r.jabr)}${A.comma}${head.total} ${n(r.total)}`} onPress={() => nav.go({ at: 'judge', id, student: r.id })} style={({ pressed }) => [s.row, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }, pressed && k.pressed]}>
+            <Pressable key={r.id} testID={`contestant-${r.id}`} accessibilityRole="button" accessibilityLabel={`${r.name}${A.comma}${head.quran} ${n(r.quran)}${A.comma}${head.worship} ${n(r.azkar + r.prayers)}${A.comma}${head.jabr} ${n(gives(r))}${A.comma}${head.total} ${n(r.total)}`} onPress={() => nav.go({ at: 'judge', id, student: r.id })} style={({ pressed }) => [s.row, i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.line }, pressed && k.pressed]}>
               <View style={k.words}>
                 <Text style={[k.rowTitle, { color: c.ink, fontSize: 14 }]}>{whole(r.name)}</Text>
                 <Text style={[k.rowSub, { color: c.muted }]}>{whole(A.years(r.age, f.num(r.age)))}</Text>
               </View>
-              {[r.quran, r.azkar + r.prayers, r.jabr].map((x, j) => <Text key={j} maxFontSizeMultiplier={1.1} style={[s.cell, { color: c.ink }]}>{n(x)}</Text>)}
+              {[r.quran, r.azkar + r.prayers, gives(r)].map((x, j) => <Text key={j} maxFontSizeMultiplier={1.1} style={[s.cell, { color: c.ink }]}>{n(x)}</Text>)}
               <Text maxFontSizeMultiplier={1.1} style={[s.cell, { color: c.ink, fontSize: 15.5 }]}>{n(r.total)}</Text>
             </Pressable>
           ))}
@@ -197,11 +247,14 @@ export function ContestTable({ id, nav }: { id: string; nav: AcademyNav }) {
       {admin && !contest.done && !due ? <Hint testID="publish-from">{A.committee.from(f.gregorian(dayOf(contest.test)))}</Hint> : null}
       <BottomSheet visible={asking} onClose={() => setAsking(false)} background={c.bg} rtl={rtl} testID="publish-sheet">
         <Text style={[k.sheetTitle, { color: c.ink }]}>{A.committee.publish}</Text>
-        <Hint center>{A.committee.publishAsk}</Hint>
-        {missing ? <Wrong testID="publish-missing">{A.committee.missing(f.num(missing))}</Wrong> : null}
+        <SheetBody>
+          <Hint center>{A.committee.publishAsk}</Hint>
+          {missing ? <Wrong testID="publish-missing">{A.committee.missing(f.num(missing))}</Wrong> : null}
+          <Tell testID="publish-tell" title={A.committee.resultsTitle(contest.name)} body={told} onChange={setBody} />
+        </SheetBody>
         {failed ? <Wrong>{A.error(failed)}</Wrong> : null}
         <Button testID="publish-yes" busy={busy} text={A.committee.publishYes} onPress={() => void run(async () => {
-          await api.send('POST', `contests/${id}/results`, { staff: staff.id });
+          await api.send('POST', `contests/${id}/results`, { staff: staff.id, news: { title: A.committee.resultsTitle(contest.name), body: told.trim() } });
           await reload();
           setAsking(false);
         })} />
@@ -219,23 +272,20 @@ export function Judge({ id, student, nav }: { id: string; student: string; nav: 
   return row ? <JudgeForm key={row.id} contest={data.contest} row={row} nav={nav} /> : <Page testID="academy-judge"><Hint center>{A.committee.noOne}</Hint></Page>;
 }
 
-/** To the half mark the committee gives in. */
-const half = (n: number) => Math.round(n / 5) * 5;
-
 function JudgeForm({ contest, row, nav }: { contest: StaffContest; row: Contestant; nav: AcademyNav }) {
   const { tokens: c, f } = useUi();
   const { api } = useAcademy();
   const admin = may(useStaff(), 'contests');
   const [quran, setQuran] = useState(row.quran === null ? '' : String(Math.round(row.quran / 10)));
   const [prayers, setPrayers] = useState(row.prayers);
-  const [jabr, setJabr] = useState(row.jabr ?? half(row.suggest));
+  const [jabr, setJabr] = useState(row.gives ?? row.jabr ?? row.suggest);
   const { busy, error, run } = useWork();
   const max = contest.weights[0];
   const given = quran === '' ? null : Number(toWesternDigits(quran));
   const bad = given !== null && given > max;
   // A half given elsewhere stays unless the number itself is changed.
   const mark = given === null ? null : row.quran !== null && Math.round(row.quran / 10) === given ? row.quran : given * 10;
-  const total = (mark ?? 0) + row.azkar + prayers + (admin ? jabr : (row.jabr ?? 0));
+  const total = (mark ?? 0) + row.azkar + prayers + (admin ? jabr : (row.gives ?? row.jabr ?? 0));
   return (
     <Page
       testID="academy-judge"
@@ -243,7 +293,8 @@ function JudgeForm({ contest, row, nav }: { contest: StaffContest; row: Contesta
         <>
           {error ? <Wrong>{A.error(error)}</Wrong> : null}
           <Button testID="judge-save" busy={busy} disabled={bad} text={A.committee.approve(tenths(total, f))} onPress={() => void run(async () => {
-            await api.send('PUT', `contests/${contest.id}/marks`, { student: row.id, ...(mark === null ? {} : { quran: mark }), ...(prayers === row.prayers ? {} : { prayers }), ...(admin && contest.jabr ? { jabr } : {}) });
+            await api.send('PUT', `contests/${contest.id}/marks`, { student: row.id, ...(mark === null ? {} : { quran: mark }), ...(prayers === row.prayers ? {} : { prayers }), // Untouched, it goes on being counted as his dhikr grows.
+              ...(admin && contest.jabr && jabr !== row.gives ? { jabr } : {}) });
             nav.back();
           })} />
         </>
@@ -271,7 +322,7 @@ function JudgeForm({ contest, row, nav }: { contest: StaffContest; row: Contesta
           <View style={k.gap}>
             <View style={p.scoreHead}>
               <Text style={[k.rowTitle, k.words, { color: c.ink, alignSelf: 'center' }]}>{whole(A.committee.jabr)}</Text>
-              {admin ? <Stepper testID="judge-jabr" label={A.committee.jabr} value={jabr} max={JABR_MAX} step={5} show={tenths(jabr, f)} onChange={setJabr} /> : <Text style={[k.barN, { color: c.ink }]}>{row.jabr === null ? A.contest.noMark : tenths(row.jabr, f)}</Text>}
+              {admin ? <Stepper testID="judge-jabr" label={A.committee.jabr} value={jabr} max={JABR_MAX} step={5} show={tenths(jabr, f)} onChange={setJabr} /> : <Text style={[k.barN, { color: c.ink }]}>{tenths(row.gives ?? row.jabr ?? 0, f)}</Text>}
             </View>
             <Numbers items={[{ n: f.num(row.dhikr), text: A.committee.tahlil }, { n: f.num(row.beads), text: A.committee.misbaha }]} />
             <Hint testID="judge-suggest">{admin ? A.committee.suggest(tenths(row.suggest, f)) : A.committee.onlyAdmin}</Hint>

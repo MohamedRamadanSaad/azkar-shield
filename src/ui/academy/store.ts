@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { ACADEMY_URL, EMPTY_FORM, type Academy, type AcademyRole, type JoinForm, type Me, type OwnStudent, type StaffPlace } from '../../domain/academy';
 import type { ApplyForm, Invite } from '../../domain/academyManage';
 import { AcademyError, httpAcademyApi, loadAcademyEntry, loadAcademySession, saveAcademyEntry, saveAcademySession, type AcademyApi, type AcademySession, type LoginStart } from '../../services/academyApi';
+import { academyCups } from '../../services/academyAlerts';
 import { demoAcademyApi } from '../../services/academyDemo';
 
 export interface AcademyState {
@@ -115,7 +116,7 @@ export const academy = {
   leave: async (forget = false) => {
     state.api.setToken(null);
     set({ session: null, me: null, choosing: false, signUp: false, login: null, sending: false, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look', ...(forget ? { phone: '' } : {}) });
-    await Promise.all([saveAcademySession(null), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
+    await Promise.all([saveAcademySession(null), academyCups.clear(), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
   },
 };
 

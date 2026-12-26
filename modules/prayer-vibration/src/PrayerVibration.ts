@@ -44,6 +44,23 @@ interface Native {
   availableUpdate(): Promise<number>;
   buzz(kind: string): void;
   buildNumber(): number;
+  showCup?(json: string): boolean;
+  dismissCup?(id: string): void;
+}
+
+/** A winner's notification as CupNotice.kt draws it. */
+export interface CupNote {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  /** «المركز الأول», under the cup; `number`: what stands in it. */
+  readonly place: string;
+  readonly number: string;
+  readonly link: string;
+  readonly channel: string;
+  readonly channelName: string;
+  readonly cup: Readonly<Record<string, string>>;
+  readonly metal: { readonly light: string; readonly main: string; readonly deep: string; readonly ink: string };
 }
 
 const native = requireOptionalNativeModule<Native>('PrayerVibration');
@@ -120,6 +137,21 @@ export const prayerVibration = {
     }
   },
 
+  /** False where this build or this phone cannot draw it: a plain notification goes instead. */
+  showCup(x: CupNote): boolean {
+    try {
+      return native?.showCup?.(JSON.stringify(x)) ?? false;
+    } catch {
+      return false;
+    }
+  },
+  dismissCup(id: string): void {
+    try {
+      native?.dismissCup?.(id);
+    } catch {
+      // not available on this build
+    }
+  },
   scheduleNudges(nudges: readonly { at: number; until: number }[]): void {
     native?.scheduleNudges(
       nudges.map((n) => n.at),

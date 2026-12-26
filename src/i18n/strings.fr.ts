@@ -1162,7 +1162,7 @@ export const fr: Strings = {
     search: 'Chercher une rubrique',
     closeSearch: 'Fermer la recherche',
     noMatch: 'Aucune rubrique de ce nom',
-    sections: { reading: 'Lecture', tools: 'Outils', app: 'L’application' },
+    sections: { reading: 'Lecture', programs: 'Programmes', tools: 'Outils', app: 'L’application' },
   },
   counts: {
     /** The two tabs of the azkar page's settings. */

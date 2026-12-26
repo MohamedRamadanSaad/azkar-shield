@@ -52,6 +52,15 @@ class PrayerVibrationModule : Module() {
       runCatching { context.startActivity(intent) }.isSuccess
     }
 
+    // A contest's winner: his cup in a notification (CupNotice).
+    Function("showCup") { json: String ->
+      runCatching { CupNotice.show(context, json) }.getOrDefault(false)
+    }
+
+    Function("dismissCup") { id: String ->
+      CupNotice.dismiss(context, id)
+    }
+
     // This install's versionCode (the CI run number), for the forced update.
     Function("buildNumber") {
       runCatching {

@@ -6,7 +6,7 @@ const states = { here: 'حاضر', late: 'تاخیر سے', away: 'غیر حاض
 
 export const followUr: AcademyText['follow'] = {
   came: {
-    title: 'حاضری', before: 'پچھلا دن', after: 'اگلا دن', sub: 'آج کون آیا، کون نہیں', hint: 'دبانے تک سب حاضر ہیں۔ ہر بار دبانے سے اگلی حالت آتی ہے۔', states, girls: states, circle: 'کون سا حلقہ؟', noCircle: 'بغیر حلقہ',
+    title: 'حاضری', before: 'پچھلا دن', after: 'اگلا دن', sub: 'آج کون آیا، کون نہیں', hint: 'دبانے تک سب حاضر ہیں۔ ہر بار دبانے سے اگلی حالت آتی ہے۔', states, girls: states, circle: 'کون سا حلقہ؟', noCircle: 'میرے باقی طلبہ',
     nobody: 'اس حلقے میں ابھی کوئی طالب علم نہیں۔', holiday: (name) => `چھٹی: ${name}`, save: 'حاضری محفوظ کریں', saved: 'حاضری محفوظ ہو گئی', run: counted('غیر حاضری', 'مسلسل غیر حاضریاں'),
     absent: 'غیر حاضر', tell: 'گھر والوں کو بتائیں',
     tellText: (name, circle, academy) => `السلام علیکم ورحمۃ اللہ،\nآج ${circle}، «${academy}» میں ہمارے پاس نہیں پہنچے: ${name}۔\nامید ہے سب خیریت ہوگی، اور ان شاء اللہ اگلی بار ملاقات ہوگی۔`,

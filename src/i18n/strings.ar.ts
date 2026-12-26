@@ -1202,7 +1202,7 @@ export const ar = {
     search: 'ابحث في الأقسام',
     closeSearch: 'إغلاق البحث',
     noMatch: 'لا قسم بهذا الاسم',
-    sections: { reading: 'القراءة', tools: 'الأدوات', app: 'التطبيق' },
+    sections: { reading: 'القراءة', programs: 'البرامج', tools: 'الأدوات', app: 'التطبيق' },
   },
   counts: {
     /** The two tabs of the azkar page's settings. */

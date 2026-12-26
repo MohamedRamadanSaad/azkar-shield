@@ -148,7 +148,8 @@ it('takes a student from his phone to his marks', async () => {
   // The manager sees his proved number, and takes him into a circle.
   await enter('admin');
   await see('part-pupils');
-  expect(screen.getByTestId('part-pupils')).toHaveTextContent(/طلبان ينتظرانك/);
+  // «الآن»: who waits for him, before anything else (27 Dec).
+  expect(screen.getByTestId('now-title')).toHaveTextContent(/طلبان ينتظرانك/);
   await accept(id);
   await out();
 

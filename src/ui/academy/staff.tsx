@@ -23,6 +23,7 @@ import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
 import { circleWhen, MyCircles } from './circles';
 import { byAge, byCircle, byGender, byJuz, Filtered, type FilterGroup } from './filter';
 import { GuardianSheet } from './family';
+import { NextClass } from './next';
 import type { AcademyNav } from './views';
 
 type Tab = 'look' | 'requests' | 'students' | 'tasmee' | 'questions';
@@ -71,6 +72,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
   const inbox = tab === 'tasmee' ? tasmee : questions;
   return (
     <Page testID="academy-circle">
+      {tab === 'look' && !admin ? <NextClass data={data} nav={nav} reload={reload} onAll={() => setTab('students')} /> : null}
       <Chips testID="circle-tab" label={staff.circle || staff.academy} options={tabs} value={tab} onPick={setTab} />
       {error ? <Wrong>{A.error(error)}</Wrong> : null}
       {tab === 'look' ? (
@@ -168,7 +170,7 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
           {failed ? <Wrong>{A.error(failed)}</Wrong> : null}
           <View style={k.buttons}>
             <Button testID="request-accept" flex text={A.request.accept} busy={busy && sheet === null} onPress={() => answer(true)} />
-            <Button testID="request-decline" kind="danger" text={A.request.decline} disabled={busy} onPress={() => setSheet('no')} />
+            <Button testID="request-decline" flex kind="danger" text={A.request.decline} disabled={busy} onPress={() => setSheet('no')} />
           </View>
         </>
       }

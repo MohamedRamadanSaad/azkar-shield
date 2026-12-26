@@ -10,6 +10,7 @@ import { useApp } from '../../state/AppState';
 import { useBackStep } from '../backSteps';
 import { softLayout } from '../motion';
 import { useUi } from '../useUi';
+import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { usePanel, wordOfError } from './circles';
 import { Filtered } from './filter';
 import { DayPicker } from './DayPicker';
@@ -60,7 +61,10 @@ export function BranchesPage() {
   const { staff, data, error, reload } = usePanel();
   const [open, setOpen] = useState<string | null>(null);
   const t = A.shine.branches;
+  const morph = useFormMorph();
+  /** One changed in its own place only makes room; the new one comes out of its button. */
   const show = (id: string | null) => {
+    if (id === null || id === 'new') return morph.turn(id !== null, () => setOpen(id));
     softLayout();
     setOpen(id);
   };
@@ -69,8 +73,8 @@ export function BranchesPage() {
   const branches = data.branches ?? [];
   const done = () => reload().then(() => show(null));
   return (
-    <Page testID="academy-branches" footer={open === null ? <Button testID="branch-new" icon="plus" text={t.add} onPress={() => show('new')} /> : undefined}>
-      {open === 'new' ? <BranchForm staff={staff.id} onDone={done} onCancel={() => show(null)} /> : null}
+    <Page testID="academy-branches" footer={open === null ? <MorphButton morph={morph}><Button testID="branch-new" icon="plus" text={t.add} onPress={() => show('new')} /></MorphButton> : undefined}>
+      {open === 'new' ? <MorphForm morph={morph}><BranchForm staff={staff.id} onDone={done} onCancel={() => show(null)} /></MorphForm> : null}
       {branches.length ? <Hint>{t.hint}</Hint> : open ? null : <Hint center>{t.none}</Hint>}
       {branches.map((x) => {
         if (open === x.id) return <BranchForm key={x.id} staff={staff.id} start={x} onDone={done} onCancel={() => show(null)} />;
@@ -146,15 +150,13 @@ export function CupsPage() {
   const { data, error, reload } = useAsk<{ owner: boolean; cups: readonly Cup[] }>('cups', { staff: staff.id });
   const [adding, setAdding] = useState(false);
   const t = A.shine.cup;
-  const show = (on: boolean) => {
-    softLayout();
-    setAdding(on);
-  };
+  const morph = useFormMorph();
+  const show = (on: boolean) => morph.turn(on, () => setAdding(on));
   useBackStep(adding, () => show(false));
   if (!data) return <Page testID="academy-cups"><Asking error={error} onRetry={reload} /></Page>;
   return (
-    <Page testID="academy-cups" footer={data.owner && !adding ? <Button testID="cup-new" icon="plus" text={t.add} onPress={() => show(true)} /> : undefined}>
-      {adding ? <CupForm today={dateKey(now)} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /> : null}
+    <Page testID="academy-cups" footer={data.owner && !adding ? <MorphButton morph={morph}><Button testID="cup-new" icon="plus" text={t.add} onPress={() => show(true)} /></MorphButton> : undefined}>
+      {adding ? <MorphForm morph={morph}><CupForm today={dateKey(now)} onDone={() => reload().then(() => show(false))} onCancel={() => show(false)} /></MorphForm> : null}
       {data.cups.length ? data.cups.map((x) => <CupCard key={x.id} x={x} owner={data.owner} staff={staff.id} today={dateKey(now)} reload={reload} />) : adding ? null : <Hint center>{t.none}</Hint>}
       <Hint>{t.how}</Hint>
     </Page>
@@ -220,7 +222,7 @@ function CupForm({ today, onDone, onCancel }: { today: string; onDone: () => Pro
             await api.send('POST', 'cups', { ...x, name: tidyName(x.name), prize: x.prize.trim() });
             await onDone();
           })} />
-          <Button testID="cup-cancel" kind="soft" text={A.cancel} onPress={onCancel} />
+          <Button testID="cup-cancel" flex kind="soft" text={A.cancel} onPress={onCancel} />
         </View>
       </View>
     </Card>

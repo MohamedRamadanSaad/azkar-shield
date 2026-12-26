@@ -6,7 +6,7 @@ const states = { here: 'Present', late: 'Late', away: 'Absent', excused: 'Excuse
 
 export const followEn: AcademyText['follow'] = {
   came: {
-    title: 'Attendance', before: 'Day before', after: 'Next day', sub: 'Who came today, and who did not', hint: 'Everyone is present until you tap. Each tap moves to the next state.', states, girls: states, circle: 'Which circle?', noCircle: 'No circle',
+    title: 'Attendance', before: 'Day before', after: 'Next day', sub: 'Who came today, and who did not', hint: 'Everyone is present until you tap. Each tap moves to the next state.', states, girls: states, circle: 'Which circle?', noCircle: 'My other students',
     nobody: 'No students in this circle yet.', holiday: (name) => `Holiday: ${name}`, save: 'Save attendance', saved: 'Attendance saved', run: counted('absence', 'absences in a row'),
     absent: 'Absent', tell: 'Tell the family',
     tellText: (name, circle, academy) => `As-salamu alaykum,\n${name} did not reach us today in ${circle}, ${academy}.\nWe hope all is well, and look forward to next time, in sha Allah.`,

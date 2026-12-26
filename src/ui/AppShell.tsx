@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { AcademyAlert } from '../domain/academy';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { bookIndexOf } from '../domain/riyadh';
 import type { HeadingSource } from '../services/heading';
@@ -18,13 +19,14 @@ import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory
 import { academy, useAcademy } from './academy/store';
 import { takeBackStep } from './backSteps';
 import { academyText, setAcademyLang } from '../i18n/academy';
+import { AcademyBell, openAlert } from './academy/alerts';
 import { acceptInvite } from './academy/find';
 import { morphBack, MorphLayer, morphTo } from './academy/morph';
-import { academyTitle } from './academy/views';
+import { academyTitle, type AcademyView } from './academy/views';
 import { useTestBuild } from './useTestBuild';
 import { dateKey } from '../domain/sessions';
 import { settleActive, switchProgram } from '../domain/talib';
-import { hasOwnHeader, isRiyadh, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
+import { alertTarget, hasOwnHeader, isRiyadh, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
@@ -46,6 +48,9 @@ import { ScreenFade, pageMoveOf, type PageMove } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
 import { ReviewPrompt } from './components/ReviewPrompt';
+import { useAcademyWords } from './shell/useAcademyWords';
+import { academyCups, academyFeed, checkAcademyAlerts } from '../services/academyAlerts';
+import { WinnerCup } from './components/WinnerCup';
 import { useReviewPrompt } from './shell/useReviewPrompt';
 import { rateInStore, sendFeedback } from '../services/reviewPrompt';
 import VERSION from '../../version.json';
@@ -143,12 +148,21 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const openTalib = () => go(settings.talib.on || settings.talibPrograms.length || settings.talibTrash.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'talib', back: { name: 'home' } });
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
   const toNudge = useAzkarNudge({ settings, now, route, setRoute, closeMore });
+  /** Something that reached him from an academy, pressed outside the app: its page, or the list when it is not known. */
+  const openAcademy = async (x: AcademyAlert | string) => {
+    const first: Route = { name: 'academy', view: { at: 'home' }, back: { name: 'home' } };
+    if (typeof x === 'string' && !academyFeed.get()) await checkAcademyAlerts(true, academy.get().api);
+    const alert = typeof x === 'string' ? academyFeed.get()?.find((y) => y.id === x) : x;
+    const view: AcademyView | null = alert ? await openAlert(alert).catch(() => null) : { at: 'alerts' };
+    setRoute(view && view.at !== 'home' ? { name: 'academy', view, back: first } : first);
+  };
+  const win = useAcademyWords(showAcademy);
   const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
   useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan, (target) => {
     const open = openTalibTarget(target, settings, dateKey(now));
     if (open.id) updateSettings((x) => ({ ...x, ...switchProgram(x.talib, x.talibPrograms, open.id!) }));
     setRoute(open.route);
-  });
+  }, (target) => void openAcademy(alertTarget(target)!));
   // A new programme left before it was started gives way, on home, to the one that runs: the card,
   // the bell and the day's reminder are that one's. The unfinished one waits in «برامجي».
   const atHome = route.name === 'home';
@@ -165,13 +179,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const academyAt = route.name === 'academy' ? route.view.at : null;
   const wasAt = useRef(academyAt);
   useEffect(() => {
-    if (wasAt.current && wasAt.current !== academyAt && academyAt === 'home') morphBack(wasAt.current);
+    if (wasAt.current && wasAt.current !== academyAt && (academyAt === 'home' || (academyAt === 'contests' && wasAt.current === 'contestEdit'))) morphBack(wasAt.current);
     wasAt.current = academyAt;
   }, [academyAt]);
   const plus = useRef<HostInstance>(null);
   useCrashReportPrompt(t);
   // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب): on the home page only, with nothing else up.
-  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded);
+  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded || !!win);
   const feedback = () => sendFeedback(t.review.feedbackSubject, t.review.feedbackBody(`${VERSION.name} (${installedBuild() ?? '-'})`));
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
@@ -216,8 +230,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       markSeen('riyadh');
       go({ name: 'riyadh' });
     } },
-    // «المسابقات والأكاديميات» (Mohamed, 22 Dec).
-    ...(showAcademy ? [{ key: 'academy', label: t.academy, icon: 'school' as const, group: 'reading' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) }] : []),
+    // «البرامج» (Mohamed, 27 Dec): what goes on from day to day, «طالب العلم» and the academies with their contests.
+    { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
+    ...(showAcademy ? [{ key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) }] : []),
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
@@ -300,6 +315,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 <View ref={plus} collapsable={false}>
                   <IconButton testID="academy-plus" icon="plus" label={academyText.manage.apply.plus} onPress={() => morphTo(plus, 'apply', tokens.accent, () => go({ name: 'academy', view: { at: 'apply' }, back: route }))} background={tokens.accent} color={tokens.onAccent} size={24} />
                 </View>
+              ) : route.name === 'academy' && route.view.at === 'home' && academyState.me ? (
+                // «الإشعارات» of whoever is in (Mohamed, 27 Dec).
+                <AcademyBell onPress={() => go({ name: 'academy', view: { at: 'alerts' }, back: route })} />
               ) : route.name === 'home' ? (
                 // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
                 <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
@@ -363,6 +381,17 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           onLater={() => review.answer('later')}
           onNever={() => review.answer('never')}
         />
+        {win && atHome && !adhanFor && !moreOpen && settings.onboarded ? (
+          <WinnerCup
+            key={win.id}
+            win={win}
+            onSee={() => {
+              void academyCups.seen(win.id);
+              void openAcademy(win);
+            }}
+            onClose={() => void academyCups.seen(win.id)}
+          />
+        ) : null}
         <AdhanScreen
           prayer={adhanFor}
           onClose={closeAdhan}

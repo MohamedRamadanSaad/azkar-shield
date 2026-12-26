@@ -15,7 +15,7 @@ export const followAr = {
     states: { here: 'حاضر', late: 'متأخر', away: 'غائب', excused: 'بعذر' } satisfies Record<CameState, string>,
     girls: { here: 'حاضرة', late: 'متأخرة', away: 'غائبة', excused: 'بعذر' } satisfies Record<CameState, string>,
     circle: 'أي حلقة؟',
-    noCircle: 'بلا حلقة',
+    noCircle: 'بقية طلابي',
     nobody: 'لا طلاب في هذه الحلقة بعد.',
     holiday: (name: string) => `عطلة: ${name}`,
     save: 'احفظ الحضور',

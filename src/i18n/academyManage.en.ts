@@ -35,7 +35,7 @@ export const manageEn: AcademyText['manage'] = {
     students: 'Students', circles: 'Circles', teachers: 'Teachers', supers: 'Supervisors', contests: 'Contests', follow: 'Follow-up', look: 'Academy page',
     followHint: 'Wirds, recitations, questions', contestsHint: 'Announce and mark', lookHint: 'Logo, colour, links', supersHint: 'Who helps you run it',
     waiting: counted('request waiting', 'requests waiting'), circlesN: counted('circle', 'circles'), teachersN: counted('teacher', 'teachers'), supersN: counted('supervisor', 'supervisors'),
-    noneYet: 'Add now', start: 'Set up your academy', steps: ['Logo and links', 'Teachers', 'Circles', 'Invite students'], noRating: 'The rating shows once three students have given theirs.',
+    noneYet: 'Add now', start: 'Set up your academy', steps: ['Logo and links', 'Teachers', 'Circles', 'Invite students'], noRating: 'No ratings yet',
   },
   staff: {
     add: { teacher: 'Add a teacher', super: 'Add a supervisor' }, none: { teacher: 'No teacher added yet.', super: 'No supervisor yet. A supervisor helps you with the tasks you choose.' },
@@ -48,7 +48,7 @@ export const manageEn: AcademyText['manage'] = {
   circles: {
     add: 'Add a circle', edit: 'Change the circle', none: 'No circle yet.', name: 'Circle name', example: 'e.g. Fajr circle', teacher: 'Teacher', noTeacher: 'No teacher yet', days: 'Days', time: 'Time', noTime: 'No fixed time',
     seats: 'Seats', open: 'No limit', way: 'Place', ways: { in: 'In person', on: 'Online' }, meet: 'Meeting link (optional)', who: 'For whom?', save: 'Save the circle', remove: 'Delete the circle',
-    removeAsk: 'Its students stay with their teacher without a circle, and its invitation stops.', removeYes: 'Yes, delete', count: (n, of) => (of ? `${n} of ${of}` : n), invite: 'Invite students', inviteTitle: 'Circle invitation',
+    removeAsk: 'Its students stay with their teacher, and its invitation stops.', removeYes: 'Yes, delete', count: (n, of) => (of ? `${n} of ${of}` : n), invite: 'Invite students', inviteTitle: 'Circle invitation',
     inviteHint: 'Whoever opens the link or scans the code sends a request straight to this circle.', share: 'Share the invitation',
     shareText: (circle, academy, link, code) => `Join ${circle}, ${academy}.\nOpen this link on your phone:\n${link}\nOr type the code ${code} under “Academies” in the Muslim Shield app.`, mine: 'My circles', yours: 'Your circle', enter: 'Join the meeting',
   },
@@ -56,7 +56,7 @@ export const manageEn: AcademyText['manage'] = {
     waiting: 'Waiting', all: 'Students', noneWaiting: 'No new requests.', none: 'No students yet. Send a circle’s invitation.', checked: 'Checked number', byCode: (circle) => `invited to ${circle}`, write: 'Message', written: (day) => `Messaged: ${day}`,
     writeText: (name, academy) => `Assalamu alaikum,\nThis is the office of “${academy}”. We received the request of ${name} to join, and would like to know you before accepting.`,
     accept: 'Accept', acceptIn: 'Which circle?', acceptWith: 'Which teacher?', decline: 'Decline', add: 'Add a student by number', addHint: 'He enters with his number at once, without a request.', phone: 'His number, or his guardian’s',
-    guardianOk: 'His guardian agrees to his joining', needPlace: 'Add a teacher or a circle first.', move: 'Move to another circle', remove: 'Remove from the academy', removeYes: 'Yes, remove', search: 'Search by student', noCircle: 'No circle',
+    guardianOk: 'His guardian agrees to his joining', needPlace: 'Add a teacher or a circle first.', move: 'Move to another circle', remove: 'Remove from the academy', removeYes: 'Yes, remove', search: 'Search by student', gender: 'Boy or girl?', direct: 'With the teacher directly', toCircle: 'Put him in a circle', toTeacher: 'Move to another teacher',
   },
   look: { logo: 'Logo', logoPick: 'Choose a picture', logoChange: 'Change the picture', logoRemove: 'Remove', motion: 'Background', motions: { stars: 'Stars', waves: 'Waves', light: 'Light', still: 'Still' }, save: 'Save', saved: 'Saved. The students see it now.' },
   join: {

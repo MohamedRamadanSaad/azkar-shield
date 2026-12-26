@@ -13,6 +13,7 @@ import { useBackStep } from '../backSteps';
 import { softLayout } from '../motion';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
+import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { byTeacher, Filtered } from './filter';
 import { PickSheet } from './join';
 import { Asking, Button, Card, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, Stepper, styles as k, Tile, whole, Wrong } from './kit';
@@ -31,7 +32,7 @@ export function usePanelIf(on: boolean): Panel | null {
 }
 export const clockAt = (time: string, f: Fmt) => f.clock(new Date(2026, 0, 1, Number(time.slice(0, 2)), Number(time.slice(3))));
 /** «السبت، الاثنين، ٥:٣٠ ص». The 4th of January 2026 was a Sunday. */
-export const circleWhen = (x: Pick<CircleInfo, 'days' | 'time'>, f: Fmt) => [...x.days.map((d) => f.weekday(new Date(2026, 0, 4 + d))), ...(x.time ? [clockAt(x.time, f)] : [])].join(A.comma);
+export const circleWhen = (x: Pick<CircleInfo, 'days' | 'time'>, f: Fmt) => [...(x.days.length === 7 ? [A.next.daily] : x.days.map((d) => f.weekday(new Date(2026, 0, 4 + d)))), ...(x.time ? [clockAt(x.time, f).replace(' ', '\u00A0')] : [])].join(A.comma);
 
 /** A saved change is read back before its form closes, so the list never shows the old one. */
 export const wordOfError = (error: string) => A.manage.errors[error] ?? A.error(error);
@@ -42,7 +43,10 @@ export function CirclesPage({ nav }: { nav: AcademyNav }) {
   /** The one open for changes: its id, or 'new'. */
   const [open, setOpen] = useState<string | null>(null);
   const [invite, setInvite] = useState<CircleInfo | null>(null);
+  const morph = useFormMorph();
+  /** One changed in its own place only makes room; the new one comes out of its button. */
   const show = (id: string | null) => {
+    if (id === null || id === 'new') return morph.turn(id !== null, () => setOpen(id));
     softLayout();
     setOpen(id);
   };
@@ -51,8 +55,8 @@ export function CirclesPage({ nav }: { nav: AcademyNav }) {
   const t = A.manage.circles;
   const mayEdit = may(staff, 'circles');
   return (
-    <Page testID="academy-circles" footer={open === null && mayEdit ? <Button testID="circle-new" icon="plus" text={t.add} onPress={() => show('new')} /> : undefined}>
-      {open === 'new' ? <CircleForm data={data} staff={staff.id} onDone={() => reload().then(() => show(null))} onCancel={() => show(null)} /> : null}
+    <Page testID="academy-circles" footer={open === null && mayEdit ? <MorphButton morph={morph}><Button testID="circle-new" icon="plus" text={t.add} onPress={() => show('new')} /></MorphButton> : undefined}>
+      {open === 'new' ? <MorphForm morph={morph}><CircleForm data={data} staff={staff.id} onDone={() => reload().then(() => show(null))} onCancel={() => show(null)} /></MorphForm> : null}
       {data.circles.length || open === 'new' ? null : <Hint center>{t.none}</Hint>}
       <Filtered id="circles" items={data.circles} nameOf={(x) => x.name} groups={[
         byTeacher<CircleInfo>(data.staff.filter((s) => s.role === 'teacher'), (x) => x.teacherId),
@@ -70,7 +74,7 @@ export function CirclesPage({ nav }: { nav: AcademyNav }) {
               lead={<Tile icon="users" hue={HUES.green} />}
               title={x.name}
               sub={[x.teacher || t.noTeacher, circleWhen(x, f)].filter(Boolean).join('\n')}
-              end={<Pill hue={x.seats && x.count >= x.seats ? HUES.amber : HUES.green} text={t.count(f.num(x.count), x.seats ? f.num(x.seats) : '')} />}
+              end={!x.count && !x.seats ? undefined : <Pill hue={x.seats && x.count >= x.seats ? HUES.amber : HUES.green} text={t.count(f.num(x.count), x.seats ? f.num(x.seats) : '')} />}
               onPress={mayEdit ? () => show(x.id) : undefined}
             />
             <Button testID={`circle-invite-${x.id}`} kind="soft" icon="share" text={t.invite} onPress={() => setInvite(x)} />

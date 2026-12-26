@@ -125,9 +125,9 @@ it('shows the owner who waits, and takes his yes or his no with its reason', asy
 it('narrows the academies by kind, country, students and stars, and says when none is left', async () => {
   await start();
   await see('academy-furqan');
-  expect(screen.getByTestId('academy-stars-furqan')).toHaveTextContent('٤٫٣');
-  // Not enough have said theirs: no stars at all.
-  expect(screen.queryByTestId('academy-stars-birr')).toBeNull();
+  expect(screen.getByTestId('academy-stars-furqan')).toHaveTextContent('٤٫٣ (٣١)');
+  // Nobody has said his yet: five empty stars, and the card says so.
+  expect(screen.getByTestId('academy-stars-birr')).toHaveTextContent(A.manage.panel.noRating);
   await press('find-filter');
   await press('find-country-SA');
   await press('find-show');

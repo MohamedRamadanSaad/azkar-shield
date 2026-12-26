@@ -108,7 +108,7 @@ export const manageAr = {
     noneYet: 'أضف الآن',
     start: 'جهّز أكاديميتك',
     steps: ['الشعار والروابط', 'المحفّظون', 'الحلقات', 'دعوة الطلاب'],
-    noRating: 'التقييم يظهر بعد ثلاثة طلاب',
+    noRating: 'لا تقييمات بعد',
   },
   staff: {
     add: { teacher: 'أضف محفّظًا', super: 'أضف مشرفًا' },
@@ -150,7 +150,7 @@ export const manageAr = {
     who: 'لمن؟',
     save: 'احفظ الحلقة',
     remove: 'احذف الحلقة',
-    removeAsk: 'يبقى طلابها مع محفّظهم بلا حلقة، وتتوقف دعوتها.',
+    removeAsk: 'يبقى طلابها مع محفّظهم، وتتوقف دعوتها.',
     removeYes: 'نعم، احذفها',
     count: (n: string, of: string) => (of ? `${n} من ${of}` : n),
     invite: 'ادعُ الطلاب',
@@ -185,7 +185,7 @@ export const manageAr = {
     remove: 'أخرجه من الأكاديمية',
     removeYes: 'نعم، أخرجه',
     search: 'ابحث باسم الطالب',
-    noCircle: 'بلا حلقة',
+    gender: 'طالب أم طالبة؟', direct: 'مع المحفّظ مباشرة', toCircle: 'ضعه في حلقة', toTeacher: 'انقله إلى محفّظ آخر',
   },
   look: {
     logo: 'الشعار',

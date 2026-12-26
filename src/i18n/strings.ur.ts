@@ -1148,7 +1148,7 @@ export const ur: Strings = {
     search: 'حصوں میں تلاش کریں',
     closeSearch: 'تلاش بند کریں',
     noMatch: 'اس نام کا کوئی حصہ نہیں',
-    sections: { reading: 'مطالعہ', tools: 'اوزار', app: 'ایپ' },
+    sections: { reading: 'مطالعہ', programs: 'پروگرام', tools: 'اوزار', app: 'ایپ' },
   },
   counts: {
     /** The two tabs of the azkar page's settings. */

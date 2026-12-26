@@ -110,8 +110,8 @@ const within = (steps: readonly (readonly [number, number])[], v: string, n: num
 export const byAge = <T,>(ageOf: (x: T) => number): FilterGroup<T> => ({ id: 'age', label: A.request.age, options: A.committee.ages.map((label, i) => ({ value: String(i), label })), has: (x, v) => within(AGES, v, ageOf(x)) });
 export const byJuz = <T,>(juzOf: (x: T) => number): FilterGroup<T> => ({ id: 'juz', label: A.more.filter.juz, options: A.more.juz.map((label, i) => ({ value: String(i), label })), has: (x, v) => within(JUZ, v, juzOf(x)) });
 export const byGender = <T extends { readonly gender: string }>(quick = false): FilterGroup<T> => ({ id: 'gender', label: A.more.filter.gender, quick, options: (['m', 'f'] as const).map((v) => ({ value: v, label: A.manage.staff.whoAll[v] })), has: (x, v) => x.gender === v });
-/** Those with no circle have a choice of their own. */
-export const byCircle = <T,>(circles: readonly { readonly id: string; readonly name: string }[], circleOf: (x: T) => string, quick = false): FilterGroup<T> => ({ id: 'circle', label: A.more.filter.circle, quick, options: [...circles.map((x) => ({ value: x.id, label: x.name })), { value: '-', label: A.manage.students.noCircle }], has: (x, v) => (circleOf(x) || '-') === v });
+/** Those with their teacher and in no circle have a choice of their own, where there are circles at all. */
+export const byCircle = <T,>(circles: readonly { readonly id: string; readonly name: string }[], circleOf: (x: T) => string, quick = false): FilterGroup<T> => ({ id: 'circle', label: A.more.filter.circle, quick, options: circles.length ? [...circles.map((x) => ({ value: x.id, label: x.name })), { value: '-', label: A.manage.students.direct }] : [], has: (x, v) => (circleOf(x) || '-') === v });
 export const byTeacher = <T,>(teachers: readonly { readonly id: string; readonly name: string }[], teacherOf: (x: T) => string): FilterGroup<T> => ({ id: 'teacher', label: A.more.filter.teacher, options: teachers.map((x) => ({ value: x.id, label: x.name })), has: (x, v) => teacherOf(x) === v });
 
 const l = StyleSheet.create({
