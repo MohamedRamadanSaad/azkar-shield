@@ -8,6 +8,7 @@
  * and embedding for personal and educational use. This app is free with no ads.
  */
 import { TAFSIRS, type TafsirId } from '../data/quranMeta';
+import type { Lang } from './types';
 import { cleanHistory } from './readingHistory';
 import { cleanRecitations } from './recitations';
 import { cleanRiwayat, DEFAULT_RIWAYAT, type RiwayatSettings } from './riwayat';
@@ -16,6 +17,11 @@ import { cleanTasmee, DEFAULT_TASMEE, type TasmeeSettings } from './tasmee';
 /** The ayah sheet's buttons: the three tafsirs, then «تحليل الكلمات». */
 export type SheetTab = TafsirId | 'sarf';
 export const SHEET_TABS: readonly SheetTab[] = [...TAFSIRS.map((x) => x.id), 'sarf'];
+/** The buttons in a language: the Urdu translation leads in Urdu, and is not offered in the others. */
+export const sheetTabs = (lang: Lang): readonly SheetTab[] =>
+  lang === 'ur' ? ['junagarhi', ...SHEET_TABS.filter((x) => x !== 'junagarhi')] : SHEET_TABS.filter((x) => x !== 'junagarhi');
+/** What the sheet opens on: the one chosen last, or the language's first when that one is not offered in it. */
+export const sheetTab = (chosen: SheetTab, lang: Lang): SheetTab => (sheetTabs(lang).includes(chosen) ? chosen : sheetTabs(lang)[0]);
 
 export type MushafView = 'pages' | 'scroll';
 

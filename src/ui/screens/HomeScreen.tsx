@@ -119,9 +119,9 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   const nextOpacity = nextFlashes ? flashOpacity(breath) : 1;
   const rowFlash = (id: string) => (urgent && id === alert.endsAt ? <FlashGlow testID={`prayer-row-${id}-flash`} breath={breath} variant="wash" radius={12} /> : null);
   const sky = useMemo(() => {
-    const times = computeDayTimes(now, settings.location, settings.offsets, settings.method);
+    const times = computeDayTimes(now, settings.location, settings.offsets, settings.method, settings.asr);
     return skyState(now, settings.location, times);
-  }, [now, settings.location, settings.offsets, settings.method]);
+  }, [now, settings.location, settings.offsets, settings.method, settings.asr]);
   const s = styles;
   // The sky takes at most about half the card on narrow phones, leaving room for the prayer's name.
   const { width: screenW } = useWindowDimensions();
@@ -137,12 +137,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
     setAlarmFor(null);
     setAdhanFor(null);
   });
-  const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method), [now, settings.location, settings.offsets, settings.method]);
+  const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method, settings.asr), [now, settings.location, settings.offsets, settings.method, settings.asr]);
   const timeOf = (id: PrayerId) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
   // The listed day's times: today's, or tomorrow's once Isha has passed (as the list shows).
   const listTimes = useMemo(
-    () => (todayTimes.isha.getTime() <= now.getTime() ? computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method) : todayTimes),
-    [todayTimes, now, settings.location, settings.offsets, settings.method],
+    () => (todayTimes.isha.getTime() <= now.getTime() ? computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method, settings.asr) : todayTimes),
+    [todayTimes, now, settings.location, settings.offsets, settings.method, settings.asr],
   );
   /** Time left until the prayer, rounded up to the minute; null once it has come. */
   const leftOf = (id: PrayerId): number | null => {

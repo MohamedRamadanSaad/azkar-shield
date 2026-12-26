@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tajweedColors, tajweedKey } from '../../domain/tajweed';
 import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
-import { chooseReciter, planOf, SHEET_TABS, type ListenSettings, type MushafLook, type MushafPaper } from '../../domain/quranSettings';
+import { chooseReciter, planOf, sheetTab, sheetTabs, type ListenSettings, type MushafLook, type MushafPaper } from '../../domain/quranSettings';
 import { refIn, RIWAYAT, riwayaPage, savePage, type RiwayaId } from '../../domain/riwayat';
 import { isReady, riwayaSource } from '../../services/riwayaPacks';
 import { RiwayaSheet } from '../components/RiwayaSheet';
@@ -859,9 +859,9 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           <Text style={[styles.sheetTitle, styles.titlePad, { color: c.ink }]}>{t.quran.tafsirFirst}</Text>
           <MushafSegmented
             c={c}
-            value={settings.quran.tafsir}
+            value={sheetTab(settings.quran.tafsir, lang)}
             grid
-            items={SHEET_TABS.map((x) => ({ value: x, label: x === 'sarf' ? t.wird.sheet.sarf.tab : t.wird.sheet.books[x].tab, testID: `tafsir-first-${x}` }))}
+            items={sheetTabs(lang).map((x) => ({ value: x, label: x === 'sarf' ? t.wird.sheet.sarf.tab : t.wird.sheet.books[x].tab, testID: `tafsir-first-${x}` }))}
             onChange={(v) => setQuran({ tafsir: v })}
           />
           <ToggleRow

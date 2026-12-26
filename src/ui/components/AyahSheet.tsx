@@ -18,14 +18,14 @@ import { useEffect, useState } from 'react';
 import { Animated, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NOTE_MAX, noteOf, setNote, toggleMark } from '../../domain/quranNotes';
 import { SARF_SOURCE } from '../../data/quranMeta';
-import { SHEET_TABS, type SheetTab } from '../../domain/quranSettings';
+import { sheetTab, sheetTabs, type SheetTab } from '../../domain/quranSettings';
 import type { SarfRow } from '../../domain/sarf';
 import { TOTAL_AYAHS, dateKeyOf, juzOf } from '../../domain/wird';
 import type { AyahText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { ARABIC_TEXT, ayahMark, suraName, tafsirCredit, tafsirVersion } from '../quranUi';
 import { AyahNumberMark } from '../mushaf/QuranWord';
-import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
+import { FONTS, MIN_TOUCH, RADIUS, nastaliq } from '../theme';
 import { useSwipeCards, type SwipeIntent } from '../useSwipeCards';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
@@ -48,7 +48,7 @@ interface Props {
 export function AyahSheet({ ayah: opened, onClose, note: startNote = false }: Props) {
   const { settings, updateSettings, quran, clock } = useApp();
   const { t, tokens: c, rtl, lang } = useUi();
-  const book: SheetTab = settings.quran.tafsir;
+  const book: SheetTab = sheetTab(settings.quran.tafsir, lang);
   const [tafsir, setTafsir] = useState<string | null>(null);
   const [sarf, setSarf] = useState<SarfRow[] | null>(null);
   const [editing, setEditing] = useState(false);
@@ -190,7 +190,7 @@ export function AyahSheet({ ayah: opened, onClose, note: startNote = false }: Pr
             lines={2}
             value={book}
             onChange={chooseBook}
-            options={SHEET_TABS.map((x) => ({ value: x, label: x === 'sarf' ? t.wird.sheet.sarf.tab : t.wird.sheet.books[x].tab }))}
+            options={sheetTabs(lang).map((x) => ({ value: x, label: x === 'sarf' ? t.wird.sheet.sarf.tab : t.wird.sheet.books[x].tab }))}
             colors={{ track: c.accentSoft, active: c.accent, activeInk: c.onAccent, ink: c.ink }}
           />
           {book === 'sarf' ? (
@@ -204,7 +204,7 @@ export function AyahSheet({ ayah: opened, onClose, note: startNote = false }: Pr
           ) : !tafsir.trim() ? (
             <Text testID="ayah-tafsir-empty" style={[styles.tafsir, { color: c.muted }]}>{t.wird.sheet.noWords}</Text>
           ) : (
-            <Text testID="ayah-tafsir-arabic" accessibilityLanguage="ar" style={[styles.tafsir, ARABIC_TEXT, { color: c.ink }]}>
+            <Text testID="ayah-tafsir-arabic" accessibilityLanguage={book === 'junagarhi' ? 'ur' : 'ar'} style={[styles.tafsir, ARABIC_TEXT, book === 'junagarhi' && nastaliq('ur', 16), { color: c.ink }]}>
               {book === 'seraj' ? wordLines(tafsir, c.accent) : tafsir}
             </Text>
           )}

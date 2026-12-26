@@ -704,6 +704,7 @@ export const fr: Strings = {
       share: 'Partager',
       tafsir: 'Tafsir et analyse des mots',
       books: {
+        junagarhi: { tab: 'Ourdou', name: 'Traduction du sens du Coran en ourdou', by: 'Muhammad Junagarhi' },
         muyassar: { tab: 'Muyassar', name: 'At-Tafsir al-Muyassar', by: 'Complexe du Roi Fahd pour l’impression du Noble Coran' },
         mokhtasar: { tab: 'Mukhtasar', name: 'Al-Mukhtasar fi Tafsir al-Qur’an al-Karim', by: 'Centre Tafsir pour les études coraniques' },
         seraj: { tab: 'Sens des mots', name: 'Sens des mots, tiré d’As-Siraj fi Bayan Gharib al-Qur’an', by: '' },
@@ -1391,6 +1392,7 @@ export const fr: Strings = {
     method: 'Méthode de calcul',
     methodPick: 'Choisir une méthode de calcul',
     methodNote: 'Les méthodes ne diffèrent que pour Fajr et Icha. Choisissez celle de votre mosquée ; elle s’adapte automatiquement quand vous sélectionnez une ville.',
+    asr: { title: 'Heure du Asr', hint: 'Il commence quand l’ombre égale l’objet selon la majorité, et le double selon les hanafites. Choisissez l’usage de votre mosquée.', standard: 'Majorité', hanafi: 'Hanafite' },
     methodAngles: (fajr, isha, minutes) => `Fajr ${String(fajr).replace('.', ',')}°, Icha ${isha === null ? `${minutes} min après le Maghrib` : `${String(isha).replace('.', ',')}°`}`,
     offsets: 'Ajuster les horaires (minutes)',
     offsetsHint: 'Si votre mosquée appelle l’adhan une minute après l’application, appuyez une fois sur +. Les alertes et les widgets se mettent à jour d’eux-mêmes.',

@@ -11,7 +11,7 @@ import type { Lang, SessionKind } from '../../domain/types';
 import { listSep, type Fmt } from '../../i18n/format';
 import type { Strings } from '../../i18n/strings';
 import { zikrTitle } from '../../i18n/zikr';
-import { FONTS, sessionPalette, type Tokens } from '../theme';
+import { FONTS, sessionPalette, type Tokens, nastaliq } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { BottomSheet } from './BottomSheet';
 import { Icon } from './Icon';
@@ -80,7 +80,7 @@ export function QadaSheet({ item, onClose, onDone, tokens: c, t, f, lang, rtl, f
       <Text testID="qada-zikr-title" style={[styles.zikrTitle, { color: c.ink }]}>{zikrTitle(item.index, item.kind, lang)}</Text>
       <ScrollView style={[styles.textBox, { maxHeight: textMax }]} contentContainerStyle={styles.textPad}>
         <Text testID="qada-text" style={[styles.zikrText, { color: c.ink, fontSize, lineHeight: Math.round(fontSize * 1.85) }]}>{text}</Text>
-        {meaning ? <Text style={[styles.meaning, { color: c.muted }]}>{meaning.meaning}</Text> : null}
+        {meaning ? <Text style={[styles.meaning, { color: c.muted }, nastaliq(lang, 14)]}>{meaning.meaning}</Text> : null}
       </ScrollView>
       <View style={styles.counterRow}>
         {left === 0 ? (

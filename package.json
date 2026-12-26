@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/amiri": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
+    "@expo-google-fonts/noto-nastaliq-urdu": "0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@tilawa/core": "2.5.1",
     "adhan": "^4.4.6",

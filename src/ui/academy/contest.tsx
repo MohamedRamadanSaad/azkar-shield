@@ -229,7 +229,7 @@ function Entered({ contest, onGo }: { contest: MyContest; onGo: () => void }) {
 function PrayersToday({ day, girl, onPress }: { day: DayLog; girl: boolean; onPress: () => void }) {
   const { t, tokens: c, f } = useUi();
   const { now, settings } = useApp();
-  const times = computeDayTimes(dayOf(day.day), settings.location, settings.offsets, settings.method);
+  const times = computeDayTimes(dayOf(day.day), settings.location, settings.offsets, settings.method, settings.asr);
   const n = answered(day.prayers);
   if (day.prayers.excused) return <Card><Row last testID="contest-prayers" lead={<Tile icon="careHeart" hue={HUES.violet} />} title={A.home.excused} sub={A.prayers.excusedHint} onPress={onPress} /></Card>;
   return (

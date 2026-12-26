@@ -7,6 +7,7 @@
 import { HomeBell } from '../../src/ui/components/HomeBell';
 import { Loading } from '../../src/ui/components/Loading';
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
+import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
 import { useEffect, useState } from 'react';
@@ -1393,7 +1394,8 @@ function Root() {
   const [p] = usePlex({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const [m] = useAmiri({ KFGQPCHafs: require('../../assets/fonts/KFGQPC-Hafs-V30.ttf'), 'KFGQPC-warsh': require('../quran/riwayat/warsh/KFGQPC Warsh V30.ttf') });
-  if (!a || !p || !m) return null;
+  const [n] = useAmiri({ NotoNastaliqUrdu_400Regular });
+  if (!a || !p || !m || !n) return null;
   return (
     // The insets are given directly (a provider would measure the browser's, which are zero).
     <SafeAreaFrameContext.Provider value={{ x: 0, y: 0, width: window.innerWidth, height: window.innerHeight }}>

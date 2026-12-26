@@ -1,4 +1,5 @@
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiriFonts } from '@expo-google-fonts/amiri';
+import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
 import {
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
@@ -63,6 +64,8 @@ export default function App() {
   // The King Fahd Complex's Hafs font for the mushaf pages (bundled unchanged, as its licence asks).
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const [mushafLoaded] = useAmiriFonts({ KFGQPCHafs: require('./assets/fonts/KFGQPC-Hafs-V30.ttf') });
+  // Urdu reading texts. Not waited for: the other languages never use it.
+  useAmiriFonts({ NotoNastaliqUrdu_400Regular });
   const [intro, setIntro] = useState(true);
 
   useEffect(() => {

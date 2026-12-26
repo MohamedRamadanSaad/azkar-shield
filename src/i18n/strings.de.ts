@@ -699,6 +699,7 @@ export const de: Strings = {
       share: 'Teilen',
       tafsir: 'Tafsir und Wortanalyse',
       books: {
+        junagarhi: { tab: 'Urdu', name: 'Übersetzung der Bedeutungen des Qur’an ins Urdu', by: 'Muhammad Junagarhi' },
         muyassar: { tab: 'Muyassar', name: 'At-Tafsir al-Muyassar', by: 'König-Fahd-Komplex zum Druck des edlen Qur’an' },
         mokhtasar: { tab: 'Mukhtasar', name: 'Al-Mukhtasar fi Tafsir al-Qur’an al-Karim', by: 'Tafsir-Zentrum für Qur’an-Studien' },
         seraj: { tab: 'Wortsinn', name: 'Wortbedeutungen aus As-Siraj fi Bayan Gharib al-Qur’an', by: '' },
@@ -1384,6 +1385,7 @@ export const de: Strings = {
     method: 'Berechnungsmethode',
     methodPick: 'Berechnungsmethode wählen',
     methodNote: 'Die Methoden unterscheiden sich nur bei Fadschr und Ischa. Wähle die Methode deiner Moschee; sie passt sich automatisch an, wenn du eine Stadt auswählst.',
+    asr: { title: 'Asr-Zeit', hint: 'Sie beginnt nach der Mehrheit, wenn der Schatten so lang ist wie der Gegenstand, bei den Hanafiten bei doppelter Länge. Wählen Sie, wonach sich Ihre Moschee richtet.', standard: 'Mehrheit', hanafi: 'Hanafitisch' },
     methodAngles: (fajr, isha, minutes) => `Fadschr ${String(fajr).replace('.', ',')}°, Ischa ${isha === null ? `${minutes} Min. nach Maghrib` : `${String(isha).replace('.', ',')}°`}`,
     offsets: 'Zeiten um Minuten anpassen',
     offsetsHint: 'Wenn deine Moschee den Adhan eine Minute nach der App ruft, drücke einmal +. Hinweise und Widgets aktualisieren sich von selbst.',

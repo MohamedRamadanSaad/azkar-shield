@@ -2,9 +2,9 @@
  * Prayer times, computed on the device with the chosen convention.
  * No network and no server: only the coordinates are needed.
  */
-import { CalculationMethod, CalculationParameters, Coordinates as AdhanCoordinates, PrayerTimes } from 'adhan';
+import { CalculationMethod, CalculationParameters, Coordinates as AdhanCoordinates, Madhab, PrayerTimes } from 'adhan';
 import { toHijri } from './hijri';
-import type { CalcMethod, Coordinates, DayTimes, PrayerId, TimeId } from './types';
+import type { AsrSchool, CalcMethod, Coordinates, DayTimes, PrayerId, TimeId } from './types';
 
 export const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 export const TIME_IDS: readonly TimeId[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -92,6 +92,13 @@ export function isCalcMethod(x: unknown): x is CalcMethod {
 }
 
 /**
+ * When Asr begins: at a shadow of one length (Malik, ash-Shafi'i, Ahmad) or two (Abu Hanifa). Most mosques
+ * of Pakistan, India, Bangladesh and Afghanistan, whose method is Karachi's, call it at two; choosing a
+ * place there sets it, and the settings change it.
+ */
+export const asrOf = (method: CalcMethod): AsrSchool => (method === 'karachi' ? 'hanafi' : 'standard');
+
+/**
  * Parameters for a day. Umm al-Qura sets Isha two hours after Maghrib in
  * Ramadan instead of an hour and a half.
  *
@@ -100,17 +107,18 @@ export function isCalcMethod(x: unknown): x is CalcMethod {
  * would also move Fajr when the angle is reached, so Paris at 12° would show
  * 04:40 in June where French calendars show about 03:50.
  */
-function paramsFor(method: CalcMethod, date: Date): CalculationParameters {
+function paramsFor(method: CalcMethod, date: Date, asr: AsrSchool): CalculationParameters {
   const p = ADHAN[method]();
+  if (asr === 'hanafi') p.madhab = Madhab.Hanafi;
   if (method === 'ummalqura' && toHijri(date).month === 9) p.ishaInterval = 120;
   return p;
 }
 
 /** Times for the local calendar day containing `date`, with manual minute offsets applied. */
-export function computeDayTimes(date: Date, coords: Coordinates, offsets: Offsets = {}, method: CalcMethod = 'ummalqura'): DayTimes {
+export function computeDayTimes(date: Date, coords: Coordinates, offsets: Offsets = {}, method: CalcMethod = 'ummalqura', asr: AsrSchool = 'standard'): DayTimes {
   const at = new AdhanCoordinates(coords.latitude, coords.longitude);
   const day = middayOf(date);
-  const pt = new PrayerTimes(at, day, paramsFor(method, day));
+  const pt = new PrayerTimes(at, day, paramsFor(method, day, asr));
   const shift = (d: Date, id: PrayerId) => new Date(d.getTime() + (offsets[id] ?? 0) * 60000);
   return {
     fajr: shift(pt.fajr, 'fajr'),
@@ -128,11 +136,11 @@ export interface NextPrayer {
 }
 
 /** The next of the five prayers strictly after `now` (rolls over to tomorrow's Fajr). */
-export function nextPrayer(now: Date, coords: Coordinates, offsets: Offsets = {}, method: CalcMethod = 'ummalqura'): NextPrayer {
-  const today = computeDayTimes(now, coords, offsets, method);
+export function nextPrayer(now: Date, coords: Coordinates, offsets: Offsets = {}, method: CalcMethod = 'ummalqura', asr: AsrSchool = 'standard'): NextPrayer {
+  const today = computeDayTimes(now, coords, offsets, method, asr);
   for (const id of PRAYER_IDS) {
     if (today[id].getTime() > now.getTime()) return { id, at: today[id] };
   }
-  const tomorrow = computeDayTimes(addDays(now, 1), coords, offsets, method);
+  const tomorrow = computeDayTimes(addDays(now, 1), coords, offsets, method, asr);
   return { id: 'fajr', at: tomorrow.fajr };
 }

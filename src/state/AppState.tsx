@@ -219,7 +219,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   const bucketFor = useCallback(
     (kind: SessionKind) => {
       const t = clockRef.current();
-      return bucketForTap(kind, t, computeDayTimes(t, settings.location, settings.offsets, settings.method));
+      return bucketForTap(kind, t, computeDayTimes(t, settings.location, settings.offsets, settings.method, settings.asr));
     },
     [settings],
   );
@@ -255,7 +255,7 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       updateSettings: (change) => setSettings((s) => change(s)),
       wirdDayNow: () => {
         const t = clockRef.current();
-        return wirdDay(t, settings.wird.dayStart, computeDayTimes(t, settings.location, settings.offsets, settings.method).fajr);
+        return wirdDay(t, settings.wird.dayStart, computeDayTimes(t, settings.location, settings.offsets, settings.method, settings.asr).fajr);
       },
       quran: svc.quran,
       stats: svc.stats,

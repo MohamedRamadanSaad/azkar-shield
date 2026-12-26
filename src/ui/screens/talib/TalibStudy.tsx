@@ -5,7 +5,7 @@ import { gapsOf, learn, reviewed, stageReviewed, wordsOf } from '../../../domain
 import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
 import { ayahOf } from '../../../domain/talibSources';
-import { useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
+import { lessonBook, useTalib, useVerseChoices, type TalibEntry, type TalibHadith, type VerseOption } from '../../talibData';
 import { refOf } from '../../../domain/wird';
 import { ARABIC_TEXT, tafsirCredit } from '../../quranUi';
 import { AyahNumberMark } from '../../mushaf/QuranWord';
@@ -235,7 +235,7 @@ function VerseStudy({ entry, count, isNew, onLearnt, onLater }: { entry: TalibEn
         <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
       </View>
       <Text testID="talib-tafsir-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{entry.tafsir}</Text>
-      <Text testID="talib-tafsir-credit" style={[styles.credit, { color: c.muted }]}>{tafsirCredit('muyassar', t, lang).text}</Text>
+      <Text testID="talib-tafsir-credit" style={[styles.credit, { color: c.muted }]}>{tafsirCredit(lessonBook(lang), t, lang).text}</Text>
     </View>
   );
   if (!entry.verses?.length)

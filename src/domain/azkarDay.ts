@@ -40,10 +40,10 @@ export function sessionRead(progress: ProgressState, key: SessionKey, azkar: rea
 
 export function azkarDay(now: Date, settings: Settings, progress: ProgressState, azkar: readonly Zikr[]): AzkarDay {
   const t = now.getTime();
-  const todayTimes = computeDayTimes(now, settings.location, settings.offsets, settings.method);
+  const todayTimes = computeDayTimes(now, settings.location, settings.offsets, settings.method, settings.asr);
   // Before Fajr the day's sessions are still yesterday's.
   const day = t < todayTimes.fajr.getTime() ? addDays(now, -1) : now;
-  const times = day === now ? todayTimes : computeDayTimes(day, settings.location, settings.offsets, settings.method);
+  const times = day === now ? todayTimes : computeDayTimes(day, settings.location, settings.offsets, settings.method, settings.asr);
   const lineOf = (kind: SessionKind, d: Date, dt: typeof times): AzkarDayLine => {
     if (sessionRead(progress, sessionKey(kind, d), azkar)) return { kind, state: 'read', atMs: null };
     const w = azkarWindow(kind, dt);
@@ -63,7 +63,7 @@ export function azkarDay(now: Date, settings: Settings, progress: ProgressState,
   else if (e.state !== 'read' && e.state !== 'missed') show = e;
   else {
     const next = addDays(day, 1);
-    show = lineOf('m', next, computeDayTimes(next, settings.location, settings.offsets, settings.method));
+    show = lineOf('m', next, computeDayTimes(next, settings.location, settings.offsets, settings.method, settings.asr));
   }
   const percent = (m.state === 'read' ? 50 : 0) + (e.state === 'read' ? 50 : 0);
   return { m, e, show, both: percent === 100, percent };

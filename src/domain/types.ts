@@ -165,6 +165,8 @@ export interface AppLocation extends Coordinates {
   readonly area?: string;
 }
 
+export type AsrSchool = 'standard' | 'hanafi';
+
 /** A GPS fix plus the calculation method suggested by its country. */
 export interface DeviceLocation extends AppLocation {
   readonly method?: CalcMethod;
@@ -199,6 +201,8 @@ export interface Settings {
   readonly location: AppLocation;
   /** Calculation method: Umm al-Qura (Saudi) or the Egyptian authority. */
   readonly method: CalcMethod;
+  /** Asr at a shadow of one length, or of two (the Hanafi school). */
+  readonly asr: AsrSchool;
   readonly fontSize: number;
   /** Lock open: a tap anywhere on the zikr card counts, like the counter button. */
   readonly tapAnywhere: boolean;

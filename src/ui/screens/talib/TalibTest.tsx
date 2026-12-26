@@ -7,7 +7,7 @@ import { SECTION_COLORS } from '../../components/ColorTile';
 import { Icon } from '../../components/Icon';
 import { ayahOf, kindOf } from '../../../domain/talibSources';
 import { freeMissed } from '../../../domain/talibFree';
-import { useTalib, useVerseChoices } from '../../talibData';
+import { lessonBook, useTalib, useVerseChoices } from '../../talibData';
 import { tafsirCredit } from '../../quranUi';
 import { useUi } from '../../useUi';
 import { VerseChoice } from './TalibStudy';
@@ -182,7 +182,7 @@ export function TalibTest({ onCert, onDone, ids }: { onCert: (stage: number) => 
           <View style={[styles.card, { backgroundColor: c.mode === 'dark' ? K.calm.dark : K.calm.light, borderColor: c.mode === 'dark' ? K.calm.darkBorder : K.calm.lightBorder }]}>
             <Text style={[styles.label, { color: SECTION_COLORS.quran }]}>{t.talib.tafsirTitle}</Text>
             <Text testID="talib-q-text-arabic" style={[styles.body, { color: c.ink, writingDirection: 'rtl' }]}>{q.tafsir}</Text>
-            <Text style={[styles.credit, { color: c.muted }]}>{tafsirCredit('muyassar', t, lang).text}</Text>
+            <Text style={[styles.credit, { color: c.muted }]}>{tafsirCredit(lessonBook(lang), t, lang).text}</Text>
           </View>
           {q.options.map((m, i) => {
             const o = optionOf.get(m);

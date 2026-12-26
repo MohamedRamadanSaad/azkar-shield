@@ -83,7 +83,7 @@ describe('المنبّه قبل الصلاة', () => {
     expect(pres[0].title).toBe('بقي على أذان الفجر ١٥ دقيقة');
     const gaps = new Set<number>();
     pres.forEach((p, i) => {
-      const fajr = computeDayTimes(addDays(start, i), settings.location, settings.offsets, settings.method).fajr;
+      const fajr = computeDayTimes(addDays(start, i), settings.location, settings.offsets, settings.method, settings.asr).fajr;
       expect(fajr.getTime() - p.at.getTime()).toBe(15 * 60_000);
       gaps.add(fajr.getHours() * 60 + fajr.getMinutes());
     });

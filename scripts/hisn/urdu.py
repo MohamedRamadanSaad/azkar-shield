@@ -22,7 +22,6 @@ import difflib
 import json
 import os
 import re
-import sqlite3
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'data')
@@ -83,7 +82,8 @@ def near(a: str, b: str) -> float:
 # Chapters the editions divide or word differently: ours -> the book's title.
 SAME = {27: 'اذكار الصباح والمساء', 28: 'اذكار الصباح والمساء', 73: 'التعريض بالدعاء لطلب الطعام او الشراب'}
 
-DB = sqlite3.connect(os.path.join(HERE, 'junagarhi.sqlite'))
+with open(os.path.join(HERE, '..', 'quran', 'source', 'quranenc', 'quranenc-urdu_junagarhi-v1.1.3.json'), encoding='utf-8') as f:
+    QURAN = json.load(f)
 
 
 def plain(x: str) -> str:
@@ -93,8 +93,7 @@ def plain(x: str) -> str:
 
 
 def sura(n: int) -> str:
-    rows = [plain(re.sub(r'\s*\[\d+\]', '', t)).rstrip('. ') for (t,) in
-            DB.execute('select translation from translations where sura = ? order by aya', (n,))]
+    rows = [plain(re.sub(r'\s*\[\d+\]', '', x['translation'])).rstrip('. ') for x in QURAN if x['sura'] == str(n)]
     return '۔ '.join(rows) + '۔'
 
 

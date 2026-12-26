@@ -693,6 +693,7 @@ export const en: Strings = {
       share: 'Share',
       tafsir: 'Tafsir and word analysis',
       books: {
+        junagarhi: { tab: 'Urdu', name: 'Urdu translation of the meanings of the Quran', by: 'Muhammad Junagarhi' },
         muyassar: { tab: 'Muyassar', name: 'Al-Tafsir al-Muyassar', by: "King Fahd Glorious Qur'an Printing Complex" },
         mokhtasar: { tab: 'Mukhtasar', name: "Al-Mukhtasar fi Tafsir al-Qur'an al-Karim", by: 'Tafsir Center for Quranic Studies' },
         seraj: { tab: 'Word meanings', name: 'Word meanings, from Al-Siraj fi Bayan Gharib al-Quran', by: '' },
@@ -1377,6 +1378,7 @@ export const en: Strings = {
     method: 'Calculation method',
     methodPick: 'Choose a calculation method',
     methodNote: 'Methods differ only in Fajr and Isha. Choose the one your mosque uses; it changes by itself when you pick a city.',
+    asr: { title: 'Asr time', hint: 'It begins when a shadow is as long as its object in most schools, and twice as long in the Hanafi school. Choose what your mosque follows.', standard: 'Most schools', hanafi: 'Hanafi' },
     methodAngles: (fajr, isha, minutes) => `Fajr ${fajr}°, Isha ${isha === null ? `${minutes} min after Maghrib` : `${isha}°`}`,
     offsets: 'Adjust times by minutes',
     offsetsHint: 'If your mosque calls the adhan a minute after the app, press + once. Alerts and widgets update by themselves.',

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { Appearance } from '../../../domain/types';
 import { TONE_LINES, star8 } from '../../components/AppBackground';
 import Svg, { Path } from 'react-native-svg';
+import { inLanguage } from '../../../domain/settings';
 import { BACKGROUND_TONES } from '../../../domain/types';
 import { LanguageTiles } from '../../components/LanguageTiles';
 import { Segmented } from '../../components/Segmented';
@@ -20,7 +21,7 @@ export function GeneralSection() {
         {/* The language: one tile per language, its flag above its own name. */}
         <View style={[styles.langBlock, divider]}>
           <Text style={title}>{t.settings.language}</Text>
-          <LanguageTiles value={settings.language} onPick={(language) => updateSettings((s) => ({ ...s, language }))} tokens={c} label={t.settings.language} />
+          <LanguageTiles value={settings.language} onPick={(language) => updateSettings((s) => inLanguage(s, language))} tokens={c} label={t.settings.language} />
         </View>
         <View style={[row, divider]}>
           <Text style={title}>{t.settings.appearance}</Text>

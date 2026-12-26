@@ -46,7 +46,8 @@ import type { QuranText } from '../services/quranText';
 import { useApp } from '../state/AppState';
 import { hadithData } from './hadithData';
 import { useUi } from './useUi';
-import { isRtl } from '../domain/types';
+import { isRtl, type Lang } from '../domain/types';
+import type { TafsirId } from '../data/quranMeta';
 
 export interface TalibEntry {
   readonly id: number;
@@ -100,6 +101,12 @@ const NAWAWI_IDS = NAWAWI.map((n) => n.id);
 /** Riyadh's books as its screen lists them (the same places as TalibSources.riyadh). */
 export const TALIB_RIYADH_BOOKS = riyadhBooks(RIYADH_TOC);
 const verseCache = new Map<number, { text: string; tafsir: string }>();
+/** The language the cache's explanations are in: Urdu reads the Urdu translation, the others التفسير الميسر. */
+let cacheLang: Lang = 'ar';
+/** The book a lesson's verses are explained from. */
+export const lessonBook = (lang: Lang): TafsirId => (lang === 'ur' ? 'junagarhi' : 'muyassar');
+/** The translation alone, without its numbered notes. */
+const translationOnly = (text: string) => text.split('\n\n[')[0].replace(/\s*\[\d+\]/g, '');
 /** A juz's lessons' verses (each group of التفسير الميسر whose start lies in the juz). */
 export const juzLessonVerses = (juz: number) => juzVerses(juz, JUZ_STARTS, (g) => AYAH_WEIGHTS[g] ?? 0, TAFSIR_GROUP_STARTS);
 /** The verses of a lesson: its group of التفسير الميسر. */
@@ -109,11 +116,15 @@ export const lessonVerses = (g: number): number[] => {
 };
 
 /** The verses' text and tafsir not loaded yet; resolves when they are in the cache. */
-export async function loadVerses(quran: QuranText, gs: readonly number[]): Promise<boolean> {
+export async function loadVerses(quran: QuranText, gs: readonly number[], lang: Lang): Promise<boolean> {
+  if ((lang === 'ur') !== (cacheLang === 'ur')) verseCache.clear();
+  cacheLang = lang;
   const want = [...new Set(gs)].filter((g) => g >= 0 && g < 6236 && !verseCache.has(g));
   if (!want.length) return false;
   const ayahs = await quran.ayahs(want);
-  const tafsirs = await Promise.all(want.map((g) => quran.tafsir(g)));
+  const explain = async (g: number) =>
+    lang === 'ur' ? (await Promise.all(lessonVerses(g).map((x) => quran.tafsir(x, 'junagarhi')))).map(translationOnly).join(' ') : quran.tafsir(g);
+  const tafsirs = await Promise.all(want.map(explain));
   want.forEach((g, i) => verseCache.set(g, { text: ayahs.find((a) => a.g === g)?.text ?? '', tafsir: tafsirs[i] ?? '' }));
   return true;
 }
@@ -146,7 +157,7 @@ export function useVerseChoices(gs: readonly number[]): ReadonlyMap<number, read
       return [i - 1, i + 1, i - 2, i + 2, i + 3, i - 3].map((k) => TAFSIR_GROUP_STARTS[k]).filter((x): x is number => x !== undefined);
     };
     const all = [...gs.flatMap(lessonVerses), ...gs.flatMap(around)];
-    void loadVerses(quran, all).then(() => {
+    void loadVerses(quran, all, lang).then(() => {
       if (!live) return;
       const m = new Map<number, readonly VerseOption[]>();
       const optionOf = (g: number): VerseOption => {
@@ -243,13 +254,13 @@ export function useTalib(): TalibView {
   useEffect(() => {
     let live = true;
     if (verses.length)
-      void loadVerses(quran, verses).then((changed) => {
+      void loadVerses(quran, verses, lang).then((changed) => {
         if (live && changed) setTick((n) => n + 1);
       });
     return () => {
       live = false;
     };
-  }, [verseKey, quran]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [verseKey, quran, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nextNew = list(nextIds);
   const ahead = aheadId !== undefined ? byId(aheadId) : null;

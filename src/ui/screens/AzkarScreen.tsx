@@ -34,7 +34,7 @@ import { MedallionStrip } from '../components/MedallionStrip';
 import { Segmented } from '../components/Segmented';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
-import { FONTS, MIN_TOUCH, RADIUS, sessionPalette } from '../theme';
+import { FONTS, MIN_TOUCH, RADIUS, sessionPalette, nastaliq } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { useStaged } from '../deferred';
 import { useUi } from '../useUi';
@@ -532,7 +532,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   {zikr.proof ? (
                     <View testID="virtue-proof" style={[styles.proof, { borderBottomColor: pal.track }]}>
                       <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.proofTitle}</Text>
-                      <Text testID="virtue-proof-text" style={[styles.virtueText, { color: pal.ink }]}>{en?.proof ?? zikr.proof.text}</Text>
+                      <Text testID="virtue-proof-text" style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en?.proof ?? zikr.proof.text}</Text>
                       <Text style={[styles.virtueSource, { color: pal.muted }]}>{en?.proofSource ?? zikr.proof.source}</Text>
                     </View>
                   ) : null}
@@ -541,7 +541,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                       a disputed report (z16) keeps its grading in Arabic too, so the reader sees it. */}
                   {zikr.hisn && !en && !zikr.proof ? null : (
                     <>
-                      <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }]}>{en ? en.virtue : zikr.virtue.text}</Text>
+                      <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en ? en.virtue : zikr.virtue.text}</Text>
                       <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
                     </>
                   )}
@@ -576,7 +576,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               {tab === 'zikr' && en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
                   <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
-                  <Text style={[styles.virtueText, { color: pal.ink }]}>{en.meaning}</Text>
+                  <Text style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en.meaning}</Text>
                 </View>
               ) : null}
             </Pressable>
