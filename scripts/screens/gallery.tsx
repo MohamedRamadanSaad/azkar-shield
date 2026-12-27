@@ -1081,6 +1081,9 @@ function Page() {
       return <Frame tab="hadith"><HadithCategoryScreen id={268} onOpenCategory={noop} onOpenHadith={noop} /></Frame>;
     case 'hadith-read':
       return <Frame tab="hadith"><HadithReaderScreen id={2952} list={[2935, 2952]} onOpen={noop} /></Frame>;
+    case 'hadith-store':
+      // For the store's pictures: known to everyone, and translated in every language.
+      return <Frame tab="hadith"><HadithReaderScreen id={4560} list={[4560]} onOpen={noop} /></Frame>;
     case 'hadith-read-tr':
       // Translated in all four other languages (2952 has no German one, so hadith-read shows the note there).
       return <Frame tab="hadith"><HadithReaderScreen id={6274} list={[6274]} onOpen={noop} /></Frame>;

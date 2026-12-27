@@ -349,6 +349,9 @@ export function textEms(text: string, arabic = 0.42): number {
   return Math.max(1, text.length) * (/[\u0600-\u06FF]/.test(text) ? arabic : 0.6);
 }
 
+/** A short name ending in a letter that spreads («ریاض», «دبئی») runs past its average (Urdu's Riyadh was cut, 27 Dec). */
+const tailEms = (text: string) => (text.length < 8 && /[صضسشبتثفکكیىيقن]$/.test(text) ? 0.6 : 0);
+
 /**
  * A prayer time's width in em, from the bold face's own advances (measured; 21 Dec: «٧:٥٨ ص» ran
  * 3.53 em, where textEms counts 3): Arabic-Indic digits differ (١ 0.28, ٣ 0.64), and «ص» standing
@@ -716,7 +719,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     const placeSize = Math.min(fitSize(placeText, placeW, Math.round(13 * t)), gregSize);
     // With the temperature the place takes only its own width, so the degrees sit right after it
     // rather than at the far end of the column.
-    const placeBox = snapshot.weather && placeMode === 'inline' ? Math.min(placeW, Math.ceil(textEms(placeText) * placeSize * 1.12) + 4) : placeW;
+    const placeBox = snapshot.weather && placeMode === 'inline' ? Math.min(placeW, Math.ceil((textEms(placeText) + tailEms(placeText)) * placeSize * 1.12) + 4) : placeW;
     // The next prayer and the countdown stay inside the arch: "01:55" is about 3 em wide in bold.
     const nextSize = Math.max(9, Math.min(Math.round(Math.min(13 * t, skyW / 6)), Math.floor((skyW * 0.5) / boldEms(snapshot.next.name))));
     // The sun keeps its size over the next prayer (board «weathericons», 21 Dec): the countdown is a

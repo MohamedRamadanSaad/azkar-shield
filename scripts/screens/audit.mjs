@@ -137,7 +137,7 @@ const auditSrc = readFileSync(join(here, 'audit-page.js'), 'utf8');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function run(tab, job, n) {
-  await tab.send('Emulation.setDeviceMetricsOverride', { width: job.w, height: job.h, deviceScaleFactor: 2, mobile: false });
+  await tab.send('Emulation.setDeviceMetricsOverride', { width: job.w, height: job.h, deviceScaleFactor: Number(process.env.DPR || 2), mobile: false });
   await tab.send('Page.navigate', { url: `${job.url.split('#')[0]}?n=${n}${job.url.includes('#') ? '#' + job.url.split('#')[1] : ''}` });
   // Fonts loaded and the page drawn, then time for sheets to open (gallery presses after 600 ms).
   for (let i = 0; i < 60; i++) {
@@ -156,6 +156,8 @@ async function run(tab, job, n) {
     last = snap;
     await sleep(250);
   }
+  // For the store's pictures: what only the gallery shows (the made-up academy's strip) is taken off.
+  if (process.env.HIDE) await tab.eval(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(process.env.HIDE.split(' ').map((x) => `[data-testid="${x}"]`).join(','))} + '{display:none!important}'; document.head.append(s); })()`);
   if (process.env.DEBUG_EVAL) console.log(job.name, JSON.stringify(await tab.eval(process.env.DEBUG_EVAL)));
   const issues = await tab.eval(`(${auditSrc.replace(/^[\s\S]*?function __audit/, 'function __audit')})(${JSON.stringify({ lang: job.lang, mode: job.widget ? 'widget' : 'app' })})`);
   let shot = null;
@@ -181,7 +183,7 @@ for (const [w, h] of SIZES)
           }
 for (const f of widgetPages) {
   const m = f.match(/widgets@(.+)-(ar|en|fr|de|pt|ur)-(dark|light|clear)(?:-(\w+))?\.html$/);
-  if (!m) continue;
+  if (!m || (process.env.WIDGET_ONLY && !f.endsWith(process.env.WIDGET_ONLY))) continue;
   jobs.push({ name: `widgets-${m[1]}-${m[2]}-${m[3]}${m[4] ? '-' + m[4] : ''}`, url: `file://${f}`, w: Math.max(420, Number(/^w(\d+)-/.exec(m[1])?.[1] ?? 0) + 40), h: 1400, lang: m[2], theme: m[3], page: `widgets/${m[1]}${m[4] ? '/' + m[4] : ''}`, widget: true });
 }
 
