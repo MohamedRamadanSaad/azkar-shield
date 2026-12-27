@@ -43,7 +43,7 @@ export const managePt: AcademyText['manage'] = {
     permNames: { academy: 'Página da academia', teachers: 'Professores', circles: 'Círculos', students: 'Alunos', contests: 'Concursos' }, save: 'Guardar', invite: 'Enviar-lhe o convite no WhatsApp',
     inviteText: (name, academy, role, link) => `Assalamu alaikum ${name},\nAdicionámo-lo (${role}) a «${academy}» na aplicação Muslim Shield.\nInstale a aplicação e entre com este número em «Academias»:\n${link}`,
     roles: { teacher: 'professor', super: 'supervisor' }, stopped: 'Suspenso', stop: 'Suspender por agora', stopHint: 'Não abre nada até o trazer de volta. Os alunos ficam.', resume: 'Trazer de volta',
-    move: 'Passar os alunos e círculos para outro', remove: 'Retirar da academia', removeYes: 'Sim, retirar',
+    move: 'Passar os alunos e círculos para outro',
   },
   circles: {
     add: 'Adicionar círculo', edit: 'Alterar o círculo', none: 'Ainda não há círculos.', name: 'Nome do círculo', example: 'ex.: Círculo do Fajr', teacher: 'Professor', noTeacher: 'Ainda sem professor', days: 'Dias', time: 'Hora', noTime: 'Sem hora fixa',
@@ -56,12 +56,12 @@ export const managePt: AcademyText['manage'] = {
     waiting: 'À espera', all: 'Alunos', noneWaiting: 'Sem pedidos novos.', none: 'Ainda não há alunos. Envie o convite de um círculo.', checked: 'Número confirmado', byCode: (circle) => `convidado para ${circle}`, write: 'Escrever', written: (day) => `Contactado: ${day}`,
     writeText: (name, academy) => `Assalamu alaikum,\nFala a direção de «${academy}». Recebemos o pedido de ${name} e gostaríamos de vos conhecer antes de o aceitar.`,
     accept: 'Aceitar', acceptIn: 'Em que círculo?', acceptWith: 'Com que professor?', decline: 'Recusar', add: 'Adicionar aluno pelo número', addHint: 'Entra logo com o número, sem pedido.', phone: 'O número dele ou do encarregado',
-    guardianOk: 'O encarregado concorda com a participação', needPlace: 'Adicione primeiro um professor ou um círculo.', move: 'Mudar de círculo', remove: 'Retirar da academia', removeYes: 'Sim, retirar', search: 'Procurar aluno', gender: 'Rapaz ou rapariga?', direct: 'Diretamente com o professor', toCircle: 'Colocar num círculo', toTeacher: 'Mudar de professor',
+    guardianOk: 'O encarregado concorda com a participação', needPlace: 'Adicione primeiro um professor ou um círculo.', move: 'Mudar de círculo', search: 'Procurar aluno', gender: 'Rapaz ou rapariga?', direct: 'Diretamente com o professor', toCircle: 'Colocar num círculo', toTeacher: 'Mudar de professor',
   },
-  look: { logo: 'Logótipo', logoPick: 'Escolher imagem', logoChange: 'Mudar a imagem', logoRemove: 'Retirar', motion: 'Fundo', motions: { stars: 'Estrelas', waves: 'Ondas', light: 'Luz', still: 'Parado' }, save: 'Guardar', saved: 'Guardado. Os alunos já o veem.' },
+  look: { logo: 'Logótipo', logoPick: 'Escolher imagem', logoChange: 'Mudar a imagem', motion: 'Fundo', motions: { stars: 'Estrelas', waves: 'Ondas', light: 'Luz', still: 'Parado' }, save: 'Guardar', saved: 'Guardado. Os alunos já o veem.' },
   join: {
     send: 'Enviar o pedido', hint: 'Chega à direção da academia, que lhe escreve no WhatsApp e depois o aceita.', waitTitle: 'O seu pedido chegou', waitBody: 'A direção escreve-lhe no WhatsApp; depois a academia abre-se aqui.', office: 'a direção da academia',
-    cardTitle: 'Complete a sua ficha', cardHint: 'O ano escolar, o que memorizou e o seu companheiro', cardSave: 'Guardar a ficha', leave: 'Sair desta academia', leaveAsk: 'Tudo o que é seu ali é apagado: wirds, gravações e notas. Não se pode recuperar.', leaveYes: 'Sim, sair',
+    cardTitle: 'Complete a sua ficha', cardHint: 'O ano escolar, o que memorizou e o seu companheiro', cardSave: 'Guardar a ficha', leave: 'Sair desta academia',
   },
   rate: { title: 'Avalie a sua academia', hint: 'O seu nome não é mostrado a ninguém, nem à direção.', yours: 'A sua avaliação; pode mudá-la', star: (n) => `${n} de 5` },
 };

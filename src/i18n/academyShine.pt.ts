@@ -32,6 +32,7 @@ export const shinePt: AcademyText['shine'] = {
   log: {
     title: 'Registro', sub: 'Quem fez o quê, e quando', hint: 'Guardado por seis meses, visto só pelo diretor.', none: 'Nada ainda.',
     acts: {
+      remove: 'Aceitou apagar uma conta', keep: 'Manteve uma conta por apagar',
       accept: 'Aceitou um aluno', decline: 'Recusou um aluno', addStudent: 'Adicionou um aluno', moveStudent: 'Transferiu um aluno', dropStudent: 'Removeu um aluno', addStaff: 'Adicionou um membro', editStaff: 'Mudou um membro', dropStaff: 'Removeu um membro', stop: 'Suspendeu um membro', resume: 'Reativou um membro',
       addCircle: 'Criou um círculo', editCircle: 'Mudou um círculo', dropCircle: 'Apagou um círculo', look: 'Mudou a página da academia', contest: 'Anunciou ou mudou um concurso', results: 'Anunciou resultados', holiday: 'Adicionou férias', dropHoliday: 'Apagou férias', news: 'Enviou um aviso', dropNews: 'Apagou um aviso',
       setExam: 'Marcou uma prova', pass: 'Registrou uma aprovação', again: 'Registrou uma prova a repetir', dropExam: 'Cancelou uma prova', addBranch: 'Adicionou uma unidade', editBranch: 'Mudou uma unidade', dropBranch: 'Apagou uma unidade', came: 'Anotou presenças', plan: 'Fez um plano', dropPlan: 'Parou um plano', other: 'Outra coisa',

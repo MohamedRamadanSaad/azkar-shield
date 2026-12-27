@@ -39,6 +39,8 @@ export interface StaffMember {
   readonly active: boolean;
   readonly perms: readonly Perm[];
   readonly count: number;
+  /** Asked to be deleted: he waits in «طلبات الحذف». */
+  readonly removing?: boolean;
 }
 export interface CircleInfo {
   readonly id: string;
@@ -63,6 +65,23 @@ export interface ManagedStudent extends Student {
   readonly phone: string;
   readonly messagedAt: number;
 }
+/** An account that is stopped and waits for the manager's word. */
+export interface Removal {
+  readonly id: string;
+  readonly kind: 'student' | 'staff' | 'account';
+  readonly name: string;
+  readonly phone: string;
+  /** He asked himself: his right, so it is not refused. Else `by` asked. */
+  readonly own: boolean;
+  readonly by: string;
+  readonly at: number;
+  /** For a whole account: its students in this academy. */
+  readonly students: readonly string[];
+  /** Students still with him, who are moved to another teacher first. */
+  readonly teaches: number;
+}
+/** How many the academy has: what its manager wrote, and never fewer than those in the app. */
+export const registeredOf = (a: Pick<Academy, 'registered' | 'members'>) => (a.registered ? Math.max(a.registered, a.members ?? 0) : 0);
 export interface Panel {
   readonly academy: Academy;
   readonly powers: readonly Perm[];
@@ -71,6 +90,8 @@ export interface Panel {
   readonly counts: { readonly students: number; readonly waiting: number };
   readonly students: readonly ManagedStudent[];
   readonly holidays?: readonly Holiday[];
+  /** How many wait to be deleted; for the manager alone. */
+  readonly removals?: number;
   /** Absent from a server before the third stage. */
   readonly branches?: readonly Branch[];
 }

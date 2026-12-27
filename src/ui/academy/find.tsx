@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { countryIn } from '../../data/countryNames';
 import { flagOf, type Academy } from '../../domain/academy';
-import { FIND_ALL, findAcademies, findCount, inviteCode, KINDS, MEMBER_STEPS, STAR_STEPS, type Applications, type Find, type Invite } from '../../domain/academyManage';
+import { FIND_ALL, findAcademies, findCount, inviteCode, KINDS, MEMBER_STEPS, registeredOf, STAR_STEPS, type Applications, type Find, type Invite } from '../../domain/academyManage';
 import { academyText as A } from '../../i18n/academy';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -100,7 +100,8 @@ export async function acceptInvite(code: string, enter: () => void): Promise<voi
 
 const facts = (a: Academy, f: ReturnType<typeof useUi>['f']): string[] => [
   ...(a.rating?.raters ? [A.manage.stars(tenths(a.rating.stars, f), f.num(a.rating.raters))] : []),
-  ...(a.members ? [A.manage.members(a.members, f.num(a.members))] : []),
+  ...(registeredOf(a) ? [`${A.gone.registered} ${f.num(registeredOf(a))}`] : []),
+  ...(a.members ? [`${A.gone.active} ${f.num(a.members)}`] : []),
 ];
 
 /** The five stars of an academy, its average and how many gave it; empty ones while nobody has (Mohamed, 27 Dec). */
@@ -115,9 +116,25 @@ function Stars({ id, stars, raters }: { id: string; stars: number; raters: numbe
   );
 }
 
+/** «الطلاب المسجّلون» as its manager wrote them, and beside them «النشطون», those in the app (Mohamed, 27 Dec). */
+function Counts({ a }: { a: Academy }) {
+  const { f } = useUi();
+  const items = [{ id: 'registered', text: A.gone.registered, n: registeredOf(a) }, { id: 'active', text: A.gone.active, n: a.members ?? 0 }].filter((x) => x.n > 0);
+  if (!items.length) return null;
+  return (
+    <View testID={`academy-counts-${a.id}`} style={l.counts}>
+      {items.map((x) => (
+        <View key={x.id} style={l.count}>
+          <Text style={l.factText}>{whole(x.text)}</Text>
+          <Text testID={`academy-${x.id}-${a.id}`} style={l.countN}>{f.num(x.n)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** An academy's card. `all`: on its own page, with every one of its pages; on the list only the first two. */
 export function AcademyTop({ a, end, all = false }: { a: Academy; end?: ReactNode; all?: boolean }) {
-  const { f } = useUi();
   const kind = A.manage.kinds[a.kind ?? 'academy'];
   const links = a.links ?? {};
   return (
@@ -134,8 +151,8 @@ export function AcademyTop({ a, end, all = false }: { a: Academy; end?: ReactNod
       {/* Under the name and its links, the whole width of the card: nothing of it breaks in two. */}
       <View style={l.facts}>
         <Stars id={a.id} stars={a.rating?.raters ? a.rating.stars : 0} raters={a.rating?.raters ?? 0} />
-        {a.members ? <Text style={l.factText}>{whole(A.manage.members(a.members, f.num(a.members)))}</Text> : null}
       </View>
+      <Counts a={a} />
       {all ? <AcademyLinks id={a.id} name={a.name} links={links} /> : null}
     </AcademyCard>
   );
@@ -215,7 +232,10 @@ function CodeSheet({ visible, onClose, onFound }: { visible: boolean; onClose: (
 
 const l = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  factText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21, color: '#FFFFFF' },
+  fact: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3, backgroundColor: 'rgba(255,255,255,0.16)' },
+  countN: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24, color: '#FFFFFF' },
+  factText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21, color: '#FFFFFF' },
   code: { fontFamily: FONTS.bold, fontSize: 20, letterSpacing: 3, textAlign: 'center' },
 });

@@ -163,6 +163,8 @@ export function useAsk<T>(path: string | null, query: Record<string, string> = {
     } catch (e) {
       const word = wordOf(e);
       if (word === 'sign_in') void academy.leave();
+      // Stopped since he opened it: who he is is asked again, and its page says so.
+      if (word === 'removing') void academy.refresh().catch(() => undefined);
       if (latest.current.key === at.key) setError(word);
     }
     tick((n) => n + 1);

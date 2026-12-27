@@ -43,7 +43,7 @@ export const manageDe: AcademyText['manage'] = {
     permNames: { academy: 'Seite der Akademie', teachers: 'Lehrer', circles: 'Kreise', students: 'Schüler', contests: 'Wettbewerbe' }, save: 'Speichern', invite: 'Einladung per WhatsApp senden',
     inviteText: (name, academy, role, link) => `Assalamu alaikum ${name},\nwir haben dich (${role}) bei „${academy}“ in der App Muslim Shield eingetragen.\nInstalliere die App und melde dich mit dieser Nummer unter „Akademien“ an:\n${link}`,
     roles: { teacher: 'Lehrer', super: 'Betreuer' }, stopped: 'Pausiert', stop: 'Vorerst pausieren', stopHint: 'Er öffnet nichts, bis du ihn zurückholst. Seine Schüler bleiben.', resume: 'Zurückholen',
-    move: 'Seine Schüler und Kreise einem anderen geben', remove: 'Aus der Akademie entfernen', removeYes: 'Ja, entfernen',
+    move: 'Seine Schüler und Kreise einem anderen geben',
   },
   circles: {
     add: 'Kreis hinzufügen', edit: 'Kreis ändern', none: 'Noch kein Kreis.', name: 'Name des Kreises', example: 'z. B. Fadschr-Kreis', teacher: 'Lehrer', noTeacher: 'Noch ohne Lehrer', days: 'Tage', time: 'Uhrzeit', noTime: 'Ohne feste Zeit',
@@ -56,12 +56,12 @@ export const manageDe: AcademyText['manage'] = {
     waiting: 'Wartend', all: 'Schüler', noneWaiting: 'Keine neuen Anträge.', none: 'Noch keine Schüler. Verschicke die Einladung eines Kreises.', checked: 'Geprüfte Nummer', byCode: (circle) => `eingeladen zu ${circle}`, write: 'Schreiben', written: (day) => `Angeschrieben: ${day}`,
     writeText: (name, academy) => `Assalamu alaikum,\nhier ist die Leitung von „${academy}“. Wir haben den Antrag von ${name} erhalten und möchten euch vor der Aufnahme kennenlernen.`,
     accept: 'Annehmen', acceptIn: 'In welchen Kreis?', acceptWith: 'Zu welchem Lehrer?', decline: 'Ablehnen', add: 'Schüler per Nummer eintragen', addHint: 'Er kommt mit seiner Nummer sofort hinein, ohne Antrag.', phone: 'Seine Nummer oder die des Vormunds',
-    guardianOk: 'Sein Vormund stimmt der Teilnahme zu', needPlace: 'Füge zuerst einen Lehrer oder Kreis hinzu.', move: 'In einen anderen Kreis', remove: 'Aus der Akademie entfernen', removeYes: 'Ja, entfernen', search: 'Schüler suchen', gender: 'Junge oder Mädchen?', direct: 'Direkt beim Lehrer', toCircle: 'In einen Kreis setzen', toTeacher: 'Zu einem anderen Lehrer',
+    guardianOk: 'Sein Vormund stimmt der Teilnahme zu', needPlace: 'Füge zuerst einen Lehrer oder Kreis hinzu.', move: 'In einen anderen Kreis', search: 'Schüler suchen', gender: 'Junge oder Mädchen?', direct: 'Direkt beim Lehrer', toCircle: 'In einen Kreis setzen', toTeacher: 'Zu einem anderen Lehrer',
   },
-  look: { logo: 'Logo', logoPick: 'Bild wählen', logoChange: 'Bild ändern', logoRemove: 'Entfernen', motion: 'Hintergrund', motions: { stars: 'Sterne', waves: 'Wellen', light: 'Licht', still: 'Ruhig' }, save: 'Speichern', saved: 'Gespeichert. Die Schüler sehen es schon.' },
+  look: { logo: 'Logo', logoPick: 'Bild wählen', logoChange: 'Bild ändern', motion: 'Hintergrund', motions: { stars: 'Sterne', waves: 'Wellen', light: 'Licht', still: 'Ruhig' }, save: 'Speichern', saved: 'Gespeichert. Die Schüler sehen es schon.' },
   join: {
     send: 'Antrag senden', hint: 'Er geht an die Leitung; sie schreibt dir auf WhatsApp und nimmt dich dann auf.', waitTitle: 'Dein Antrag ist da', waitBody: 'Die Leitung schreibt dir auf WhatsApp, dann öffnet sich deine Akademie hier.', office: 'die Leitung',
-    cardTitle: 'Vervollständige deine Karte', cardHint: 'Deine Klasse, was du auswendig kannst und dein Gefährte', cardSave: 'Karte speichern', leave: 'Diese Akademie verlassen', leaveAsk: 'Alles von dir dort wird gelöscht: Wirds, Aufnahmen und Noten. Das ist endgültig.', leaveYes: 'Ja, verlassen',
+    cardTitle: 'Vervollständige deine Karte', cardHint: 'Deine Klasse, was du auswendig kannst und dein Gefährte', cardSave: 'Karte speichern', leave: 'Diese Akademie verlassen',
   },
   rate: { title: 'Bewerte deine Akademie', hint: 'Dein Name wird niemandem gezeigt, auch nicht der Leitung.', yours: 'Deine Bewertung, änderbar', star: (n) => `${n} von 5` },
 };

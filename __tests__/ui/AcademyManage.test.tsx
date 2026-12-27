@@ -242,12 +242,33 @@ it('writes to a student who asked, remembers that he was written to, and moves a
   await press('part-teachers');
   await see('staff-t1');
   await press('staff-t1');
+  await press('staff-settings');
   await press('staff-remove');
-  await press('staff-remove');
+  expect(screen.getByTestId('staff-remove-warn')).toHaveTextContent(A.gone.staffAsk);
+  await press('staff-remove-agree');
+  await press('staff-remove-send');
   await waitFor(() => expect(within(screen.getByTestId('staff-sheet')).getByText(M.errors.has_students)).toBeTruthy());
+  await press('staff-back');
+  await press('staff-back');
   await press('staff-move');
   await press('staff-move-to-t2');
+  await press('staff-settings');
   await press('staff-remove');
+  await press('staff-remove-agree');
+  await press('staff-remove-send');
+  // Stopped, and still in the list until the manager says yes in «طلبات الحذف».
+  await waitFor(() => expect(within(screen.getByTestId('staff-t1')).getByText(A.gone.pending)).toBeTruthy());
+  await press('top-back');
+  await waitFor(() => expect(screen.getByTestId('part-removals')).toHaveTextContent(new RegExp(A.gone.countN(1, '١'))));
+  await press('part-removals');
+  const one = String((await screen.findAllByTestId(/^removal-r\d+$/))[0].props.testID).replace('removal-', '');
+  await press(`removal-yes-${one}`);
+  expect(screen.getByTestId(`removal-sure-${one}`)).toHaveTextContent(A.gone.sure);
+  await press(`removal-yes-${one}`);
+  await waitFor(() => expect(screen.getByText(A.gone.none)).toBeTruthy());
+  await press('top-back');
+  await press('part-teachers');
+  await see('staff-t2');
   await gone('staff-t1');
 });
 
@@ -261,13 +282,24 @@ it('changes the academy\'s card, and its panel shows it at once', async () => {
   await see('look-name');
   await type('look-name', 'أكاديمية النور الجديدة');
   await press('look-logo');
+  // Taking the mark away is the last of the page, and asks first.
+  await press('look-logo-remove');
+  await press('look-logo-yes');
+  expect(screen.getByTestId('look-logo-gone')).toBeTruthy();
+  expect(screen.queryByTestId('look-logo-remove')).toBeNull();
+  await press('look-logo');
   await press('look-motion-waves');
+  await type('look-registered', '٣٢٠');
   await press('look-save');
   await see('look-saved');
-  expect(sent).toEqual([expect.objectContaining({ name: 'أكاديمية النور الجديدة', motion: 'waves', logo: 'data:image/webp;base64,AAAA' })]);
+  expect(sent).toEqual([expect.objectContaining({ name: 'أكاديمية النور الجديدة', motion: 'waves', registered: 320, logo: 'data:image/webp;base64,AAAA' })]);
+
   await press('top-back');
   await see('academy-manage');
   expect(screen.getByText('أكاديمية النور الجديدة')).toBeTruthy();
+  // What its manager wrote, and beside it those in the app.
+  expect(screen.getByTestId('academy-registered-alnoor')).toHaveTextContent('٣٢٠');
+  expect(screen.getByTestId('academy-counts-alnoor')).toHaveTextContent(/الطلاب المسجّلون.*٣٢٠.*النشطون.*[٠-٩]+/);
 });
 
 it('shows a supervisor only what he was handed', async () => {
@@ -289,15 +321,68 @@ it('takes a student\'s stars, and says whose they are to nobody', async () => {
   expect(screen.getByTestId('rate-card')).toHaveTextContent(new RegExp(M.rate.yours));
 });
 
-it('leaves the academy when he asks twice', async () => {
+it('leaves the academy by a request: stopped at once, his to take back, erased when the manager agrees', async () => {
+  const api = await as('student');
+  await start();
+  await see('academy-account-row');
+  expect(screen.getByTestId('academy-who')).toHaveTextContent('طالب عمر خالد');
+  const leave = async () => {
+    await press('academy-account-row');
+    await see('account-settings');
+    await press('account-settings');
+    await press('account-leave');
+    expect(screen.getByTestId('account-leave-warn')).toHaveTextContent(A.gone.leave);
+    await press('account-leave-send');
+    expect(academy.get().me!.students[0].state).toBe('accepted');
+    await press('account-leave-agree');
+    await press('account-leave-send');
+    await see('academy-stopped');
+  };
+  await leave();
+  expect(academy.get().me!.students[0].state).toBe('removing');
+  expect(screen.getByText(A.gone.stoppedOwn)).toBeTruthy();
+  await press('stopped-stay');
+  await see('academy-account-row');
+  await gone('academy-stopped');
+  await leave();
+  const { removals } = await api.get<{ removals: { id: string; own: boolean }[] }>('removals');
+  expect(removals.map((x) => x.own)).toEqual([true]);
+  await api.send('POST', `removals/${removals[0].id}`, { answer: 'remove' });
+  await press('stopped-check');
+  await see('academy-no-student');
+});
+
+it('stops the whole account from its settings, and shows who is in under the title', async () => {
   await as('student');
   await start();
   await see('academy-account-row');
   await press('academy-account-row');
   await see('account-settings');
   await press('account-settings');
-  await press('account-leave');
-  expect(academy.get().me!.students).toHaveLength(1);
-  await press('account-leave-yes');
-  await waitFor(() => expect(academy.get().me!.students).toHaveLength(0));
+  await press('account-remove');
+  await press('account-remove-agree');
+  await press('account-remove-send');
+  await see('academy-stopped');
+  expect(academy.get().me!.removing).toBeTruthy();
+  expect(screen.getByText(A.title)).toBeTruthy();
+  await press('stopped-stay');
+  await gone('academy-stopped');
+  expect(academy.get().me!.removing).toBeNull();
+});
+
+it('does not let the manager refuse a person his own request', async () => {
+  const api = await as('admin');
+  const { students } = await api.get<{ students: { id: string; name: string }[] }>('manage', { staff: 'a1' });
+  await api.send('DELETE', `students/${students.find((x) => x.name)!.id}`);
+  await api.send('POST', `students/s3`, { staff: 'a1', gone: true });
+  await start();
+  await see('part-removals');
+  expect(screen.getByTestId('academy-who')).toHaveTextContent(/^مدير/);
+  await press('part-removals');
+  const { removals } = await api.get<{ removals: { id: string; own: boolean }[] }>('removals');
+  await see(`removal-${removals[0].id}`);
+  for (const x of removals) expect(!!screen.queryByTestId(`removal-keep-${x.id}`)).toBe(!x.own);
+  const mine = removals.find((x) => !x.own)!;
+  await press(`removal-keep-${mine.id}`);
+  await gone(`removal-${mine.id}`);
 });

@@ -3,6 +3,7 @@ import type { AcademyText } from './academy';
 import { followDe } from './academyFollow.de';
 import { manageDe } from './academyManage.de';
 import { moreDe } from './academyMore.de';
+import { removalsDe } from './academyRemovals.more';
 import { shineDe } from './academyShine.de';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -28,9 +29,8 @@ const errors: Readonly<Record<string, string>> = {
 
 export const academyDe: AcademyText = {
   comma: ', ',
-  title: 'Koran-Akademien und Wettbewerbe',
-  mine: 'Meine Akademie',
-  error: (word) => errors[word] ?? errors.server,
+  title: 'Akademien und Wettbewerbe',
+  error: (word) => errors[word] ?? removalsDe.errors[word] ?? errors.server,
   retry: 'Noch einmal',
   demo: 'Testfassung mit erfundenen Daten. Nichts davon erreicht jemanden.',
   cancel: 'Abbrechen',
@@ -216,8 +216,6 @@ export const academyDe: AcademyText = {
     role: 'In einer anderen Rolle eintreten',
     out: 'Auf diesem Telefon abmelden',
     remove: 'Mein Konto und alle Daten löschen',
-    removeAsk: 'Alle Schüler dieser Nummer mit Abschnitten, Aufnahmen und Punkten werden aus der Akademie gelöscht. Das lässt sich nicht rückgängig machen.',
-    removeYes: 'Ja, alles löschen',
   },
   dhikr: {
     title: 'Zusätzlicher Dhikr',
@@ -537,6 +535,7 @@ export const academyDe: AcademyText = {
   follow: followDe,
   shine: shineDe,
   more: moreDe,
+  gone: removalsDe,
   days: { today: 'Heute', tomorrow: 'Morgen' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} bis ${y}` : `${a} ${x} bis ${b} ${y}`),
   whole: (a) => `${a}, ganz`,

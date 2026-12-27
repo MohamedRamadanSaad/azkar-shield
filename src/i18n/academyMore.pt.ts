@@ -35,8 +35,6 @@ export const morePt: AcademyText['more'] = {
     outBody: 'Sai apenas neste telemóvel. Os seus dados ficam como estão.',
     outYes: 'Sair',
     settings: 'Definições da conta',
-    word: 'apagar',
-    typeWord: 'Escreva «apagar» para confirmar',
     phone: 'O seu número',
     streak: 'Dias seguidos',
     held: 'Juz memorizados',

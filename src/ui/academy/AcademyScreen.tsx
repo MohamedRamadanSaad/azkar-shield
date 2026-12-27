@@ -22,6 +22,7 @@ import { LookPage, ManagePage } from './manage';
 import { NewsPage, StudentNews } from './news';
 import { PlanPage } from './plan';
 import { PupilsPage, StaffPage } from './people';
+import { RemovalsPage, Stopped } from './removals';
 import { ReportPage } from './report';
 import { BranchesPage, CupsPage, LogPage, WatchPage } from './run';
 import { CirclePage, RequestPage, SetWird } from './staff';
@@ -48,6 +49,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (view.at === 'apply') return <ApplyPage nav={nav} />;
   if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : view.at === 'enter' && st.academy ? <Enter nav={nav} /> : <Start nav={nav} />;
   if (!st.me) return <Page testID="academy-opening"><Asking error={error} onRetry={() => void run(academy.refresh)} /></Page>;
+  if (st.me.removing) return <Stopped nav={nav} />;
   if (view.at === 'child') return <ChildPage id={view.id} />;
   if (view.at === 'alerts') return <AlertsPage nav={nav} />;
   if (st.choosing) return st.choosing === 'academy' ? <Start nav={nav} /> : <Enter nav={nav} />;
@@ -84,6 +86,8 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
         return <PupilsPage />;
       case 'look':
         return <LookPage />;
+      case 'removals':
+        return <RemovalsPage nav={nav} />;
       case 'exams':
         return <ExamsPage />;
       case 'report':
@@ -115,6 +119,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   const student = currentStudent(st);
   if (!student) return st.signUp ? <Join nav={nav} /> : <NoStudent nav={nav} />;
   if (view.at === 'account') return <AccountPage nav={nav} />;
+  if (student.state === 'removing') return <Stopped nav={nav} />;
   if (student.state !== 'accepted') return <Waiting student={student} nav={nav} />;
   switch (view.at) {
     case 'join2':

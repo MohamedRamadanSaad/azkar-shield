@@ -115,6 +115,7 @@ export const shineAr = {
     hint: 'يُحفظ ستة أشهر، ويراه المدير وحده.',
     none: 'لا شيء بعد.',
     acts: {
+      remove: 'وافق على حذف حساب', keep: 'أبقى حسابًا طُلب حذفه',
       accept: 'قبل طالبًا', decline: 'اعتذر لطالب', addStudent: 'أضاف طالبًا', moveStudent: 'نقل طالبًا', dropStudent: 'أخرج طالبًا', addStaff: 'أضاف إلى الإدارة أو المحفّظين', editStaff: 'عدّل بيانات أحد العاملين',
       dropStaff: 'حذف أحد العاملين', stop: 'أوقف أحد العاملين', resume: 'أعاد أحد العاملين', addCircle: 'أنشأ حلقة', editCircle: 'عدّل حلقة', dropCircle: 'حذف حلقة', look: 'عدّل صفحة الأكاديمية', contest: 'أعلن مسابقة أو عدّلها',
       results: 'أعلن نتائج مسابقة', holiday: 'أضاف عطلة', dropHoliday: 'حذف عطلة', news: 'أرسل إعلانًا', dropNews: 'حذف إعلانًا', setExam: 'حدّد اختبارًا', pass: 'سجّل نجاحًا في اختبار', again: 'سجّل إعادة اختبار',

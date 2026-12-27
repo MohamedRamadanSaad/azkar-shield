@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ageOn, dayShare, fold, streakOf, type DayLog, type Me, type OwnStudent, type StudentHome } from '../../domain/academy';
+import { ageOn, dayShare, streakOf, type DayLog, type Me, type OwnStudent, type StudentHome } from '../../domain/academy';
 import { cameShare } from '../../domain/academyShine';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
@@ -16,8 +16,9 @@ import { softCard } from '../theme';
 import { useUi } from '../useUi';
 import { fresher, useAzkarDay } from './daySync';
 import { ChildrenCard, GuardianSheet, refreshMe } from './family';
-import { Avatar, Button, Card, Check, dayOf, Hint, HUES, Input, Page, Row, SheetBody, styles as k, Tile, whole, Wrong } from './kit';
+import { Avatar, Button, Card, Check, dayOf, Hint, HUES, Page, Row, SheetBody, styles as k, Tile, whole, Wrong } from './kit';
 import { AcademyCard } from './look';
+import { AskRemoval } from './removals';
 import { pickPhoto } from './pickLogo';
 import { useCircle } from './staff';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork } from './store';
@@ -57,7 +58,7 @@ export function AccountPage({ nav }: { nav: AcademyNav }) {
           <Hint>{A.more.account.brothers}</Hint>
           <Card>
             {mine.map((x) => (
-              <Row key={x.id} testID={`account-${x.id}`} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={x.state === 'accepted' ? x.teacher : x.state === 'waiting' ? A.wait.title : A.wait.declined} end={x.id === student.id ? <Check /> : undefined} onPress={() => void academy.change({ student: x.id })} />
+              <Row key={x.id} testID={`account-${x.id}`} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={x.state === 'accepted' ? x.teacher : x.state === 'removing' ? A.gone.stopped : x.state === 'waiting' ? A.wait.title : A.wait.declined} end={x.id === student.id ? <Check /> : undefined} onPress={() => void academy.change({ student: x.id })} />
             ))}
             <Row last testID="account-add" lead={<Tile icon="plus" hue={HUES.green} />} title={A.account.add} onPress={() => {
               academy.set({ form: { ...st.form, name: '', day: '', month: '', year: '', gender: '', grade: '', juz: null, mutun: [], sahabi: '' } });
@@ -159,15 +160,13 @@ function StaffStats() {
   );
 }
 
-/** Going out, the settings, and the two that cannot be undone: each asks first, and deleting wants its word written. */
+/** Going out, the settings, and the two that end in erasing: a warning he agrees to, then the manager's word (removals.tsx). */
 function Sheets({ sheet, show, nav, student }: { sheet: Sheet | null; show: (s: Sheet | null) => void; nav: AcademyNav; student: OwnStudent | null }) {
   const { tokens: c, rtl } = useUi();
   const st = useAcademy();
-  const [typed, setTyped] = useState('');
   const { busy, error, run, clear } = useWork();
   const t = A.more.account;
   const to = (next: Sheet | null) => {
-    setTyped('');
     clear();
     show(next);
   };
@@ -188,7 +187,7 @@ function Sheets({ sheet, show, nav, student }: { sheet: Sheet | null; show: (s: 
             }} />
           </Card>
           <Card>
-            {student ? <Row testID="account-leave" lead={<Tile icon="external" hue={HUES.red} />} title={A.manage.join.leave} onPress={() => to('leave')} /> : null}
+            {student && student.state !== 'removing' ? <Row testID="account-leave" lead={<Tile icon="external" hue={HUES.red} />} title={A.manage.join.leave} onPress={() => to('leave')} /> : null}
             <Row last testID="account-remove" lead={<Tile icon="trash" hue={HUES.red} />} title={A.account.remove} onPress={() => to('all')} />
           </Card>
         </SheetBody>
@@ -203,29 +202,32 @@ function Sheets({ sheet, show, nav, student }: { sheet: Sheet | null; show: (s: 
           })} />
         </>
       ) : sheet === 'leave' ? (
-        <>
-          <Wrong testID="account-leave-sure">{A.manage.join.leaveAsk}</Wrong>
-          <Button testID="account-leave-yes" kind="danger" busy={busy} text={A.manage.join.leaveYes} onPress={() => void run(async () => {
+        <SheetBody>
+          <AskRemoval testID="account-leave" warn={A.gone.leave} busy={busy} error={error} onSend={() => void run(async () => {
             const me = await st.api.send<Me>('DELETE', `students/${student!.id}`);
             academy.set({ me });
-            await academy.change({ student: undefined });
-            if (!me.students.some((x) => x.academyId === student!.academyId)) academy.set({ choosing: 'academy' });
+            to(null);
+            // A request nobody accepted is gone at once, and maybe he has no other here.
+            if (!me.students.some((x) => x.academyId === student!.academyId)) {
+              await academy.change({ student: undefined });
+              academy.set({ choosing: 'academy' });
+            }
             nav.home();
           })} />
-        </>
+        </SheetBody>
       ) : sheet === 'all' ? (
-        <>
-          <Wrong testID="account-sure">{A.account.removeAsk}</Wrong>
-          <Hint>{t.typeWord}</Hint>
-          <Input testID="account-word" value={typed} onChangeText={setTyped} autoCapitalize="none" autoCorrect={false} maxLength={20} accessibilityLabel={t.typeWord} placeholder={t.word} />
-          <Button testID="account-remove-yes" kind="danger" busy={busy} disabled={fold(typed.trim()) !== fold(t.word)} text={A.account.removeYes} onPress={() => void run(async () => {
-            await st.api.send('DELETE', 'me');
-            await academy.leave(true);
+        <SheetBody>
+          <AskRemoval testID="account-remove" warn={A.gone.all} busy={busy} error={error} onSend={() => void run(async () => {
+            const { waiting } = await st.api.send<{ waiting?: boolean }>('DELETE', 'me');
+            // In an academy, he waits for it, stopped; in none, all of him is already gone.
+            if (waiting) await academy.refresh();
+            else await academy.leave(true);
+            to(null);
             nav.home();
           })} />
-        </>
+        </SheetBody>
       ) : null}
-      {error ? <Wrong>{A.error(error)}</Wrong> : null}
+      {error && sheet === 'out' ? <Wrong>{A.error(error)}</Wrong> : null}
       <Button testID="account-no" kind="soft" text={sheet === 'settings' ? A.done : A.cancel} onPress={() => to(sheet === 'leave' || sheet === 'all' ? 'settings' : null)} />
     </BottomSheet>
   );

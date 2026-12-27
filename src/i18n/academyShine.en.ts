@@ -32,6 +32,7 @@ export const shineEn: AcademyText['shine'] = {
   log: {
     title: 'Activity log', sub: 'Who did what, and when', hint: 'Kept for six months, seen by the manager alone.', none: 'Nothing yet.',
     acts: {
+      remove: 'Agreed to delete an account', keep: 'Kept an account asked to be deleted',
       accept: 'Accepted a student', decline: 'Declined a student', addStudent: 'Added a student', moveStudent: 'Moved a student', dropStudent: 'Removed a student', addStaff: 'Added a staff member', editStaff: 'Changed a staff member', dropStaff: 'Removed a staff member', stop: 'Paused a staff member', resume: 'Restored a staff member',
       addCircle: 'Made a circle', editCircle: 'Changed a circle', dropCircle: 'Deleted a circle', look: 'Changed the academy page', contest: 'Announced or changed a contest', results: 'Announced contest results', holiday: 'Added a holiday', dropHoliday: 'Deleted a holiday', news: 'Sent an announcement', dropNews: 'Deleted an announcement',
       setExam: 'Set a test', pass: 'Recorded a pass', again: 'Recorded a test to repeat', dropExam: 'Cancelled a test', addBranch: 'Added a branch', editBranch: 'Changed a branch', dropBranch: 'Deleted a branch', came: 'Wrote attendance', plan: 'Made a memorising plan', dropPlan: 'Stopped a memorising plan', other: 'Something else',

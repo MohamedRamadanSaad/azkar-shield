@@ -23,6 +23,7 @@ import { AcademyBell, openAlert } from './academy/alerts';
 import { acceptInvite } from './academy/find';
 import { morphBack, MorphLayer, morphTo } from './academy/morph';
 import { academyTitle, type AcademyView } from './academy/views';
+import { WhoBadge, whoIsIn } from './academy/who';
 import { useTestBuild } from './useTestBuild';
 import { dateKey } from '../domain/sessions';
 import { settleActive, switchProgram } from '../domain/talib';
@@ -256,6 +257,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, group: 'app' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
   const title = route.name === 'academy' ? academyTitle(route.view, academyState) : titleOf(route, t, settings);
+  const who = route.name === 'academy' && route.view.at === 'home' ? whoIsIn(academyState) : null;
   const ownHeader = hasOwnHeader(route);
   // The header's back arrow: the same parent as the phone's back button (pages with their own header have their own).
   const headerParent = parentOf(route, riyadhBookOf);
@@ -297,6 +299,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         {!ownHeader ? (
           <TopBar
             title={title}
+            under={who ? <WhoBadge {...who} /> : undefined}
             tokens={tokens}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}

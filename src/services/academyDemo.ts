@@ -3,7 +3,7 @@
  * same questions and answers as the server's App.php, kept in memory. The phone may enter as any of
  * the three; a request sent as a student is there for the sheikh to accept.
  */
-import { PERMS, type Application, type ApplyForm, type CircleInfo, type Invite, type Links, type Panel, type Perm, type StaffMember } from '../domain/academyManage';
+import { PERMS, type Application, type ApplyForm, type CircleInfo, type Invite, type Links, type Panel, type Perm, type Removal, type StaffMember } from '../domain/academyManage';
 import type { AcademyAlert, AlertKind } from '../domain/academy';
 import type { Branch, Cup, LogLine, StaffExam } from '../domain/academyShine';
 import type { CameState, Child, ChildPage, Holiday, PlanItem, Sitting } from '../domain/academyFollow';
@@ -14,7 +14,7 @@ import { dateKey } from '../domain/sessions';
 import { addDaysToKey } from '../domain/wird';
 import { AcademyError, type AcademyApi, type LoginStart } from './academyApi';
 
-const ACADEMY: Academy = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات', kind: 'academy', country: 'EG', links: { web: 'https://sabil-elmomneen.org', fb: 'https://facebook.com/alnoor', yt: 'https://youtube.com/@alnoor' }, rating: { stars: 47, raters: 18 } };
+const ACADEMY: Academy = { id: 'alnoor', name: 'أكاديمية النور المبين', place: 'السادات', kind: 'academy', country: 'EG', registered: 250, links: { web: 'https://sabil-elmomneen.org', fb: 'https://facebook.com/alnoor', yt: 'https://youtube.com/@alnoor' }, rating: { stars: 47, raters: 18 } };
 const OTHERS: readonly Academy[] = [
   { id: 'furqan', name: 'أكاديمية الفرقان', place: 'الرياض', kind: 'academy', country: 'SA', members: 120, rating: { stars: 43, raters: 31 }, look: { color: '#1E3A66', motion: 'waves', logo: '' }, links: { tg: 'https://t.me/furqan' } },
   { id: 'birr', name: 'جمعية البر', place: 'طنطا', kind: 'charity', country: 'EG', members: 34, rating: { stars: 0, raters: 0 }, look: { color: '#8A2F3B', motion: 'still', logo: '' }, links: {} },
@@ -101,6 +101,11 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const entries: Entry[] = students.slice(1).map((s, i) => ({ contest: 'c1', student: s.id, number: `RM-2027-${1000 + i}`, quran: i < 2 ? 660 - 80 * i : null, prayers: null, jabr: i === 0 ? 10 : null, result: null }));
   let signedIn: string | null = null;
   let academyNow: Academy = ACADEMY;
+  /** «طلبات الحذف»: who is stopped, and what brings him back. */
+  let removals: (Removal & { target: string })[] = [];
+  const askRemoval = (kind: Removal['kind'], target: string, name: string, phone: string, own: boolean) => {
+    removals = [...removals.filter((x) => x.target !== target), { id: id('r'), kind, target, name, phone, own, by: own ? '' : 'مدير الأكاديمية', at: now(), students: kind === 'staff' ? [] : [name], teaches: 0 }];
+  };
   let people: StaffMember[] = [
     { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', phone: '201000000001', students: '', active: true, perms: [], count: 0 },
     ...TEACHERS.map((t, i): StaffMember => ({ id: t.id, role: 'teacher', name: t.name, phone: `20100000001${i}`, students: t.students, active: true, perms: [], count: 0 })),
@@ -125,11 +130,12 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const emptyDay = (day: string): DayLog => ({ day, morning: 0, evening: 0, dhikr: 0, beads: 0, prayers: {} });
   const own = (r: Row): OwnStudent => {
     const { lastOpen: _l, mine: _m, opened: _o, azkarDays: _a, dhikr: _d, phone: _p, messagedAt: _w, ...s } = r;
-    return { ...s, photo: photoOf(r.id), circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null };
+    return { ...s, photo: photoOf(r.id), circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null, removing: removals.filter((x) => x.target === r.id).map((x) => ({ at: x.at, own: x.own }))[0] ?? null };
   };
   const me = (): Me => ({
     phone: signedIn ?? '',
     owner: false,
+    removing: removals.filter((x) => x.kind === 'account').map((x) => ({ at: x.at, name: x.name }))[0] ?? null,
     children: children(),
     students: students.filter((s) => s.mine).map(own),
     staff: [
@@ -196,6 +202,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       ...entries.filter((e) => e.student === s.id && e.result).map((e) => one('result', e.contest, now() - 60, { ...of(s), title: contest(e.contest).name, place: e.result!.place, total: e.result!.total })),
     ]);
     const run = [
+      ...removals.map((x) => one('removal', x.id, x.at, { staff: 'a1', who: x.name })),
       ...students.filter((s) => s.state === 'waiting').map((s) => one('request', s.id, now() - 1800, { staff: 'a1', who: s.name })),
       ...entries.map((e) => one('entry', `${e.contest}-${e.student}`, now() - 2 * 86400, { staff: 'a1', who: find(e.student).name, title: contest(e.contest).name, ref: e.contest })),
       ...subs.filter((b) => b.state === 'new').map((b) => one(b.kind === 'tasmee' ? 'tasmee' : 'question', b.id, b.createdAt, { staff: b.teacher, who: find(b.student).name })),
@@ -254,6 +261,8 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
         };
       case 'log':
         return { log };
+      case 'removals':
+        return { removals };
       case 'cups':
         return { owner: false, cups };
       case 'academies':
@@ -262,11 +271,12 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
         return { mine: applications.filter((x) => x.phone === signedIn), waiting: [] };
       case 'manage':
         return {
+          removals: removals.length,
           academy: academyNow, powers: PERMS, circles: circlesNow(), counts: { students: accepted(), waiting: students.filter((s) => s.state === 'waiting').length },
           holidays,
           branches,
-          staff: people.map((x) => ({ ...x, count: students.filter((s) => s.teacherId === x.id && s.state === 'accepted').length })),
-          students: students.filter((s) => s.state !== 'declined').map((s) => ({ ...own(s), phone: s.phone, messagedAt: s.messagedAt })),
+          staff: people.map((x) => ({ ...x, removing: removals.some((r) => r.target === x.id), count: students.filter((s) => s.teacherId === x.id && s.state === 'accepted').length })),
+          students: students.filter((s) => s.state === 'accepted' || s.state === 'waiting').map((s) => ({ ...own(s), phone: s.phone, messagedAt: s.messagedAt })),
         } satisfies Panel;
       case 'teachers':
         return { teachers: teachersNow() };
@@ -332,7 +342,27 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     if (path === 'login/poll') return clock().getTime() - loginAt < loginMs ? { state: 'waiting' } : { state: 'ok', token: 'demo', ...me() };
     if (path === 'logout') return { ok: true };
     if (path === 'me' && method === 'DELETE') {
-      for (let i = students.length - 1; i >= 0; i--) if (students[i].mine) students.splice(i, 1);
+      const his = students.filter((s) => s.mine && s.state === 'accepted');
+      for (let i = students.length - 1; i >= 0; i--) if (students[i].mine && !his.length) students.splice(i, 1);
+      for (const s of his) s.state = 'removing';
+      if (his.length) askRemoval('account', his[0].id, his[0].name, his[0].phone, true);
+      return { ok: true, waiting: his.length > 0 };
+    }
+    if (path === 'me/stay' || path.endsWith('/stay')) {
+      for (const s of students) if (s.mine && s.state === 'removing') s.state = 'accepted';
+      removals = removals.filter((x) => !x.own);
+      return me();
+    }
+    if (at === 'removals') {
+      const x = removals.find((y) => y.id === sid) ?? fail('decided');
+      removals = removals.filter((y) => y !== x);
+      if (b.answer === 'keep') {
+        for (const s of students) if (s.id === x.target) s.state = 'accepted';
+        people = people.map((y) => (y.id === x.target ? { ...y, active: true } : y));
+      } else {
+        for (let i = students.length - 1; i >= 0; i--) if (students[i].id === x.target) students.splice(i, 1);
+        people = people.filter((y) => y.id !== x.target);
+      }
       return { ok: true };
     }
     if (at === 'photos') {
@@ -417,8 +447,8 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       return { ok: true };
     }
     if (path === 'academy') {
-      const { color, motion, links, name, place: at2 } = b as unknown as AcademyLook & { links: Links; name: string; place: string };
-      academyNow = { ...academyNow, name, place: at2, links, look: { color, motion, logo: '' } };
+      const { color, motion, links, name, place: at2, registered } = b as unknown as AcademyLook & { links: Links; name: string; place: string; registered: number };
+      academyNow = { ...academyNow, name, place: at2, links, registered, look: { color, motion, logo: '' } };
       return { ok: true };
     }
     if (at === 'staff') {
@@ -431,8 +461,10 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
         circles = circles.map((x) => (x.teacherId === sid ? { ...x, teacherId: String(b.moveTo) } : x));
         for (const s of students) if (s.teacherId === sid) place(s, { teacher: b.moveTo });
       } else if (b.gone) {
-        if (students.some((s) => s.teacherId === sid && s.state !== 'declined')) return fail('has_students');
-        people = people.filter((x) => x.id !== sid);
+        if (students.some((s) => s.teacherId === sid && (s.state === 'accepted' || s.state === 'waiting'))) return fail('has_students');
+        const t = people.find((x) => x.id === sid)!;
+        askRemoval('staff', t.id, t.name, t.phone, false);
+        people = people.map((x) => (x.id === sid ? { ...x, active: false } : x));
       } else people = people.map((x) => (x.id === sid ? { ...x, ...(b as Partial<StaffMember>), id: x.id } : x));
       return { ok: true };
     }
@@ -458,7 +490,10 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
         return { phone: s.guardianPhone };
       }
       if (method === 'DELETE') {
-        students.splice(students.indexOf(s), 1);
+        if (s.state === 'accepted') {
+          s.state = 'removing';
+          askRemoval('student', s.id, s.name, s.phone, true);
+        } else students.splice(students.indexOf(s), 1);
         return me();
       }
       if (method === 'PUT') {
@@ -466,7 +501,10 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
         return me();
       }
       if (b.messaged) s.messagedAt = now();
-      else if (b.gone) s.state = 'declined';
+      else if (b.gone) {
+        s.state = 'removing';
+        askRemoval('student', s.id, s.name, s.phone, false);
+      }
       else place(s, b);
       return { ok: true };
     }

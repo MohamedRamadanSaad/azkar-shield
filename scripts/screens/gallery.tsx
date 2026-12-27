@@ -63,6 +63,8 @@ import { WinnerCup } from '../../src/ui/components/WinnerCup';
 import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
 import { academy } from '../../src/ui/academy/store';
 import { academyTitle, type AcademyView } from '../../src/ui/academy/views';
+import { AcademyBell } from '../../src/ui/academy/alerts';
+import { WhoBadge, whoIsIn } from '../../src/ui/academy/who';
 import { httpAcademyApi } from '../../src/services/academyApi';
 import { demoAcademyApi } from '../../src/services/academyDemo';
 import type { Academy, Me, StaffContest, StudentHome } from '../../src/domain/academy';
@@ -590,12 +592,12 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-filter': { at: 'home' }, 'academy-code': { at: 'home' }, 'academy-invited': { at: 'enter' }, 'academy-mycard': { at: 'join2' }, 'academy-leave': { at: 'account' },
   'academy-apply': { at: 'apply' }, 'academy-apply-wrong': { at: 'apply' }, 'academy-apply2': { at: 'apply' }, 'academy-apply3': { at: 'apply' }, 'academy-apply4': { at: 'apply' }, 'academy-asked': { at: 'home' }, 'academy-asked-one': { at: 'home' },
   'academy-new': { at: 'home' }, 'academy-super': { at: 'home' }, 'academy-teachers': { at: 'teachers' }, 'academy-teacher-new': { at: 'teachers' }, 'academy-teacher-one': { at: 'teachers' }, 'academy-supers': { at: 'supers' }, 'academy-super-new': { at: 'supers' },
-  'academy-circles': { at: 'circles' }, 'academy-circle-one': { at: 'circles' }, 'academy-invite': { at: 'circles' }, 'academy-pupils': { at: 'pupils' }, 'academy-place': { at: 'pupils' }, 'academy-pupils-all': { at: 'pupils' }, 'academy-pupil-one': { at: 'pupils' }, 'academy-pupil-new': { at: 'pupils' }, 'academy-look': { at: 'look' }, 'academy-follow': { at: 'follow' },
+  'academy-circles': { at: 'circles' }, 'academy-circle-one': { at: 'circles' }, 'academy-invite': { at: 'circles' }, 'academy-pupils': { at: 'pupils' }, 'academy-place': { at: 'pupils' }, 'academy-pupils-all': { at: 'pupils' }, 'academy-pupil-one': { at: 'pupils' }, 'academy-pupil-new': { at: 'pupils' }, 'academy-look': { at: 'look' }, 'academy-removals': { at: 'removals' }, 'academy-stopped': { at: 'home' }, 'academy-pupil-settings': { at: 'pupils' }, 'academy-pupil-remove': { at: 'pupils' }, 'academy-teacher-remove': { at: 'teachers' }, 'academy-logo-remove': { at: 'look' }, 'academy-follow': { at: 'follow' },
 };
 /** The manager's pages, and the one pressed on each. */
 const ACADEMY_RUN: Record<string, string[]> = {
   admin: [], new: [], super: [], teachers: [], 'teacher-new': ['staff-new'], 'teacher-one': ['staff-t1'], supers: [], 'super-new': ['staff-new'], circles: [], 'circle-one': ['circle-h1'], invite: ['circle-invite-h1'],
-  pupils: [], place: ['accept-s1'], 'me-staff': [], filtering: ['pupils-tab-all', 'list-filter'], filtered: ['pupils-tab-all', 'quick-circle:h1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], follow: [],
+  pupils: [], place: ['accept-s1'], 'me-staff': [], filtering: ['pupils-tab-all', 'list-filter'], filtered: ['pupils-tab-all', 'quick-circle:h1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], removals: [], 'pupil-settings': ['pupils-tab-all', 'pupil-s2', 'pupil-settings'], 'pupil-remove': ['pupils-tab-all', 'pupil-s2', 'pupil-settings', 'pupil-remove'], 'teacher-remove': ['staff-t1', 'staff-settings', 'staff-remove', 'staff-remove-agree'], 'logo-remove': ['look-logo-remove'], follow: [],
   attendance: [], came: ['came-s3', 'came-s4', 'came-s4', 'came-save'], lost: [], timetable: [], holiday: ['holiday-new'], news: [], 'news-new': ['news-new'], plan: [], 'plan-again': ['plan-stop'],
   exams: [], 'exam-new': ['exam-new'], 'exam-one': ['exam-e2'], report: [], watch: [], branches: [], 'branch-new': ['branch-new'], log: [], cups: [],
 };
@@ -671,6 +673,11 @@ function AcademyPage() {
           await api.send('POST', 'submissions/b5', { grade: 'mutqin', reply: 'ما شاء الله، بارك الله فيك.', notes: [] });
           me = await api.get<Me>('me');
         }
+        if (what === 'removals' || what === 'admin') {
+          await api.send('DELETE', 'students/s2');
+          await api.send('POST', 'students/s3', { staff: 'a1', gone: true });
+        }
+        if (what === 'stopped') me = await api.send<Me>('DELETE', `students/${me.students[0].id}`);
         if (what === 'certs' || what === 'home') {
           await api.send('POST', 'exams', { students: [me.students[0].id], juz: 30, day: dateKey(NOW), time: '17:00', committee: 'الشيخ عبدالله والشيخ أحمد' });
           if (what === 'certs') await api.send('POST', 'exams/' + (await api.get<{ exams: { id: string }[] }>('exams', { staff: 'a1' })).exams.at(-1)!.id, { grade: 'mutqin', note: '' });
@@ -694,17 +701,22 @@ function AcademyPage() {
           const got = (await api.get(path, q)) as StudentHome;
           return path === 'home' ? { ...got, contests: got.contests.filter((x) => what === 'only' && x.id === 'c1') } : got;
         };
-        academy.use(what === 'new' ? { ...api, get: empty as never } : what === 'only' || what === 'none' ? { ...api, get: fewer as never } : api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
+        const marked = async (path: string, q?: never) => {
+          const got = (await api.get(path, q)) as Panel;
+          return path === 'manage' ? { ...got, academy: { ...got.academy, look: { color: '#1E3A66', motion: 'stars', logo: '171981738ec7021045a330cdba5752fa' } } } : got;
+        };
+        academy.use(what === 'logo-remove' ? { ...api, get: marked as never } : what === 'new' ? { ...api, get: empty as never } : what === 'only' || what === 'none' ? { ...api, get: fewer as never } : api, { ...base, choosing: what === 'again' ? 'role' : false, signUp: what.startsWith('join'), tab: what === 'students' ? 'students' : 'look', me: what === 'not-staff' ? { ...me, staff: [] } : me, form: what === 'join-wrong' ? { ...form, name: 'عبدالرحمن', guardian: '', guardianOk: false, mutun: [] } : { ...form, mutun: [...form.mutun] }, session: { token: 'demo', role, academyId: 'alnoor' } });
       }
       setReady(true);
     })();
   }, [what]);
   if (!ready) return null;
   const nav = { go: noop, back: noop, home: noop, openMushaf: noop, openAzkar: noop };
+  const who = view.at === 'home' ? whoIsIn(academy.get()) : null;
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone="gold" />
-      <TopBar title={academyTitle(view, academy.get())} tokens={tokens} darkA11y={t.topBar.light} onToggleDark={noop} onBack={noop} backA11y={t.common.back} rtl={rtl} />
+      <TopBar title={academyTitle(view, academy.get())} under={who ? <WhoBadge {...who} /> : undefined} extra={who ? <AcademyBell onPress={noop} /> : undefined} extraFits tokens={tokens} darkA11y={t.topBar.light} onToggleDark={noop} onBack={noop} backA11y={t.common.back} rtl={rtl} />
       <View style={{ flex: 1 }}>
         <AcademyScreen view={view} nav={nav} />
         <HeaderFade color={tokens.bg} />

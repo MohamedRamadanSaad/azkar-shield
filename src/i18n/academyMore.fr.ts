@@ -35,8 +35,6 @@ export const moreFr: AcademyText['more'] = {
     outBody: 'Vous quittez ce téléphone seulement. Vos données restent telles quelles.',
     outYes: 'Se déconnecter',
     settings: 'Réglages du compte',
-    word: 'supprimer',
-    typeWord: 'Écrivez « supprimer » pour confirmer',
     phone: 'Votre numéro',
     streak: 'Jours de suite',
     held: 'Juz mémorisés',

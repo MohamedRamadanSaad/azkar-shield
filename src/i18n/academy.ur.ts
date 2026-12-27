@@ -3,6 +3,7 @@ import type { AcademyText } from './academy';
 import { followUr } from './academyFollow.ur';
 import { manageUr } from './academyManage.ur';
 import { moreUr } from './academyMore.ur';
+import { removalsUr } from './academyRemovals.more';
 import { shineUr } from './academyShine.ur';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -28,9 +29,8 @@ const errors: Readonly<Record<string, string>> = {
 
 export const academyUr: AcademyText = {
   comma: '، ',
-  title: 'قرآن اکیڈمیاں اور مقابلے',
-  mine: 'میری اکیڈمی',
-  error: (word) => errors[word] ?? errors.server,
+  title: 'اکیڈمیاں اور مقابلے',
+  error: (word) => errors[word] ?? removalsUr.errors[word] ?? errors.server,
   retry: 'دوبارہ کوشش کریں',
   demo: 'یہ فرضی معلومات کے ساتھ آزمائش ہے۔ یہاں سے کچھ بھی کسی تک نہیں پہنچتا۔',
   cancel: 'منسوخ',
@@ -215,8 +215,6 @@ export const academyUr: AcademyText = {
     role: 'کسی اور حیثیت سے داخل ہوں',
     out: 'اس فون سے لاگ آؤٹ کریں',
     remove: 'میرا اکاؤنٹ اور میری تمام معلومات حذف کریں',
-    removeAsk: 'اس نمبر کے تمام طلبہ اپنے اسباق، ریکارڈنگ اور نمبروں سمیت اکیڈمی سے حذف ہو جائیں گے اور واپس نہیں لائے جا سکتے۔',
-    removeYes: 'ہاں، سب حذف کریں',
   },
   dhikr: {
     title: 'اضافی ذکر',
@@ -536,6 +534,7 @@ export const academyUr: AcademyText = {
   follow: followUr,
   shine: shineUr,
   more: moreUr,
+  gone: removalsUr,
   days: { today: 'آج', tomorrow: 'کل' },
   range: (a, x, b, y) => (a === b ? `${a}، ${x} تا ${y}` : `${a} ${x} تا ${b} ${y}`),
   whole: (a) => `${a}، مکمل`,

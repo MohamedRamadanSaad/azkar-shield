@@ -39,6 +39,8 @@ export type AcademyView =
   | { at: 'supers' }
   | { at: 'circles' }
   | { at: 'pupils' }
+  /** «طلبات الحذف». */
+  | { at: 'removals' }
   | { at: 'look' }
   /** Following from day to day (the second stage). */
   | { at: 'attendance' }
@@ -76,7 +78,8 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       const staff = s.session.role !== 'student' ? currentStaff(s) : null;
       // His request is before him, not an academy of his yet.
       if (!staff && s.signUp && !currentStudent(s)) return A.manage.apply.title;
-      return staff ? staff.circle || staff.academy : A.mine;
+      // The section's own name for whoever is in; the badge under it says who (Mohamed, 27 Dec).
+      return A.title;
     }
     case 'enter':
       return A.enter.title;
@@ -95,7 +98,9 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
     case 'pupils':
       return A.manage.panel.students;
     case 'look':
-      return A.manage.panel.look;
+      return A.gone.place;
+    case 'removals':
+      return A.gone.title;
     case 'exams':
       return A.shine.exams.title;
     case 'certs':

@@ -35,8 +35,6 @@ export const moreUr: AcademyText['more'] = {
     outBody: 'آپ صرف اس فون سے نکلیں گے، آپ کا ڈیٹا محفوظ رہے گا۔',
     outYes: 'لاگ آؤٹ',
     settings: 'اکاؤنٹ کی ترتیبات',
-    word: 'حذف',
-    typeWord: 'تصدیق کے لیے «حذف» لکھیں',
     phone: 'آپ کا نمبر',
     streak: 'مسلسل دن',
     held: 'حفظ کیے ہوئے پارے',

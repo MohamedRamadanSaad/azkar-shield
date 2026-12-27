@@ -35,8 +35,6 @@ export const moreDe: AcademyText['more'] = {
     outBody: 'Du meldest dich nur auf diesem Handy ab. Deine Daten bleiben, wie sie sind.',
     outYes: 'Abmelden',
     settings: 'Kontoeinstellungen',
-    word: 'löschen',
-    typeWord: 'Schreibe „löschen“ zur Bestätigung',
     phone: 'Deine Nummer',
     streak: 'Tage in Folge',
     held: 'Auswendige Juz',

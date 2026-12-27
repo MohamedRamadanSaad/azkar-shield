@@ -2,8 +2,10 @@
 import { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { lookOf, tidyName, type AcademyLook, type StaffContest } from '../../domain/academy';
+import { toWesternDigits } from '../../domain/arabic';
 import { may, MOTIONS, type Links } from '../../domain/academyManage';
 import { academyText as A } from '../../i18n/academy';
+import { BottomSheet } from '../components/BottomSheet';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
@@ -21,7 +23,7 @@ import { entryStyles as s } from './sheets';
 import { useAcademy, useAsk, useWork } from './store';
 import type { AcademyNav, AcademyView } from './views';
 
-type Part = 'exams' | 'report' | 'attendance' | 'news' | 'table' | 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look';
+type Part = 'exams' | 'report' | 'attendance' | 'news' | 'table' | 'pupils' | 'circles' | 'teachers' | 'follow' | 'contests' | 'supers' | 'look' | 'removals';
 
 export function ManagePage({ nav }: { nav: AcademyNav }) {
   const { f } = useUi();
@@ -48,7 +50,8 @@ export function ManagePage({ nav }: { nav: AcademyNav }) {
     { at: 'report', title: A.shine.report.title, sub: A.shine.report.tile, icon: 'stats', color: '#0F6674', on: may(staff, 'students') },
     { at: 'contests', title: t.contests, sub: t.contestsHint, icon: 'trophy', color: '#8A2F3B', on: may(staff, 'contests') },
     { at: 'supers', title: t.supers, sub: supers.length ? t.supersN(supers.length, f.num(supers.length)) : t.supersHint, icon: 'userShield', color: '#1E3A66', on: staff.role === 'admin' },
-    { at: 'look', title: t.look, sub: t.lookHint, icon: 'sliders', color: '#2F3A45', on: may(staff, 'academy') },
+    { at: 'look', title: A.gone.place, sub: t.lookHint, icon: 'sliders', color: '#2F3A45', on: may(staff, 'academy') },
+    { at: 'removals', title: A.gone.title, sub: data.removals ? A.gone.countN(data.removals, f.num(data.removals)) : A.gone.sub, icon: 'trash', color: '#8A2F3B', wide: true, on: staff.role === 'admin' && data.removals !== undefined },
   ];
   const look = lookOf(data.academy.look);
   const steps: { at: Part; done: boolean }[] = [
@@ -114,11 +117,13 @@ export function LookPage() {
 
 function LookForm({ staff, start, reload }: { staff: string; start: NonNullable<ReturnType<typeof usePanel>['data']>['academy']; reload: () => Promise<void> }) {
   const { api } = useAcademy();
+  const { tokens: c, rtl, f } = useUi();
   const first = lookOf(start.look);
-  const [x, setX] = useState<{ name: string; place: string; color: string; motion: AcademyLook['motion']; links: Links }>({ name: start.name, place: start.place, color: first.color, motion: first.motion, links: start.links ?? {} });
+  const [x, setX] = useState<{ name: string; place: string; color: string; motion: AcademyLook['motion']; links: Links; registered: string }>({ registered: start.registered ? f.num(start.registered) : '', name: start.name, place: start.place, color: first.color, motion: first.motion, links: start.links ?? {} });
   /** The picture chosen now, as data; '' takes the mark away; null: as it was. */
   const [logo, setLogo] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [asking, setAsking] = useState(false);
   const { busy, error, run } = useWork();
   const picking = useWork();
   const t = A.manage.look;
@@ -128,7 +133,7 @@ function LookForm({ staff, start, reload }: { staff: string; start: NonNullable<
   };
   const save = () =>
     void run(async () => {
-      await api.send('PUT', 'academy', { staff, name: tidyName(x.name), place: tidyName(x.place), color: x.color, motion: x.motion, links: tidyLinks(x.links), ...(logo === null ? {} : { logo }) });
+      await api.send('PUT', 'academy', { staff, name: tidyName(x.name), place: tidyName(x.place), color: x.color, motion: x.motion, links: tidyLinks(x.links), registered: Number(toWesternDigits(x.registered).replace(/\D/g, '') || 0), ...(logo === null ? {} : { logo }) });
       await reload();
       setLogo(null);
       setSaved(true);
@@ -139,7 +144,7 @@ function LookForm({ staff, start, reload }: { staff: string; start: NonNullable<
       testID="academy-look"
       footer={
         <>
-          {error ? <Wrong>{wordOfError(error)}</Wrong> : saved ? <Hint center testID="look-saved">{t.saved}</Hint> : null}
+          {error ? <Wrong>{wordOfError(error)}</Wrong> : saved ? <Hint center testID="look-saved">{t.saved}</Hint> : logo === '' ? <Hint center testID="look-logo-gone">{A.gone.logoGone}</Hint> : null}
           <Button testID="look-save" busy={busy} disabled={tidyName(x.name).length < 2} text={t.save} onPress={save} />
         </>
       }
@@ -172,14 +177,29 @@ function LookForm({ staff, start, reload }: { staff: string; start: NonNullable<
               })
             }
           />
-          {hasLogo ? <Button testID="look-logo-remove" flex kind="danger" text={t.logoRemove} onPress={() => setLogo('')} /> : null}
         </View>
       </Field>
       <Field label={A.manage.apply.name}><Input testID="look-name" value={x.name} onChangeText={(name) => edit({ name })} maxLength={120} accessibilityLabel={A.manage.apply.name} /></Field>
       <Field label={A.manage.apply.city}><Input testID="look-place" value={x.place} onChangeText={(place) => edit({ place })} maxLength={160} accessibilityLabel={A.manage.apply.city} /></Field>
+      <Field label={A.gone.registered}>
+        <Input testID="look-registered" value={x.registered} onChangeText={(registered) => edit({ registered })} keyboardType="number-pad" maxLength={7} placeholder={f.num(0)} accessibilityLabel={A.gone.registered} />
+        <Hint>{A.gone.registeredHint}</Hint>
+      </Field>
       <Field label={A.manage.apply.color}><Colors value={x.color} onPick={(color) => edit({ color })} /></Field>
       <Field label={t.motion}><Chips testID="look-motion" label={t.motion} options={MOTIONS.map((m) => ({ value: m, label: t.motions[m] }))} value={x.motion} onPick={(motion) => edit({ motion })} /></Field>
       <Field label={A.manage.apply.links}><LinksEditor value={x.links} onChange={(links) => edit({ links })} bad={badLink(error)} /></Field>
+      {/* What takes something away is the last of the page, and asks first (Mohamed, 27 Dec). */}
+      {hasLogo ? <Card><Row last testID="look-logo-remove" lead={<Tile icon="trash" hue={HUES.red} />} title={A.gone.logo} onPress={() => setAsking(true)} /></Card> : null}
+      <BottomSheet visible={asking} onClose={() => setAsking(false)} background={c.bg} rtl={rtl} testID="logo-sheet">
+        <Text accessibilityRole="header" style={[k.sheetTitle, { color: c.ink }]}>{A.gone.logo}</Text>
+        <Wrong>{A.gone.logoAsk}</Wrong>
+        <Button testID="look-logo-yes" kind="danger" icon="trash" text={A.gone.logoYes} onPress={() => {
+          setSaved(false);
+          setLogo('');
+          setAsking(false);
+        }} />
+        <Button testID="look-logo-no" kind="soft" text={A.cancel} onPress={() => setAsking(false)} />
+      </BottomSheet>
     </Page>
   );
 }

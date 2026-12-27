@@ -43,7 +43,7 @@ export const manageEn: AcademyText['manage'] = {
     permNames: { academy: 'Academy page', teachers: 'Teachers', circles: 'Circles', students: 'Students', contests: 'Contests' }, save: 'Save', invite: 'Send him the invitation on WhatsApp',
     inviteText: (name, academy, role, link) => `Assalamu alaikum ${name},\nWe added you (${role}) to “${academy}” in the Muslim Shield app.\nGet the app, then enter with this number from “Academies”:\n${link}`,
     roles: { teacher: 'teacher', super: 'supervisor' }, stopped: 'Paused', stop: 'Pause for now', stopHint: 'He opens nothing until you bring him back. His students stay.', resume: 'Bring back',
-    move: 'Move his students and circles to another teacher', remove: 'Remove from the academy', removeYes: 'Yes, remove',
+    move: 'Move his students and circles to another teacher',
   },
   circles: {
     add: 'Add a circle', edit: 'Change the circle', none: 'No circle yet.', name: 'Circle name', example: 'e.g. Fajr circle', teacher: 'Teacher', noTeacher: 'No teacher yet', days: 'Days', time: 'Time', noTime: 'No fixed time',
@@ -56,12 +56,12 @@ export const manageEn: AcademyText['manage'] = {
     waiting: 'Waiting', all: 'Students', noneWaiting: 'No new requests.', none: 'No students yet. Send a circle’s invitation.', checked: 'Checked number', byCode: (circle) => `invited to ${circle}`, write: 'Message', written: (day) => `Messaged: ${day}`,
     writeText: (name, academy) => `Assalamu alaikum,\nThis is the office of “${academy}”. We received the request of ${name} to join, and would like to know you before accepting.`,
     accept: 'Accept', acceptIn: 'Which circle?', acceptWith: 'Which teacher?', decline: 'Decline', add: 'Add a student by number', addHint: 'He enters with his number at once, without a request.', phone: 'His number, or his guardian’s',
-    guardianOk: 'His guardian agrees to his joining', needPlace: 'Add a teacher or a circle first.', move: 'Move to another circle', remove: 'Remove from the academy', removeYes: 'Yes, remove', search: 'Search by student', gender: 'Boy or girl?', direct: 'With the teacher directly', toCircle: 'Put him in a circle', toTeacher: 'Move to another teacher',
+    guardianOk: 'His guardian agrees to his joining', needPlace: 'Add a teacher or a circle first.', move: 'Move to another circle', search: 'Search by student', gender: 'Boy or girl?', direct: 'With the teacher directly', toCircle: 'Put him in a circle', toTeacher: 'Move to another teacher',
   },
-  look: { logo: 'Logo', logoPick: 'Choose a picture', logoChange: 'Change the picture', logoRemove: 'Remove', motion: 'Background', motions: { stars: 'Stars', waves: 'Waves', light: 'Light', still: 'Still' }, save: 'Save', saved: 'Saved. The students see it now.' },
+  look: { logo: 'Logo', logoPick: 'Choose a picture', logoChange: 'Change the picture', motion: 'Background', motions: { stars: 'Stars', waves: 'Waves', light: 'Light', still: 'Still' }, save: 'Save', saved: 'Saved. The students see it now.' },
   join: {
     send: 'Send the request', hint: 'It reaches the academy’s office, which messages you on WhatsApp and then accepts you.', waitTitle: 'Your request arrived', waitBody: 'The office messages you on WhatsApp, then your academy opens here.', office: 'the academy’s office',
-    cardTitle: 'Complete your card', cardHint: 'Your school year, what you have memorised, and your companion', cardSave: 'Save the card', leave: 'Leave this academy', leaveAsk: 'Everything of yours in it is deleted: wirds, recordings and marks. It cannot be brought back.', leaveYes: 'Yes, leave it',
+    cardTitle: 'Complete your card', cardHint: 'Your school year, what you have memorised, and your companion', cardSave: 'Save the card', leave: 'Leave this academy',
   },
   rate: { title: 'Rate your academy', hint: 'Your name is shown to nobody, not even its office.', yours: 'Your rating; you can change it', star: (n) => `${n} of 5` },
 };

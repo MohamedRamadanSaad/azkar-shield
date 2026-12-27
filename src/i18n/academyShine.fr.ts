@@ -32,6 +32,7 @@ export const shineFr: AcademyText['shine'] = {
   log: {
     title: 'Journal', sub: 'Qui a fait quoi, et quand', hint: 'Gardé six mois, vu par le directeur seul.', none: 'Rien pour l’instant.',
     acts: {
+      remove: 'A accepté la suppression d’un compte', keep: 'A gardé un compte à supprimer',
       accept: 'A accepté un élève', decline: 'A refusé un élève', addStudent: 'A ajouté un élève', moveStudent: 'A déplacé un élève', dropStudent: 'A retiré un élève', addStaff: 'A ajouté un membre', editStaff: 'A modifié un membre', dropStaff: 'A retiré un membre', stop: 'A suspendu un membre', resume: 'A rétabli un membre',
       addCircle: 'A créé un cercle', editCircle: 'A modifié un cercle', dropCircle: 'A supprimé un cercle', look: 'A modifié la page de l’académie', contest: 'A annoncé ou modifié un concours', results: 'A annoncé des résultats', holiday: 'A ajouté un congé', dropHoliday: 'A supprimé un congé', news: 'A envoyé une annonce', dropNews: 'A supprimé une annonce',
       setExam: 'A fixé un examen', pass: 'A noté une réussite', again: 'A noté un examen à refaire', dropExam: 'A annulé un examen', addBranch: 'A ajouté une antenne', editBranch: 'A modifié une antenne', dropBranch: 'A supprimé une antenne', came: 'A noté les présences', plan: 'A établi un plan', dropPlan: 'A arrêté un plan', other: 'Autre chose',

@@ -3,6 +3,7 @@ import type { AcademyText } from './academy';
 import { followPt } from './academyFollow.pt';
 import { managePt } from './academyManage.pt';
 import { morePt } from './academyMore.pt';
+import { removalsPt } from './academyRemovals.more';
 import { shinePt } from './academyShine.pt';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -28,9 +29,8 @@ const errors: Readonly<Record<string, string>> = {
 
 export const academyPt: AcademyText = {
   comma: ', ',
-  title: 'Academias do Alcorão',
-  mine: 'A minha academia',
-  error: (word) => errors[word] ?? errors.server,
+  title: 'Academias e concursos',
+  error: (word) => errors[word] ?? removalsPt.errors[word] ?? errors.server,
   retry: 'Tentar de novo',
   demo: 'Versão de teste com dados fictícios. Nada chega a ninguém.',
   cancel: 'Cancelar',
@@ -216,8 +216,6 @@ export const academyPt: AcademyText = {
     role: 'Entrar com outra função',
     out: 'Sair neste telefone',
     remove: 'Apagar a minha conta e os meus dados',
-    removeAsk: 'Todos os alunos deste número, com as suas porções, gravações e notas, são apagados da academia e não podem ser recuperados.',
-    removeYes: 'Sim, apagar tudo',
   },
   dhikr: {
     title: 'Dhikr adicional',
@@ -537,6 +535,7 @@ export const academyPt: AcademyText = {
   follow: followPt,
   shine: shinePt,
   more: morePt,
+  gone: removalsPt,
   days: { today: 'Hoje', tomorrow: 'Amanhã' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} a ${y}` : `${a} ${x} a ${b} ${y}`),
   whole: (a) => `${a}, completa`,

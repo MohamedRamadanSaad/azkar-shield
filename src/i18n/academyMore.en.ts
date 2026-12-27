@@ -35,8 +35,6 @@ export const moreEn: AcademyText['more'] = {
     outBody: 'You leave on this phone only. Your data stays as it is.',
     outYes: 'Sign out',
     settings: 'Account settings',
-    word: 'delete',
-    typeWord: 'Type “delete” to confirm',
     phone: 'Your number',
     streak: 'Days in a row',
     held: 'Juz you hold',

@@ -16,6 +16,7 @@ import { byAge, byCircle, byGender, byJuz, byTeacher, Filtered, type FilterGroup
 import { IdentityFields, PickSheet } from './join';
 import { Asking, Avatar, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { countryOf, PhoneField } from './phoneField';
+import { AskRemoval, PersonSettings } from './removals';
 import { useAcademy, useWork } from './store';
 import { openWhatsApp } from './whatsapp';
 
@@ -48,7 +49,7 @@ export function StaffPage({ role }: { role: 'teacher' | 'super' }) {
         ]}>
           {(some) => (
             <Card>
-              {some.map((x, i) => <Row key={x.id} testID={`staff-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={sub(x)} end={x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} onPress={() => setShown(x.id)} />)}
+              {some.map((x, i) => <Row key={x.id} testID={`staff-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} />} title={x.name} sub={sub(x)} end={x.removing ? <Pill hue={HUES.red} text={A.gone.pending} /> : x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} onPress={() => setShown(x.id)} />)}
             </Card>
           )}
         </Filtered>
@@ -116,9 +117,14 @@ function StaffSheet({ member: x, data, staff, reload, onClose }: { member: Staff
   const [students, setStudents] = useState(x?.students ?? '');
   const [perms, setPerms] = useState<Perm[]>([...(x?.perms ?? [])]);
   const [moving, setMoving] = useState(false);
-  const [sure, setSure] = useState(false);
-  const { busy, error, run } = useWork();
+  /** Stopping and deleting him are a page further in: his settings, then the warning. */
+  const [view, setView] = useState<'main' | 'settings' | 'remove'>('main');
+  const { busy, error, run, clear } = useWork();
   const t = A.manage.staff;
+  const to = (next: typeof view) => {
+    clear();
+    setView(next);
+  };
   const send = (body: object, close = true) =>
     void run(async () => {
       await api.send('POST', `staff/${x!.id}`, { staff, ...body });
@@ -134,15 +140,26 @@ function StaffSheet({ member: x, data, staff, reload, onClose }: { member: Staff
         <>
           <SheetBody>
             <Card><Row last lead={<Avatar name={x.name} />} title={x.name} sub={`\u2066+${x.phone}\u2069`} end={x.active ? undefined : <Pill hue={HUES.red} text={t.stopped} />} /></Card>
-            {x.role === 'teacher' ? <Who value={students} onChange={setStudents} /> : <Perms value={perms} onChange={setPerms} />}
-            {changed ? <Button testID="staff-change" busy={busy} disabled={x.role === 'super' && !perms.length} text={t.save} onPress={() => send(x.role === 'teacher' ? { students } : { perms })} /> : null}
-            <Button testID="staff-invite" kind="soft" icon="whatsapp" text={t.invite} onPress={() => invite(x.name, x.phone, x.role as 'teacher' | 'super', data.academy.name)} />
-            {has && others.length ? <Button testID="staff-move" kind="soft" icon="users" text={t.move} onPress={() => setMoving(true)} /> : null}
-            <Button testID="staff-stop" kind="soft" icon={x.active ? 'pause' : 'play'} busy={busy && !sure} text={x.active ? t.stop : t.resume} onPress={() => send({ active: !x.active })} />
-            {x.active ? <Hint>{t.stopHint}</Hint> : null}
-            <Button testID="staff-remove" kind="danger" icon="trash" busy={busy && sure} text={sure ? t.removeYes : t.remove} onPress={() => (sure ? send({ gone: true }) : setSure(true))} />
+            {x.removing ? <Hint>{A.gone.staffPending}</Hint> : null}
+            {view === 'main' ? (
+              <>
+                {x.removing ? null : x.role === 'teacher' ? <Who value={students} onChange={setStudents} /> : <Perms value={perms} onChange={setPerms} />}
+                {changed ? <Button testID="staff-change" busy={busy} disabled={x.role === 'super' && !perms.length} text={t.save} onPress={() => send(x.role === 'teacher' ? { students } : { perms })} /> : null}
+                {x.removing ? null : <Button testID="staff-invite" kind="soft" icon="whatsapp" text={t.invite} onPress={() => invite(x.name, x.phone, x.role as 'teacher' | 'super', data.academy.name)} />}
+                {has && others.length ? <Button testID="staff-move" kind="soft" icon="users" text={t.move} onPress={() => setMoving(true)} /> : null}
+                {x.removing ? null : <Button testID="staff-settings" kind="soft" icon="settings" text={A.gone.settings} onPress={() => to('settings')} />}
+              </>
+            ) : view === 'settings' ? (
+              <PersonSettings testID="staff-remove" title={A.gone.pupil} onAsk={() => to('remove')}>
+                <Button testID="staff-stop" kind="soft" icon={x.active ? 'pause' : 'play'} busy={busy} text={x.active ? t.stop : t.resume} onPress={() => send({ active: !x.active })} />
+                {x.active ? <Hint>{t.stopHint}</Hint> : null}
+              </PersonSettings>
+            ) : (
+              <AskRemoval testID="staff-remove" warn={A.gone.staffAsk} busy={busy} error={error} onSend={() => send({ gone: true })} />
+            )}
+            {view === 'main' ? null : <Button testID="staff-back" kind="soft" text={A.cancel} onPress={() => to(view === 'remove' ? 'settings' : 'main')} />}
           </SheetBody>
-          {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
+          {error && view !== 'remove' ? <Wrong>{wordOfError(error)}</Wrong> : null}
           <PickSheet testID="staff-move-to" visible={moving} onClose={() => setMoving(false)} title={t.move} options={others.map((s) => ({ value: s.id, label: s.name }))} value="" onPick={(moveTo) => send({ moveTo }, false)} />
         </>
       ) : null}
@@ -248,9 +265,13 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
   const { now } = useApp();
   const { api } = useAcademy();
   const [moving, setMoving] = useState(false);
-  const [sure, setSure] = useState(false);
-  const { busy, error, run } = useWork();
+  const [view, setView] = useState<'main' | 'settings' | 'remove'>('main');
+  const { busy, error, run, clear } = useWork();
   const t = A.manage.students;
+  const to = (next: typeof view) => {
+    clear();
+    setView(next);
+  };
   const send = (body: object, close: boolean) =>
     void run(async () => {
       await api.send('POST', `students/${x!.id}`, { staff, ...body });
@@ -270,11 +291,20 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
               <Row lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={`${A.years(age, f.num(age))}${A.comma}${A.juz(x.juz, f.num(x.juz))}`} />
               <Row last lead={<Tile icon="users" hue={HUES.green} />} title={circle ?? teacher} sub={circle ? teacher : undefined} />
             </Card>
-            {x.guardian ? <Hint>{`${A.request.guardian}: ${A.request.agreed(x.guardian)}`}</Hint> : null}
-            {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
-            <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone, '')} />
-            <Button testID="pupil-move" kind="soft" icon="users" busy={busy && !sure} text={circle ? t.move : circlesOpen(data, x).length ? t.toCircle : t.toTeacher} onPress={() => setMoving(true)} />
-            <Button testID="pupil-remove" kind="danger" icon="trash" busy={busy && sure} text={sure ? t.removeYes : t.remove} onPress={() => (sure ? send({ gone: true }, true) : setSure(true))} />
+            {view === 'main' ? (
+              <>
+                {x.guardian ? <Hint>{`${A.request.guardian}: ${A.request.agreed(x.guardian)}`}</Hint> : null}
+                {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
+                <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone, '')} />
+                <Button testID="pupil-move" kind="soft" icon="users" busy={busy} text={circle ? t.move : circlesOpen(data, x).length ? t.toCircle : t.toTeacher} onPress={() => setMoving(true)} />
+                <Button testID="pupil-settings" kind="soft" icon="settings" text={A.gone.settings} onPress={() => to('settings')} />
+              </>
+            ) : view === 'settings' ? (
+              <PersonSettings testID="pupil-remove" title={A.gone.pupil} onAsk={() => to('remove')} />
+            ) : (
+              <AskRemoval testID="pupil-remove" warn={A.gone.pupilAsk} busy={busy} error={error} onSend={() => send({ gone: true }, true)} />
+            )}
+            {view === 'main' ? null : <Button testID="pupil-back" kind="soft" text={A.cancel} onPress={() => to(view === 'remove' ? 'settings' : 'main')} />}
           </SheetBody>
           <PlaceSheet who={moving ? x : null} data={data} title={t.acceptIn} onClose={() => setMoving(false)} onPick={(place) => send(place, false)} />
         </>

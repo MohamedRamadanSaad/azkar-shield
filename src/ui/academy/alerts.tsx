@@ -35,7 +35,25 @@ const LOOK: Readonly<Record<AlertKind, { icon: IconName; hue: string }>> = {
   wirdDone: { icon: 'check', hue: HUES.green },
   entry: { icon: 'trophy', hue: HUES.blue },
   application: { icon: 'school', hue: HUES.amber },
+  removal: { icon: 'trash', hue: HUES.red },
+  moved: { icon: 'users', hue: HUES.green },
+  sheikh: { icon: 'teacher', hue: HUES.blue },
+  circle: { icon: 'users', hue: HUES.green },
+  time: { icon: 'clock', hue: HUES.amber },
+  away: { icon: 'userCheck', hue: HUES.red },
+  late: { icon: 'clock', hue: HUES.amber },
+  heard: { icon: 'check', hue: HUES.green },
+  holiday: { icon: 'calendar', hue: HUES.violet },
+  examOff: { icon: 'close', hue: HUES.red },
+  examSet: { icon: 'school', hue: HUES.blue },
+  hisExam: { icon: 'school', hue: HUES.green },
+  hisResult: { icon: 'trophy', hue: HUES.amber },
+  rated: { icon: 'star', hue: HUES.amber },
+  back: { icon: 'userCheck', hue: HUES.green },
 };
+
+/** Its first line already says who it is about. */
+const NAMED: readonly AlertKind[] = ['accepted', 'declined', 'away', 'late'];
 
 /** Turns the academy to the place it reached, and says which page it opens; null when that place is not his any more. */
 export async function openAlert(x: AcademyAlert): Promise<AcademyView | null> {
@@ -46,6 +64,7 @@ export async function openAlert(x: AcademyAlert): Promise<AcademyView | null> {
     academy.set({ choosing: 'academy' });
     return { at: 'home' };
   }
+  if (x.child) return me.children?.some((y) => y.id === x.child) ? { at: 'child', id: x.child } : null;
   if (x.staff) {
     const place = me.staff.find((s) => s.id === x.staff);
     if (!place) return null;
@@ -63,6 +82,17 @@ export async function openAlert(x: AcademyAlert): Promise<AcademyView | null> {
       case 'entry':
       case 'contest':
         return { at: 'contest', id: x.ref };
+      case 'removal':
+        return { at: 'removals' };
+      case 'examSet':
+      case 'hisExam':
+        return { at: 'exams' };
+      case 'holiday':
+        return { at: 'table' };
+      case 'circle':
+      case 'time':
+      case 'rated':
+        return { at: 'home' };
       default:
         return x.ref ? { at: 'contest', id: x.ref } : { at: 'news' };
     }
@@ -92,11 +122,12 @@ export function useFeed() {
 /** In the header of whoever is in: how many are new, and the list behind it. */
 export function AcademyBell({ onPress }: { onPress: () => void }) {
   const { tokens: c, f } = useUi();
-  const { api } = useAcademy();
+  const { api, me, session } = useAcademy();
   const n = useFeed()?.filter((x) => x.fresh).length ?? 0;
   useEffect(() => {
     void academyFeed.load(api).catch(() => undefined);
-  }, [api]);
+    // Who he is was asked again, or he is in another place of his: so is what reached him.
+  }, [api, me, session]);
   return (
     <Pressable testID="academy-bell" accessibilityRole="button" accessibilityLabel={n ? A.alerts.a11y(f.num(n)) : A.alerts.title} onPress={onPress} hitSlop={4} style={({ pressed }) => [l.bell, { backgroundColor: c.card }, pressed && { opacity: 0.65 }]}>
       <Icon name="bell" size={21} color={c.ink} strokeWidth={2.1} />
@@ -132,7 +163,7 @@ export function AlertsPage({ nav }: { nav: AcademyNav }) {
     const at = new Date(x.at * 1000);
     const when = `${dayText(dateKey(at), dateKey(now), f)}${A.comma}${f.clock(at).replace(' ', '\u00A0')}`;
     const { body } = alertWords(x, f);
-    const whose = many ? (x.student && x.kind !== 'accepted' && x.kind !== 'declined' ? x.who : x.staff ? x.academyName : '') : '';
+    const whose = many ? (x.student && !NAMED.includes(x.kind) ? x.who : x.staff ? x.academyName : '') : '';
     // «الفائزون:» says nothing without the first of them.
     const [one, two] = body.split('\n');
     return [one?.endsWith(':') && two ? `${one} ${two}` : one, [whose, when].filter(Boolean).join(A.comma)].filter(Boolean).join('\n');

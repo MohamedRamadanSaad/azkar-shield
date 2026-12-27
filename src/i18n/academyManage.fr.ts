@@ -43,7 +43,7 @@ export const manageFr: AcademyText['manage'] = {
     permNames: { academy: 'Page de l’académie', teachers: 'Enseignants', circles: 'Cercles', students: 'Élèves', contests: 'Concours' }, save: 'Enregistrer', invite: 'Lui envoyer l’invitation par WhatsApp',
     inviteText: (name, academy, role, link) => `Assalamou alaykoum ${name},\nNous vous avons ajouté (${role}) à « ${academy} » dans l’application Muslim Shield.\nInstallez-la, puis entrez avec ce numéro dans « Académies » :\n${link}`,
     roles: { teacher: 'enseignant', super: 'superviseur' }, stopped: 'Suspendu', stop: 'Suspendre', stopHint: 'Il n’ouvre rien jusqu’à son retour. Ses élèves restent.', resume: 'Le rétablir',
-    move: 'Confier ses élèves et cercles à un autre', remove: 'Retirer de l’académie', removeYes: 'Oui, le retirer',
+    move: 'Confier ses élèves et cercles à un autre',
   },
   circles: {
     add: 'Ajouter un cercle', edit: 'Modifier le cercle', none: 'Aucun cercle pour l’instant.', name: 'Nom du cercle', example: 'ex. Cercle du Fajr', teacher: 'Enseignant', noTeacher: 'Sans enseignant', days: 'Jours', time: 'Heure', noTime: 'Sans heure fixe',
@@ -56,12 +56,12 @@ export const manageFr: AcademyText['manage'] = {
     waiting: 'En attente', all: 'Élèves', noneWaiting: 'Aucune nouvelle demande.', none: 'Aucun élève. Envoyez l’invitation d’un cercle.', checked: 'Numéro vérifié', byCode: (circle) => `invité à ${circle}`, write: 'Écrire', written: (day) => `Contacté : ${day}`,
     writeText: (name, academy) => `Assalamou alaykoum,\nIci l’administration de « ${academy} ». Nous avons reçu la demande de ${name} et souhaitons faire connaissance avant de l’accepter.`,
     accept: 'Accepter', acceptIn: 'Dans quel cercle ?', acceptWith: 'Avec quel enseignant ?', decline: 'Refuser', add: 'Ajouter un élève par numéro', addHint: 'Il entre aussitôt avec son numéro, sans demande.', phone: 'Son numéro ou celui du tuteur',
-    guardianOk: 'Son tuteur accepte son inscription', needPlace: 'Ajoutez d’abord un enseignant ou un cercle.', move: 'Changer de cercle', remove: 'Retirer de l’académie', removeYes: 'Oui, le retirer', search: 'Chercher un élève', gender: 'Garçon ou fille ?', direct: 'Avec l’enseignant directement', toCircle: 'Le mettre dans un cercle', toTeacher: 'Changer d’enseignant',
+    guardianOk: 'Son tuteur accepte son inscription', needPlace: 'Ajoutez d’abord un enseignant ou un cercle.', move: 'Changer de cercle', search: 'Chercher un élève', gender: 'Garçon ou fille ?', direct: 'Avec l’enseignant directement', toCircle: 'Le mettre dans un cercle', toTeacher: 'Changer d’enseignant',
   },
-  look: { logo: 'Logo', logoPick: 'Choisir une image', logoChange: 'Changer l’image', logoRemove: 'Retirer', motion: 'Arrière-plan', motions: { stars: 'Étoiles', waves: 'Vagues', light: 'Lumière', still: 'Fixe' }, save: 'Enregistrer', saved: 'Enregistré. Les élèves le voient déjà.' },
+  look: { logo: 'Logo', logoPick: 'Choisir une image', logoChange: 'Changer l’image', motion: 'Arrière-plan', motions: { stars: 'Étoiles', waves: 'Vagues', light: 'Lumière', still: 'Fixe' }, save: 'Enregistrer', saved: 'Enregistré. Les élèves le voient déjà.' },
   join: {
     send: 'Envoyer la demande', hint: 'Elle arrive à l’administration, qui vous écrit sur WhatsApp puis vous accepte.', waitTitle: 'Votre demande est arrivée', waitBody: 'L’administration vous écrit sur WhatsApp, puis votre académie s’ouvre ici.', office: 'l’administration',
-    cardTitle: 'Complétez votre fiche', cardHint: 'Votre classe, ce que vous avez mémorisé et votre compagnon', cardSave: 'Enregistrer la fiche', leave: 'Quitter cette académie', leaveAsk: 'Tout ce que vous y avez est supprimé : wirds, enregistrements et notes. C’est irréversible.', leaveYes: 'Oui, la quitter',
+    cardTitle: 'Complétez votre fiche', cardHint: 'Votre classe, ce que vous avez mémorisé et votre compagnon', cardSave: 'Enregistrer la fiche', leave: 'Quitter cette académie',
   },
   rate: { title: 'Notez votre académie', hint: 'Votre nom n’est montré à personne, pas même à l’administration.', yours: 'Votre note, modifiable', star: (n) => `${n} sur 5` },
 };

@@ -547,12 +547,13 @@ describe('when something is wrong', () => {
     expect(screen.queryByTestId('account-remove')).toBeNull();
     await press('account-settings');
     await press('account-remove');
-    expect(screen.getByTestId('account-sure')).toHaveTextContent(A.account.removeAsk);
+    expect(screen.getByTestId('account-remove-warn')).toHaveTextContent(A.gone.all);
     await press('account-no');
     await press('account-remove');
-    expect(screen.getByTestId('account-remove-yes')).toBeDisabled();
-    await type('account-word', A.more.account.word);
-    await press('account-remove-yes');
+    expect(screen.getByTestId('account-remove-send')).toBeDisabled();
+    await press('account-remove-agree');
+    // Nobody accepted him yet, so nobody is asked: it is gone at once.
+    await press('account-remove-send');
     await see('academy-start');
     expect(academy.get().me).toBeNull();
   });
@@ -564,7 +565,7 @@ it('is there in the English app too, in English, and the server still gets the n
   academy.use({ ...demo, send: async (m, path, b) => (path === 'requests' ? (sent.push(b), demo.send(m, path, b)) : demo.send(m, path, b)) });
   await renderWithApp(shell(), { now: clock(), settings: { ...DEFAULT_SETTINGS, onboarded: true, language: 'en' } });
   await press('tab-more');
-  expect(screen.getByTestId('more-academy')).toHaveTextContent('Quran academies and contests');
+  expect(screen.getByTestId('more-academy')).toHaveTextContent('Academies and contests');
   await press('more-academy');
   await see('academy-alnoor');
   await press('academy-alnoor');

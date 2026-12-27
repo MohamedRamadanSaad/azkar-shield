@@ -1,8 +1,10 @@
 /** What the phone tells while the app is closed: once, only what is new, and a winner's cup kept until he sees it. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { AcademyAlert } from '../../src/domain/academy';
+import { ALERT_KINDS, type AcademyAlert } from '../../src/domain/academy';
+import { setAcademyLang } from '../../src/i18n/academy';
+import { fmt } from '../../src/i18n/format';
 import { saveAcademySession, type AcademyApi } from '../../src/services/academyApi';
-import { academyCups, academyFeed, checkAcademyAlerts } from '../../src/services/academyAlerts';
+import { academyCups, academyFeed, alertWords, checkAcademyAlerts } from '../../src/services/academyAlerts';
 import { openTargetOf } from '../../src/services/notifications';
 import { alertTarget, openForTarget, parseDeepLink } from '../../src/ui/routes';
 
@@ -68,4 +70,22 @@ it('opens what it is about', () => {
   expect(alertTarget('academy')).toBeNull();
   expect(parseDeepLink('muslimshield://cup').cup).toBe(true);
   expect(parseDeepLink('muslimshield://cupboard').cup).toBeUndefined();
+});
+
+it('knows what reaches each one, and leaves out a kind it does not know', async () => {
+  const f = fmt('ar');
+  list = [one('x', { kind: 'tomorrow' as never }), one('away-1', { kind: 'away', day: '2026-12-27' }), one('rated-1', { kind: 'rated', staff: 'f', student: '' })];
+  const ask = jest.fn(async (_path: string, _q?: Record<string, string>) => ({ alerts: list }));
+  await academyFeed.load({ ...server, get: ask as never } as AcademyApi);
+  expect(ask).toHaveBeenCalledWith('alerts', { v: '2' });
+  expect(academyFeed.get()?.map((x) => x.kind)).toEqual(['away', 'rated']);
+  expect(alertWords(one('a', { kind: 'removal' }), f).title).toBe('طلب حذف: أنس محمد علي');
+  expect(alertWords(one('a', { kind: 'moved', title: 'حلقة الفجر' }), f).title).toBe('حلقتك الآن: حلقة الفجر');
+  expect(alertWords(one('a', { kind: 'hisExam', title: 'passed', n: 1 }), f)).toEqual({ title: 'نتيجة اختبار: أنس محمد علي', body: 'اجتاز الاختبار، جزء واحد' });
+  // Every kind says something, in every language.
+  for (const lang of ['ar', 'en', 'ur', 'fr', 'de', 'pt'] as const) {
+    setAcademyLang(lang);
+    for (const kind of ALERT_KINDS) expect(alertWords(one('a', { kind, title: 'x', day: '2026-12-27', n: 2 }), f).title).toBeTruthy();
+  }
+  setAcademyLang('ar');
 });

@@ -7,7 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { CUP, metalOf } from '../art/cup';
-import { ACADEMY_URL, firstName, type AcademyAlert } from '../domain/academy';
+import { ACADEMY_URL, ALERT_KINDS, firstName, type AcademyAlert } from '../domain/academy';
 import { academyLang, academyText as A, setAcademyLang } from '../i18n/academy';
 import { fmt, type Fmt } from '../i18n/format';
 import { prayerVibration } from '../../modules/prayer-vibration';
@@ -60,6 +60,9 @@ export const academyCups = {
   },
 };
 
+/** `v`: this app knows the kinds that came after the first bell; one it does not know yet is left out. */
+const askAlerts = async (api: AcademyApi) => (await api.get<{ alerts: readonly AcademyAlert[] }>('alerts', { v: '2' })).alerts.filter((x) => ALERT_KINDS.includes(x.kind));
+
 /** «الإشعارات» as the server last gave them; null until it has. */
 let feed: readonly AcademyAlert[] | null = null;
 const setFeed = (next: readonly AcademyAlert[] | null) => {
@@ -69,7 +72,7 @@ const setFeed = (next: readonly AcademyAlert[] | null) => {
 export const academyFeed = {
   get: () => feed,
   subscribe: academyCups.subscribe,
-  load: async (api: AcademyApi) => setFeed((await api.get<{ alerts: readonly AcademyAlert[] }>('alerts')).alerts),
+  load: async (api: AcademyApi) => setFeed(await askAlerts(api)),
   /** He opened the list: the bell is quiet until something else comes. */
   seen: async (api: AcademyApi) => {
     if (!feed?.some((x) => x.fresh)) return;
@@ -85,6 +88,7 @@ export function alertWords(said: AcademyAlert, f: Fmt): { readonly title: string
   const own = (text: string) => (text && academyLang !== 'ar' && academyLang !== 'ur' ? `\u2068${text}\u2069` : text);
   const x = { ...said, who: own(said.who), title: said.kind === 'reply' || said.kind === 'examDone' || said.kind === 'news' ? said.title : own(said.title), academyName: own(said.academyName) };
   const t = A.alerts;
+  const g = A.gone.alerts;
   const day = (key: string) => (key ? f.dayMonth(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)))) : '');
   switch (x.kind) {
     case 'news':
@@ -109,6 +113,29 @@ export function alertWords(said: AcademyAlert, f: Fmt): { readonly title: string
       return { title: t.entry(x.who), body: x.title };
     case 'application':
       return { title: t.application(x.title), body: x.who };
+    case 'moved':
+    case 'sheikh':
+    case 'circle':
+    case 'time':
+      return { title: g[x.kind](x.title), body: '' };
+    case 'holiday':
+      return { title: g.holiday(x.title), body: g.from(day(x.day)) };
+    case 'away':
+    case 'late':
+    case 'removal':
+      return { title: g[x.kind](x.who), body: day(x.day) };
+    case 'heard':
+    case 'rated':
+    case 'back':
+      return { title: g[x.kind], body: '' };
+    case 'examOff':
+      return { title: g.examOff, body: A.juz(x.n, f.num(x.n)) };
+    case 'examSet':
+      return { title: g.examSet(x.who), body: `${A.juz(x.n, f.num(x.n))}${A.comma}${day(x.day)}` };
+    case 'hisExam':
+      return { title: g.hisExam(x.who), body: `${said.title === 'passed' ? g.passed : g.again}${A.comma}${A.juz(x.n, f.num(x.n))}` };
+    case 'hisResult':
+      return { title: g.hisResult(x.who), body: [x.place ? A.win.place(x.place, f.num(x.place)) : '', A.win.contest(x.title)].filter(Boolean).join(A.comma) };
     default:
       return { title: t[x.kind](x.who), body: '' };
   }
@@ -152,7 +179,7 @@ async function check(open: boolean, server: AcademyApi | undefined, api: Api, no
   if (!session || (!server && !ACADEMY_URL)) return;
   const from = server ?? httpAcademyApi(ACADEMY_URL!);
   from.setToken(session.token);
-  const { alerts } = await from.get<{ alerts: readonly AcademyAlert[] }>('alerts');
+  const alerts = await askAlerts(from);
   setFeed(alerts);
   const told = (await read<string>(TOLD)) ?? [];
   // What he already saw in the list is not told, but a cup he has not been shown still is.

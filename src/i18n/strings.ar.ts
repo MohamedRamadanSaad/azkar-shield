@@ -1154,7 +1154,7 @@ export const ar = {
     feedbackSubject: 'ملاحظة على تطبيق درع المسلم',
     feedbackBody: (version: string) => `\n\n\nالإصدار: ${version}`,
   },
-  academy: 'أكاديميات القرآن والمسابقات',
+  academy: 'الأكاديميات والمسابقات',
   kunuz: {
     title: 'مكتبة المواقع الإسلامية',
     search: 'ابحث في المواقع',

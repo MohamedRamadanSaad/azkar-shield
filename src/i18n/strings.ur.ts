@@ -1100,7 +1100,7 @@ export const ur: Strings = {
     feedbackSubject: '«درع المسلم» ایپ پر رائے',
     feedbackBody: (version) => `\n\n\nورژن: ${version}`,
   },
-  academy: 'قرآن اکیڈمیاں اور مقابلے',
+  academy: 'اکیڈمیاں اور مقابلے',
   kunuz: {
     title: 'اسلامی ویب سائٹس کی لائبریری',
     search: 'سائٹس میں تلاش کریں',

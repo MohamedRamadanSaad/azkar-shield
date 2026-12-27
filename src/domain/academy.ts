@@ -27,7 +27,10 @@ export interface Academy {
   /** ISO code, or empty. */
   readonly country?: string;
   readonly links?: Links;
+  /** In the app: «النشطون». */
   readonly members?: number;
+  /** All it has, by its manager's own word: «المسجّلون»; 0 until he writes it. */
+  readonly registered?: number;
   readonly rating?: Rating;
 }
 /** How an academy's card looks, chosen by the owner on the site: `logo` names its picture on the server, empty when it has none. */
@@ -47,7 +50,8 @@ export function lookOf(look: AcademyLook | undefined): AcademyLook {
   };
 }
 export type Ayah = readonly [sura: number, aya: number];
-export type StudentState = 'waiting' | 'accepted' | 'declined';
+/** 'removing': stopped until his manager answers the request to delete him («طلبات الحذف», 27 Dec). */
+export type StudentState = 'waiting' | 'accepted' | 'declined' | 'removing';
 
 export interface Student {
   readonly id: string;
@@ -80,6 +84,8 @@ export interface OwnStudent extends Student {
   readonly guardianPhone?: string;
   /** What he himself gave this academy, 1 to 5; 0 before he does. */
   readonly stars?: number;
+  /** Asked to be deleted: since when, and whether he asked himself (then he may take it back). */
+  readonly removing?: { readonly at: number; readonly own: boolean } | null;
 }
 export interface StaffPlace {
   readonly id: string;
@@ -102,6 +108,8 @@ export interface Me {
   readonly staff: readonly StaffPlace[];
   /** Children whose guardian's number is this phone's, and who sign in with another. */
   readonly children?: readonly Child[];
+  /** His whole account is stopped, until every academy he was in has agreed to delete it. */
+  readonly removing?: { readonly at: number; readonly name: string } | null;
 }
 export interface Teacher {
   readonly id: string;
@@ -294,7 +302,11 @@ export function firstName(name: string): string {
 }
 
 /** What can reach a phone from its academies (the server's Alerts.php). */
-export type AlertKind = 'accepted' | 'declined' | 'news' | 'contest' | 'result' | 'wird' | 'reply' | 'exam' | 'examDone' | 'request' | 'joined' | 'tasmee' | 'question' | 'wirdDone' | 'entry' | 'application';
+export const ALERT_KINDS = [
+  'accepted', 'declined', 'news', 'contest', 'result', 'wird', 'reply', 'exam', 'examDone', 'request', 'joined', 'tasmee', 'question', 'wirdDone', 'entry', 'application',
+  'removal', 'moved', 'sheikh', 'circle', 'time', 'away', 'late', 'heard', 'holiday', 'examOff', 'examSet', 'hisExam', 'hisResult', 'rated', 'back',
+] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
 /** One line of «الإشعارات», and what the phone is told while the app is closed. */
 export interface AcademyAlert {
   readonly id: string;
@@ -302,6 +314,8 @@ export interface AcademyAlert {
   /** Which of his places it reached: a student of his, or his own place in the academy. */
   readonly student: string;
   readonly staff: string;
+  /** The child of a guardian it is about; '' or absent for his own places. */
+  readonly child?: string;
   readonly academy: string;
   readonly academyName: string;
   /** Who it is about. */

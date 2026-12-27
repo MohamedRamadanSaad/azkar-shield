@@ -109,9 +109,10 @@ const ACTS = {
   'POST exams': 'setExam', 'POST exams/*': 'pass', 'DELETE exams/*': 'dropExam', 'POST branches': 'addBranch', 'POST branches/*': 'editBranch', 'PUT attendance': 'came', 'POST plans': 'plan', 'DELETE plans/*': 'dropPlan',
 } as const;
 const GONE = { 'POST students/*': 'dropStudent', 'POST staff/*': 'dropStaff', 'POST circles/*': 'dropCircle', 'POST branches/*': 'dropBranch' } as const;
-export type LogWord = (typeof ACTS)[keyof typeof ACTS] | (typeof GONE)[keyof typeof GONE] | 'decline' | 'stop' | 'resume' | 'again' | 'other';
+export type LogWord = (typeof ACTS)[keyof typeof ACTS] | (typeof GONE)[keyof typeof GONE] | 'remove' | 'keep' | 'decline' | 'stop' | 'resume' | 'again' | 'other';
 export function logWord(l: Pick<LogLine, 'act' | 'how'>): LogWord {
   if (l.how === 'gone') return GONE[l.act as keyof typeof GONE] ?? 'other';
+  if (l.act === 'POST removals/*') return l.how === 'keep' ? 'keep' : 'remove';
   if (l.how === 'decline' || l.how === 'stop' || l.how === 'resume') return l.how;
   if (l.act === 'POST exams/*' && l.how === 'repeat') return 'again';
   return ACTS[l.act as keyof typeof ACTS] ?? 'other';

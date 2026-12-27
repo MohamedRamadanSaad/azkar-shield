@@ -1108,7 +1108,7 @@ export const de: Strings = {
     feedbackSubject: 'Hinweis zur App Schild des Muslims',
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
-  academy: 'Koran-Akademien und Wettbewerbe',
+  academy: 'Akademien und Wettbewerbe',
   kunuz: {
     title: 'Islamische Webseiten',
     search: 'Seiten suchen',
