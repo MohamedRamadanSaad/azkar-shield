@@ -1110,6 +1110,7 @@ export const de: Strings = {
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
   academy: 'Akademien und Wettbewerbe',
+  marqoom: { title: 'Marqoom', soon: 'Bald' },
   kunuz: {
     title: 'Islamische Webseiten',
     search: 'Seiten suchen',

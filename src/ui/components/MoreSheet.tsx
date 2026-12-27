@@ -33,6 +33,8 @@ export interface MoreItem {
   art?: ReactNode;
   /** A small label on the tile, e.g. «جديد». */
   badge?: string;
+  /** Not open yet: the drawing is dimmed under this word across it, and a tap does nothing. */
+  soon?: string;
   selected: boolean;
   onPress: () => void;
 }
@@ -253,12 +255,23 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
                   <Pressable
                     testID={`more-${it.key}`}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: it.selected }}
+                    accessibilityState={{ selected: it.selected, disabled: !!it.soon }}
+                    accessibilityLabel={it.soon ? `${it.label}, ${it.soon}` : undefined}
+                    disabled={!!it.soon}
                     onPress={it.onPress}
                     style={[styles.tile, tight && styles.tileTight, tight && s.items.some((x) => x.badge) && styles.tileUnderBadge, it.selected && { backgroundColor: c.accentSoft }]}
                   >
                     {/* A drawing takes the same box as the line icons, so its label sits level with its neighbours'. */}
-                    {it.art ? <View testID={`more-${it.key}-art`} style={[styles.art, { height: tight ? 30 : 34 }]}>{it.art}</View> :
+                    {it.art ? (
+                      <View testID={`more-${it.key}-art`} style={[styles.art, { height: tight ? 30 : 34 }]}>
+                        <View style={it.soon ? styles.dimmed : null}>{it.art}</View>
+                        {it.soon ? (
+                          <View testID={`more-${it.key}-soon`} style={[styles.soon, { backgroundColor: c.accent, borderColor: c.card }]}>
+                            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.soonText, { color: c.onAccent }]}>{it.soon}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) :
                       ((it.color ?? SECTION_LOOK[it.icon]) ? (
                         <ColorTile icon={it.icon} color={(it.color ?? SECTION_LOOK[it.icon])!} size={tight ? 30 : 34} iconSize={tight ? 23 : 26} />
                       ) : (
@@ -402,6 +415,10 @@ const styles = StyleSheet.create({
   // On a short phone the tiles are close-set: a row with a badge keeps a little room for it above the drawings.
   tileUnderBadge: { paddingTop: 13 },
   art: { alignItems: 'center', justifyContent: 'center' },
+  dimmed: { opacity: 0.6, transform: [{ translateY: -4 }] },
+  // The word lies across the lower third, a little wider than the drawing, so the drawing is still known.
+  soon: { position: 'absolute', bottom: -2, borderRadius: 5, borderWidth: 1, paddingHorizontal: 5, minWidth: 48, alignItems: 'center' },
+  soonText: { fontFamily: FONTS.bold, fontSize: 9.5, lineHeight: 13 },
   label: { fontFamily: FONTS.semibold, fontSize: 12, lineHeight: 16, textAlign: 'center' },
   badge: { position: 'absolute', top: 4, end: 6, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   badgeTight: { top: 0, end: 0, paddingHorizontal: 4, paddingVertical: 0 },

@@ -34,7 +34,7 @@ import { LoadingMark } from '../../src/ui/heavy';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
-import { WirdColorIcon } from '../../src/ui/components/ColorIcons';
+import { MarqoomIcon, WirdColorIcon } from '../../src/ui/components/ColorIcons';
 import { MushafScreen, PlayerBar } from '../../src/ui/screens/MushafScreen';
 import { AppShell } from '../../src/ui/AppShell';
 import { DEFAULT_AYAH_NUMBER, SHAPE_LOOK } from '../../src/domain/ayahNumber';
@@ -535,6 +535,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'riyadh', group: 'reading', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
+              { key: 'marqoom', group: 'programs' as const, label: t.marqoom.title, icon: 'world' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: noop },
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'qibla', group: 'tools', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },

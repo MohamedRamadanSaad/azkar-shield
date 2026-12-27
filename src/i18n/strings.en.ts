@@ -1103,6 +1103,7 @@ export const en: Strings = {
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
   academy: 'Academies and contests',
+  marqoom: { title: 'Marqoom', soon: 'Soon' },
   kunuz: {
     title: 'Islamic sites library',
     search: 'Search the sites',

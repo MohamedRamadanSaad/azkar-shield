@@ -41,6 +41,19 @@ describe('«المزيد» sections', () => {
     expect(moreSections(NINE.filter((it) => it.group !== 'tools')).map((s) => s.key)).toEqual(['reading', 'app']);
   });
 
+  it('dims what is not open yet under «قريبًا», and a tap on it does nothing (Mohamed, 27 Dec: «مرقوم»)', async () => {
+    const onPress = jest.fn();
+    await render(sheet([...NINE, { ...item('marqoom', ar.marqoom.title, 'programs', onPress), art: <></>, soon: ar.marqoom.soon }]));
+    await act(async () => undefined);
+    expect(screen.getByTestId('more-marqoom-soon')).toHaveTextContent('قريبًا');
+    const tile = screen.getByTestId('more-marqoom');
+    expect(tile.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await act(async () => {
+      fireEvent.press(tile);
+    });
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('gives a drawing the same box as the line icons, so the labels are level', async () => {
     await render(sheet([{ ...NINE[0]!, art: <></> }, ...NINE.slice(1)]));
     await act(async () => undefined);

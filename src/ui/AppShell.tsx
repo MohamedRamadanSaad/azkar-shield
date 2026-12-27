@@ -39,7 +39,7 @@ import { IconButton } from './components/IconButton';
 import { TopBar } from './components/TopBar';
 import { AppBackground, HeaderFade } from './components/AppBackground';
 import { offerUpdate } from '../domain/appUpdate';
-import { WirdColorIcon } from './components/ColorIcons';
+import { MarqoomIcon, WirdColorIcon } from './components/ColorIcons';
 import { shareApp } from './screens/AboutScreen';
 import { RIYADH_BOOKS } from './screens/RiyadhScreen';
 import type { ExactAlarmControl } from './screens/SettingsScreen';
@@ -233,7 +233,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     } },
     // «البرامج» (Mohamed, 27 Dec): what goes on from day to day, «طالب العلم» and the academies with their contests.
     { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
-    ...(showAcademy ? [{ key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) }] : []),
+    ...(showAcademy ? [{ key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
+      // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec); test builds only, like them.
+      { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined }] : []),
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },

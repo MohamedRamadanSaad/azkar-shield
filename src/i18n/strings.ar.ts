@@ -1156,6 +1156,7 @@ export const ar = {
     feedbackBody: (version: string) => `\n\n\nالإصدار: ${version}`,
   },
   academy: 'الأكاديميات والمسابقات',
+  marqoom: { title: 'مرقوم', soon: 'قريبًا' },
   kunuz: {
     title: 'مكتبة المواقع الإسلامية',
     search: 'ابحث في المواقع',
