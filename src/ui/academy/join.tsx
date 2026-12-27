@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SAHABA, type Sahabi } from '../../data/sahaba';
-import { ageOn, askProblems, birthOf, fold, fullPhone, joinProblems, SCHOOL_YEARS, splitPhone, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent } from '../../domain/academy';
+import { ageOn, GUARDIAN_AGE, askProblems, birthOf, fold, fullPhone, joinProblems, SCHOOL_YEARS, splitPhone, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent } from '../../domain/academy';
 import { dateKey } from '../../domain/sessions';
 import { inLangDigits } from '../../i18n/format';
 import { sahabiIn, sahabiName, withRad } from '../../data/sahabaI18n';
@@ -60,13 +60,16 @@ export function PickSheet<T extends string>({ visible, onClose, title, options, 
 
 /** Who he is: his name, his birth, and his guardian's word for a child. For his own request, and for a manager writing him in. */
 /** `who`: how the one who fills it is asked which he is; a manager writes of another. */
-export function IdentityFields({ form, onChange, problems, consent, who = A.join.who }: { who?: string; form: JoinForm; onChange: (x: Partial<JoinForm>) => void; problems: readonly JoinField[]; consent: string }) {
+export function IdentityFields({ form, onChange, problems, consent: said, who = A.join.who, managed = false }: { who?: string; managed?: boolean; form: JoinForm; onChange: (x: Partial<JoinForm>) => void; problems: readonly JoinField[]; consent: string }) {
   const { tokens: c, f } = useUi();
   const { now } = useApp();
   const wrong = (x: JoinField) => problems.includes(x) && A.join.problems[x];
   const birth = birthOf(form);
   const age = birth ? ageOn(birth, dateKey(now)) : null;
   const child = age !== null && age >= 3 && age < 18;
+  // Under 13 the account is his guardian's, who says so himself.
+  const young = child && age < GUARDIAN_AGE;
+  const consent = young ? (managed ? A.safe.youngManaged : A.safe.youngOk) : said;
   const date = (key: 'day' | 'month' | 'year', label: string, max: number) => (
     <View style={p.third}>
       <Input testID={`join-${key}`} value={inLangDigits(form[key], f.num)} onChangeText={(v) => onChange({ [key]: inLangDigits(v, String) })} keyboardType="number-pad" maxLength={max} placeholder={label} accessibilityLabel={`${A.join.birth}${A.comma}${label}`} bad={!!wrong('birth')} style={k.center} />
@@ -97,6 +100,7 @@ export function IdentityFields({ form, onChange, problems, consent, who = A.join
       </Field>
       {child ? (
         <>
+          {young ? <Hint testID="join-young">{A.safe.young}</Hint> : null}
           <Field label={A.join.guardian} wrong={wrong('guardian')}>
             <Input testID="join-guardian" value={form.guardian} onChangeText={(guardian) => onChange({ guardian })} maxLength={80} accessibilityLabel={A.join.guardian} bad={!!wrong('guardian')} />
           </Field>

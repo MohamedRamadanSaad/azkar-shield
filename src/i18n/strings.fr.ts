@@ -1036,7 +1036,7 @@ export const fr: Strings = {
     back: 'Retour',
     start: 'Commencer',
     welcomeTitle: 'Bienvenue dans Le Bouclier du musulman',
-    welcomeBody: 'Vos adhkar, le Coran et la prière au même endroit. Gratuit, sans publicité ni compte, et vos données restent sur votre téléphone.',
+    welcomeBody: 'Vos adhkar, le Coran et la prière au même endroit. Gratuit, sans publicité et sans compte obligatoire. Vos données restent sur votre téléphone, sauf si vous rejoignez une académie.',
     locationTitle: 'Les heures de prière selon votre lieu',
     locationBody: 'Votre position est demandée une fois pour calculer avec précision les heures de prière et la qibla. Tout est calculé sur votre téléphone ; votre position n’est envoyée nulle part.',
     locCurrent: 'Heures actuellement réglées sur :',

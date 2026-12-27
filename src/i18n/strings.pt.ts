@@ -1044,7 +1044,7 @@ export const pt: Strings = {
     back: 'Voltar',
     start: 'Começar',
     welcomeTitle: 'Bem-vindo ao Escudo do Muçulmano',
-    welcomeBody: 'Os seus adhkar, o Corão e a oração num só lugar. Gratuito, sem anúncios nem conta, e os seus dados ficam no seu telemóvel.',
+    welcomeBody: 'Os seus adhkar, o Corão e a oração num só lugar. Gratuito, sem anúncios e sem conta obrigatória. Os seus dados ficam no seu telemóvel, a não ser que entre numa academia.',
     locationTitle: 'Horários de oração para onde está',
     locationBody: 'A sua localização é pedida uma vez para calcular com precisão os horários de oração e a qibla. Tudo é calculado no seu telemóvel; a sua localização nunca é enviada.',
     locCurrent: 'Horários definidos agora para:',

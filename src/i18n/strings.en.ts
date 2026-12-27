@@ -1023,7 +1023,7 @@ export const en: Strings = {
     back: 'Back',
     start: 'Start',
     welcomeTitle: 'Welcome to Muslim Shield',
-    welcomeBody: 'Your azkar, Quran and prayers in one place. Free, with no ads and no account, and your data stays on your phone.',
+    welcomeBody: 'Your azkar, Quran and prayers in one place. Free, with no ads and no account needed. Your data stays on your phone unless you join an academy.',
     locationTitle: 'Prayer times for where you are',
     locationBody: 'We need your location once to work out the prayer times and the qibla accurately. Everything is computed on your phone; your location is never sent anywhere.',
     locCurrent: 'Times are now set for:',

@@ -118,3 +118,21 @@ it('has every word in the six languages', () => {
   }
   setAcademyLang('ar');
 });
+
+it('under 13 the account is the guardian’s, and he says so', async () => {
+  const demo = demoAcademyApi(clock, 0);
+  academy.use(demo, { ready: true, signUp: true, role: 'student', me: await demo.get<Me>('me'), session: { token: 'demo', role: 'student', academyId: 'alnoor' } });
+  await renderWithApp(<AcademyScreen view={{ at: 'join' }} nav={nav} />, { now: clock() });
+  const born = async (year: number) => {
+    await type('join-day', '1');
+    await type('join-month', '1');
+    await type('join-year', String(year));
+  };
+  const y = clock().getFullYear();
+  await born(y - 15);
+  expect(screen.queryByTestId('join-young')).toBeNull();
+  expect(screen.getByTestId('join-guardian-ok').props.accessibilityLabel).toBe(A.join.guardianOk);
+  await born(y - 10);
+  expect(screen.getByTestId('join-young')).toBeTruthy();
+  expect(screen.getByTestId('join-guardian-ok').props.accessibilityLabel).toBe(A.safe.youngOk);
+});
