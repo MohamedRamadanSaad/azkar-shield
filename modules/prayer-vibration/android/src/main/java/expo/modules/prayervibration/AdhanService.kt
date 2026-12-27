@@ -95,6 +95,8 @@ class AdhanService : Service() {
       .setSmallIcon(icon)
       .setContentTitle(next.title.ifEmpty { title })
       .setContentText(next.text)
+      // A group of its own: the phone would fold it under the prayers' alerts, where the countdown is not seen.
+      .setGroup("next_prayer")
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       // The seconds run by themselves beside the app's name; the words under the title follow each minute.
