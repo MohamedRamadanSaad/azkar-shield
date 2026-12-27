@@ -19,6 +19,7 @@ import { ChildrenCard, GuardianSheet, refreshMe } from './family';
 import { Avatar, Button, Card, Check, dayOf, Hint, HUES, Page, Row, SheetBody, styles as k, Tile, whole, Wrong } from './kit';
 import { AcademyCard } from './look';
 import { AskRemoval } from './removals';
+import { Blocks, ReportSheet } from './safety';
 import { pickPhoto } from './pickLogo';
 import { useCircle } from './staff';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork } from './store';
@@ -26,7 +27,7 @@ import type { AcademyNav } from './views';
 
 const PHOTO_AGE = 15;
 const DAYS = 60;
-type Sheet = 'out' | 'settings' | 'leave' | 'all' | 'photo' | 'guardian';
+type Sheet = 'out' | 'settings' | 'leave' | 'all' | 'photo' | 'guardian' | 'report';
 
 export function AccountPage({ nav }: { nav: AcademyNav }) {
   const st = useAcademy();
@@ -70,6 +71,7 @@ export function AccountPage({ nav }: { nav: AcademyNav }) {
       <ChildrenCard nav={nav} />
       <Sheets sheet={sheet} show={setSheet} nav={nav} student={student} />
       {who && typeof who.photo === 'string' ? <PhotoSheet key={`${sheet}`} visible={sheet === 'photo'} onClose={() => setSheet(null)} id={who.id} has={!!who.photo} student={student} /> : null}
+      {student ? <ReportSheet visible={sheet === 'report'} onClose={() => setSheet(null)} about={[...(student.teacherId ? [{ kind: 'staff' as const, id: student.teacherId, name: student.teacher }] : []), { kind: 'academy' as const, id: student.academyId, name: student.academy }]} /> : null}
       {student ? <GuardianSheet key={`g${sheet === 'guardian'}`} student={student.id} phone={student.guardianPhone ?? ''} visible={sheet === 'guardian'} onClose={() => setSheet(null)} onSaved={refreshMe} /> : null}
     </Page>
   );
@@ -186,6 +188,8 @@ function Sheets({ sheet, show, nav, student }: { sheet: Sheet | null; show: (s: 
               nav.home();
             }} />
           </Card>
+          {student ? <Card><Row last testID="account-report" lead={<Tile icon="flag" hue={HUES.amber} />} title={A.safe.settings} sub={A.safe.settingsHint} onPress={() => to('report')} /></Card> : null}
+          <Blocks />
           <Card>
             {student && student.state !== 'removing' ? <Row testID="account-leave" lead={<Tile icon="external" hue={HUES.red} />} title={A.manage.join.leave} onPress={() => to('leave')} /> : null}
             <Row last testID="account-remove" lead={<Tile icon="trash" hue={HUES.red} />} title={A.account.remove} onPress={() => to('all')} />

@@ -13,6 +13,7 @@ import { useUi } from '../useUi';
 import { Filtered } from './filter';
 import { Asking, Avatar, Button, Card, Chips, Field, Heading, Hint, HUES, Input, Page, Pill, rangeText, Row, styles as k, Tile, useRed, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
+import { Report } from './safety';
 import { pageStyles as p } from './sheets';
 import { currentStaff, useAcademy, useAsk, useWork, useStudent } from './store';
 import type { AcademyNav, AcademyView } from './views';
@@ -214,6 +215,7 @@ export function Replies({ nav }: { nav: AcademyNav }) {
                 </>
               ) : null}
               {x.grade === 'repeat' ? <Button testID={`reply-again-${x.id}`} text={A.replies.again} icon="mic" onPress={() => nav.go({ at: 'send', kind: 'tasmee', from: x.from, to: x.to })} /> : null}
+              {x.state === 'done' ? <Report kind="reply" id={x.id} name={student.teacher} /> : null}
             </View>
           </Card>
         );
@@ -271,6 +273,7 @@ export function Review({ id, nav }: { id: string; nav: AcademyNav }) {
           <Row last lead={<Avatar name={who?.name ?? ''} />} title={who?.name ?? ''} sub={tasmee ? rangeText(x.from, x.to, f) : A.replies.question} />
           {x.body ? <Text style={[p.story, { color: c.ink }]}>{x.body}</Text> : null}
           {tasmee ? <Player id={key} source={x.audio ? st.api.audio(`submissions/${x.id}/audio`) : null} secs={x.secs} marks={notes.map((n) => n.at)} /> : null}
+          <Report kind={tasmee ? 'recording' : 'question'} id={x.id} name={who?.name} />
           {tasmee && at === null ? (
             <Button testID="review-comment" kind="soft" icon="edit" text={A.review.comment(f.num(clockOf(moment)))} onPress={() => {
               if (heard.key === key && heard.playing) void voice.toggle(key, st.api.audio(`submissions/${x.id}/audio`) ?? { uri: '' });

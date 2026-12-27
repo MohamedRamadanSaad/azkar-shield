@@ -46,6 +46,7 @@ const enter = async (role: 'student' | 'teacher' | 'admin') => {
   await press('phone-country');
   await press('country-EG');
   await type('phone-number', '٠١٠٠١٢٣٤٥٦٧');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('academy-confirm');
   await press('confirm-open');
@@ -123,6 +124,7 @@ it('takes a student from his phone to his marks', async () => {
   await see('academy-alnoor');
   await press('academy-alnoor');
   await press('academy-sign-up');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   expect(screen.getByTestId('phone-wrong')).toHaveTextContent(A.phone.problems.empty);
   await press('phone-country');
@@ -131,6 +133,7 @@ it('takes a student from his phone to his marks', async () => {
   await press('country-SA');
   expect(screen.getByTestId('phone-country')).toHaveTextContent(/\+966/);
   await type('phone-number', '0501234567');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('academy-confirm');
   expect(screen.getByTestId('confirm-code')).toHaveTextContent('٤٨٢٩١٦');
@@ -488,6 +491,7 @@ describe('when something is wrong', () => {
     await press('academy-alnoor');
     await press('academy-sign-in');
     await type('phone-number', '1001234567');
+    await act(async () => academy.set({ agreed: true }));
     await press('phone-whatsapp');
     await see('academy-confirm');
     expect(screen.getByTestId('confirm-left')).toHaveTextContent('٣:٠٠');
@@ -579,6 +583,7 @@ it('is there in the English app too, in English, and the server still gets the n
   expect(screen.getByTestId('country-SA')).toHaveTextContent(/Saudi Arabia/);
   await press('country-SA');
   await type('phone-number', '0501234567');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('academy-confirm');
   expect(screen.getByText('Send us this message')).toBeTruthy();

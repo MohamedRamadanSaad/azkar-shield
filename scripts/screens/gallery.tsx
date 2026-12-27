@@ -590,6 +590,7 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-marks': { at: 'marks', id: 'c1' }, 'academy-alerts': { at: 'alerts' }, 'academy-alerts-staff': { at: 'alerts' },
   'academy-not-staff': { at: 'home' },
+  'academy-terms': { at: 'home' }, 'academy-phone-agree': { at: 'phone' }, 'academy-report-news': { at: 'news' }, 'academy-report-who': { at: 'account' }, 'academy-reported': { at: 'news' }, 'academy-blocks': { at: 'account' },
   'academy-attendance': { at: 'attendance' }, 'academy-came': { at: 'attendance' }, 'academy-lost': { at: 'lost' }, 'academy-timetable': { at: 'table' }, 'academy-holiday': { at: 'table' }, 'academy-news': { at: 'news' }, 'academy-news-new': { at: 'news' }, 'academy-plan': { at: 'plan', id: 's2' }, 'academy-plan-again': { at: 'plan', id: 's2' },
   'academy-exams': { at: 'exams' }, 'academy-exam-new': { at: 'exams' }, 'academy-exam-one': { at: 'exams' }, 'academy-certs': { at: 'certs' }, 'academy-report': { at: 'report' }, 'academy-watch': { at: 'watch' }, 'academy-branches': { at: 'branches' }, 'academy-branch-new': { at: 'branches' }, 'academy-log': { at: 'log' }, 'academy-cups': { at: 'cups' },
   'academy-mynews': { at: 'news' }, 'academy-guardian': { at: 'home' }, 'academy-child': { at: 'child', id: 's2' }, 'academy-children': { at: 'home' },
@@ -608,6 +609,7 @@ const ACADEMY_RUN: Record<string, string[]> = {
 /** What is pressed on the others, in order. */
 const ACADEMY_PRESS: Record<string, string[]> = {
   guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], 'join-end': ['join-send'], story: ['sahabi-4'], settings: ['account-settings'], out: ['account-out'], wipe: ['account-settings', 'account-remove'], photo: ['account-photo'], leave: ['account-settings', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
+  'phone-agree': ['phone-whatsapp'], 'report-news': ['report-news-n1', 'report-why-abuse'], reported: ['report-news-n1', 'report-why-abuse', 'report-send'], 'report-who': ['account-settings', 'account-report'], blocks: ['account-settings'],
   filter: ['find-filter'], code: ['find-code'], 'apply-wrong': ['apply-next'], 'asked-one': ['application-p1'], ...ACADEMY_RUN,
 };
 /** A drawn face, for the pages that show a picture. */
@@ -640,7 +642,7 @@ function AcademyPage() {
         academy.use({ ...api, get: async (path, q) => (path === 'applications' ? all : api.get(path, q)) as never }, { ...base, choosing: 'academy', me: await api.get<Me>('me'), session: { token: 'demo', role: 'student', academyId: '' } });
       } else if (['start', 'enter', 'filter', 'code'].includes(what)) academy.use(api, base);
       else if (what === 'invited') academy.use(api, { ...base, invite: await api.get<Invite>('invites/FAJR23') });
-      else if (['phone', 'countries', 'confirm', 'confirm-over'].includes(what)) academy.use(api, { ...base, phone: '1001234567', login, loginAt: Date.now() - (what === 'confirm-over' ? 190_000 : 19_000), sending: what === 'confirm' });
+      else if (['phone', 'phone-agree', 'countries', 'confirm', 'confirm-over'].includes(what)) academy.use(api, { ...base, agreed: what === 'phone', phone: '1001234567', login, loginAt: Date.now() - (what === 'confirm-over' ? 190_000 : 19_000), sending: what === 'confirm' });
       else {
         let me = await api.get<Me>('me');
         if (role === 'student' && !what.startsWith('join') && what !== 'sahaba' && what !== 'story' && what !== 'no-student' && what !== 'child' && what !== 'children') {
@@ -690,6 +692,11 @@ function AcademyPage() {
         if (what === 'publish') {
           const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
           await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
+        }
+        if (what === 'terms') me = { ...me, terms: false };
+        if (what === 'blocks') {
+          await api.send('POST', 'blocks', { as: me.students[0].id, id: 't1' });
+          me = await api.get<Me>('me');
         }
         if (what === 'account') await api.send('PUT', `photos/${me.students[0].id}`, { photo: FACE });
         if (what === 'account') me = await api.get<Me>('me');

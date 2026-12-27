@@ -169,7 +169,7 @@ export function Avatar({ name, id, photo, size = 40, onWhite = false }: { name: 
 }
 
 /** A line of a card: a tile, two lines of words, and what stands at its end. */
-export function Row({ lead, title, sub, end, last = false, onPress, testID, label }: { lead?: ReactNode; title: string; sub?: string; end?: ReactNode; last?: boolean; onPress?: () => void; testID?: string; label?: string }) {
+export function Row({ lead, title, sub, end, last = false, onPress, testID, label, checked }: { /** A box to tick, not a page to open. */ checked?: boolean; lead?: ReactNode; title: string; sub?: string; end?: ReactNode; last?: boolean; onPress?: () => void; testID?: string; label?: string }) {
   const { tokens: c } = useUi();
   const style = [styles.row, !last && { borderBottomWidth: 1, borderBottomColor: c.line }];
   const inside = (
@@ -183,7 +183,7 @@ export function Row({ lead, title, sub, end, last = false, onPress, testID, labe
     </>
   );
   return onPress ? (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}${A.comma}${sub}` : title)} onPress={onPress} style={({ pressed }) => [style, pressed && styles.pressed]}>
+    <Pressable testID={testID} accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityState={checked === undefined ? undefined : { checked }} accessibilityLabel={label ?? (sub ? `${title}${A.comma}${sub}` : title)} onPress={onPress} style={({ pressed }) => [style, pressed && styles.pressed]}>
       {inside}
     </Pressable>
   ) : (

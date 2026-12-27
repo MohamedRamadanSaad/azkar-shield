@@ -20,6 +20,7 @@ import { openWhatsApp } from './whatsapp';
 import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, styles as k, Tile, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
+import { Report } from './safety';
 import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
 import { circleWhen, MyCircles } from './circles';
 import { byAge, byCircle, byGender, byJuz, Filtered, type FilterGroup } from './filter';
@@ -191,6 +192,7 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
           <Card><Text testID="request-message" selectable style={[k.rowTitle, { color: c.ink, paddingVertical: 8 }]}>{x.message}</Text></Card>
         </Field>
       ) : null}
+      <Report kind="student" id={x.id} name={x.name} />
       {x.contact ? <Button testID="request-write" kind="soft" icon="whatsapp" text={A.manage.students.write} onPress={() => openWhatsApp(x.contact!, '')} /> : null}
       <Card>
         {fact(A.request.age, A.years(age, f.num(age)))}

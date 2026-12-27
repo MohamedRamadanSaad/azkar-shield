@@ -89,6 +89,7 @@ export interface OwnStudent extends Student {
   readonly stars?: number;
   /** Asked to be deleted: since when, and whether he asked himself (then he may take it back). */
   readonly removing?: { readonly at: number; readonly own: boolean } | null;
+  readonly blocks?: readonly Blocked[];
 }
 export interface StaffPlace {
   readonly id: string;
@@ -102,8 +103,16 @@ export interface StaffPlace {
   readonly look?: AcademyLook;
   /** As a student's; null in a place the owner only looks from. */
   readonly photo?: string | null;
+  readonly blocks?: readonly Blocked[];
+}
+/** Someone he does not want to hear from, nor to write to. */
+export interface Blocked {
+  readonly id: string;
+  readonly name: string;
 }
 export interface Me {
+  /** He agreed to the terms; false until he does (a server before 28 Dec 2026 does not say). */
+  readonly terms?: boolean;
   readonly phone: string;
   /** The app's owner: he answers who asks to join. */
   readonly owner?: boolean;

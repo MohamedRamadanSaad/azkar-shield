@@ -22,6 +22,7 @@ import { LookPage, ManagePage } from './manage';
 import { NewsPage, StudentNews } from './news';
 import { PlanPage } from './plan';
 import { PupilsPage, StaffPage } from './people';
+import { TermsGate } from './safety';
 import { RemovalsPage, Stopped } from './removals';
 import { ReportPage } from './report';
 import { BranchesPage, CupsPage, LogPage, WatchPage } from './run';
@@ -50,6 +51,7 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
   if (!st.session) return view.at === 'phone' ? <Phone nav={nav} /> : view.at === 'confirm' ? <Confirm nav={nav} /> : view.at === 'enter' && st.academy ? <Enter nav={nav} /> : <Start nav={nav} />;
   if (!st.me) return <Page testID="academy-opening"><Asking error={error} onRetry={() => void run(academy.refresh)} /></Page>;
   if (st.me.removing) return <Stopped nav={nav} />;
+  if (st.me.terms === false) return <TermsGate />;
   if (view.at === 'child') return <ChildPage id={view.id} />;
   if (view.at === 'alerts') return <AlertsPage nav={nav} />;
   if (st.choosing) return st.choosing === 'academy' ? <Start nav={nav} /> : <Enter nav={nav} />;

@@ -4,6 +4,7 @@ import { followEn } from './academyFollow.en';
 import { manageEn } from './academyManage.en';
 import { moreEn } from './academyMore.en';
 import { removalsEn } from './academyRemovals.more';
+import { safetyEn } from './academySafety';
 import { shineEn } from './academyShine.en';
 
 const counted = (one: string, many: string) => (n: number, s: string) => `${s} ${n === 1 ? one : many}`;
@@ -30,7 +31,7 @@ const errors: Readonly<Record<string, string>> = {
 export const academyEn: AcademyText = {
   comma: ', ',
   title: 'Academies and contests',
-  error: (word) => errors[word] ?? removalsEn.errors[word] ?? errors.server,
+  error: (word) => errors[word] ?? removalsEn.errors[word] ?? safetyEn.errors[word] ?? errors.server,
   retry: 'Try again',
   demo: 'A trial with made-up data. Nothing here reaches anyone.',
   cancel: 'Cancel',
@@ -545,6 +546,7 @@ export const academyEn: AcademyText = {
   shine: shineEn,
   more: moreEn,
   gone: removalsEn,
+  safe: safetyEn,
   days: { today: 'Today', tomorrow: 'Tomorrow' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} to ${y}` : `${a} ${x} to ${b} ${y}`),
   whole: (a) => `${a}, complete`,

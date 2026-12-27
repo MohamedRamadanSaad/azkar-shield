@@ -12,6 +12,7 @@ import { useUi } from '../useUi';
 import { Button, Card, Check, Heading, Hint, HUES, Page, Row, Spin, styles as k, Tile, useRed, whole, Wrong } from './kit';
 import { sendApplication } from './apply';
 import { ChildrenCard } from './family';
+import { Terms } from './safety';
 import { AcademyTop, InviteCard } from './find';
 import { countryOf, PhoneField } from './phoneField';
 import { academy, currentStaff, currentStudent, useAcademy, useAsk, useWork, wordOf } from './store';
@@ -76,6 +77,9 @@ export function Enter({ nav }: { nav: AcademyNav }) {
   );
 }
 
+/** A number no phone has (555-01xx is kept for fiction): academy.tour. */
+export const TOUR_PHONE = '+12025550142';
+
 export function Phone({ nav }: { nav: AcademyNav }) {
   const { tokens: c } = useUi();
   const st = useAcademy();
@@ -85,27 +89,36 @@ export function Phone({ nav }: { nav: AcademyNav }) {
   const problem = phoneProblem(country[1], st.phone);
   const go = () => {
     setTried(true);
-    if (problem) return;
+    if (problem || !st.agreed) return;
     void run(async () => {
+      if (fullPhone(country[1], st.phone) === TOUR_PHONE) {
+        await academy.tour();
+        return nav.home();
+      }
       const login = await st.api.send<LoginStart>('POST', 'login/start', { phone: fullPhone(country[1], st.phone) });
       academy.code(login);
       nav.go({ at: 'confirm' });
     });
   };
   return (
-    <Page testID="academy-phone" footer={<Button testID="phone-whatsapp" icon="whatsapp" text={A.phone.verify} busy={busy} onPress={go} />}>
+    <Page testID="academy-phone" footer={
+      <>
+        {tried && problem ? <Wrong testID="phone-wrong">{A.phone.problems[problem]}</Wrong> : tried && !st.agreed ? <Wrong testID="phone-agree">{A.safe.mustAgree}</Wrong> : error ? <Wrong>{A.error(error)}</Wrong> : null}
+        <Button testID="phone-whatsapp" icon="whatsapp" text={A.phone.verify} busy={busy} onPress={go} />
+      </>
+    }>
       <View style={s.head}>
         <Tile icon="phone" hue={HUES.green} size={48} />
         <Text accessibilityRole="header" style={[k.big, { color: c.ink }]}>{A.phone.ask}</Text>
         <Hint center>{st.role !== 'student' ? A.phone.staffWhy : st.signUp ? A.phone.why : A.phone.whyIn}</Hint>
       </View>
       <PhoneField country={st.country} phone={st.phone} onCountry={(iso) => academy.set({ country: iso })} onPhone={(phone) => academy.set({ phone })} bad={tried && !!problem} label={A.phone.title} onSubmit={go} />
+      <Terms on={st.agreed} onChange={(agreed) => academy.set({ agreed })} />
       <Card>
         <Pressable testID="phone-remember" accessibilityRole="checkbox" accessibilityState={{ checked: st.remember }} accessibilityLabel={A.phone.remember} onPress={() => academy.set({ remember: !st.remember })}>
           <Row last title={A.phone.remember} sub={st.remember ? A.phone.rememberHint : A.phone.forgetHint} end={<Check on={st.remember} />} />
         </Pressable>
       </Card>
-      {tried && problem ? <Wrong testID="phone-wrong">{A.phone.problems[problem]}</Wrong> : error ? <Wrong>{A.error(error)}</Wrong> : null}
     </Page>
   );
 }
@@ -175,7 +188,7 @@ export function Confirm({ nav }: { nav: AcademyNav }) {
         if (r.state === 'ok') {
           setState('ok');
           const { token, phone, students, staff } = r;
-          await academy.enter(token, { phone, students, staff, owner: r.owner });
+          await academy.enter(token, { phone, students, staff, owner: r.owner, terms: r.terms });
           // He came to ask for his academy to join: it goes now that the number is his. Failed, its page says so and tries again.
           if (academy.get().apply) await sendApplication().catch(() => undefined);
           nav.home();

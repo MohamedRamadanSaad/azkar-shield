@@ -160,6 +160,7 @@ it('takes an invitation\'s code to its circle, and its circle goes with the requ
   await press('academy-sign-up');
   await see('academy-phone');
   await type('phone-number', '01001234567');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');

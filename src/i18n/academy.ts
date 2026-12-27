@@ -13,6 +13,7 @@ import { followAr } from './academyFollow';
 import { manageAr } from './academyManage';
 import { moreAr } from './academyMore';
 import { removalsAr } from './academyRemovals';
+import { safetyAr } from './academySafety';
 import { shineAr } from './academyShine';
 
 /** The texts a student may hold, as the server keeps them; `join.matn` has their names on screen, in this order. */
@@ -45,7 +46,7 @@ const ar = {
   /** Between two parts of a line. */
   comma: '، ',
   title: 'الأكاديميات والمسابقات',
-  error: (word: string) => errors[word] ?? removalsAr.errors[word] ?? errors.server,
+  error: (word: string) => errors[word] ?? removalsAr.errors[word] ?? safetyAr.errors[word] ?? errors.server,
   retry: 'أعد المحاولة',
   demo: 'نسخة تجربة ببيانات وهمية، لا يصل منها شيء إلى أحد.',
   cancel: 'إلغاء',
@@ -562,6 +563,7 @@ const ar = {
   shine: shineAr,
   more: moreAr,
   gone: removalsAr,
+  safe: safetyAr,
   days: { today: 'اليوم', tomorrow: 'غدًا' },
   /** «الجاثية، من ١ إلى ٦». */
   range: (a: string, x: string, b: string, y: string) => (a === b ? `${a}، من ${x} إلى ${y}` : `من ${a} ${x} إلى ${b} ${y}`),

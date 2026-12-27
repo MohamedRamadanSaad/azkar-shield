@@ -31,6 +31,10 @@ export interface AcademyState {
   readonly sending: boolean;
   /** «تذكّرني»: the key and the number stay on this phone after the app is closed. */
   readonly remember: boolean;
+  /** He ticked the terms on the way in; the server is told once he is in. */
+  readonly agreed: boolean;
+  /** Looking round the made-up academy (`tour`). */
+  readonly touring: boolean;
   readonly form: JoinForm;
   /** The «+» request being filled, and its step. */
   readonly apply: ApplyForm | null;
@@ -41,8 +45,9 @@ export interface AcademyState {
   readonly tab: string;
 }
 
-const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, loginAt: 0, sending: false, remember: true, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look' });
-let state = fresh(ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
+const fresh = (api: AcademyApi): AcademyState => ({ api, ready: false, session: null, me: null, academy: null, role: 'student', choosing: false, signUp: false, country: 'EG', phone: '', login: null, loginAt: 0, sending: false, remember: true, agreed: false, touring: false, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look' });
+const home = () => (ACADEMY_URL ? httpAcademyApi(ACADEMY_URL) : demoAcademyApi());
+let state = fresh(home());
 const listeners = new Set<() => void>();
 /** The code outlives the app being closed behind WhatsApp, until its own time ends. */
 const keepEntry = async (login?: LoginStart) => {
@@ -104,6 +109,19 @@ export const academy = {
     state.api.setToken(token);
     set({ session, me, login: null, sending: false });
     if (!state.api.demo) await saveAcademySession(state.remember ? session : null).catch(() => undefined);
+    // Failed, the terms' own page asks him again.
+    if (me.terms === false && state.agreed && (await state.api.send('POST', 'me/terms').then(() => true, () => false))) set({ me: { ...state.me!, terms: true } });
+  },
+  /**
+   * Google Play's reviewers have no WhatsApp of ours to send from: their made-up number opens the made-up academy, in
+   * the role they chose, until they go out. Written in Play Console, «App access».
+   */
+  tour: async () => {
+    const { role, academy: chosen } = state;
+    const api = demoAcademyApi(undefined, 0, true);
+    const { academies } = await api.get<{ academies: Academy[] }>('academies');
+    set({ ...fresh(api), ready: true, role, academy: academies[0] ?? chosen, agreed: true, touring: true });
+    await academy.enter('demo', await api.get<Me>('me'));
   },
   /** Another brother, or another way in (a teacher whose son is a student). */
   change: async (change: Partial<AcademySession>) => {
@@ -115,7 +133,9 @@ export const academy = {
   /** Out on this phone; `forget` (the account is deleted) drops his number too. */
   leave: async (forget = false) => {
     state.api.setToken(null);
-    set({ session: null, me: null, choosing: false, signUp: false, login: null, sending: false, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look', ...(forget ? { phone: '' } : {}) });
+    // Out of the reviewers' academy, back to the real one.
+    const real = state.touring ? { api: home(), touring: false, phone: '', academy: null } : {};
+    set({ ...real, agreed: false, session: null, me: null, choosing: false, signUp: false, login: null, sending: false, form: EMPTY_FORM, apply: null, applyStep: 0, invite: null, tab: 'look', ...(forget ? { phone: '' } : {}) });
     await Promise.all([saveAcademySession(null), academyCups.clear(), forget ? saveAcademyEntry(null) : undefined]).catch(() => undefined);
   },
 };

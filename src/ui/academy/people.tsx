@@ -17,6 +17,7 @@ import { IdentityFields, PickSheet } from './join';
 import { Asking, Avatar, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong } from './kit';
 import { countryOf, PhoneField } from './phoneField';
 import { AskRemoval, PersonSettings } from './removals';
+import { Report } from './safety';
 import { useAcademy, useWork } from './store';
 import { openWhatsApp } from './whatsapp';
 
@@ -301,6 +302,7 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
                 <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.contact || x.phone, '')} />
                 <Button testID="pupil-move" kind="soft" icon="users" busy={busy} text={circle ? t.move : circlesOpen(data, x).length ? t.toCircle : t.toTeacher} onPress={() => setMoving(true)} />
                 <Button testID="pupil-settings" kind="soft" icon="settings" text={A.gone.settings} onPress={() => to('settings')} />
+                <Report kind="student" id={x.id} name={x.name} />
               </>
             ) : view === 'settings' ? (
               <PersonSettings testID="pupil-remove" title={A.gone.pupil} onAsk={() => to('remove')} />

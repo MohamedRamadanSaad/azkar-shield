@@ -54,6 +54,7 @@ it('goes back page by page before entering', async () => {
   await press('academy-sign-in');
   await see('academy-phone');
   await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('academy-confirm');
   await back();
@@ -70,6 +71,7 @@ it('goes back page by page before entering', async () => {
 it('leaves the open tab of the circle before the page, by the phone button and by the arrow', async () => {
   await start();
   await toCode('teacher');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');
@@ -94,6 +96,7 @@ it('opens again on the code when the phone closed the app behind WhatsApp', asyn
   academy.use(waiting);
   const app = await start();
   await toCode();
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');
@@ -150,6 +153,7 @@ it('keeps nothing on the phone when he does not want to be remembered', async ()
   expect(screen.getByTestId('phone-remember')).toBeChecked();
   await press('phone-remember');
   expect(screen.getByTestId('phone-remember')).not.toBeChecked();
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');
@@ -162,6 +166,7 @@ it('keeps nothing on the phone when he does not want to be remembered', async ()
 it('goes back to the choice of role from the form, and enters as another with no new code', async () => {
   await start();
   await toCode();
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');
@@ -185,6 +190,7 @@ it('goes back to the choice of role from the form, and enters as another with no
 it('changes the role from the account, and back leaves everything as it was', async () => {
   await start();
   await toCode('teacher');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');
@@ -207,6 +213,7 @@ it('changes the role from the account, and back leaves everything as it was', as
 it('goes back to the choice of role when the number is on no list', async () => {
   await start();
   await toCode('teacher');
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');
@@ -234,6 +241,7 @@ it('says a number has no student when he signs in, and opens the form when he as
   await press('academy-role-student');
   await press('academy-sign-in');
   await act(async () => void fireEvent.changeText(screen.getByTestId('phone-number'), '01001234567'));
+  await act(async () => academy.set({ agreed: true }));
   await press('phone-whatsapp');
   await see('confirm-open');
   await press('confirm-open');

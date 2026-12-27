@@ -13,6 +13,7 @@ import { MorphButton, MorphForm, useFormMorph } from './morph';
 import { wordOfError } from './circles';
 import { Asking, Button, Card, Chips, dayText, Field, Hint, HUES, Input, Page, Pill, Row, styles as k, Tile, whole, Wrong } from './kit';
 import { Filtered } from './filter';
+import { Report } from './safety';
 import { useCircle } from './staff';
 import { useAcademy, useAsk, useStaff, useStudent, useWork } from './store';
 
@@ -131,7 +132,7 @@ export function StudentNews() {
       {news?.length ? (
         <Filtered id="mynews" items={news} nameOf={(x) => x.title} groups={[
           { id: 'read', label: A.more.filter.state, quick: true, options: [{ value: 'no', label: A.more.filter.unread }, { value: 'yes', label: A.more.filter.read }], has: (x, v) => !!fresh?.includes(x.id) === (v === 'no') },
-        ]}>{(some) => some.map((x) => <NewsCard key={x.id} x={x} fresh={fresh?.includes(x.id)} />)}</Filtered>
+        ]}>{(some) => some.map((x) => <NewsCard key={x.id} x={x} fresh={fresh?.includes(x.id)}><Report kind="news" id={x.id} /></NewsCard>)}</Filtered>
       ) : <Hint center>{A.follow.news.none}</Hint>}
     </Page>
   );

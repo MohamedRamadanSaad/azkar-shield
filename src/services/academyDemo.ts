@@ -8,7 +8,7 @@ import type { AcademyAlert, AlertKind } from '../domain/academy';
 import type { Branch, Cup, LogLine, StaffExam } from '../domain/academyShine';
 import type { CameState, Child, ChildPage, Holiday, PlanItem, Sitting } from '../domain/academyFollow';
 import { CAME } from '../domain/academyFollow';
-import type { Academy, AcademyLook, Ayah, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
+import type { Academy, AcademyLook, Ayah, Blocked, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
 import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, PRAYER_IDS, winnersOf } from '../domain/academy';
 import { dateKey } from '../domain/sessions';
 import { addDaysToKey } from '../domain/wird';
@@ -32,7 +32,8 @@ const CIRCLES: readonly CircleInfo[] = [
 type Row = { -readonly [K in keyof OwnStudent]: OwnStudent[K] } & { phone: string; messagedAt: number; mine: boolean; opened: boolean; azkarDays: number; dhikr: number; lastOpen?: string };
 type Entry = { contest: string; student: string; number: string; quran: number | null; prayers: number | null; jabr: number | null; result: ContestResult | null };
 
-export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2500): AcademyApi {
+/** `tour`: for whoever only looks round it, with a student of his own already in. */
+export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2500, tour = false): AcademyApi {
   const now = () => Math.floor(clock().getTime() / 1000);
   const today = () => dateKey(clock());
   let ids = 0;
@@ -50,6 +51,8 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     student('سلمان علي حسن', 10, 2, 'accepted', { dhikr: 1400, azkarDays: 7 }),
     student('مازن سعيد محمود', 13, 8, 'accepted', { opened: false, azkarDays: 2, dhikr: 300, lastOpen: addDaysToKey(today(), -9) }),
   ];
+  /** Whom each one blocked, by who he is. */
+  const blocks = new Map<string, Blocked[]>();
   const wirds: (TeacherWird & { student: string; plan?: boolean })[] = [];
   const came: { student: string; circle: string; day: string; state: CameState }[] = [[-2, 'here', 'here', 'away'], [-4, 'here', 'late', 'away'], [-7, 'here', 'here', 'here'], [-9, 'here', 'excused', 'late']].flatMap(([n, ...s]) =>
     students.slice(1).map((x, i) => ({ student: x.id, circle: 'h1', day: addDaysToKey(today(), n as number), state: s[i] as CameState })));
@@ -99,6 +102,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     { id: 'c2', name: 'مسابقة جزء عمّ', from: [78, 1], to: [114, 6], start: today(), test: addDaysToKey(today(), 40), days: 40, weights: [70, 15, 15], jabr: 15, per: 1000, winners: 3, done: false },
   ];
   const entries: Entry[] = students.slice(1).map((s, i) => ({ contest: 'c1', student: s.id, number: `RM-2027-${1000 + i}`, quran: i < 2 ? 660 - 80 * i : null, prayers: null, jabr: i === 0 ? 10 : null, result: null }));
+  if (tour) students.push(student('أنس محمود فؤاد', 13, 5, 'accepted', { mine: true }));
   let signedIn: string | null = null;
   let academyNow: Academy = ACADEMY;
   /** «طلبات الحذف»: who is stopped, and what brings him back. */
@@ -130,17 +134,18 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const emptyDay = (day: string): DayLog => ({ day, morning: 0, evening: 0, dhikr: 0, beads: 0, prayers: {} });
   const own = (r: Row): OwnStudent => {
     const { lastOpen: _l, mine: _m, opened: _o, azkarDays: _a, dhikr: _d, phone: _p, messagedAt: _w, ...s } = r;
-    return { ...s, photo: photoOf(r.id), circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null, removing: removals.filter((x) => x.target === r.id).map((x) => ({ at: x.at, own: x.own }))[0] ?? null };
+    return { ...s, photo: photoOf(r.id), blocks: blocks.get(r.id) ?? [], circle: s.state === 'accepted' ? (circlesNow().find((x) => x.id === s.circleId) ?? null) : null, removing: removals.filter((x) => x.target === r.id).map((x) => ({ at: x.at, own: x.own }))[0] ?? null };
   };
   const me = (): Me => ({
     phone: signedIn ?? '',
     owner: false,
+    terms: true,
     removing: removals.filter((x) => x.kind === 'account').map((x) => ({ at: x.at, name: x.name }))[0] ?? null,
     children: children(),
     students: students.filter((s) => s.mine).map(own),
     staff: [
-      { id: 't1', role: 'teacher', name: TEACHERS[0].name, circle: TEACHERS[0].circle, academyId: ACADEMY.id, academy: ACADEMY.name, photo: photoOf('t1') },
-      { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', circle: '', academyId: ACADEMY.id, academy: academyNow.name, look: academyNow.look, perms: PERMS, photo: photoOf('a1') },
+      { id: 't1', role: 'teacher', name: TEACHERS[0].name, circle: TEACHERS[0].circle, academyId: ACADEMY.id, academy: ACADEMY.name, photo: photoOf('t1'), blocks: blocks.get('t1') ?? [] },
+      { id: 'a1', role: 'admin', name: 'مدير الأكاديمية', circle: '', academyId: ACADEMY.id, academy: academyNow.name, look: academyNow.look, perms: PERMS, photo: photoOf('a1'), blocks: blocks.get('a1') ?? [] },
     ] satisfies StaffPlace[],
   });
   const find = (sid: unknown): Row => students.find((s) => s.id === sid) ?? fail('not_found');
@@ -340,7 +345,16 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       return { id: 'l', secret: 's', code: '482916', to: '', secs: 600 } satisfies LoginStart;
     }
     if (path === 'login/poll') return clock().getTime() - loginAt < loginMs ? { state: 'waiting' } : { state: 'ok', token: 'demo', ...me() };
-    if (path === 'logout') return { ok: true };
+    if (path === 'logout' || path === 'me/terms') return { ok: true };
+    if (path === 'reports' || at === 'blocks') {
+      const as = String(b.as);
+      const sub = subs.find((x) => x.id === b.id);
+      const target = at === 'blocks' && method === 'DELETE' ? sid : b.kind === 'news' ? 'a1' : b.kind === 'reply' ? sub?.teacher : sub ? sub.student : String(b.id);
+      const others = (blocks.get(as) ?? []).filter((x) => x.id !== target);
+      if (method === 'DELETE') blocks.set(as, others);
+      else if (target && (path === 'blocks' || b.block)) blocks.set(as, [...others, { id: target, name: students.find((s) => s.id === target)?.name ?? people.find((x) => x.id === target)?.name ?? '' }]);
+      return path === 'reports' ? { id: id('q') } : { blocks: blocks.get(as) ?? [] };
+    }
     if (path === 'me' && method === 'DELETE') {
       const his = students.filter((s) => s.mine && s.state === 'accepted');
       for (let i = students.length - 1; i >= 0; i--) if (students[i].mine && !his.length) students.splice(i, 1);
