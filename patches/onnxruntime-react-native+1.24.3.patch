@@ -1,3 +1,21 @@
+diff --git a/node_modules/onnxruntime-react-native/android/CMakeLists.txt b/node_modules/onnxruntime-react-native/android/CMakeLists.txt
+index 2f814e8..e6dbc66 100644
+--- a/node_modules/onnxruntime-react-native/android/CMakeLists.txt
++++ b/node_modules/onnxruntime-react-native/android/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ project(OnnxruntimeJSI)
+-cmake_minimum_required(VERSION 3.9.0)
++cmake_minimum_required(VERSION 3.13.0)
+ 
+ set(PACKAGE_NAME "onnxruntime-react-native")
+ set(BUILD_DIR ${CMAKE_SOURCE_DIR}/build)
+@@ -97,3 +97,6 @@ target_link_libraries(
+   ${log-lib} # <-- Logcat logger
+   android # <-- Android JNI core
+ )
++
++# درع المسلم: 16 KB memory pages (Google Play refuses the release without them, 27 Dec 2026).
++target_link_options(onnxruntimejsi PRIVATE "-Wl,-z,max-page-size=16384")
 diff --git a/node_modules/onnxruntime-react-native/android/build.gradle b/node_modules/onnxruntime-react-native/android/build.gradle
 index 41b4359..19de9ee 100644
 --- a/node_modules/onnxruntime-react-native/android/build.gradle

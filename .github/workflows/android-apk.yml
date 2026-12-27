@@ -51,6 +51,12 @@ jobs:
       - name: Build release bundle for Google Play (all ABIs)
         working-directory: android
         run: ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
+      # Google Play refuses a release with a library built for 4 KB pages only (27 Dec 2026, libonnxruntimejsi.so).
+      - name: Every 64-bit library is built for 16 KB memory pages
+        run: |
+          mkdir -p "$RUNNER_TEMP/libs" && unzip -qo android/app/build/outputs/bundle/release/app-release.aab 'base/lib/arm64-v8a/*' 'base/lib/x86_64/*' -d "$RUNNER_TEMP/libs"
+          BAD=$(for f in "$RUNNER_TEMP"/libs/base/lib/*/*.so; do readelf -lW "$f" | awk -v f="$f" '$1=="LOAD" && $NF=="0x1000" {print f; exit}'; done)
+          [ -z "$BAD" ] || { echo "$BAD"; exit 1; }
       - name: Name the APK and bundle
         run: |
           # The name stays until a production release; the build number tells builds apart.
