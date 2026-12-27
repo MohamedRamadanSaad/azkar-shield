@@ -476,7 +476,7 @@ describe('privacy policy and website links', () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await fireEvent.press(await screen.findByTestId('privacy-policy'));
     expect(open).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
-    expect(PRIVACY_POLICY_URL).toMatch(/^https:\/\/gist\.github\.com\/MohamedRamadanSaad\//);
+    expect(PRIVACY_POLICY_URL).toBe('https://sabil-elmomneen.org/apps/muslim-shield/privacy.html');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { WEBSITE_URL } = require('../../src/ui/screens/SettingsScreen');
     await fireEvent.press(screen.getByTestId('official-website'));

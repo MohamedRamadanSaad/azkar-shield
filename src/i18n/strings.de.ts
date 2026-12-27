@@ -1030,7 +1030,7 @@ export const de: Strings = {
     back: 'Zurück',
     start: 'Los geht’s',
     welcomeTitle: 'Willkommen bei Schild des Muslims',
-    welcomeBody: 'Deine Adhkar, der Koran und das Gebet an einem Ort. Kostenlos, ohne Werbung und ohne Konto, und deine Daten bleiben auf deinem Telefon.',
+    welcomeBody: 'Deine Adhkar, der Koran und das Gebet an einem Ort. Kostenlos, ohne Werbung, ein Konto ist nicht nötig. Deine Daten bleiben auf deinem Telefon, außer du trittst einer Akademie bei.',
     locationTitle: 'Gebetszeiten für deinen Ort',
     locationBody: 'Dein Standort wird einmal benötigt, um die Gebetszeiten und die Qibla genau zu berechnen. Alles wird auf deinem Telefon berechnet; dein Standort wird nirgendwohin gesendet.',
     locCurrent: 'Zeiten gelten derzeit für:',
