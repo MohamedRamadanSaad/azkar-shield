@@ -23,7 +23,9 @@ import { silentWindows, type SilentWindow } from '../domain/silence';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
 import { prayerVibration, type AdhanGuardList, type AdhanScreenItem } from '../../modules/prayer-vibration';
-import { fmt } from '../i18n/format';
+import { iqamaAt } from '../domain/iqama';
+import { computeDayTimes, addDays } from '../domain/prayerTimes';
+import { comma, fmt, type Fmt } from '../i18n/format';
 import { STRINGS } from '../i18n/strings';
 
 const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -216,7 +218,7 @@ export function vibrationTimes(plan: readonly PlannedNotification[], settings: S
   // 15 minutes before sunrise nothing vibrated): leaving it to the taps alone meant silence whenever
   // they did not run. Buzz.play hands back to the taps afterwards (AzkarNudge.resumeAfter).
   return plan
-    .filter((p) => p.kind !== 'pre' && vibrates(p, settings))
+    .filter((p) => !SOUND_ALONE.includes(p.kind) && vibrates(p, settings))
     .map((p) => p.at.getTime());
 }
 
@@ -314,7 +316,9 @@ export function liveTestNudges(now: number = Date.now()): Nudge[] {
 
 /** How far ahead the guard holds the alerts: two months without opening the app. */
 export const GUARD_DAYS = 60;
-const GUARDED: readonly PlannedNotification['kind'][] = ['adhan', 'notify', 'pre', 'azkar-m', 'azkar-e', 'sunrise-notify', 'sunrise-vibrate', 'kahf'];
+const GUARDED: readonly PlannedNotification['kind'][] = ['adhan', 'notify', 'pre', 'azkar-m', 'azkar-e', 'sunrise-notify', 'sunrise-vibrate', 'kahf', 'iqama'];
+/** Played by the app itself, with no notification of the schedule's. */
+const SOUND_ALONE: readonly PlannedNotification['kind'][] = ['pre', 'iqama'];
 
 /**
  * Every alert of the coming two months, for the guard (AdhanGuard.kt; Mohamed, 26 Dec: «أحيانا الأذان
@@ -331,6 +335,8 @@ export function guardList(now: Date, settings: Settings, kept: readonly PlannedN
   return {
     service: settings.adhanService,
     title: t.settings.adhanService.title,
+    words: serviceWords(f, t.settings.adhanService),
+    prayers: comingPrayers(now, settings, f),
     items: plan.map((p) => {
       const at = p.at.getTime();
       const sound = sounds.get(p.id);
@@ -339,17 +345,52 @@ export function guardList(now: Date, settings: Settings, kept: readonly PlannedN
         id: p.id,
         at,
         kept: held.has(p.id),
-        channel: p.kind === 'pre' ? '' : channelFor(p, settings),
+        channel: SOUND_ALONE.includes(p.kind) ? '' : channelFor(p, settings),
         title: p.title,
         body: p.body,
         link: p.kind === 'adhan' ? `muslimshield://adhan/${p.prayer}` : p.kind === 'azkar-m' ? 'muslimshield://azkar/m' : p.kind === 'azkar-e' ? 'muslimshield://azkar/e' : '',
-        buzz: p.kind !== 'pre' && vibrates(p, settings),
+        buzz: !SOUND_ALONE.includes(p.kind) && vibrates(p, settings),
         ...(sound ? { sound } : {}),
         ...(screen ? { screen } : {}),
         ...(isPrayerAlert(p) ? { line: `${t.prayers[p.prayer!]}${t.common.comma}${f.clock(p.at)}` } : {}),
       };
     }),
   };
+}
+
+const HOUR = 3_600_000;
+/**
+ * The words of the service's notification (Mohamed, 27 Dec: «الصلاة القادمة عند… وتبقى عد تنازلي»), written here so
+ * the phone only puts them together: the hours, the minutes alone, the minutes after hours, and what ends them.
+ */
+export function serviceWords(f: Fmt, s: { readonly next: string; readonly at: string; readonly iqama: string }): AdhanGuardList['words'] {
+  const left = (h: number, m: number) => f.countdown(0, h * HOUR + m * 60_000);
+  const one = left(1, 0);
+  // Urdu says «بعد» at the end: it stands apart from the numbers.
+  const post = f.lang === 'ur' ? one.slice(one.lastIndexOf(' ', one.length - 1)) : '';
+  const cut = (x: string) => (post && x.endsWith(post) ? x.slice(0, -post.length) : x);
+  return {
+    ...s,
+    post,
+    hours: Array.from({ length: 25 }, (_, h) => (h ? cut(left(h, 0)) : '')),
+    minutes: Array.from({ length: 60 }, (_, m) => cut(left(0, m))),
+    after: Array.from({ length: 60 }, (_, m) => (m ? cut(left(1, m)).slice(cut(one).length) : '')),
+    comma: comma(f.lang),
+  };
+}
+
+/** Every prayer of the coming two months, silent ones too: the service says the next, and the iqama while it is waited for. */
+function comingPrayers(now: Date, settings: Settings, f: Fmt): AdhanGuardList['prayers'] {
+  const t = STRINGS[settings.language];
+  const out: AdhanGuardList['prayers'][number][] = [];
+  for (let i = 0; i < GUARD_DAYS; i += 1) {
+    const times = computeDayTimes(addDays(now, i), settings.location, settings.offsets, settings.method, settings.asr);
+    for (const id of PRAYER_IDS) {
+      const iqama = iqamaAt(id, times[id], settings);
+      out.push({ at: times[id].getTime(), name: t.prayers[id], clock: f.clock(times[id]), ...(iqama ? { iqama: iqama.getTime(), iqamaClock: f.clock(iqama) } : {}) });
+    }
+  }
+  return out;
 }
 
 /** One at a time: two quick changes of a setting must not write over each other. */
@@ -382,7 +423,7 @@ async function write(
   }
   // Pre-prayer alarms are played by the app itself (above), not by a notification.
   // iOS keeps at most 64 pending notifications: the regular sunnah (above the cap) is left out there.
-  const notified = plan.filter((p) => p.kind !== 'pre' && !(os === 'ios' && (p.kind === 'rawatib' || p.extra)));
+  const notified = plan.filter((p) => !SOUND_ALONE.includes(p.kind) && !(os === 'ios' && (p.kind === 'rawatib' || p.extra)));
   for (const p of notified) {
     if (p.options && api.setNotificationCategoryAsync) {
       try {

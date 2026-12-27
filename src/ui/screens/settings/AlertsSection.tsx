@@ -50,6 +50,7 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
               <Text testID={`alert-summary-${id}`} numberOfLines={2} style={[hint, { color: c.accent }]}>
                 {alertSummary(id)}
               </Text>
+              {settings.iqama[id] ? <Text testID={`iqama-summary-${id}`} style={hint}>{t.settings.iqama.summary(f.num(settings.iqama[id]))}</Text> : null}
             </View>
             <Pressable
               testID={`adhan-settings-${id}`}

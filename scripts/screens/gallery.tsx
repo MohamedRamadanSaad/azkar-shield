@@ -113,7 +113,7 @@ const location = flags.includes('gps')
 
 const DAY = new Date(2026, 10, 28);
 const times = computeDayTimes(DAY, DEFAULT_SETTINGS.location);
-const NOW = page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60000)
+const NOW = page === 'home-iqama' ? new Date(times.dhuhr.getTime() + 6 * 60000) : page === 'azkar-urgent' ? new Date(times.sunrise.getTime() - 12 * 60000)
   // After Isha the list is tomorrow's, with the day's longest countdowns (Mohamed's phone, 25 Dec, 9:09 p.m.).
   : page === 'home-times' ? new Date(2026, 10, 28, 21, 9) : new Date(2026, 10, 28, 7, 10);
 /** A 30-day khatma started on the 21st: on track (day 8), or three days behind, or finished. */
@@ -266,6 +266,7 @@ const settings = {
   language: uiLang,
   location,
   method: flags.includes('long') ? ('germany' as const) : DEFAULT_SETTINGS.method,
+  ...(page.includes('iqama') ? { iqama: { fajr: 25, dhuhr: 20, asr: 15, maghrib: 10, isha: 90 } } : {}),
   reminders: { ...DEFAULT_SETTINGS.reminders, m: { on: true, anchor: 'before' as const, minutes: 30 } },
   tapAnywhere: true,
   // The «إعدادات الأذكار» callout shows on the plain azkar page; the other azkar pages hide it.
@@ -1392,6 +1393,9 @@ function Page() {
     case 'settings-prealarm':
     case 'settings-prealarm-custom':
     case 'settings-prayer-adhan':
+    case 'settings-iqama':
+    case 'settings-iqama-sheet':
+    case 'settings-iqama-other':
       return (
         <Frame tab="home">
           <SettingsScreen
@@ -1427,6 +1431,10 @@ function Page() {
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
           {page === 'settings-prealarm' || page === 'settings-prealarm-custom' ? <Press id="pre-alarm-asr" /> : null}
           {page === 'settings-prealarm-custom' ? <Press id="pre-alarm-minutes-custom" /> : null}
+          {/* «الإقامة» (27 Dec): the rows, a prayer with a step, and one with a number he wrote (Friday's line too). */}
+          {page === 'settings-iqama' ? <ScrollTo id="adhan-settings-fajr" /> : null}
+          {page === 'settings-iqama-sheet' ? <Press id="adhan-settings-dhuhr" /> : null}
+          {page === 'settings-iqama-other' ? <Press id="adhan-settings-isha" /> : null}
           {page === 'settings-prayer-adhan' ? <Press id="adhan-settings-maghrib" /> : null}
         </Frame>
       );
@@ -1462,13 +1470,14 @@ function Page() {
     case 'home-quran':
     case 'home-books':
     case 'home-now':
+    case 'home-iqama':
     case 'home-times':
     case 'home-tasmee':
       // The home tiles (design أ, 15 Dec): the Quran group, and the books with the prayer times under them.
       return (
         <Frame tab="home">
           <HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} />
-          {page === 'home-tasmee' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : page === 'home-times' ? 'home-sec-times' : 'home-sec-books'} />}
+          {page === 'home-tasmee' || page === 'home-iqama' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : page === 'home-times' ? 'home-sec-times' : 'home-sec-books'} />}
         </Frame>
       );
     case 'home-loading':

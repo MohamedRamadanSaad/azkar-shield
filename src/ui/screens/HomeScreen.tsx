@@ -11,6 +11,7 @@ import { homeCardOf } from '../../domain/tasmee';
 import { suraName } from '../quranUi';
 import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { boardIndices, essentialIndices } from '../../domain/essentials';
+import { iqamaNow } from '../../domain/iqama';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
 import { moonPhaseAt, skyState } from '../../domain/sky';
 import { subsetProgress } from '../../domain/progress';
@@ -107,7 +108,10 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // The live seconds live in their own small texts (NextCount): ticking here re-drew the whole home
   // page every second, carousel and medal board included (20 Dec, the lag on the home tab).
   const minuteMs = useNowMs(clock, 60000);
-  const phraseA11y = f.countdown(minuteMs, snapshot.next.atMs);
+  // Between an adhan and its iqama the card counts to the iqama (Mohamed, 27 Dec), then to the next prayer again.
+  const iqama = useMemo(() => iqamaNow(new Date(Math.max(minuteMs, now.getTime())), settings), [minuteMs, now, settings]);
+  const coming = iqama ? { id: iqama.id, label: t.home.iqamaOf(t.prayers[iqama.id]), name: t.settings.iqama.title, atMs: iqama.at.getTime(), time: f.clock(iqama.at) } : { ...snapshot.next, label: t.home.nextPrayer };
+  const phraseA11y = f.countdown(minuteMs, coming.atMs);
   // The page draws its light part with the tap; its heavy parts come in after the opening motion, one a frame.
   const stage = useStaged(6);
   const alert = snapshot.azkarAlert;
@@ -294,20 +298,20 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         </Deferred>
       ) : null}
 
-      <Pressable testID="next-card" onPress={() => setPrayerFor(snapshot.next.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${t.home.nextPrayer} ${snapshot.next.name} ${snapshot.next.time}${t.common.comma}${phraseA11y}`}>
+      <Pressable testID="next-card" onPress={() => setPrayerFor(coming.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${iqama ? coming.label : `${t.home.nextPrayer} ${coming.name}`} ${coming.time}${t.common.comma}${phraseA11y}`}>
         {/* Two compact columns (Mohamed, 17 Dec): the label, the prayer, the time left and the
             weather on one side; the sky, the prayer's time and the clock on the other. */}
         <View style={s.nextCols}>
           <View style={[s.nextCol, s.shrink]}>
-            <Text style={[s.nextLabel, { color: c.onAccent }]}>{t.home.nextPrayer}</Text>
-            <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{snapshot.next.name}</Animated.Text>
-            <NextCount testID="next-countdown" show="phrase" target={snapshot.next.atMs} clock={clock} f={f} style={[s.nextLabel, { color: c.onAccent }]} />
+            <Text style={[s.nextLabel, { color: c.onAccent }]}>{iqama ? t.prayers[iqama.id] : t.home.nextPrayer}</Text>
+            <Animated.Text testID="next-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[s.nextName, { color: c.onAccent, opacity: nextOpacity }]}>{coming.name}</Animated.Text>
+            <NextCount testID="next-countdown" show="phrase" target={coming.atMs} clock={clock} f={f} style={[s.nextLabel, { color: c.onAccent }]} />
             {reading ? <View style={s.weatherRow}><WeatherChip w={reading} ink={c.onAccent} compact={screenW < 360} day={dayNow} surface={cardSurface} room={screenW - 100 - Math.round(150 * skyScale)} moon={sky.moonPhase} /></View> : null}
           </View>
           <View style={[s.nextCol, s.nextEnd]}>
             <SkyArc sky={sky} ink={c.onAccent} scale={skyScale} look={reading ? weatherLook(reading.code, dayNow ?? reading.day, reading.clouds) : undefined} surface={cardSurface} label={t.home.skyA11y(sky.phase, sky.sun ? sky.sun.progress : null, !!sky.moon)} />
-            <Text maxFontSizeMultiplier={1.15} style={[s.nextTime, { color: c.onAccent }]}>{snapshot.next.time}</Text>
-            <NextCount testID="next-clock" show="clock" target={snapshot.next.atMs} clock={clock} f={f} style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]} />
+            <Text maxFontSizeMultiplier={1.15} style={[s.nextTime, { color: c.onAccent }]}>{coming.time}</Text>
+            <NextCount testID="next-clock" show="clock" target={coming.atMs} clock={clock} f={f} style={[s.liveClock, { color: c.onAccent, opacity: nextOpacity }]} />
           </View>
         </View>
       </Pressable>

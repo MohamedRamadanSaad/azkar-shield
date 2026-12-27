@@ -195,6 +195,8 @@ export interface Settings {
   /** «خدمة الأذان»: the app stays awake with a quiet notification, so the phone never drops the adhan. */
   readonly adhanService: boolean;
   readonly silence: PrayerSilence;
+  /** «الإقامة»: minutes after each adhan, 0 for none (domain/iqama.ts). */
+  readonly iqama: Readonly<Record<PrayerId, number>>;
   /** A Friday reminder to read Surat al-Kahf (Mohamed, 12 Dec): on, and the minute of the day. */
   readonly kahf: { readonly on: boolean; readonly minute: number };
   /** The academy circles of this phone's students, for the reminder half an hour before each. */

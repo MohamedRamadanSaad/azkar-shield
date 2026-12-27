@@ -116,6 +116,7 @@ export const ar = {
     openPlace: (p: string) => `${p}، تغيير الموقع وطريقة الحساب`,
     prayerA11y: (name: string, time: string) => `${name} ${time}، فتح إعداداتها`,
     openZikr: (title: string) => `فتح ${title}`,
+    iqamaOf: (name: string) => `إقامة ${name}`,
     nextPrayer: 'الصلاة القادمة',
     shieldA11y: (title: string, pct: string) => `${title}، ${pct}`,
     doneOf: (done: number, total: number) => `${fmt('ar').outOf(done, total)} ذكرًا`,
@@ -1351,7 +1352,11 @@ export const ar = {
       hint: 'تُبقي الأذان جاهزًا والتطبيق مغلق، ويظهر معها إشعار هادئ بالصلاة القادمة',
       allow: 'لتعمل الخدمة، اسمح بـ«المنبّهات والتذكيرات»',
       until: (day: string) => `الأذان محفوظ حتى ${day}`,
+      next: 'الصلاة القادمة: {name}',
+      at: 'عند {time}',
+      iqama: 'إقامة {name}',
     },
+    iqama: { title: 'الإقامة', after: 'بعد الأذان بدقائق', none: 'بلا', other: 'رقم آخر', input: 'كم دقيقة بعد الأذان؟', hint: 'يبدأ العدّ من الأذان، ثم تسمع «قد قامت الصلاة» من المسجد الحرام، أو يهتز الهاتف بقوة إن كان صامتًا.', friday: 'لا تنبيه في ظهر الجمعة، فالخطبة بعد أذانها.', test: 'جرّب صوت الإقامة', summary: (n: string) => `الإقامة بعد ${arMinutes(n).replace('دقيقتان', 'دقيقتين')}` },
     silence: {
       title: 'صمت الهاتف في الصلاة',
       show: 'صامت وقت الصلاة',
@@ -1624,6 +1629,8 @@ export const ar = {
     // Right plural for any count (Mohamed's custom minutes): «١٥ دقيقة على صلاة الفجر».
     // «بقي على أذان العصر ١٥ دقيقة» (Mohamed, 15 Dec: say how long is left until which adhan).
     preTitle: (name: string, minutes: string) => `بقي على أذان ${name} ${arMinutes(minutes)}`,
+    iqamaTitle: (name: string) => `إقامة ${name}`,
+    iqamaBody: 'قد قامت الصلاة',
     preBody: (name: string, time: string) => `أذان ${name} ${time}`,
     sunriseTitle: 'حان وقت الشروق',
     morningTitle: 'أذكار الصباح',

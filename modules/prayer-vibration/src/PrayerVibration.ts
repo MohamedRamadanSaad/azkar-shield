@@ -90,6 +90,18 @@ export interface AdhanGuardList {
   readonly service: boolean;
   /** Its name, in the app's language. */
   readonly title: string;
+  /** What its notification is put together from: «الصلاة القادمة: {name}», «عند {time}», and how long is left. */
+  readonly words: {
+    readonly next: string;
+    readonly at: string;
+    readonly iqama: string;
+    readonly hours: readonly string[];
+    readonly minutes: readonly string[];
+    readonly after: readonly string[];
+    readonly post: string;
+    readonly comma: string;
+  };
+  readonly prayers: readonly { readonly at: number; readonly name: string; readonly clock: string; readonly iqama?: number; readonly iqamaClock?: string }[];
 }
 
 /** One sound the app plays itself at a moment (AlarmSound.kt). */
@@ -107,6 +119,8 @@ export interface AlarmItem {
   /** An adhan: the app opens the adhan screen for this prayer while it plays. */
   readonly open?: 'adhan' | 'azkar';
   readonly prayer?: string;
+  /** The iqama: on a silent phone it vibrates strongly instead of sounding. */
+  readonly quiet?: 'buzz';
 }
 
 /** One adhan at which the adhan screen comes up by itself. */

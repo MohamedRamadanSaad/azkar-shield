@@ -104,6 +104,7 @@ export const fr: Strings = {
     openPlace: (p) => `${p}, changer le lieu et la méthode`,
     prayerA11y: (name, time) => `${name} ${time}, ouvrir ses réglages`,
     openZikr: (title) => `Ouvrir ${title}`,
+    iqamaOf: (name) => `Iqama : ${name}`,
     nextPrayer: 'Prochaine prière',
     shieldA11y: (title, pct) => `${title}, ${pct}`,
     doneOf: (done, total) => `${fmt('fr').outOf(done, total)} adhkar`,
@@ -1312,7 +1313,11 @@ export const fr: Strings = {
       hint: 'Garde l’adhan prêt quand l’application est fermée, avec une notification discrète de la prochaine prière',
       allow: 'Pour que le service fonctionne, autorisez « Alarmes et rappels »',
       until: (day) => `L’adhan est enregistré jusqu’au ${day}`,
+      next: 'Prochaine prière : {name}',
+      at: 'à {time}',
+      iqama: 'Iqama : {name}',
     },
+    iqama: { title: 'Iqama', after: 'Minutes après l’adhan', none: 'Aucune', other: 'Autre', input: 'Combien de minutes après l’adhan ?', hint: 'Le décompte part de l’adhan. Vous entendez ensuite « Qad qamat as-salah » d’al-Masjid al-Haram, ou le téléphone vibre fort s’il est en silencieux.', friday: 'Pas d’alerte au Dhuhr du vendredi : le sermon suit son adhan.', test: 'Écouter l’iqama', summary: (n) => `Iqama ${n} min après` },
     silence: {
       title: 'Téléphone pendant la prière',
       show: 'Silencieux à l’heure de la prière',
@@ -1576,6 +1581,8 @@ export const fr: Strings = {
   notif: {
     prayerTitle: (name) => `${name} : c’est l’heure de la prière`,
     preTitle: (name, minutes) => `${minutes === '1' ? 'Plus qu’une minute' : `Plus que ${minutes} minutes`} avant l’adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name}`,
+    iqamaTitle: (name) => `Iqama : ${name}`,
+    iqamaBody: 'Qad qamat as-salah',
     preBody: (name, time) => `Adhan ${/^[AEIOU]/.test(name) ? 'd’' : 'de '}${name} à ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Lever du soleil',

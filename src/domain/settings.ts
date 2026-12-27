@@ -8,6 +8,7 @@ import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
 import { cleanKunuz } from './kunuz';
 import { cleanNawawiMemo } from './nawawi';
+import { cleanIqama, NO_IQAMA } from './iqama';
 import { cleanSilence, DEFAULT_SILENCE } from './silence';
 import { DEFAULT_TALIB, cleanPrograms, cleanTalib, cleanTrash } from './talib';
 import { cleanMarks, cleanNotes } from './quranNotes';
@@ -96,6 +97,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanScreen: false,
   adhanService: true,
   silence: DEFAULT_SILENCE,
+  iqama: NO_IQAMA,
   kahf: DEFAULT_KAHF,
   classes: NO_CLASSES,
   sunrise: { alert: 'notify', showInWidget: false },
@@ -216,6 +218,7 @@ export function mergeSettings(raw: unknown): Settings {
     adhanScreen: s.adhanScreen === true,
     adhanService: s.adhanService !== false,
     silence: cleanSilence(s.silence),
+    iqama: cleanIqama(s.iqama),
     kahf: cleanKahf(s.kahf),
     classes: cleanClassReminder(s.classes),
     sunrise: {

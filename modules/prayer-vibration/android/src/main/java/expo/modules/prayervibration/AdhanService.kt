@@ -17,7 +17,7 @@ import android.util.Log
 
 /**
  * «خدمة الأذان» (Mohamed, 26 Dec: «لازم تكون سيرفيس»): keeps the app awake with a quiet notification that
- * says the next prayer, starts by itself when the phone does, and comes back when the phone closes it.
+ * says the next prayer, its time and how long is left to it, or to the iqama after an adhan (27 Dec); it starts by itself when the phone does, and comes back when the phone closes it.
  * An app awake this way is not closed by the makers' battery savers, which take its alarms with it.
  *
  * It does not replace the alarms, it stands beside them: the processor sleeps with the screen, and only
@@ -28,11 +28,11 @@ import android.util.Log
  * (SCHEDULE_EXACT_ALARM); without it only the alarms work.
  */
 class AdhanService : Service() {
-  private var line = ""
+  private var shown: AdhanGuard.Next? = null
   private val clock = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       AdhanGuard.onTime(context, null)
-      if (AdhanGuard.nextLine(context) != line) show()
+      if (AdhanGuard.next(context) != shown) show()
     }
   }
   private var listening = false
@@ -73,7 +73,8 @@ class AdhanService : Service() {
   }
 
   private fun show(): Boolean = try {
-    line = AdhanGuard.nextLine(this)
+    val next = AdhanGuard.next(this)
+    shown = next
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val title = AdhanGuard.title(this).ifEmpty { "خدمة الأذان" }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -92,11 +93,15 @@ class AdhanService : Service() {
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
     val n = builder
       .setSmallIcon(icon)
-      .setContentTitle(line.ifEmpty { title })
-      .setContentText(if (line.isEmpty()) "" else title)
+      .setContentTitle(next.title.ifEmpty { title })
+      .setContentText(next.text)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setShowWhen(false)
+      // The seconds run by themselves beside the app's name; the words under the title follow each minute.
+      .setShowWhen(next.at > 0L)
+      .setWhen(if (next.at > 0L) next.at else System.currentTimeMillis())
+      .setUsesChronometer(next.at > 0L)
+      .setChronometerCountDown(next.at > 0L)
       .setContentIntent(open)
       .build()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)

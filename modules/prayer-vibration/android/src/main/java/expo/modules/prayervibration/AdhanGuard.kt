@@ -39,6 +39,8 @@ object AdhanGuard {
   private const val KEY_DONE = "done"
   private const val KEY_SERVICE = "service"
   private const val KEY_TITLE = "title"
+  private const val KEY_WORDS = "words"
+  private const val KEY_PRAYERS = "prayers"
   private const val REQUEST_BASE = 0x6000
   private const val REQUEST_WAKE = 0x60ff
   private const val REQUEST_OPEN = 0x6100
@@ -53,6 +55,10 @@ object AdhanGuard {
 
   @Volatile
   private var cached: List<JSONObject>? = null
+  @Volatile
+  private var prayers: List<JSONObject>? = null
+  @Volatile
+  private var words: JSONObject? = null
   private val watching = HashSet<String>()
   private val handler = Handler(Looper.getMainLooper())
 
@@ -68,8 +74,12 @@ object AdhanGuard {
       .putString(KEY_ITEMS, items.toString())
       .putBoolean(KEY_SERVICE, all.optBoolean("service"))
       .putString(KEY_TITLE, all.optString("title"))
+      .putString(KEY_WORDS, (all.optJSONObject("words") ?: JSONObject()).toString())
+      .putString(KEY_PRAYERS, (all.optJSONArray("prayers") ?: JSONArray()).toString())
       .commit()
     cached = parse(items.toString())
+    prayers = null
+    words = null
     arm(context)
     AdhanService.sync(context)
   }
@@ -83,11 +93,40 @@ object AdhanGuard {
   fun serviceOn(context: Context) = prefs(context).getBoolean(KEY_SERVICE, false) && items(context).isNotEmpty()
   fun title(context: Context): String = prefs(context).getString(KEY_TITLE, "") ?: ""
 
-  /** «العصر، ٣:١٢ م»: the next prayer, for the service's notification; empty when the list is over. */
-  fun nextLine(context: Context): String {
+  /** What the service's notification says: a line, the time and how long is left, and the moment it counts to (0: none). */
+  data class Next(val title: String, val text: String, val at: Long)
+
+  /**
+   * «الصلاة القادمة: الظهر», «عند ١١:٤٥ ص، بعد ٥ ساعات و١٢ دقيقة» (Mohamed, 27 Dec); between an adhan and its iqama,
+   * «إقامة الظهر» and the time left to it. An older list, with no words in it, still says its line.
+   */
+  fun next(context: Context): Next {
     val now = System.currentTimeMillis()
-    return items(context).firstOrNull { it.optLong("at") > now && it.optString("line").isNotEmpty() }?.optString("line") ?: ""
+    val w = words ?: read(prefs(context).getString(KEY_WORDS, "{}")).also { words = it }
+    val list = prayers ?: parse(prefs(context).getString(KEY_PRAYERS, "[]") ?: "[]").also { prayers = it }
+    val waits = list.firstOrNull { it.optLong("at") <= now && it.optLong("iqama") > now }
+    val coming = list.firstOrNull { it.optLong("at") > now }
+    val x = waits ?: coming
+    if (x == null || w.optString("next").isEmpty()) {
+      val line = items(context).firstOrNull { it.optLong("at") > now && it.optString("line").isNotEmpty() }?.optString("line") ?: ""
+      return Next(line.ifEmpty { title(context) }, "", 0L)
+    }
+    val at = if (waits != null) x.optLong("iqama") else x.optLong("at")
+    val clock = if (waits != null) x.optString("iqamaClock") else x.optString("clock")
+    val line = w.optString(if (waits != null) "iqama" else "next").replace("{name}", x.optString("name"))
+    return Next(line, w.optString("at").replace("{time}", clock) + w.optString("comma") + left(w, at - now), at)
   }
+
+  /** The words of the time left, whole minutes, as the app writes them. */
+  private fun left(w: JSONObject, ms: Long): String {
+    val total = (ms.coerceAtLeast(0L) / 60_000L).toInt()
+    val h = (total / 60).coerceAtMost(24)
+    val m = total % 60
+    val text = if (h == 0) w.optJSONArray("minutes")?.optString(m) ?: "" else (w.optJSONArray("hours")?.optString(h) ?: "") + (w.optJSONArray("after")?.optString(m) ?: "")
+    return text + if (h == 0 && m == 0) "" else w.optString("post")
+  }
+
+  private fun read(json: String?): JSONObject = try { JSONObject(json ?: "{}") } catch (_: Exception) { JSONObject() }
 
   /** The last moment the phone holds an adhan for, or 0. */
   fun until(context: Context): Long = items(context).lastOrNull { it.optString("line").isNotEmpty() }?.optLong("at") ?: 0L

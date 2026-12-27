@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
@@ -136,37 +137,7 @@ class AlarmSoundService : Service() {
     super.onDestroy()
   }
 
-  /** A plain, silent notification with the same words, that the user can swipe away. */
-  private fun leaveCopy() {
-    try {
-      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        nm.createNotificationChannel(
-          NotificationChannel(CHANNEL_DONE, "تنبيهات الصلاة السابقة", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            setSound(null, null)
-            enableVibration(false)
-            description = "نص المنبّه بعد انتهاء صوته"
-          },
-        )
-      }
-      val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
-        PendingIntent.getActivity(this, 3, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-      }
-      val icon = resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: android.R.drawable.ic_lock_idle_alarm
-      val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_DONE) else @Suppress("DEPRECATION") Notification.Builder(this)
-      val n = builder
-        .setSmallIcon(icon)
-        .setContentTitle(shownTitle)
-        .setContentText(shownBody)
-        .setWhen(System.currentTimeMillis())
-        .setShowWhen(true)
-        .setAutoCancel(true)
-        .setContentIntent(open)
-        .build()
-      nm.notify(NOTIFICATION_DONE_BASE + (shownId.hashCode() and 0xfff), n)
-    } catch (_: Exception) {
-    }
-  }
+  private fun leaveCopy() = note(this, shownTitle, shownBody, shownId)
 
   private fun release() {
     player?.let {
@@ -240,7 +211,57 @@ class AlarmSoundService : Service() {
     @Volatile
     private var stoppedByUser = false
 
+    /** A plain, silent notification with the same words, that the user can swipe away. */
+    private fun note(context: Context, title: String, body: String, id: String) {
+      try {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DONE, "تنبيهات الصلاة السابقة", NotificationManager.IMPORTANCE_DEFAULT).apply {
+              setSound(null, null)
+              enableVibration(false)
+              description = "نص المنبّه بعد انتهاء صوته"
+            },
+          )
+        }
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+          PendingIntent.getActivity(context, 3, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+        val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 } ?: android.R.drawable.ic_lock_idle_alarm
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, CHANNEL_DONE) else @Suppress("DEPRECATION") Notification.Builder(context)
+        val n = builder
+          .setSmallIcon(icon)
+          .setContentTitle(title)
+          .setContentText(body)
+          .setWhen(System.currentTimeMillis())
+          .setShowWhen(true)
+          .setAutoCancel(true)
+          .setContentIntent(open)
+          .build()
+        nm.notify(NOTIFICATION_DONE_BASE + (id.hashCode() and 0xfff), n)
+      } catch (_: Exception) {
+      }
+    }
+
+    /** Silent, vibrating only, or in «عدم الإزعاج»: no sound is wanted now. */
+    private fun quiet(context: Context): Boolean {
+      val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      return audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
+    }
+
+    /** The iqama on a silent phone: the strong vibration, and its words (Mohamed, 27 Dec). */
+    private fun buzzInstead(context: Context, item: String): Boolean {
+      val x = try { JSONObject(item) } catch (_: Exception) { return false }
+      if (x.optString("quiet") != "buzz" || !quiet(context)) return false
+      lastId = x.optString("id")
+      Buzz.play(context, Buzz.ALERT)
+      note(context, x.optString("title"), x.optString("body"), lastId)
+      return true
+    }
+
     fun play(context: Context, item: String) {
+      if (buzzInstead(context, item)) return
       val intent = Intent(context, AlarmSoundService::class.java).putExtra(EXTRA_ITEM, item)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
     }

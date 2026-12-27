@@ -17,6 +17,7 @@ import { fmt } from '../i18n/format';
 import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { azkarWindow, reminderAt } from './azkarTime';
+import { IQAMA_SOUND, iqamaAt } from './iqama';
 import { dateKey } from './sessions';
 import { CLASS_BEFORE_MIN, classDays } from './academyFollow';
 import { sunnahKey, type SunnahKey } from './sunnah';
@@ -42,10 +43,12 @@ export const TALIB_QUIZ_AFTER_MIN = 70;
 export const RAWATIB_AFTER_MIN = 6;
 /** How many of the coming adhans carry it in the plan (one day). */
 export const RAWATIB_AHEAD = 5;
+/** The coming iqamas in the plan, above the cap: two days, and the guard holds the rest of two months. */
+export const IQAMA_AHEAD = 10;
 /** The second and later programmes reminding at one prayer: this many ahead, above the cap too, so they take no place from the adhan. */
 export const PROGRAMMES_AHEAD = 20;
 
-export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz' | 'rawatib' | 'class';
+export type PlannedKind = 'adhan' | 'notify' | 'azkar-m' | 'azkar-e' | 'sunrise-notify' | 'sunrise-vibrate' | 'wird' | 'pre' | 'kahf' | 'talib' | 'talib-quiz' | 'rawatib' | 'class' | 'iqama';
 
 export interface PlannedNotification {
   /** Stable id: same moment and purpose → same id. */
@@ -108,6 +111,9 @@ export function planNotifications(now: Date, settings: Settings, days = 10, cap 
           body: t.notif.preBody(t.prayers[id], f.clock(times[id])),
         });
       }
+      // His own choice for this prayer, whatever its adhan does.
+      const iqama = iqamaAt(id, times[id], settings);
+      if (iqama) plan.push({ id: `${dk}:${id}:iqama`, at: iqama, kind: 'iqama', prayer: id, title: t.notif.iqamaTitle(t.prayers[id]), body: t.notif.iqamaBody });
       const mode = settings.alerts[id];
       if (mode === 'silent') continue;
       plan.push({
@@ -222,9 +228,10 @@ export function planNotifications(now: Date, settings: Settings, days = 10, cap 
   // The regular sunnah only for the next RAWATIB_AHEAD adhans, on top of the cap, so the prayers'
   // own alerts keep all their days ahead (Android holds far more; iOS leaves these out, see reschedule).
   const rawatib = ahead.filter((p) => p.kind === 'rawatib').slice(0, RAWATIB_AHEAD);
+  const iqama = ahead.filter((p) => p.kind === 'iqama').slice(0, cap === Infinity ? undefined : IQAMA_AHEAD);
   const extra = ahead.filter((p) => p.extra).slice(0, PROGRAMMES_AHEAD);
-  const rest = ahead.filter((p) => p.kind !== 'rawatib' && !p.extra).slice(0, cap);
-  return [...rest, ...extra, ...rawatib].sort((a, b) => a.at.getTime() - b.at.getTime());
+  const rest = ahead.filter((p) => p.kind !== 'rawatib' && p.kind !== 'iqama' && !p.extra).slice(0, cap);
+  return [...rest, ...extra, ...rawatib, ...iqama].sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /** One sound the app plays itself (modules/prayer-vibration AlarmSound): see AlarmItem there. */
@@ -242,6 +249,8 @@ export interface AlarmPlan {
    */
   readonly open?: 'adhan' | 'azkar';
   readonly prayer?: PrayerId;
+  /** On a silent phone a strong vibration comes instead of the sound. */
+  readonly quiet?: 'buzz';
 }
 
 /** Whether the adhan is played by the app rather than by its notification: a file of the user's, or cut short. */
@@ -275,6 +284,8 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
         : pre.pick ? { kind: 'uri' as const, source: pre.pick.uri }
         : { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') };
       items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.sound === 'suggested' ? 0 : pre.seconds, title: p.title, body: p.body });
+    } else if (p.kind === 'iqama') {
+      items.push({ id: p.id, at: p.at.getTime(), kind: 'raw', source: IQAMA_SOUND, seconds: 0, title: p.title, body: p.body, quiet: 'buzz' });
     } else if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) {
       items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer });
     } else {

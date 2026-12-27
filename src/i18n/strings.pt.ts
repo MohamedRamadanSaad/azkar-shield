@@ -109,6 +109,7 @@ export const pt: Strings = {
     openPlace: (p) => `${p}, mudar o local e o método`,
     prayerA11y: (name, time) => `${name} ${time}, abrir as definições`,
     openZikr: (title) => `Abrir ${title}`,
+    iqamaOf: (name) => `Iqama: ${name}`,
     nextPrayer: 'Próxima oração',
     shieldA11y: (title, pct) => `${title}, ${pct}`,
     doneOf: (done, total) => `${fmt('pt').outOf(done, total)} adhkar`,
@@ -1319,7 +1320,11 @@ export const pt: Strings = {
       hint: 'Mantém o adhan pronto com a aplicação fechada, com uma notificação discreta da próxima oração',
       allow: 'Para o serviço funcionar, permita “Alarmes e lembretes”',
       until: (day) => `O adhan está guardado até ${day}`,
+      next: 'Próxima oração: {name}',
+      at: 'às {time}',
+      iqama: 'Iqama: {name}',
     },
+    iqama: { title: 'Iqama', after: 'Minutos depois do adhan', none: 'Nenhuma', other: 'Outro', input: 'Quantos minutos depois do adhan?', hint: 'A contagem começa no adhan. Depois ouve «Qad qamat as-salah» de al-Masjid al-Haram, ou o telemóvel vibra com força se estiver em silêncio.', friday: 'Sem alerta no Dhuhr de sexta-feira: o sermão segue o adhan.', test: 'Ouvir a iqama', summary: (n) => `Iqama ${n} min depois` },
     silence: {
       title: 'Telemóvel durante a oração',
       show: 'Silencioso na hora da oração',
@@ -1590,6 +1595,8 @@ export const pt: Strings = {
   notif: {
     prayerTitle: (name) => `Hora do ${name}`,
     preTitle: (name, minutes) => (minutes === '1' ? `Falta 1 minuto para o adhan do ${name}` : `Faltam ${minutes} minutos para o adhan do ${name}`),
+    iqamaTitle: (name) => `Iqama: ${name}`,
+    iqamaBody: 'Qad qamat as-salah',
     preBody: (name, time) => `Adhan do ${name} às ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Nascer do sol',

@@ -94,6 +94,7 @@ export const en: Strings = {
     openPlace: (p) => `${p}, change the location and method`,
     prayerA11y: (name, time) => `${name} ${time}, open its settings`,
     openZikr: (title) => `Open ${title}`,
+    iqamaOf: (name) => `${name} iqama`,
     nextPrayer: 'Next prayer',
     shieldA11y: (title, pct) => `${title}, ${pct}`,
     doneOf: (done, total) => `${done} of ${total} azkar`,
@@ -1298,7 +1299,11 @@ export const en: Strings = {
       hint: 'Keeps the adhan ready while the app is closed, with a quiet notification of the next prayer',
       allow: 'For the service to run, allow “Alarms & reminders”',
       until: (day: string) => `The adhan is saved until ${day}`,
+      next: 'Next prayer: {name}',
+      at: 'at {time}',
+      iqama: '{name} iqama',
     },
+    iqama: { title: 'Iqama', after: 'Minutes after the adhan', none: 'None', other: 'Another', input: 'How many minutes after the adhan?', hint: 'The countdown starts at the adhan. Then you hear “Qad qamat as-salah” from al-Masjid al-Haram, or the phone vibrates strongly if it is silent.', friday: 'No alert at Friday’s Dhuhr: the khutbah follows its adhan.', test: 'Try the iqama sound', summary: (n) => `Iqama ${n} min after` },
     silence: {
       title: 'Phone during prayer',
       show: 'Silent at prayer time',
@@ -1562,6 +1567,8 @@ export const en: Strings = {
   notif: {
     prayerTitle: (name) => `Time for ${name}`,
     preTitle: (name, minutes) => `${minutes} ${minutes === '1' ? 'minute' : 'minutes'} left until the ${name} adhan`,
+    iqamaTitle: (name) => `${name} iqama`,
+    iqamaBody: 'Qad qamat as-salah',
     preBody: (name, time) => `${name} adhan at ${time}`,
     prayerBody: (place, time) => `${place}, ${time}`,
     sunriseTitle: 'Sunrise',

@@ -93,6 +93,7 @@ export const ur: Strings = {
     openPlace: (p) => `${p}، مقام اور طریقہ تبدیل کریں`,
     prayerA11y: (name, time) => `${name} ${time}، اس کی ترتیبات کھولیں`,
     openZikr: (title) => `${title} کھولیں`,
+    iqamaOf: (name) => `${name} کی اقامت`,
     nextPrayer: 'اگلی نماز',
     shieldA11y: (title, pct) => `${title}، ${pct}`,
     doneOf: (done, total) => `${total} میں سے ${done} اذکار`,
@@ -1297,7 +1298,11 @@ export const ur: Strings = {
       hint: 'ایپ بند ہو تب بھی اذان تیار رکھتی ہے، اور اگلی نماز کی خاموش اطلاع دکھاتی ہے',
       allow: 'سروس چلانے کے لیے «Alarms & reminders» کی اجازت دیں',
       until: (day: string) => `اذان ${day} تک محفوظ ہے`,
+      next: 'اگلی نماز: {name}',
+      at: 'وقت {time}',
+      iqama: '{name} کی اقامت',
     },
+    iqama: { title: 'اقامت', after: 'اذان کے کتنے منٹ بعد', none: 'نہیں', other: 'کوئی اور', input: 'اذان کے کتنے منٹ بعد؟', hint: 'گنتی اذان سے شروع ہوتی ہے، پھر مسجد حرام کی آواز میں «قد قامت الصلاۃ» سنائی دیتا ہے، یا فون خاموش ہو تو زور سے وائبریٹ کرتا ہے۔', friday: 'جمعہ کی ظہر میں اطلاع نہیں، کیونکہ اذان کے بعد خطبہ ہوتا ہے۔', test: 'اقامت کی آواز سنیں', summary: (n) => `اقامت ${n} منٹ بعد` },
     silence: {
       title: 'نماز کے دوران فون',
       show: 'نماز کے وقت خاموش',
@@ -1561,6 +1566,8 @@ export const ur: Strings = {
   notif: {
     prayerTitle: (name) => `${name} کا وقت ہو گیا`,
     preTitle: (name, minutes) => `${name} کی اذان میں ${minutes} منٹ باقی`,
+    iqamaTitle: (name) => `${name} کی اقامت`,
+    iqamaBody: 'قد قامت الصلاۃ',
     preBody: (name, time) => `${name} کی اذان ${time} پر`,
     prayerBody: (place, time) => `${place}، ${time}`,
     sunriseTitle: 'طلوعِ آفتاب',
