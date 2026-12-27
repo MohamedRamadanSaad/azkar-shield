@@ -98,10 +98,13 @@ export async function acceptInvite(code: string, enter: () => void): Promise<voi
   }
 }
 
+/** «النشطون» waits: at the start the few in the app would stand beside hundreds (Mohamed, 27 Dec, before production). */
+const SHOW_ACTIVE = false;
+
 const facts = (a: Academy, f: ReturnType<typeof useUi>['f']): string[] => [
   ...(a.rating?.raters ? [A.manage.stars(tenths(a.rating.stars, f), f.num(a.rating.raters))] : []),
   ...(registeredOf(a) ? [`${A.gone.registered} ${f.num(registeredOf(a))}`] : []),
-  ...(a.members ? [`${A.gone.active} ${f.num(a.members)}`] : []),
+  ...(SHOW_ACTIVE && a.members ? [`${A.gone.active} ${f.num(a.members)}`] : []),
 ];
 
 /** The five stars of an academy, its average and how many gave it; empty ones while nobody has (Mohamed, 27 Dec). */
@@ -119,7 +122,7 @@ function Stars({ id, stars, raters }: { id: string; stars: number; raters: numbe
 /** «الطلاب المسجّلون» as its manager wrote them, and beside them «النشطون», those in the app (Mohamed, 27 Dec). */
 function Counts({ a }: { a: Academy }) {
   const { f } = useUi();
-  const items = [{ id: 'registered', text: A.gone.registered, n: registeredOf(a) }, { id: 'active', text: A.gone.active, n: a.members ?? 0 }].filter((x) => x.n > 0);
+  const items = [{ id: 'registered', text: A.gone.registered, n: registeredOf(a) }, { id: 'active', text: A.gone.active, n: SHOW_ACTIVE ? a.members ?? 0 : 0 }].filter((x) => x.n > 0);
   if (!items.length) return null;
   return (
     <View testID={`academy-counts-${a.id}`} style={l.counts}>

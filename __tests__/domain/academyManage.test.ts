@@ -19,6 +19,8 @@ it('finds by name, city, kind, country, students and stars, and sorts', () => {
   expect(ids({ members: 10 }).sort()).toEqual(['a', 'b']);
   expect(ids({ stars: 45 })).toEqual(['a']);
   expect(ids({ sort: 'members' }).slice(0, 3)).toEqual(['b', 'a', 'c']);
+  // One that wrote its students goes by them: its card shows that number.
+  expect(findAcademies([{ ...list[0]!, registered: 300 }, list[1]!], { ...FIND_ALL, sort: 'members' }).map((a) => a.id)).toEqual(['a', 'b']);
   expect(ids({ sort: 'stars' }).slice(0, 2)).toEqual(['a', 'c']);
   expect(findCount({ ...FIND_ALL, kind: 'charity', stars: 30 })).toBe(2);
 });

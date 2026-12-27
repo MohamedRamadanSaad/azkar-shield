@@ -82,6 +82,8 @@ export interface Removal {
 }
 /** How many the academy has: what its manager wrote, and never fewer than those in the app. */
 export const registeredOf = (a: Pick<Academy, 'registered' | 'members'>) => (a.registered ? Math.max(a.registered, a.members ?? 0) : 0);
+/** What the search and the order by size go by: the number its card shows, or those in the app when it has none. */
+const sizeOf = (a: Academy) => registeredOf(a) || (a.members ?? 0);
 export interface Panel {
   readonly academy: Academy;
   readonly powers: readonly Perm[];
@@ -127,8 +129,8 @@ const starsOf = (a: Academy) => a.rating?.stars ?? 0;
 export function findAcademies(list: readonly Academy[], f: Find): Academy[] {
   const q = fold(f.query);
   return list
-    .filter((a) => (!q || fold(a.name).includes(q) || fold(a.place).includes(q)) && (!f.kind || (a.kind ?? 'academy') === f.kind) && (!f.country || a.country === f.country) && (a.members ?? 0) >= f.members && starsOf(a) >= f.stars)
-    .sort((a, b) => (f.sort === 'members' ? (b.members ?? 0) - (a.members ?? 0) : f.sort === 'stars' ? starsOf(b) - starsOf(a) : 0) || a.name.localeCompare(b.name));
+    .filter((a) => (!q || fold(a.name).includes(q) || fold(a.place).includes(q)) && (!f.kind || (a.kind ?? 'academy') === f.kind) && (!f.country || a.country === f.country) && sizeOf(a) >= f.members && starsOf(a) >= f.stars)
+    .sort((a, b) => (f.sort === 'members' ? sizeOf(b) - sizeOf(a) : f.sort === 'stars' ? starsOf(b) - starsOf(a) : 0) || a.name.localeCompare(b.name));
 }
 /** The letter that stands for one without a mark: «الفرقان» of «أكاديمية الفرقان» gives «ف». */
 export const letterOf = (name: string) => initialOf(name.replace(/^(أكاديمية|اكاديمية|جمعية|حلقة|دار|معهد|مركز)\s+/, '').replace(/^ال(?=\S{2})/, ''));

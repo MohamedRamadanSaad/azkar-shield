@@ -304,9 +304,9 @@ it('changes the academy\'s card, and its panel shows it at once', async () => {
   await press('top-back');
   await see('academy-manage');
   expect(screen.getByText('أكاديمية النور الجديدة')).toBeTruthy();
-  // What its manager wrote, and beside it those in the app.
+  // What its manager wrote; «النشطون» is not shown at the start (Mohamed, 27 Dec).
   expect(screen.getByTestId('academy-registered-alnoor')).toHaveTextContent('٣٢٠');
-  expect(screen.getByTestId('academy-counts-alnoor')).toHaveTextContent(/الطلاب المسجّلون.*٣٢٠.*النشطون.*[٠-٩]+/);
+  expect(screen.getByTestId('academy-counts-alnoor')).toHaveTextContent(/^الطلاب المسجّلون.*٣٢٠$/);
 });
 
 it('shows a supervisor only what he was handed', async () => {
