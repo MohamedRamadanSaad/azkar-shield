@@ -31,7 +31,7 @@ describe('the opening line (z00)', () => {
     expect(AZKAR[Z00].virtue).toBeUndefined();
   });
 
-  it('opens the azkar of a new install, without a reward tab, then goes on to the first zikr shown', async () => {
+  it('opens the azkar of a new install, without a reward, then goes on to the first zikr shown', async () => {
     await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, onboarded: true } });
     await screen.findByTestId('azkar-screen');
     expect(titleOf()).toBe('الافتتاح');
@@ -40,8 +40,8 @@ describe('the opening line (z00)', () => {
     expect(screen.getByTestId('kind-chip').props.children).toBe('افتتاح');
     expect(screen.getByTestId('zikr-notice').props.children).toBe(AZKAR[Z00].notice);
     expect(screen.getByTestId('progress-label').props.children).toBe('الافتتاح');
-    expect(screen.queryByTestId('tab-virtue')).toBeNull();
-    expect(screen.queryByTestId('virtue')).toBeNull();
+    expect(screen.queryByTestId('virtue-text')).toBeNull();
+    expect(screen.queryByTestId('virtue-details')).toBeNull();
     // The same counter button as every dhikr, «ابدأ» inside it in place of a number (Mohamed, 20 Dec).
     expect(screen.queryByTestId('tap-counter')).toBeNull();
     expect(screen.getByTestId('counter-word').props.children).toBe('ابدأ');
@@ -51,9 +51,9 @@ describe('the opening line (z00)', () => {
     expect(word.maxWidth).toBeGreaterThan(0);
     expect(screen.queryByTestId('remaining')).toBeNull();
     await fireEvent.press(screen.getByTestId('opening-begin'));
-    // أول البقرة is still off by default; آية الكرسي follows, and it has its reward tab.
+    // أول البقرة is still off by default; آية الكرسي follows, and its reward is under the line.
     expect(titleOf()).toBe('آية الكرسي');
-    expect(screen.getByTestId('tab-virtue')).toBeTruthy();
+    expect(screen.getByTestId('virtue-text')).toBeTruthy();
     expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٢٧، أُنجز ٠'); // 28 shown, the opening not counted
     expect(screen.queryByTestId('zikr-notice')).toBeNull();
   });
@@ -176,7 +176,7 @@ describe('من غضبه وعقابه and من كل شيطان وهامة (Islami
     await renderWithApp(<AzkarScreen initialKind="m" />, { settings: { ...DEFAULT_SETTINGS, onboarded: true, hidden } });
     await screen.findByTestId('azkar-screen');
     if (screen.queryByTestId('opening-begin')) await fireEvent.press(screen.getByTestId('opening-begin'));
-    await fireEvent.press(screen.getByTestId('tab-virtue'));
+    await fireEvent.press(screen.getByTestId('virtue-details'));
     expect(screen.getByTestId('virtue-proof-text').props.children).toBe(z16.proof!.text);
     expect(screen.getByText('دليلها من القرآن والسنة الصحيحة')).toBeTruthy();
     // Its seven-times report keeps its grading in Arabic too (al-Albani's ruling shown), then the note of حصن المسلم as printed.

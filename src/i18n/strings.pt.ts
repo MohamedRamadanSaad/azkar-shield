@@ -160,7 +160,8 @@ export const pt: Strings = {
     chooser: 'Escolher adhkar',
     position: (pos, total, done) => `Dhikr ${pos} de ${total}, ${done} feitos`,
     reward: 'Recompensa',
-    zikrTab: 'Dhikr',
+    details: 'Detalhes',
+    hideDetails: 'Ocultar os detalhes',
     meaning: 'Significado',
     altLabel: 'Ou a salat ibrahimiyya, de maior recompensa:',
     tap: 'Toque para contar',
@@ -1124,6 +1125,7 @@ export const pt: Strings = {
     feedbackBody: (version) => `\n\n\nVersão: ${version}`,
   },
   academy: 'Academias e concursos',
+  marqoom: { title: 'Marqoom', soon: 'Em breve' },
   kunuz: {
     title: 'Sites islâmicos',
     search: 'Procurar um site',

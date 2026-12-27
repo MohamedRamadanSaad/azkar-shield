@@ -3,6 +3,7 @@
  * icons: «القرآن الكريم» is the two words in a star (tab bar, mushaf header), the More entry a green
  * bound mushaf with a gold frame and rosette, «ورد الختمة» the same mushaf open with a gold ribbon. Original drawings.
  */
+import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { QURAN_ICON_STAR, QURAN_ICON_WORDS } from './quranIconPaths';
 
@@ -55,5 +56,20 @@ export function WirdColorIcon({ size = 28 }: { size?: number }) {
       </G>
       <Path d="M42 10 h8 v20 l-4 -3 l-4 3 z" fill="#D6B45A" stroke="#B8902F" strokeWidth={0.8} />
     </Svg>
+  );
+}
+
+/** «مرقوم» (Mohamed's pick «ج. القلم», 27 Dec): a white meem in Ruqaa, its tail running off the edge, over a gold pen stroke on navy. */
+export function MarqoomIcon({ size = 28 }: { size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size * 0.24, overflow: 'hidden' }}>
+      <Svg width={size} height={size} viewBox="0 0 200 200" accessible={false}>
+        <Rect width={200} height={200} fill="#1E3A66" />
+        <Path d="M157.8 51.5Q158.9 45.3 155.5 42.7Q152 40.1 144.9 40.1Q144.1 40.1 143.8 40.1Q143.4 40.1 142.6 40.1Q136.8 40.1 133.1 41.2Q129.2 41.6 126.4 44.7Q124.9 46.2 123.4 48.5Q121.9 50.9 120.4 54.1L113.1 70.5Q106.9 72.4 100.4 74.1Q94 75.8 88 78Q79.6 80.8 73.6 84.1Q67.5 87.4 62.8 94.5Q59.2 103.1 56.6 114.1Q54 125.1 54 137.1Q54.2 149.1 55.6 159.9Q57 170.6 59.4 180.7Q61.7 190.6 63.8 201.1Q65.8 211.5 67.3 222.5Q67.5 224.6 69.6 224.6Q71.6 224.6 72.3 222.9Q74.2 216.2 75.1 209.4Q75.9 202.7 75.9 195.4Q75.9 191.7 75.7 187.9Q75.5 184.2 75.1 180.7L66.5 126.3Q66.2 125.7 66.2 125.1Q66.2 124.6 66.2 124.3Q66.2 124 66.2 123.8Q66.2 120.5 68.2 118.6Q73.8 113.7 81.4 110.4Q89 107.2 97.6 105.5Q111.8 102.5 124.4 95.9Q137 89.4 145.2 80.3Q150.1 74.8 153 67.5Q155.9 60.3 157.8 51.5Z" fill="#fff" />
+        <Path d="M42 156 C78 146 122 146 160 156" fill="none" stroke="#E9C46A" strokeWidth={7} strokeLinecap="round" />
+        {/* A thin lighter edge, so the navy square is seen on the dark panel too. */}
+        <Rect x={3} y={3} width={194} height={194} rx={46} fill="none" stroke="#6D8BBF" strokeWidth={6} />
+      </Svg>
+    </View>
   );
 }

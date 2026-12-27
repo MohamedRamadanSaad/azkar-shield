@@ -151,7 +151,8 @@ export const fr: Strings = {
     chooser: 'Choisir les adhkar',
     position: (pos, total, done) => `Dhikr ${pos} sur ${total}, ${done} faits`,
     reward: 'Récompense',
-    zikrTab: 'Dhikr',
+    details: 'Détails',
+    hideDetails: 'Masquer les détails',
     meaning: 'Sens',
     altLabel: 'Ou la prière abrahamique, à la récompense plus grande\u00A0:',
     tap: 'Touchez',
@@ -1116,6 +1117,7 @@ export const fr: Strings = {
     feedbackBody: (version) => `\n\n\nVersion : ${version}`,
   },
   academy: 'Académies et concours',
+  marqoom: { title: 'Marqoom', soon: 'Bientôt' },
   kunuz: {
     title: 'Sites islamiques',
     search: 'Chercher un site',

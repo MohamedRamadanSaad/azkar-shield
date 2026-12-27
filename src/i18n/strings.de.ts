@@ -146,7 +146,8 @@ export const de: Strings = {
     chooser: 'Adhkar wählen',
     position: (pos, total, done) => `Dhikr ${pos} von ${total}, ${done} erledigt`,
     reward: 'Lohn',
-    zikrTab: 'Dhikr',
+    details: 'Einzelheiten',
+    hideDetails: 'Einzelheiten ausblenden',
     meaning: 'Bedeutung',
     altLabel: 'Oder das ibrahimische Segensgebet, mit größerem Lohn:',
     tap: 'Tippen',
@@ -1110,6 +1111,7 @@ export const de: Strings = {
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
   academy: 'Akademien und Wettbewerbe',
+  marqoom: { title: 'Marqoom', soon: 'Bald' },
   kunuz: {
     title: 'Islamische Webseiten',
     search: 'Seiten suchen',

@@ -140,7 +140,8 @@ export const en: Strings = {
     chooser: 'Choose azkar',
     position: (pos, total, done) => `Dhikr ${pos} of ${total}, ${done} done`,
     reward: 'Reward',
-    zikrTab: 'Dhikr',
+    details: 'Details',
+    hideDetails: 'Hide details',
     meaning: 'Meaning',
     altLabel: 'Or the Abrahamic prayer, with a greater reward:',
     tap: 'Tap to count',
@@ -1103,6 +1104,7 @@ export const en: Strings = {
     feedbackBody: (version) => `\n\n\nVersion: ${version}`,
   },
   academy: 'Academies and contests',
+  marqoom: { title: 'Marqoom', soon: 'Soon' },
   kunuz: {
     title: 'Islamic sites library',
     search: 'Search the sites',

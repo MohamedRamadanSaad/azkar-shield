@@ -139,7 +139,8 @@ export const ur: Strings = {
     chooser: 'اذکار منتخب کریں',
     position: (pos, total, done) => `ذکر ${pos}، کل ${total}، ${done} مکمل`,
     reward: 'فضیلت',
-    zikrTab: 'ذکر',
+    details: 'تفصیلات',
+    hideDetails: 'تفصیلات چھپائیں',
     meaning: 'ترجمہ',
     altLabel: 'یا درودِ ابراہیمی، جس کا ثواب زیادہ ہے:',
     tap: 'گنیں',
@@ -1102,6 +1103,7 @@ export const ur: Strings = {
     feedbackBody: (version) => `\n\n\nورژن: ${version}`,
   },
   academy: 'اکیڈمیاں اور مقابلے',
+  marqoom: { title: 'مرقوم', soon: 'جلد' },
   kunuz: {
     title: 'اسلامی ویب سائٹس کی لائبریری',
     search: 'سائٹس میں تلاش کریں',
