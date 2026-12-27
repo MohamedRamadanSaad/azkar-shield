@@ -158,14 +158,14 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre Sa colère et Son châtiment, contre le mal de Ses serviteurs, et contre les insinuations des diables et leur présence auprès de moi.',
     virtue: 'Le Prophète ﷺ l’enseigna à celui qui s’effraie dans son sommeil, et dit : cela ne lui nuira pas.',
     source: 'Abou Daoud et at-Tirmidhi ; jugé bon (hassan) par al-Albani',
-    notice: 'Transmise pour celui qui s’effraie dans son sommeil ; elle ne fait pas partie des adhkar rapportés pour le matin et le soir, et a été ajoutée ici comme aide.',
+    notice: 'Transmise pour celui qui s’effraie dans son sommeil.',
   },
   z26: {
     title: { m: 'Contre tout diable et toute bête venimeuse' },
     meaning: 'Je cherche refuge auprès des paroles parfaites d’Allah contre tout diable et toute bête venimeuse, et contre tout mauvais œil.',
     virtue: 'Le Prophète ﷺ demandait ainsi la protection pour al-Hassan et al-Houssayn, disant que leur ancêtre Ibrahim demandait ainsi la protection pour Ismaïl et Ishaq.',
     source: 'Al-Boukhari (3371) ; at-Tirmidhi (2060) rapporte la formule « ou‘îdhoukoumâ » (je vous place tous deux sous la protection…) ; pour soi-même, on dit « a‘oûdhou » (je cherche refuge), et pour son enfant « ou‘îdhouka » (je te place sous la protection…).',
-    notice: 'Tirée des formules de protection que le Prophète ﷺ disait pour al-Hassan et al-Houssayn ; elle ne fait pas partie des adhkar rapportés pour le matin et le soir, et a été ajoutée ici comme aide.',
+    notice: 'Tirée des formules de protection que le Prophète ﷺ disait pour al-Hassan et al-Houssayn.',
   },
   z27: {
     title: { m: 'La science utile' },
@@ -209,6 +209,6 @@ export const AZKAR_FR: Readonly<Record<string, ZikrEn>> = {
     meaning: 'La louange est à Allah Seul, et que la prière et la paix soient sur celui après qui il n’y a plus de prophète.',
     virtue: '',
     source: '',
-    notice: 'La phrase par laquelle l’auteur de Hisn al-Muslim ouvre le chapitre des adhkar du matin et du soir : louer Allah et prier sur Son Prophète ﷺ avant le dhikr. Ce n’est pas un dhikr rapporté (ma’thour) ; il n’a ni nombre ni récompense particulière.',
+    notice: 'La phrase par laquelle l’auteur de Hisn al-Muslim ouvre le chapitre des adhkar du matin et du soir : louer Allah et prier sur Son Prophète ﷺ avant le dhikr.',
   },
 };

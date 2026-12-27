@@ -152,7 +152,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const surah = splitBasmala(text);
-  // What this is, when it is not a narrated morning or evening dhikr (the opening, z25, z26).
+  // Where it comes from (the opening, z25, z26).
   const notice = en ? (en.notice ?? zikr.notice) : zikr.notice;
   const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}${t.common.comma}${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];

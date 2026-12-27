@@ -159,14 +159,14 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Refugio-me nas palavras perfeitas de Allah contra a Sua ira e o Seu castigo, contra o mal dos Seus servos, contra as incitações dos demónios e contra a sua presença junto de mim.',
     virtue: 'O Profeta ﷺ ensinou-o a quem se assustava durante o sono e disse: «Pois isso não lhe fará mal.»',
     source: 'Abu Dawud e at-Tirmidhi; considerado bom (hasan) por al-Albani',
-    notice: 'Narrado para quem se assusta durante o sono; não faz parte dos adhkar transmitidos para a manhã e a tarde, e foi acrescentado aqui como ajuda.',
+    notice: 'Narrado para quem se assusta durante o sono.',
   },
   z26: {
     title: { m: 'Contra todo o demónio e bicho venenoso' },
     meaning: 'Refugio-me nas palavras perfeitas de Allah contra todo o demónio e todo o bicho venenoso, e contra todo o mau-olhado.',
     virtue: 'O Profeta ﷺ pedia com estas palavras proteção para al-Hasan e al-Husayn, e dizia: «O vosso pai (Ibrahim) pedia com elas proteção para Ismail e Ishaq.»',
     source: 'Al-Bukhari (3371); at-Tirmidhi (2060) relata as palavras «u‘idhukuma» (coloco-vos a ambos sob a proteção…); para si mesmo diz-se «a‘udhu» (refugio-me), e para o seu filho «u‘idhuka» (coloco-te sob a proteção…).',
-    notice: 'Das palavras com que o Profeta ﷺ pedia proteção para al-Hasan e al-Husayn; não faz parte dos adhkar transmitidos para a manhã e a tarde, e foi acrescentado aqui como ajuda.',
+    notice: 'Das palavras com que o Profeta ﷺ pedia proteção para al-Hasan e al-Husayn.',
   },
   z27: {
     title: { m: 'O conhecimento útil' },
@@ -210,6 +210,6 @@ export const AZKAR_PT: Readonly<Record<string, ZikrEn>> = {
     meaning: 'Todo o louvor pertence somente a Allah, e que a bênção e a paz estejam sobre aquele depois do qual não há profeta.',
     virtue: '',
     source: '',
-    notice: 'A frase com que o autor de Hisn al-Muslim abre o capítulo dos adhkar da manhã e da tarde: louvar a Allah e pedir bênçãos sobre o Seu Profeta ﷺ antes do dhikr. Não é um dhikr transmitido (ma’thur); não tem número nem recompensa específica.',
+    notice: 'A frase com que o autor de Hisn al-Muslim abre o capítulo dos adhkar da manhã e da tarde: louvar a Allah e pedir bênçãos sobre o Seu Profeta ﷺ antes do dhikr.',
   },
 };

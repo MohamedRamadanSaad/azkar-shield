@@ -179,14 +179,14 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     meaning: "I seek refuge in Allah's perfect words from His anger and punishment, from the evil of His servants, and from the whispers of devils and their presence.",
     virtue: 'The Prophet ﷺ taught it to someone frightened in his sleep, and said: it will not harm you.',
     source: 'Abu Dawud and al-Tirmidhi; graded good by al-Albani',
-    notice: 'Narrated for one alarmed in his sleep; it is not among the narrated morning and evening azkar, and is added here as a help.',
+    notice: 'Narrated for one alarmed in his sleep.',
   },
   z26: {
     title: { m: 'From every devil and pest' },
     meaning: "I seek refuge in Allah's perfect words from every devil and every poisonous pest, and from every evil eye.",
     virtue: 'The Prophet ﷺ sought protection for al-Hasan and al-Husayn with it, saying Ibrahim protected Ismail and Ishaq with it.',
     source: 'Bukhari (3371); at-Tirmidhi (2060) has the words “I seek protection for you both” (uʿīdhukumā). For oneself one says “I seek refuge” (aʿūdhu), and for a child “I seek protection for you” (uʿīdhuka).',
-    notice: 'From the Prophet’s ﷺ words of protection for al-Hasan and al-Husayn; it is not among the narrated morning and evening azkar, and is added here as a help.',
+    notice: 'From the Prophet’s ﷺ words of protection for al-Hasan and al-Husayn.',
   },
   z27: {
     title: { m: 'Beneficial knowledge' },
@@ -230,6 +230,6 @@ export const AZKAR_EN: Readonly<Record<string, ZikrEn>> = {
     meaning: 'All praise is for Allah alone, and blessings and peace be upon the one after whom there is no prophet.',
     virtue: '',
     source: '',
-    notice: 'The line with which the author of Hisn al-Muslim opens the morning and evening chapter: praising Allah and sending blessings on His Prophet ﷺ before the remembrance. It is not a narrated dhikr with a set number or a specific reward.',
+    notice: 'The line with which the author of Hisn al-Muslim opens the morning and evening chapter: praising Allah and sending blessings on His Prophet ﷺ before the remembrance.',
   },
 };

@@ -154,10 +154,10 @@ describe('switched on by default from 20 Dec, for a new install only', () => {
 describe('من غضبه وعقابه and من كل شيطان وهامة (Islamic review, 20 Dec)', () => {
   const byId = (id: string) => AZKAR.find((z) => z.id === id)!;
 
-  it('count once by default, without the star, with a line saying they are not narrated morning and evening azkar', () => {
+  it('count once by default, without the star, with a line saying where they come from, and no more (Mohamed, 27 Dec)', () => {
     for (const id of ['z25', 'z26']) {
       expect(byId(id)).toMatchObject({ repeat: 1, essential: false });
-      expect(byId(id).notice).toContain('وليس من أذكار الصباح والمساء الواردة');
+      expect(byId(id).notice).not.toContain('ليس');
     }
     expect(byId('z25').notice).toContain('يفزع في نومه');
     expect(byId('z26').notice).toContain('للحسن والحسين');
