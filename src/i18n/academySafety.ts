@@ -26,6 +26,10 @@ export const safetyAr = {
   settingsHint: 'المحفّظ أو الأكاديمية',
   blocked: 'المحظورون',
   unblock: 'ألغِ الحظر',
+  /** Who the account belongs to under 13 (his choice, 27 Dec: «الحساب لوليّ الأمر»), and the box ticked then. */
+  young: 'من دون ١٣ سنة حسابه لوليّ أمره: يدخل وليّ الأمر برقمه، ويسجّل ابنه بنفسه.',
+  youngOk: 'أنا وليّ أمره، وهذا رقمي، وأوافق على اشتراكه',
+  youngManaged: 'وليّ أمره موافق على اشتراكه، والرقم رقم وليّ الأمر',
   errors: { blocked: 'بينكما حظر، فلا يصل شيء من أحدكما إلى الآخر. ألغه من «إعدادات الحساب» إن كنت أنت من حظره.' } as Readonly<Record<string, string>>,
 };
 export type SafetyText = typeof safetyAr;
@@ -38,6 +42,9 @@ export const safetyEn: SafetyText = {
   goes: 'The report reaches Sabil al-Mu’minin’s management alone; whoever it is about is not told.', block: 'Block them too: no messages between us', send: 'Send the report',
   sent: 'We have your report', sentBody: 'We will review it as soon as we can. If someone is in danger now, call the police or emergency services in your country.',
   settings: 'Report a problem', settingsHint: 'The teacher or the academy', blocked: 'Blocked', unblock: 'Unblock',
+  young: 'Under 13, the account is the guardian’s: they sign in with their own number and register the child themselves.',
+  youngOk: 'I am the guardian, this is my number, and I agree to the child joining',
+  youngManaged: 'The guardian agrees to the child joining, and the number is the guardian’s',
   errors: { blocked: 'One of you blocked the other, so nothing passes between you. If it was you, unblock them from “Account settings”.' },
 };
 
@@ -49,6 +56,9 @@ export const safetyFr: SafetyText = {
   goes: 'Le signalement parvient à la seule direction de Sabil al-Mu’minin ; la personne concernée n’en est pas informée.', block: 'La bloquer aussi : plus de messages entre nous', send: 'Envoyer le signalement',
   sent: 'Nous avons reçu votre signalement', sentBody: 'Nous l’examinerons au plus vite. Si quelqu’un est en danger maintenant, appelez la police ou les secours de votre pays.',
   settings: 'Signaler un problème', settingsHint: 'L’enseignant ou l’académie', blocked: 'Personnes bloquées', unblock: 'Débloquer',
+  young: 'Avant 13 ans, le compte est celui du tuteur : il se connecte avec son numéro et inscrit l’enfant lui-même.',
+  youngOk: 'Je suis le tuteur, ce numéro est le mien et j’accepte son inscription',
+  youngManaged: 'Le tuteur accepte l’inscription, et ce numéro est le sien',
   errors: { blocked: 'L’un de vous a bloqué l’autre : rien ne passe entre vous. Si c’est vous, débloquez-le dans « Réglages du compte ».' },
 };
 
@@ -60,6 +70,9 @@ export const safetyDe: SafetyText = {
   goes: 'Die Meldung erreicht nur die Leitung von Sabil al-Mu’minin; die gemeldete Person erfährt nichts davon.', block: 'Auch blockieren: keine Nachrichten mehr zwischen uns', send: 'Meldung senden',
   sent: 'Deine Meldung ist angekommen', sentBody: 'Wir prüfen sie so bald wie möglich. Ist jemand jetzt in Gefahr, ruf die Polizei oder den Notruf deines Landes an.',
   settings: 'Ein Problem melden', settingsHint: 'Der Lehrer oder die Akademie', blocked: 'Blockierte', unblock: 'Freigeben',
+  young: 'Unter 13 gehört das Konto dem Vormund: Er meldet sich mit seiner eigenen Nummer an und trägt das Kind selbst ein.',
+  youngOk: 'Ich bin der Vormund, das ist meine Nummer, und ich stimme der Teilnahme zu',
+  youngManaged: 'Der Vormund stimmt der Teilnahme zu, und es ist seine Nummer',
   errors: { blocked: 'Einer von euch hat den anderen blockiert, deshalb kommt nichts an. Warst du es, gib ihn unter „Kontoeinstellungen“ frei.' },
 };
 
@@ -71,6 +84,9 @@ export const safetyPt: SafetyText = {
   goes: 'A denúncia chega apenas à direção de Sabil al-Mu’minin; a pessoa em causa não é avisada.', block: 'Bloquear também: sem mensagens entre nós', send: 'Enviar a denúncia',
   sent: 'Recebemos a sua denúncia', sentBody: 'Vamos analisá-la o mais depressa possível. Se alguém está em perigo agora, ligue para a polícia ou para a emergência do seu país.',
   settings: 'Denunciar um problema', settingsHint: 'O professor ou a academia', blocked: 'Bloqueados', unblock: 'Desbloquear',
+  young: 'Antes dos 13 anos, a conta é do encarregado: entra com o seu próprio número e inscreve a criança.',
+  youngOk: 'Sou o encarregado, este número é meu e aceito a inscrição',
+  youngManaged: 'O encarregado aceita a inscrição, e o número é dele',
   errors: { blocked: 'Um dos dois bloqueou o outro, por isso nada passa entre ambos. Se foi o seu caso, desbloqueie em «Definições da conta».' },
 };
 
@@ -82,5 +98,8 @@ export const safetyUr: SafetyText = {
   goes: 'شکایت صرف سبیل المؤمنین کی انتظامیہ تک پہنچتی ہے، اور جس کی شکایت ہو اسے نہیں بتایا جاتا۔', block: 'اسے بلاک بھی کریں، تاکہ ہمارے درمیان کوئی پیغام نہ آئے جائے', send: 'شکایت بھیجیں',
   sent: 'آپ کی شکایت ہمیں مل گئی', sentBody: 'ہم جلد از جلد اسے دیکھیں گے۔ اگر کوئی ابھی خطرے میں ہو تو اپنے ملک کی پولیس یا ہنگامی مدد کو فون کریں۔',
   settings: 'کسی مسئلے کی شکایت', settingsHint: 'استاد یا اکیڈمی', blocked: 'بلاک کیے گئے', unblock: 'بلاک ختم کریں',
+  young: '13 سال سے کم عمر بچے کا اکاؤنٹ سرپرست کا ہوتا ہے: وہ اپنے نمبر سے داخل ہوں اور بچے کو خود درج کریں۔',
+  youngOk: 'میں اس کا سرپرست ہوں، یہ میرا نمبر ہے، اور اس کی شمولیت پر راضی ہوں',
+  youngManaged: 'سرپرست شمولیت پر راضی ہیں، اور نمبر انھی کا ہے',
   errors: { blocked: 'آپ میں سے ایک نے دوسرے کو بلاک کیا ہے، اس لیے کوئی پیغام نہیں پہنچتا۔ اگر آپ نے کیا ہے تو «اکاؤنٹ کی ترتیبات» سے ختم کریں۔' },
 };

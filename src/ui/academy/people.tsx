@@ -337,7 +337,7 @@ function PupilForm({ data, staff, onDone, onCancel }: { data: Panel; staff: stri
       <View style={k.gap}>
         <Hint>{t.addHint}</Hint>
         <Field label={t.phone} wrong={tried && badPhone && A.phone.problems[badPhone]}><PhoneField testID="pupil-phone" country={country} phone={phone} onCountry={setCountry} onPhone={setPhone} bad={tried && !!badPhone} label={t.phone} /></Field>
-        <IdentityFields form={form} onChange={(x) => setForm({ ...form, ...x })} problems={tried ? problems : []} consent={t.guardianOk} who={t.gender} />
+        <IdentityFields form={form} onChange={(x) => setForm({ ...form, ...x })} problems={tried ? problems : []} consent={t.guardianOk} who={t.gender} managed />
         {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
         <View style={k.buttons}>
           <Button testID="pupil-next" flex busy={busy} text={A.join.next} onPress={() => {

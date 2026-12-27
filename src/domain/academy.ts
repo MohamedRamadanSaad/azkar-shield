@@ -472,6 +472,9 @@ export function birthOf(f: Pick<JoinForm, 'day' | 'month' | 'year'>): string | n
 }
 export const ageOn = (birth: string, day: string) => Number(day.slice(0, 4)) - Number(birth.slice(0, 4)) - (day.slice(5) < birth.slice(5) ? 1 : 0);
 
+/** Younger than this, no account of his own: his guardian's. */
+export const GUARDIAN_AGE = 13;
+
 export type JoinField = 'name' | 'birth' | 'gender' | 'grade' | 'guardian' | 'guardianOk' | 'juz' | 'sahabi' | 'contact' | 'message';
 const NAME = /^[\p{L}\p{M}'’-]{2,}( [\p{L}\p{M}'’-]{2,}){2,}$/u;
 export const tidyName = (s: string) => s.replace(/\s+/g, ' ').trim();
