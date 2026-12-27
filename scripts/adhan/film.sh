@@ -64,8 +64,8 @@ down() { for i in 1 2 3 4 5; do adb shell input swipe $((W / 2)) $((H * 80 / 100
 pip3 install -q pillow > /dev/null 2>&1 || pip3 install -q --break-system-packages pillow > /dev/null 2>&1 || true
 # 1. The recitation: chosen by the user, heard with the app left, paused from its notification.
 at 606 938; sleep 25; shot quran0
-clip quran 100
-at 197 80; sleep 5; shot listen; down; shot listen-end
+clip quran 110
+at 500 850; sleep 7; shot reader; at 196 76; sleep 5; shot listen; down; shot listen-end
 XY=$(button film-listen-end.png); echo "start button: $XY"; [ -n "$XY" ] && adb shell input tap $XY; sleep 14
 shot reciting; sound "reciting"
 adb shell input keyevent KEYCODE_HOME; sleep 5; sound "the app left"
@@ -77,9 +77,8 @@ wait $CLIP; adb pull /sdcard/quran.mp4 film-quran.mp4 > /dev/null
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
 adb shell input keyevent KEYCODE_BACK; sleep 3; at 925 938; sleep 6; shot home2
 clip alarm 90
-at 500 620; sleep 6; shot sheet; at 105 860; sleep 6; shot alarm; down; shot alarm-end
-XY=$(button film-alarm-end.png); echo "save button: $XY"; set -- $XY
-[ -n "$1" ] && adb shell input tap $((W - $1)) $2; sleep 5; shot alarm-on; sound "alarm"
+at 500 620; sleep 6; shot sheet; at 105 860; sleep 6; shot alarm; down; at 500 270; sleep 2; shot alarm-end
+at 736 929; sleep 4; shot alarm-on; sound "alarm"
 adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell cmd statusbar expand-notifications; sleep 6; shot alarm-note; see alarm; sound "alarm, the app left"
 tap stop 'text=(Stop|STOP|إيقاف)'; sleep 5; shot alarm-stopped; sound "alarm stopped"
 adb shell cmd statusbar collapse; sleep 1
