@@ -11,6 +11,8 @@ adb shell settings put global auto_time 0
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put system screen_off_timeout 1800000
 adb shell settings put system show_touches 1
+# A sharper picture than the emulator's own 320x640.
+adb shell wm size 720x1440; adb shell wm density 320; sleep 3
 see() { adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > "ui-$1.xml"; }
 # Taps the first thing whose id, text or description matches.
 tap() { # name pattern
@@ -33,19 +35,25 @@ PY
 clip() { adb shell "screenrecord --bit-rate 8000000 --time-limit $2 /sdcard/$1.mp4" & CLIP=$!; sleep 2; }
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 45
 S=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); W=${S%x*}; H=${S#*x}
-tap skip 'resource-id=[^ ]*(skip|welcome-skip)|text=(Skip|تخطٍّ)' || adb shell input tap $((W * 83 / 100)) $((H * 82 / 1000))
-sleep 40; see home; adb exec-out screencap -p > film-home.png
-clip try 100
-adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 45 / 100)) 700; sleep 3
-tap bell 'resource-id=[^ ]*(prayer-)?(bell|alert|alarm)-(dhuhr|asr|maghrib|isha|fajr)'; sleep 5
-adb exec-out screencap -p > film-sheet.png; see sheet
-tap adhan 'resource-id=[^ ]*prayer-adhan-(tobar|mulla|qassas)'; sleep 3
-tap test 'resource-id=[^ ]*prayer-adhan-test'; sleep 6
+# The app counts the seconds, so its page is never still enough for uiautomator to read: places, not names.
+at() { adb shell input tap $((W * $1 / 1000)) $((H * $2 / 1000)); }
+playing() { adb shell dumpsys audio | grep -c "state:started" || true; }
+at 170 78; sleep 40
+adb exec-out screencap -p > film-home.png
+clip try 120
+at 500 620; sleep 6
+adb exec-out screencap -p > film-sheet.png
+for i in 1 2 3; do adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 500; sleep 2; done
+adb exec-out screencap -p > film-sheet-end.png
+echo "playing before: $(playing)"
+for y in 895 855 935 815; do at 735 $y; sleep 4; N=$(playing); echo "test at $y: $N"; [ "${N:-0}" -gt 0 ] && break; done
+adb exec-out screencap -p > film-playing.png
+adb shell dumpsys audio | grep "state:started" > film-audio.txt || true
 adb shell input keyevent KEYCODE_HOME; sleep 4
 adb shell cmd statusbar expand-notifications; sleep 6
 adb exec-out screencap -p > film-note.png; see note
-adb shell dumpsys activity services $P > film-services.txt
-tap stop 'text=(Stop|STOP|إيقاف)'; sleep 5
+adb shell dumpsys activity services $P > film-services.txt; echo "playing in the background: $(playing)"
+tap stop 'text=(Stop|STOP|إيقاف.*)'; sleep 5; echo "after stop: $(playing)"
 adb exec-out screencap -p > film-stopped.png
 adb shell cmd statusbar collapse; sleep 2
 wait $CLIP; adb pull /sdcard/try.mp4 film-try.mp4 > /dev/null
