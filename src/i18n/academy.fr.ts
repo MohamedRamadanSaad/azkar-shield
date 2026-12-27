@@ -486,6 +486,7 @@ export const academyFr: AcademyText = {
     setWird: 'Fixer',
   },
   request: {
+    message: 'Message et objectifs',
     title: 'Demande d’inscription',
     example: (name) => `Son modèle : ${name}`,
     checked: 'Vérifié',

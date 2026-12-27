@@ -486,6 +486,7 @@ export const academyPt: AcademyText = {
     setWird: 'Marcar',
   },
   request: {
+    message: 'Mensagem e objetivos',
     title: 'Pedido de inscrição',
     example: (name) => `Modelo: ${name}`,
     checked: 'Verificado',

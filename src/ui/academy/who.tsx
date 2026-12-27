@@ -33,7 +33,7 @@ export function WhoBadge({ part, name }: { part: Part; name: string }) {
         <Icon name={LOOK[part]} size={13} color={c.onAccent} strokeWidth={2.2} />
         <Text maxFontSizeMultiplier={1.2} style={[l.roleText, { color: c.onAccent }]}>{whole(role)}</Text>
       </View>
-      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[l.name, { color: c.ink }]}>{whole(shortName(name))}</Text>
+      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[l.name, { color: c.ink }]}>{whole(shortName(name))}</Text>
     </View>
   );
 }

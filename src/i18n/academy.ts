@@ -503,6 +503,7 @@ const ar = {
     setWird: 'حدّد الورد',
   },
   request: {
+    message: 'الرسالة وأهداف الانضمام',
     title: 'طلب اشتراك',
     example: (name: string) => `قدوته: ${name}`,
     checked: 'موثّق',

@@ -583,7 +583,7 @@ function GalleryPlayer() {
  * accepted, a wird set, an answer given).
  */
 const ACADEMY_VIEWS: Record<string, AcademyView> = {
-  'academy-start': { at: 'home' }, 'academy-enter': { at: 'enter' }, 'academy-again': { at: 'home' }, 'academy-no-student': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-confirm-over': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
+  'academy-start': { at: 'home' }, 'academy-enter': { at: 'enter' }, 'academy-again': { at: 'home' }, 'academy-no-student': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-confirm-over': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-end': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
   'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'account' }, 'academy-settings': { at: 'account' }, 'academy-out': { at: 'account' }, 'academy-wipe': { at: 'account' }, 'academy-photo': { at: 'account' }, 'academy-me-staff': { at: 'account' }, 'academy-none': { at: 'contests' }, 'academy-only': { at: 'contests' }, 'academy-filtering': { at: 'pupils' }, 'academy-filtered': { at: 'pupils' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
@@ -606,7 +606,7 @@ const ACADEMY_RUN: Record<string, string[]> = {
 };
 /** What is pressed on the others, in order. */
 const ACADEMY_PRESS: Record<string, string[]> = {
-  guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], story: ['sahabi-4'], settings: ['account-settings'], out: ['account-out'], wipe: ['account-settings', 'account-remove'], photo: ['account-photo'], leave: ['account-settings', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
+  guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], 'join-end': ['join-send'], story: ['sahabi-4'], settings: ['account-settings'], out: ['account-out'], wipe: ['account-settings', 'account-remove'], photo: ['account-photo'], leave: ['account-settings', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
   filter: ['find-filter'], code: ['find-code'], 'apply-wrong': ['apply-next'], 'asked-one': ['application-p1'], ...ACADEMY_RUN,
 };
 /** A drawn face, for the pages that show a picture. */
@@ -724,6 +724,7 @@ function AcademyPage() {
         <AcademyScreen view={view} nav={nav} />
         <HeaderFade color={tokens.bg} />
       </View>
+      {what === 'join-end' ? <ScrollTo id="join-message" /> : null}
       {(ACADEMY_PRESS[what] ?? []).length ? <PressEach ids={ACADEMY_PRESS[what]} /> : null}
       <TabBar
         items={[

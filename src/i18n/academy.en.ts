@@ -486,6 +486,7 @@ export const academyEn: AcademyText = {
     setWird: 'Set portion',
   },
   request: {
+    message: 'Message and reasons for joining',
     title: 'Request to join',
     example: (name) => `Role model: ${name}`,
     checked: 'Verified',

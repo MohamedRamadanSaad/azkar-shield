@@ -187,7 +187,7 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
         </View>
       </Card>
       {x.message ? (
-        <Field label={A.join.message}>
+        <Field label={A.request.message}>
           <Card><Text testID="request-message" selectable style={[k.rowTitle, { color: c.ink, paddingVertical: 8 }]}>{x.message}</Text></Card>
         </Field>
       ) : null}

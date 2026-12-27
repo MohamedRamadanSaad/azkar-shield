@@ -87,7 +87,7 @@ export const styles = StyleSheet.create({
   wave: { width: 34, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   waveBar: { width: 4, borderRadius: 2 },
   finishBtn: { minHeight: MIN_TOUCH, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingStart: 12, gap: 4, maxWidth: '100%', height: CARD_H, overflow: 'hidden' },
+  noteCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, paddingHorizontal: 12, gap: 4, maxWidth: '100%', height: CARD_H, overflow: 'hidden' },
   noteCardBody: { flexDirection: 'row', alignItems: 'center', gap: 8, height: CARD_H, flexShrink: 1 },
   cardWide: { alignSelf: 'stretch' },
   cardBtn: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },

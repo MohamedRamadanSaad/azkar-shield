@@ -45,7 +45,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     mine: false, opened: true, azkarDays: 5, dhikr: 900, ...more,
   });
   const students: Row[] = [
-    student('يوسف أحمد سالم', 14, 12, 'waiting', { sahabi: 'عمر بن الخطاب' }),
+    student('يوسف أحمد سالم', 14, 12, 'waiting', { sahabi: 'عمر بن الخطاب', contact: '201000000111', message: 'أحفظ اثني عشر جزءًا، وأريد أن أثبّتها ثم أتمّ الحفظ مع حلقة منتظمة.' }),
     student('حمزة خالد إبراهيم', 12, 3, 'accepted', { dhikr: 1900, azkarDays: 6 }),
     student('سلمان علي حسن', 10, 2, 'accepted', { dhikr: 1400, azkarDays: 7 }),
     student('مازن سعيد محمود', 13, 8, 'accepted', { opened: false, azkarDays: 2, dhikr: 300, lastOpen: addDaysToKey(today(), -9) }),

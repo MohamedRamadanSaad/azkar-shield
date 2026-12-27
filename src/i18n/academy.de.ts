@@ -486,6 +486,7 @@ export const academyDe: AcademyText = {
     setWird: 'Festlegen',
   },
   request: {
+    message: 'Nachricht und Ziele',
     title: 'Anmeldung',
     example: (name) => `Vorbild: ${name}`,
     checked: 'Geprüft',

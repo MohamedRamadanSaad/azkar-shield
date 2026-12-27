@@ -49,7 +49,7 @@ export function TopBar(p: Props) {
   const [restW, setRestW] = useState(0);
   const room = rowW - extraW - restW - 8 - (p.onBack ? MIN_TOUCH + 10 : 0) - 10;
   // On a small phone, or in large text, what stands under the title has the whole width to itself.
-  const underBelow = !!p.under && width / fontScale < 345;
+  const underBelow = !!p.under && width / fontScale < 375;
   const extraBelow = !!p.extra && !p.extraFits && (width < 380 || (width < 430 && fontScale > 1.15) || (rowW > 0 && titleW > room));
   return (
     <View>

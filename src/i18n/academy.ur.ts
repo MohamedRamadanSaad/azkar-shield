@@ -485,6 +485,7 @@ export const academyUr: AcademyText = {
     setWird: 'سبق مقرر کریں',
   },
   request: {
+    message: 'پیغام اور شمولیت کے مقاصد',
     title: 'شمولیت کی درخواست',
     example: (name) => `نمونہ: ${name}`,
     checked: 'تصدیق شدہ',
