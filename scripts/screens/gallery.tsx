@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-sound, settings-suggested, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -786,6 +786,9 @@ function Page() {
     case 'azkar-evening':
     case 'azkar-notice':
     case 'azkar-proof':
+    case 'azkar-baqara':
+    case 'azkar-baqara-end':
+    case 'azkar-short':
     case 'azkar-reset':
     case 'azkar-reset-e':
     case 'azkar-options':
@@ -794,10 +797,12 @@ function Page() {
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
-          <AzkarScreen initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : undefined} />
+          <AzkarScreen initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
-          {/* azkar-proof: «حسبي الله» (z16), its «الفضل» tab with the evidence from the Quran and al-Bukhari (20 Dec). */}
-          {page === 'azkar-proof' ? <Press id="tab-virtue" /> : null}
+          {/* azkar-proof: «حسبي الله» (z16), its details open: the evidence from the Quran and al-Bukhari (20 Dec). */}
+          {page === 'azkar-proof' ? <Press id="virtue-details" /> : null}
+          {/* azkar-baqara-end: the line of the ticket pushed below a long text. */}
+          {page === 'azkar-baqara-end' ? <ScrollTo id="virtue" /> : null}
           {/* azkar-reset(-e): the restart menu open, morning and evening (21 Dec). */}
           {page === 'azkar-reset' || page === 'azkar-reset-e' ? <Press id="reset" /> : null}
           {/* The page's own settings, their two tabs (25 Dec): the list, and the text size, reminders and vibrations. */}

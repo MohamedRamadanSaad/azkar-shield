@@ -166,7 +166,8 @@ export const ar = {
     position: (pos: number, total: number, done: number) => `الذكر ${fmt('ar').num(pos)} من ${fmt('ar').num(total)}، أُنجز ${fmt('ar').num(done)}`,
     reward: 'الثواب',
     /** The card's tab that shows the dhikr itself (beside the reward tab). */
-    zikrTab: 'الذكر',
+    details: 'التفاصيل',
+    hideDetails: 'إخفاء التفاصيل',
     meaning: 'المعنى',
     altLabel: 'أو الصلاة الإبراهيمية، وثوابها أكبر:',
     tap: 'اضغط للعد',

@@ -5,6 +5,7 @@ import { WIDGET_DELAY_MS } from '../../src/state/AppState';
 import { StyleSheet } from 'react-native';
 import { stripOffset } from '../../src/ui/components/MedallionStrip';
 import { timeLeftInHeader } from '../../src/ui/components/AzkarTimeLeft';
+import { seamAt } from '../../src/ui/components/ZikrTicket';
 import * as Haptics from 'expo-haptics';
 import { ALL_SHOWN as DEFAULT_SETTINGS } from '../helpers';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
@@ -239,21 +240,24 @@ describe('AzkarScreen', () => {
     expect(screen.getByText('متفق عليه')).toBeTruthy();
   });
 
-  it('the «الثواب» tab shows the note of حصن المسلم as printed, for the azkar the book lists (Mohamed, 5 Dec)', async () => {
+  it('the details under the reward hold the note of حصن المسلم as printed, for the azkar the book lists (Mohamed, 5 and 27 Dec)', async () => {
     await renderWithApp(<AzkarScreen initialKind="m" />);
     await screen.findByTestId('azkar-screen');
     // z01 (أول البقرة) is not in the book: the app's own virtue stays.
-    await fireEvent.press(screen.getByTestId('tab-virtue'));
     expect(screen.getByTestId('virtue-text')).toBeTruthy();
-    expect(screen.queryByTestId('virtue-hisn')).toBeNull();
+    expect(screen.queryByTestId('virtue-details')).toBeNull();
     await fireEvent.press(screen.getByTestId('next'));
-    // z02 (آية الكرسي): the book's note alone, with its takhrij numbers.
-    await fireEvent.press(screen.getByTestId('tab-virtue'));
-    expect(screen.queryByTestId('virtue-text')).toBeNull();
+    // z02 (آية الكرسي): the reward, then the book's note with its takhrij numbers in the details.
+    expect(screen.getByTestId('virtue-text').props.children).toBe(AZKAR[1].virtue!.text);
+    expect(screen.queryByTestId('virtue-hisn')).toBeNull();
+    await fireEvent.press(screen.getByTestId('virtue-details'));
     const note = screen.getByTestId('virtue-hisn').props.children as string;
     expect(note).toBe(AZKAR[1].hisn);
     expect(note).toContain('الحاكم 1/ 562');
     expect(screen.getByText('من حصن المسلم')).toBeTruthy();
+    // The next dhikr opens closed again.
+    await fireEvent.press(screen.getByTestId('next'));
+    expect(screen.queryByTestId('virtue-hisn')).toBeNull();
   });
 
   it('«تصفح الأذكار من جديد»: browses the finished list without resetting it (Mohamed, 5 Dec)', async () => {
@@ -364,11 +368,13 @@ describe('AzkarScreen', () => {
     for (let i = 0; i < 8; i++) await fireEvent.press(screen.getByTestId('next'));
     expect(titleOf()).toBe('سيد الاستغفار');
     expect(screen.getByTestId('reward-name').props.children).toBe('باب الجنة');
-    // The reward has its own tab in the card, beside the text.
-    expect(screen.queryByTestId('virtue-text')).toBeNull();
-    await fireEvent.press(screen.getByTestId('tab-virtue'));
-    expect(screen.queryByTestId('zikr-text')).toBeNull();
-    // Since 5 Dec the Arabic tab carries the note of حصن المسلم as printed.
+    // The ticket (27 Dec): the text, the line with its medal and two bites, then the reward and its source.
+    expect(screen.getByTestId('zikr-text')).toBeTruthy();
+    expect(screen.getByTestId('ticket-medal')).toBeTruthy();
+    expect(screen.getAllByTestId('ticket-bite')).toHaveLength(2);
+    expect(screen.getByTestId('virtue-text').props.children).toContain('أهل الجنة');
+    expect(screen.getByTestId('virtue-source').props.children).toBe('البخاري');
+    await fireEvent.press(screen.getByTestId('virtue-details'));
     expect(String(screen.getByTestId('virtue-hisn').props.children)).toContain('دخل الجنة');
     expect(String(screen.getByTestId('virtue-hisn').props.children)).toContain('البخاري 7/ 150');
   });
@@ -509,17 +515,6 @@ describe('AzkarScreen toolbar and settings sheet', () => {
       expect(screen.queryByTestId('azkar-settings-callout-float')).toBeNull();
       expect(screen.getByTestId('reward-name')).toBeTruthy();
       expect(StyleSheet.flatten(screen.getByTestId('zikr-head').props.style).flexDirection).toBe('row');
-    } finally {
-      spy.mockRestore();
-    }
-  });
-
-  it('with large text the Dhikr / Reward tabs drop under a long name instead of cutting it', async () => {
-    const spy = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 393, height: 852, scale: 2, fontScale: 1.3 });
-    try {
-      await renderWithApp(<AzkarScreen initialKind="m" />);
-      await screen.findByTestId('azkar-screen');
-      expect(StyleSheet.flatten(screen.getByTestId('zikr-head').props.style).flexDirection).toBe('column');
     } finally {
       spy.mockRestore();
     }
@@ -825,5 +820,41 @@ describe('count direction', () => {
     await fireEvent.press(screen.getByTestId('count-direction'));
     expect(remainingText()).toBe(leftAfterOne);
     expect(total).toBeGreaterThan(1);
+  });
+});
+
+describe('the line of the ticket (Mohamed, 27 Dec)', () => {
+  it('sits at two thirds of the card above the counter, a little higher on a short one', () => {
+    expect(seamAt(64, 386)).toBe(236); // 300 of 450
+    expect(seamAt(64, 236)).toBe(101); // 165 of 300
+    expect(seamAt(0, 0)).toBe(0);
+  });
+
+  it('is in the same place for every dhikr, and only a longer text pushes it down', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" />);
+    await screen.findByTestId('azkar-screen');
+    const layout = (id: string, height: number) => fireEvent(screen.getByTestId(id), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } });
+    await layout('zikr-head', 64);
+    await layout('zikr-scroll', 386);
+    const at = () => StyleSheet.flatten(screen.getByTestId('zikr-upper').props.style);
+    const first = at().minHeight;
+    expect(first).toBeGreaterThan(200);
+    for (let i = 0; i < 6; i++) {
+      await fireEvent.press(screen.getByTestId('next'));
+      expect(at().minHeight).toBe(first);
+      expect(at().height).toBeUndefined();
+    }
+  });
+
+  it('says nothing of an azkar being «not of the morning» (Mohamed, 27 Dec)', async () => {
+    for (const id of ['z25', 'z26']) {
+      const hidden = AZKAR.map((z) => z.id).filter((x) => x !== id && x !== 'z00');
+      const { unmount } = await renderWithApp(<AzkarScreen initialKind="m" initialAt={AZKAR.findIndex((z) => z.id === id)} />, { settings: { ...DEFAULT_SETTINGS, onboarded: true, hidden } });
+      await screen.findByTestId('azkar-screen');
+      expect(screen.getByTestId('virtue-text').props.children).toBe(AZKAR.find((z) => z.id === id)!.virtue!.text);
+      expect(screen.queryByTestId('zikr-notice')).toBeNull();
+      expect(screen.queryByText(/ليس من أذكار/)).toBeNull();
+      await unmount();
+    }
   });
 });

@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrMeaning, zikrTranslation } from '../../data/azkarI18n';
@@ -34,6 +34,7 @@ import { MedallionStrip } from '../components/MedallionStrip';
 import { Segmented } from '../components/Segmented';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
+import { TicketReward, TicketSeam, seamAt } from '../components/ZikrTicket';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette, nastaliq } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { useStaged } from '../deferred';
@@ -100,9 +101,22 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const pendingNext = useRef<number | null>(null);
   const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lockHint, setLockHint] = useState<string | null>(null);
-  // The card shows the text or its reward, one at a time; a new dhikr opens on its text.
-  const [tab, setTab] = useState<'zikr' | 'virtue'>('zikr');
-  useEffect(() => setTab('zikr'), [index]);
+  // The reward is always under the ticket's line; its proof and the book's note open under it. A new dhikr opens on its text.
+  const [details, setDetails] = useState(false);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const seamY = useRef(0);
+  /** The details were just opened: once they are laid out, the line goes to the top, so they are read at once. */
+  const toShow = useRef(false);
+  const [headH, setHeadH] = useState(0);
+  const [boxH, setBoxH] = useState(0);
+  useEffect(() => {
+    setDetails(false);
+    scroller.current?.scrollTo?.({ y: 0, animated: false });
+  }, [index, kind]);
+  const toggleDetails = () => {
+    toShow.current = !details;
+    setDetails(!details);
+  };
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -125,13 +139,12 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const settingsInTop = screenW >= 360;
   // Short phones: a smaller counter leaves the text more room.
   const shortScreen = screenH < 700;
-  // A short phone with large system text: the line under the dhikr's name (its reward, which stays in
-  // the «الفضل» tab, and its kind) steps aside so the dhikr's own text keeps a few lines (audit, 21 Dec:
+  // A short phone with large system text: the line under the dhikr's name (its reward, which is
+  // under the ticket's line, and its kind) steps aside so the dhikr's own text keeps a few lines (audit, 21 Dec:
   // 320×568, font 1.3, one line of it showed).
   const tight = shortScreen && fontScale > 1.15;
-  // The Dhikr / Reward tabs drop under the dhikr's name on narrow phones, and with large text where
-  // beside them a long French or Portuguese name was cut (audit, 21 Dec: 360 and 393, font 1.3).
-  const stackHead = screenW < 360 || screenW / fontScale < 310;
+  // The medal on the ticket's line.
+  const medal = shortScreen ? 42 : 54;
   // A soft fade at the card's foot while more text lies below.
   const [moreBelow, setMoreBelow] = useState(false);
   const scrollBox = useRef({ box: 0, content: 0, y: 0 });
@@ -470,9 +483,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               anywhere on the card. The scroll view is never inside a touchable (Android
               would not let it scroll): the title and the scrolled content each carry the tap. */}
           <View testID="zikr-card" {...swipe.panHandlers} style={[styles.card, { backgroundColor: pal.card }]}>
-            {/* One compact row: the dhikr's name, reward and kind on the start side (they slide
-                with the dhikr), the small Dhikr / Reward tabs on the end side (they stay put). */}
-            <View testID="zikr-head" style={[styles.headRow, stackHead && styles.headStack]}>
+            {/* The dhikr's name, reward and kind: they slide with the dhikr. */}
+            <View testID="zikr-head" style={styles.headRow} onLayout={(e) => setHeadH(e.nativeEvent.layout.height)}>
               <Animated.View style={[styles.headInfo, swipe.style]}>
                 <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
                   <Text testID="zikr-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{title}</Text>
@@ -484,40 +496,26 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   )}
                 </Pressable>
               </Animated.View>
-              {/* The opening line (z00) has no narrated reward: no «الفضل» tab for it. */}
-              {zikr.virtue ? (
-              <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: pal.chip }]}>
-                {(['zikr', 'virtue'] as const).map((k) => (
-                  <Pressable
-                    key={k}
-                    testID={`tab-${k}`}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: tab === k }}
-                    onPress={() => setTab(k)}
-                    hitSlop={{ top: 6, bottom: 6 }}
-                    style={[styles.tab, tab === k && { backgroundColor: pal.card }]}
-                  >
-                    <Text numberOfLines={1} style={[styles.tabText, { color: tab === k ? pal.chipInk : pal.muted }]}>
-                      {k === 'zikr' ? t.azkar.zikrTab : t.azkar.reward}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              ) : null}
             </View>
             <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>
             <View style={styles.textScroll}>
             <ScrollView
+              ref={scroller}
               testID="zikr-scroll"
               style={styles.textScroll}
               contentContainerStyle={styles.textGrow}
               scrollEventThrottle={64}
               onLayout={(e) => {
                 scrollBox.current.box = e.nativeEvent.layout.height;
+                setBoxH(e.nativeEvent.layout.height);
                 checkMore();
               }}
               onContentSizeChange={(_w, h) => {
                 scrollBox.current.content = h;
+                if (toShow.current) {
+                  toShow.current = false;
+                  scroller.current?.scrollTo?.({ y: seamY.current, animated: true });
+                }
                 checkMore();
               }}
               onScroll={(e) => {
@@ -525,60 +523,64 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                 checkMore();
               }}
             >
-            <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textPad}>
-              {tab === 'virtue' && zikr.virtue ? (
-                <View testID="virtue" style={[styles.virtue, { backgroundColor: pal.chip }]}>
-                  {/* The evidence from the Quran and the authentic Sunnah comes first, in every language (Mohamed, 20 Dec). */}
-                  {zikr.proof ? (
-                    <View testID="virtue-proof" style={[styles.proof, { borderBottomColor: pal.track }]}>
-                      <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.proofTitle}</Text>
-                      <Text testID="virtue-proof-text" style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en?.proof ?? zikr.proof.text}</Text>
-                      <Text style={[styles.virtueSource, { color: pal.muted }]}>{en?.proofSource ?? zikr.proof.source}</Text>
-                    </View>
-                  ) : null}
-                  {/* Arabic shows the note of حصن المسلم as printed (Mohamed, 5 Dec); the other
-                      languages keep their translated virtue and add the book's note under it. A dhikr with
-                      a disputed report (z16) keeps its grading in Arabic too, so the reader sees it. */}
-                  {zikr.hisn && !en && !zikr.proof ? null : (
-                    <>
-                      <Text testID="virtue-text" style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en ? en.virtue : zikr.virtue.text}</Text>
-                      <Text testID="virtue-source" style={[styles.virtueSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
-                    </>
-                  )}
-                  {zikr.hisn ? (
-                    <>
-                      <Text style={[styles.virtueTitle, { color: pal.chipInk }, en ? styles.hisnGap : null]}>{t.azkar.hisnNote}</Text>
-                      <Text testID="virtue-hisn" style={[styles.virtueText, { color: pal.ink }]}>{zikr.hisn}</Text>
-                    </>
-                  ) : null}
-                </View>
-              ) : null}
-              {tab === 'zikr' && surah.basmala ? (
+            <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textGrow}>
+              <View testID="zikr-upper" style={[styles.textPad, { minHeight: Math.max(0, seamAt(headH, boxH) - medal / 2) }]}>
+              {surah.basmala ? (
                 <Text testID="basmala" style={[styles.zikrText, styles.basmala, { color: pal.chipInk, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                   {surah.basmala}
                 </Text>
               ) : null}
-              {tab === 'zikr' ? (
               <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                 {surah.rest}
               </Text>
-              ) : null}
-              {tab === 'zikr' && zikr.alternative ? (
+              {zikr.alternative ? (
                 <View testID="zikr-alternative" style={styles.alternative}>
                   <View style={[styles.altRule, { backgroundColor: pal.track }]} />
                   <Text style={[styles.altLabel, { color: pal.chipInk }]}>{lang === 'ar' ? zikr.alternative.label : t.azkar.altLabel}</Text>
                   <Text style={[styles.zikrText, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>{zikr.alternative.text}</Text>
                 </View>
               ) : null}
-              {tab === 'zikr' && notice ? (
-                <Text testID="zikr-notice" style={[styles.notice, { color: pal.muted, borderColor: pal.track }]}>{notice}</Text>
-              ) : null}
-              {tab === 'zikr' && en ? (
+              {en ? (
                 <View testID="meaning" style={[styles.virtue, { borderColor: pal.track, borderWidth: 1 }]}>
                   <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.meaning}</Text>
                   <Text style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{zikrMeaning(zikr.id, kind, lang)}</Text>
                 </View>
               ) : null}
+              </View>
+              <View onLayout={(e) => { seamY.current = e.nativeEvent.layout.y; }}>
+                <TicketSeam icon={zikr.icon} kind={kind} palette={pal} size={medal} label={zikr.virtue ? t.azkar.reward : title} />
+              </View>
+              <View testID="virtue" style={styles.stub}>
+                {zikr.virtue ? (
+                  <TicketReward text={en ? en.virtue : zikr.virtue.text} source={en ? en.source : zikr.virtue.source} palette={pal} lang={lang} />
+                ) : notice ? (
+                  // The opening line has no narrated reward: where it comes from is said in its place.
+                  <Text testID="zikr-notice" style={[styles.notice, { color: pal.muted }, nastaliq(lang, 14)]}>{notice}</Text>
+                ) : null}
+                {zikr.proof || zikr.hisn ? (
+                  <Pressable testID="virtue-details" accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={toggleDetails} hitSlop={{ top: 6, bottom: 6, left: 12, right: 12 }} style={styles.detailsBtn}>
+                    <Text style={[styles.detailsText, { color: pal.chipInk }]}>{details ? t.azkar.hideDetails : t.azkar.details}</Text>
+                  </Pressable>
+                ) : null}
+                {details && (zikr.proof || zikr.hisn) ? (
+                  <View testID="virtue-more" style={[styles.virtue, styles.wide, { backgroundColor: pal.chip }]}>
+                    {/* The evidence from the Quran and the authentic Sunnah comes first, in every language (Mohamed, 20 Dec). */}
+                    {zikr.proof ? (
+                      <View testID="virtue-proof" style={zikr.hisn ? [styles.proof, { borderBottomColor: pal.track }] : styles.proofAlone}>
+                        <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.proofTitle}</Text>
+                        <Text testID="virtue-proof-text" style={[styles.virtueText, { color: pal.ink }, nastaliq(lang, 14)]}>{en?.proof ?? zikr.proof.text}</Text>
+                        <Text style={[styles.virtueSource, { color: pal.muted }]}>{en?.proofSource ?? zikr.proof.source}</Text>
+                      </View>
+                    ) : null}
+                    {zikr.hisn ? (
+                      <>
+                        <Text style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.hisnNote}</Text>
+                        <Text testID="virtue-hisn" style={[styles.virtueText, { color: pal.ink }]}>{zikr.hisn}</Text>
+                      </>
+                    ) : null}
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
             </ScrollView>
             {moreBelow ? (
@@ -674,9 +676,6 @@ const styles = StyleSheet.create({
   // The same padding as every other header, so the light/dark switch stays put when you change tab.
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: HEADER_PAD.x, gap: 8 },
   subBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingTop: 8, gap: 10 },
-  tabs: { flexDirection: 'row', alignSelf: 'flex-end', borderRadius: 10, padding: 2 },
-  tab: { minHeight: 32, paddingHorizontal: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontFamily: FONTS.bold, fontSize: 12 },
   stripRoom: { height: MIN_TOUCH + 6 },
   spacer: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
   timeLeftRow: { paddingHorizontal: 16, paddingBottom: 4 },
@@ -689,8 +688,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   centerText: { textAlign: 'center' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
-  // Narrow phones: the tabs drop under the name (still on the end side), so it keeps the width.
-  headStack: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
   headInfo: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   slide: { flex: 1 },
   title: { fontFamily: FONTS.bold, fontSize: 16 },
@@ -701,7 +698,12 @@ const styles = StyleSheet.create({
   textScroll: { flex: 1 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   textGrow: { flexGrow: 1 },
-  textPad: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, gap: 12 },
+  textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 12 },
+  stub: { flexGrow: 1, alignItems: 'center', gap: 2, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
+  wide: { alignSelf: 'stretch' },
+  proofAlone: { gap: 4 },
+  detailsBtn: { minHeight: 32, paddingHorizontal: 14, justifyContent: 'center' },
+  detailsText: { fontFamily: FONTS.semibold, fontSize: 13 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   basmala: { textAlign: 'center', marginBottom: 6 },
   alternative: { marginTop: 14, gap: 8 },
@@ -712,7 +714,6 @@ const styles = StyleSheet.create({
   proof: { gap: 4, paddingBottom: 10, marginBottom: 4, borderBottomWidth: StyleSheet.hairlineWidth },
   virtueText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
-  hisnGap: { marginTop: 8 },
   foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   position: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center', paddingHorizontal: 14 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingTop: 4, paddingBottom: 10 },
@@ -723,7 +724,7 @@ const styles = StyleSheet.create({
   more: { alignSelf: 'stretch', borderRadius: 18, padding: 16, gap: 8 },
   moreTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
-  notice: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22, marginTop: 10, paddingTop: 8, borderTopWidth: 1 },
+  notice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, textAlign: 'center' },
   primary: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   // The full width of the button (Mohamed, 21 Dec: «تصفح الأذكار من» with no «جديد»): a label shrink-wrapped by
   // `alignItems: 'center'` was measured short on Android and its last word fell to a clipped second line.
