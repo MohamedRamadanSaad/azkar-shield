@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, mergeSettings, withAlert } from '../../src/domain/set
 import type { Settings } from '../../src/domain/types';
 import { fmt } from '../../src/i18n/format';
 import { STRINGS } from '../../src/i18n/strings';
-import { guardList, reschedule, serviceWords, vibrationTimes } from '../../src/services/notifications';
+import { guardList, reschedule, vibrationTimes } from '../../src/services/notifications';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
 import { prayerVibration } from '../../modules/prayer-vibration';
@@ -67,21 +67,22 @@ describe('«الإقامة» (Mohamed, 27 Dec)', () => {
     expect(JSON.stringify(api.scheduleNotificationAsync.mock.calls)).not.toContain('إقامة');
   });
 
-  it('the service says the next prayer, its time and how long is left, in every language', () => {
+  it('the phone is given the words of the next prayer and every prayer of two months (Mohamed, 27 Dec: once, midway)', () => {
     const g = guardList(NOW, S, []);
-    expect(g.words).toMatchObject({ next: 'الصلاة القادمة: {name}', at: 'عند {time}', iqama: 'إقامة {name}', comma: '، ' });
+    expect(g.words).toEqual({ next: 'الصلاة القادمة: {name}', at: 'عند {time}', channel: 'الصلاة القادمة' });
     expect(g.prayers).toHaveLength(300);
-    expect(g.prayers[1]).toEqual({ at: times.dhuhr.getTime(), name: 'الظهر', clock: fmt('ar').clock(times.dhuhr), iqama: times.dhuhr.getTime() + 15 * 60_000, iqamaClock: expect.any(String) });
-    expect(g.prayers[2].iqama).toBeUndefined();
-    // What the phone puts together is what the app writes, for each minute of a day.
+    expect(g.prayers[1]).toEqual({ at: times.dhuhr.getTime(), name: 'الظهر', clock: fmt('ar').clock(times.dhuhr) });
+    expect([g.note, g.service]).toEqual([true, false]);
+    expect(guardList(NOW, { ...S, nextPrayerNote: false, adhanAwake: true }, [])).toMatchObject({ note: false, service: true });
     for (const lang of ['ar', 'en', 'ur', 'fr', 'de', 'pt'] as const) {
-      const f = fmt(lang);
-      const w = serviceWords(f, STRINGS[lang].settings.adhanService);
-      for (let m = 1; m < 24 * 60; m += 1) {
-        const [h, r] = [Math.floor(m / 60), m % 60];
-        expect((h ? w.hours[h] + w.after[r] : w.minutes[r]) + w.post).toBe(f.countdown(0, m * 60_000));
-      }
+      expect(STRINGS[lang].settings.nextPrayer.next).toContain('{name}');
+      expect(STRINGS[lang].settings.nextPrayer.at).toContain('{time}');
     }
+  });
+
+  it('the service that stayed is off for whoever had it, and the note is on (27 Dec)', () => {
+    const old = mergeSettings({ ...DEFAULT_SETTINGS, adhanService: true, nextPrayerNote: undefined, adhanAwake: undefined } as never);
+    expect([old.nextPrayerNote, old.adhanAwake]).toEqual([true, false]);
   });
 
   it('the home card counts to the iqama after the adhan, then to the next prayer again', async () => {

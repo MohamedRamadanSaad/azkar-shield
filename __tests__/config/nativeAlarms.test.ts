@@ -31,7 +31,9 @@ describe('native alarms', () => {
   it('inexact alarms appear only as the fallback when exact alarms are refused', () => {
     for (const f of files) {
       const s = source(f);
-      const inexact = s.split('\n').filter((l) => /\.set(AndAllowWhileIdle)?\(AlarmManager\./.test(l)).length;
+      const inexact = s.split('\n').filter((l) => /\.set(AndAllowWhileIdle)?\(AlarmManager\./.test(l))
+        // The silent word of the next prayer, midway between two (27 Dec): minutes late do no harm.
+        .filter((l) => !l.includes('middle.at, pi)')).length;
       const guards = (s.match(/!alarms\.canScheduleExactAlarms\(\)/g) ?? []).length;
       expect([f, inexact <= guards]).toEqual([f, true]);
     }
@@ -58,12 +60,25 @@ describe('native alarms', () => {
     expect(svc).toContain('Buzz.play(context, Buzz.ALERT)');
   });
 
-  it('the service says the next prayer and counts down to it, or to the iqama after an adhan (27 Dec)', () => {
+  it('the next prayer is said once, midway between two, without a sound, and goes at the prayer (27 Dec)', () => {
+    const guard = source('AdhanGuard.kt');
+    expect(guard).toContain('Middle((a.optLong("at") + b.optLong("at")) / 2, b)');
+    const note = guard.slice(guard.indexOf('private fun note('), guard.indexOf('private fun read('));
+    // Written down before it is shown, and never shown again for the same two prayers.
+    expect(note).toContain('prefs(context).getLong(KEY_NOTED, 0L) >= m.at) return');
+    expect(note.indexOf('putLong(KEY_NOTED, m.at)')).toBeLessThan(note.indexOf('nm.notify('));
+    expect(note).toContain('setSound(null, null)');
+    expect(note).toContain('enableVibration(false)');
+    expect(note).toContain('.setTimeoutAfter(until - now)');
+    expect(note).not.toContain('setOngoing');
+  });
+
+  it('the service is off unless chosen, and its own notification is the quietest and written once (27 Dec)', () => {
     const svc = source('AdhanService.kt');
-    expect(svc).toContain('.setContentTitle(next.title.ifEmpty { title })');
-    expect(svc).toContain('.setUsesChronometer(next.at > 0L)');
-    expect(svc).toContain('.setChronometerCountDown(next.at > 0L)');
-    expect(source('AdhanGuard.kt')).toContain('it.optLong("at") <= now && it.optLong("iqama") > now');
+    expect(source('AdhanGuard.kt')).toContain('prefs(context).getBoolean(KEY_AWAKE, false)');
+    expect(svc).toContain('NotificationManager.IMPORTANCE_MIN');
+    expect(svc.match(/show\(\)/g)).toHaveLength(2);
+    expect(svc).not.toContain('Chronometer');
   });
 
   it('any volume or headset button stops the alarm, and swiping its notification away does too (25 Dec)', () => {

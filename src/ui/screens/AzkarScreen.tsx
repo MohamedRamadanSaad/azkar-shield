@@ -34,7 +34,7 @@ import { MedallionStrip } from '../components/MedallionStrip';
 import { Segmented } from '../components/Segmented';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
-import { TicketReward, TicketSeam, seamAt } from '../components/ZikrTicket';
+import { SEAM, TicketSeam, seamAt } from '../components/ZikrTicket';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette, nastaliq } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { useStaged } from '../deferred';
@@ -143,8 +143,6 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   // under the ticket's line, and its kind) steps aside so the dhikr's own text keeps a few lines (audit, 21 Dec:
   // 320×568, font 1.3, one line of it showed).
   const tight = shortScreen && fontScale > 1.15;
-  // The medal on the ticket's line.
-  const medal = shortScreen ? 42 : 54;
   // A soft fade at the card's foot while more text lies below.
   const [moreBelow, setMoreBelow] = useState(false);
   const scrollBox = useRef({ box: 0, content: 0, y: 0 });
@@ -524,7 +522,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               }}
             >
             <Pressable testID="zikr-text-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.textGrow}>
-              <View testID="zikr-upper" style={[styles.textPad, { minHeight: Math.max(0, seamAt(headH, boxH) - medal / 2) }]}>
+              <View testID="zikr-upper" style={[styles.textPad, { minHeight: Math.max(0, seamAt(headH, boxH) - SEAM / 2) }]}>
               {surah.basmala ? (
                 <Text testID="basmala" style={[styles.zikrText, styles.basmala, { color: pal.chipInk, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>
                   {surah.basmala}
@@ -548,22 +546,28 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
               ) : null}
               </View>
               <View onLayout={(e) => { seamY.current = e.nativeEvent.layout.y; }}>
-                <TicketSeam icon={zikr.icon} kind={kind} palette={pal} size={medal} label={zikr.virtue ? t.azkar.reward : title} />
+                <TicketSeam palette={pal} />
               </View>
               <View testID="virtue" style={styles.stub}>
                 {zikr.virtue ? (
-                  <TicketReward text={en ? en.virtue : zikr.virtue.text} source={en ? en.source : zikr.virtue.source} palette={pal} lang={lang} />
+                  <>
+                    <View style={styles.rewardHead}>
+                      <Text accessibilityRole="header" style={[styles.virtueTitle, { color: pal.chipInk }]}>{t.azkar.reward}</Text>
+                      {zikr.proof || zikr.hisn ? (
+                        <Pressable testID="virtue-details" accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={toggleDetails} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+                          <Text style={[styles.detailsText, { color: pal.muted }]}>{details ? t.azkar.hideDetails : t.azkar.details}</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    <Text testID="virtue-text" style={[styles.rewardText, { color: pal.ink }, nastaliq(lang, 15)]}>{en ? en.virtue : zikr.virtue.text}</Text>
+                    <Text testID="virtue-source" style={[styles.rewardSource, { color: pal.muted }]}>{en ? en.source : zikr.virtue.source}</Text>
+                  </>
                 ) : notice ? (
                   // The opening line has no narrated reward: where it comes from is said in its place.
                   <Text testID="zikr-notice" style={[styles.notice, { color: pal.muted }, nastaliq(lang, 14)]}>{notice}</Text>
                 ) : null}
-                {zikr.proof || zikr.hisn ? (
-                  <Pressable testID="virtue-details" accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={toggleDetails} hitSlop={{ top: 6, bottom: 6, left: 12, right: 12 }} style={styles.detailsBtn}>
-                    <Text style={[styles.detailsText, { color: pal.chipInk }]}>{details ? t.azkar.hideDetails : t.azkar.details}</Text>
-                  </Pressable>
-                ) : null}
                 {details && (zikr.proof || zikr.hisn) ? (
-                  <View testID="virtue-more" style={[styles.virtue, styles.wide, { backgroundColor: pal.chip }]}>
+                  <View testID="virtue-more" style={[styles.virtue, styles.detailsBox, { backgroundColor: pal.chip }]}>
                     {/* The evidence from the Quran and the authentic Sunnah comes first, in every language (Mohamed, 20 Dec). */}
                     {zikr.proof ? (
                       <View testID="virtue-proof" style={zikr.hisn ? [styles.proof, { borderBottomColor: pal.track }] : styles.proofAlone}>
@@ -699,10 +703,12 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   textGrow: { flexGrow: 1 },
   textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 12 },
-  stub: { flexGrow: 1, alignItems: 'center', gap: 2, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
-  wide: { alignSelf: 'stretch' },
+  stub: { flexGrow: 1, gap: 2, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
+  rewardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  rewardText: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 26 },
+  rewardSource: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20 },
+  detailsBox: { marginTop: 8 },
   proofAlone: { gap: 4 },
-  detailsBtn: { minHeight: 32, paddingHorizontal: 14, justifyContent: 'center' },
   detailsText: { fontFamily: FONTS.semibold, fontSize: 13 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   basmala: { textAlign: 'center', marginBottom: 6 },
@@ -724,7 +730,7 @@ const styles = StyleSheet.create({
   more: { alignSelf: 'stretch', borderRadius: 18, padding: 16, gap: 8 },
   moreTitle: { fontFamily: FONTS.bold, fontSize: 16 },
   moreHadith: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
-  notice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, textAlign: 'center' },
+  notice: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24 },
   primary: { minHeight: 48, alignSelf: 'stretch', paddingHorizontal: 22, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   // The full width of the button (Mohamed, 21 Dec: «تصفح الأذكار من» with no «جديد»): a label shrink-wrapped by
   // `alignItems: 'center'` was measured short on Android and its last word fell to a clipped second line.

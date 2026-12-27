@@ -1316,15 +1316,13 @@ export const pt: Strings = {
     adhanScreenAllow: 'Para que isto funcione, permita que a aplicação apareça sobre o ecrã de bloqueio',
     adhanScreenAllowButton: 'Permitir',
     /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    nextPrayer: { title: 'Próxima oração', show: 'Notificação da próxima oração', hint: 'Uma só vez, a meio entre duas orações, sem som; desaparece no adhan', next: 'Próxima oração: {name}', at: 'às {time}' },
     adhanService: {
       title: 'Serviço do adhan',
-      show: 'Inicia sozinho com o telemóvel',
-      hint: 'Mantém o adhan pronto com a aplicação fechada, com uma notificação discreta da próxima oração',
+      show: 'Manter a aplicação sempre ativa',
+      hint: 'Só se o seu telemóvel fecha as aplicações e perde o adhan. O Android exige então uma notificação permanente',
       allow: 'Para o serviço funcionar, permita “Alarmes e lembretes”',
       until: (day) => `O adhan está guardado até ${day}`,
-      next: 'Próxima oração: {name}',
-      at: 'às {time}',
-      iqama: 'Iqama: {name}',
     },
     iqama: { title: 'Iqama', after: 'Minutos depois do adhan', none: 'Nenhuma', other: 'Outro', input: 'Quantos minutos depois do adhan?', hint: 'A contagem começa no adhan. Depois ouve «Qad qamat as-salah» de al-Masjid al-Haram, ou o telemóvel vibra com força se estiver em silêncio.', friday: 'Sem alerta no Dhuhr de sexta-feira: o sermão segue o adhan.', test: 'Ouvir a iqama', summary: (n) => `Iqama ${n} min depois` },
     silence: {

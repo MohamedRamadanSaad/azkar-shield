@@ -27,6 +27,8 @@ adb shell appops set $P SCHEDULE_EXACT_ALARM allow 2> /dev/null || true
 adb root > /dev/null 2>&1 || true
 adb wait-for-device
 adb shell settings put global auto_time 0
+# A slow emulator's own «isn't responding» covered the welcome page (Android 15, 27 Dec).
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c || true
 say "| when | service | foreground | guard alarms | processes |"
 say "|---|---|---|---|---|"
@@ -71,7 +73,7 @@ at() { # name line
 }
 at "the next adhan" 2
 at "an adhan three weeks later, never opened" 3
-# «الصلاة القادمة» in the service's notification, and an iqama (Mohamed, 27 Dec): its countdown after the adhan, then
+# «الصلاة القادمة» once, midway between two prayers, and an iqama (Mohamed, 27 Dec):
 # its sound, and on a silent phone the strong vibration instead. The iqama is written into the phone's own list.
 words() { adb shell dumpsys notification --noredact | python3 -c "
 import re, sys
@@ -83,8 +85,23 @@ for r in re.split(r'(?=NotificationRecord\\()', s):
 " | sort -u; }
 shade() { adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 4; adb exec-out screencap -p > "$1.png" 2> /dev/null || true; adb shell cmd statusbar collapse; }
 clock() { adb shell "date -u @$1" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1; }
-say ""; say "the service's notification:"; say "$(words)"
-shade service
+adb shell cat $FILE > guard2.xml
+adb shell date +%s | tr -d '\r' > now.txt
+python3 - <<'PY3' > middle.txt
+import html, json, re
+s = open('guard2.xml', encoding='utf-8').read()
+now = int(open('now.txt').read() or 0) * 1000
+p = [x['at'] for x in json.loads(html.unescape(re.search(r'<string name="prayers">(.*?)</string>', s, re.S).group(1)))]
+a, b = next((a, b) for a, b in zip(p, p[1:]) if (a + b) / 2 > now + 600000)
+print(int((a + b) / 2000)); print(b // 1000)
+PY3
+M=$(sed -n 1p middle.txt); B=$(sed -n 2p middle.txt)
+clock $((M - 120)); sleep 8; say ""; say "before the middle:"; say "$(words)"
+# The phone may put this alarm off a little: ten minutes of the clock, by hand.
+clock $((M + 20)); sleep 25; say "at the middle:"; say "$(words)"; shade middle
+adb logcat -c || true
+clock $((M + 300)); sleep 15; say "five minutes later, said again: $(adb logcat -d -s AdhanGuard | grep -c "the next prayer said")"
+clock $((B - 25)); sleep 55; say "at the prayer, still there: $(words | grep -c next_prayer), its adhan: $(notes | grep -oE 'tag=[0-9-]+:[a-z]+ ' | tail -1)"
 adb shell date +%s | tr -d '\r' > now.txt
 adb shell cat $FILE > guard2.xml
 python3 - <<'PY2' > iqama.txt
