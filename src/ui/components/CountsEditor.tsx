@@ -27,6 +27,7 @@ import { Segmented } from './Segmented';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { inLangDigits } from '../../i18n/format';
 import { useUi } from '../useUi';
+import { useBackStep } from '../backSteps';
 
 const STAR = '#2F6FE0';
 
@@ -157,6 +158,7 @@ export function CountsEditor({ visible, onClose, withOptions = false }: { visibl
   const { t, f, rtl, lang, tokens: c } = useUi();
   // The zikr whose text is open over the list.
   const [preview, setPreview] = useState<string | null>(null);
+  useBackStep(visible && preview !== null, () => setPreview(null));
   const [tab, setTab] = useState<Tab>('order');
   const options = withOptions && tab === 'options';
   // What the azkar settings were when the sheet opened: «إلغاء» puts them back (Mohamed, 5 Dec).

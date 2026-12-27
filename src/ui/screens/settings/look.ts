@@ -52,6 +52,8 @@ export const styles = StyleSheet.create({
   h2: { fontFamily: FONTS.semibold, fontSize: 14, marginTop: 10 },
   card: { paddingHorizontal: 14, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, gap: 8 },
+  /** A prayer's row: up to four lines, never touching the line under them. */
+  rowLines: { paddingVertical: 8 },
   rowTitle: { fontFamily: FONTS.semibold, fontSize: 15 },
   rowHint: { fontFamily: FONTS.regular, fontSize: 12 },
   grow: { flex: 1, gap: 2 },

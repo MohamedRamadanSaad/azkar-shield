@@ -5,7 +5,7 @@
  */
 import { RIYADH_SOURCE } from '../../data/riyadhToc';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { HADEETHENC } from '../../data/hadeethenc';
+import { HADEETHENC } from '../../data/hadeethencMeta';
 import { QURAN_SOURCE, SARF_SOURCE, TAFSIRS, TAFSIR_SOURCE, TAJWEED_SOURCE } from '../../data/quranMeta';
 import { TILAWA_LICENSE } from '../../data/tasmeeModels';
 import { AUDIO_SOURCE } from '../../domain/quranSettings';

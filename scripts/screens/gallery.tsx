@@ -30,6 +30,7 @@ import { memoryStatsStore } from '../../src/services/statsDb';
 import { addListen as addQuranListen, addSeconds as addQuranSeconds, EMPTY_LOG as EMPTY_QURAN_LOG, type QuranLog } from '../../src/domain/quranStats';
 import { TAFSIR_GROUP_STARTS } from '../../src/data/tafsirGroups';
 import { quranId } from '../../src/domain/talibSources';
+import { LoadingMark } from '../../src/ui/heavy';
 import { memoryQuran } from '../../src/services/quranText';
 import { newPlan, schedule, todayOf, type WirdPlan } from '../../src/domain/wird';
 import { QuranNotesScreen } from '../../src/ui/screens/QuranNotesScreen';
@@ -458,7 +459,8 @@ const services = {
   reschedule: async () => undefined,
   updateWidgets: async () => undefined,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  quran: memoryQuran(require('../quran/sample.json')),
+  // «mushaf-loading» (27 Dec): a page that is still being read.
+  quran: page.endsWith('mushaf-loading') ? { ...memoryQuran(require('../quran/sample.json')), page: () => new Promise<never>(() => undefined) } : memoryQuran(require('../quran/sample.json')),
   stats: memoryStatsStore(page === 'app-live' ? undefined : page === 'stats-store' ? STORE_MONTH : { sessions: [rec(22, 'm', 14), rec(23, 'm', 11), rec(23, 'e', 16), rec(24, 'm', 12), rec(24, 'e', 18), rec(26, 'e', 17), rec(27, 'm', 13), partial(25, 'm', [8, 20]), partial(26, 'm', [8]), partial(27, 'e', [8, 20, 25])], extras: { '2026-11-24': 33 } }),
 };
 const noop = () => undefined;
@@ -620,7 +622,7 @@ function AcademyPage() {
     void (async () => {
       const api = demoAcademyApi(() => NOW, 0);
       const role = ACADEMY_STAFF.includes(what) ? (what in ACADEMY_RUN || ['announced', 'announce', 'dates', 'table', 'publish', 'judge', 'request', 'marks', 'alerts-staff'].includes(what) ? 'admin' : 'teacher') : 'student';
-      const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', guardian: 'محمد علي', guardianOk: true, juz: 5, mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
+      const form = { name: 'عبدالرحمن محمد علي', day: '10', month: '5', year: '2015', gender: 'm', grade: 'p6', guardian: 'محمد علي', guardianOk: true, juz: 5, contact: null, contactIso: '', message: 'أحفظ خمسة أجزاء، وأرجو أن أتمّ حفظ القرآن مع شيخ يصحّح لي التلاوة.', mutun: ['الأربعون النووية'], sahabi: 'عبدالله بن مسعود' } as const;
       const login = await api.send<never>('POST', 'login/start', { phone: '+201001234567' });
       const { academies } = await api.get<{ academies: Academy[] }>('academies');
       const place = academies[0];
@@ -1280,6 +1282,8 @@ function Page() {
           {page === 'mushaf-full' ? <Press id="mushaf-full" /> : null}
         </Frame>
       );
+    case 'mushaf-loading':
+    case 'mushaf-night-mushaf-loading':
     case 'mushaf-plain-white':
     case 'mushaf-plain-green':
     case 'mushaf-plain-blue':
@@ -1480,6 +1484,8 @@ function Page() {
           {page === 'home-tasmee' || page === 'home-iqama' ? null : <ScrollTo id={page === 'home-quran' ? 'home-sec-quran' : page === 'home-now' ? 'home-sec-now' : page === 'home-times' ? 'home-sec-times' : 'home-sec-books'} />}
         </Frame>
       );
+    case 'hadith-loading':
+      return <Frame tab="hadith"><LoadingMark icon="hadith" color="#2563EB" /></Frame>;
     case 'home-loading':
       // The home page's heavy sections while they come in (20 Dec): the shield placeholder in their place.
       return (

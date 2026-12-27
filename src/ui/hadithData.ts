@@ -62,6 +62,9 @@ export function hadithData(lang: Lang = 'ar'): HadithData {
   return data;
 }
 
+/** Whether `hadithData` answers at once: read before in this run. */
+export const hadithReady = (lang: Lang): boolean => cache.has(lang);
+
 /** The encyclopedia's page for a hadith, in the app language when it has a translation of it. */
 export const hadithUrl = (id: number, lang: Lang = 'ar', translated = false) =>
   `https://hadeethenc.com/${translated && lang !== 'ar' ? lang : 'ar'}/browse/hadith/${id}`;

@@ -84,9 +84,3 @@ export function Deferred({ ready, height, radius, testID, children }: { ready: b
   if (ready) return <>{children}</>;
   return late ? <Loading height={height} radius={radius} testID={testID} /> : null;
 }
-
-/** A placeholder for a real wait (a page read from the database): nothing for a short moment, then <Loading>. */
-export function LoadingSoon({ height, radius, testID }: { height: number; radius?: number; testID?: string }) {
-  const late = useLate();
-  return late ? <Loading height={height} radius={radius} testID={testID} /> : null;
-}

@@ -7,6 +7,7 @@ import type { Settings } from '../../src/domain/types';
 import { pageOf } from '../../src/domain/wird';
 import { MushafScreen } from '../../src/ui/screens/MushafScreen';
 import { renderWithApp, wordTint } from '../helpers';
+import { takeBackStep } from '../../src/ui/backSteps';
 
 // The engine and the microphone are native: here a fake session the test drives.
 const mockFake: { onEvents: ((e: TasmeeEvent[]) => void) | null; have: boolean; passage: unknown; stopped: number; switched: unknown[] } = { onEvents: null, have: false, passage: undefined, stopped: 0, switched: [] };
@@ -81,8 +82,8 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     // A different word stops the page there too (Mohamed, 20 Dec), in both modes.
     expect(screen.getByTestId('tasmee-status').props.children).toBe('كلمة مختلفة');
     expect(screen.getByTestId('tasmee-held-card')).toBeTruthy();
-    // With the text hidden the card names only the ayah; the reader carries on, and the marked word opens its note.
-    expect(screen.getByTestId('tasmee-held-text').props.children).toBe('ارجع إلى الآية ٢');
+    // The card says the rule and the word, with no explanation, in both modes (Mohamed, 27 Dec); the reader carries on, and the marked word opens its note.
+    expect(screen.getByTestId('tasmee-held-text').props.children).toBe('ٱلۡحَمۡدُ');
     await fireEvent.press(screen.getByTestId('tasmee-held-go'));
     await fireEvent.press(await screen.findByTestId('tasmee-word-1-0'));
     expect(await screen.findByText('كلمة مختلفة')).toBeTruthy();
@@ -96,6 +97,45 @@ describe('«التسميع» on the mushaf page (design أ)', () => {
     // Stopped in ayah 2: only that far is recorded, and the summary says where the phone stopped following.
     expect(screen.getByTestId('tasmee-followed').props.children).toBe('تابعك الجهاز إلى الفاتحة، الآية ٢، وما بعده لم يُسمَّع في هذا التسميع.');
     await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ from: 0, to: 1, memo: 1, pron: 0 }));
+  });
+
+  // Mohamed, 27 Dec: said again rightly, the mistake leaves the page; the record keeps that he slipped and corrected it.
+  it('takes a corrected mistake off the page and keeps it in the record; back goes one page at a time', async () => {
+    mockFake.have = true;
+    const { services } = await renderWithApp(<MushafScreen page={1} onBack={jest.fn()} />, { settings: ready });
+    await layout();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-choice-page'));
+    await fireEvent.press(screen.getByTestId('tasmee-begin'));
+    await waitFor(() => expect(mockFake.onEvents).not.toBeNull());
+    const at = (word: number, start = 1) => ({ type: 'position' as const, state: 'locked' as const, observed: [{ word: { surah: 1, ayah: 2, word }, span: { start: { surah: 1, ayah: 2, word: start }, end: { surah: 1, ayah: 2, word } } }] });
+    await emit([at(4), { type: 'checker', id: 'a', state: 'confirmed', errorClass: 'wrong_word', location: { surah: 1, ayah: 2, word: 2 } }]);
+    expect(screen.getByTestId('tasmee-held-card')).toBeTruthy();
+    await emit([at(1)]);
+    await emit([at(2)]);
+    await emit([at(3)]);
+    expect(screen.queryByTestId('tasmee-held-card')).toBeNull();
+    expect(screen.queryByTestId('tasmee-note-card')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tasmee-finish'));
+    expect((await screen.findByTestId('tasmee-count-fixed')).props.children).toBe('١');
+    expect(screen.getByTestId('tasmee-count-different').props.children).toBe('٠');
+    expect(screen.getByTestId('tasmee-place-fixed')).toHaveTextContent('✓ صحّحتها');
+    await waitFor(() => expect(lastSaved(services).quran.tasmee.history[0]).toMatchObject({ memo: 0, fixed: 1, notes: [{ k: 'different', g: 1, w: 1, f: true }] }));
+
+    // «التسميعات السابقة»: details, then back to the list, then to the choices, then the sheet closes.
+    await act(async () => void takeBackStep());
+    expect(screen.queryByTestId('tasmee-summary')).toBeNull();
+    await fireEvent.press(screen.getByTestId('mushaf-tasmee'));
+    await fireEvent.press(await screen.findByTestId('tasmee-history-open'));
+    await fireEvent.press(await screen.findByTestId('tasmee-record-details-0'));
+    expect(await screen.findByTestId('tasmee-details-back')).toBeTruthy();
+    await act(async () => void takeBackStep());
+    expect(screen.getByTestId('tasmee-record-0')).toBeTruthy();
+    await act(async () => void takeBackStep());
+    expect(screen.getByTestId('tasmee-begin')).toBeTruthy();
+    await act(async () => void takeBackStep());
+    expect(screen.queryByTestId('tasmee-begin')).toBeNull();
+    expect(takeBackStep()).toBe(false);
   });
 
   // Mohamed, 19 Dec: «يوقنون مفيهاش ر اصلا ليه الملاحظه ده». A haraka note says what it is about, and the

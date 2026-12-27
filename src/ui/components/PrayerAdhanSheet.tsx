@@ -172,7 +172,7 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
             />
           ) : null}
           {draft.iqama ? <Text testID="iqama-summary" style={[styles.choiceTitle, { color: c.accent }]}>{`${q.summary(f.num(draft.iqama))}${t.common.comma}${f.clock(new Date(at.getTime() + draft.iqama * 60_000))}`}</Text> : null}
-          <Text style={[styles.hint, { color: c.muted }]}>{prayer === 'dhuhr' ? `${q.hint} ${q.friday}` : q.hint}</Text>
+          <Text style={[styles.hint, styles.iqamaHint, { color: c.muted }]}>{prayer === 'dhuhr' ? `${q.hint} ${q.friday}` : q.hint}</Text>
           <Pressable testID="iqama-test" accessibilityRole="button" onPress={testIqama} style={[styles.btn, styles.iqamaTest, { borderColor: c.accent }]}>
             <Icon name={playing === 'iqama' ? 'close' : 'play'} size={16} color={c.accent} />
             <Text style={[styles.btnText, { color: c.accent }]}>{playing === 'iqama' ? t.settings.preAlarm.stop : q.test}</Text>
@@ -227,8 +227,10 @@ const styles = StyleSheet.create({
   label: { fontFamily: FONTS.semibold, fontSize: 13.5, marginTop: 4 },
   iqama: { gap: 6, marginTop: 4 },
   iqamaTest: { flex: 0, alignSelf: 'flex-start', paddingHorizontal: 16 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // Room at its end, so a line's last space never passes the sheet's edge.
+  iqamaHint: { paddingEnd: 4 },
+  chip: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, borderRadius: 14, borderWidth: 1, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: FONTS.semibold, fontSize: 14.5 },
   input: { minHeight: MIN_TOUCH + 4, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontFamily: FONTS.semibold, fontSize: 16 },
   choices: { gap: 8 },

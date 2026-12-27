@@ -150,7 +150,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
       <Heading>{A.home.tasks}</Heading>
       <Card>
         <AzkarRows day={live} finished={finished} nav={nav} />
-        <Row testID="academy-prayers-row" lead={<Tile icon="mosque" hue={HUES.green} />} title={A.home.prayers} sub={said === null ? A.home.excused : A.home.answered(f.num(said), f.num(5))} end={said === 5 || said === null ? <Check /> : <Pill text={`${f.num(said)}/${f.num(5)}`} />} onPress={() => nav.go({ at: 'prayers' })} />
+        <Row testID="academy-prayers-row" lead={<Tile icon="mosque" hue={HUES.green} />} title={A.home.prayers} sub={said === null ? A.home.excused : !said ? A.home.unanswered : A.home.answered(f.num(said), f.num(5))} end={said === 5 || said === null ? <Check /> : <Pill text={`${f.num(said)}/${f.num(5)}`} />} onPress={() => nav.go({ at: 'prayers' })} />
         <Row testID="academy-dhikr-row" last lead={<Tile icon="repeat" hue={HUES.blue} />} title={A.home.dhikr} sub={A.home.dhikrHint} end={<Pill hue={HUES.blue} text={f.num(live.dhikr)} />} onPress={() => nav.go({ at: 'dhikr' })} />
       </Card>
       <Card>

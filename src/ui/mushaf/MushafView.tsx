@@ -8,13 +8,14 @@
  * (today's portion, with «قرأت ورد اليوم» outside this view).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
-import { LoadingSoon } from '../deferred';
+import { FlatList, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { pageOf } from '../../domain/wird';
+import { LoadingMarkSoon } from '../heavy';
 import type { MushafLine, QuranText } from '../../services/quranText';
 import { useApp } from '../../state/AppState';
 import { BookPager } from './BookPager';
 import type { MushafLook } from '../../domain/quranSettings';
-import { insetsOf, MIN_PITCH, MushafPage, REFERENCE_EM, type AyahWord, type MushafPageProps, type Tints } from './MushafPage';
+import { insetsOf, linePlace, linesOf, MIN_PITCH, MushafPage, REFERENCE_EM, type AyahWord, type Follow, type MushafPageProps, type Tints } from './MushafPage';
 import { PageSide, PlainPageFoot, type MushafColors } from './mushafArt';
 
 export const TOTAL_MUSHAF_PAGES = 604;
@@ -73,11 +74,13 @@ interface Props {
   readonly quarterLabel?: (n: number) => string;
   /** Another riwaya (Mohamed, 15 Dec): its pages, its font and its sura ayah counts. Hafs by default. */
   readonly source?: Pick<QuranText, 'page'>;
+  /** The place being heard or recited: where the page is taller than its room, it moves by itself to keep it in view. */
+  readonly follow?: Follow | null;
   readonly font?: string;
   readonly suraAyas?: readonly number[];
 }
 
-export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel, source, font, suraAyas }: Props) {
+export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, ayahLabel, pageNumber, sideLabel, goTo, full = false, look = 'green', bold = false, quarterLabel, source, font, suraAyas, follow = null }: Props) {
   const footerH = full ? 0 : FOOTER_H;
   const app = useApp();
   const quran = source ?? app.quran;
@@ -104,6 +107,27 @@ export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, a
     if (goTo && list.current && size) list.current.scrollToIndex({ index: indexOf(goTo.page), animated: true });
   }, [goTo, size, indexOf]);
 
+  const followPage = follow ? pageOf(follow.g) : 0;
+  const at = useMemo(() => follow, [follow?.g, follow?.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Pages one under the other: the whole list moves.
+  const offset = useRef(0);
+  useEffect(() => {
+    if (mode !== 'scroll' || !at || !size) return undefined;
+    let live = true;
+    void loadPage(quran, followPage)
+      .then((lines) => {
+        const l = live ? linesOf(lines, at) : null;
+        if (!l) return;
+        const { top, pitch } = linePlace(lines, followPage, pageH - 8, look);
+        const y = keepInView(itemLen * (followPage - 1) + 8 + top, l, pitch, offset.current, size.h);
+        if (y !== null) list.current?.scrollToOffset({ offset: y, animated: true });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [mode, at, followPage, size, quran, pageH, itemLen, look]);
+
   const renderItem = useCallback(
     ({ item }: { item: number }) => (
       <PageItem
@@ -125,9 +149,10 @@ export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, a
         quarterLabel={quarterLabel}
         font={font}
         suraAyas={suraAyas}
+        follow={item === followPage ? at : null}
       />
     ),
-    [quran, size, pageH, c, tints, onAyah, onWordLong, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel, font, suraAyas],
+    [quran, size, pageH, c, tints, onAyah, onWordLong, ayahLabel, pageNumber, sideLabel, mode, footerH, look, bold, quarterLabel, font, suraAyas, followPage, at],
   );
 
   return (
@@ -142,6 +167,8 @@ export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, a
           data={data}
           keyExtractor={String}
           renderItem={renderItem}
+          onScroll={({ nativeEvent: e }) => (offset.current = e.contentOffset.y)}
+          scrollEventThrottle={64}
           horizontal={mode === 'pages'}
           style={flip ? styles.ltr : undefined}
           pagingEnabled={mode === 'pages'}
@@ -158,6 +185,19 @@ export function MushafView({ page, mode, c, tints, onAyah, onWordLong, onPage, a
       ) : null}
     </View>
   );
+}
+
+/**
+ * Where to move so that the lines `l` show, with two more after them for what comes next; null when they do already.
+ * The first line goes a quarter down from the top, so what was just said stays in sight.
+ */
+export function keepInView(start: number, l: readonly [number, number], pitch: number, offset: number, room: number): number | null {
+  const first = start + l[0] * pitch;
+  const last = start + (l[1] + 1) * pitch;
+  if (first >= offset && last + 2 * pitch <= offset + room) return null;
+  // An ayah longer than the room: its beginning is enough.
+  if (first >= offset && first <= offset + room * 0.3) return null;
+  return Math.max(0, first - room * 0.25);
 }
 
 function PageItem(p: {
@@ -179,6 +219,7 @@ function PageItem(p: {
   quarterLabel?: (n: number) => string;
   font?: string;
   suraAyas?: readonly number[];
+  follow: Follow | null;
 }) {
   const [lines, setLines] = useState<MushafLine[] | null>(() => cacheOf(p.quran).get(p.n) ?? null);
   // The plain page nearly reaches the screen's edges; the framed page keeps 10 on each side for its band.
@@ -204,11 +245,24 @@ function PageItem(p: {
       live = false;
     };
   }, [p.n, p.quran, lines]);
+  // A page taller than its room moves with the place being heard or recited (Mohamed, 27 Dec: «لما الآية تكون تحت
+  // المصحف يعمل سكرول لوحده»), and stays where the reader put it while that place is in view.
+  const scroller = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const tall = !!lines && needH > p.h - 8;
+  useEffect(() => {
+    if (!tall || !lines || !p.follow) return;
+    const l = linesOf(lines, p.follow);
+    if (!l) return;
+    const { top, pitch } = linePlace(lines, p.n, scrollH, p.look);
+    const y = keepInView(8 + top, l, pitch, offset.current, p.h);
+    if (y !== null) scroller.current?.scrollTo({ y, animated: true });
+  }, [tall, lines, p.follow, p.n, p.h, p.look, scrollH]);
   return (
     <View style={{ width: p.w, height: p.h + p.footerH + p.gap, paddingBottom: p.gap }}>
       {lines && needH > p.h - 8 ? (
         // A short screen: the page keeps a readable size and scrolls, instead of squeezing its lines.
-        <ScrollView testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
+        <ScrollView ref={scroller} onScroll={({ nativeEvent: e }) => (offset.current = e.contentOffset.y)} scrollEventThrottle={64} testID={`mushaf-page-scroll-${p.n}`} style={{ height: p.h }} contentContainerStyle={styles.pageScroll} nestedScrollEnabled>
           <MushafPage page={p.n} lines={lines} width={pageW} height={scrollH} c={p.c} tints={p.tints} onAyah={p.onAyah} onWordLong={p.onWordLong} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
         </ScrollView>
       ) : (
@@ -216,8 +270,8 @@ function PageItem(p: {
           {lines ? (
             <MushafPage page={p.n} lines={lines} width={pageW} height={p.h - 8} c={p.c} tints={p.tints} onAyah={p.onAyah} onWordLong={p.onWordLong} ayahLabel={p.ayahLabel} look={p.look} bold={p.bold} font={p.font} suraAyas={p.suraAyas} />
           ) : (
-            // A page still being read: the app's placeholder after a short moment (20 Dec), not a spinner.
-            <LoadingSoon height={Math.max(120, p.h - 8)} radius={12} testID={`mushaf-page-loading-${p.n}`} />
+            // A page still being read: a small mark in the middle after a short moment (27 Dec), not a block of its size.
+            <LoadingMarkSoon icon="quran" color={p.c.green} ink={p.c.muted} testID={`mushaf-page-loading-${p.n}`} />
           )}
         </View>
       )}

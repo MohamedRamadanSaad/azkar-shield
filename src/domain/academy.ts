@@ -66,6 +66,9 @@ export interface Student {
   readonly mutun: readonly string[];
   readonly sahabi: string;
   readonly guardian: string;
+  /** What he wrote with his request (27 Dec): the number to write to him on, digits only, and his message. */
+  readonly contact?: string;
+  readonly message?: string;
   readonly circleId?: string;
   /** The name of his picture, '' for none; absent from a server before it. */
   readonly photo?: string;
@@ -435,12 +438,17 @@ export interface JoinForm {
   readonly grade: SchoolYear | '';
   readonly guardian: string;
   readonly guardianOk: boolean;
+  /** The WhatsApp number the academy writes to: null until touched (the one he signs in with), and its country. */
+  readonly contact: string | null;
+  readonly contactIso: string;
+  /** «رسالتك للأكاديمية»: he must say why he joins. */
+  readonly message: string;
   /** null until chosen: «لا أحفظ بعد» is 0. */
   readonly juz: number | null;
   readonly mutun: readonly string[];
   readonly sahabi: string;
 }
-export const EMPTY_FORM: JoinForm = { name: '', day: '', month: '', year: '', gender: '', grade: '', guardian: '', guardianOk: false, juz: null, mutun: [], sahabi: '' };
+export const EMPTY_FORM: JoinForm = { name: '', day: '', month: '', year: '', gender: '', grade: '', guardian: '', guardianOk: false, contact: null, contactIso: '', message: '', juz: null, mutun: [], sahabi: '' };
 
 export const isDayKey = (s: string) => {
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s);
@@ -455,7 +463,7 @@ export function birthOf(f: Pick<JoinForm, 'day' | 'month' | 'year'>): string | n
 }
 export const ageOn = (birth: string, day: string) => Number(day.slice(0, 4)) - Number(birth.slice(0, 4)) - (day.slice(5) < birth.slice(5) ? 1 : 0);
 
-export type JoinField = 'name' | 'birth' | 'gender' | 'grade' | 'guardian' | 'guardianOk' | 'juz' | 'sahabi';
+export type JoinField = 'name' | 'birth' | 'gender' | 'grade' | 'guardian' | 'guardianOk' | 'juz' | 'sahabi' | 'contact' | 'message';
 const NAME = /^[\p{L}\p{M}'’-]{2,}( [\p{L}\p{M}'’-]{2,}){2,}$/u;
 export const tidyName = (s: string) => s.replace(/\s+/g, ' ').trim();
 
@@ -478,6 +486,11 @@ export function joinProblems(f: JoinForm, today: string, step: 1 | 2): JoinField
     if (!f.guardianOk) out.push('guardianOk');
   }
   return out;
+}
+
+/** A request to an academy: who he is, where it writes to him, and why he joins (Mohamed, 27 Dec: a must). */
+export function askProblems(f: JoinForm, contact: { readonly code: string; readonly local: string }, today: string): JoinField[] {
+  return [...joinProblems(f, today, 1), ...(phoneProblem(contact.code, contact.local) ? (['contact'] as const) : []), ...(f.message.trim().length < 3 ? (['message'] as const) : [])];
 }
 
 // ---- ayahs -------------------------------------------------------------------------------------

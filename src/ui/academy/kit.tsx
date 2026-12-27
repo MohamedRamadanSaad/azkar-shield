@@ -1,5 +1,5 @@
 /** The pieces the academies' pages are built of, as the board drew them, in the app's own colours. */
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ayahCount, ayahsIn, initialOf, type Ayah } from '../../domain/academy';
@@ -38,15 +38,44 @@ export function useRed() {
   return RED[useUi().tokens.mode];
 }
 
+/** Told when the page's end comes near, so a long list adds its next rows only then (Mohamed, 27 Dec). */
+const PageEnd = createContext<Set<() => void> | null>(null);
+/** How many rows a long list draws at a time. */
+export const ROWS = 40;
+/** The first rows of a long list, and more each time the page's end comes near. All of them outside a page. */
+export function useRows<T>(items: readonly T[]): readonly T[] {
+  const ends = useContext(PageEnd);
+  const [count, setCount] = useState(ROWS);
+  const more = !!ends && count < items.length;
+  useEffect(() => {
+    if (!more || !ends) return undefined;
+    const add = () => setCount((n) => n + ROWS);
+    ends.add(add);
+    return () => {
+      ends.delete(add);
+    };
+  }, [more, ends]);
+  return more ? items.slice(0, count) : items;
+}
+
 /** A page: what scrolls, and its buttons kept at the bottom above the keyboard. */
 export function Page({ children, footer, testID }: { children: ReactNode; footer?: ReactNode; testID: string }) {
   const { tokens: c } = useUi();
   const { api } = useAcademy();
+  const [ends] = useState(() => new Set<() => void>());
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView testID={testID} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        testID={testID}
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={64}
+        onScroll={({ nativeEvent: e }) => {
+          if (e.contentOffset.y + 2 * e.layoutMeasurement.height > e.contentSize.height) [...ends].forEach((add) => add());
+        }}
+      >
         {api.demo ? <Text testID="academy-demo" style={[styles.demo, { color: c.ink, backgroundColor: tintOf(HUES.amber, c.mode === 'dark') }]}>{A.demo}</Text> : null}
-        {children}
+        <PageEnd.Provider value={ends}>{children}</PageEnd.Provider>
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </KeyboardAvoidingView>

@@ -160,7 +160,7 @@ describe('«التسميع»: what the page shows', () => {
     expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
     s = applyEvents(s, [chk('a', 'confirmed', 'wrong_word', 67, 1, 2)], wordsOf, false);
     // A different word stops the page there (20 Dec): veiled with the text hidden, marked with it shown.
-    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('different');
     expect(lookOf(s, { g: MULK1, w: 2 }, range, false)).toBe('different');
     s = applyEvents(s, [chk('a', 'resolved', 'wrong_word', 67, 1, 2)], wordsOf, false);
     expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
@@ -261,8 +261,8 @@ describe('«التسميع»: what the page shows', () => {
     // Not even on the word just before it (Mohamed, 21 Dec: «تتمنع تمامًا»).
     s = applyEvents(s, [pos(67, 2, 4, 0)], wordsOf, true, range);
     expect(s.notes.size).toBe(0);
-    // Once the reader has said its word: it shows.
-    s = applyEvents(s, [pos(67, 2, 5, 0)], wordsOf, true, range);
+    // Once the reader has passed its word, the word itself not heard: it shows.
+    s = applyEvents(s, [pos(67, 2, 6, 0)], wordsOf, true, range);
     expect([...s.notes.keys()]).toEqual(['d']);
     expect(s.deferred.size).toBe(0);
   });
@@ -363,7 +363,7 @@ describe('«التسميع»: a word left out stops the page', () => {
     expect(s.hold).toEqual({ id: 'w', at: { g: MULK1 + 1, w: 4 }, kind: 'different' });
     expect(s.furthest).toEqual({ g: MULK1 + 1, w: 4 });
     expect(s.read.has(`${MULK1 + 1}:5`)).toBe(false);
-    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, true)).toBe('different');
     expect(lookOf(s, { g: MULK1 + 1, w: 4 }, range, false)).toBe('different');
     expect(lookOf(s, { g: MULK1 + 1, w: 6 }, range, false)).toBe('plain');
     // Reading the word again lets go.
@@ -423,7 +423,7 @@ describe('«التسميع»: nothing is marked past the ayah the reader is in',
   });
 
   it('keeps a note in the next ayah aside, even a word or two ahead, until the reader is in that ayah', () => {
-    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 8, 0), chk('d', 'confirmed', 'wrong_word', 67, 2, 0)], wordsOf, false, range);
+    let s = applyEvents(EMPTY_LIVE, [pos(67, 1, 8, 0), chk('d', 'confirmed', 'wrong_word', 67, 2, 1)], wordsOf, false, range);
     expect(s.notes.size).toBe(0);
     expect(s.deferred.size).toBe(1);
     expect(s.hold).toBeNull();
@@ -431,10 +431,9 @@ describe('«التسميع»: nothing is marked past the ayah the reader is in',
     s = applyEvents(s, [pos(67, 1, 9, 8)], wordsOf, false, range);
     expect(s.notes.size).toBe(0);
     // Its first word alone is not yet the reader in it (the engine runs a word ahead at an ayah's end); its second is.
-    s = applyEvents(s, [pos(67, 2, 0, 0)], wordsOf, false, range);
-    expect(s.notes.size).toBe(0);
-    expect(s.furthest).toEqual({ g: MULK1, w: 9 });
-    s = applyEvents(s, [pos(67, 2, 1, 0)], wordsOf, false, range);
+    const alone = applyEvents({ ...s, deferred: new Map() }, [pos(67, 2, 0, 0)], wordsOf, false, range);
+    expect(alone.furthest).toEqual({ g: MULK1, w: 9 });
+    s = applyEvents(s, [pos(67, 2, 2, 0)], wordsOf, false, range);
     expect(s.read.has(`${MULK1 + 1}:0`)).toBe(true);
     expect([...s.notes.keys()]).toEqual(['d']);
     expect(s.deferred.size).toBe(0);
@@ -466,7 +465,7 @@ describe('«التسميع»: the engine going back', () => {
     expect(countsOf(s.notes.values()).different).toBe(1);
     expect(s.read.has(`${MULK1 + 1}:5`)).toBe(false);
     expect(s.read.has(`${MULK1 + 1}:6`)).toBe(false);
-    expect(lookOf(s, { g: MULK1 + 1, w: 5 }, range, true)).toBe('hidden');
+    expect(lookOf(s, { g: MULK1 + 1, w: 5 }, range, true)).toBe('different');
     expect(lookOf(s, { g: MULK1 + 1, w: 5 }, range, false)).toBe('different');
     // The engine judging it too leaves one note, and the stop stands.
     s = applyEvents(s, [chk('w', 'confirmed', 'wrong_word', 67, 2, 5)], wordsOf, false, range, textOf);
@@ -737,3 +736,43 @@ describe('«التسميع»: phrases set aside, and the licence shown', () => {
     expect(TILAWA_LICENSE).toMatch(/^MIT License\n\nCopyright \(c\) 2026 yazinsai/);
   });
 });
+
+// Mohamed, 27 Dec: «لو عاد الآية وقرأ الكلمة اللي أخطأ فيها صح المفروض الخطأ يتشال، بس تكون متسجلة إنه أخطأ فيها وصححها».
+// What the engine sent on real recitations with a mistake cut into them, then said again (tasmee-lab/fix.mjs).
+describe('«التسميع»: a mistake corrected in the same tasmee', () => {
+  const wrong = [pos(67, 1, 4, 4), chk('d', 'confirmed', 'wrong_word', 67, 1, 2)];
+  const after = (...events: TasmeeEvent[]) => events.reduce((s, e) => applyEvents(s, [e], wordsOf, true, range), applyEvents(EMPTY_LIVE, wrong, wordsOf, true, range));
+
+  it('goes from the page once he goes back and the word itself is heard, and is kept as corrected', () => {
+    const noted = after();
+    expect([noted.notes.size, noted.hold?.kind]).toEqual([1, 'different']);
+    const s = after(pos(67, 1, 1, 1), pos(67, 1, 2, 2), pos(67, 1, 3, 3));
+    expect([s.notes.size, s.hold]).toEqual([0, null]);
+    expect([...s.fixed!.values()]).toEqual([{ id: 'd', kind: 'different', at: { g: MULK1, w: 2 }, fixed: true }]);
+    expect(lookOf(s, { g: MULK1, w: 2 }, range, true)).toBe('read');
+    // Said from the word itself on, too.
+    expect(after(pos(67, 1, 3, 2)).fixed!.size).toBe(1);
+  });
+
+  it('stays when he reads on, or goes back and the engine passes over the word again', () => {
+    for (const s of [after(pos(67, 1, 5, 5), pos(67, 1, 6, 6)), after(pos(67, 1, 1, 1), pos(67, 1, 3, 0), pos(67, 1, 4, 2))]) {
+      expect([...s.notes.keys()]).toEqual(['d']);
+      expect(s.fixed!.size).toBe(0);
+    }
+  });
+
+  it('comes back when he says it wrongly once more', () => {
+    const s = after(pos(67, 1, 1, 1), pos(67, 1, 2, 2), pos(67, 1, 4, 4), chk('e', 'confirmed', 'wrong_word', 67, 1, 2));
+    expect([[...s.notes.keys()], s.fixed!.size, s.hold?.id]).toEqual([['e'], 0, 'e']);
+  });
+
+  it('is apart in the counts and in the saved record, and survives being saved', () => {
+    const s = after(pos(67, 1, 1, 1), pos(67, 1, 2, 2));
+    const notes = [...s.fixed!.values(), { id: 'x', kind: 'notHeard' as const, at: { g: MULK1, w: 7 } }];
+    expect(countsOf(notes)).toEqual({ different: 0, notHeard: 1, added: 0, pron: 0 });
+    const t = recordTasmee(DEFAULT_TASMEE, 1, MULK1, MULK1, notes);
+    expect(t.history[0]).toMatchObject({ memo: 1, pron: 0, fixed: 1, notes: [{ k: 'different', w: 2, f: true }, { k: 'notHeard', w: 7 }] });
+    expect(cleanTasmee(JSON.parse(JSON.stringify(t))).history[0]).toEqual(t.history[0]);
+  });
+});
+

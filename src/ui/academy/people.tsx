@@ -125,6 +125,7 @@ function StaffSheet({ member: x, data, staff, reload, onClose }: { member: Staff
     clear();
     setView(next);
   };
+  useBackStep(!!x && view !== 'main', () => to(view === 'remove' ? 'settings' : 'main'));
   const send = (body: object, close = true) =>
     void run(async () => {
       await api.send('POST', `staff/${x!.id}`, { staff, ...body });
@@ -199,7 +200,7 @@ export function PupilsPage() {
       setRefusing(null);
     });
   const write = (x: ManagedStudent) => {
-    openWhatsApp(x.phone, t.writeText(x.name, data.academy.name));
+    openWhatsApp(x.contact || x.phone, t.writeText(x.name, data.academy.name));
     // The other managers see that he was written to; a failure to say so changes nothing.
     void api.send('POST', `students/${x.id}`, { staff: staff.id, messaged: true }).then(reload).catch(() => undefined);
   };
@@ -220,6 +221,7 @@ export function PupilsPage() {
             <Card key={x.id} testID={`waiting-${x.id}`}>
               <Row lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={[age(x), A.juz(x.juz, f.num(x.juz)), circleOf(x) && t.byCode(circleOf(x))].filter(Boolean).join(A.comma)} />
               <Row last lead={<Tile icon="userCheck" hue={HUES.green} />} title={`\u2066+${x.phone}\u2069`} sub={x.messagedAt ? t.written(dayText(dateKey(new Date(x.messagedAt * 1000)), today, f)) : t.checked} />
+              {x.message ? <Hint testID={`message-${x.id}`}>{`«${x.message}»`}</Hint> : null}
               <View style={k.buttons}>
                 <Button testID={`write-${x.id}`} flex kind={x.messagedAt ? 'soft' : 'main'} icon="whatsapp" text={t.write} onPress={() => write(x)} />
                 <Button testID={`accept-${x.id}`} flex kind={x.messagedAt ? 'main' : 'soft'} text={t.accept} busy={busy && accepting?.id === x.id} onPress={() => setAccepting(x)} />
@@ -272,6 +274,7 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
     clear();
     setView(next);
   };
+  useBackStep(!!x && view !== 'main', () => to(view === 'remove' ? 'settings' : 'main'));
   const send = (body: object, close: boolean) =>
     void run(async () => {
       await api.send('POST', `students/${x!.id}`, { staff, ...body });
@@ -295,7 +298,7 @@ function PupilSheet({ x, data, staff, reload, onClose }: { x: ManagedStudent | n
               <>
                 {x.guardian ? <Hint>{`${A.request.guardian}: ${A.request.agreed(x.guardian)}`}</Hint> : null}
                 {error ? <Wrong>{wordOfError(error)}</Wrong> : null}
-                <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.phone, '')} />
+                <Button testID="pupil-write" kind="soft" icon="whatsapp" text={t.write} onPress={() => openWhatsApp(x.contact || x.phone, '')} />
                 <Button testID="pupil-move" kind="soft" icon="users" busy={busy} text={circle ? t.move : circlesOpen(data, x).length ? t.toCircle : t.toTeacher} onPress={() => setMoving(true)} />
                 <Button testID="pupil-settings" kind="soft" icon="settings" text={A.gone.settings} onPress={() => to('settings')} />
               </>

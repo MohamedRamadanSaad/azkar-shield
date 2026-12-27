@@ -2,9 +2,13 @@
  * The home tab opens at once (Mohamed, 20 Dec: the switch stuttered): the light part draws with the
  * tap, the heavy parts come in right after, each with the shield placeholder only if it is late.
  */
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { act, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Text } from 'react-native';
-import { deferral, Deferred, LoadingSoon } from '../../src/ui/deferred';
+import { deferral, Deferred } from '../../src/ui/deferred';
+import { Heavy, LoadingMarkSoon } from '../../src/ui/heavy';
+import { HADEETHENC } from '../../src/data/hadeethencMeta';
 import { Loading } from '../../src/ui/components/Loading';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { renderWithApp } from '../helpers';
@@ -44,6 +48,22 @@ describe('a page that opens at once', () => {
     expect(screen.queryByTestId(/^home-loading-/)).toBeNull();
   });
 
+  it('a page of large data shows its mark with the tap, then reads the data (Mohamed, 27 Dec)', async () => {
+    let read = false;
+    const load = jest.fn(() => {
+      read = true;
+    });
+    await renderWithApp(<Heavy icon="hadith" ready={() => read} load={load}><Text>page</Text></Heavy>);
+    expect(screen.getByTestId('loading-mark')).toBeTruthy();
+    expect(load).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(100);
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('page')).toBeTruthy();
+    expect(screen.queryByTestId('loading-mark')).toBeNull();
+  });
+
   it('shows no placeholder for a part ready at once', async () => {
     await render(
       <>
@@ -60,7 +80,7 @@ describe('a page that opens at once', () => {
   });
 
   it('shows the placeholder for a real wait only after a short moment', async () => {
-    await renderWithApp(<LoadingSoon height={200} testID="wait" />);
+    await renderWithApp(<LoadingMarkSoon icon="quran" testID="wait" />);
     expect(screen.queryByTestId('wait')).toBeNull();
     await act(async () => {
       jest.advanceTimersByTime(130);
@@ -89,5 +109,38 @@ describe('the tests elsewhere', () => {
     await renderWithApp(home);
     expect(screen.getByTestId('shield-card')).toBeTruthy();
     expect(screen.queryByTestId(/^home-loading-/)).toBeNull();
+  });
+});
+
+describe('the app’s start', () => {
+  // The files App.tsx imports, and theirs: each is read before the first screen.
+  const root = join(__dirname, '../..');
+  const reached = () => {
+    const seen = new Set<string>();
+    const walk = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      if (!/\.tsx?$/.test(file)) return;
+      for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(type\s+)?([^;]*?)from\s+'(\.[^']+)'/gm)) {
+        if (m[1] || /^\{(\s*type [^,}]+,?)+\s*\}\s*$/.test(m[2])) continue;
+        const at = join(dirname(file), m[3]);
+        const found = ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((e) => at + e).find((f) => existsSync(f) && statSync(f).isFile());
+        if (found) walk(found);
+      }
+    };
+    walk(join(root, 'App.tsx'));
+    return [...seen].map((f) => f.slice(root.length + 1));
+  };
+
+  it('reads none of the big texts: they wait for their pages', () => {
+    const files = reached();
+    expect(files.length).toBeGreaterThan(300);
+    expect(files.filter((f) => /data\/(hadeethenc(\.\w+)?|riyadh(\.en|Ur)?|hisn\.ur)\.ts$/.test(f))).toEqual([]);
+    expect(files.filter((f) => statSync(join(root, f)).size > 250_000)).toEqual([]);
+  });
+
+  it('the sources page names the version of the hadiths the app holds', () => {
+    const line = readFileSync(join(root, 'src/data/hadeethenc.ts'), 'utf8').slice(0, 2000).match(/HADEETHENC = (\{[^}]*\})/)![1];
+    expect(HADEETHENC).toEqual(JSON.parse(line));
   });
 });

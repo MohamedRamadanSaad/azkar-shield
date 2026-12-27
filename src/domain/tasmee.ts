@@ -50,6 +50,8 @@ export interface Note {
   readonly at: WordAt;
   /** For a pronunciation note. */
   readonly pron?: PronKind;
+  /** Said rightly afterwards, in the same tasmee: gone from the page, kept in the record (Mohamed, 27 Dec). */
+  readonly fixed?: true;
 }
 
 /**
@@ -126,6 +128,18 @@ export interface LiveState {
    * in order; `near` is the word the reader should have said, when the place went back to a word close to it.
    */
   readonly back?: { readonly from: WordAt; readonly at: WordAt; readonly near: WordAt | null } | null;
+  /**
+   * What the reader corrected himself (Mohamed, 27 Dec: «لو عاد الآية وقرأ الكلمة صح المفروض الخطأ يتشال، بس تكون
+   * متسجلة إنه أخطأ فيها وصححها»), by place. The engine never takes a confirmed mistake back, whatever is said after
+   * it (tasmee-lab/fix.mjs, 27 Dec: 0 of 16 corrections), so the page hears the correction itself: the reader goes
+   * back to the word or before it, and the word itself is heard.
+   */
+  readonly fixed?: ReadonlyMap<string, Note>;
+  /** Places the page stopped at, noted or not, until corrected; and those the reader has gone back to. */
+  readonly stops?: ReadonlyMap<string, Note>;
+  readonly again?: ReadonlySet<string>;
+  /** Where the engine last placed the reader, before the page's own rules. */
+  readonly raw?: WordAt | null;
 }
 
 /**
@@ -194,6 +208,10 @@ export const EMPTY_LIVE: LiveState = {
   deferred: new Map(),
   jump: null,
   back: null,
+  fixed: new Map(),
+  stops: new Map(),
+  again: new Set(),
+  raw: null,
 };
 
 export const keyOf = (a: WordAt) => `${a.g}:${a.w}`;
@@ -275,6 +293,10 @@ export function applyEvents(
   let { current, furthest, tracking, hold, pendingFurthest } = s;
   let jump = s.jump ?? null;
   let back = s.back ?? null;
+  let fixed = (s.fixed ?? new Map()) as Map<string, Note>;
+  let stops = (s.stops ?? new Map()) as Map<string, Note>;
+  let again = (s.again ?? new Set()) as Set<string>;
+  let raw = s.raw ?? null;
   let copiedRead = false;
   let copiedNotes = false;
   const writeRead = () => {
@@ -286,6 +308,35 @@ export function applyEvents(
     if (!copiedNotes) notes = new Map(notes);
     copiedNotes = true;
     return notes;
+  };
+  /** A place corrected: its notes leave the page and are kept aside, and it may stop the page again. */
+  const correct = (k: string, n: Note) => {
+    fixed = new Map(fixed).set(k, { id: n.id, kind: n.kind, at: n.at, ...(n.pron ? { pron: n.pron } : {}), fixed: true });
+    for (const x of [...notes.values()]) if (keyOf(x.at) === k) writeNotes().delete(x.id);
+    for (const x of [...deferred.values()]) if (keyOf(x.at) === k) writeDeferred().delete(x.id);
+    if (stops.has(k)) (stops = new Map(stops)).delete(k);
+    if (again.has(k)) (again = new Set(again)).delete(k);
+    if (heldAt.has(k)) (heldAt = new Set(heldAt)).delete(k);
+  };
+  /**
+   * The engine placing the reader at `at` (in words said from `start` on): a word noted before is corrected once the
+   * reader has gone back to it or before it and the word itself is heard. Passing over it (from the word before to the
+   * one after) is not hearing it: that is how the engine follows a word said wrongly again (lab, 27 Dec).
+   */
+  const hearAgain = (start: WordAt, at: WordAt) => {
+    const was = raw;
+    const wentBack = was !== null && before(at, was);
+    raw = at;
+    const places = new Map<string, Note>(stops);
+    // Those kept aside too: the engine may decide a word before it places the reader there (lab: al-Baqarah 7).
+    for (const n of [...deferred.values(), ...notes.values()]) if (!places.has(keyOf(n.at)) || n.kind !== 'added') places.set(keyOf(n.at), n);
+    for (const [k, n] of places) {
+      const here = keyOf(at) === k;
+      if (wentBack && !before(n.at, at) && !again.has(k)) again = new Set(again).add(k);
+      // Or the reader is placed past it at once, in words that begin with it: said from there on.
+      const from = keyOf(start) === k && before(n.at, at) && (wentBack || (again.has(k) && was !== null && before(was, n.at)));
+      if ((here && again.has(k)) || from) correct(k, n);
+    }
   };
   const inScope = (at: WordAt) => scope.kind === 'free' || (at.g >= scope.from && at.g <= scope.to);
   /** The word after `w` (the next ayah's first after an ayah's last). */
@@ -344,9 +395,16 @@ export function applyEvents(
       if (e.state !== 'locked' || !top) continue;
       const start = mushafWord(top.span.start.surah, top.span.start.ayah, top.span.start.word);
       const at = mushafWord(top.word.surah, top.word.ayah, top.word.word);
+      // The stop goes first (below): a place corrected is one the page no longer waits at.
+      const waiting = hold;
+      const began = raw;
+      hearAgain(start, at);
+      if (waiting && fixed.has(keyOf(waiting.at)) && !(s.fixed ?? new Map()).has(keyOf(waiting.at))) release(false);
       if (hold) {
         // Back at the word left out, or back near it from further on: the reader goes over it again.
-        const back = !before(hold.at, at) || (pendingFurthest !== null && before(at, pendingFurthest) && wordsBetween(hold.at, at, wordsOf).length <= 4);
+        // Its span beginning with the word it waits for, coming from before it: that word was heard.
+        const heard = keyOf(start) === keyOf(hold.at) && !!began && before(began, hold.at);
+        const back = heard || !before(hold.at, at) || (pendingFurthest !== null && before(at, pendingFurthest) && wordsBetween(hold.at, at, wordsOf).length <= 4);
         if (back) release(false);
       }
       if (hold) {
@@ -405,6 +463,7 @@ export function applyEvents(
         writeNotes().set(id, { id, kind: 'different', at: near });
         if (!TWO_WAYS.has(keyOf(near))) {
           hold = { id, at: near, kind: 'different' };
+          stops = new Map(stops).set(keyOf(near), { id, kind: 'different', at: near });
           heldAt = new Set(heldAt).add(keyOf(near));
           const p = new Set(pending);
           for (const w of wordsBetween(near, at, wordsOf)) p.add(keyOf(w));
@@ -457,7 +516,11 @@ export function applyEvents(
       if (!memo && !(pron && pk)) continue;
       const at = mushafWord(e.location.surah, e.location.ayah, e.location.word);
       if (e.state === 'resolved' || e.state === 'uncertain') {
-        if (notes.has(e.id)) writeNotes().delete(e.id);
+        const shownNote = notes.get(e.id);
+        // Taken back after it was shown because the reader said it rightly: kept as corrected.
+        if (shownNote && e.state === 'resolved') correct(keyOf(shownNote.at), shownNote);
+        else if (shownNote) writeNotes().delete(e.id);
+        for (const [k, n] of stops) if (n.id === e.id && !again.has(k)) (stops = new Map(stops)).delete(k);
         if (deferred.has(e.id)) writeDeferred().delete(e.id);
         // The engine no longer thinks a word was left out: following goes on from where the reader is.
         if (hold && hold.id === e.id) release(true);
@@ -468,6 +531,7 @@ export function applyEvents(
       // Never on a word the reader has not reached: the engine cannot have missed what was not read yet.
       if (memo === 'notHeard' && !hold && inScope(at) && !heldAt.has(keyOf(at)) && !ahead(at, true)) {
         hold = { id: e.id, at, kind: 'notHeard' };
+        stops = new Map(stops).set(keyOf(at), { id: e.id, kind: 'notHeard', at });
         heldAt = new Set(heldAt).add(keyOf(at));
         // Words the engine had already counted from the one left out on go aside, as do current and furthest.
         const p = new Set<string>();
@@ -493,6 +557,16 @@ export function applyEvents(
       if (!shown) continue;
       if (memo === 'added' && scope.kind === 'range' && (at.g < scope.from || at.g > scope.to)) continue;
       const note: Note = memo ? { id: e.id, kind: memo, at } : { id: e.id, kind: 'pron', at, pron: pk };
+      // The word said wrongly just before its correction, called an addition once the word is right: one mistake, corrected.
+      const stop = stops.get(keyOf(at));
+      if (memo === 'added' && (fixed.has(keyOf(at)) || stop?.id === e.id)) {
+        if (stop) correct(keyOf(at), { ...stop, kind: 'different' });
+        if (hold && keyOf(hold.at) === keyOf(at)) release(true);
+        continue;
+      }
+      // Decided before the engine places the reader at the word: once it is heard after this, it was said again.
+      if (e.state === 'confirmed' && raw && before(raw, at)) again = new Set(again).add(keyOf(at));
+      if (fixed.has(keyOf(at))) (fixed = new Map(fixed)).delete(keyOf(at));
       if (ahead(at, note.kind === 'notHeard')) {
         writeDeferred().set(e.id, note);
         continue;
@@ -505,6 +579,7 @@ export function applyEvents(
       // two correct ways.
       if (memo === 'different' && e.state === 'confirmed' && !hold && inScope(at) && !heldAt.has(keyOf(at)) && !TWO_WAYS.has(keyOf(at))) {
         hold = { id: e.id, at, kind: 'different' };
+        stops = new Map(stops).set(keyOf(at), { id: e.id, kind: 'different', at });
         heldAt = new Set(heldAt).add(keyOf(at));
         const p = new Set(pending);
         const r = writeRead();
@@ -524,7 +599,7 @@ export function applyEvents(
       }
     }
   }
-  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted, deferred, jump, back };
+  return { read, notes, current, furthest, tracking, hold, pending, pendingFurthest, heldAt, prompted: s.prompted, deferred, jump, back, fixed, stops, again, raw };
 }
 
 /** «أظهر الكلمة»: the word left out is shown; the hold stays until the reader reads it or carries on. */
@@ -570,7 +645,8 @@ export function lookOf(s: LiveState, at: WordAt, scope: Scope, hide: boolean): W
   // Stopped at a word left out: with the text hidden it stays veiled with all after it (the skip reveals
   // nothing); with the text shown the word left out is tinted as not heard.
   if (s.hold && !before(at, s.hold.at)) {
-    if (hide) return 'hidden';
+    // A word said differently is shown with its mark in both modes (Mohamed, 27 Dec: «وتظهر الكلمة اللي أخطأ فيها»).
+    if (hide && !(s.hold.kind === 'different' && at.g === s.hold.at.g && at.w === s.hold.at.w)) return 'hidden';
     if (at.g === s.hold.at.g && at.w === s.hold.at.w) return s.hold.kind === 'different' ? 'different' : 'notHeard';
     return 'plain';
   }
@@ -596,7 +672,7 @@ export interface Counts {
 
 export function countsOf(notes: Iterable<Note>): Counts {
   const c = { different: 0, notHeard: 0, added: 0, pron: 0 };
-  for (const n of notes) c[n.kind] += 1;
+  for (const n of notes) if (!n.fixed) c[n.kind] += 1;
   return c;
 }
 
@@ -630,6 +706,8 @@ export interface TasmeeRecord {
    * tasmee). Records from before the modes have none, and count for neither.
    */
   readonly hide?: boolean;
+  /** Places said wrongly, then rightly in the same tasmee (27 Dec): not among the counts above, kept in `notes`. */
+  readonly fixed?: number;
   /** Words shown at the reader's request («أظهر الكلمة»): their ayahs were not counted from memory. */
   readonly prompted?: number;
   /**
@@ -655,6 +733,8 @@ export interface SavedNote {
   readonly w: number;
   readonly p?: PronKind;
   readonly t?: number;
+  /** Corrected in the same tasmee. */
+  readonly f?: true;
 }
 
 /** The most places a saved tasmee keeps (in mushaf order); a page's tasmee rarely has more than a few. */
@@ -674,6 +754,7 @@ export function savedNotesOf(notes: Iterable<Note>, timeline?: readonly Timeline
         w: n.at.w,
         ...(n.kind === 'pron' && n.pron ? { p: n.pron } : {}),
         ...(at !== null ? { t: Math.max(0, at - PLAY_LEAD_MS) } : {}),
+        ...(n.fixed ? { f: true as const } : {}),
       };
     });
 }
@@ -693,7 +774,7 @@ function cleanNotes(raw: unknown): SavedNote[] | undefined {
     if (!k || g === null || w === null) continue;
     const p = k === 'pron' ? PRON_KINDS.find((n) => n === o.p) : undefined;
     const t = int(o.t, 0, 24 * 3600 * 1000);
-    out.push({ k, g, w, ...(p ? { p } : {}), ...(t !== null ? { t } : {}) });
+    out.push({ k, g, w, ...(p ? { p } : {}), ...(t !== null ? { t } : {}), ...(o.f === true ? { f: true as const } : {}) });
   }
   return out;
 }
@@ -891,6 +972,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
     const counts = cleanCounts(o.counts);
     const hide = typeof o.hide === 'boolean' ? o.hide : undefined;
     const prompted = int(o.prompted, 1, 100000) ?? undefined;
+    const fixed = int(o.fixed, 1, 100000) ?? undefined;
     const notes = cleanNotes(o.notes);
     history.push({
       at,
@@ -904,6 +986,7 @@ export function cleanTasmee(raw: unknown): TasmeeSettings {
       ...(o.rec === true && id ? { rec: true } : {}),
       ...(hide !== undefined ? { hide } : {}),
       ...(prompted !== undefined ? { prompted } : {}),
+      ...(fixed !== undefined ? { fixed } : {}),
       ...(notes ? { notes } : {}),
       ...(notes && o.fresh === true ? { fresh: true } : {}),
     });
@@ -949,8 +1032,10 @@ export function recordTasmee(
   extra: { id?: string; ms?: number; rec?: boolean; hide?: boolean; prompted?: number; timeline?: readonly TimelineStep[] } = {},
 ): TasmeeSettings {
   const list = [...notes];
-  const memo = list.filter((n) => n.kind !== 'pron').length;
-  const pron = list.length - memo;
+  const left = list.filter((n) => !n.fixed);
+  const fixed = list.length - left.length;
+  const memo = left.filter((n) => n.kind !== 'pron').length;
+  const pron = left.length - memo;
   const weak: Record<string, number> = { ...t.weak };
   for (const n of list) if (n.kind !== 'pron') weak[keyOf(n.at)] = (weak[keyOf(n.at)] ?? 0) + 1;
   const keys = Object.keys(weak);
@@ -968,6 +1053,7 @@ export function recordTasmee(
     ...(extra.rec && extra.id ? { rec: true } : {}),
     ...(extra.hide !== undefined ? { hide: extra.hide } : {}),
     ...(extra.prompted ? { prompted: extra.prompted } : {}),
+    ...(fixed ? { fixed } : {}),
     // The times only where the recording was kept: without it there is nothing to play.
     notes: savedNotesOf(list, extra.rec && extra.id ? extra.timeline : undefined),
   };

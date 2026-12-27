@@ -3,6 +3,7 @@
  * academy. A student enters and asks to join, the sheikh accepts and sets his wird, the student
  * opens it on the ayah, recites, and reads the answer; then the contests: registering, his days, the committee and the results.
  */
+import { splitPhone } from '../../src/domain/academy';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { SAHABA } from '../../src/data/sahaba';
@@ -61,6 +62,9 @@ const fill = async () => {
   await press('join-gender-m');
   await type('join-guardian', 'محمد علي');
   await press('join-guardian-ok');
+  // Where he is written to is the number he signed in with, until he writes another; why he joins is a must (27 Dec).
+  expect(screen.getByTestId('join-contact-number').props.value).toBe(splitPhone(academy.get().me!.phone)!.local);
+  await type('join-message', 'أريد أن أحفظ جزء عمّ مع شيخ');
   await press('join-send');
 };
 /** His card, once he is in. */
@@ -139,7 +143,7 @@ it('takes a student from his phone to his marks', async () => {
   await see('academy-join');
   await see('join-send');
   await press('join-send');
-  expect(screen.getAllByTestId('academy-wrong').map((x) => x.props.children)).toEqual([A.join.problems.name, A.join.problems.birth, A.join.problems.gender]);
+  expect(screen.getAllByTestId('academy-wrong').map((x) => x.props.children)).toEqual([A.join.problems.name, A.join.problems.birth, A.join.problems.gender, A.join.problems.message]);
   await fill();
   await see('academy-waiting');
   const id = academy.get().me!.students[0].id;

@@ -16,6 +16,7 @@ import { openUpdate } from '../../services/appUpdate';
 import { HeldApp, useApp } from '../../state/AppState';
 import type { ExactAlarmControl } from '../components/ExactAlarmWarning';
 import { deferral } from '../deferred';
+import { loadPage } from '../mushaf/MushafView';
 import { ScreenFade, type PageMove } from '../motion';
 import type { Route } from '../routes';
 import { HisnScreen } from '../screens/HisnScreen';
@@ -127,6 +128,16 @@ export function KeptTabs({ route, move, rtl, showUpdate, storeBuild, exactAlarms
     }, first.current ? WARM_AFTER_MS : WARM_EVERY_MS);
     return () => clearTimeout(id);
   }, [keep, left]);
+
+  // Then the page of the mushaf he stopped at (27 Dec: opening a sura showed it loading): the Quran's database is
+  // opened, and copied after an update, before he asks for it, and that page is ready in memory.
+  const { quran, settings } = useApp();
+  const lastPage = settings.quran.page;
+  useEffect(() => {
+    if (!keep || left) return undefined;
+    const id = setTimeout(() => void loadPage(quran, lastPage).catch(() => undefined), WARM_EVERY_MS);
+    return () => clearTimeout(id);
+  }, [keep, left, quran, lastPage]);
 
   const page = (name: KeptTab) => {
     switch (name) {

@@ -7,7 +7,7 @@ import type { AcademyApi } from '../../services/academyApi';
 import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
 import { useUi } from '../useUi';
-import { Button, Chips, Field, Hint, Input, SheetBody, styles as k } from './kit';
+import { Button, Chips, Field, Hint, Input, SheetBody, styles as k, useRows } from './kit';
 import { useAcademy } from './store';
 
 export interface FilterGroup<T> {
@@ -62,11 +62,12 @@ export function Filtered<T>({ id, items, groups = [], nameOf, children }: { id: 
     const { [group]: old, ...rest } = picks;
     pick(old === value ? rest : { ...rest, [group]: value });
   };
-  if (items.length < 2) return <>{children(items)}</>;
   const live = groups.map((g) => ({ ...g, options: g.options.filter((o) => items.some((x) => g.has(x, o.value))) })).filter((g) => g.options.length > 1);
   const on = live.filter((g) => g.options.some((o) => o.value === picks[g.id]));
   const word = fold(query);
   const shown = items.filter((x) => (!word || !nameOf || fold(nameOf(x)).includes(word)) && on.every((g) => g.has(x, picks[g.id])));
+  const rows = useRows(shown);
+  if (items.length < 2) return <>{children(items)}</>;
   const quick = live.filter((g) => g.quick).flatMap((g) => g.options.map((o) => ({ value: `${g.id}:${o.value}`, label: o.label }))).slice(0, QUICK);
   // The button opens what the quick ones do not already show.
   const more = live.reduce((n, g) => n + g.options.length, 0) > quick.length;
@@ -79,7 +80,7 @@ export function Filtered<T>({ id, items, groups = [], nameOf, children }: { id: 
       {nameOf || more ? <SearchRow testID="list" query={query} onQuery={nameOf && setQuery} hint={A.more.filter.search} on={on.length} onOpen={more ? () => setOpen(true) : undefined} /> : null}
       {quick.length ? <Chips testID="quick" label={A.manage.find.filter} options={quick} value={on.map((g) => `${g.id}:${picks[g.id]}`)} onPick={(v) => toggle(v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1))} /> : null}
       {on.length || word ? <Hint testID="list-count">{A.contest.count(f.num(shown.length), f.num(items.length))}</Hint> : null}
-      {shown.length ? children(shown) : (
+      {shown.length ? children(rows) : (
         <>
           <Hint center testID="list-none">{A.more.filter.none}</Hint>
           <Button testID="list-clear" kind="soft" text={A.manage.find.clear} onPress={clear} />

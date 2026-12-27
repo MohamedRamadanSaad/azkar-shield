@@ -11,6 +11,7 @@ import { softCard } from '../theme';
 import { useUi } from '../useUi';
 import { Button, Field, Hint, Input, Opener, styles as k, suraOf } from './kit';
 import { pageStyles as p } from './sheets';
+import { useBackStep } from '../backSteps';
 
 const NAMES = SURAS.map((s, i) => ({ n: i + 1, names: [fold(s.name), fold(s.tname)], ayas: s.ayas }));
 
@@ -67,6 +68,7 @@ function AyahSheet({ visible, start, onClose, onPick, end }: { visible: boolean;
   const { tokens: c, rtl, f } = useUi();
   const [query, setQuery] = useState('');
   const [sura, setSura] = useState<number | null>(null);
+  useBackStep(sura !== null, () => setSura(null));
   const [aya, setAya] = useState('');
   const list = useMemo(() => {
     const q = fold(query);

@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SAHABA, type Sahabi } from '../../data/sahaba';
-import { ageOn, birthOf, fold, joinProblems, SCHOOL_YEARS, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent } from '../../domain/academy';
+import { ageOn, askProblems, birthOf, fold, fullPhone, joinProblems, SCHOOL_YEARS, splitPhone, tidyName, type JoinField, type JoinForm, type Me, type OwnStudent } from '../../domain/academy';
 import { dateKey } from '../../domain/sessions';
 import { inLangDigits } from '../../i18n/format';
 import { sahabiIn, sahabiName, withRad } from '../../data/sahabaI18n';
@@ -15,6 +15,7 @@ import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { InviteCard } from './find';
 import { AcademyMark } from './look';
+import { countryOf, PhoneField } from './phoneField';
 import { Button, Card, Check, Chips, Field, Hint, HUES, Input, Opener, Page, Pill, Row, SheetBody, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
 import { academy, currentStudent, useAcademy, useWork } from './store';
@@ -122,14 +123,19 @@ export function Join({ nav }: { nav: AcademyNav }) {
   useBackStep(!currentStudent(st), () => academy.set({ choosing: 'role', signUp: false }));
   const [tried, setTried] = useState(false);
   const { busy, error, run } = useWork();
-  const problems = joinProblems(form, today, 1);
+  // Where the academy writes to him: the number he signed in with, until he writes another.
+  const own = splitPhone(st.me?.phone ?? '');
+  const contact = { iso: form.contactIso || own?.iso || st.country, local: form.contact ?? own?.local ?? '' };
+  const code = countryOf(contact.iso)[1];
+  const problems = askProblems(form, { code, local: contact.local }, today);
+  const wrong = (x: JoinField) => tried && problems.includes(x) && A.join.problems[x];
   const invite = st.invite?.academy === st.session?.academyId ? st.invite : null;
   const send = () => {
     setTried(true);
     if (problems.length) return;
     void run(async () => {
       const name = tidyName(form.name);
-      const me = await st.api.send<Me>('POST', 'requests', { academy: st.session?.academyId, name, birth: birthOf(form), gender: form.gender, juz: form.juz ?? 0, guardian: tidyName(form.guardian), guardianOk: form.guardianOk, ...(invite ? { code: invite.circle.code } : {}) });
+      const me = await st.api.send<Me>('POST', 'requests', { academy: st.session?.academyId, name, birth: birthOf(form), gender: form.gender, juz: form.juz ?? 0, guardian: tidyName(form.guardian), guardianOk: form.guardianOk, contact: fullPhone(code, contact.local), message: form.message.trim(), ...(invite ? { code: invite.circle.code } : {}) });
       academy.set({ me, invite: null });
       await academy.change({ student: me.students.find((x) => x.name === name && x.academyId === st.session?.academyId)?.id });
       nav.home();
@@ -147,6 +153,12 @@ export function Join({ nav }: { nav: AcademyNav }) {
     >
       {invite ? <InviteCard x={invite} /> : null}
       <IdentityFields form={form} onChange={edit} problems={tried ? problems : []} consent={A.join.guardianOk} />
+      <Field label={A.join.contact} wrong={wrong('contact')}>
+        <PhoneField testID="join-contact" label={A.join.contact} country={contact.iso} phone={contact.local} bad={!!wrong('contact')} onCountry={(contactIso) => edit({ contactIso, contact: contact.local })} onPhone={(v) => edit({ contact: v, contactIso: contact.iso })} />
+      </Field>
+      <Field label={A.join.message} wrong={wrong('message')}>
+        <Input testID="join-message" multiline value={form.message} onChangeText={(message) => edit({ message })} maxLength={500} placeholder={A.join.messageHint} accessibilityLabel={A.join.message} accessibilityHint={A.join.messageHint} bad={!!wrong('message')} />
+      </Field>
       <Hint>{A.manage.join.hint}</Hint>
     </Page>
   );

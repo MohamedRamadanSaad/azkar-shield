@@ -3,13 +3,15 @@
  * panel and its pages, invitations, filters, and stars with no names.
  */
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { Linking, Share } from 'react-native';
+import { Linking, Share, Text } from 'react-native';
 import type { Me } from '../../src/domain/academy';
 import type { Application, Applications } from '../../src/domain/academyManage';
 import { academyText as A } from '../../src/i18n/academy';
 import type { AcademyApi } from '../../src/services/academyApi';
 import { demoAcademyApi } from '../../src/services/academyDemo';
 import { AppShell } from '../../src/ui/AppShell';
+import { AzkarRows } from '../../src/ui/academy/contest';
+import { Page, ROWS, useRows } from '../../src/ui/academy/kit';
 import { academy } from '../../src/ui/academy/store';
 import { at, renderWithApp } from '../helpers';
 
@@ -168,9 +170,11 @@ it('takes an invitation\'s code to its circle, and its circle goes with the requ
   await type('join-month', '5');
   await type('join-year', '2000');
   await press('join-gender-m');
+  await type('join-contact-number', '٠١٢٢٢٣٣٣٤٤٤');
+  await type('join-message', '  أراجع حفظي مع حلقة الفجر ');
   await press('join-send');
   await see('academy-waiting');
-  expect(sent).toEqual([expect.objectContaining({ academy: 'alnoor', code: 'FAJR23' })]);
+  expect(sent).toEqual([expect.objectContaining({ academy: 'alnoor', code: 'FAJR23', contact: '+201222333444', message: 'أراجع حفظي مع حلقة الفجر' })]);
 });
 
 it('gives the manager a teacher, his circle, its invitation, and a student in it', async () => {
@@ -210,6 +214,9 @@ it('gives the manager a teacher, his circle, its invitation, and a student in it
   const code = String(screen.getByTestId('invite-code-latin').props.children);
   await press('invite-share');
   expect(share.mock.calls[0][0]).toEqual({ message: expect.stringContaining(`https://sabil-elmomneen.org/join/${code}`) });
+  // Back closes the sheet first, then leaves the page.
+  await press('top-back');
+  await gone('invite-qr');
   await press('top-back');
   await see('part-pupils');
   await press('part-pupils');
@@ -385,4 +392,34 @@ it('does not let the manager refuse a person his own request', async () => {
   const mine = removals.find((x) => !x.own)!;
   await press(`removal-keep-${mine.id}`);
   await gone(`removal-${mine.id}`);
+});
+
+describe('a long list (Mohamed, 27 Dec: nothing freezes where there is a lot of data)', () => {
+  const Rows = ({ n }: { n: number }) => <>{useRows(Array.from({ length: n }, (_, i) => i)).map((i) => <Text key={i} testID={`r-${i}`}>{i}</Text>)}</>;
+  it('draws its first rows, and more as the page’s end comes near', async () => {
+    await renderWithApp(<Page testID="long"><Rows n={100} /></Page>);
+    expect(screen.getAllByTestId(/^r-/)).toHaveLength(ROWS);
+    const scroll = (y: number) => act(async () => void fireEvent.scroll(screen.getByTestId('long'), { nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 360, height: 700 }, contentSize: { width: 360, height: 4000 } } }));
+    await scroll(100);
+    expect(screen.getAllByTestId(/^r-/)).toHaveLength(ROWS);
+    await scroll(2700);
+    expect(screen.getAllByTestId(/^r-/)).toHaveLength(2 * ROWS);
+    await scroll(2700);
+    expect(screen.getAllByTestId(/^r-/)).toHaveLength(100);
+  });
+});
+
+// Mohamed, 27 Dec: «مكتوب جنب أذكار المساء ابدأ ليه ولسه وقتها مجاش».
+describe('the azkar of the day', () => {
+  const day = { day: '2026-12-27', morning: 0 as const, evening: 0 as const, dhikr: 0, beads: 0, prayers: {} };
+  const nav = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openAzkar: jest.fn() };
+  it.each([
+    [new Date(2026, 11, 27, 4, 0), 'بعد الفجر', 'بعد العصر'],
+    [new Date(2026, 11, 27, 6, 55), 'ابدأ', 'بعد العصر'],
+    [new Date(2026, 11, 27, 16, 0), 'ابدأ', 'ابدأ'],
+  ])('at %s', async (now, morning, evening) => {
+    await renderWithApp(<AzkarRows day={day} finished={{ m: null, e: null }} nav={nav} />, { now });
+    expect(screen.getByTestId('academy-azkar-m')).toHaveTextContent(new RegExp(`${morning}$`));
+    expect(screen.getByTestId('academy-azkar-e')).toHaveTextContent(new RegExp(`${evening}$`));
+  });
 });

@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { answered, contestStage, dayState, HAS_SUNNAH, PRAYER_IDS, type ContestDay, type ContestResult, type DayLog, type DayState, type MyContest, type StudentHome } from '../../domain/academy';
+import { azkarWindow } from '../../domain/azkarTime';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
@@ -18,14 +19,20 @@ import { contestStyles as s, pageStyles as p } from './sheets';
 import { useAcademy, useAsk, useStudent, useWork } from './store';
 import type { AcademyNav } from './views';
 
+/** What has not come yet. */
+const GREY = '#5C6878';
 const daysTo = (a: string, b: string) => Math.round((dayOf(b).getTime() - dayOf(a).getTime()) / 86_400_000);
 
 /** The two azkar of today, each opening its page. */
 export function AzkarRows({ day, finished, nav, last = false }: { day: DayLog; finished: Finished; nav: AcademyNav; last?: boolean }) {
+  const { now, settings } = useApp();
+  const times = computeDayTimes(dayOf(day.day), settings.location, settings.offsets, settings.method, settings.asr);
   return (['m', 'e'] as const).map((kind) => {
     const m = day[kind === 'm' ? 'morning' : 'evening'];
     // «اكتملت» for what he finished, though it was late; «أتمّها» only for what is left in the middle (Mohamed, 27 Dec).
     const how = m === 1 ? finished[kind] : null;
+    // No «ابدأ» before their time comes: the morning's after Fajr, the evening's after Asr (Mohamed, 27 Dec).
+    const early = m === 0 && now < azkarWindow(kind, times).start;
     return (
       <Row
         key={kind}
@@ -34,7 +41,7 @@ export function AzkarRows({ day, finished, nav, last = false }: { day: DayLog; f
         lead={<Tile icon={kind === 'm' ? 'sunHigh' : 'sunset'} hue={kind === 'm' ? HUES.amber : HUES.violet} />}
         title={kind === 'm' ? A.home.morning : A.home.evening}
         sub={m === 2 ? A.home.inTime : how ? A.home[how] : m === 1 ? A.home.part : kind === 'm' ? A.home.whenM : A.home.whenE}
-        end={m === 2 ? <Check /> : <Pill hue={how ? HUES.blue : HUES.green} text={how ? A.home.done : m === 1 ? A.home.more : A.home.begin} />}
+        end={m === 2 ? <Check /> : early ? <Pill hue={GREY} text={kind === 'm' ? A.home.afterFajr : A.home.afterAsr} /> : <Pill hue={how ? HUES.blue : HUES.green} text={how ? A.home.done : m === 1 ? A.home.more : A.home.begin} />}
         onPress={() => nav.openAzkar(kind)}
       />
     );

@@ -16,6 +16,7 @@ import { Segmented } from '../components/Segmented';
 import { useBackStep } from '../backSteps';
 import { useUi } from '../useUi';
 import { PickSheet, SahabiStory } from './join';
+import { openWhatsApp } from './whatsapp';
 import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, styles as k, Tile, Wrong } from './kit';
 import { RangePicker } from './RangePicker';
 import { pageStyles as p } from './sheets';
@@ -185,6 +186,12 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
           </View>
         </View>
       </Card>
+      {x.message ? (
+        <Field label={A.join.message}>
+          <Card><Text testID="request-message" selectable style={[k.rowTitle, { color: c.ink, paddingVertical: 8 }]}>{x.message}</Text></Card>
+        </Field>
+      ) : null}
+      {x.contact ? <Button testID="request-write" kind="soft" icon="whatsapp" text={A.manage.students.write} onPress={() => openWhatsApp(x.contact!, '')} /> : null}
       <Card>
         {fact(A.request.age, A.years(age, f.num(age)))}
         {x.grade ? fact(A.request.grade, A.join.grades[x.grade as SchoolYear] ?? '') : null}

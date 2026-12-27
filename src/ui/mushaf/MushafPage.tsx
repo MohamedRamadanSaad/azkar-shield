@@ -166,6 +166,36 @@ export function tokensOf(pieces: readonly (readonly [number, string])[], tajweed
   return out;
 }
 
+/** A place the page keeps in view: an ayah being heard, or a word being recited. */
+export interface Follow {
+  readonly g: number;
+  readonly w?: number;
+}
+
+/** The lines (from 0) a place stands on: a word's one line, an ayah's first and last. Null when it is not on the page. */
+export function linesOf(lines: readonly MushafLine[], at: Follow): readonly [number, number] | null {
+  let first = -1;
+  let last = -1;
+  let k = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.k !== 'txt') continue;
+    for (const t of tokensOf(l.p)) {
+      if (t.g !== at.g) continue;
+      if (at.w !== undefined && (!HAS_LETTER.test(t.text) || k++ !== at.w)) continue;
+      if (first < 0) first = i;
+      last = i;
+    }
+  }
+  return first < 0 ? null : [first, last];
+}
+
+/** The height of a page's line, and where the first begins. */
+export function linePlace(lines: readonly MushafLine[], page: number, height: number, look: MushafLook) {
+  const { y } = insetsOf(look);
+  return { top: y, pitch: (height - 2 * y) / (page <= 2 ? 15 : Math.max(15, lines.length)) };
+}
+
 export type MushafPageProps = Props;
 
 /** A word of an ayah with its tajweed runs (over this text). */

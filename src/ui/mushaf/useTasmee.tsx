@@ -95,6 +95,7 @@ import { DetailsAyahs, DetailsWord, notedAyahs, notesOn, useAyahWords } from './
 import { Btn, Chip, Head, Notice, Ring, Toggle } from './tasmee/TasmeeParts';
 import { isRtl } from '../../domain/types';
 import { comma } from '../../i18n/format';
+import { useBackStep } from '../backSteps';
 
 type Choice = 'free' | 'page' | 'from' | 'sura' | 'wird';
 type Step =
@@ -123,6 +124,25 @@ interface Options {
   readonly openHafs: () => void;
 }
 
+/** The page a page of the sheet was opened from: the phone's back button goes there (27 Dec). Null: the sheet closes. */
+export function stepBefore(s: Step, ready: boolean): Step | null {
+  switch (s.k) {
+    case 'options':
+    case 'history':
+    case 'recAsk':
+      return { k: 'choose' };
+    case 'details':
+    case 'suras':
+      return { k: 'history' };
+    case 'detailWord':
+      return { k: 'details', i: s.i };
+    case 'mic':
+      return ready ? { k: 'choose' } : { k: 'intro' };
+    default:
+      return null;
+  }
+}
+
 /** Megabytes as people count them on a phone (1,000,000 bytes). */
 const MB = (n: number) => Math.round(n / 1e6);
 /**
@@ -139,6 +159,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
   const s = t.tasmee;
   const ts = settings.quran.tasmee;
   const [step, setStep] = useState<Step>({ k: 'closed' });
+  const back = stepBefore(step, ts.ready);
+  useBackStep(back !== null, () => back && setStep(back));
   const [from, setFrom] = useState<number | null>(null);
   const [choice, setChoice] = useState<Choice>('page');
   const [scope, setScope] = useState<Scope | null>(null);
@@ -442,8 +464,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     }
   }, [cur?.g]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A new note shows as a card above the bar; it goes when the reader corrects it (the engine drops
-  // the note), when it is hidden, or after a few seconds: the word stays marked on the page.
+  // A new note shows as a card above the bar; it stays until the reader corrects it, hides it, or another
+  // takes its place (Mohamed, 27 Dec: the rule and the word, with no explanation).
   useEffect(() => {
     if (!active) return;
     let last: Note | undefined;
@@ -455,11 +477,6 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       if (!TWO_WAYS.has(keyOf(last.at))) setCard(last.id);
     } else if (card && !live.notes.has(card)) setCard(null);
   }, [live.notes]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!card) return;
-    const id = setTimeout(() => setCard(null), 8000);
-    return () => clearTimeout(id);
-  }, [card]);
 
   // One short buzz (Mohamed, 19 Dec: «المفروض يقف ويعمل فيبريشن») when the page stops at a word left out,
   // or a word is read differently: once per place, never repeated while the note stands, and not at all
@@ -542,7 +559,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     setStatus('off');
     await r?.stop();
     const st = liveRef.current;
-    const notes = placesOf(st.notes.values());
+    // With what he corrected on the way: gone from the page, kept in the record.
+    const notes = placesOf([...st.notes.values(), ...(st.fixed?.values() ?? [])]);
     const sc = scope ?? { kind: 'free' as const };
     // What was recited (Islamic review, 18 Dec): only as far as the phone followed, never the whole
     // passage when the reader stopped early, so nothing unheard reads as recited without notes.
@@ -778,7 +796,9 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
       const n = new Map(st.notes);
       for (const x of notesAt(st, at)) n.delete(x.id);
       for (const x of st.notes.values()) if (x.kind === 'added' && x.at.g === at.g && x.at.w === at.w) n.delete(x.id);
-      return { ...st, notes: n };
+      const stops = new Map(st.stops);
+      stops.delete(keyOf(at));
+      return { ...st, notes: n, stops };
     });
 
   const portionAvailable = !!portion || !!settings.wird.plan;
@@ -1077,6 +1097,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
               const chips = h.counts
                 ? (['different', 'notHeard', 'added', 'pron'] as const).map((x) => `${s.countsShort[x]} ${f.num(h.counts![x])}`)
                 : [s.memoNotes(h.memo), s.pronNotes(h.pron)];
+              if (h.fixed) chips.push(`${s.fixedCount} ${f.num(h.fixed)}`);
               return (
                 <View key={i} testID={`tasmee-record-${i}`} style={[styles.card, { borderColor: c.line, backgroundColor: c.card }]}>
                   <View style={styles.barRow}>
@@ -1245,6 +1266,8 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 onPlay={(at) => openPlayer(h, at)}
                 texts={{
                   kindName: (k) => s.kinds[k],
+                  fixed: s.fixed,
+                  fixedText: s.fixedText,
                   explain: (n) => (n.k === 'different' ? s.differentText : n.k === 'notHeard' ? s.notHeardText : n.k === 'added' ? s.addedBeforeText : n.p ? s.pronText[n.p] : s.kinds.pron),
                   experimental: s.experimental,
                   correct: s.correct,
@@ -1428,13 +1451,18 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
 
   const noteFor = note ? notesAt(live, note) : [];
   const addedHere = note ? [...live.notes.values()].filter((x) => x.kind === 'added' && x.at.g === note.g && x.at.w === note.w) : [];
-  const shownNotes = [...noteFor.filter((x) => x.kind !== 'added'), ...addedHere];
+  // After the end, a place he corrected opens its note too, from the list of places.
+  const fixedHere = note && summary ? summary.notes.filter((x) => x.fixed && x.at.g === note.g && x.at.w === note.w) : [];
+  const shownNotes = [...noteFor.filter((x) => x.kind !== 'added'), ...addedHere, ...fixedHere];
   const counts = summary ? countsOf(summary.notes) : null;
+  const fixedCount = summary?.notes.filter((x) => x.fixed).length ?? 0;
   // The ayahs the summary covers (only as far as the phone followed).
   const heard = summary && summary.scope.kind === 'range' && (summary.reached || summary.pages) ? summary.scope.to - summary.scope.from + 1 : 0;
   // The ayahs recited today, from the history on the phone (no streaks, no comparison).
   const todayAyat = ayatToday(ts, Date.now());
 
+  // A word left out stays unwritten in «مراجعة الحفظ» until he asks for it; one said differently shows at once (27 Dec).
+  const heldHidden = !!live.hold && ts.hide && live.hold.kind !== 'different' && !live.prompted.has(keyOf(live.hold.at));
   const cardNote = card ? live.notes.get(card) ?? null : null;
   // «الآية x من y» on the bar: where the reader is in the passage chosen.
   const ayahOf: [number, number, number] | null = (() => {
@@ -1463,7 +1491,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
             // passage spans two or the tasmee is from anywhere), unless the reader asks to see it.
             <View testID="tasmee-held-card" accessibilityLiveRegion="polite" style={[styles.noteCard, styles.cardWide, { backgroundColor: night ? '#2B3A32' : '#1F2B25' }]}>
               <View style={[styles.noteCardBody, styles.flex]}>
-                {ts.hide && !live.prompted.has(keyOf(live.hold.at)) ? (
+                {heldHidden ? (
                   <Text testID="tasmee-held-text" numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>
                     {heldWhere(live.hold.at.g)}
                   </Text>
@@ -1484,7 +1512,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   </Pressable>
                 )}
               </View>
-              {ts.hide && !live.prompted.has(keyOf(live.hold.at)) ? (
+              {heldHidden ? (
                 <Pressable testID="tasmee-held-show" accessibilityRole="button" accessibilityLabel={s.prompt} accessibilityHint={s.promptHint} onPress={() => setLive((st) => promptHeld(st))} style={styles.cardBtn}>
                   <View style={styles.cardPill}>
                     <Text numberOfLines={1} maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardPillText, { color: '#FFFFFF' }]}>{s.promptShort}</Text>
@@ -1510,7 +1538,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 style={styles.noteCardBody}
               >
                 <Icon name="contents" size={16} color="#9DB7D6" />
-                <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : s.kinds[cardNote.kind]}</Text>
+                <Text numberOfLines={2} maxFontSizeMultiplier={CARD_SCALE} style={[styles.hint, styles.flexShrink, { color: '#F2F4EF' }]}>{cardNote.kind === 'added' ? s.addedBefore : cardNote.pron ? s.pronKinds[cardNote.pron] : s.kinds[cardNote.kind]}</Text>
                 {cardNote.kind !== 'added' || wordText(cardNote.at) ? (
                   <Text numberOfLines={1} accessibilityLanguage="ar" maxFontSizeMultiplier={CARD_SCALE} style={[styles.cardWord, { color: '#FFFFFF' }]}>
                     {wordText(cardNote.at)}
@@ -1698,6 +1726,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   {x.kind === 'added' ? s.addedText : x.kind === 'different' ? s.differentText : x.kind === 'notHeard' ? s.notHeardText : x.pron ? s.pronText[x.pron] : ''}
                 </Text>
                 {x.kind === 'pron' && x.pron === 'madd' ? <Text style={[styles.small, { color: c.ink }]}>{s.hafsWays}</Text> : null}
+                {x.fixed ? <Text testID="tasmee-note-fixed" style={[styles.body, { color: c.green }]}>{`✓ ${s.fixedText}`}</Text> : null}
                 {twoWaysFits(x, x.at) ? (
                   <Text testID="tasmee-two-ways" style={[styles.small, { color: c.ink }]}>
                     {s.twoWays}
@@ -1705,7 +1734,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 ) : null}
               </View>
             ))}
-            <Btn c={c}
+            {fixedHere.length === shownNotes.length ? null : <Btn c={c}
               testID="tasmee-ignore"
               label={s.ignore}
               primary={false}
@@ -1713,7 +1742,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                 ignore(note);
                 setNote(null);
               }}
-            />
+            />}
             <Notice c={c} text={s.notice} />
           </ScrollView>
         ) : null}
@@ -1769,6 +1798,12 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                     </Text>
                   </View>
                 ))}
+                {fixedCount ? (
+                  <View style={[styles.countChip, { backgroundColor: c.hl }]}>
+                    <Text style={[styles.small, { color: c.ink }]}>{s.fixedCount}</Text>
+                    <Text testID="tasmee-count-fixed" style={[styles.rowLabel, { color: c.ink }]}>{f.num(fixedCount)}</Text>
+                  </View>
+                ) : null}
               </View>
               {summary.notes.length === 0 ? <Text style={[styles.body, { color: c.ink }]}>{s.none}</Text> : <Text style={[styles.rowLabel, { color: c.ink }]}>{s.placesCount(summary.notes.length)}</Text>}
               {summary.notes.slice(0, 30).map((x, i) => (
@@ -1791,6 +1826,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
                   <View style={styles.flex}>
                     <Text style={[styles.hint, { color: c.ink }]}>{shortRef(x.at.g)}</Text>
                     <Text style={[styles.hint, { color: c.muted }]}>{x.kind === 'added' ? s.addedBefore : s.kinds[x.kind]}</Text>
+                    {x.fixed ? <Text testID="tasmee-place-fixed" style={[styles.hint, { color: c.green }]}>{`✓ ${s.fixed}`}</Text> : null}
                     {twoWaysFits(x, x.at) ? (
                       <Text testID="tasmee-summary-two-ways" style={[styles.small, { color: c.ink }]}>
                         {s.twoWays}
@@ -1844,5 +1880,7 @@ export function useTasmee({ page, c, night, inHafs, portion, goToPage, openHafs 
     </>
   );
 
-  return { open, ui, words: marks, active: active || !!play };
+  // What the page keeps in view (Mohamed, 27 Dec): the word recited, the one it stopped at, or the one heard again.
+  const follow: WordAt | null = play ? (playWord ? { g: playWord.g, w: playWord.w } : null) : active ? (live.hold?.at ?? live.current ?? null) : null;
+  return { open, ui, words: marks, active: active || !!play, follow };
 }

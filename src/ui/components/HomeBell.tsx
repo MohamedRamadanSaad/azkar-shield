@@ -20,6 +20,8 @@ import { dateKey } from '../../domain/sessions';
 import { waitsToday } from '../../domain/talib';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
+import { hadithData, hadithReady } from '../hadithData';
+import { useLoaded } from '../heavy';
 import { useTalib } from '../talibData';
 import { useUi } from '../useUi';
 import { FONTS } from '../theme';
@@ -56,7 +58,10 @@ interface Props {
 export function HomeBell(p: Props) {
   const { settings } = useApp();
   const talibOn = !!p.onOpenTalib && (settings.talib.on || settings.talibPrograms.some((x) => x.on));
-  return talibOn ? <WithTalib {...p} /> : <BellOf {...p} talibWaits={false} />;
+  // The hadiths are megabytes: read once the home page has settled, never while the app opens (27 Dec).
+  const lang = settings.language;
+  const loaded = useLoaded(() => !talibOn || hadithReady(lang), () => void hadithData(lang), 2500);
+  return talibOn && loaded ? <WithTalib {...p} /> : <BellOf {...p} talibWaits={false} />;
 }
 
 function WithTalib(p: Props) {

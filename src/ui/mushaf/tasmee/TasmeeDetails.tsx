@@ -155,6 +155,8 @@ export function DetailsWord({
     kindName: (k: NoteKind) => string;
     explain: (n: SavedNote) => string;
     experimental: string;
+    fixed: string;
+    fixedText: string;
     correct: string;
     playHere: string;
     noPlay: string;
@@ -180,6 +182,11 @@ export function DetailsWord({
             <View style={[styles.kind, { backgroundColor: c.chip }]}>
               <Text style={[sheet.small, { color: c.ink }]}>{texts.kindName(n.k)}</Text>
             </View>
+            {n.f ? (
+              <View testID="tasmee-detail-fixed" style={[styles.kind, { backgroundColor: c.hl }]}>
+                <Text style={[sheet.small, { color: c.ink }]}>{`✓ ${texts.fixed}`}</Text>
+              </View>
+            ) : null}
             {n.k === 'pron' ? (
               <View style={[styles.kind, { backgroundColor: c.chip }]}>
                 <Text style={[sheet.small, { color: c.ink }]}>{texts.experimental}</Text>
@@ -187,6 +194,7 @@ export function DetailsWord({
             ) : null}
           </View>
           <Text style={[sheet.body, { color: c.ink }]}>{texts.explain(n)}</Text>
+          {n.f ? <Text style={[sheet.body, { color: c.ink }]}>{texts.fixedText}</Text> : null}
         </View>
       ))}
 

@@ -30,6 +30,7 @@ import { physicalLeft } from '../sides';
 import { useUi } from '../useUi';
 import { NAWAWI_TINT } from './NawawiScreen';
 import { GenderPick } from './talib/TalibSetup';
+import { useBackStep } from '../backSteps';
 
 const PRAYERS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const GOLD = '#F5C842';
@@ -61,6 +62,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
   const still = useReducedMotion();
   const data = hadithData(lang);
   const [step, setStep] = useState<'sources' | 'settings'>('sources');
+  useBackStep(step === 'settings', () => setStep('sources'));
   const [chapters, setChapters] = useState<readonly number[]>(s.chapters);
   const [src, setSrc] = useState<TalibSources>(s.sources ?? NO_SOURCES);
   const [open, setOpen] = useState<SourceKey | null>(s.sources.quran.length || s.sources.suras?.length ? 'quran' : 'hadith');

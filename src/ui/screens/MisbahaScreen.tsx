@@ -23,6 +23,7 @@ import { inLangDigits } from '../../i18n/format';
 import { useOnHide } from '../useOnHide';
 import { useUi } from '../useUi';
 import { counterPx, fitInBox, textSize } from '../misbahaSizes';
+import { useBackStep } from '../backSteps';
 
 type View_ = 'counter' | 'list';
 
@@ -48,6 +49,7 @@ export function MisbahaScreen({
   const [state, dispatch] = useReducer(misbahaReducer, DEFAULT_MISBAHA);
   const [ready, setReady] = useState(false);
   const [view, setView] = useState<View_>(initialView);
+  useBackStep(view !== 'counter', () => setView('counter'));
   const [editing, setEditing] = useState<Tasbeeh | 'new' | null>(null);
   const [optionsLocal, setOptionsLocal] = useState(false);
   const options = optionsOpen ?? optionsLocal;

@@ -2,15 +2,20 @@
  * The page for the current route, but the tab pages that stay built (KeptTabs): AppShell's screen switch, with what each page opens wired to the
  * shell's navigation. The shell keeps the header, the tab bar, the sheets and the page transition.
  */
-import type { Dispatch, SetStateAction } from 'react';
-import type { DeviceLocation, MuezzinId, SessionKind } from '../../domain/types';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import { riyadhPage, riyadhReady } from '../../data/riyadhLoad';
+import type { DeviceLocation, Lang, MuezzinId, SessionKind } from '../../domain/types';
 import { describe } from '../../domain/wird';
 import { dateKey } from '../../domain/sessions';
 import type { HeadingSource } from '../../services/heading';
 import type { TiltSource } from '../../services/tilt';
 import { useApp } from '../../state/AppState';
 import type { Route } from '../routes';
-import { isRiyadh } from '../routes';
+import { HADITH_ROUTES, isRiyadh, isTalib } from '../routes';
+import { SECTION_COLORS } from '../components/ColorTile';
+import type { IconName } from '../components/Icon';
+import { hadithData, hadithReady } from '../hadithData';
+import { Heavy, useLoaded } from '../heavy';
 import { RiyadhDrawer } from '../components/RiyadhDrawer';
 import { AzkarScreen } from '../screens/AzkarScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
@@ -62,9 +67,42 @@ export interface RouteViewProps {
   tilt?: TiltSource;
 }
 
+/** The pages of large data, and what each reads: its mark shows first, so a tap answers at once (Mohamed, 27 Dec). */
+export function heavyOf(route: Route, lang: Lang): { icon: IconName; color: string; ready: () => boolean; load: () => void } | null {
+  const hadith = { ready: () => hadithReady(lang), load: () => void hadithData(lang) };
+  if (HADITH_ROUTES.includes(route.name)) return { icon: 'hadith', color: SECTION_COLORS.hadith, ...hadith };
+  if (isTalib(route) && route.name !== 'talibPrograms') return { icon: 'teacher', color: SECTION_COLORS.talib, ...hadith };
+  if (route.name === 'riyadhChapter') {
+    const text = lang === 'ar' || lang === 'ur' ? 'ar' : 'en';
+    return {
+      icon: 'riyadh',
+      color: SECTION_COLORS.riyadh,
+      ready: () => riyadhReady('ar') && riyadhReady(text) && (lang !== 'ur' || hadithReady(lang)),
+      load: () => {
+        riyadhPage(route.page, 'ar');
+        riyadhPage(route.page, text);
+        if (lang === 'ur') hadithData(lang);
+      },
+    };
+  }
+  return null;
+}
+
+/** Shown once its data is read, after the home page has settled. */
+function Later({ ready, load, children }: { ready: () => boolean; load: () => void; children: ReactNode }) {
+  return useLoaded(ready, load, 2500) ? <>{children}</> : null;
+}
+
 export function RouteView(props: RouteViewProps) {
+  const lang = useApp().settings.language;
+  const heavy = heavyOf(props.route, lang);
+  return heavy ? <Heavy {...heavy}><Pages {...props} /></Heavy> : <Pages {...props} />;
+}
+
+function Pages(props: RouteViewProps) {
   const { route, go, setRoute, finishTo, academyHome, openAzkar, adhanShown, riyadhMenu, setRiyadhMenu, talibTrash, setTalibTrash, setFullScreen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
   const { settings, now } = useApp();
+  const lang = settings.language;
   return (
     <>
       {route.name === 'azkar' && (
@@ -78,7 +116,9 @@ export function RouteView(props: RouteViewProps) {
       {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
       {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
       {route.name === 'home' && settings.talib.on && settings.talib.popupDay !== dateKey(now) && !adhanShown ? (
-        <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'home' } } })} />
+        <Later ready={() => hadithReady(lang)} load={() => void hadithData(lang)}>
+          <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'home' } } })} />
+        </Later>
       ) : null}
       <RiyadhDrawer
         visible={riyadhMenu && isRiyadh(route)}

@@ -12,7 +12,7 @@ import { recordReading } from '../../domain/readingHistory';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tajweedColors, tajweedKey } from '../../domain/tajweed';
-import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { PAGE_STARTS, SURAS, TAJWEED_UNMATCHED } from '../../data/quranMeta';
 import { chooseReciter, planOf, sheetTab, sheetTabs, type ListenSettings, type MushafLook, type MushafPaper } from '../../domain/quranSettings';
 import { refIn, RIWAYAT, riwayaPage, savePage, type RiwayaId } from '../../domain/riwayat';
@@ -45,6 +45,7 @@ import { pageKey } from '../../domain/quranStats';
 import { useAyahRules, useFootRoom, useRecitationFollow, useReportFullScreen, useRiwayaPack, useWordCounts } from '../mushaf/useMushafEffects';
 import { ARABIC_TEXT, ayahMark, suraName } from '../quranUi';
 import { FONTS, MIN_TOUCH } from '../theme';
+import { LoadingMark } from '../heavy';
 import { useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
 
@@ -55,6 +56,7 @@ import { SaveRecitationSheet } from '../mushaf/SaveRecitationSheet';
 import { lastOfSura, ListenSheet } from '../mushaf/ListenSheet';
 import { PlayerBar } from '../mushaf/PlayerBar';
 import { isRtl } from '../../domain/types';
+import { useBackStep } from '../backSteps';
 
 export { PlayerBar };
 interface Props {
@@ -150,6 +152,7 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
   const [options, setOptions] = useState(false);
   const [searching, setSearching] = useState(false);
   const [full, setFull] = useState(false);
+  useBackStep(full, () => setFull(false));
   // «التجويد الملوّن» (Mohamed, 18 Dec: shown or hidden from the page itself; تجريبي, off by default).
   const [tajweedOn, setTajweedOn] = useState(q.tajweed);
   const [tajweedKeyOpen, setTajweedKeyOpen] = useState(q.tajweedKey);
@@ -524,9 +527,10 @@ export function MushafScreen({ page: openPage, at, mark, portion, onBack, onInde
           sideLabel={sideLabel}
           quarterLabel={inHafs ? quarterLabel : undefined}
           goTo={goTo}
+          follow={tasmee.active ? tasmee.follow : playing != null && q.listen.follow ? { g: playing } : null}
         />
         ) : (
-          <ActivityIndicator testID="riwaya-loading" style={styles.flex1} color={c.green} />
+          <LoadingMark testID="riwaya-loading" icon="quran" color={c.green} ink={c.muted} />
         )}
         {/* «التسميع»: under the page, on the other side of the page number (the header has no room left). */}
         <Pressable

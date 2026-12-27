@@ -32,6 +32,7 @@ import { BottomSheet } from './BottomSheet';
 import { Icon, type IconName } from './Icon';
 import { SarfTable } from './SarfTable';
 import { Segmented } from './Segmented';
+import { useBackStep } from '../backSteps';
 
 /** The ayah's size; its number is drawn larger and bold, as in the mushaf (AyahNumberMark). */
 const AYAH_SIZE = 23;
@@ -52,6 +53,7 @@ export function AyahSheet({ ayah: opened, onClose, note: startNote = false }: Pr
   const [tafsir, setTafsir] = useState<string | null>(null);
   const [sarf, setSarf] = useState<SarfRow[] | null>(null);
   const [editing, setEditing] = useState(false);
+  useBackStep(!!opened && editing && !startNote, () => setEditing(false));
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState(false);
   const [moved, setMoved] = useState<AyahText | null>(null);

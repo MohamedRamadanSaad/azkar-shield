@@ -22,4 +22,6 @@ export function riyadhPage(page: number, lang: 'ar' | 'en'): RiyadhPage | undefi
   if (!en) en = new Map((require('./riyadh.en') as { RIYADH_PAGES: RiyadhPage[] }).RIYADH_PAGES.map((p) => [p.p, p]));
   return en.get(page);
 }
+/** Whether the chapters answer at once: read before in this run. */
+export const riyadhReady = (lang: 'ar' | 'en'): boolean => (lang === 'ar' ? !!ar : !!en);
 /* eslint-enable @typescript-eslint/no-require-imports */

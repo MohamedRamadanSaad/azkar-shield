@@ -28,6 +28,7 @@ import { useKeptScroll } from '../useKeptScroll';
 import { useOnHide } from '../useOnHide';
 import { useUi } from '../useUi';
 import { isRtl } from '../../domain/types';
+import { useBackStep } from '../backSteps';
 
 type Tab = 'suras' | 'juz' | 'marks' | 'recs';
 
@@ -49,6 +50,10 @@ export function QuranScreen({ onOpen }: Props) {
   const [searching, setSearching] = useState(false);
   const [kind, setKind] = useState<FindKind>('suras');
   const [query, setQuery] = useState('');
+  useBackStep(searching, () => {
+    setQuery('');
+    setSearching(false);
+  });
   const [removing, setRemoving] = useState<string | null>(null);
   /** The sura whose «اختيار آية محددة» dialog is open (0-based). */
   const [picking, setPicking] = useState<number | null>(null);
