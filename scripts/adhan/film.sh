@@ -40,37 +40,48 @@ at() { adb shell input tap $((W * $1 / 1000)) $((H * $2 / 1000)); }
 playing() { adb shell dumpsys audio | grep -c "state:started" || true; }
 at 170 78; sleep 40
 adb exec-out screencap -p > film-home.png
-clip try 120
-at 500 620; sleep 6
-adb exec-out screencap -p > film-sheet.png
-for i in 1 2 3; do adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 500; sleep 2; done
-adb exec-out screencap -p > film-sheet-end.png
-echo "playing before: $(playing)"
-for y in 895 855 935 815; do at 735 $y; sleep 4; N=$(playing); echo "test at $y: $N"; [ "${N:-0}" -gt 0 ] && break; done
-adb exec-out screencap -p > film-playing.png
-adb shell dumpsys audio | grep "state:started" > film-audio.txt || true
-adb shell input keyevent KEYCODE_HOME; sleep 4
-adb shell cmd statusbar expand-notifications; sleep 6
-adb exec-out screencap -p > film-note.png; see note
-adb shell dumpsys activity services $P > film-services.txt; echo "playing in the background: $(playing)"
-tap stop 'text=(Stop|STOP|إيقاف.*)'; sleep 5; echo "after stop: $(playing)"
-adb exec-out screencap -p > film-stopped.png
-adb shell cmd statusbar collapse; sleep 2
-wait $CLIP; adb pull /sdcard/try.mp4 film-try.mp4 > /dev/null
-# The adhan at its time, the app closed.
-adb shell cat /data/data/$P/shared_prefs/adhan_guard.xml > guard.xml || true
-AT=$(python3 - <<'PY'
-import re, html, json, time
-s = open('guard.xml', encoding='utf-8').read(); m = re.search(r'<string name="items">(.*?)</string>', s, re.S)
-items = json.loads(html.unescape(m.group(1))) if m else []
-print(next((x['at'] // 1000 for x in items if x.get('line') and x['at'] > time.time() * 1000 + 900000), 0))
+# The filled button nearest the bottom of the picture (x y), found by its colour: one dark colour across a third of the width.
+button() { python3 - "$1" <<'PY'
+import sys
+from collections import Counter
+from PIL import Image
+im = Image.open(sys.argv[1]).convert('RGB'); W, H = im.size; rows = []
+for y in range(H - 1, H // 3, -2):
+    c, n = Counter(im.getpixel((x, y)) for x in range(0, W, 4)).most_common(1)[0]
+    ok = n * 4 > W * 0.33 and sum(c) < 330 and max(c) - min(c) > 25
+    if ok and (not rows or rows[-1][1] == c): rows.append((y, c))
+    elif len(rows) * 2 > H * 0.03: break
+    else: rows = []
+if len(rows) * 2 > H * 0.03:
+    y = (rows[0][0] + rows[-1][0]) // 2; c = rows[0][1]
+    xs = [x for x in range(W) if im.getpixel((x, rows[-1][0] - 0)) == c or im.getpixel((x, y)) == c]
+    print((min(xs) + max(xs)) // 2, y)
 PY
-)
-echo "next adhan $AT"
-adb shell "date -u @$((AT - 28))" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1; sleep 3
-clip time 70; sleep 38
-adb exec-out screencap -p > film-time.png; adb shell dumpsys activity services $P >> film-services.txt
-adb shell cmd statusbar expand-notifications; sleep 6; see time; adb exec-out screencap -p > film-time-note.png
-tap stop2 'text=(Stop|STOP|إيقاف)'; sleep 5; adb shell cmd statusbar collapse
-wait $CLIP; adb pull /sdcard/time.mp4 film-time.mp4 > /dev/null
+}
+shot() { adb exec-out screencap -p > "film-$1.png"; }
+sound() { echo "$1: playing $(playing) | $(adb shell dumpsys activity services $P | grep -oE "ServiceRecord\{[^}]*|isForeground=true[^,]*types=[0-9A-Fa-fx]*" | tr '\n' ' ')"; }
+down() { for i in 1 2 3 4 5; do adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 450; sleep 1; done; sleep 1; }
+pip3 install -q pillow > /dev/null 2>&1 || pip3 install -q --break-system-packages pillow > /dev/null 2>&1 || true
+# 1. The recitation: chosen by the user, heard with the app left, paused from its notification.
+at 606 938; sleep 25; shot quran0
+clip quran 100
+at 197 80; sleep 5; shot listen; down; shot listen-end
+XY=$(button film-listen-end.png); echo "start button: $XY"; [ -n "$XY" ] && adb shell input tap $XY; sleep 14
+shot reciting; sound "reciting"
+adb shell input keyevent KEYCODE_HOME; sleep 5; sound "the app left"
+adb shell cmd statusbar expand-notifications; sleep 7; shot recite-note; see recite; sound "the shade open"
+tap pause 'content-desc=[^=]*(Pause|pause|إيقاف)|text=(Pause|إيقاف)'; sleep 5; shot recite-paused; sound "paused"
+adb shell cmd statusbar collapse; sleep 1
+wait $CLIP; adb pull /sdcard/quran.mp4 film-quran.mp4 > /dev/null
+# 2. The alarm before a prayer, tried by the user, and stopped from its notification.
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 8
+adb shell input keyevent KEYCODE_BACK; sleep 3; at 925 938; sleep 6; shot home2
+clip alarm 90
+at 500 620; sleep 6; shot sheet; at 105 860; sleep 6; shot alarm; down; shot alarm-end
+XY=$(button film-alarm-end.png); echo "save button: $XY"; set -- $XY
+[ -n "$1" ] && adb shell input tap $((W - $1)) $2; sleep 5; shot alarm-on; sound "alarm"
+adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell cmd statusbar expand-notifications; sleep 6; shot alarm-note; see alarm; sound "alarm, the app left"
+tap stop 'text=(Stop|STOP|إيقاف)'; sleep 5; shot alarm-stopped; sound "alarm stopped"
+adb shell cmd statusbar collapse; sleep 1
+wait $CLIP; adb pull /sdcard/alarm.mp4 film-alarm.mp4 > /dev/null
 exit 0
