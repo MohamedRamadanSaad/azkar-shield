@@ -44,10 +44,26 @@ describe('native alarms', () => {
     expect(svc).toContain('leaveCopyAfter = item.optString("open").isEmpty()');
     expect(svc.match(/stoppedByUser = true/g)?.length).toBe(2);
     // The copy can be swiped away and makes no sound.
-    const copy = svc.slice(svc.indexOf('private fun leaveCopy('), svc.indexOf('private fun release('));
+    expect(svc).toContain('private fun leaveCopy() = note(this, shownTitle, shownBody, shownId)');
+    const copy = svc.slice(svc.indexOf('private fun note('), svc.indexOf('private fun quiet('));
     expect(copy).toContain('.setAutoCancel(true)');
     expect(copy).not.toContain('setOngoing(true)');
     expect(copy).toContain('setSound(null, null)');
+  });
+
+  it('the iqama vibrates strongly instead of sounding where the phone is silent, vibrating or not to be disturbed (27 Dec)', () => {
+    const svc = source('AlarmSoundService.kt');
+    expect(svc).toContain('if (buzzInstead(context, item)) return');
+    expect(svc).toContain('audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL');
+    expect(svc).toContain('Buzz.play(context, Buzz.ALERT)');
+  });
+
+  it('the service says the next prayer and counts down to it, or to the iqama after an adhan (27 Dec)', () => {
+    const svc = source('AdhanService.kt');
+    expect(svc).toContain('.setContentTitle(next.title.ifEmpty { title })');
+    expect(svc).toContain('.setUsesChronometer(next.at > 0L)');
+    expect(svc).toContain('.setChronometerCountDown(next.at > 0L)');
+    expect(source('AdhanGuard.kt')).toContain('it.optLong("at") <= now && it.optLong("iqama") > now');
   });
 
   it('any volume or headset button stops the alarm, and swiping its notification away does too (25 Dec)', () => {

@@ -71,6 +71,55 @@ at() { # name line
 }
 at "the next adhan" 2
 at "an adhan three weeks later, never opened" 3
+# «الصلاة القادمة» in the service's notification, and an iqama (Mohamed, 27 Dec): its countdown after the adhan, then
+# its sound, and on a silent phone the strong vibration instead. The iqama is written into the phone's own list.
+words() { adb shell dumpsys notification --noredact | python3 -c "
+import re, sys
+s = sys.stdin.read()
+for r in re.split(r'(?=NotificationRecord\\()', s):
+    if 'pkg=$P' in r[:200]:
+        t = re.search(r'android.title=\\w+ \\((.*?)\\)\\n', r); x = re.search(r'android.text=\\w+ \\((.*?)\\)\\n', r); c = re.search(r'channel=(\\S+)', r)
+        print('  -', (c[1] if c else ''), '|', t[1] if t else '', '|', x[1] if x else '')
+" | sort -u; }
+shade() { adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 4; adb exec-out screencap -p > "$1.png" 2> /dev/null || true; adb shell cmd statusbar collapse; }
+clock() { adb shell "date -u @$1" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1; }
+say ""; say "the service's notification:"; say "$(words)"
+shade service
+adb shell date +%s | tr -d '\r' > now.txt
+adb shell cat $FILE > guard2.xml
+python3 - <<'PY2' > iqama.txt
+import html, json, re
+s = open('guard2.xml', encoding='utf-8').read()
+get = lambda k: json.loads(html.unescape(re.search(r'<string name="%s">(.*?)</string>' % k, s, re.S).group(1)))
+items, prayers = get('items'), get('prayers')
+last = max([x['at'] for x in items if x['at'] <= int(open('now.txt').read() or 0) * 1000] or [0])
+coming = [p for p in prayers if p['at'] > last + 3600000][:2]
+for p in coming:
+    p['iqama'] = p['at'] + 600000; p['iqamaClock'] = 'IQ'
+    i = 'x%d:iqama' % p['at']
+    items.append({'id': i, 'at': p['iqama'], 'kept': False, 'channel': '', 'title': 'iqama', 'body': 'qad qamat', 'link': '', 'buzz': False,
+                  'sound': {'id': i, 'at': p['iqama'], 'kind': 'raw', 'source': 'iqama_makkah', 'seconds': 0, 'title': 'إقامة ' + p['name'], 'body': 'قد قامت الصلاة', 'quiet': 'buzz'}})
+items.sort(key=lambda x: x['at'])
+put = lambda k, v: re.sub(r'(<string name="%s">).*?(</string>)' % k, lambda m: m[1] + html.escape(json.dumps(v, ensure_ascii=False), quote=True) + m[2], s, flags=re.S)
+s = put('items', items); s = put('prayers', prayers)
+open('guard3.xml', 'w', encoding='utf-8').write(s)
+for p in coming: print(p['at'] // 1000)
+PY2
+adb shell "kill -9 \$(pidof $P)" 2> /dev/null
+adb push guard3.xml /data/local/tmp/g.xml > /dev/null; adb shell "cat /data/local/tmp/g.xml > $FILE"
+iqama() { # name line silent
+  A=$(sed -n "$2p" iqama.txt); [ -z "$A" ] && { say "- iqama $1: none"; return; }
+  clock $((A + 30)); sleep 20
+  say ""; say "after the adhan ($1):"; say "$(words)"; shade "after-adhan-$1"
+  adb logcat -c || true
+  clock $((A + 580)); sleep 24
+  say "at the iqama ($1): sound service $(adb shell dumpsys activity services $P | grep -c "AlarmSoundService"), vibrations of the app $(adb shell dumpsys vibrator_manager 2> /dev/null | grep -c "$P"), given $(adb logcat -d -s AdhanGuard | grep -c "iqama")"
+  say "$(words)"; shade "iqama-$1"; sleep 20
+}
+iqama loud 1
+adb shell cmd notification set_dnd on; sleep 2
+iqama silent 2
+adb shell cmd notification set_dnd off
 adb reboot; up; adb root > /dev/null 2>&1; adb wait-for-device
 say ""
 say "| when | service | foreground | guard alarms | processes |"
