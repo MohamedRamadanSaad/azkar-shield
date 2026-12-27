@@ -2,6 +2,7 @@ package expo.modules.prayervibration
 
 import android.app.AlarmManager
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -37,12 +38,20 @@ object AdhanGuard {
   private const val PREFS = "adhan_guard"
   private const val KEY_ITEMS = "items"
   private const val KEY_DONE = "done"
-  private const val KEY_SERVICE = "service"
+  // Not «service», the old key: it was on for everyone, with a notification that stayed (27 Dec).
+  private const val KEY_AWAKE = "awake"
+  private const val KEY_NOTE = "note"
+  private const val KEY_NOTED = "noted"
   private const val KEY_TITLE = "title"
   private const val KEY_WORDS = "words"
   private const val KEY_PRAYERS = "prayers"
   private const val REQUEST_BASE = 0x6000
   private const val REQUEST_WAKE = 0x60ff
+  private const val REQUEST_NOTE = 0x60fe
+  private const val REQUEST_NOTE_OPEN = 0x60fd
+  private const val NOTE = "next_prayer"
+  /** Later than this after the middle, it is left to the next one. */
+  private const val NOTE_LATE_MS = 30 * 60_000L
   private const val REQUEST_OPEN = 0x6100
   /** How many of the coming alerts have an alarm at once. */
   private const val AHEAD = 8
@@ -64,7 +73,7 @@ object AdhanGuard {
 
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-  /** `json`: {items: [...], service: boolean, title: string}. */
+  /** `json`: {items: [...], service: boolean, note: boolean, title: string, words: {...}, prayers: [...]}. */
   @Synchronized
   fun set(context: Context, json: String) {
     val all = try { JSONObject(json) } catch (_: Exception) { return }
@@ -72,7 +81,8 @@ object AdhanGuard {
     // One write: closing the app now leaves either the whole old list or the whole new one.
     prefs(context).edit()
       .putString(KEY_ITEMS, items.toString())
-      .putBoolean(KEY_SERVICE, all.optBoolean("service"))
+      .putBoolean(KEY_AWAKE, all.optBoolean("service"))
+      .putBoolean(KEY_NOTE, all.optBoolean("note"))
       .putString(KEY_TITLE, all.optString("title"))
       .putString(KEY_WORDS, (all.optJSONObject("words") ?: JSONObject()).toString())
       .putString(KEY_PRAYERS, (all.optJSONArray("prayers") ?: JSONArray()).toString())
@@ -80,8 +90,11 @@ object AdhanGuard {
     cached = parse(items.toString())
     prayers = null
     words = null
+    if (!noteOn(context)) runCatching { manager(context).cancel(NOTE, 0) }
     arm(context)
     AdhanService.sync(context)
+    // The channel of the notification that stayed (up to 27 Dec) leaves the phone's settings.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) runCatching { manager(context).deleteNotificationChannel("adhan_service") }
   }
 
   /** After a restart, an update, a change of the clock, or whenever the app is awake. */
@@ -90,40 +103,67 @@ object AdhanGuard {
     AdhanService.sync(context)
   }
 
-  fun serviceOn(context: Context) = prefs(context).getBoolean(KEY_SERVICE, false) && items(context).isNotEmpty()
+  fun serviceOn(context: Context) = prefs(context).getBoolean(KEY_AWAKE, false) && items(context).isNotEmpty()
+  private fun noteOn(context: Context) = prefs(context).getBoolean(KEY_NOTE, true)
   fun title(context: Context): String = prefs(context).getString(KEY_TITLE, "") ?: ""
 
-  /** What the service's notification says: a line, the time and how long is left, and the moment it counts to (0: none). */
-  data class Next(val title: String, val text: String, val at: Long)
+  /** A moment midway between two prayers, and the prayer it says. */
+  private class Middle(val at: Long, val prayer: JSONObject)
 
-  /**
-   * «الصلاة القادمة: الظهر», «عند ١١:٤٥ ص، بعد ٥ ساعات و١٢ دقيقة» (Mohamed, 27 Dec); between an adhan and its iqama,
-   * «إقامة الظهر» and the time left to it. An older list, with no words in it, still says its line.
-   */
-  fun next(context: Context): Next {
-    val now = System.currentTimeMillis()
-    val w = words ?: read(prefs(context).getString(KEY_WORDS, "{}")).also { words = it }
+  private fun middles(context: Context): List<Middle> {
     val list = prayers ?: parse(prefs(context).getString(KEY_PRAYERS, "[]") ?: "[]").also { prayers = it }
-    val waits = list.firstOrNull { it.optLong("at") <= now && it.optLong("iqama") > now }
-    val coming = list.firstOrNull { it.optLong("at") > now }
-    val x = waits ?: coming
-    if (x == null || w.optString("next").isEmpty()) {
-      val line = items(context).firstOrNull { it.optLong("at") > now && it.optString("line").isNotEmpty() }?.optString("line") ?: ""
-      return Next(line.ifEmpty { title(context) }, "", 0L)
-    }
-    val at = if (waits != null) x.optLong("iqama") else x.optLong("at")
-    val clock = if (waits != null) x.optString("iqamaClock") else x.optString("clock")
-    val line = w.optString(if (waits != null) "iqama" else "next").replace("{name}", x.optString("name"))
-    return Next(line, w.optString("at").replace("{time}", clock) + w.optString("comma") + left(w, at - now), at)
+    return list.zipWithNext { a, b -> Middle((a.optLong("at") + b.optLong("at")) / 2, b) }
   }
 
-  /** The words of the time left, whole minutes, as the app writes them. */
-  private fun left(w: JSONObject, ms: Long): String {
-    val total = (ms.coerceAtLeast(0L) / 60_000L).toInt()
-    val h = (total / 60).coerceAtMost(24)
-    val m = total % 60
-    val text = if (h == 0) w.optJSONArray("minutes")?.optString(m) ?: "" else (w.optJSONArray("hours")?.optString(h) ?: "") + (w.optJSONArray("after")?.optString(m) ?: "")
-    return text + if (h == 0 && m == 0) "" else w.optString("post")
+  /**
+   * «الصلاة القادمة: العصر، عند ٣:١٢ م» (Mohamed, 27 Dec: «يظهر مرة في نص الصلاتين وخلاص»): once, midway between two
+   * prayers, without a sound. Swept away it does not come back, and at the prayer it goes by itself.
+   */
+  private fun note(context: Context, now: Long) {
+    if (!noteOn(context)) return
+    val m = middles(context).lastOrNull { it.at <= now + 500 } ?: return
+    val until = m.prayer.optLong("at")
+    if (now - m.at > NOTE_LATE_MS || until - now < 60_000L || prefs(context).getLong(KEY_NOTED, 0L) >= m.at) return
+    // Written first: it is never shown twice.
+    prefs(context).edit().putLong(KEY_NOTED, m.at).commit()
+    try {
+      val w = words ?: read(prefs(context).getString(KEY_WORDS, "{}")).also { words = it }
+      if (w.optString("next").isEmpty()) return
+      val nm = manager(context)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        nm.createNotificationChannel(
+          NotificationChannel(NOTE, w.optString("channel").ifEmpty { title(context) }, NotificationManager.IMPORTANCE_LOW).apply {
+            setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
+          },
+        )
+      }
+      val tap = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
+        PendingIntent.getActivity(context, REQUEST_NOTE_OPEN, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      }
+      val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 } ?: context.applicationInfo.icon
+      val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, NOTE).setTimeoutAfter(until - now) else @Suppress("DEPRECATION") Notification.Builder(context)
+      val n = builder
+        .setSmallIcon(icon)
+        .setContentTitle(w.optString("next").replace("{name}", m.prayer.optString("name")))
+        .setContentText(w.optString("at").replace("{time}", m.prayer.optString("clock")))
+        // A group of its own: the phone would fold it under the prayers' alerts.
+        .setGroup(NOTE)
+        .setOnlyAlertOnce(true)
+        .setAutoCancel(true)
+        // The time left runs by itself beside the app's name.
+        .setShowWhen(true)
+        .setWhen(until)
+        .setUsesChronometer(true)
+        .setChronometerCountDown(true)
+        .setContentIntent(tap)
+        .build()
+      nm.notify(NOTE, 0, n)
+      Log.i(TAG, "the next prayer said: ${m.prayer.optString("name")}")
+    } catch (e: Exception) {
+      Log.w(TAG, "the next prayer not said", e)
+    }
   }
 
   private fun read(json: String?): JSONObject = try { JSONObject(json ?: "{}") } catch (_: Exception) { JSONObject() }
@@ -135,6 +175,7 @@ object AdhanGuard {
   fun onTime(context: Context, pending: BroadcastReceiver.PendingResult?) {
     val now = System.currentTimeMillis()
     tidy(context)
+    note(context, now)
     val done = done(context)
     val due = items(context).filter { it.optLong("at") in (now - LATE_MS)..(now + 500) && it.optString("id") !in done }
     val waits = due.filter { it.optBoolean("kept") && now - it.optLong("at") < WATCH_MS && !shown(context, it) }
@@ -244,6 +285,10 @@ object AdhanGuard {
       val pi = pendingIntent(context, REQUEST_BASE + i)
       if (i < next.size) at(alarms, next[i], pi) else alarms.cancel(pi)
     }
+    // The middle of two prayers: a few minutes late do no harm, and an alarm clock would show as the phone's next alarm.
+    val pi = pendingIntent(context, REQUEST_NOTE)
+    val middle = if (noteOn(context)) middles(context).firstOrNull { it.at > now } else null
+    if (middle == null) alarms.cancel(pi) else runCatching { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, middle.at, pi) }
   }
 
   private fun at(alarms: AlarmManager, time: Long, pi: PendingIntent) {

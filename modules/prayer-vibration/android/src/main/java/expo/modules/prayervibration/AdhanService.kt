@@ -16,8 +16,9 @@ import android.os.IBinder
 import android.util.Log
 
 /**
- * «خدمة الأذان» (Mohamed, 26 Dec: «لازم تكون سيرفيس»): keeps the app awake with a quiet notification that
- * says the next prayer, its time and how long is left to it, or to the iqama after an adhan (27 Dec); it starts by itself when the phone does, and comes back when the phone closes it.
+ * «خدمة الأذان» (Mohamed, 26 Dec: «لازم تكون سيرفيس»): keeps the app awake; it starts by itself when the phone does, and
+ * comes back when the phone closes it. Off unless chosen since 27 Dec («مزعج… يظهر مرة في نص الصلاتين وخلاص»): a phone asks for
+ * a notification that stays while it runs. It is for the phones that close the app and drop its alarms with it.
  * An app awake this way is not closed by the makers' battery savers, which take its alarms with it.
  *
  * It does not replace the alarms, it stands beside them: the processor sleeps with the screen, and only
@@ -28,11 +29,9 @@ import android.util.Log
  * (SCHEDULE_EXACT_ALARM); without it only the alarms work.
  */
 class AdhanService : Service() {
-  private var shown: AdhanGuard.Next? = null
   private val clock = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       AdhanGuard.onTime(context, null)
-      if (AdhanGuard.next(context) != shown) show()
     }
   }
   private var listening = false
@@ -72,14 +71,13 @@ class AdhanService : Service() {
     super.onDestroy()
   }
 
+  /** The phone asks a service for a notification: the quietest there is, folded at the foot of the list, and never written again. */
   private fun show(): Boolean = try {
-    val next = AdhanGuard.next(this)
-    shown = next
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val title = AdhanGuard.title(this).ifEmpty { "خدمة الأذان" }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       nm.createNotificationChannel(
-        NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW).apply {
+        NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_MIN).apply {
           setSound(null, null)
           enableVibration(false)
           setShowBadge(false)
@@ -90,20 +88,14 @@ class AdhanService : Service() {
       PendingIntent.getActivity(this, REQUEST_OPEN, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
     val icon = resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: android.R.drawable.ic_lock_idle_alarm
-    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this).setPriority(Notification.PRIORITY_LOW)
     val n = builder
       .setSmallIcon(icon)
-      .setContentTitle(next.title.ifEmpty { title })
-      .setContentText(next.text)
-      // A group of its own: the phone would fold it under the prayers' alerts, where the countdown is not seen.
-      .setGroup("next_prayer")
+      .setContentTitle(title)
+      .setGroup(CHANNEL)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      // The seconds run by themselves beside the app's name; the words under the title follow each minute.
-      .setShowWhen(next.at > 0L)
-      .setWhen(if (next.at > 0L) next.at else System.currentTimeMillis())
-      .setUsesChronometer(next.at > 0L)
-      .setChronometerCountDown(next.at > 0L)
+      .setShowWhen(false)
       .setContentIntent(open)
       .build()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
@@ -116,7 +108,7 @@ class AdhanService : Service() {
 
   companion object {
     private const val TAG = "AdhanGuard"
-    private const val CHANNEL = "adhan_service"
+    private const val CHANNEL = "adhan_awake"
     private const val NOTIFICATION_ID = 0x6201
     private const val REQUEST_OPEN = 0x6202
 
@@ -128,7 +120,7 @@ class AdhanService : Service() {
     private fun allowed(context: Context): Boolean =
       Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
 
-    /** On or off, as the settings say; starting one that runs only refreshes its words. */
+    /** On or off, as the settings say; starting one that runs changes nothing. */
     fun sync(context: Context) {
       val intent = Intent(context, AdhanService::class.java)
       try {

@@ -92,22 +92,36 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
       </View>
       <Text style={[styles.hint, { color: c.muted }]}>{t.settings.notifyHint}</Text>
 
-      {/* «خدمة الأذان» (Mohamed, 26 Dec): starts with the phone, and keeps the adhan while the app is closed. */}
+      {/* The next prayer, said once midway between two prayers (Mohamed, 27 Dec). */}
+      <SectionTitle tokens={c}>{t.settings.nextPrayer.title}</SectionTitle>
+      <SettingsCard tokens={c}>
+        <SwitchRow
+          tokens={c}
+          title={t.settings.nextPrayer.show}
+          hint={t.settings.nextPrayer.hint}
+          value={settings.nextPrayerNote}
+          onChange={(v) => updateSettings((s) => ({ ...s, nextPrayerNote: v }))}
+          testID="next-prayer-note-on"
+          last
+        />
+      </SettingsCard>
+
+      {/* «خدمة الأذان» (Mohamed, 26 Dec), off unless chosen since 27 Dec: for the phones that close the app. */}
       <SectionTitle tokens={c}>{t.settings.adhanService.title}</SectionTitle>
       <SettingsCard tokens={c}>
         <SwitchRow
           tokens={c}
           title={t.settings.adhanService.show}
           hint={t.settings.adhanService.hint}
-          value={settings.adhanService}
+          value={settings.adhanAwake}
           onChange={(v) => {
-            updateSettings((s) => ({ ...s, adhanService: v }));
+            updateSettings((s) => ({ ...s, adhanAwake: v }));
             if (v && !exact) void askExactAlarms().then(setExact);
           }}
           testID="adhan-service-on"
-          last={!settings.adhanService || exact}
+          last={!settings.adhanAwake || exact}
         />
-        {settings.adhanService && !exact ? (
+        {settings.adhanAwake && !exact ? (
           <View testID="adhan-service-allow" style={[styles.allowRow, { borderTopColor: c.line }]}>
             <Text style={[styles.hint, styles.grow, { color: c.ink }]}>{t.settings.adhanService.allow}</Text>
             <Pressable testID="adhan-service-allow-button" accessibilityRole="button" onPress={() => void askExactAlarms().then(setExact)} style={[styles.allowBtn, { borderColor: c.accent }]}>

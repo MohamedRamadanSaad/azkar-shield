@@ -1302,15 +1302,13 @@ export const de: Strings = {
     adhanScreenAllow: 'Damit das funktioniert, erlaube der App, sich über dem Sperrbildschirm anzuzeigen',
     adhanScreenAllowButton: 'Erlauben',
     /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    nextPrayer: { title: 'Nächstes Gebet', show: 'Benachrichtigung zum nächsten Gebet', hint: 'Einmal, in der Mitte zwischen zwei Gebeten, ohne Ton; beim Adhan verschwindet sie', next: 'Nächstes Gebet: {name}', at: 'um {time}' },
     adhanService: {
       title: 'Adhan-Dienst',
-      show: 'Startet von selbst mit dem Handy',
-      hint: 'Hält den Adhan bereit, auch wenn die App geschlossen ist, mit einer stillen Benachrichtigung zum nächsten Gebet',
+      show: 'Die App immer wach halten',
+      hint: 'Nur wenn dein Handy Apps schließt und du den Adhan verpasst. Android verlangt dann eine dauerhafte Benachrichtigung',
       allow: 'Damit der Dienst läuft, erlaube „Wecker und Erinnerungen“',
       until: (day) => `Der Adhan ist bis ${day} gespeichert`,
-      next: 'Nächstes Gebet: {name}',
-      at: 'um {time}',
-      iqama: 'Iqama: {name}',
     },
     iqama: { title: 'Iqama', after: 'Minuten nach dem Adhan', none: 'Keine', other: 'Andere', input: 'Wie viele Minuten nach dem Adhan?', hint: 'Die Zeit läuft ab dem Adhan. Dann hörst du „Qad qamat as-salah“ aus al-Masjid al-Haram, oder das Handy vibriert stark, wenn es stumm ist.', friday: 'Kein Hinweis zum Dhuhr am Freitag: Auf den Adhan folgt die Khutba.', test: 'Iqama anhören', summary: (n) => `Iqama ${n} Min. danach` },
     silence: {

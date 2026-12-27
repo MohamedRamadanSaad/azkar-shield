@@ -192,8 +192,10 @@ export interface Settings {
   readonly rawatib: boolean;
   /** «إظهار شاشة الأذان» (Mohamed, 13 Dec): the adhan screen comes up by itself at each adhan. */
   readonly adhanScreen: boolean;
-  /** «خدمة الأذان»: the app stays awake with a quiet notification, so the phone never drops the adhan. */
-  readonly adhanService: boolean;
+  /** The next prayer is said once, midway between two prayers, without a sound (Mohamed, 27 Dec). */
+  readonly nextPrayerNote: boolean;
+  /** «خدمة الأذان»: the app stays awake, for the phones that close it. Off unless chosen: a notification stays with it. */
+  readonly adhanAwake: boolean;
   readonly silence: PrayerSilence;
   /** «الإقامة»: minutes after each adhan, 0 for none (domain/iqama.ts). */
   readonly iqama: Readonly<Record<PrayerId, number>>;

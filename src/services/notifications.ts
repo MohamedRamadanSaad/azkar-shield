@@ -23,9 +23,8 @@ import { silentWindows, type SilentWindow } from '../domain/silence';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
 import { prayerVibration, type AdhanGuardList, type AdhanScreenItem } from '../../modules/prayer-vibration';
-import { iqamaAt } from '../domain/iqama';
 import { computeDayTimes, addDays } from '../domain/prayerTimes';
-import { comma, fmt, type Fmt } from '../i18n/format';
+import { fmt, type Fmt } from '../i18n/format';
 import { STRINGS } from '../i18n/strings';
 
 const PRAYER_IDS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -333,9 +332,10 @@ export function guardList(now: Date, settings: Settings, kept: readonly PlannedN
   const sounds = new Map(alarmItems(plan, settings).map((x) => [x.id, x]));
   const screens = new Map(adhanScreenItems(plan, settings, t.settings.adhanScreen).map((x) => [x.at, x]));
   return {
-    service: settings.adhanService,
+    service: settings.adhanAwake,
+    note: settings.nextPrayerNote,
     title: t.settings.adhanService.title,
-    words: serviceWords(f, t.settings.adhanService),
+    words: { next: t.settings.nextPrayer.next, at: t.settings.nextPrayer.at, channel: t.settings.nextPrayer.title },
     prayers: comingPrayers(now, settings, f),
     items: plan.map((p) => {
       const at = p.at.getTime();
@@ -358,36 +358,14 @@ export function guardList(now: Date, settings: Settings, kept: readonly PlannedN
   };
 }
 
-const HOUR = 3_600_000;
-/**
- * The words of the service's notification (Mohamed, 27 Dec: «الصلاة القادمة عند… وتبقى عد تنازلي»), written here so
- * the phone only puts them together: the hours, the minutes alone, the minutes after hours, and what ends them.
- */
-export function serviceWords(f: Fmt, s: { readonly next: string; readonly at: string; readonly iqama: string }): AdhanGuardList['words'] {
-  const left = (h: number, m: number) => f.countdown(0, h * HOUR + m * 60_000);
-  const one = left(1, 0);
-  // Urdu says «بعد» at the end: it stands apart from the numbers.
-  const post = f.lang === 'ur' ? one.slice(one.lastIndexOf(' ', one.length - 1)) : '';
-  const cut = (x: string) => (post && x.endsWith(post) ? x.slice(0, -post.length) : x);
-  return {
-    ...s,
-    post,
-    hours: Array.from({ length: 25 }, (_, h) => (h ? cut(left(h, 0)) : '')),
-    minutes: Array.from({ length: 60 }, (_, m) => cut(left(0, m))),
-    after: Array.from({ length: 60 }, (_, m) => (m ? cut(left(1, m)).slice(cut(one).length) : '')),
-    comma: comma(f.lang),
-  };
-}
-
-/** Every prayer of the coming two months, silent ones too: the service says the next, and the iqama while it is waited for. */
+/** Every prayer of the coming two months, silent ones too: the next is said midway between two. */
 function comingPrayers(now: Date, settings: Settings, f: Fmt): AdhanGuardList['prayers'] {
   const t = STRINGS[settings.language];
   const out: AdhanGuardList['prayers'][number][] = [];
   for (let i = 0; i < GUARD_DAYS; i += 1) {
     const times = computeDayTimes(addDays(now, i), settings.location, settings.offsets, settings.method, settings.asr);
     for (const id of PRAYER_IDS) {
-      const iqama = iqamaAt(id, times[id], settings);
-      out.push({ at: times[id].getTime(), name: t.prayers[id], clock: f.clock(times[id]), ...(iqama ? { iqama: iqama.getTime(), iqamaClock: f.clock(iqama) } : {}) });
+      out.push({ at: times[id].getTime(), name: t.prayers[id], clock: f.clock(times[id]) });
     }
   }
   return out;

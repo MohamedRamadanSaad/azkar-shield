@@ -1295,15 +1295,13 @@ export const en: Strings = {
     adhanScreenAllow: 'Allow the app to show over the lock screen for this to work',
     adhanScreenAllowButton: 'Allow',
     /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    nextPrayer: { title: 'Next prayer', show: 'Notification of the next prayer', hint: 'Once, midway between two prayers, without a sound; it goes at the adhan', next: 'Next prayer: {name}', at: 'at {time}' },
     adhanService: {
       title: 'Adhan service',
-      show: 'Runs by itself when the phone starts',
-      hint: 'Keeps the adhan ready while the app is closed, with a quiet notification of the next prayer',
+      show: 'Keep the app awake all the time',
+      hint: 'Only if your phone closes apps and you miss the adhan. Android then requires a notification that stays',
       allow: 'For the service to run, allow “Alarms & reminders”',
       until: (day: string) => `The adhan is saved until ${day}`,
-      next: 'Next prayer: {name}',
-      at: 'at {time}',
-      iqama: '{name} iqama',
     },
     iqama: { title: 'Iqama', after: 'Minutes after the adhan', none: 'None', other: 'Another', input: 'How many minutes after the adhan?', hint: 'The countdown starts at the adhan. Then you hear “Qad qamat as-salah” from al-Masjid al-Haram, or the phone vibrates strongly if it is silent.', friday: 'No alert at Friday’s Dhuhr: the khutbah follows its adhan.', test: 'Try the iqama sound', summary: (n) => `Iqama ${n} min after` },
     silence: {

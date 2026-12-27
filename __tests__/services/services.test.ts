@@ -157,14 +157,14 @@ describe('notifications service', () => {
     expect(new Set(g.items.map((x) => x.id)).size).toBe(g.items.length);
     expect(adhans.at(-1)!.at - now.getTime()).toBeGreaterThan((GUARD_DAYS - 1) * 86_400_000);
     // The week the schedule holds is only watched; after it the guard gives the adhan itself.
-    expect([adhans[0].kept, adhans.at(-1)!.kept, g.service]).toEqual([true, false, true]);
+    expect([adhans[0].kept, adhans.at(-1)!.kept, g.service]).toEqual([true, false, false]);
     expect(adhans[0]).toMatchObject({ channel: 'adhan_mulla_still', link: expect.stringMatching(/^muslimshield:\/\/adhan\//), line: expect.stringMatching(/، /) });
     expect(JSON.stringify(g).length).toBeLessThan(400_000);
   });
 
   it('gives the guard the sound the app plays itself, and a pre-alarm as a sound alone', () => {
     const now = new Date(2026, 11, 26, 16);
-    const s = { ...DEFAULT_SETTINGS, adhanSeconds: 60, adhanScreen: true, adhanService: false, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, isha: { ...DEFAULT_SETTINGS.preAlarms.isha, on: true } } };
+    const s = { ...DEFAULT_SETTINGS, adhanSeconds: 60, adhanScreen: true, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, isha: { ...DEFAULT_SETTINGS.preAlarms.isha, on: true } } };
     const g = guardList(now, s, []);
     const isha = g.items.find((x) => x.id.endsWith(':isha'))!;
     expect(isha).toMatchObject({ kept: false, sound: { seconds: 60, open: 'adhan', prayer: 'isha' }, screen: { prayer: 'isha' } });

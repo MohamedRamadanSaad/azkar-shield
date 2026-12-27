@@ -368,9 +368,10 @@ describe('AzkarScreen', () => {
     for (let i = 0; i < 8; i++) await fireEvent.press(screen.getByTestId('next'));
     expect(titleOf()).toBe('سيد الاستغفار');
     expect(screen.getByTestId('reward-name').props.children).toBe('باب الجنة');
-    // The ticket (27 Dec): the text, the line with its medal and two bites, then the reward and its source.
+    // The ticket (27 Dec): the text, the line of seven dashes with a bite at each end, then the reward and its source.
     expect(screen.getByTestId('zikr-text')).toBeTruthy();
-    expect(screen.getByTestId('ticket-medal')).toBeTruthy();
+    expect(screen.getAllByTestId('ticket-dash')).toHaveLength(7);
+    expect(screen.getByText('الثواب')).toBeTruthy();
     expect(screen.getAllByTestId('ticket-bite')).toHaveLength(2);
     expect(screen.getByTestId('virtue-text').props.children).toContain('أهل الجنة');
     expect(screen.getByTestId('virtue-source').props.children).toBe('البخاري');

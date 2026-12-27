@@ -81,7 +81,7 @@ export interface GuardItem {
   readonly buzz: boolean;
   readonly sound?: AlarmItem;
   readonly screen?: AdhanScreenItem;
-  /** «العصر، ٣:١٢ م», of a prayer: the service's notification says the next one. */
+  /** «العصر، ٣:١٢ م», of a prayer. */
   readonly line?: string;
 }
 export interface AdhanGuardList {
@@ -90,18 +90,11 @@ export interface AdhanGuardList {
   readonly service: boolean;
   /** Its name, in the app's language. */
   readonly title: string;
-  /** What its notification is put together from: «الصلاة القادمة: {name}», «عند {time}», and how long is left. */
-  readonly words: {
-    readonly next: string;
-    readonly at: string;
-    readonly iqama: string;
-    readonly hours: readonly string[];
-    readonly minutes: readonly string[];
-    readonly after: readonly string[];
-    readonly post: string;
-    readonly comma: string;
-  };
-  readonly prayers: readonly { readonly at: number; readonly name: string; readonly clock: string; readonly iqama?: number; readonly iqamaClock?: string }[];
+  /** The next prayer is said once, midway between two prayers. */
+  readonly note: boolean;
+  /** What that is put together from: «الصلاة القادمة: {name}», «عند {time}»; and its name in the phone's settings. */
+  readonly words: { readonly next: string; readonly at: string; readonly channel: string };
+  readonly prayers: readonly { readonly at: number; readonly name: string; readonly clock: string }[];
 }
 
 /** One sound the app plays itself at a moment (AlarmSound.kt). */

@@ -71,7 +71,7 @@ at() { # name line
 }
 at "the next adhan" 2
 at "an adhan three weeks later, never opened" 3
-# «الصلاة القادمة» in the service's notification, and an iqama (Mohamed, 27 Dec): its countdown after the adhan, then
+# «الصلاة القادمة» once, midway between two prayers, and an iqama (Mohamed, 27 Dec):
 # its sound, and on a silent phone the strong vibration instead. The iqama is written into the phone's own list.
 words() { adb shell dumpsys notification --noredact | python3 -c "
 import re, sys
@@ -83,8 +83,25 @@ for r in re.split(r'(?=NotificationRecord\\()', s):
 " | sort -u; }
 shade() { adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 4; adb exec-out screencap -p > "$1.png" 2> /dev/null || true; adb shell cmd statusbar collapse; }
 clock() { adb shell "date -u @$1" > /dev/null; adb shell am broadcast -a android.intent.action.TIME_SET > /dev/null 2>&1; }
-say ""; say "the service's notification:"; say "$(words)"
-shade service
+adb shell cat $FILE > guard2.xml
+adb shell date +%s | tr -d '\r' > now.txt
+python3 - <<'PY3' > middle.txt
+import html, json, re
+s = open('guard2.xml', encoding='utf-8').read()
+now = int(open('now.txt').read() or 0) * 1000
+p = [x['at'] for x in json.loads(html.unescape(re.search(r'<string name="prayers">(.*?)</string>', s, re.S).group(1)))]
+a, b = next((a, b) for a, b in zip(p, p[1:]) if (a + b) / 2 > now + 600000)
+print(int((a + b) / 2000)); print(b // 1000)
+PY3
+M=$(sed -n 1p middle.txt); B=$(sed -n 2p middle.txt)
+clock $((M - 120)); sleep 8; say ""; say "before the middle:"; say "$(words)"
+# The phone may put this alarm off a little: ten minutes of the clock, by hand.
+clock $((M + 20)); sleep 25; say "at the middle:"; say "$(words)"; shade middle
+adb shell cmd statusbar expand-notifications; sleep 3
+X=$(adb shell uiautomator dump /dev/tty 2> /dev/null | grep -oE 'text="الصلاة القادمة[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '\[[0-9]+,[0-9]+\]' | tail -1 | tr -d '[]')
+Y=${X#*,}; [ -n "$Y" ] && adb shell input swipe $((W * 25 / 100)) $((Y - 5)) $((W * 98 / 100)) $((Y - 5)) 150; sleep 3
+adb shell cmd statusbar collapse; say "swept away: $(words | grep -c next_prayer)"
+clock $((M + 300)); sleep 15; say "five minutes later: $(words | grep -c next_prayer)"
 adb shell date +%s | tr -d '\r' > now.txt
 adb shell cat $FILE > guard2.xml
 python3 - <<'PY2' > iqama.txt

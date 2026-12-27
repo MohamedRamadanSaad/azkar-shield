@@ -1309,15 +1309,13 @@ export const fr: Strings = {
     adhanScreenAllow: 'Pour que cela fonctionne, autorisez l’application à s’afficher sur l’écran de verrouillage',
     adhanScreenAllowButton: 'Autoriser',
     /** «خدمة الأذان» (Mohamed, 26 Dec). */
+    nextPrayer: { title: 'Prochaine prière', show: 'Notification de la prochaine prière', hint: 'Une seule fois, à mi-chemin entre deux prières, sans son ; elle disparaît à l’adhan', next: 'Prochaine prière : {name}', at: 'à {time}' },
     adhanService: {
       title: 'Service de l’adhan',
-      show: 'Démarre seul avec le téléphone',
-      hint: 'Garde l’adhan prêt quand l’application est fermée, avec une notification discrète de la prochaine prière',
+      show: 'Garder l’application toujours active',
+      hint: 'Seulement si votre téléphone ferme les applications et que vous manquez l’adhan. Android exige alors une notification permanente',
       allow: 'Pour que le service fonctionne, autorisez « Alarmes et rappels »',
       until: (day) => `L’adhan est enregistré jusqu’au ${day}`,
-      next: 'Prochaine prière : {name}',
-      at: 'à {time}',
-      iqama: 'Iqama : {name}',
     },
     iqama: { title: 'Iqama', after: 'Minutes après l’adhan', none: 'Aucune', other: 'Autre', input: 'Combien de minutes après l’adhan ?', hint: 'Le décompte part de l’adhan. Vous entendez ensuite « Qad qamat as-salah » d’al-Masjid al-Haram, ou le téléphone vibre fort s’il est en silencieux.', friday: 'Pas d’alerte au Dhuhr du vendredi : le sermon suit son adhan.', test: 'Écouter l’iqama', summary: (n) => `Iqama ${n} min après` },
     silence: {
