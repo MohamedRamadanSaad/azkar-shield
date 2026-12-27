@@ -24,7 +24,6 @@ import { acceptInvite } from './academy/find';
 import { morphBack, MorphLayer, morphTo } from './academy/morph';
 import { academyTitle, type AcademyView } from './academy/views';
 import { WhoBadge, whoIsIn } from './academy/who';
-import { useTestBuild } from './useTestBuild';
 import { dateKey } from '../domain/sessions';
 import { settleActive, switchProgram } from '../domain/talib';
 import { alertTarget, hasOwnHeader, isRiyadh, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
@@ -107,12 +106,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   }, []);
   const academyState = useAcademy();
   setAcademyLang(lang);
-  // In test builds only until the academies open to everyone.
-  const showAcademy = useTestBuild();
   // The phone closed the app while he was sending his code from WhatsApp: it opens again on the
   // code's page, with the pages he came through behind it (Mohamed, 23 Dec).
   useEffect(() => {
-    if (!showAcademy) return;
     void academy
       .open()
       .catch(() => undefined)
@@ -124,7 +120,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         const phone: Route = { name: 'academy', view: { at: 'phone' }, back: enter };
         setNav((n) => (n.route.name === 'home' && !n.history.length ? { route: { name: 'academy', view: { at: 'confirm' }, back: phone }, history: [home, first, enter, phone] } : n));
       });
-  }, [showAcademy]);
+  }, []);
   /** The mushaf asked for full screen: the tab bar steps aside. */
   const [fullScreen, setFullScreen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -157,7 +153,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     const view: AcademyView | null = alert ? await openAlert(alert).catch(() => null) : { at: 'alerts' };
     setRoute(view && view.at !== 'home' ? { name: 'academy', view, back: first } : first);
   };
-  const win = useAcademyWords(showAcademy);
+  const win = useAcademyWords(true);
   const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
   useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan, (target) => {
     const open = openTalibTarget(target, settings, dateKey(now));
@@ -233,9 +229,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     } },
     // «البرامج» (Mohamed, 27 Dec): what goes on from day to day, «طالب العلم» and the academies with their contests.
     { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
-    ...(showAcademy ? [{ key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
-      // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec); test builds only, like them.
-      { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined }] : []),
+    { key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
+    // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec).
+    { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },

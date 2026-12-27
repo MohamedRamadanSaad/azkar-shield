@@ -1,6 +1,7 @@
 /**
  * «الإقامة» (Mohamed, 27 Dec): for each prayer, how many minutes after its adhan it begins in his mosque. The time
- * left is counted from the adhan, then «قد قامت الصلاة» is heard, or the phone vibrates strongly when it is silent.
+ * left is counted from the adhan, then the phone vibrates strongly and says «قد قامت الصلاة». (Its sound waits for a
+ * recording whose owner is known.)
  * Friday's Dhuhr has none: the khutbah comes after its adhan, and nothing sounds over it.
  */
 import { PRAYER_IDS, computeDayTimes } from './prayerTimes';
@@ -9,8 +10,6 @@ import type { PrayerId, Settings } from './types';
 export const IQAMA_STEPS = [5, 10, 15, 20] as const;
 export const IQAMA_MAX = 90;
 export const NO_IQAMA: Readonly<Record<PrayerId, number>> = { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 };
-/** The recording's name in res/raw (assets/sounds). */
-export const IQAMA_SOUND = 'iqama_makkah';
 
 export function cleanIqama(v: Partial<Record<PrayerId, unknown>> | undefined): Record<PrayerId, number> {
   const of = (n: unknown) => (typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= IQAMA_MAX ? n : 0);

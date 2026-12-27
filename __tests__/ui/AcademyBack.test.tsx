@@ -7,7 +7,6 @@ import { AppShell } from '../../src/ui/AppShell';
 import { academy } from '../../src/ui/academy/store';
 import { at, renderWithApp } from '../helpers';
 
-jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
 const press = async (id: string) => act(async () => void fireEvent.press(screen.getByTestId(id)));
 const see = (id: string) => waitFor(() => expect(screen.getByTestId(id)).toBeTruthy());
 const clock = () => at(16, 0);

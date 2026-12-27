@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { IQAMA_AHEAD, alarmItems, planNotifications } from '../../src/domain/notificationPlan';
-import { IQAMA_SOUND, cleanIqama, iqamaNow } from '../../src/domain/iqama';
+import { cleanIqama, iqamaNow } from '../../src/domain/iqama';
 import { computeDayTimes } from '../../src/domain/prayerTimes';
 import { DEFAULT_SETTINGS, mergeSettings, withAlert } from '../../src/domain/settings';
 import type { Settings } from '../../src/domain/types';
@@ -20,11 +20,10 @@ const S: Settings = { ...DEFAULT_SETTINGS, iqama: { fajr: 25, dhuhr: 15, asr: 0,
 const times = computeDayTimes(NOW, S.location, S.offsets, S.method, S.asr);
 
 describe('«الإقامة» (Mohamed, 27 Dec)', () => {
-  it('its recording is a file the build bundles', () => {
-    const app = JSON.parse(readFileSync(join(__dirname, '../../app.json'), 'utf8'));
-    const [, plugin] = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
-    expect(plugin.sounds).toContain(`./assets/sounds/${IQAMA_SOUND}.mp3`);
-    expect(existsSync(join(__dirname, `../../assets/sounds/${IQAMA_SOUND}.mp3`))).toBe(true);
+  it('has no recording until one whose owner is known: none is bundled, and no language promises one', () => {
+    expect(readFileSync(join(__dirname, '../../app.json'), 'utf8')).not.toContain('iqama_');
+    expect(existsSync(join(__dirname, '../../assets/sounds/iqama_makkah.mp3'))).toBe(false);
+    for (const s of Object.values(STRINGS)) expect(s.settings.iqama.hint).not.toMatch(/المسجد الحرام|مسجد حرام|Masjid al-Haram/);
   });
 
   it('none until he chooses it, and only a whole number of minutes up to ninety is kept', () => {
@@ -34,13 +33,13 @@ describe('«الإقامة» (Mohamed, 27 Dec)', () => {
     expect(mergeSettings({ ...S }).iqama).toEqual(S.iqama);
   });
 
-  it('comes those minutes after the adhan, even of a silent prayer, as a sound that turns into a vibration on a silent phone', () => {
+  it('comes those minutes after the adhan, even of a silent prayer, as a strong vibration', () => {
     const s = withAlert(S, 'fajr', 'silent');
     const plan = planNotifications(NOW, s, 1);
     const all = plan.filter((p) => p.kind === 'iqama');
     expect(all.map((p) => [p.prayer, (p.at.getTime() - times[p.prayer!].getTime()) / 60_000])).toEqual([['fajr', 25], ['dhuhr', 15], ['maghrib', 5], ['isha', 20]]);
     expect(all[1]).toMatchObject({ title: 'إقامة الظهر', body: 'قد قامت الصلاة' });
-    expect(alarmItems(all, s)[0]).toMatchObject({ kind: 'raw', source: IQAMA_SOUND, seconds: 0, quiet: 'buzz' });
+    expect(alarmItems(all, s)[0]).toMatchObject({ kind: 'raw', source: '', seconds: 0, quiet: 'buzz' });
     // The app plays it itself: it is not among the vibrations of the schedule.
     expect(vibrationTimes(plan, s).some((v) => all.some((p) => p.at.getTime() === (typeof v === 'number' ? v : (v as { at: number }).at)))).toBe(false);
   });
@@ -57,7 +56,7 @@ describe('«الإقامة» (Mohamed, 27 Dec)', () => {
     expect(plan.filter((p) => p.kind === 'iqama')).toHaveLength(IQAMA_AHEAD);
     const held = guardList(NOW, S, plan).items.filter((x) => x.id.endsWith(':iqama'));
     expect(held.length).toBeGreaterThan(200);
-    expect(held[0]).toMatchObject({ channel: '', buzz: false, sound: { source: IQAMA_SOUND, quiet: 'buzz' } });
+    expect(held[0]).toMatchObject({ channel: '', buzz: false, sound: { source: '', quiet: 'buzz' } });
   });
 
   it('is not sent as a notification of the schedule’s', async () => {
@@ -102,7 +101,7 @@ describe('«الإقامة» (Mohamed, 27 Dec)', () => {
     expect(screen.getByTestId('iqama-0').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('iqama-20'));
     await fireEvent.press(screen.getByTestId('iqama-test'));
-    expect(play).toHaveBeenCalledWith(expect.objectContaining({ source: IQAMA_SOUND }));
+    expect(play).toHaveBeenCalledWith(expect.objectContaining({ source: '' }));
     await fireEvent.press(screen.getByTestId('prayer-adhan-save'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ iqama: { fajr: 20, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 } })));
     expect(screen.getByTestId('iqama-summary-fajr').props.children).toBe('الإقامة بعد ٢٠ دقيقة');

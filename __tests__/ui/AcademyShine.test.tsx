@@ -13,7 +13,6 @@ const mockCapture = jest.fn(async (..._a: unknown[]) => 'file:///card.png');
 const mockShare = jest.fn(async (..._a: unknown[]) => undefined);
 jest.mock('react-native-view-shot', () => ({ captureRef: (...a: unknown[]) => mockCapture(...a) }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsync: (...a: unknown[]) => mockShare(...a) }));
-jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
 
 const S = A.shine;
 const clock = () => at(16, 0);

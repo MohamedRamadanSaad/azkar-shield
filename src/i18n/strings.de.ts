@@ -1310,7 +1310,7 @@ export const de: Strings = {
       allow: 'Damit der Dienst läuft, erlaube „Wecker und Erinnerungen“',
       until: (day) => `Der Adhan ist bis ${day} gespeichert`,
     },
-    iqama: { title: 'Iqama', after: 'Minuten nach dem Adhan', none: 'Keine', other: 'Andere', input: 'Wie viele Minuten nach dem Adhan?', hint: 'Die Zeit läuft ab dem Adhan. Dann hörst du „Qad qamat as-salah“ aus al-Masjid al-Haram, oder das Handy vibriert stark, wenn es stumm ist.', friday: 'Kein Hinweis zum Dhuhr am Freitag: Auf den Adhan folgt die Khutba.', test: 'Iqama anhören', summary: (n) => `Iqama ${n} Min. danach` },
+    iqama: { title: 'Iqama', after: 'Minuten nach dem Adhan', none: 'Keine', other: 'Andere', input: 'Wie viele Minuten nach dem Adhan?', hint: 'Die Zeit läuft ab dem Adhan. Dann vibriert das Handy stark und zeigt „Qad qamat as-salah“.', friday: 'Kein Hinweis zum Dhuhr am Freitag: Auf den Adhan folgt die Khutba.', test: 'Iqama-Hinweis testen', summary: (n) => `Iqama ${n} Min. danach` },
     silence: {
       title: 'Handy während des Gebets',
       show: 'Lautlos zur Gebetszeit',

@@ -243,17 +243,13 @@ class AlarmSoundService : Service() {
       }
     }
 
-    /** Silent, vibrating only, or in «عدم الإزعاج»: no sound is wanted now. */
-    private fun quiet(context: Context): Boolean {
-      val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-      val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      return audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
-    }
-
-    /** The iqama on a silent phone: the strong vibration, and its words (Mohamed, 27 Dec). */
+    /**
+     * The iqama: the strong vibration and its words, on every phone. Its recording left the app before the
+     * public release (Mohamed, 27 Dec): whose it is was not certain. A list written before that is given the same way.
+     */
     private fun buzzInstead(context: Context, item: String): Boolean {
       val x = try { JSONObject(item) } catch (_: Exception) { return false }
-      if (x.optString("quiet") != "buzz" || !quiet(context)) return false
+      if (x.optString("quiet") != "buzz") return false
       lastId = x.optString("id")
       Buzz.play(context, Buzz.ALERT)
       note(context, x.optString("title"), x.optString("body"), lastId)

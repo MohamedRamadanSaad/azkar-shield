@@ -17,8 +17,6 @@ import { AppShell } from '../../src/ui/AppShell';
 import { academy } from '../../src/ui/academy/store';
 import { at, renderWithApp } from '../helpers';
 
-let mockTestBuild = true;
-jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => mockTestBuild }));
 
 const press = async (id: string) => {
   await act(async () => {
@@ -105,15 +103,14 @@ const out = async () => {
 };
 
 beforeEach(() => {
-  mockTestBuild = true;
   academy.use(demoAcademyApi(clock, 0));
 });
 
-it('is offered in test builds only, until the server is up', async () => {
-  mockTestBuild = false;
+it('is offered to everyone (Mohamed, 27 Dec), with «مرقوم» dimmed beside it', async () => {
   await renderWithApp(shell(), { now: clock() });
   await press('tab-more');
-  expect(screen.queryByTestId('more-academy')).toBeNull();
+  expect(screen.getByTestId('more-academy')).toBeTruthy();
+  expect(screen.getByTestId('more-marqoom').props.accessibilityState).toMatchObject({ disabled: true });
 });
 
 it('takes a student from his phone to his marks', async () => {

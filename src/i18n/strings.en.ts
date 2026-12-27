@@ -1303,7 +1303,7 @@ export const en: Strings = {
       allow: 'For the service to run, allow “Alarms & reminders”',
       until: (day: string) => `The adhan is saved until ${day}`,
     },
-    iqama: { title: 'Iqama', after: 'Minutes after the adhan', none: 'None', other: 'Another', input: 'How many minutes after the adhan?', hint: 'The countdown starts at the adhan. Then you hear “Qad qamat as-salah” from al-Masjid al-Haram, or the phone vibrates strongly if it is silent.', friday: 'No alert at Friday’s Dhuhr: the khutbah follows its adhan.', test: 'Try the iqama sound', summary: (n) => `Iqama ${n} min after` },
+    iqama: { title: 'Iqama', after: 'Minutes after the adhan', none: 'None', other: 'Another', input: 'How many minutes after the adhan?', hint: 'The countdown starts at the adhan. Then the phone vibrates strongly and shows “Qad qamat as-salah”.', friday: 'No alert at Friday’s Dhuhr: the khutbah follows its adhan.', test: 'Try the iqama alert', summary: (n) => `Iqama ${n} min after` },
     silence: {
       title: 'Phone during prayer',
       show: 'Silent at prayer time',

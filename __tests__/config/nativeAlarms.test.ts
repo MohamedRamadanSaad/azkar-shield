@@ -47,16 +47,16 @@ describe('native alarms', () => {
     expect(svc.match(/stoppedByUser = true/g)?.length).toBe(2);
     // The copy can be swiped away and makes no sound.
     expect(svc).toContain('private fun leaveCopy() = note(this, shownTitle, shownBody, shownId)');
-    const copy = svc.slice(svc.indexOf('private fun note('), svc.indexOf('private fun quiet('));
+    const copy = svc.slice(svc.indexOf('private fun note('), svc.indexOf('private fun buzzInstead('));
     expect(copy).toContain('.setAutoCancel(true)');
     expect(copy).not.toContain('setOngoing(true)');
     expect(copy).toContain('setSound(null, null)');
   });
 
-  it('the iqama vibrates strongly instead of sounding where the phone is silent, vibrating or not to be disturbed (27 Dec)', () => {
+  it('the iqama vibrates strongly on every phone, one with an old list too (27 Dec)', () => {
     const svc = source('AlarmSoundService.kt');
     expect(svc).toContain('if (buzzInstead(context, item)) return');
-    expect(svc).toContain('audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL');
+    expect(svc).toContain('if (x.optString("quiet") != "buzz") return false');
     expect(svc).toContain('Buzz.play(context, Buzz.ALERT)');
   });
 

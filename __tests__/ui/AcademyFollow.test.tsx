@@ -16,7 +16,6 @@ import { openForTarget } from '../../src/ui/routes';
 import { academy } from '../../src/ui/academy/store';
 import { at, renderWithApp } from '../helpers';
 
-jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
 
 const F = A.follow;
 const clock = () => at(16, 0);

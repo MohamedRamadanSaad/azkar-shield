@@ -17,7 +17,7 @@ import { fmt } from '../i18n/format';
 import { strings } from '../i18n/strings';
 import { PRAYER_IDS, addDays, computeDayTimes } from './prayerTimes';
 import { azkarWindow, reminderAt } from './azkarTime';
-import { IQAMA_SOUND, iqamaAt } from './iqama';
+import { iqamaAt } from './iqama';
 import { dateKey } from './sessions';
 import { CLASS_BEFORE_MIN, classDays } from './academyFollow';
 import { sunnahKey, type SunnahKey } from './sunnah';
@@ -285,7 +285,7 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
         : { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') };
       items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.sound === 'suggested' ? 0 : pre.seconds, title: p.title, body: p.body });
     } else if (p.kind === 'iqama') {
-      items.push({ id: p.id, at: p.at.getTime(), kind: 'raw', source: IQAMA_SOUND, seconds: 0, title: p.title, body: p.body, quiet: 'buzz' });
+      items.push({ id: p.id, at: p.at.getTime(), kind: 'raw', source: '', seconds: 0, title: p.title, body: p.body, quiet: 'buzz' });
     } else if (p.kind === 'adhan' && customAdhan(settings, p.prayer)) {
       items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer });
     } else {

@@ -15,7 +15,6 @@ import { Page, ROWS, useRows } from '../../src/ui/academy/kit';
 import { academy } from '../../src/ui/academy/store';
 import { at, renderWithApp } from '../helpers';
 
-jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
 const mockPick = jest.fn();
 jest.mock('../../src/ui/academy/pickLogo', () => ({ pickLogo: () => mockPick(), pickPhoto: () => mockPick() }));
 

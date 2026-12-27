@@ -1317,7 +1317,7 @@ export const fr: Strings = {
       allow: 'Pour que le service fonctionne, autorisez « Alarmes et rappels »',
       until: (day) => `L’adhan est enregistré jusqu’au ${day}`,
     },
-    iqama: { title: 'Iqama', after: 'Minutes après l’adhan', none: 'Aucune', other: 'Autre', input: 'Combien de minutes après l’adhan ?', hint: 'Le décompte part de l’adhan. Vous entendez ensuite « Qad qamat as-salah » d’al-Masjid al-Haram, ou le téléphone vibre fort s’il est en silencieux.', friday: 'Pas d’alerte au Dhuhr du vendredi : le sermon suit son adhan.', test: 'Écouter l’iqama', summary: (n) => `Iqama ${n} min après` },
+    iqama: { title: 'Iqama', after: 'Minutes après l’adhan', none: 'Aucune', other: 'Autre', input: 'Combien de minutes après l’adhan ?', hint: 'Le décompte part de l’adhan. Ensuite le téléphone vibre fort et affiche « Qad qamat as-salah ».', friday: 'Pas d’alerte au Dhuhr du vendredi : le sermon suit son adhan.', test: 'Essayer l’alerte de l’iqama', summary: (n) => `Iqama ${n} min après` },
     silence: {
       title: 'Téléphone pendant la prière',
       show: 'Silencieux à l’heure de la prière',

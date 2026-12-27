@@ -1324,7 +1324,7 @@ export const pt: Strings = {
       allow: 'Para o serviço funcionar, permita “Alarmes e lembretes”',
       until: (day) => `O adhan está guardado até ${day}`,
     },
-    iqama: { title: 'Iqama', after: 'Minutos depois do adhan', none: 'Nenhuma', other: 'Outro', input: 'Quantos minutos depois do adhan?', hint: 'A contagem começa no adhan. Depois ouve «Qad qamat as-salah» de al-Masjid al-Haram, ou o telemóvel vibra com força se estiver em silêncio.', friday: 'Sem alerta no Dhuhr de sexta-feira: o sermão segue o adhan.', test: 'Ouvir a iqama', summary: (n) => `Iqama ${n} min depois` },
+    iqama: { title: 'Iqama', after: 'Minutos depois do adhan', none: 'Nenhuma', other: 'Outro', input: 'Quantos minutos depois do adhan?', hint: 'A contagem começa no adhan. Depois o telemóvel vibra com força e mostra «Qad qamat as-salah».', friday: 'Sem alerta no Dhuhr de sexta-feira: o sermão segue o adhan.', test: 'Testar o alerta da iqama', summary: (n) => `Iqama ${n} min depois` },
     silence: {
       title: 'Telemóvel durante a oração',
       show: 'Silencioso na hora da oração',

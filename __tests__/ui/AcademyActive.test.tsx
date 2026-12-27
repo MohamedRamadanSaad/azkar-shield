@@ -14,7 +14,6 @@ import { AppShell } from '../../src/ui/AppShell';
 import { academy } from '../../src/ui/academy/store';
 import { at, renderWithApp } from '../helpers';
 
-jest.mock('../../src/ui/useTestBuild', () => ({ useTestBuild: () => true }));
 const clock = () => at(16, 0);
 const press = (id: string) => act(async () => void fireEvent.press(screen.getByTestId(id)));
 const type = (id: string, text: string) => act(async () => void fireEvent.changeText(screen.getByTestId(id), text));

@@ -10,7 +10,7 @@ import { prayerVibration } from '../../../modules/prayer-vibration';
 import { MUEZZINS, soundBase } from '../../data/muezzins';
 import { adhanOf, unifiedAdhan, type AdhanChoice } from '../../domain/adhanSound';
 import { toWesternDigits } from '../../domain/arabic';
-import { IQAMA_MAX, IQAMA_SOUND, IQAMA_STEPS } from '../../domain/iqama';
+import { IQAMA_MAX, IQAMA_STEPS } from '../../domain/iqama';
 import { withAlert } from '../../domain/settings';
 import type { AlertMode, PickedSound, PrayerAdhan, PrayerId } from '../../domain/types';
 import { forgetSound } from '../../services/soundPick';
@@ -76,9 +76,8 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
     setPlaying(null);
   };
   const testIqama = () => {
-    if (playing) return stop();
-    prayerVibration.playSound({ kind: 'raw', source: IQAMA_SOUND, seconds: 0, title: t.notif.iqamaTitle(name), body: t.notif.iqamaBody });
-    setPlaying('iqama');
+    stop();
+    prayerVibration.playSound({ kind: 'raw', source: '', seconds: 0, title: t.notif.iqamaTitle(name), body: t.notif.iqamaBody, quiet: 'buzz' });
   };
   const test = () => {
     if (playing) return stop();
@@ -174,8 +173,8 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
           {draft.iqama ? <Text testID="iqama-summary" style={[styles.choiceTitle, { color: c.accent }]}>{`${q.summary(f.num(draft.iqama))}${t.common.comma}${f.clock(new Date(at.getTime() + draft.iqama * 60_000))}`}</Text> : null}
           <Text style={[styles.hint, styles.iqamaHint, { color: c.muted }]}>{prayer === 'dhuhr' ? `${q.hint} ${q.friday}` : q.hint}</Text>
           <Pressable testID="iqama-test" accessibilityRole="button" onPress={testIqama} style={[styles.btn, styles.iqamaTest, { borderColor: c.accent }]}>
-            <Icon name={playing === 'iqama' ? 'close' : 'play'} size={16} color={c.accent} />
-            <Text style={[styles.btnText, { color: c.accent }]}>{playing === 'iqama' ? t.settings.preAlarm.stop : q.test}</Text>
+            <Icon name="bell" size={16} color={c.accent} />
+            <Text style={[styles.btnText, { color: c.accent }]}>{q.test}</Text>
           </Pressable>
         </View>
 
