@@ -178,6 +178,8 @@ object AdhanGuard {
     note(context, now)
     val done = done(context)
     val due = items(context).filter { it.optLong("at") in (now - LATE_MS)..(now + 500) && it.optString("id") !in done }
+    // The prayer itself is called: the word that it is coming is over.
+    if (due.any { it.optString("line").isNotEmpty() }) runCatching { manager(context).cancel(NOTE, 0) }
     val waits = due.filter { it.optBoolean("kept") && now - it.optLong("at") < WATCH_MS && !shown(context, it) }
     for (item in due) {
       if (item in waits) continue

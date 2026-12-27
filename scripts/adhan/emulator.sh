@@ -27,6 +27,8 @@ adb shell appops set $P SCHEDULE_EXACT_ALARM allow 2> /dev/null || true
 adb root > /dev/null 2>&1 || true
 adb wait-for-device
 adb shell settings put global auto_time 0
+# A slow emulator's own «isn't responding» covered the welcome page (Android 15, 27 Dec).
+adb shell settings put global hide_error_dialogs 1
 adb logcat -c || true
 say "| when | service | foreground | guard alarms | processes |"
 say "|---|---|---|---|---|"
@@ -97,11 +99,9 @@ M=$(sed -n 1p middle.txt); B=$(sed -n 2p middle.txt)
 clock $((M - 120)); sleep 8; say ""; say "before the middle:"; say "$(words)"
 # The phone may put this alarm off a little: ten minutes of the clock, by hand.
 clock $((M + 20)); sleep 25; say "at the middle:"; say "$(words)"; shade middle
-adb shell cmd statusbar expand-notifications; sleep 3
-X=$(adb shell uiautomator dump /dev/tty 2> /dev/null | grep -oE 'text="الصلاة القادمة[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '\[[0-9]+,[0-9]+\]' | tail -1 | tr -d '[]')
-Y=${X#*,}; [ -n "$Y" ] && adb shell input swipe $((W * 25 / 100)) $((Y - 5)) $((W * 98 / 100)) $((Y - 5)) 150; sleep 3
-adb shell cmd statusbar collapse; say "swept away: $(words | grep -c next_prayer)"
-clock $((M + 300)); sleep 15; say "five minutes later: $(words | grep -c next_prayer)"
+adb logcat -c || true
+clock $((M + 300)); sleep 15; say "five minutes later, said again: $(adb logcat -d -s AdhanGuard | grep -c "the next prayer said")"
+clock $((B - 25)); sleep 55; say "at the prayer, still there: $(words | grep -c next_prayer), its adhan: $(notes | grep -oE 'tag=[0-9-]+:[a-z]+ ' | tail -1)"
 adb shell date +%s | tr -d '\r' > now.txt
 adb shell cat $FILE > guard2.xml
 python3 - <<'PY2' > iqama.txt

@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-sound, settings-suggested, settings-prealarm, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-suggested, settings-prealarm, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
 import { Loading } from '../../src/ui/components/Loading';
@@ -1399,6 +1399,7 @@ function Page() {
     case 'settings-adhan':
     case 'settings-prayers':
     case 'settings-silence':
+    case 'settings-next':
     case 'settings-sound':
     case 'settings-suggested':
     case 'settings-prealarm':
@@ -1439,6 +1440,7 @@ function Page() {
           {page === 'settings-suggested' ? <ScrollTo id="alert-sound-jamanahum" /> : null}
           {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-silence' ? <ScrollTo id="silence-on" /> : null}
+          {page === 'settings-next' ? <ScrollTo id="next-prayer-note-on" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
           {page === 'settings-prealarm' || page === 'settings-prealarm-custom' ? <Press id="pre-alarm-asr" /> : null}
           {page === 'settings-prealarm-custom' ? <Press id="pre-alarm-minutes-custom" /> : null}
