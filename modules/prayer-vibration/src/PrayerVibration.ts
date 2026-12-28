@@ -114,6 +114,8 @@ export interface AlarmItem {
   readonly prayer?: string;
   /** The iqama: on a silent phone it vibrates strongly instead of sounding. */
   readonly quiet?: 'buzz';
+  /** A sound of res/raw to play when the source cannot be (a clip whose file is gone). */
+  readonly fallback?: string;
 }
 
 /** One adhan at which the adhan screen comes up by itself. */

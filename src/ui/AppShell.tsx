@@ -262,6 +262,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         void shareApp(t.about.shareMessage);
       },
     },
+    // «مقاطع مختارة» (Mohamed, 28 Dec): out of the settings, just before them.
+    { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'app' as const, color: SECTION_COLORS.clips, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, group: 'app' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];

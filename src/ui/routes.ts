@@ -51,6 +51,7 @@ export type Route =
   | { name: 'kunuzSection'; id: KunuzId | 'saved' }
   | { name: 'academy'; view: AcademyView; back: Route }
   | { name: 'about' }
+  | { name: 'clips' }
   | { name: 'settings'; back?: Route };
 
 /** Surat al-Kahf, opened by the Friday reminder. */
@@ -148,6 +149,7 @@ export function tabOf(r: Route): TabKey {
     case 'kunuzSection':
     case 'academy':
     case 'about':
+    case 'clips':
       return 'more';
     default:
       return r.name;
@@ -195,6 +197,8 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
       return t.sources.title;
     case 'about':
       return t.about.title;
+    case 'clips':
+      return t.clips.title;
     case 'academy':
       // The page's own title changes with who is signed in: AppShell asks academyTitle.
       return t.academy;

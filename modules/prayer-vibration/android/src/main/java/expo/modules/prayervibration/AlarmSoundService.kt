@@ -81,20 +81,17 @@ class AlarmSoundService : Service() {
     leaveCopyAfter = item.optString("open").isEmpty()
     startInForeground(shownTitle, shownBody)
     release()
-    val mp = MediaPlayer()
     try {
-      mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-      val source = item.optString("source")
-      if (item.optString("kind") == "raw") {
-        val id = resources.getIdentifier(source, "raw", packageName)
-        if (id == 0) throw IllegalArgumentException("no raw sound $source")
-        resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-      } else {
-        mp.setDataSource(this, Uri.parse(source))
+      val mp = try {
+        prepared(item.optString("kind") == "raw", item.optString("source"))
+      } catch (e: Exception) {
+        // The file is gone (a clip kept on another phone): the takbir sounds, not silence.
+        val fallback = item.optString("fallback")
+        if (fallback.isEmpty()) throw e
+        prepared(true, fallback)
       }
       mp.setOnCompletionListener { stopSelf() }
       mp.setOnErrorListener { _, _, _ -> stopSelf(); true }
-      mp.prepare()
       mp.start()
       player = mp
       current = item.toString()
@@ -104,10 +101,29 @@ class AlarmSoundService : Service() {
       if (seconds > 0) handler.postDelayed(stopper, seconds * 1000L)
       listen(item)
     } catch (_: Exception) {
-      mp.release()
       stopSelf()
     }
     return START_NOT_STICKY
+  }
+
+  /** The player with its sound ready; it throws when the sound cannot be opened. */
+  private fun prepared(raw: Boolean, source: String): MediaPlayer {
+    val mp = MediaPlayer()
+    try {
+      mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+      if (raw) {
+        val id = resources.getIdentifier(source, "raw", packageName)
+        if (id == 0) throw IllegalArgumentException("no raw sound $source")
+        resources.openRawResourceFd(id).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
+      } else {
+        mp.setDataSource(this, Uri.parse(source))
+      }
+      mp.prepare()
+      return mp
+    } catch (e: Exception) {
+      mp.release()
+      throw e
+    }
   }
 
   /** From now a press, or its own notification swiped away, stops the sound. */

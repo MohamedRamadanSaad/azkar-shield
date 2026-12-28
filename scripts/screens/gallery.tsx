@@ -2,7 +2,7 @@
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
  * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
- * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-suggested, settings-prealarm, counts.
+ * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
 import { Loading } from '../../src/ui/components/Loading';
@@ -59,6 +59,7 @@ import { HadithReaderScreen } from '../../src/ui/screens/HadithReaderScreen';
 import type { Settings } from '../../src/domain/types';
 import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
+import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
 import { WinnerCup } from '../../src/ui/components/WinnerCup';
 import { AcademyScreen } from '../../src/ui/academy/AcademyScreen';
@@ -399,6 +400,15 @@ function GalleryWordSheet({ g, at, count, page, dark, pair, word }: { g: number;
 }
 
 /** One after the other, each once it is there. */
+const NO_STEPS: string[] = [];
+const CLIP_STEPS: Record<string, string[]> = {
+  'clips-sheet': ['clip-use-jamanahum'],
+  'clips-time': ['clip-use-jamanahum', 'clip-to-dhuhr'],
+  'clips-custom': ['clip-use-jamanahum', 'clip-to-dhuhr', 'pre-alarm-minutes-custom'],
+  'clips-azkar': ['clip-use-jamanahum', 'clip-to-azkar-m'],
+  'clips-ask': ['clip-use-jamanahum', 'clip-to-azkar-m', 'clip-ok'],
+  'clips-set': ['clip-use-jamanahum', 'clip-to-dhuhr', 'clip-ok'],
+};
 function PressEach({ ids }: { ids: string[] }) {
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -480,7 +490,7 @@ const galleryWeather = {
   },
 };
 
-function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
+function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
@@ -495,7 +505,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
+          title={talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
             talibList ? (
@@ -542,6 +552,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'kunuz', group: 'tools', label: t.kunuz.title, icon: 'world', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
               { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
               { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
+              { key: 'clips', group: 'app', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, selected: false, onPress: noop },
               { key: 'settings', group: 'app', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
             ]}
           />
@@ -556,7 +567,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -1403,6 +1414,15 @@ function Page() {
       return <Frame tab="wird"><QuranNotesScreen onOpen={noop} /></Frame>;
     case 'sources':
       return <Frame tab="wird"><SourcesScreen /></Frame>;
+    case 'clips':
+    case 'clips-sheet':
+    case 'clips-time':
+    case 'clips-custom':
+    case 'clips-ask':
+    case 'clips-set':
+    case 'clips-azkar':
+    case 'clips-offline':
+      return <Frame tab="clips"><ClipsScreen /><PressEach ids={CLIP_STEPS[page] ?? NO_STEPS} /></Frame>;
     case 'about':
       return <Frame tab="home"><AboutScreen onOpenHadith={noop} onSources={noop} /></Frame>;
     case 'settings':
@@ -1415,7 +1435,7 @@ function Page() {
     case 'settings-silence':
     case 'settings-next':
     case 'settings-sound':
-    case 'settings-suggested':
+    case 'settings-prealarm-clips':
     case 'settings-prealarm':
     case 'settings-prealarm-custom':
     case 'settings-prayer-adhan':
@@ -1450,14 +1470,13 @@ function Page() {
           {page === 'settings-adhan' ? <Press id="adhan-check-head" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
           {page === 'settings-tools' ? <ScrollTo id="test-tools" /> : null}
-          {/* «مختارات صوتية» (25 Dec), under the prayers' alerts. */}
-          {page === 'settings-suggested' ? <ScrollTo id="alert-sound-jamanahum" /> : null}
           {page === 'settings-prayers' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-silence' ? <ScrollTo id="silence-on" /> : null}
           {page === 'settings-next' ? <ScrollTo id="next-prayer-note-on" /> : null}
           {page === 'settings-sound' ? <ScrollTo id="muezzin-mulla" /> : null}
-          {page === 'settings-prealarm' || page === 'settings-prealarm-custom' ? <Press id="pre-alarm-asr" /> : null}
+          {page.startsWith('settings-prealarm') ? <Press id="pre-alarm-asr" /> : null}
           {page === 'settings-prealarm-custom' ? <Press id="pre-alarm-minutes-custom" /> : null}
+          {page === 'settings-prealarm-clips' ? <Press id="pre-alarm-sound-suggested" /> : null}
           {/* «الإقامة» (27 Dec): the rows, a prayer with a step, and one with a number he wrote (Friday's line too). */}
           {page === 'settings-iqama' ? <ScrollTo id="adhan-settings-fajr" /> : null}
           {page === 'settings-iqama-sheet' ? <Press id="adhan-settings-dhuhr" /> : null}
@@ -1563,5 +1582,15 @@ function Root() {
   );
 }
 // The gallery shoots complete pages (src/ui/deferred.tsx), except «home-loading», which shows the placeholders.
+// «مقاطع مختارة»: a list as the site gives it, for the pages that show it.
+if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
+  const list = [
+    { id: 'eid1', name: 'تكبيرات العيد', about: 'تكبير جماعي من الحرم المكي، يصلح منبّهًا لصباح يوم العيد', secs: 42, type: 'audio/mpeg' },
+    { id: 'jamanahum', name: 'فكيف إذا جمعناهم', about: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', secs: 68, type: 'audio/mpeg' },
+  ];
+  globalThis.localStorage?.setItem('clips.list.v1', JSON.stringify(list));
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify({ clips: list }))) : real(u, o))) as typeof fetch;
+}
 (globalThis as { __NO_DEFER__?: boolean }).__NO_DEFER__ = page !== 'app-perf';
 registerRootComponent(Root);

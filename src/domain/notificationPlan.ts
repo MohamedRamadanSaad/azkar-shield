@@ -8,7 +8,7 @@
  * Texts are short on purpose: a heads-up banner over another app shows only
  * one line of title and one of body, so nothing may need truncating.
  */
-import { alertSound, type AlertSound } from '../data/alertSounds';
+import { clipSound } from './clips';
 import { allPrograms, waitsToday, type TalibState } from './talib';
 import { kindOf } from './talibSources';
 import { adhanOf, muezzinOf } from './adhanSound';
@@ -251,6 +251,8 @@ export interface AlarmPlan {
   readonly prayer?: PrayerId;
   /** On a silent phone a strong vibration comes instead of the sound. */
   readonly quiet?: 'buzz';
+  /** A clip whose file is gone from the phone: this sound of the app's plays in its place, so no alarm is mute. */
+  readonly fallback?: string;
 }
 
 /** Whether the adhan is played by the app rather than by its notification: a file of the user's, or cut short. */
@@ -258,15 +260,15 @@ export function customAdhan(settings: Settings, prayer: PrayerId | undefined): b
   return adhanOf(settings, prayer).kind === 'file' || settings.adhanSeconds > 0;
 }
 
-/** The suggested sound of an azkar reminder, if one was chosen: the app plays it, and the notification stays quiet. */
-export function reminderSound(p: Pick<PlannedNotification, 'kind'>, settings: Settings): AlertSound | null {
-  return p.kind === 'azkar-m' ? alertSound(settings.reminders.m.sound) : p.kind === 'azkar-e' ? alertSound(settings.reminders.e.sound) : null;
+/** The chosen clip of an azkar reminder, if there is one: the app plays it, and the notification stays quiet. */
+export function reminderSound(p: Pick<PlannedNotification, 'kind'>, settings: Settings): Pick<AlarmPlan, 'kind' | 'source'> | null {
+  return p.kind === 'azkar-m' ? clipSound(settings.reminders.m.sound, settings.clips) : p.kind === 'azkar-e' ? clipSound(settings.reminders.e.sound, settings.clips) : null;
 }
 
 /**
  * The sounds the app plays itself: every pre-prayer alarm, the adhan when it is the user's own file
  * or must stop after some minutes (a notification channel can do neither), and an azkar reminder
- * with a suggested sound.
+ * with a chosen clip.
  */
 export function alarmItems(plan: readonly PlannedNotification[], settings: Settings): AlarmPlan[] {
   const items: AlarmPlan[] = [];
@@ -274,13 +276,17 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
     const a = adhanOf(settings, prayer);
     return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer, 'adhan') };
   };
+  const orTakbir = (s: Pick<AlarmPlan, 'kind' | 'source'> | null, prayer?: PrayerId): Pick<AlarmPlan, 'kind' | 'source' | 'fallback'> => {
+    const takbir = soundBase(muezzinOf(settings, prayer), undefined, 'short');
+    return !s ? { kind: 'raw', source: takbir } : s.kind === 'uri' ? { ...s, fallback: takbir } : s;
+  };
   for (const p of plan) {
     if (p.kind === 'pre' && p.prayer) {
       const pre = settings.preAlarms[p.prayer];
       const sound =
         pre.sound === 'adhan' ? adhanSound(p.prayer)
         : pre.sound === 'takbir' ? { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') }
-        : pre.sound === 'suggested' ? { kind: 'raw' as const, source: alertSound(pre.suggested)?.raw ?? soundBase(muezzinOf(settings, p.prayer), undefined, 'short') }
+        : pre.sound === 'suggested' ? orTakbir(clipSound(pre.suggested, settings.clips), p.prayer)
         : pre.pick ? { kind: 'uri' as const, source: pre.pick.uri }
         : { kind: 'raw' as const, source: soundBase(muezzinOf(settings, p.prayer), undefined, 'short') };
       items.push({ id: p.id, at: p.at.getTime(), ...sound, seconds: pre.sound === 'suggested' ? 0 : pre.seconds, title: p.title, body: p.body });
@@ -290,7 +296,7 @@ export function alarmItems(plan: readonly PlannedNotification[], settings: Setti
       items.push({ id: p.id, at: p.at.getTime(), ...adhanSound(p.prayer), seconds: settings.adhanSeconds, title: p.title, body: p.body, open: 'adhan', prayer: p.prayer });
     } else {
       const a = reminderSound(p, settings);
-      if (a) items.push({ id: p.id, at: p.at.getTime(), kind: 'raw', source: a.raw, seconds: 0, title: p.title, body: p.body, open: 'azkar' });
+      if (a) items.push({ id: p.id, at: p.at.getTime(), ...orTakbir(a), seconds: 0, title: p.title, body: p.body, open: 'azkar' });
     }
   }
   return items;
