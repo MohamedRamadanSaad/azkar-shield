@@ -4,11 +4,11 @@
  * essential azkar. When everything is done, the completion card encourages
  * doing more with the tahlil hadith and an open counter.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
-import { voiceOf } from '../../data/azkarVoice';
+import { voiceOf, voiceTimes } from '../../data/azkarVoice';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrMeaning, zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
@@ -18,6 +18,7 @@ import type { SessionKind } from '../../domain/types';
 import { REWARD_NAMES } from '../../i18n/strings';
 import { useApp } from '../../state/AppState';
 import { splitBasmala } from '../../domain/basmala';
+import { moveZikrTo, playZikrList, stopZikr, zikrVoice } from '../../services/zikrVoice';
 import { zikrCountHaptic, zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
@@ -36,6 +37,7 @@ import { Segmented } from '../components/Segmented';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
 import { ZikrListen } from '../components/ZikrListen';
+import { ZikrListenAll } from '../components/ZikrListenAll';
 import { SEAM, TicketSeam, seamAt } from '../components/ZikrTicket';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette, nastaliq } from '../theme';
 import { useScreenSize } from '../useScreen';
@@ -48,6 +50,11 @@ export const ADVANCE_DELAY_MS = 350;
 export const LOCK_HINT_MS = 2200;
 /** How long «أُعيد…» stays after a restart. */
 export const RESET_TOAST_MS = 2400;
+/** What the page draws of the voice: the dhikr read in the list and which of its times; not every fifth of a second. */
+const voiceAt = () => {
+  const v = zikrVoice.state();
+  return v.mode === 'list' ? `${v.index} ${v.round} ${v.rounds}` : '';
+};
 const TAHLIL_INDEX = AZKAR.findIndex((z) => z.id === 'z32');
 
 interface Props {
@@ -56,9 +63,11 @@ interface Props {
   initialEssential?: boolean;
   /** Open on this dhikr (a medal tapped on the home page), even when it is already done. */
   initialAt?: number;
+  /** For the screen gallery: the sheet of «استماع متواصل» open. */
+  initialListenAll?: boolean;
 }
 
-export function AzkarScreen({ initialKind, initialEssential = false, initialAt }: Props) {
+export function AzkarScreen({ initialKind, initialEssential = false, initialAt, initialListenAll }: Props) {
   const { summaryFor, tap, reset, resetOne, resetDay, settings, updateSettings, extraToday, addExtra, snapshot, clock, openedAzkar } = useApp();
   const { t, f, lang, rtl, tokens } = useUi();
   const [kind, setKind] = useState<SessionKind>(initialKind);
@@ -184,12 +193,30 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
     // Moving by hand cancels a pending auto-advance.
     if (timer.current) clearTimeout(timer.current);
     pendingNext.current = null;
-    setIndex(visible[Math.max(0, Math.min(visible.length - 1, pos))]);
+    const to = visible[Math.max(0, Math.min(visible.length - 1, pos))];
+    setIndex(to);
+    moveZikrTo(to);
   };
   // Swipe, the arrows and the auto-advance all move the same way: the next
   // card glides in from the end side, the previous one from the start side.
   const canGo = (intent: SwipeIntent) => (intent === 'next' ? position < visible.length - 1 : position > 0);
   const swipe = useSwipeCards({ rtl, canGo, onSwipe: (intent) => goToPosition(position + (intent === 'next' ? 1 : -1)) });
+  // «استماع متواصل»: the cards follow the voice, and the voice follows a card moved by hand.
+  const [heardIndex, round, rounds] = useSyncExternalStore(zikrVoice.subscribe, voiceAt).split(' ').map(Number);
+  const reading = rounds > 0;
+  useEffect(() => stopZikr, [kind, essentialOnly, showDone]);
+  useEffect(() => {
+    if (!reading || index === heardIndex) return;
+    setIndex(heardIndex);
+    swipe.enter('next');
+  }, [reading, heardIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  const canListen = visible.slice(position).some((i) => voiceOf(azkar[i], kind) !== null);
+  const listenAll = (times: boolean) => {
+    if (timer.current) clearTimeout(timer.current);
+    pendingNext.current = null;
+    const from = visible.slice(position).map((i) => ({ index: i, files: voiceTimes(azkar[i], kind, times ? azkar[i].repeat : 1), title: zikrTitle(i, kind, lang) }));
+    void playZikrList(from.filter((z) => z.files.length > 0), listName);
+  };
   const step = (intent: SwipeIntent) => {
     if (!canGo(intent)) return;
     goToPosition(position + (intent === 'next' ? 1 : -1));
@@ -207,7 +234,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
     const last = left === 1;
     if (last && settings.vibration.zikrDone) zikrDoneHaptic();
     else if (settings.vibration.zikrCount) zikrCountHaptic();
-    if (!last) return;
+    // While the list is read aloud, the voice moves the cards, not the count.
+    if (!last || reading) return;
     if (pos < visible.length - 1) {
       const target = visible[pos + 1];
       pendingNext.current = target;
@@ -492,11 +520,12 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   {tight ? null : (
                     <View style={styles.metaRow}>
                       <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
-                      <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{kindLabel}</Text>
+                      <Text testID="kind-chip" numberOfLines={1} style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{rounds > 1 && heardIndex === index ? t.azkar.listenRound(f.num(round), f.num(rounds)) : kindLabel}</Text>
                     </View>
                   )}
                 </Pressable>
               </Animated.View>
+              {canListen ? <ZikrListenAll palette={pal} onPlay={listenAll} initialOpen={initialListenAll} /> : null}
               {voice !== null ? <ZikrListen key={`${zikr.id}${kind}`} source={voice} palette={pal} /> : null}
             </View>
             <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>

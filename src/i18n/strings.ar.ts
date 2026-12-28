@@ -153,6 +153,13 @@ export const ar = {
     resetMenu: 'ماذا تريد أن تُعيد؟',
     listen: 'استمع إلى الذكر',
     listenStop: 'إيقاف الاستماع',
+    listenAll: 'استماع متواصل',
+    listenAllStop: 'إيقاف الاستماع المتواصل',
+    listenOnce: 'كل ذكر مرة واحدة',
+    listenOnceHint: 'يقرأ من هذا الذكر إلى آخر القائمة',
+    listenTimes: 'كل ذكر بعدد مراته',
+    listenTimesHint: 'يقرأ من هذا الذكر، ويكرر كل ذكر بعدده',
+    listenRound: (n: string, total: string) => `المرة ${n} من ${total}`,
     resetOne: 'إعادة هذا الذكر',
     // The count stays on one line: a no-break space inside «(٠ من ١)».
     resetOneHint: (name: string, done: string, total: string) => `يُصفَّر عدّ «${name}» (${done}\u00A0من\u00A0${total})`,

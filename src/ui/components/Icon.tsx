@@ -12,6 +12,9 @@ export const ICONS = {
   play: 'M6 4l14 8-14 8z',
   /** Listening to a tasmee recording. */
   pause: 'M7 4h3v16H7zM14 4h3v16h-3z',
+  stop: 'M7 7h10v10H7z',
+  /** A list read aloud to its end. */
+  listenAll: 'M4 6h16M4 11.5h7M4 17h7M15 11l6 3.7-6 3.7z',
   sliders: 'M4 7h10M18 7h2M14 4.5v5M4 12h3M11 12h9M7 9.5v5M4 17h12M20 17h0M16 14.5v5',
   power: 'M18.4 6.6a9 9 0 1 1-12.8 0M12 2v10',
   home: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',

@@ -77,6 +77,81 @@ describe('the dhikr read aloud', () => {
     expect(services.saveProgress.mock.calls.length).toBe(saved);
   });
 
+  describe('«استماع متواصل»', () => {
+    type Queue = { sources: number[]; say: (x: Status & { currentIndex: number }) => void; play: jest.Mock; skipTo: jest.Mock; destroy: jest.Mock; setActiveForLockScreen: jest.Mock; updateLockScreenMetadata: jest.Mock; clearLockScreenControls: jest.Mock };
+    const queues: Queue[] = [];
+    beforeEach(() => {
+      queues.length = 0;
+      jest.spyOn(audio as never, 'createAudioPlaylist').mockImplementation(((o: { sources: number[] }) => {
+        let cb: (x: never) => void = () => undefined;
+        const p = { sources: o.sources, play: jest.fn(), pause: jest.fn(), skipTo: jest.fn(), destroy: jest.fn(), setActiveForLockScreen: jest.fn(), updateLockScreenMetadata: jest.fn(), clearLockScreenControls: jest.fn(), addListener: (_: string, f: typeof cb) => ((cb = f), { remove: jest.fn() }), say: (x: never) => cb(x) };
+        queues.push(p as never);
+        return p;
+      }) as never);
+    });
+    const say = (currentIndex: number, x: Status = { playing: true, currentTime: 1, duration: 10 }) => act(async () => queues[0].say({ currentIndex, ...x }));
+    const title = () => screen.getByTestId('zikr-title').props.children as string;
+    // Without the azkar hidden by default, as a new phone has them.
+    const list = AZKAR.filter((z) => z.id !== 'z00');
+    const from = list.findIndex((z) => z.id === 'z19');
+
+    it('each dhikr once: from the card on view to the end, the card moving with the voice', async () => {
+      await renderWithApp(<AzkarScreen initialKind="m" initialAt={AZKAR.findIndex((z) => z.id === 'z19')} />, { now: at(7) });
+      await press('zikr-listen-all');
+      expect(screen.getByText('كل ذكر بعدد مراته')).toBeTruthy();
+      await press('listen-all-once');
+      expect(screen.queryByTestId('listen-all-sheet')).toBeNull();
+      expect(queues[0].sources).toHaveLength(list.length - from);
+      expect(queues[0].setActiveForLockScreen).toHaveBeenCalledWith(true, { title: 'بسم الله', artist: 'أذكار الصباح' }, expect.anything());
+      await say(0);
+      expect(title()).toBe('بسم الله');
+      await say(1);
+      expect(title()).toBe('الرضا');
+      expect(queues[0].updateLockScreenMetadata).toHaveBeenLastCalledWith({ title: 'الرضا', artist: 'أذكار الصباح' });
+      await say(list.length - from - 1, { didJustFinish: true });
+      expect(queues[0].destroy).toHaveBeenCalled();
+      expect(screen.getByLabelText('استماع متواصل')).toBeTruthy();
+    });
+
+    it('each as many times as it is said, telling which time this is', async () => {
+      await renderWithApp(<AzkarScreen initialKind="m" initialAt={AZKAR.findIndex((z) => z.id === 'z19')} />, { now: at(7) });
+      await press('zikr-listen-all');
+      await press('listen-all-times');
+      expect(queues[0].sources).toHaveLength(list.slice(from).reduce((n, z) => n + z.repeat, 0));
+      await say(1);
+      expect(title()).toBe('بسم الله');
+      expect(screen.getByText('المرة ٢ من ٣')).toBeTruthy();
+      await say(3);
+      expect(title()).toBe('الرضا');
+      expect(screen.getByText('المرة ١ من ٣')).toBeTruthy();
+    });
+
+    it('follows a card moved by hand, and its button stops it', async () => {
+      await renderWithApp(<AzkarScreen initialKind="m" initialAt={AZKAR.findIndex((z) => z.id === 'z19')} />, { now: at(7) });
+      await press('zikr-listen-all');
+      await press('listen-all-times');
+      await say(0);
+      await press('next');
+      expect(queues[0].skipTo).toHaveBeenCalledWith(3);
+      await say(0); // a late word from the old place moves nothing back
+      expect(title()).toBe('الرضا');
+      await press('zikr-listen-all');
+      expect(queues[0].clearLockScreenControls).toHaveBeenCalled();
+      expect(queues[0].destroy).toHaveBeenCalled();
+    });
+
+    it('stops when the page is left or the evening opens, and says nothing twice at once', async () => {
+      const { unmount } = await renderWithApp(<AzkarScreen initialKind="m" initialAt={morning} />, { now: at(7) });
+      await press('zikr-listen-all');
+      await press('listen-all-once');
+      await say(0);
+      await press('zikr-listen'); // the round button pauses what is read; it starts no second voice
+      expect(players).toHaveLength(0);
+      await act(async () => unmount());
+      expect(queues[0].destroy).toHaveBeenCalled();
+    });
+  });
+
   it('is not on an evening card whose words were not recorded', async () => {
     await renderWithApp(<AzkarScreen initialKind="e" initialAt={morning} />, { now: at(17, 30) });
     expect(AZKAR_VOICE.z08.e).toBeUndefined();
