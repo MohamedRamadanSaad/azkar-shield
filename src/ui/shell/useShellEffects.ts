@@ -14,6 +14,7 @@ import { availableBuild } from '../../services/appUpdate';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../../services/notifications';
 import { purgeRecordings } from '../../services/tasmeeRecordings';
 import { alertTarget, isTalibTarget, openForTarget, parseDeepLink, type Route } from '../routes';
+import { touched } from '../heavy';
 import { useOnForeground } from '../useOnForeground';
 
 /** «تحديث متاح»: what Play offers this phone, asked at launch and whenever the app comes back. */
@@ -171,7 +172,10 @@ export function useHardwareBack(onBack: () => boolean): void {
   const latest = useRef(onBack);
   latest.current = onBack;
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => latest.current());
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      touched();
+      return latest.current();
+    });
     return () => sub.remove();
   }, []);
 }

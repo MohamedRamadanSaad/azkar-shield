@@ -4,7 +4,7 @@
  * A tab is as wide as its name needs and the rest is shared out, so «القرآن الكريم» and «حصن المسلم» stand
  * whole beside the short ones (Mohamed, 26 Dec).
  */
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FONTS, type Tokens } from '../theme';
 import { SECTION_COLORS, lighter } from './ColorTile';
@@ -38,7 +38,7 @@ const colorOf = (item?: TabItem<string>): string | undefined => item && (item.co
 const PILL_W = 56;
 const PILL_H = 32;
 
-export function TabBar<K extends string>({ items, active, onChange, tokens, rtl, bottomInset }: Props<K>) {
+function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bottomInset }: Props<K>) {
   const [width, setWidth] = useState(0);
   const index = Math.max(
     0,
@@ -125,6 +125,9 @@ export function TabBar<K extends string>({ items, active, onChange, tokens, rtl,
     </View>
   );
 }
+
+/** Drawn again only when a tab, the place or the colours change. */
+export const TabBar = memo(TabBarView) as typeof TabBarView;
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },

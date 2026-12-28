@@ -1177,6 +1177,9 @@ function Page() {
       return <WinnerCup win={{ id: 'w', kind: 'result', student: 's1', staff: '', academy: 'a', academyName: '', who: 'عبدالرحمن محمد علي', ref: 'c1', title: 'مسابقة رمضان الكبرى', body: '', place: Number(page.slice(7)) || 1, total: 980, n: 0, day: '', at: 1, fresh: true }} onSee={noop} onClose={noop} />;
     case 'app-live':
       return <AppLive />;
+    // The whole app as it runs, its heavy parts staged: what perf.py presses and times.
+    case 'app-perf':
+      return <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} />;
     case 'app-academy':
       return <AppAcademy />;
     case 'app-mushaf':
@@ -1559,5 +1562,5 @@ function Root() {
   );
 }
 // The gallery shoots complete pages (src/ui/deferred.tsx), except «home-loading», which shows the placeholders.
-(globalThis as { __NO_DEFER__?: boolean }).__NO_DEFER__ = true;
+(globalThis as { __NO_DEFER__?: boolean }).__NO_DEFER__ = page !== 'app-perf';
 registerRootComponent(Root);

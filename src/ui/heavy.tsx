@@ -44,8 +44,18 @@ export function LoadingMarkSoon(p: { icon: IconName; color?: string; ink?: strin
   return useLate() ? <LoadingMark {...p} /> : null;
 }
 
-/** True once `load` has run: after the first draw reached the screen and `after` more, so nothing waits for it. */
-export function useLoaded(ready: () => boolean, load: () => void, after = 0): boolean {
+/** When the phone was last touched, or its back pressed: the shell writes it for every press. */
+let touchedAt = 0;
+export const touched = () => {
+  touchedAt = Date.now();
+};
+
+/**
+ * True once `load` has run: after the first draw reached the screen and `after` more, so nothing waits for it.
+ * With `quiet`, also not before `after` ms have passed with no press: what reads megabytes in the background
+ * never lands on a press (Mohamed, 28 Dec: the bell opened late and back came late).
+ */
+export function useLoaded(ready: () => boolean, load: () => void, after = 0, quiet = false): boolean {
   const [, again] = useState(0);
   const now = !deferral.on || ready();
   const latest = useRef(load);
@@ -56,17 +66,23 @@ export function useLoaded(ready: () => boolean, load: () => void, after = 0): bo
     // Two frames: the first draws the mark, the second is after it is on the screen.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        timer = setTimeout(() => {
+        const run = () => {
+          const wait = quiet ? touchedAt + after - Date.now() : 0;
+          if (wait > 0) {
+            timer = setTimeout(run, wait);
+            return;
+          }
           latest.current();
           again((n) => n + 1);
-        }, after);
+        };
+        timer = setTimeout(run, after);
       });
     });
     return () => {
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
     };
-  }, [now, after]);
+  }, [now, after, quiet]);
   return now;
 }
 

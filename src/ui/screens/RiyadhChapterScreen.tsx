@@ -35,6 +35,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon, type IconName } from '../components/Icon';
+import { deferral } from '../deferred';
 import { FONTS, MIN_TOUCH, nastaliq, softCard, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { RIYADH_STAR } from './RiyadhScreen';
@@ -99,6 +100,24 @@ function inCards(items: readonly ReactNode[], isCard: readonly boolean[], c: Tok
   });
   flush(items.length);
   return out;
+}
+
+/** The cards on the first draw of a long chapter (the longest has 410 parts), and how many more come with each frame. */
+export const FIRST_CARDS = 10;
+const MORE_CARDS = 16;
+
+/** How many of `count` to draw now: the first screens with the tap, the rest right after, some a frame. All at once when not `on`. */
+function useGrowing(count: number, of: number, on: boolean): number {
+  const all = !on || !deferral.on;
+  const [drawn, setDrawn] = useState({ of, n: FIRST_CARDS });
+  const n = drawn.of === of ? drawn.n : FIRST_CARDS;
+  const more = !all && n < count;
+  useEffect(() => {
+    if (!more) return undefined;
+    const id = requestAnimationFrame(() => setDrawn({ of, n: n + MORE_CARDS }));
+    return () => cancelAnimationFrame(id);
+  }, [more, of, n]);
+  return all ? count : n;
 }
 
 export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
@@ -251,9 +270,58 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
     );
   };
 
-  const blocks = shown?.b ?? [];
-  const placed = new Set<number>();
-  const isArabicContent = shown === ar;
+  // Made once for what it shows, not at every letter of a note: React then leaves the cards already drawn as they are.
+  const cards = useMemo(() => {
+    const blocks = shown?.b ?? [];
+    const placed = new Set<number>();
+    const isArabicContent = shown === ar;
+    return inCards(blocks.map((b, i) => {
+    const kind = b[0];
+    const spans = b.slice(1) as RiyadhSpan[];
+    const tid = (k: string) => (isArabicContent ? `riyadh-arabic-${k}-${i}` : `riyadh-${k}-${i}`);
+    if (kind === 't' || shownParts.taken.has(b)) return null;
+    if (kind === 'q') {
+      const n = numberOf.get(b) ?? 0;
+      const before = missing.filter((h) => h.n < n && !placed.has(h.n));
+      before.forEach((h) => placed.add(h.n));
+      return (
+        <View key={i} style={styles.group}>
+          {before.map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true))}
+          {hadithCard(b, i, shownParts.m.get(b) ?? [])}
+        </View>
+      );
+    }
+    if (kind === 'k')
+      return (
+        <View key={i} style={[styles.bookBanner, { borderColor: c.accent }]}>
+          <Text testID={tid('book')} style={[styles.bookText, { color: c.accent }]}>
+            {plain(spans)}
+          </Text>
+        </View>
+      );
+    if (kind === 'h')
+      return (
+        <Text key={i} testID={tid('h')} style={[styles.heading, { color: c.ink }]}>
+          {plain(spans)}
+        </Text>
+      );
+    if (kind === 's')
+      return (
+        <View key={i} style={styles.sectionRow}>
+          <View style={[styles.sectionDot, { backgroundColor: c.accent }]} />
+          <Text testID={tid('s')} style={[styles.section, { color: c.accent }]}>
+            {plain(spans)}
+          </Text>
+        </View>
+      );
+    return <Spans key={i} spans={spans} c={c} testID={tid('p')} base={isArabicContent ? styles.paraAr : styles.para} size={size - 2} latin={!isArabicContent} />;
+  }).concat(...(() => {
+    // Hadiths the text did not place come last, then the source line.
+    const rest = missing.filter((h) => !placed.has(h.n)).map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true));
+    return [...rest, <Text key="source" style={[styles.sourceLine, { color: c.muted }]}>{t.riyadh.source}</Text>];
+  })()), blocks.map((b) => b[0] === 'q').concat(Array.from({ length: missing.filter((h) => !placed.has(h.n)).length }, () => true), [false]), c);
+  }, [shown, ar, missing, shownParts, arAttached, numberOf, arNumberOf, arabicHadith, c, t, f, lang, size, copied, r.favHadiths, hadith, entry]); // eslint-disable-line react-hooks/exhaustive-deps
+  const limit = useGrowing(cards.length, page, hadith === undefined);
 
   return (
     <View style={styles.root}>
@@ -335,51 +403,7 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
         ) : null}
         {/* Every run of text between the hadith cards sits in a white card of its own, never on the
             pattern (Mohamed, 17 Dec: «أي كتابة خلفيتها بيضاء»). */}
-        {inCards(blocks.map((b, i) => {
-          const kind = b[0];
-          const spans = b.slice(1) as RiyadhSpan[];
-          const tid = (k: string) => (isArabicContent ? `riyadh-arabic-${k}-${i}` : `riyadh-${k}-${i}`);
-          if (kind === 't' || shownParts.taken.has(b)) return null;
-          if (kind === 'q') {
-            const n = numberOf.get(b) ?? 0;
-            const before = missing.filter((h) => h.n < n && !placed.has(h.n));
-            before.forEach((h) => placed.add(h.n));
-            return (
-              <View key={i} style={styles.group}>
-                {before.map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true))}
-                {hadithCard(b, i, shownParts.m.get(b) ?? [])}
-              </View>
-            );
-          }
-          if (kind === 'k')
-            return (
-              <View key={i} style={[styles.bookBanner, { borderColor: c.accent }]}>
-                <Text testID={tid('book')} style={[styles.bookText, { color: c.accent }]}>
-                  {plain(spans)}
-                </Text>
-              </View>
-            );
-          if (kind === 'h')
-            return (
-              <Text key={i} testID={tid('h')} style={[styles.heading, { color: c.ink }]}>
-                {plain(spans)}
-              </Text>
-            );
-          if (kind === 's')
-            return (
-              <View key={i} style={styles.sectionRow}>
-                <View style={[styles.sectionDot, { backgroundColor: c.accent }]} />
-                <Text testID={tid('s')} style={[styles.section, { color: c.accent }]}>
-                  {plain(spans)}
-                </Text>
-              </View>
-            );
-          return <Spans key={i} spans={spans} c={c} testID={tid('p')} base={isArabicContent ? styles.paraAr : styles.para} size={size - 2} latin={!isArabicContent} />;
-        }).concat(...(() => {
-          // Hadiths the text did not place come last, then the source line.
-          const rest = missing.filter((h) => !placed.has(h.n)).map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true));
-          return [...rest, <Text key="source" style={[styles.sourceLine, { color: c.muted }]}>{t.riyadh.source}</Text>];
-        })()), blocks.map((b) => b[0] === 'q').concat(Array.from({ length: missing.filter((h) => !placed.has(h.n)).length }, () => true), [false]), c)}
+        {cards.slice(0, limit)}
       </ScrollView>
 
       <View style={[styles.nav, { borderTopColor: c.line }]}>

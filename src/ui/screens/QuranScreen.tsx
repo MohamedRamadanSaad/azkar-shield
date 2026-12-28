@@ -17,6 +17,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { QuranStarIcon } from '../components/ColorIcons';
 import { FindKinds, type FindKind } from '../components/FindKinds';
 import { Icon } from '../components/Icon';
+import { Kept, LIST_WINDOW } from '../components/Kept';
 import { AyahHits } from '../components/QuranSearch';
 import { StarNumber } from '../components/StarNumber';
 import { TopBar } from '../components/TopBar';
@@ -355,7 +356,7 @@ export function QuranScreen({ onOpen }: Props) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
         ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{t.quran.noResults}</Text>}
-        renderItem={({ item }) => suraRow(item)}
+        renderItem={({ item }) => <Kept of={[item, item.n === readingSura, c, lang, rowH, subLines, onOpen]} draw={() => suraRow(item)} />}
       />,
     );
   }
@@ -372,13 +373,14 @@ export function QuranScreen({ onOpen }: Props) {
           getItemLayout={(_, index) => ({ length: rowH, offset: rowH * index, index })}
           initialScrollIndex={firstIndex}
           initialNumToRender={14}
+          windowSize={LIST_WINDOW}
           onScroll={kept.onScroll}
           onScrollBeginDrag={kept.free}
           onViewableItemsChanged={onViewable}
           viewabilityConfig={viewConfig}
           onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: rowH * info.index, animated: false })}
           contentContainerStyle={styles.listBody}
-          renderItem={({ item }) => suraRow(item)}
+          renderItem={({ item }) => <Kept of={[item, item.n === readingSura, c, lang, rowH, subLines, onOpen]} draw={() => suraRow(item)} />}
         />
         <JuzRail current={juzNow} onJuz={jumpToJuz} />
       </View>,

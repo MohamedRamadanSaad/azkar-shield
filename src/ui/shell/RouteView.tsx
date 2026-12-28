@@ -90,7 +90,7 @@ export function heavyOf(route: Route, lang: Lang): { icon: IconName; color: stri
 
 /** Shown once its data is read, after the home page has settled. */
 function Later({ ready, load, children }: { ready: () => boolean; load: () => void; children: ReactNode }) {
-  return useLoaded(ready, load, 2500) ? <>{children}</> : null;
+  return useLoaded(ready, load, 2500, true) ? <>{children}</> : null;
 }
 
 export function RouteView(props: RouteViewProps) {

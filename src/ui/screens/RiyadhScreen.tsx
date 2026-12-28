@@ -5,7 +5,7 @@
  * hadith numbers, and «أكمل من حيث توقفت». Everything the well-known Riyad app has
  * (favourite chapters and hadiths, notes with export and import), in this app's style.
  */
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { FlatList, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { RIYADH_SOURCE, RIYADH_TOC } from '../../data/riyadhToc';
 import { riyadhBookName, riyadhTitle } from '../../data/riyadhI18n';
@@ -259,7 +259,7 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
 }
 
 /** One chapter in a list: its number, title and hadith range (or the note), and its star. */
-function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?: string; star?: boolean; onOpen: (page: number) => void }) {
+const ChapterRow = memo(function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?: string; star?: boolean; onOpen: (page: number) => void }) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, lang } = useUi();
   const fav = settings.riyadh.favPages.includes(e.p);
@@ -302,7 +302,7 @@ function ChapterRow({ e, note, star = true, onOpen }: { e: RiyadhTocEntry; note?
       ) : null}
     </View>
   );
-}
+});
 
 /** One book of the contents: its name, its size, and its chapters. */
 export function RiyadhBookScreen({ book, onOpen }: { book: number; onOpen: (page: number) => void }) {

@@ -4,7 +4,7 @@
  * direction from the language (Arabic right-to-left, English left-to-right).
  */
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AcademyAlert } from '../domain/academy';
@@ -44,6 +44,7 @@ import { RIYADH_BOOKS } from './screens/RiyadhScreen';
 import type { ExactAlarmControl } from './screens/SettingsScreen';
 import { KeptTabs, isKept } from './shell/KeptTabs';
 import { RouteView } from './shell/RouteView';
+import { touched } from './heavy';
 import { ScreenFade, pageMoveOf, type PageMove } from './motion';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
@@ -72,6 +73,11 @@ interface Props {
 }
 
 /** The Riyadh book a chapter's page belongs to. */
+/** Every press is noted, and none is taken. */
+const noteTouch = () => {
+  touched();
+  return false;
+};
 const riyadhBookOf = (page: number) => bookIndexOf(RIYADH_BOOKS, page);
 
 export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals }: Props) {
@@ -196,17 +202,21 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     return true;
   });
 
-  const tabs: TabItem<TabKey>[] = [
+  // The same list until something in it changes, so the bar is not drawn again with every page (memo in TabBar).
+  const fresh = !settings.riyadh.seen || !settings.wird.seen;
+  const tabs = useMemo<TabItem<TabKey>[]>(() => [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
     // The Quran in the bar, the hadith in «المزيد» (Mohamed, 3 Dec); after the azkar, by its full name (26 Dec).
     { key: 'quran', label: t.tabs.quran, icon: 'quran', color: SECTION_COLORS.quran },
     { key: 'misbaha', label: t.tabs.misbaha, icon: 'misbaha', color: SECTION_COLORS.misbaha },
     { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
-    { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen || !settings.wird.seen },
-  ];
+    { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: fresh },
+  ], [t, fresh]);
   const activeTab: TabKey = moreOpen ? 'more' : tabOf(route);
-  const onTab = (key: TabKey) => {
+  const pressTab = useRef<(key: TabKey) => void>(() => undefined);
+  const onTab = useCallback((key: TabKey) => pressTab.current(key), []);
+  pressTab.current = (key) => {
     if (key === 'more') return setMoreOpen((v) => !v);
     moveHint.current = { kind: 'tab', at: Date.now() };
     if (key === 'azkar') {
@@ -216,7 +226,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     go({ name: key } as Route);
   };
   const fromWird = route.name === 'mushaf' && !!route.portion;
-  const moreItems = [
+  /** Made only when «المزيد» is open. */
+  const moreItems = () => [
     { key: 'wird', label: t.wird.title, icon: 'quran' as const, group: 'reading' as const, art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: WIRD_ROUTES.includes(route.name) || fromWird, onPress: () => {
       markSeen('wird');
       go({ name: 'wird' });
@@ -285,6 +296,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   return (
     <SparkleProvider>
       <View
+        onStartShouldSetResponderCapture={noteTouch}
         style={[
           styles.root,
           // Full-screen mushaf: no tab bar, so the page keeps clear of the phone's navigation bar itself.
@@ -364,7 +376,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           )}
           {/* The header does not cut the page: what scrolls up fades into it (Mohamed, 16 Dec). */}
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
-          {moreOpen ? <MoreSheet items={moreItems} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
+          {moreOpen ? <MoreSheet items={moreItems()} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
         </View>
         {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
         <MorphLayer />

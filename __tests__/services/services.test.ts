@@ -139,12 +139,31 @@ describe('notifications service', () => {
     const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn() };
     const now = new Date(2026, 10, 19, 13);
     const first = reschedule(DEFAULT_SETTINGS, now, api as never, 'android', sink);
+    // Begun: one asked for before that would take its place (28 Dec).
+    for (let i = 0; i < 3; i++) await Promise.resolve();
     const second = reschedule(tobar, now, api as never, 'android', sink);
     await first;
     expect(sink.schedule).toHaveBeenCalledTimes(1);
     await second;
     expect(sink.schedule).toHaveBeenCalledTimes(2);
     expect(most).toBe(1);
+  });
+
+  it('of the plans asked for while one is written, writes only the newest, for all of them (28 Dec)', async () => {
+    const api = fakeApi();
+    const sink = { schedule: jest.fn(), scheduleNudges: jest.fn(), scheduleAlarms: jest.fn(), nudgeTexts: jest.fn() };
+    const now = new Date(2026, 10, 19, 13);
+    const first = reschedule(DEFAULT_SETTINGS, now, api as never, 'android', sink);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sink.schedule).toHaveBeenCalledTimes(1);
+    const second = reschedule(tobar, now, api as never, 'android', sink);
+    const third = reschedule({ ...DEFAULT_SETTINGS, language: 'en' }, now, api as never, 'android', sink);
+    expect(third).toBe(second);
+    await Promise.all([first, second, third]);
+    expect(sink.schedule).toHaveBeenCalledTimes(2);
+    expect(sink.nudgeTexts.mock.calls[1]).not.toEqual(sink.nudgeTexts.mock.calls[0]);
   });
 
   it('holds every adhan of two months for whoever does not open the app', () => {

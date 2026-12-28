@@ -16,7 +16,8 @@ import { computeDayTimes } from '../domain/prayerTimes';
 import { bucketForTap, recentKeys } from '../domain/sessions';
 import { DEFAULT_SETTINGS } from '../domain/settings';
 import { buildSnapshot, type Snapshot } from '../domain/snapshot';
-import type { ProgressState, Settings, SessionKey, SessionKind } from '../domain/types';
+import { needsReplan } from '../domain/settingsImpact';
+import type { Appearance, Lang, ProgressState, Settings, SessionKey, SessionKind } from '../domain/types';
 import * as storage from '../services/storage';
 import { recordsFromProgress, dayKey, type SessionRecord } from '../domain/stats';
 import { memoryStatsStore, type StatsStore } from '../services/statsDb';
@@ -84,6 +85,15 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
+
+/** The language and the colours, apart from the rest: what only draws with them (useUi) is not drawn again at every count, minute or page read. */
+export interface Look {
+  readonly language: Lang;
+  readonly themeId: string;
+  readonly appearance: Appearance;
+}
+const LookContext = createContext<Look | null>(null);
+const useLookOf = ({ language, themeId, appearance }: Look): Look => useMemo(() => ({ language, themeId, appearance }), [language, themeId, appearance]);
 
 const progressReducer = createProgressReducer(AZKAR);
 
@@ -173,6 +183,12 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
     };
   }, [tickMs]);
 
+  /** Moves only when a change touches the alerts or the widgets (domain/settingsImpact), not at each page he reads. */
+  const plan = useRef({ settings, rev: 0 });
+  if (plan.current.settings !== settings) plan.current = { settings, rev: plan.current.rev + (needsReplan(plan.current.settings, settings) ? 1 : 0) };
+  const planRev = plan.current.rev;
+  const today = dayKey(now);
+
   const snapshot = useMemo(() => buildSnapshot(now, settings, progress), [now, settings, progress]);
 
   // Persist progress + refresh widgets.
@@ -207,14 +223,19 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       svc.updateWidgets(latestSnapshot.current).catch(() => undefined);
     }, widgetDelayMs);
     return () => clearTimeout(id);
-  }, [ready, snapshot.summary.doneCount, snapshot.session.key, snapshot.next.atMs, snapshot.dates.gregorian, settings, svc, widgetDelayMs]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, snapshot.summary.doneCount, snapshot.session.key, snapshot.next.atMs, snapshot.dates.gregorian, planRev, svc, widgetDelayMs]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Persist settings + re-plan notifications.
+  // Persist settings, at every change.
   useEffect(() => {
     if (!ready) return;
     svc.saveSettings(settings).catch(() => undefined);
-    Promise.resolve(svc.reschedule(settings, clockRef.current())).catch(() => undefined);
   }, [ready, settings, svc]);
+
+  // Re-plan the notifications: when a change touches them, and each new day (the sunnah's reminders hold one day).
+  useEffect(() => {
+    if (!ready) return;
+    Promise.resolve(svc.reschedule(plan.current.settings, clockRef.current())).catch(() => undefined);
+  }, [ready, planRev, today, svc]);
 
   const bucketFor = useCallback(
     (kind: SessionKind) => {
@@ -269,8 +290,13 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
     [ready, now, settings, snapshot, bucketFor, progress, svc, statsVersion, extraToday],
   );
 
+  const look = useLookOf(settings);
   // Children mount only after hydration, so nobody taps into an empty, unsaved state.
-  return <AppContext.Provider value={value}>{ready ? children : null}</AppContext.Provider>;
+  return (
+    <AppContext.Provider value={value}>
+      <LookContext.Provider value={look}>{ready ? children : null}</LookContext.Provider>
+    </AppContext.Provider>
+  );
 }
 
 /** How long the state must be quiet before a hidden page takes it in. */
@@ -291,7 +317,19 @@ export function HeldApp({ active, children }: { active: boolean; children: React
     const id = setTimeout(() => setHeld(live), HOLD_MS);
     return () => clearTimeout(id);
   }, [active, live]);
-  return <AppContext.Provider value={active ? live : held}>{children}</AppContext.Provider>;
+  const value = active ? live : held;
+  const look = useLookOf(value?.settings ?? DEFAULT_SETTINGS);
+  return (
+    <AppContext.Provider value={value}>
+      <LookContext.Provider value={look}>{children}</LookContext.Provider>
+    </AppContext.Provider>
+  );
+}
+
+export function useLook(): Look {
+  const look = useContext(LookContext);
+  if (!look) throw new Error('useLook must be used inside <AppProvider>');
+  return look;
 }
 
 export function useApp(): AppContextValue {

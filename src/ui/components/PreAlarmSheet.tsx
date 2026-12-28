@@ -27,7 +27,8 @@ export interface SoundPickers {
 }
 
 interface Props {
-  readonly prayer: PrayerId | null;
+  /** One sheet for one prayer: its draft is taken with the first draw (PrayerSheets gives it a key). */
+  readonly prayer: PrayerId;
   /** Today's time of that prayer. */
   readonly at: Date;
   readonly onClose: () => void;
@@ -39,25 +40,15 @@ const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', s
 export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, rtl, lang, tokens: c } = useUi();
-  const [draft, setDraft] = useState<PreAlarm | null>(null);
+  // The draft is taken when the sheet opens; later setting changes come through save.
+  const [draft, setDraft] = useState<PreAlarm>(() => settings.preAlarms[prayer]);
   const [playing, setPlaying] = useState(false);
   const [pickError, setPickError] = useState(false);
   /** «تخصيص» chosen: the stepper shows, and `typed` holds the field's text while it is edited. */
-  const [custom, setCustom] = useState(false);
+  const [custom, setCustom] = useState(() => !PRE_ALARM_MINUTES.includes(draft.minutes));
   const [typed, setTyped] = useState<string | null>(null);
-  useEffect(() => {
-    const pre = prayer ? settings.preAlarms[prayer] : null;
-    setDraft(pre);
-    setCustom(pre !== null && !PRE_ALARM_MINUTES.includes(pre.minutes));
-    setTyped(null);
-    setPlaying(false);
-    setPickError(false);
-    // The draft is taken when the sheet opens; later setting changes come through save.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prayer]);
   useEffect(() => () => prayerVibration.stopSound(), []);
 
-  if (!prayer || !draft) return null;
   const name = t.prayers[prayer];
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };
   const time = f.clock(at);
@@ -67,13 +58,13 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const needsPick = draft.sound === 'ringtone' || draft.sound === 'file';
   const sourceOf = (): { kind: 'raw' | 'uri'; source: string } => {
     if (draft.sound === 'adhan') {
-      const a = adhanOf(settings, prayer ?? undefined);
-      return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer ?? undefined, 'adhan') };
+      const a = adhanOf(settings, prayer);
+      return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer, 'adhan') };
     }
     const own = draft.sound === 'suggested' ? alertSound(draft.suggested) : null;
     if (own) return { kind: 'raw', source: own.raw };
     if (needsPick && draft.pick) return { kind: 'uri', source: draft.pick.uri };
-    return { kind: 'raw', source: soundBase(muezzinOf(settings, prayer ?? undefined), undefined, 'short') };
+    return { kind: 'raw', source: soundBase(muezzinOf(settings, prayer), undefined, 'short') };
   };
   const choose = async (sound: PreAlarmSound) => {
     setPickError(false);

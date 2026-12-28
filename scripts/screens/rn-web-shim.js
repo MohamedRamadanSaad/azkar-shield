@@ -48,3 +48,14 @@ export const PixelRatio = Object.assign(Object.create(WebPixelRatio), { getFontS
 
 /** Animated.Text marked the same way. */
 export const Animated = Object.assign(Object.create(WebAnimated), { Text: WebAnimated.createAnimatedComponent(Text) });
+
+/** The phone's back button, which the web has none of: perf.py presses it with window.__back(). Last in, first asked, as Android. */
+const backs = [];
+export const BackHandler = {
+  exitApp: () => undefined,
+  addEventListener: (_, run) => {
+    backs.push(run);
+    return { remove: () => void (backs.includes(run) && backs.splice(backs.lastIndexOf(run), 1)) };
+  },
+};
+if (typeof window !== 'undefined') window.__back = () => [...backs].reverse().some((run) => run() === true);
