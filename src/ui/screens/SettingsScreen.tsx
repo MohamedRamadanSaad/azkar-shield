@@ -3,12 +3,12 @@
  * adhan voice, reminders, location and calculation, minute adjustments,
  * widget look and reading size.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import type { Place } from '../../data/places';
-import { asrAfter, computeDayTimes } from '../../domain/prayerTimes';
+import { asrAfter } from '../../domain/prayerTimes';
 import { forgetSound, pickAudioFile, pickRingtone } from '../../services/soundPick';
-import type { DeviceLocation, MuezzinId, PrayerId } from '../../domain/types';
+import type { DeviceLocation, MuezzinId } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { ExactAlarmWarning, type ExactAlarmControl } from '../components/ExactAlarmWarning';
 import type { AdhanCheckDeps } from '../components/AdhanCheckCard';
@@ -16,8 +16,8 @@ import type { TestToolsDeps } from '../components/TestToolsCard';
 import { AzkarSettingsPanel } from '../components/AzkarSettingsPanel';
 import { MethodPicker } from '../components/MethodPicker';
 import { PlacePicker } from '../components/PlacePicker';
-import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
-import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
+import type { SoundPickers } from '../components/PreAlarmSheet';
+import { PrayerSheets, type PrayerSheetsHandle } from '../components/PrayerSheets';
 import { Deferred, useStaged } from '../deferred';
 import { useUi } from '../useUi';
 import { GeneralSection } from './settings/GeneralSection';
@@ -55,9 +55,7 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
   const [locError, setLocError] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickingMethod, setPickingMethod] = useState(false);
-  const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
-  const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
-  const todayTimes = computeDayTimes(new Date(), settings.location, settings.offsets, settings.method, settings.asr);
+  const sheets = useRef<PrayerSheetsHandle>(null);
   const pickAdhanFile = async () => {
     const picked = await pickers.file();
     if (!picked) return;
@@ -105,15 +103,14 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
 
       <GeneralSection />
 
-      <AlertsSection onAdhan={setAdhanFor} onAlarm={setAlarmFor} />
+      <AlertsSection onAdhan={(id) => sheets.current?.open('adhan', id)} onAlarm={(id) => sheets.current?.open('alarm', id)} />
       <AlertSoundsSection />
 
       {/* What lies under the first screen comes in right after the tap, one part a frame (23 Dec). */}
       <Deferred ready={stage >= 1} height={220} testID="settings-loading-muezzin">
       <MuezzinSection playing={playing} onToggle={togglePreview} onPickFile={() => void pickAdhanFile()} />
       </Deferred>
-      <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : new Date()} onClose={() => setAdhanFor(null)} pickers={pickers} />
-      <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : new Date()} onClose={() => setAlarmFor(null)} pickers={pickers} />
+      <PrayerSheets ref={sheets} pickers={pickers} />
 
       <Deferred ready={stage >= 2} height={300} testID="settings-loading-azkar">
         <AzkarSettingsPanel withKahf />

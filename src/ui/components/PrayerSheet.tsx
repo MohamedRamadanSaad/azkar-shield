@@ -18,7 +18,7 @@ import { Segmented } from './Segmented';
 import { softLayout } from '../motion';
 
 interface Props {
-  readonly prayer: PrayerId | null;
+  readonly prayer: PrayerId;
   /** Today's time of that prayer, as shown on the row. */
   readonly time: string;
   readonly onClose: () => void;
@@ -36,7 +36,6 @@ interface Props {
 export function PrayerSheet({ prayer, time, onClose, onPreAlarm, onAllSettings, onMuezzin }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
-  if (!prayer) return null;
   const name = t.prayers[prayer];
   const pre = settings.preAlarms[prayer];
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };

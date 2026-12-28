@@ -1,6 +1,6 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
 import { Chevron } from '../components/Chevron';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
 import { NAWAWI } from '../../data/nawawi';
@@ -38,17 +38,15 @@ import type { Fmt } from '../../i18n/format';
 import { MedallionBoard } from '../components/MedallionBoard';
 import { AlarmBell } from '../components/AlarmBell';
 import { BookCard } from '../components/BookScenes';
-import { PrayerAdhanSheet } from '../components/PrayerAdhanSheet';
-import { PrayerSheet } from '../components/PrayerSheet';
+import { PrayerSheets, type PrayerSheetsHandle } from '../components/PrayerSheets';
 import { StoppedWarning, type StopProbe } from '../components/StoppedWarning';
-import { PreAlarmSheet, type SoundPickers } from '../components/PreAlarmSheet';
+import { type SoundPickers } from '../components/PreAlarmSheet';
 import { pickAudioFile, pickRingtone } from '../../services/soundPick';
 import { Sapphire } from '../components/Sapphire';
 import { Shield } from '../components/Shield';
 import { FONTS, GOLD, NIGHT, RADIUS, softCard } from '../theme';
 import { locationLabel, useUi } from '../useUi';
 import { useScreenSize } from '../useScreen';
-import { useOnHide } from '../useOnHide';
 import { flashOpacity, useBreath, useReducedMotion } from '../useBreath';
 
 import { ProgramsSection } from '../components/TalibHome';
@@ -131,18 +129,9 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   const { width: screenW } = useWindowDimensions();
   const skyScale = screenW < 360 ? 0.6 : Math.min(1, ((screenW - 80) * 0.45) / 150);
   // Fast actions (Mohamed, 8 Dec): every part of the home page opens what it shows.
-  const [prayerFor, setPrayerFor] = useState<PrayerId | null>(null);
-  const [alarmFor, setAlarmFor] = useState<PrayerId | null>(null);
-  // The muezzin choice of one prayer, from «تخصيص المؤذن» in its sheet.
-  const [adhanFor, setAdhanFor] = useState<PrayerId | null>(null);
-  // Left by a reminder's tap, say, with a sheet open: the sheet does not stay over the next page.
-  useOnHide(() => {
-    setPrayerFor(null);
-    setAlarmFor(null);
-    setAdhanFor(null);
-  });
+  // The prayers' sheets keep which one is open to themselves: this page is not drawn again for them.
+  const sheets = useRef<PrayerSheetsHandle>(null);
   const todayTimes = useMemo(() => computeDayTimes(now, settings.location, settings.offsets, settings.method, settings.asr), [now, settings.location, settings.offsets, settings.method, settings.asr]);
-  const timeOf = (id: PrayerId) => snapshot.prayers.find((p) => p.id === id)?.time ?? '';
   // The listed day's times: today's, or tomorrow's once Isha has passed (as the list shows).
   const listTimes = useMemo(
     () => (todayTimes.isha.getTime() <= now.getTime() ? computeDayTimes(addDays(now, 1), settings.location, settings.offsets, settings.method, settings.asr) : todayTimes),
@@ -298,7 +287,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
         </Deferred>
       ) : null}
 
-      <Pressable testID="next-card" onPress={() => setPrayerFor(coming.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${iqama ? coming.label : `${t.home.nextPrayer} ${coming.name}`} ${coming.time}${t.common.comma}${phraseA11y}`}>
+      <Pressable testID="next-card" onPress={() => sheets.current?.open('prayer', coming.id)} style={(st) => [s.nextCard, { backgroundColor: c.accent }, pressed(st)]} accessibilityRole="button" accessibilityLabel={`${iqama ? coming.label : `${t.home.nextPrayer} ${coming.name}`} ${coming.time}${t.common.comma}${phraseA11y}`}>
         {/* Two compact columns (Mohamed, 17 Dec): the label, the prayer, the time left and the
             weather on one side; the sky, the prayer's time and the clock on the other. */}
         <View style={s.nextCols}>
@@ -325,7 +314,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             accessibilityRole="button"
             accessibilityLabel={t.home.prayerA11y(p.name, p.time)}
             accessibilityState={{ selected: p.isNext }}
-            onPress={() => setPrayerFor(p.id)}
+            onPress={() => sheets.current?.open('prayer', p.id)}
             style={(st) => [s.prayerRow, i < snapshot.prayers.length - 1 && !p.isNext && { borderBottomWidth: 1, borderBottomColor: c.line }, p.isNext && [s.nextRow, { backgroundColor: c.highlightRow, borderStartColor: c.accent }], st.pressed && { backgroundColor: c.highlightRow }]}
           >
             {rowFlash(p.id)}
@@ -352,7 +341,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
               <AlarmBell
                 on={settings.preAlarms[p.id].on}
                 size="sm"
-                onPress={() => setAlarmFor(p.id)}
+                onPress={() => sheets.current?.open('alarm', p.id)}
                 label={t.settings.preAlarm.bellA11y(p.name)}
                 testID={`home-bell-${p.id}`}
               />
@@ -514,29 +503,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       </Pressable>
       </Deferred>
 
-      <PrayerSheet
-        prayer={prayerFor}
-        time={prayerFor ? timeOf(prayerFor) : ''}
-        onClose={() => setPrayerFor(null)}
-        onPreAlarm={(id) => {
-          setPrayerFor(null);
-          setAlarmFor(id);
-        }}
-        onMuezzin={(id) => {
-          setPrayerFor(null);
-          setAdhanFor(id);
-        }}
-        onAllSettings={
-          onOpenSettings
-            ? () => {
-                setPrayerFor(null);
-                onOpenSettings();
-              }
-            : undefined
-        }
-      />
-      <PreAlarmSheet prayer={alarmFor} at={alarmFor ? todayTimes[alarmFor] : now} onClose={() => setAlarmFor(null)} pickers={pickers} />
-      <PrayerAdhanSheet prayer={adhanFor} at={adhanFor ? todayTimes[adhanFor] : now} onClose={() => setAdhanFor(null)} pickers={pickers} />
+      <PrayerSheets ref={sheets} pickers={pickers} onAllSettings={onOpenSettings} />
     </ScrollView>
       {/* «انزل، تحت شيء»: while more lies below and the page has not been scrolled yet. */}
       {!hintOff && viewH > 0 && contentH > viewH + 24 ? <ScrollHint color={c.accent} still={still} rtl={rtl} /> : null}

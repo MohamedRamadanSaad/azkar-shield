@@ -23,7 +23,8 @@ import type { SoundPickers } from './PreAlarmSheet';
 import { Segmented } from './Segmented';
 
 interface Props {
-  readonly prayer: PrayerId | null;
+  /** One sheet for one prayer: its draft is taken with the first draw (PrayerSheets gives it a key). */
+  readonly prayer: PrayerId;
   /** Today's time of that prayer. */
   readonly at: Date;
   readonly onClose: () => void;
@@ -40,24 +41,16 @@ interface Draft {
 export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, lang, rtl, tokens: c } = useUi();
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // The draft is taken when the sheet opens; later setting changes come through save.
+  const saved = settings.iqama[prayer];
+  const [draft, setDraft] = useState<Draft>(() => ({ mode: settings.alerts[prayer], own: settings.prayerAdhan[prayer], iqama: saved }));
   const [playing, setPlaying] = useState<'adhan' | 'iqama' | null>(null);
   /** «رقم آخر»: what he writes, while its box is open. */
-  const [typed, setTyped] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string | null>(() => (saved && !IQAMA_STEPS.some((n) => n === saved) ? f.num(saved) : null));
   /** The file picked for this prayer, kept while another choice is tried. */
-  const [file, setFile] = useState<PickedSound | null>(null);
-  useEffect(() => {
-    const own = prayer ? settings.prayerAdhan[prayer] : null;
-    setDraft(prayer ? { mode: settings.alerts[prayer], own, iqama: settings.iqama[prayer] } : null);
-    setTyped(prayer && settings.iqama[prayer] && !IQAMA_STEPS.some((n) => n === settings.iqama[prayer]) ? f.num(settings.iqama[prayer]) : null);
-    setFile(own?.source === 'file' ? own.file : null);
-    setPlaying(null);
-    // The draft is taken when the sheet opens; later setting changes come through save.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prayer]);
+  const [file, setFile] = useState<PickedSound | null>(() => (draft.own?.source === 'file' ? draft.own.file : null));
   useEffect(() => () => prayerVibration.stopSound(), []);
 
-  if (!prayer || !draft) return null;
   const s = t.settings.prayerAdhan;
   const name = t.prayers[prayer];
   const seg = { track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted };

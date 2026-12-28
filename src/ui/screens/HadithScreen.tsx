@@ -15,6 +15,7 @@ import { HadithRow, SourceNote, rootLook } from '../components/HadithBits';
 import { ColorTile } from '../components/ColorTile';
 import { useScreenSize } from '../useScreen';
 import { Icon } from '../components/Icon';
+import { Kept } from '../components/Kept';
 import { Chevron } from '../components/Chevron';
 import { TopBar } from '../components/TopBar';
 import { hadithData } from '../hadithData';
@@ -101,6 +102,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
         contentContainerStyle={styles.list}
         initialNumToRender={12}
         renderItem={({ item, index }) => (
+          <Kept of={[item, index, items, favs.includes(item.id), c, t, onOpenHadith]} draw={() => (
           <HadithRow
             hadith={item}
             number={f.num(index + 1)}
@@ -111,6 +113,7 @@ export function HadithScreen({ onOpenCategory, onOpenHadith, onOpenNawawi }: Pro
             gradeA11y={t.hadith.gradeA11y(item.grade)}
             translated={tr?.hadiths[item.id]?.title || undefined}
           />
+          )} />
         )}
         ListHeaderComponent={results ? <Text style={[styles.count, { color: c.muted }]}>{t.hadith.results(f.num(items.length))}</Text> : continueCard ?? undefined}
         ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{empty}</Text>}

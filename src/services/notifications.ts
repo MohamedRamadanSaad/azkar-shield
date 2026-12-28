@@ -374,11 +374,30 @@ function comingPrayers(now: Date, settings: Settings, f: Fmt): AdhanGuardList['p
 /** One at a time: two quick changes of a setting must not write over each other. */
 let writing: Promise<unknown> = Promise.resolve();
 
-/** Replaces every pending notification with a fresh plan. Returns how many were scheduled. */
+/** The plan that waits for the one being written, if any. */
+interface Waiting {
+  args: Parameters<typeof write>;
+  done: Promise<number>;
+}
+let waiting = null as Waiting | null;
+
+/**
+ * Replaces every pending notification with a fresh plan. Returns how many were scheduled.
+ * One being written is finished; of those asked for meanwhile only the newest is written, for all of them.
+ */
 export function reschedule(...args: Parameters<typeof write>): Promise<number> {
-  const next = writing.catch(() => undefined).then(() => write(...args));
-  writing = next;
-  return next;
+  if (waiting) {
+    waiting.args = args;
+    return waiting.done;
+  }
+  const mine = { args } as Waiting;
+  mine.done = writing.catch(() => undefined).then(() => {
+    waiting = null;
+    return write(...mine.args);
+  });
+  waiting = mine;
+  writing = mine.done;
+  return mine.done;
 }
 
 async function write(

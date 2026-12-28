@@ -4,6 +4,7 @@
  * never disturb the text. Pale gold by day, blue-grey by night. Still: no motion. Drawn in code,
  * so the app grows by nothing.
  */
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 import type { BackgroundTone } from '../../domain/types';
@@ -37,7 +38,7 @@ const LINKS = 'M0 32 L18 32 M46 32 L64 32 M32 0 L32 18 M32 46 L32 64';
  * `height` set: the pattern at the top, fading out under the cards. Without it (Mohamed, 16 Dec:
  * «في كل التطبيق… حتى لو عملت سكرول»): over the whole screen, fixed behind every page, fainter.
  */
-export function AppBackground({ dark, bg, height, tone = 'gold' }: { dark: boolean; bg: string; height?: number; tone?: BackgroundTone }) {
+export const AppBackground = memo(function AppBackground({ dark, bg, height, tone = 'gold' }: { dark: boolean; bg: string; height?: number; tone?: BackgroundTone }) {
   const full = height === undefined;
   if (tone === 'off') return null;
   const line = dark ? TONE_LINES[tone].night : TONE_LINES[tone].day;
@@ -62,10 +63,10 @@ export function AppBackground({ dark, bg, height, tone = 'gold' }: { dark: boole
       </Svg>
     </View>
   );
-}
+});
 
 /** A soft edge under the header: the page fades out as it scrolls up into it, not a hard cut. */
-export function HeaderFade({ color }: { color: string }) {
+export const HeaderFade = memo(function HeaderFade({ color }: { color: string }) {
   return (
     <View testID="header-fade" pointerEvents="none" style={styles.fade}>
       <Svg width="100%" height="100%">
@@ -79,7 +80,7 @@ export function HeaderFade({ color }: { color: string }) {
       </Svg>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   // It sits in the header's own bottom room (TopBar paddingBottom 12) and ends 6 dp into the page, so the page

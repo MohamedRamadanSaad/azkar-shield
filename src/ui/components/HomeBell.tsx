@@ -21,6 +21,7 @@ import { waitsToday } from '../../domain/talib';
 import type { SessionKind } from '../../domain/types';
 import { useApp } from '../../state/AppState';
 import { hadithData, hadithReady } from '../hadithData';
+import { deferral } from '../deferred';
 import { useLoaded } from '../heavy';
 import { useTalib } from '../talibData';
 import { useUi } from '../useUi';
@@ -40,6 +41,9 @@ export const SWING_TIMES = 2;
 const SWING_GAP_MS = 500;
 const SWING_MS = 700;
 
+/** How long nothing is pressed on home before the hadiths of «طالب العلم» are read. */
+export const TALIB_LOAD_MS = 4000;
+
 export interface Warning {
   readonly key: string;
   readonly title: string;
@@ -56,12 +60,18 @@ interface Props {
 
 /** «طالب العلم» counts only when a programme is on; its data loads only then. */
 export function HomeBell(p: Props) {
-  const { settings } = useApp();
+  const { settings, now } = useApp();
   const talibOn = !!p.onOpenTalib && (settings.talib.on || settings.talibPrograms.some((x) => x.on));
-  // The hadiths are megabytes: read once the home page has settled, never while the app opens (27 Dec).
+  // The hadiths are megabytes: read once the home page has settled, never while the app opens (27 Dec), nor in the
+  // first seconds, when he presses something: no press is answered while they are read (28 Dec). Until then the
+  // bell goes by the lessons' own days. Once a day is enough: they give the day's reminder its words and question.
   const lang = settings.language;
-  const loaded = useLoaded(() => !talibOn || hadithReady(lang), () => void hadithData(lang), 2500);
-  return talibOn && loaded ? <WithTalib {...p} /> : <BellOf {...p} talibWaits={false} />;
+  const today = dateKey(now);
+  const s = settings.talib;
+  const written = !s.on || (s.cue?.day === today && (!s.quiz || s.quizCue?.day === today));
+  useLoaded(() => !talibOn || written || hadithReady(lang), () => void hadithData(lang), TALIB_LOAD_MS, true);
+  if (!talibOn) return <BellOf {...p} talibWaits={false} />;
+  return !deferral.on || hadithReady(lang) ? <WithTalib {...p} /> : <BellOf {...p} talibWaits={[settings.talib, ...settings.talibPrograms].some((x) => waitsToday(x, today))} />;
 }
 
 function WithTalib(p: Props) {

@@ -18,6 +18,7 @@ import { searchHisn, toggleFavorite, type HisnChapter } from '../../domain/hisn'
 import { useApp } from '../../state/AppState';
 import { HisnBadge } from '../components/HisnBadge';
 import { Icon } from '../components/Icon';
+import { Kept, LIST_WINDOW } from '../components/Kept';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 
@@ -138,7 +139,8 @@ export function HisnScreen({ onOpen, initialSearch = '' }: Props) {
         testID="hisn-list"
         data={list}
         keyExtractor={(item) => String(item.id)}
-        renderItem={row}
+        renderItem={(x) => <Kept of={[x.item, favs.includes(x.item.id), c, lang, onOpen]} draw={() => row(x)} />}
+        windowSize={LIST_WINDOW}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         initialNumToRender={18}

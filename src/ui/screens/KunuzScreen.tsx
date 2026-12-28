@@ -11,6 +11,7 @@ import { kunuzHost, kunuzUrl, savedKunuz, searchKunuz, type KunuzHit } from '../
 import { useApp } from '../../state/AppState';
 import { ColorTile, SECTION_COLORS } from '../components/ColorTile';
 import { Icon, type IconName } from '../components/Icon';
+import { Kept } from '../components/Kept';
 import { FONTS, MIN_TOUCH, softCard } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { useUi } from '../useUi';
@@ -114,7 +115,7 @@ function SiteList({ sites, testID, empty, withSection = false }: { sites: readon
       ListEmptyComponent={<Text testID="kunuz-empty" style={[styles.empty, { color: c.muted }]}>{empty}</Text>}
       renderItem={({ item }) => {
         const on = settings.kunuzSaved.includes(item.at);
-        return (
+        const draw = () => (
           <View style={[softCard(c, 16), styles.row]}>
             <Pressable testID={`kunuz-site-${item.at}`} accessibilityRole="link" accessibilityLabel={k.open(item.name)} onPress={() => Linking.openURL(kunuzUrl(item)).catch(() => undefined)} style={({ pressed }) => [styles.site, pressed && styles.pressed]}>
               <ColorTile icon={item.section.icon} color={item.section.color} size={38} iconSize={22} />
@@ -129,6 +130,7 @@ function SiteList({ sites, testID, empty, withSection = false }: { sites: readon
             </Pressable>
           </View>
         );
+        return <Kept of={[item, on, c, t, withSection]} draw={draw} />;
       }}
     />
   );
