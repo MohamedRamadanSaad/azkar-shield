@@ -138,6 +138,8 @@ export const fr: Strings = {
     essentialA11y: 'Adhkar essentiels uniquement',
     reset: 'Recommencer',
     resetMenu: 'Que voulez-vous recommencer ?',
+    listen: 'Écouter ce dhikr',
+    listenStop: 'Arrêter l’écoute',
     resetOne: 'Recommencer ce dhikr',
     resetOneHint: (name: string, done: string, total: string) => `Le compteur de « ${name} » revient à zéro (${done}\u00A0sur\u00A0${total})`,
     resetSession: (k: 'm' | 'e'): string => (k === 'm' ? 'Recommencer les adhkar du matin' : 'Recommencer les adhkar du soir'),

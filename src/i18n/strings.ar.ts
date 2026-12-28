@@ -151,6 +151,8 @@ export const ar = {
     reset: 'إعادة البدء',
     /** The restart menu (Mohamed, 21 Dec 07:19): this dhikr, this list, or the whole day. */
     resetMenu: 'ماذا تريد أن تُعيد؟',
+    listen: 'استمع إلى الذكر',
+    listenStop: 'إيقاف الاستماع',
     resetOne: 'إعادة هذا الذكر',
     // The count stays on one line: a no-break space inside «(٠ من ١)».
     resetOneHint: (name: string, done: string, total: string) => `يُصفَّر عدّ «${name}» (${done}\u00A0من\u00A0${total})`,

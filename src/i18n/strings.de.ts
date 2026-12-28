@@ -133,6 +133,8 @@ export const de: Strings = {
     essentialA11y: 'Nur die Basis-Adhkar',
     reset: 'Neu beginnen',
     resetMenu: 'Was möchtest du neu beginnen?',
+    listen: 'Diesen Dhikr anhören',
+    listenStop: 'Anhören beenden',
     resetOne: 'Diesen Dhikr neu beginnen',
     resetOneHint: (name: string, done: string, total: string) => `Der Zähler von „${name}“ wird auf null gesetzt (${done}\u00A0von\u00A0${total})`,
     resetSession: (k: 'm' | 'e'): string => (k === 'm' ? 'Morgen-Adhkar neu beginnen' : 'Abend-Adhkar neu beginnen'),

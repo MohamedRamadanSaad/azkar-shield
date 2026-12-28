@@ -147,6 +147,8 @@ export const pt: Strings = {
     essentialA11y: 'Apenas os adhkar essenciais',
     reset: 'Recomeçar',
     resetMenu: 'O que deseja recomeçar?',
+    listen: 'Ouvir este dhikr',
+    listenStop: 'Parar de ouvir',
     resetOne: 'Recomeçar este dhikr',
     resetOneHint: (name: string, done: string, total: string) => `A contagem de «${name}» volta a zero (${done}\u00A0de\u00A0${total})`,
     resetSession: (k: 'm' | 'e'): string => (k === 'm' ? 'Recomeçar os adhkar da manhã' : 'Recomeçar os adhkar da tarde'),

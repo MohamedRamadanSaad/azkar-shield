@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
+import { voiceOf } from '../../data/azkarVoice';
 import { userAzkar } from '../../domain/azkarCounts';
 import { zikrMeaning, zikrTranslation } from '../../data/azkarI18n';
 import { zikrTitle } from '../../i18n/zikr';
@@ -34,6 +35,7 @@ import { MedallionStrip } from '../components/MedallionStrip';
 import { Segmented } from '../components/Segmented';
 import { Sapphire } from '../components/Sapphire';
 import { TapCounter } from '../components/TapCounter';
+import { ZikrListen } from '../components/ZikrListen';
 import { SEAM, TicketSeam, seamAt } from '../components/ZikrTicket';
 import { FONTS, MIN_TOUCH, RADIUS, sessionPalette, nastaliq } from '../theme';
 import { useScreenSize } from '../useScreen';
@@ -163,6 +165,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
   const title = zikrTitle(index, kind, lang);
   const text = kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m;
   const surah = splitBasmala(text);
+  const voice = voiceOf(zikr, kind);
   // Where it comes from (the opening, z25, z26).
   const notice = en ? (en.notice ?? zikr.notice) : zikr.notice;
   const kindLabel = zikr.repeat > 1 ? `${t.azkar.kinds[zikr.kind]}${t.common.comma}${f.times(zikr.repeat)}` : t.azkar.kinds[zikr.kind];
@@ -494,6 +497,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt }
                   )}
                 </Pressable>
               </Animated.View>
+              {voice !== null ? <ZikrListen key={`${zikr.id}${kind}`} source={voice} palette={pal} /> : null}
             </View>
             <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>
             <View style={styles.textScroll}>

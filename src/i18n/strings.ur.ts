@@ -126,6 +126,8 @@ export const ur: Strings = {
     essentialA11y: 'صرف اہم اذکار',
     reset: 'شروع سے',
     resetMenu: 'کیا شروع سے کرنا چاہتے ہیں؟',
+    listen: 'یہ ذکر سنیں',
+    listenStop: 'سننا روکیں',
     resetOne: 'یہ ذکر دوبارہ شروع کریں',
     resetOneHint: (name: string, done: string, total: string) => `«${name}» صفر پر آ جائے گا (${total}\u00A0میں\u00A0سے\u00A0${done})`,
     resetSession: (k: SessionKind): string => (k === 'm' ? 'صبح کے اذکار دوبارہ شروع کریں' : 'شام کے اذکار دوبارہ شروع کریں'),
