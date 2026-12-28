@@ -113,7 +113,7 @@ body{{margin:0;background:linear-gradient(160deg,#2f5a35,#173d22 60%,#0f2a17);mi
 {f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z["times"])}</div>' if "times" in z else ''}
 {f'<div class="w" style="width:{z["w"]}px;height:{z["large"]}px">{node(z["board"])}</div>' if "board" in z else ''}
 {f'<div class="w" style="width:{z["w"]}px;height:{tall}px">{node(z["board3"])}</div>' if "board3" in z else ''}
-{''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("wird", "wirdDone") if k in z)}
+{''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("wird", "wirdDone", "all0", "all1", "all2") if k in z)}
 {''.join(f'<div class="w" style="width:{z["w"]}px;height:{z["medium"]}px">{node(z[k])}</div>' for k in ("pwide", "pline") if k in z)}
 {''.join(f'<div class="w" style="width:{z["w"]}px;height:{tall}px">{node(z[k])}</div>' for k in ("plist", "parc") if k in z)}
 {f'<div class="w" style="width:{z["w"]//2}px;height:{tall}px">{node(z["ptimes"])}</div>' if "ptimes" in z else ''}

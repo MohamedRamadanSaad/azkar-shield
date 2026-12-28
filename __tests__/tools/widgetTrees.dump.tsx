@@ -11,6 +11,7 @@ import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import type { Lang, WidgetTheme } from '../../src/domain/types';
 import { BoardWidget, ShieldWidget, TimesWidget, WirdWidget } from '../../src/widget/ShieldWidgets';
+import { AllWidget } from '../../src/widget/AllWidget';
 import { PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 import { applyRead, newPlan, todayOf } from '../../src/domain/wird';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -141,6 +142,8 @@ it('dumps widget trees', () => {
               wirdDone: buildWidgetTree(<WirdWidget snapshot={wirdDoneSnap} size={{ width: z.w, height: z.medium }} />),
             }),
             pwide: buildWidgetTree(<PrayerWide snapshot={snap} size={{ width: z.w, height: z.medium }} />),
+            // «الكل في واحد»: its three cards, each as the launcher shows it.
+            ...Object.fromEntries((buildWidgetTree(<AllWidget snapshot={{ ...snap, wird: wirdSnap.wird }} size={{ width: z.w, height: z.medium }} />).children as unknown[]).map((c, i) => [`all${i}`, c])),
             pline: buildWidgetTree(<PrayerLine snapshot={snap} size={{ width: z.w, height: z.medium }} />),
             ...(z.w < 250 ? {} : {
               ...(z.tall && z.tall >= 180 ? { board3: buildWidgetTree(<BoardWidget snapshot={snap} size={{ width: z.w, height: tall }} />) } : {}),

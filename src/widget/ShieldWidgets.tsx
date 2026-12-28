@@ -30,7 +30,7 @@ import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { boardSvg, shieldSvg } from './svg';
 
-export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird' } as const;
+export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird', all: 'AzkarAll' } as const;
 
 /** Opens the app on the wird (handled by AppShell through Linking). */
 export const WIRD_URI = 'muslimshield://wird';
@@ -568,7 +568,7 @@ export function PrayerPanel({
   );
 }
 
-function card(s: Snapshot) {
+export function card(s: Snapshot) {
   const C = paletteOf(s);
   const border = s.look ? s.look.border !== null : s.theme === 'light';
   return {

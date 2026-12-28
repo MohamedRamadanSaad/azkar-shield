@@ -14,7 +14,7 @@ type Style = Record<string, unknown>;
 const BACKGROUND = ['backgroundColor', 'backgroundGradient'] as const;
 
 /** The element a widget function draws (its root card), for an element of that function. */
-function rootOf(el: ReactElement): ReactElement {
+export function rootOf(el: ReactElement): ReactElement {
   let e = el;
   // The widgets are plain functions of their props (no hooks): their root is what they return. The
   // library's own elements (FlexWidget…, each with a `__name__`) are the root.

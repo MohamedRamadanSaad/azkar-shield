@@ -17,7 +17,7 @@ const withWidgets = require('react-native-android-widget/app.plugin.js').default
 
 type Widget = { name: string; minWidth: string; minHeight: string; minResizeWidth?: string; minResizeHeight?: string; targetCellWidth: number | string; targetCellHeight: number; maxResizeWidth: string };
 const widgets = withWidgetResizeMin.widgetsOf(app.expo) as Widget[];
-const WIDE = ['AzkarTimes', 'AzkarBoard', 'AzkarWird', 'PrayerWide', 'PrayerLine', 'PrayerList', 'PrayerArc'];
+const WIDE = ['AzkarTimes', 'AzkarBoard', 'AzkarWird', 'AzkarAll', 'PrayerWide', 'PrayerLine', 'PrayerList', 'PrayerArc'];
 const SMALL = { AzkarShield: '110dp 2×2', PrayerTimes: '110dp 2×3' };
 
 const sizes = withWidgetFullWidth.widgetSizes() as Record<string, { width: number; columns?: number }>;
