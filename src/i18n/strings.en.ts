@@ -127,6 +127,8 @@ export const en: Strings = {
     essentialA11y: 'Essential azkar only',
     reset: 'Start over',
     resetMenu: 'What would you like to start over?',
+    listen: 'Listen to this dhikr',
+    listenStop: 'Stop listening',
     resetOne: 'Restart this dhikr',
     resetOneHint: (name: string, done: string, total: string) => `«${name}» goes back to zero (${done}\u00A0of\u00A0${total})`,
     resetSession: (k: SessionKind): string => (k === 'm' ? 'Restart the morning adhkar' : 'Restart the evening adhkar'),
