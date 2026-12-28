@@ -2,10 +2,10 @@
  * «استمع» beside the dhikr's name (Mohamed, 28 Dec, design أ): a small round button whose ring fills as
  * the dhikr is read. It holds its own state, so the card is not drawn again while it plays.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { pauseZikr, playZikr, SILENT, stopZikr } from '../../services/zikrVoice';
+import { pauseZikr, playZikr, stopZikr, zikrVoice } from '../../services/zikrVoice';
 import type { Palette } from '../theme';
 import { useUi } from '../useUi';
 import { Icon } from './Icon';
@@ -17,21 +17,15 @@ const ROUND = 2 * Math.PI * R;
 /** Give it the dhikr as its `key`: another dhikr is another button. */
 export function ZikrListen({ source, palette }: { readonly source: number; readonly palette: Palette }) {
   const { t } = useUi();
-  const [v, setV] = useState(SILENT);
-  const [open, setOpen] = useState(false);
-  // Another dhikr on the card, or the page left: the voice stops with it.
-  useEffect(() => stopZikr, []);
-  const press = () => {
-    if (open) {
-      pauseZikr(v.playing);
-      return;
-    }
-    setOpen(true);
-    void playZikr(source, (s) => {
-      setV(s);
-      if (s === SILENT) setOpen(false);
-    });
-  };
+  const v = useSyncExternalStore(zikrVoice.subscribe, zikrVoice.state);
+  // Another dhikr on the card, or the page left: its voice stops with it. The list read on is the page's (AzkarScreen).
+  useEffect(
+    () => () => {
+      if (zikrVoice.state().mode === 'one') stopZikr();
+    },
+    [],
+  );
+  const press = () => (v.mode ? pauseZikr() : void playZikr(source));
   return (
     <Pressable
       testID="zikr-listen"

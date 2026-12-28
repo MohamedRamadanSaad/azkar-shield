@@ -1,61 +1,158 @@
-/** One dhikr read aloud at a time (28 Dec, design أ). Another dhikr, another page or the end stops it. */
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+/**
+ * The azkar read aloud (28 Dec): one dhikr, or one after another from the card on view («استماع متواصل»),
+ * each once or each as many times as it is said. One voice for the whole app. The continuous reading is
+ * one queue handed to the phone, so it goes on with the phone locked, with the phone's media controls.
+ */
+import { createAudioPlayer, createAudioPlaylist, setAudioModeAsync, type AudioPlayer, type AudioPlaylist } from 'expo-audio';
 import { listenController } from './quranListen';
 
 export interface ZikrVoiceState {
+  /** One dhikr, or the list from here on; null when nothing is read. */
+  readonly mode: 'one' | 'list' | null;
   readonly playing: boolean;
-  /** How much was read, 0 to 1. */
+  /** How much of this reading was read, 0 to 1. */
   readonly read: number;
+  /** In the list: which dhikr is read now, and which of its times (from 1). */
+  readonly index: number | null;
+  readonly round: number;
+  readonly rounds: number;
 }
-export const SILENT: ZikrVoiceState = { playing: false, read: 0 };
+export interface ZikrInList {
+  readonly index: number;
+  /** One file for each time it is said. */
+  readonly files: readonly number[];
+  readonly title: string;
+}
 
-let player: AudioPlayer | null = null;
-let tell: ((s: ZikrVoiceState) => void) | null = null;
-/** Moves at each start and stop: a start still waiting when the card is left must not begin. */
+const SILENT: ZikrVoiceState = { mode: null, playing: false, read: 0, index: null, round: 1, rounds: 1 };
+let s: ZikrVoiceState = SILENT;
+const subs = new Set<() => void>();
+const set = (next: ZikrVoiceState) => {
+  s = next;
+  subs.forEach((f) => f());
+};
+export const zikrVoice = {
+  state: () => s,
+  subscribe(fn: () => void) {
+    subs.add(fn);
+    return () => void subs.delete(fn);
+  },
+};
+
+let player: AudioPlayer | AudioPlaylist | null = null;
+let list: { readonly player: AudioPlaylist; readonly tracks: readonly { zikr: ZikrInList; round: number }[] } | null = null;
+/** Moves at each start and stop: a start still waiting when the page is left must not begin. */
 let turn = 0;
 
 export function stopZikr(): void {
   turn++;
   const p = player;
-  const cb = tell;
+  const queue = list;
   player = null;
-  tell = null;
+  list = null;
   if (p) {
     try {
+      if (queue) queue.player.clearLockScreenControls();
       p.pause();
-      p.remove();
+      if (queue) queue.player.destroy();
+      else (p as AudioPlayer).remove();
     } catch {
       // already gone
     }
+    if (queue) setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
   }
-  cb?.(SILENT);
+  if (s !== SILENT) set(SILENT);
 }
 
-/** Pauses what plays, or goes on from its place. */
-export function pauseZikr(playing: boolean): void {
-  if (playing) player?.pause();
+/** Pauses what is read, or goes on from its place. */
+export function pauseZikr(): void {
+  if (s.playing) player?.pause();
   else player?.play();
 }
 
-export async function playZikr(source: number, cb: (s: ZikrVoiceState) => void): Promise<void> {
+/** Silences whatever else is read, and sets the phone's sound; false when stopped meanwhile. */
+async function ready(background: boolean): Promise<boolean> {
   stopZikr();
   const mine = turn;
-  tell = cb;
   // A recitation left playing in the background gives way: never two voices.
   const quran = listenController();
   if (quran.state().active) quran.stop();
+  await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: background, interruptionMode: 'doNotMix' }).catch(() => undefined);
+  return turn === mine;
+}
+
+const readOf = (st: { currentTime: number; duration: number }) => (st.duration > 0 ? Math.min(1, st.currentTime / st.duration) : 0);
+
+export async function playZikr(source: number): Promise<void> {
+  if (!(await ready(false))) return;
   try {
-    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false, interruptionMode: 'doNotMix' }).catch(() => undefined);
-    if (turn !== mine) return;
     const p = createAudioPlayer(source, { updateInterval: 200 });
     player = p;
+    set({ ...SILENT, mode: 'one' });
     p.addListener('playbackStatusUpdate', (st) => {
       if (player !== p) return;
       if (st.didJustFinish || st.error) stopZikr();
-      else cb({ playing: st.playing, read: st.duration > 0 ? Math.min(1, st.currentTime / st.duration) : 0 });
+      else set({ ...s, playing: st.playing, read: readOf(st) });
     });
     p.play();
   } catch {
     stopZikr();
+  }
+}
+
+/** Reads the azkar one after another; `artist` is the list's name, for the phone's media controls. */
+export async function playZikrList(azkar: readonly ZikrInList[], artist: string): Promise<void> {
+  if (!azkar.length || !(await ready(true))) return;
+  try {
+    const tracks = azkar.flatMap((zikr) => zikr.files.map((_, i) => ({ zikr, round: i + 1 })));
+    const p = createAudioPlaylist({ sources: azkar.flatMap((z) => [...z.files]), updateInterval: 200 });
+    player = p;
+    list = { player: p, tracks };
+    let at = -1;
+    const show = (i: number) => {
+      at = i;
+      const { zikr, round } = tracks[i];
+      set({ mode: 'list', playing: s.playing, read: 0, index: zikr.index, round, rounds: zikr.files.length });
+      return zikr;
+    };
+    const meta = { title: show(0).title, artist };
+    p.addListener('playlistStatusUpdate', (st) => {
+      if (player !== p) return;
+      if (st.didJustFinish && st.currentIndex >= tracks.length - 1) {
+        stopZikr();
+        return;
+      }
+      if (st.currentIndex !== at && tracks[st.currentIndex]) {
+        const zikr = show(st.currentIndex);
+        try {
+          p.updateLockScreenMetadata({ title: zikr.title, artist });
+        } catch {
+          // no media controls on this platform
+        }
+      }
+      set({ ...s, playing: st.playing, read: readOf(st) });
+    });
+    try {
+      // Android stops a sound of the background after a few minutes unless it has the media controls.
+      p.setActiveForLockScreen(true, meta, { showSeekForward: false, showSeekBackward: false });
+    } catch {
+      // no media controls on this platform
+    }
+    p.play();
+  } catch {
+    stopZikr();
+  }
+}
+
+/** The card was moved by hand while the list is read: the voice goes to that dhikr (it stops when it has no recording). */
+export function moveZikrTo(index: number): void {
+  if (!list || s.index === index) return;
+  const i = list.tracks.findIndex((t) => t.zikr.index === index);
+  if (i < 0) stopZikr();
+  else {
+    const { zikr } = list.tracks[i];
+    set({ ...s, read: 0, index, round: 1, rounds: zikr.files.length });
+    list.player.skipTo(i);
+    list.player.play();
   }
 }

@@ -784,6 +784,7 @@ function Page() {
   if (page.startsWith('academy-')) return <AcademyPage />;
   switch (page) {
     case 'azkar':
+    case 'azkar-listen-all':
     case 'azkar-urgent':
     case 'azkar-done':
     case 'azkar-done-all':
@@ -804,7 +805,7 @@ function Page() {
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
-          <AzkarScreen initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : undefined} />
+          <AzkarScreen initialListenAll={page === 'azkar-listen-all'} initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
           {/* azkar-proof: «حسبي الله» (z16), its details open: the evidence from the Quran and al-Bukhari (20 Dec). */}
           {page === 'azkar-proof' ? <Press id="virtue-details" /> : null}
