@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
-index df7e6a6..fb02759 100644
+index df7e6a6..e8f098b 100644
 --- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 +++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidget.java
 @@ -1,15 +1,22 @@
@@ -25,15 +25,97 @@ index df7e6a6..fb02759 100644
  import android.util.Base64;
  import android.util.TypedValue;
  import android.view.View;
-@@ -21,6 +28,7 @@ import androidx.annotation.RequiresApi;
+@@ -20,7 +27,9 @@ import androidx.annotation.RequiresApi;
+ 
  import com.facebook.react.bridge.Arguments;
  import com.facebook.react.bridge.ReactApplicationContext;
++import com.facebook.react.bridge.ReadableArray;
  import com.facebook.react.bridge.ReadableMap;
 +import com.facebook.react.bridge.ReadableType;
  import com.facebook.react.bridge.WritableArray;
  import com.facebook.react.bridge.WritableMap;
  import com.reactnativeandroidwidget.builder.ClickableView;
-@@ -206,9 +214,130 @@ public class RNWidget {
+@@ -62,7 +71,27 @@ public class RNWidget {
+     public void drawWidget(int widgetId) throws Exception {
+         ReadableMap light = config.getMap("light");
+         ReadableMap dark = config.getMap("dark");
++        ReadableArray cards = RNWidgetCards.cardsOf(light);
++        RemoteViews views;
++        if (cards == null) {
++            views = drawTree(widgetId, light, dark, -1);
++        } else {
++            // Several cards in one widget: each is drawn whole, and the launcher shows one of them.
++            ReadableArray darkCards = RNWidgetCards.cardsOf(dark);
++            views = new RemoteViews(appContext.getPackageName(), R.layout.rn_widget_cards);
++            views.removeAllViews(R.id.rn_widget_cards);
++            for (int i = 0; i < cards.size(); i++) {
++                views.addView(R.id.rn_widget_cards, drawTree(widgetId, cards.getMap(i), darkCards == null ? null : darkCards.getMap(i), i));
++            }
++            views.setDisplayedChild(R.id.rn_widget_cards, RNWidgetCards.shown(appContext, widgetId, cards.size()));
++        }
++        AppWidgetManager.getInstance(appContext)
++            .updateAppWidget(widgetId, views);
++    }
+ 
++    /** One tree as the launcher draws it; `card` is its place among a widget's cards, -1 when it is the whole widget. */
++    private RemoteViews drawTree(int widgetId, ReadableMap light, ReadableMap dark, int card) throws Exception {
++        String of = card < 0 ? "" : "card" + card;
+         ReadableMap configClone = Arguments.makeNativeMap(light.toHashMap());
+         RemoteViews remoteWidgetView = new RemoteViews(appContext.getPackageName(), R.layout.rn_widget);
+ 
+@@ -74,7 +103,7 @@ public class RNWidget {
+         );
+ 
+         Bitmap bitmap = drawViewToBitmap(widgetWithViews.getRootView());
+-        Uri bitmapUri = saveBitmapToDisk(widgetId, "light", bitmap);
++        Uri bitmapUri = saveBitmapToDisk(widgetId, "light" + of, bitmap);
+         remoteWidgetView.setImageViewUri(R.id.rn_widget_image_light, bitmapUri);
+ 
+         if (widgetWithViews.getRootAccessibilityLabel() != null) {
+@@ -92,7 +121,7 @@ public class RNWidget {
+             );
+ 
+             Bitmap darkBitmap = drawViewToBitmap(darkWidgetWithViews.getRootView());
+-            Uri darkBitmapUri = saveBitmapToDisk(widgetId, "dark", darkBitmap);
++            Uri darkBitmapUri = saveBitmapToDisk(widgetId, "dark" + of, darkBitmap);
+             remoteWidgetView.setImageViewUri(R.id.rn_widget_image_dark, darkBitmapUri);
+ 
+             List<CollectionView> lightCollectionViews = widgetWithViews.getCollectionViews();
+@@ -114,12 +143,11 @@ public class RNWidget {
+         }
+ 
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+-            addClickableAreas(widgetId, remoteWidgetView, widgetWithViews);
++            addClickableAreas(widgetId, remoteWidgetView, widgetWithViews, card);
+         }
+         addCollectionViews(widgetId, remoteWidgetView, widgetWithViews, lightImageNames, darkImageNames);
+ 
+-        AppWidgetManager.getInstance(appContext)
+-            .updateAppWidget(widgetId, remoteWidgetView);
++        return remoteWidgetView;
+     }
+ 
+     public WritableMap createPreview(int width, int height) throws Exception {
+@@ -156,14 +184,15 @@ public class RNWidget {
+     }
+ 
+     @RequiresApi(Build.VERSION_CODES.N)
+-    private void addClickableAreas(int widgetId, RemoteViews remoteWidgetView, WidgetWithViews widgetWithViews) {
++    private void addClickableAreas(int widgetId, RemoteViews remoteWidgetView, WidgetWithViews widgetWithViews, int card) {
+         remoteWidgetView.removeAllViews(R.id.rn_widget_clickable_container);
+-        registerClickTask(widgetId, -1, null, remoteWidgetView, android.R.id.background, new Rect());
++        // Each area of each card has a number of its own, or one card's taps would answer for another's.
++        registerClickTask(widgetId, -2 - card, null, remoteWidgetView, android.R.id.background, new Rect());
+         ViewGroup rootView = (ViewGroup) widgetWithViews.getRootView();
+         List<ClickableView> clickableViews = widgetWithViews.getClickableViews();
+         for (int i = 0; i < clickableViews.size(); i++) {
+             ClickableView clickableView = clickableViews.get(i);
+-            addClickableArea(remoteWidgetView, rootView, clickableView, widgetId, i);
++            addClickableArea(remoteWidgetView, rootView, clickableView, widgetId, (card + 1) * 1000 + i);
+         }
+     }
+ 
+@@ -206,9 +235,130 @@ public class RNWidget {
  
          registerClickTask(widgetId, clickableIndex, clickableView, clickableRemoteView, R.id.rn_widget_clickable_area, padding);
  
@@ -164,6 +246,104 @@ index df7e6a6..fb02759 100644
      private void registerClickTask(int id, int clickableIndex, ClickableView clickableView, RemoteViews widgetView, Integer button, Rect padding) {
          Intent intent = new Intent(appContext.getPackageName() + ".WIDGET_CLICK");
          intent.setComponent(new ComponentName(appContext, RNWidgetUtil.getWidgetProviderClassName(appContext, widgetName)));
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetCards.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetCards.java
+new file mode 100644
+index 0000000..e525f90
+--- /dev/null
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetCards.java
+@@ -0,0 +1,57 @@
++package com.reactnativeandroidwidget;
++
++import android.appwidget.AppWidgetManager;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.os.Bundle;
++import android.widget.RemoteViews;
++
++import com.facebook.react.bridge.ReadableArray;
++import com.facebook.react.bridge.ReadableMap;
++
++/**
++ * Several cards in one widget (patched in by درع المسلم): a tree whose root has the click action "CARDS"
++ * holds one child for each card. All are given to the launcher at once, in a ViewFlipper, and a view with
++ * the click action "TURN_CARD" (data: "by", 1 or -1, and "count") shows the next or the one before. The
++ * turn is done here, so it is instant and the app is not started for it.
++ */
++final class RNWidgetCards {
++    static final String TURN = "TURN_CARD";
++    private static final String CARDS = "CARDS";
++
++    private RNWidgetCards() {}
++
++    /** The cards of a tree, or null when it is a widget of one picture. */
++    static ReadableArray cardsOf(ReadableMap tree) {
++        if (tree == null || !tree.hasKey("props") || !tree.hasKey("children")) return null;
++        ReadableMap props = tree.getMap("props");
++        if (props == null || !props.hasKey("clickAction") || !CARDS.equals(props.getString("clickAction"))) return null;
++        return tree.getArray("children");
++    }
++
++    /** The card this widget was left on. */
++    static int shown(Context context, int widgetId, int count) {
++        int at = preferences(context).getInt(String.valueOf(widgetId), 0);
++        return at >= 0 && at < count ? at : 0;
++    }
++
++    static void turn(Context context, int widgetId, Bundle data) {
++        if (data == null) return;
++        int count = (int) data.getDouble("count", 0);
++        int by = (int) data.getDouble("by", 0);
++        if (count < 2) return;
++        int next = (shown(context, widgetId, count) + by + count) % count;
++        preferences(context).edit().putInt(String.valueOf(widgetId), next).apply();
++        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.rn_widget_cards);
++        views.setDisplayedChild(R.id.rn_widget_cards, next);
++        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(widgetId, views);
++    }
++
++    static void clear(Context context, int widgetId) {
++        preferences(context).edit().remove(String.valueOf(widgetId)).apply();
++    }
++
++    private static SharedPreferences preferences(Context context) {
++        return context.getSharedPreferences("rnwidget.cards", Context.MODE_PRIVATE);
++    }
++}
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetImageProvider.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetImageProvider.java
+index 382d72a..70f02bb 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetImageProvider.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetImageProvider.java
+@@ -23,7 +23,7 @@ public class RNWidgetImageProvider extends ContentProvider {
+ 
+     private static final SecureRandom RANDOM = new SecureRandom();
+     private static final Pattern IMAGE_NAME = Pattern.compile(
+-        "widget_[0-9]+_mode_(?:light|dark)_(?:collection_[0-9]+_[0-9]+_)?[0-9a-f]{64}\\.png"
++        "widget_[0-9]+_mode_(?:light|dark)(?:card[0-9])?_(?:collection_[0-9]+_[0-9]+_)?[0-9a-f]{64}\\.png"
+     );
+     private static final Pattern LEGACY_IMAGE_NAME = Pattern.compile(
+         "(widget_[0-9]+_mode_(?:light|dark)(?:_collection_[0-9]+_[0-9]+)?\\.png)(?:\\?cacheKey=[0-9]+)?"
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+index f1e16e7..6b67eb0 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/RNWidgetProvider.java
+@@ -66,6 +66,9 @@ public class RNWidgetProvider extends AppWidgetProvider {
+                 case "OPEN_URI":
+                     openUri(context, incomingIntent.getBundleExtra("clickActionData").getString("uri"));
+                     break;
++                case RNWidgetCards.TURN:
++                    RNWidgetCards.turn(context, widgetId, incomingIntent.getBundleExtra("clickActionData"));
++                    break;
+                 default:
+                     handleWidgetClick(context, incomingIntent, widgetId);
+                     return;
+@@ -79,6 +82,7 @@ public class RNWidgetProvider extends AppWidgetProvider {
+ 
+         for (int widgetId : appWidgetIds) {
+             RNWidgetSizing.clear(context, widgetId);
++            RNWidgetCards.clear(context, widgetId);
+             RNWidgetImageProvider.deleteWidgetImages(context, widgetId);
+ 
+             Data data = RNWidgetJsCommunication.buildData(context, getClass().getSimpleName(), widgetId, "WIDGET_DELETED");
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml b/node_modules/react-native-android-widget/android/src/main/res/drawable/rn_widget_halo.xml
 new file mode 100644
 index 0000000..eb784be
@@ -233,6 +413,25 @@ index 0000000..90f93da
 +        </shape>
 +    </item>
 +</layer-list>
+diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_cards.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_cards.xml
+new file mode 100644
+index 0000000..3d6f1aa
+--- /dev/null
++++ b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_cards.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Several cards in one widget, one shown at a time; it turns only when asked (RNWidgetCards). -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@android:id/background"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <ViewFlipper
++        android:id="@+id/rn_widget_cards"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:autoStart="false" />
++</FrameLayout>
 diff --git a/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_countdown.xml b/node_modules/react-native-android-widget/android/src/main/res/layout/rn_widget_countdown.xml
 new file mode 100644
 index 0000000..0c4445d

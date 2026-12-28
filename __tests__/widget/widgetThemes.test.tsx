@@ -39,6 +39,9 @@ function lum(hex: string) {
 }
 const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 
+/** The cards of «الكل في واحد», or the widget itself. */
+const cardsOf = (tree: Node): Node[] => (tree.props.clickAction === 'CARDS' ? tree.children! : [tree]);
+
 describe('the looks', () => {
   it('keep every text at 4.5:1 or more on the lighter end of their background, and on the pill', () => {
     for (const [id, c] of Object.entries(LOOK_COLOURS) as [LookId, (typeof LOOK_COLOURS)[LookId]][]) {
@@ -66,7 +69,7 @@ describe('the looks', () => {
     const s = snap();
     for (const name of ALL) {
       const tree: Node = buildWidgetTree(renderWidgetFor(name, s, { width: 340, height: name === WIDGET_NAMES.shield ? 170 : 200 }));
-      expect(tree.props.backgroundGradient).toMatchObject({ from: '#ff0f3d82', to: '#ff2563a0' });
+      for (const card of cardsOf(tree)) expect(card.props.backgroundGradient).toMatchObject({ from: '#ff0f3d82', to: '#ff2563a0' });
     }
   });
 
@@ -78,7 +81,7 @@ describe('the looks', () => {
   it('one look on all the widgets, at the chosen opacity; «كحلي» runs top to bottom', () => {
     for (const name of ALL) {
       const tree: Node = buildWidgetTree(renderWidgetFor(name, snap({ widgetStyle: 'navy', widgetOpacity: 0.5 }), { width: 340, height: 200 }));
-      expect(tree.props.backgroundGradient).toMatchObject({ from: '#80142a5c', to: '#80173e7e', orientation: 'TOP_BOTTOM' });
+      for (const card of cardsOf(tree)) expect(card.props.backgroundGradient).toMatchObject({ from: '#80142a5c', to: '#80173e7e', orientation: 'TOP_BOTTOM' });
     }
     const base: Node = buildWidgetTree(renderWidgetFor(PRAYER_WIDGET_NAMES.wide, snap({ widgetStyle: 'base' }), { width: 340, height: 170 }));
     expect(base.props.backgroundColor).toBe('#f0262a32');

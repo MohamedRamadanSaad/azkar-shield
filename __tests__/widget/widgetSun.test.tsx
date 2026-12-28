@@ -46,6 +46,7 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarShield: { width: 110, height: 110 },
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
+  AzkarAll: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
   PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },
@@ -138,6 +139,8 @@ describe('the sun and the moon on the widgets are drawn whole', () => {
             for (const size of SIZES) {
               const min = MIN[name];
               if (min && (size.width < min.width || size.height < min.height)) continue;
+              // «الكل في واحد» draws the dashboard's own card in a narrower room: one phone's size is enough here.
+              if (name === WIDGET_NAMES.all && size.width !== 340) continue;
               let lastT = -1;
               const xs: number[] = [];
               let boxW = 0;

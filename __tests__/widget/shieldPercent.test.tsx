@@ -23,6 +23,7 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarShield: { width: 110, height: 110 },
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
+  AzkarAll: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
   PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },

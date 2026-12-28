@@ -37,6 +37,9 @@ const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (
 const hex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const mix = (a: string, b: string, t: number) => hex([1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t));
 
+/** The cards of «الكل في واحد», or the widget itself. */
+const cardsOf = (tree: Node): Node[] => (tree.props.clickAction === 'CARDS' ? tree.children! : [tree]);
+
 describe('the weather behind the widgets', () => {
   it('is on by default, kept when switched off, and on for settings saved before it', () => {
     expect(DEFAULT_SETTINGS.widgetShow.mark).toBe(true);
@@ -66,7 +69,8 @@ describe('the weather behind the widgets', () => {
   it('is drawn under the content of every widget, the size of the widget, clipped to its corners', () => {
     for (const name of ALL)
       for (const size of [{ width: 110, height: 110 }, { width: 340, height: 300 }]) {
-        const tree: Node = buildWidgetTree(renderWidgetFor(name, snap(), size));
+        const bares = cardsOf(buildWidgetTree(renderWidgetFor(name, { ...snap(), wxMark: undefined }, size)));
+        cardsOf(buildWidgetTree(renderWidgetFor(name, snap(), size))).forEach((tree, n) => {
         expect(tree.type).toBe('FrameLayoutWidget');
         const [mark, content] = tree.children!;
         // Under: the first child of the frame, the content drawn over it.
@@ -80,11 +84,12 @@ describe('the weather behind the widgets', () => {
         expect(tree.props.backgroundColor ?? tree.props.backgroundGradient).toBeDefined();
         expect(content.props.backgroundColor ?? content.props.backgroundGradient).toBeUndefined();
         // A tap does what it did; the words are all still there.
-        const bare: Node = buildWidgetTree(renderWidgetFor(name, { ...snap(), wxMark: undefined }, size));
+        const bare = bares[n];
         expect(tree.props.clickAction).toBe(bare.props.clickAction);
         expect(content.props.clickAction).toBe(bare.props.clickAction);
         const words = (n: Node) => flatten(n).filter((x) => x.type === 'TextWidget').map((x) => x.props.text);
         expect(words(tree)).toEqual(words(bare));
+        });
       }
   });
 

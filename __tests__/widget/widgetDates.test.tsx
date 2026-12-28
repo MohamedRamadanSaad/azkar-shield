@@ -34,6 +34,7 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarShield: { width: 110, height: 110 },
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
+  AzkarAll: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
   PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },
@@ -82,7 +83,7 @@ describe('the dates in every widget', () => {
                 if (!(t.fs >= 9)) bad.push(`${where}: «${t.text}» at ${t.fs} dp`);
                 if (ems * t.fs > t.avail + 0.5) bad.push(`${where}: «${t.text}» ${Math.round(ems * t.fs)} dp in ${Math.round(t.avail)}`);
               };
-              for (const t of dated) check(t, name === WIDGET_NAMES.times ? boldEms(t.text, 0.5) : dateEms(t.text));
+              for (const t of dated) check(t, name === WIDGET_NAMES.times || name === WIDGET_NAMES.all ? boldEms(t.text, 0.5) : dateEms(t.text));
               // The times by the bold face's own digits (timeEms): half an em a letter called «١١:٤٠» 70 dp where it is 49.
               for (const t of times) check(t, timeEms(t.text));
             }

@@ -21,7 +21,8 @@ function rootAlphas(name: string, opacity: number, style: WidgetStyle): number[]
   const settings = { ...ALL_SHOWN, widgetStyle: style, widgetOpacity: opacity };
   const snap = buildSnapshot(new Date(2026, 11, 21, 9, 30), settings, EMPTY_PROGRESS);
   const tree = buildWidgetTree(renderWidgetFor(name, snap, { width: 360, height: 180 }));
-  const p = tree.props as { backgroundColor?: string; backgroundGradient?: { from: string; to: string } };
+  // «الكل في واحد» holds several cards, each with its own ground.
+  const p = (tree.props.clickAction === 'CARDS' ? tree.children[0] : tree).props as { backgroundColor?: string; backgroundGradient?: { from: string; to: string } };
   const colours = p.backgroundGradient ? [p.backgroundGradient.from, p.backgroundGradient.to] : [p.backgroundColor as string];
   return colours.map((c) => parseInt(c.slice(1, 3), 16));
 }
