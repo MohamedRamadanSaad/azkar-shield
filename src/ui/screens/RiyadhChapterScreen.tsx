@@ -29,7 +29,7 @@ import {
   type RiyadhBlock,
   type RiyadhSpan,
 } from '../../domain/riyadh';
-import { onRiyadhAudio, playRiyadhAudio, stopRiyadhAudio, type RiyadhAudioState } from '../../services/riyadhAudio';
+import { onRiyadhAudio, playRiyadhAudio, resumeRiyadhAudio, stopRiyadhAudio, type RiyadhAudioState } from '../../services/riyadhAudio';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -166,6 +166,8 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
   const size = 18 + r.font * 2;
   const fav = r.favPages.includes(page);
   const [audio, setAudio] = useState<RiyadhAudioState>('idle');
+  /** The button starts it, or goes on from where the phone's media controls paused it; otherwise it stops it. */
+  const silent = audio === 'idle' || audio === 'error' || audio === 'paused';
   const [noteOpen, setNoteOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState<number | null>(null);
@@ -372,12 +374,12 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
             <Pressable
               testID="riyadh-listen"
               accessibilityRole="button"
-              accessibilityLabel={audio === 'idle' || audio === 'error' ? `${t.riyadh.listen}${sep}${t.riyadh.audioBy}` : t.riyadh.pause}
-              onPress={() => (audio === 'idle' || audio === 'error' ? void playRiyadhAudio(ar.a!) : stopRiyadhAudio())}
-              style={[styles.listen, { backgroundColor: audio === 'idle' || audio === 'error' ? c.accent : c.accentSoft }]}
+              accessibilityLabel={silent ? `${t.riyadh.listen}${sep}${t.riyadh.audioBy}` : t.riyadh.pause}
+              onPress={() => (audio === 'paused' ? resumeRiyadhAudio() : silent ? void playRiyadhAudio(ar.a!, { title, artist: `${t.riyadh.title}${sep}${t.riyadh.audioBy}` }) : stopRiyadhAudio())}
+              style={[styles.listen, { backgroundColor: silent ? c.accent : c.accentSoft }]}
             >
-              <Icon name={audio === 'idle' || audio === 'error' ? 'play' : 'power'} size={16} color={audio === 'idle' || audio === 'error' ? c.onAccent : c.accent} />
-              <Text style={[styles.listenText, { color: audio === 'idle' || audio === 'error' ? c.onAccent : c.accent }]}>
+              <Icon name={silent ? 'play' : 'power'} size={16} color={silent ? c.onAccent : c.accent} />
+              <Text style={[styles.listenText, { color: silent ? c.onAccent : c.accent }]}>
                 {audio === 'loading' ? t.riyadh.loading : audio === 'playing' ? t.riyadh.pause : t.riyadh.listen}
               </Text>
             </Pressable>
