@@ -15,13 +15,15 @@ jest.mock('../../src/services/riyadhAudio', () => {
   return {
     playRiyadhAudio: jest.fn(async () => cb?.('playing')),
     stopRiyadhAudio: jest.fn(() => cb?.('idle')),
+    resumeRiyadhAudio: jest.fn(() => cb?.('playing')),
+    say: (s: string) => cb?.(s),
     onRiyadhAudio: (f: ((s: string) => void) | null) => {
       cb = f;
     },
   };
 });
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const audio = require('../../src/services/riyadhAudio') as { playRiyadhAudio: jest.Mock; stopRiyadhAudio: jest.Mock };
+const audio = require('../../src/services/riyadhAudio') as { playRiyadhAudio: jest.Mock; stopRiyadhAudio: jest.Mock; resumeRiyadhAudio: jest.Mock; say: (s: string) => void };
 
 const press = async (id: string) => {
   await act(async () => {
@@ -187,9 +189,21 @@ describe('رياض الصالحين', () => {
   it('listens to the chapter and stops', async () => {
     await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
     await press('riyadh-listen');
-    expect(audio.playRiyadhAudio).toHaveBeenCalledWith(expect.stringMatching(/\.mp3$/));
+    expect(audio.playRiyadhAudio).toHaveBeenCalledWith(expect.stringMatching(/\.mp3$/), { title: expect.stringMatching(/الإخلاص/), artist: 'رياض الصالحين، بصوت الشيخ حمد الدريهم' });
     await press('riyadh-listen');
     expect(audio.stopRiyadhAudio).toHaveBeenCalled();
+  });
+
+  it('paused from the locked screen, the button goes on instead of starting again (28 Dec)', async () => {
+    await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
+    audio.playRiyadhAudio.mockClear();
+    await press('riyadh-listen');
+    await act(async () => audio.say('paused'));
+    expect(screen.getByText('استمع إلى الباب')).toBeTruthy();
+    await press('riyadh-listen');
+    expect(audio.resumeRiyadhAudio).toHaveBeenCalledTimes(1);
+    expect(audio.playRiyadhAudio).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('إيقاف الاستماع')).toBeTruthy();
   });
 
   it('in English: the Arabic of each hadith above its translation', async () => {
