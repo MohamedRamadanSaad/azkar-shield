@@ -1,11 +1,11 @@
 /** Default settings and a defensive merge for stored settings. */
 import { cleanClassReminder, NO_CLASSES } from './academyFollow';
-import { alertSound } from '../data/alertSounds';
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { DEFAULT_HIDDEN, LEGACY_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanHadithIds } from './hadith';
+import { cleanKept, clipSound, type KeptClip } from './clips';
 import { cleanKunuz } from './kunuz';
 import { cleanNawawiMemo } from './nawawi';
 import { cleanIqama, NO_IQAMA } from './iqama';
@@ -122,6 +122,7 @@ export const DEFAULT_SETTINGS: Settings = {
   riyadh: DEFAULT_RIYADH,
   hadithFavorites: [],
   kunuzSaved: [],
+  clips: [],
   hadithLast: null,
   nawawiMemo: {},
   talib: DEFAULT_TALIB,
@@ -262,6 +263,7 @@ export function mergeSettings(raw: unknown): Settings {
     riyadh: cleanRiyadh(s.riyadh),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),
     kunuzSaved: cleanKunuz(s.kunuzSaved),
+    clips: cleanKept(s.clips),
     hadithLast: cleanHadithIds([s.hadithLast])[0] ?? null,
     nawawiMemo: cleanNawawiMemo(s.nawawiMemo),
     talib: cleanTalib(s.talib),
@@ -276,7 +278,7 @@ export function mergeSettings(raw: unknown): Settings {
     adhanFile: cleanPick(s.adhanFile),
     adhanSeconds: ADHAN_SECONDS.includes(s.adhanSeconds as number) ? (s.adhanSeconds as number) : 0,
     prayerAdhan: cleanPrayerAdhans(s.prayerAdhan),
-    preAlarms: cleanPreAlarms(s.preAlarms),
+    preAlarms: cleanPreAlarms(s.preAlarms, cleanKept(s.clips)),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
     // «الافتراضي» until a look is chosen in Settings (fresh install and upgrade alike).
@@ -310,11 +312,11 @@ function cleanPrayerAdhans(raw: unknown): Record<PrayerId, PrayerAdhan | null> {
   return Object.fromEntries(PRAYER_IDS.map((id) => [id, cleanPrayerAdhan(o[id])])) as Record<PrayerId, PrayerAdhan | null>;
 }
 
-export function cleanPreAlarm(p: unknown): PreAlarm {
+export function cleanPreAlarm(p: unknown, clips: readonly KeptClip[] = []): PreAlarm {
   const o = (p ?? {}) as Partial<PreAlarm>;
   const sound = PRE_ALARM_SOUNDS.includes(o.sound as PreAlarmSound) ? (o.sound as PreAlarmSound) : DEFAULT_PRE_ALARM.sound;
   const pick = cleanPick(o.pick);
-  const suggested = alertSound(o.suggested)?.id;
+  const suggested = clipSound(o.suggested, clips) ? o.suggested : undefined;
   return {
     on: o.on === true,
     minutes: typeof o.minutes === 'number' && Number.isFinite(o.minutes) ? clampPreMinutes(o.minutes) : DEFAULT_PRE_ALARM.minutes,
@@ -326,9 +328,9 @@ export function cleanPreAlarm(p: unknown): PreAlarm {
   };
 }
 
-function cleanPreAlarms(p: unknown): Record<PrayerId, PreAlarm> {
+function cleanPreAlarms(p: unknown, clips: readonly KeptClip[]): Record<PrayerId, PreAlarm> {
   const o = (p ?? {}) as Partial<Record<PrayerId, unknown>>;
-  return { fajr: cleanPreAlarm(o.fajr), dhuhr: cleanPreAlarm(o.dhuhr), asr: cleanPreAlarm(o.asr), maghrib: cleanPreAlarm(o.maghrib), isha: cleanPreAlarm(o.isha) };
+  return { fajr: cleanPreAlarm(o.fajr, clips), dhuhr: cleanPreAlarm(o.dhuhr, clips), asr: cleanPreAlarm(o.asr, clips), maghrib: cleanPreAlarm(o.maghrib, clips), isha: cleanPreAlarm(o.isha, clips) };
 }
 
 /** Settings before v4 had one switch per reminder and one shared "minutes after". */
@@ -370,7 +372,7 @@ function readReminder(raw: unknown, kind: SessionKind): AzkarReminder {
       on: typeof r.on === 'boolean' ? r.on : fallback.on,
       anchor: r.anchor === 'before' || r.anchor === 'after' ? r.anchor : fallback.anchor,
       minutes: clamp(r.minutes, REMINDER_MINUTES.min, REMINDER_MINUTES.max, fallback.minutes),
-      ...(alertSound(r.sound) ? { sound: r.sound } : {}),
+      ...(clipSound(r.sound, cleanKept(s.clips)) ? { sound: r.sound } : {}),
     };
   }
   const legacyOn = kind === 'm' ? s.morningReminder : s.eveningReminder;

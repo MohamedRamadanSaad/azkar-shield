@@ -37,6 +37,7 @@ import { RiyadhChapterScreen } from '../screens/RiyadhChapterScreen';
 import { RiyadhBookScreen, RiyadhScreen } from '../screens/RiyadhScreen';
 import { WirdScreen } from '../screens/WirdScreen';
 import { WirdSetupScreen } from '../screens/WirdSetupScreen';
+import { ClipsScreen } from '../screens/ClipsScreen';
 import { SettingsScreen, type ExactAlarmControl } from '../screens/SettingsScreen';
 import { StatsScreen } from '../screens/StatsScreen';
 
@@ -225,6 +226,7 @@ function Pages(props: RouteViewProps) {
           onSources={() => go({ name: 'sources', back: { name: 'about' } })}
         />
       )}
+      {route.name === 'clips' && <ClipsScreen />}
       {route.name === 'settings' && (
         <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
       )}

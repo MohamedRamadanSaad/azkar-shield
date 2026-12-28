@@ -73,8 +73,8 @@ export interface PickedSound {
   readonly uri: string;
   readonly name: string;
 }
-/** One of the app's suggested alarm sounds (data/alertSounds). */
-export type AlertSoundId = 'jamanahum';
+/** One of the chosen clips (domain/clips): the app's own (data/alertSounds), or one from the site. */
+export type AlertSoundId = string;
 export type PreAlarmSound = 'adhan' | 'takbir' | 'suggested' | 'ringtone' | 'file';
 export interface PreAlarm {
   readonly on: boolean;
@@ -244,6 +244,8 @@ export interface Settings {
   readonly hadithLast: number | null;
   /** «مكتبة المواقع الإسلامية»: the saved sites, by address, oldest first (domain/kunuz). */
   readonly kunuzSaved: readonly string[];
+  /** «مقاطع مختارة»: the clips brought to this phone, for the alarms that use them (domain/clips). */
+  readonly clips: readonly import('./clips').KeptClip[];
   /** «الأربعون النووية»: memorisation by hadith id (domain/nawawi). */
   readonly nawawiMemo: import('./nawawi').NawawiMemo;
   /** «طالب العلم»: hadiths memorised in stages, with a test and a certificate each (domain/talib). */

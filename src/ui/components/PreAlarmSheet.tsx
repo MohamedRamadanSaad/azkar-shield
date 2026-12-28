@@ -5,18 +5,19 @@
  */
 import { adhanOf, muezzinOf } from '../../domain/adhanSound';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { ALERT_SOUNDS, alertSound } from '../../data/alertSounds';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { soundBase } from '../../data/muezzins';
-import { PRE_ALARM_MINUTES, PRE_ALARM_RANGE, PRE_ALARM_SECONDS, PRE_ALARM_SOUNDS, clampPreMinutes } from '../../domain/settings';
-import { inLangDigits } from '../../i18n/format';
+import { clipSound, clipWords } from '../../domain/clips';
+import { PRE_ALARM_SECONDS, PRE_ALARM_SOUNDS } from '../../domain/settings';
 import type { PickedSound, PrayerId, PreAlarm, PreAlarmSound } from '../../domain/types';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { useApp } from '../../state/AppState';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
+import { useClips } from '../clips/useClips';
 import { useUi } from '../useUi';
 import { BottomSheet } from './BottomSheet';
 import { Icon, type IconName } from './Icon';
+import { PreMinutes } from './PreMinutes';
 import { Segmented } from './Segmented';
 import { softLayout } from '../motion';
 
@@ -35,18 +36,17 @@ interface Props {
   readonly pickers: SoundPickers;
 }
 
-const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', suggested: 'bookmark', ringtone: 'music', file: 'file' };
+const ICON: Record<PreAlarmSound, IconName> = { adhan: 'bell', takbir: 'star', suggested: 'headphones', ringtone: 'music', file: 'file' };
 
 export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, rtl, lang, tokens: c } = useUi();
   // The draft is taken when the sheet opens; later setting changes come through save.
   const [draft, setDraft] = useState<PreAlarm>(() => settings.preAlarms[prayer]);
+  // «مقاطع مختارة»: what is on the phone, and the list as it last came.
+  const { clips, get, getting, failed } = useClips(false);
   const [playing, setPlaying] = useState(false);
   const [pickError, setPickError] = useState(false);
-  /** «تخصيص» chosen: the stepper shows, and `typed` holds the field's text while it is edited. */
-  const [custom, setCustom] = useState(() => !PRE_ALARM_MINUTES.includes(draft.minutes));
-  const [typed, setTyped] = useState<string | null>(null);
   useEffect(() => () => prayerVibration.stopSound(), []);
 
   const name = t.prayers[prayer];
@@ -61,8 +61,8 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
       const a = adhanOf(settings, prayer);
       return a.kind === 'file' ? { kind: 'uri', source: a.file.uri } : { kind: 'raw', source: soundBase(a.muezzin, prayer, 'adhan') };
     }
-    const own = draft.sound === 'suggested' ? alertSound(draft.suggested) : null;
-    if (own) return { kind: 'raw', source: own.raw };
+    const own = draft.sound === 'suggested' ? clipSound(draft.suggested, settings.clips) : null;
+    if (own) return own;
     if (needsPick && draft.pick) return { kind: 'uri', source: draft.pick.uri };
     return { kind: 'raw', source: soundBase(muezzinOf(settings, prayer), undefined, 'short') };
   };
@@ -77,7 +77,18 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
       setDraft({ ...draft, sound, pick: picked });
       return;
     }
-    setDraft(sound === 'suggested' ? { ...draft, sound, suggested: draft.suggested ?? ALERT_SOUNDS[0].id } : { ...draft, sound });
+    // The clips: the one chosen before, or the first that is on the phone already.
+    setDraft(sound === 'suggested' ? { ...draft, sound, suggested: draft.suggested ?? clips.find((x) => clipSound(x.id, settings.clips))?.id } : { ...draft, sound });
+  };
+  const chooseClip = async (id: string) => {
+    const clip = clips.find((x) => x.id === id);
+    if (clip && (await get(clip))) {
+      if (playing) {
+        prayerVibration.stopSound();
+        setPlaying(false);
+      }
+      setDraft((d) => ({ ...d, sound: 'suggested', suggested: id }));
+    }
   };
   const test = () => {
     if (playing) {
@@ -110,80 +121,15 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
           }} trackColor={{ true: c.accent, false: c.line }} />
         </View>
 
-        <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.before}</Text>
-        <Segmented
-          testID="pre-alarm-minutes"
-          label={t.settings.preAlarm.before}
-          value={custom ? 'custom' : String(draft.minutes)}
-          onChange={(v) => {
-            setTyped(null);
-            if (v === 'custom') setCustom(true);
-            else {
-              setCustom(false);
-              setDraft({ ...draft, minutes: Number(v) });
-            }
-          }}
-          options={[...PRE_ALARM_MINUTES.map((m) => ({ value: String(m), label: t.settings.preAlarm.minutes(f.num(m)) })), { value: 'custom', label: t.settings.preAlarm.custom }]}
-          colors={seg}
-          fill
-        />
-        {custom ? (
-          <View style={styles.customRow}>
-            <Pressable
-              testID="pre-alarm-custom-down"
-              accessibilityRole="button"
-              accessibilityLabel={t.settings.preAlarm.less}
-              disabled={draft.minutes <= PRE_ALARM_RANGE.min}
-              onPress={() => {
-                setTyped(null);
-                setDraft({ ...draft, minutes: clampPreMinutes(draft.minutes - 1) });
-              }}
-              style={[styles.step, { backgroundColor: c.bg, opacity: draft.minutes <= PRE_ALARM_RANGE.min ? 0.4 : 1 }]}
-            >
-              <Text style={[styles.stepText, { color: c.ink }]}>−</Text>
-            </Pressable>
-            <View style={styles.grow}>
-              <TextInput
-                testID="pre-alarm-custom"
-                accessibilityLabel={t.settings.preAlarm.customHint}
-                keyboardType="number-pad"
-                maxLength={3}
-                selectTextOnFocus
-                value={typed ?? f.num(draft.minutes)}
-                onChangeText={(text) => {
-                  const shown = inLangDigits(text, (n) => f.num(Number(n)));
-                  setTyped(shown);
-                  const n = Number(inLangDigits(text, (x) => x));
-                  if (n >= PRE_ALARM_RANGE.min) setDraft({ ...draft, minutes: clampPreMinutes(n) });
-                }}
-                onBlur={() => setTyped(null)}
-                style={[styles.input, { color: c.accent, borderColor: c.accent, backgroundColor: c.card }]}
-              />
-              <Text style={[styles.hint, styles.center, { color: c.muted }]}>{t.settings.preAlarm.customHint}</Text>
-            </View>
-            <Pressable
-              testID="pre-alarm-custom-up"
-              accessibilityRole="button"
-              accessibilityLabel={t.settings.preAlarm.more}
-              disabled={draft.minutes >= PRE_ALARM_RANGE.max}
-              onPress={() => {
-                setTyped(null);
-                setDraft({ ...draft, minutes: clampPreMinutes(draft.minutes + 1) });
-              }}
-              style={[styles.step, { backgroundColor: c.bg, opacity: draft.minutes >= PRE_ALARM_RANGE.max ? 0.4 : 1 }]}
-            >
-              <Text style={[styles.stepText, { color: c.ink }]}>+</Text>
-            </Pressable>
-          </View>
-        ) : null}
+        <PreMinutes minutes={draft.minutes} onChange={(minutes) => setDraft((d) => ({ ...d, minutes }))} />
 
         <Text style={[styles.label, { color: c.muted }]}>{t.settings.preAlarm.sound}</Text>
         <View style={styles.choices}>
           {PRE_ALARM_SOUNDS.map((sound) => {
             const on = draft.sound === sound;
             const pickable = sound === 'ringtone' || sound === 'file';
-            const sub = sound === 'suggested' && on ? (alertSound(draft.suggested)?.title[lang] ?? '') : pickable && on && draft.pick ? draft.pick.name || t.settings.preAlarm.soundHints[sound] : t.settings.preAlarm.soundHints[sound];
-            return (
+            const sub = pickable && on && draft.pick ? draft.pick.name || t.settings.preAlarm.soundHints[sound] : t.settings.preAlarm.soundHints[sound];
+            const choice = (
               <Pressable key={sound} testID={`pre-alarm-sound-${sound}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => void choose(sound)} style={[styles.choice, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : c.card, borderWidth: on ? 2 : 1 }]}>
                 <View style={[styles.choiceIcon, { backgroundColor: c.bg }]}>
                   <Icon name={ICON[sound]} size={18} color={c.accent} />
@@ -196,6 +142,26 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
                 </View>
                 {pickable ? <Text style={[styles.pick, { color: c.accent }]}>{t.settings.preAlarm.pick}</Text> : null}
               </Pressable>
+            );
+            if (sound !== 'suggested' || !on) return choice;
+            // The clips to choose from, under their own choice.
+            return (
+              <View key={sound} style={styles.choices}>
+                {choice}
+                {clips.map((x) => {
+                  const mine = draft.suggested === x.id;
+                  const { name: clipName, about } = clipWords(x, lang);
+                  return (
+                    <Pressable key={x.id} testID={`pre-alarm-clip-${x.id}`} accessibilityRole="radio" accessibilityState={{ selected: mine, busy: getting === x.id }} disabled={getting !== null} onPress={() => void chooseClip(x.id)} style={styles.clip}>
+                      <View style={[styles.dot, { borderColor: mine ? c.accent : c.muted }]}>{mine ? <View style={[styles.dotIn, { backgroundColor: c.accent }]} /> : null}</View>
+                      <View style={styles.grow}>
+                        <Text style={[styles.choiceTitle, { color: c.ink }]}>{clipName}</Text>
+                        <Text style={[styles.hint, { color: c.muted }]}>{getting === x.id ? t.clips.getting : failed === x.id ? t.clips.failed : about}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             );
           })}
           {pickError ? (
@@ -233,16 +199,14 @@ const styles = StyleSheet.create({
   title: { fontFamily: FONTS.bold, fontSize: 18 },
   hint: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 18 },
   label: { fontFamily: FONTS.semibold, fontSize: 13.5, marginTop: 4 },
-  customRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  step: { width: MIN_TOUCH + 4, height: MIN_TOUCH + 4, borderRadius: RADIUS.control, alignItems: 'center', justifyContent: 'center' },
-  stepText: { fontFamily: FONTS.bold, fontSize: 22 },
-  input: { height: MIN_TOUCH + 4, borderWidth: 1.5, borderRadius: RADIUS.control, fontFamily: FONTS.bold, fontSize: 20, textAlign: 'center', paddingVertical: 0 },
-  center: { textAlign: 'center', marginTop: 4 },
   choices: { gap: 8 },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 11, borderRadius: 14, minHeight: MIN_TOUCH + 8 },
   choiceIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   choiceTitle: { fontFamily: FONTS.semibold, fontSize: 14.5 },
   pick: { fontFamily: FONTS.semibold, fontSize: 12 },
+  clip: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: MIN_TOUCH + 4, paddingHorizontal: 14, paddingVertical: 4 },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  dotIn: { width: 12, height: 12, borderRadius: 6 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: MIN_TOUCH + 2, borderRadius: RADIUS.control, borderWidth: 1.5 },
   btnText: { fontFamily: FONTS.bold, fontSize: 15 },
