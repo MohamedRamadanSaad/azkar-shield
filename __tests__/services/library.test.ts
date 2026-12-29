@@ -85,3 +85,16 @@ it('keeps the list for the next opening, and an answer that is not a list change
   await expect(newBooks()).rejects.toThrow();
   expect((await savedBooks())!.map((b) => b.id)).toEqual([1, 2]);
 });
+
+it('adds the books their owners sent, says so of them, and goes on without that list when it is not there', async () => {
+  const own = { ...raw.books[1], id: 9000001, from: 'owner', url: 'https://elsewhere.example/' };
+  let added: unknown = { v: 1, books: [own, { ...own, id: 1 }, { id: 'x' }] };
+  global.fetch = jest.fn(async (url: string) => {
+    if (!url.endsWith('/added.json')) return { ok: true, json: async () => raw };
+    return { ok: true, json: async () => { if (added === null) throw new SyntaxError('<!doctype'); return added; } };
+  }) as never;
+  const got = await newBooks();
+  expect(got.map((b) => [b.id, b.owner, b.url])).toEqual([[1, false, ''], [2, false, ''], [9000001, true, '']]);
+  expect((await savedBooks())!.map((b) => b.id)).toEqual([1, 2, 9000001]);
+  for (added of [null, {}, []]) expect((await newBooks()).map((b) => b.id)).toEqual([1, 2]);
+});

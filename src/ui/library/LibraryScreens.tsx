@@ -4,8 +4,8 @@
  * phone is dimmed with a download mark: a press brings it, and it opens.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { LIBRARY_IDS, MUTUN_TOPICS, onShelf, searchBook, searchTitles, type LibraryBook, type LibraryId, type ShelfId, type TextHit } from '../../domain/library';
+import { ActivityIndicator, FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ASK_BOOK_URL, LIBRARY_IDS, MUTUN_TOPICS, onShelf, searchBook, searchTitles, type LibraryBook, type LibraryId, type ShelfId, type TextHit } from '../../domain/library';
 import { searchable } from '../../domain/hisn';
 import { isRtl } from '../../domain/types';
 import { listSep } from '../../i18n/format';
@@ -172,6 +172,14 @@ export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (
               </Pressable>
             );
           })}
+          <Pressable testID="library-ask" accessibilityRole="link" onPress={() => void Linking.openURL(ASK_BOOK_URL).catch(() => undefined)} style={({ pressed }) => [softCard(c, 18), styles.ask, pressed && styles.pressed]}>
+            <Icon name="bookUpload" size={26} color={c.accent} />
+            <View style={styles.grow}>
+              <Text style={[styles.askName, { color: c.ink }]}>{w.ask}</Text>
+              <Text style={[styles.resumeTop, { color: c.muted }]}>{w.askLead}</Text>
+            </View>
+            <Icon name={isRtl(lang) ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
+          </Pressable>
           <Text style={[styles.source, { color: c.muted }]}>{[w.source, w.arabicOnly].filter(Boolean).join('. ')}</Text>
         </ScrollView>
       )}
@@ -422,6 +430,8 @@ const styles = StyleSheet.create({
   retryText: { fontFamily: FONTS.bold, fontSize: 14 },
   failed: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21, borderRadius: 14, padding: 12, overflow: 'hidden' },
   resume: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18 },
+  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  askName: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   resumeTop: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19 },
   resumeTitle: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   lib: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 136, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, overflow: 'hidden' },

@@ -350,7 +350,7 @@ function TextReader({ book, chapters, at, block, onOpen, onBack, onIndex }: Prop
             ))}
           </View>
         ) : null}
-        <Text style={[styles.source, { color: c.muted }]}>{w.source}</Text>
+        <Text style={[styles.source, { color: c.muted }]}>{book.owner ? `${w.from}: ${w.owner}` : w.source}</Text>
       </ScrollView>
       {spots.layer}
     </Frame>

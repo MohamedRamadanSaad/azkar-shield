@@ -29,14 +29,21 @@ export async function savedBooks(): Promise<LibraryBook[] | null> {
   }
 }
 
-/** Asks the site for the list. Throws when it does not answer with one. */
+async function listOf(file: string, signal: AbortSignal): Promise<unknown> {
+  const res = await fetch(`${LIBRARY_URL}/${file}`, { signal });
+  if (!res.ok) throw new Error('library');
+  return res.json();
+}
+
+/** Asks the site for the list, and for the books their owners sent. Throws when it does not answer with the first; the second may not be there. */
 export async function newBooks(): Promise<LibraryBook[]> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT);
   try {
-    const res = await fetch(`${LIBRARY_URL}/index.json`, { signal: stop.signal });
-    if (!res.ok) throw new Error('library');
-    const raw = (await res.json()) as unknown;
+    const [main, added] = await Promise.all([listOf('index.json', stop.signal), listOf('added.json', stop.signal).catch(() => null)]);
+    const first = (main as { books?: unknown } | null)?.books;
+    const more = (added as { books?: unknown } | null)?.books;
+    const raw = Array.isArray(first) && Array.isArray(more) ? { books: [...first, ...more] } : main;
     const books = cleanIndex(raw);
     if (!books?.length) throw new Error('library');
     await AsyncStorage.setItem(KEY, JSON.stringify(raw));

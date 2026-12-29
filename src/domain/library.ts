@@ -11,6 +11,8 @@ export const LIBRARY_IDS = ['hadith', 'fiqh', 'woman', 'child'] as const;
 export type LibraryId = (typeof LIBRARY_IDS)[number];
 /** The mutun are a shelf of their own in the library. */
 export type ShelfId = LibraryId | 'mutun';
+/** Where a book's owner asks for it to be published: his number is confirmed there, and the file is checked. */
+export const ASK_BOOK_URL = 'https://sabil-elmomneen.org/books/add';
 const SHELVES: readonly ShelfId[] = [...LIBRARY_IDS, 'mutun'];
 
 /** The sciences the mutun are set out by. */
@@ -33,6 +35,8 @@ export interface LibraryBook {
   /** Who published it, when the source says; and its own page there. */
   readonly pub: string;
   readonly url: string;
+  /** Sent by its owner and published with his leave («طلب نشر كتاب»), not from IslamHouse. */
+  readonly owner: boolean;
   readonly kind: 'text' | 'pages';
   readonly ver: number;
   /** In the children's library: a book for their parents. */
@@ -72,7 +76,7 @@ function cleanBook(raw: unknown): LibraryBook | null {
   // The id goes into files' names and addresses.
   if (id === null || !Number.isInteger(id) || !lib || !title || !kind || !toc.length || (kind === 'pages' && !pages)) return null;
   const also = (Array.isArray(o.also) ? o.also : []).flatMap((x) => SHELVES.find((s) => s === x) ?? []);
-  return { id, lib, also, title, by: str(o.by, 200), pub: str(o.pub, 200), url: typeof o.url === 'string' && /^https:\/\/islamhouse\.com\/[\w/-]*$/.test(o.url) ? o.url : '', kind, ver: num(o.ver, 0, 1e13) ?? 0, parents: o.part === 'parents', topic: MUTUN_TOPICS.find((x) => x === o.topic) ?? 'other', bytes: num(o.bytes, 0, 1e10) ?? 0, pages, shape: num(o.shape, 0.5, 3) ?? 1.414, toc };
+  return { id, lib, also, title, by: str(o.by, 200), pub: str(o.pub, 200), url: typeof o.url === 'string' && /^https:\/\/islamhouse\.com\/[\w/-]*$/.test(o.url) ? o.url : '', owner: o.from === 'owner', kind, ver: num(o.ver, 0, 1e13) ?? 0, parents: o.part === 'parents', topic: MUTUN_TOPICS.find((x) => x === o.topic) ?? 'other', bytes: num(o.bytes, 0, 1e10) ?? 0, pages, shape: num(o.shape, 0.5, 3) ?? 1.414, toc };
 }
 
 /** The list as the site gives it, each book checked; null when it is not a list at all (a page of the site, say). */
