@@ -255,7 +255,8 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       {Object.values(settings.alerts).some((m) => m !== 'silent') ? <ExactAlarmWarning control={exactAlarms} testID="home-exact-alarm" /> : null}
       <FullScreenWarning testID="home-full-screen" />
       <View style={s.header}>
-        <View style={s.rowBetween}>
+        {/* A small phone with large text: the place takes a line of its own, not a narrow column. */}
+        <View style={[s.rowBetween, small && screen.fontScale > 1.15 && s.wraps]}>
           {/* Both dates read as tappable (Mohamed, 15 Dec, design ج): a soft shadow under the letters
               and a small arrow after each, like «اقرأها الآن». */}
           <Pressable testID="home-gregorian-open" accessibilityRole="button" accessibilityLabel={t.home.openGregorian(f.gregorian(now))} onPress={() => onOpenCalendar?.('greg')} disabled={!onOpenCalendar} style={(st) => (small ? pressed(st) : [s.dateTap, pressed(st)])} hitSlop={8}>
@@ -594,6 +595,7 @@ const styles = StyleSheet.create({
   contInfo: { flex: 1, gap: 3 },
   pressed: { transform: [{ scale: 0.98 }] },
   pressedSoft: { opacity: 0.7 },
+  wraps: { flexWrap: 'wrap', rowGap: 2 },
   placeTap: { flexShrink: 1 },
   timeCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bellRoom: { width: 32 },
