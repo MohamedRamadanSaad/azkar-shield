@@ -8,7 +8,7 @@ import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import type { Strings } from '../i18n/strings';
 import type { KunuzId } from '../data/kunuz';
 import type { AcademyView } from './academy/views';
-import type { LibraryId } from '../domain/library';
+import type { Subject } from '../domain/library';
 import { LIBRARY_TEXT } from '../i18n/library';
 import { SURAS } from '../data/quranMeta';
 import { programReminded } from '../domain/talib';
@@ -51,9 +51,8 @@ export type Route =
   | { name: 'sources'; back: Route }
   | { name: 'kunuz' }
   | { name: 'kunuzSection'; id: KunuzId | 'saved' }
-  | { name: 'mutun' }
   | { name: 'library' }
-  | { name: 'libraryShelf'; shelf: LibraryId }
+  | { name: 'libraryAll'; subject?: Subject; by?: string; mine?: 'here' | 'saved'; back: Route }
   | { name: 'libraryBook'; id: number; back: Route }
   | { name: 'libraryRead'; id: number; at: number; block?: number; y?: number; n?: number; back: Route }
   | { name: 'academy'; view: AcademyView; back: Route }
@@ -72,13 +71,9 @@ export const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibS
 export const RIYADH_ROUTES: readonly Route['name'][] = ['riyadh', 'riyadhBook', 'riyadhChapter'];
 export const isRiyadh = (r: Route): boolean => RIYADH_ROUTES.includes(r.name);
 
-/** «المكتبة الإسلامية» with everything opened from it, «المتون» too: a book belongs to the page it was opened from. */
-export const isLibrary = (r: Route): r is Extract<Route, { name: 'mutun' | 'library' | 'libraryShelf' | 'libraryBook' | 'libraryRead' }> =>
-  r.name === 'mutun' || r.name === 'library' || r.name === 'libraryShelf' || r.name === 'libraryBook' || r.name === 'libraryRead';
-export function libraryHome(r: Route): 'mutun' | 'library' | null {
-  if (r.name === 'libraryBook' || r.name === 'libraryRead') return libraryHome(r.back) ?? 'library';
-  return r.name === 'mutun' ? 'mutun' : isLibrary(r) ? 'library' : null;
-}
+/** «المكتبة الإسلامية» with everything opened from it. */
+export const LIBRARY_ROUTES: readonly Route['name'][] = ['library', 'libraryAll', 'libraryBook', 'libraryRead'];
+export const isLibrary = (r: Route): boolean => LIBRARY_ROUTES.includes(r.name);
 
 /** ورد الختمة: its page, its setup and the reading notes; the mushaf read from the plan counts too. */
 export const WIRD_ROUTES: readonly Route['name'][] = ['wird', 'wirdSetup', 'quranNotes'];
@@ -108,6 +103,7 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
     case 'talibCert':
     case 'talibQuiz':
     case 'academy':
+    case 'libraryAll':
     case 'libraryBook':
     case 'libraryRead':
       return route.back;
@@ -122,9 +118,6 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
       return { name: 'wird' };
     case 'kunuzSection':
       return { name: 'kunuz' };
-    case 'mutun':
-    case 'libraryShelf':
-      return { name: 'library' };
     default:
       return undefined;
   }
@@ -167,9 +160,8 @@ export function tabOf(r: Route): TabKey {
     case 'sources':
     case 'kunuz':
     case 'kunuzSection':
-    case 'mutun':
     case 'library':
-    case 'libraryShelf':
+    case 'libraryAll':
     case 'libraryBook':
     case 'libraryRead':
     case 'academy':
@@ -186,12 +178,11 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
   switch (route.name) {
     case 'settings':
       return t.settings.title;
-    case 'mutun':
     case 'library':
-    case 'libraryShelf':
+    case 'libraryAll':
     case 'libraryBook':
     case 'libraryRead':
-      return LIBRARY_TEXT[settings.language][libraryHome(route) === 'mutun' ? 'mutun' : 'title'];
+      return LIBRARY_TEXT[settings.language].title;
     case 'home':
       return t.appName;
     case 'azkar':

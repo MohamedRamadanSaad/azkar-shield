@@ -5,10 +5,11 @@
  * A book is its own words, or its pages as they were printed.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Animated, Easing, FlatList, Image, PixelRatio, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bookSpans, blockWords, chapterOfPage, dropMark, LIBRARY_FONT_MAX, LIBRARY_FONT_MIN, markAt, marksOf, putMark, readAt, type BookBlock, type BookChapter, type BookMark, type LibraryBook } from '../../domain/library';
-import { bookNow, pageUri, readBook } from '../../services/library';
+import { bookNow, drawnPage, isWhole, keepDrawn, pageUri, readBook } from '../../services/library';
+import { toWesternDigitsAny } from '../../domain/arabic';
 import { useApp } from '../../state/AppState';
 import { useBackStep } from '../backSteps';
 import { BottomSheet } from '../components/BottomSheet';
@@ -21,7 +22,7 @@ import { physicalRight } from '../sides';
 import { useScreenSize } from '../useScreen';
 import { MARK_COLOR } from './BookScreen';
 import { useWords } from './LibraryScreens';
-import { useLibrary } from './useLibrary';
+import { useBook, useLibrary } from './useLibrary';
 
 /** How much wider than the screen a printed page may be drawn. */
 const ZOOMS = [1, 1.35, 1.75, 2.25] as const;
@@ -73,8 +74,8 @@ interface Props {
 
 export function ReaderScreen(props: Props) {
   const { id, at, onMissing } = props;
-  const { books, drop } = useLibrary();
-  const book = books.find((b) => b.id === id);
+  const { drop } = useLibrary();
+  const book = useBook(id);
   const [chapters, setChapters] = useState<BookChapter[] | null>(() => (book?.kind === 'text' ? bookNow(book) : null));
   const missing = useRef(() => undefined as void);
   missing.current = () => {
@@ -136,12 +137,14 @@ interface FrameProps {
   count: number;
   go: (chapter: number) => void;
   place: string;
+  /** Pressing the page's number: to another by its number. */
+  onPlace?: () => void;
   ground: string;
   children: ReactNode;
 }
 /** The page with its two bars over it. */
-function Frame({ title, over, bars, onBack, onIndex, smaller, larger, chapter, count, go, place, ground, children }: FrameProps) {
-  const { t, w, tokens: c, rtl } = useWords();
+function Frame({ title, over, bars, onBack, onIndex, smaller, larger, chapter, count, go, place, onPlace, ground, children }: FrameProps) {
+  const { t, w, v, tokens: c, rtl } = useWords();
   const tool = (icon: IconName, label: string, press: (() => void) | null, testID: string) => (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !press }} disabled={!press} onPress={press ?? undefined} style={[styles.tool, !press && styles.off]}>
       <Icon name={icon} size={21} color={c.ink} />
@@ -172,7 +175,11 @@ function Frame({ title, over, bars, onBack, onIndex, smaller, larger, chapter, c
       </Animated.View>
       <Animated.View testID="reader-bottom" pointerEvents={bars.shown ? 'auto' : 'none'} style={[styles.bottom, bar, { opacity: bars.slide, transform: [{ translateY: bars.slide.interpolate({ inputRange: [0, 1], outputRange: [BAR + 20, 0] }) }] }]}>
         {step(chapter - 1, w.prev, 'reader-prev', true)}
-        {place ? <Text testID="reader-place" style={[styles.place, { color: c.muted }]}>{place}</Text> : null}
+        {place ? (
+          <Pressable testID="reader-to" accessibilityRole="button" accessibilityLabel={v.toPage} disabled={!onPlace} onPress={onPlace} style={styles.placePress}>
+            <Text testID="reader-place" style={[styles.place, { color: onPlace ? c.accent : c.muted }]}>{place}</Text>
+          </Pressable>
+        ) : null}
         {step(chapter + 1, w.next, 'reader-next', false)}
       </Animated.View>
     </View>
@@ -357,9 +364,37 @@ function TextReader({ book, chapters, at, block, onOpen, onBack, onIndex }: Prop
   );
 }
 
+/** A page of the source's own file: drawn when he rests near it, on white paper until then. */
+function DrawnPage({ book, page, width, height }: { book: LibraryBook; page: number; width: number; height: number }) {
+  const { v, tokens: c } = useWords();
+  const [uri, setUri] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  const sharp = Math.min(1800, Math.round(width * PixelRatio.get()));
+  useEffect(() => {
+    let live = true;
+    // Not the ones that only pass while he scrolls far.
+    const timer = setTimeout(() => {
+      void drawnPage(book, page, sharp).then((x) => {
+        if (!live) return;
+        if (x) setUri(x);
+        setLost(!x);
+      });
+    }, 90);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [book, page, sharp]);
+  return (
+    <View style={[styles.paper, styles.drawn, { width, height }]}>
+      {uri ? <Image source={{ uri }} resizeMode="contain" fadeDuration={120} style={{ width, height }} /> : lost ? <Text testID="page-lost" style={styles.lost}>{v.noPage}</Text> : <ActivityIndicator size="large" color={c.accent} />}
+    </View>
+  );
+}
+
 function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book: LibraryBook }) {
   const { updateSettings } = useApp();
-  const { w, f, tokens: c, rtl } = useWords();
+  const { w, v, f, tokens: c, rtl } = useWords();
   const { width, height } = useScreenSize();
   const bars = useBars();
   const spots = useSpots(book);
@@ -385,6 +420,15 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
     return () => cancelAnimationFrame(id);
   }, [bars.top]); // eslint-disable-line react-hooks/exhaustive-deps
   const chapter = chapterOfPage(book, now);
+  // Its file may have left the phone: then its own page, to bring it again.
+  const gone = useRef(onMissing);
+  useEffect(() => {
+    keepDrawn(book.id);
+    if (book.subjects && !isWhole(book)) gone.current();
+  }, [book]);
+  const [asking, setAsking] = useState(false);
+  const [typed, setTyped] = useState('');
+  const wanted = Number(toWesternDigitsAny(typed) || NaN);
   const to = (p: number) => {
     bars.show();
     list.current?.scrollToOffset({ offset: offsetOf(p, step), animated: false });
@@ -402,9 +446,9 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
   };
   return (
     <Frame
-      title={book.toc[chapter].t} over={book.title} bars={bars} onBack={onBack} onIndex={onIndex} ground={c.mode === 'dark' ? c.bg : '#ECEAE3'}
+      title={book.toc[chapter].t} over={book.toc.length > 1 ? book.title : book.by} bars={bars} onBack={onBack} onIndex={onIndex} ground={c.mode === 'dark' ? c.bg : '#ECEAE3'}
       smaller={zoom > 0 ? () => resize(zoom - 1) : null} larger={zoom < ZOOMS.length - 1 ? () => resize(zoom + 1) : null}
-      chapter={chapter} count={book.toc.length} go={(i) => to(book.toc[i].p ?? 1)} place={`${f.num(now)} / ${f.num(book.pages)}`}
+      chapter={chapter} count={book.toc.length} go={(i) => to(book.toc[i].p ?? 1)} place={`${f.num(now)} / ${f.num(book.pages)}`} onPlace={() => { setTyped(''); setAsking(true); }}
     >
       <ScrollView ref={side} horizontal scrollEnabled={zoom > 0} showsHorizontalScrollIndicator={false} contentContainerStyle={{ width: Math.max(width, paper) }} style={styles.grow}>
         <FlatList
@@ -439,7 +483,7 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
                 onPress={(e) => spots.press(e, p, { x: Math.max(0, Math.min(1, e.nativeEvent.locationX / paper || 0)), y: Math.max(0, Math.min(1, e.nativeEvent.locationY / tall || 0)) })}
                 style={{ width: paper, height: tall }}
               >
-                <Image source={{ uri: pageUri(book, p) }} resizeMode="contain" onError={onMissing} style={[styles.paper, { width: paper, height: tall }]} />
+                {book.subjects ? <DrawnPage book={book} page={p} width={paper} height={tall} /> : <Image source={{ uri: pageUri(book, p) }} resizeMode="contain" onError={onMissing} style={[styles.paper, { width: paper, height: tall }]} />}
                 <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                   {spots.marks.filter((m) => m.at === p && m.x !== undefined).map((m) => (
                     // At the page's edge, with a faint band over its line: nothing covers the words.
@@ -455,6 +499,15 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
       </ScrollView>
       {spots.hint && bars.shown ? <View pointerEvents="none" style={styles.hintOver}><Hint /></View> : null}
       {spots.layer}
+      <BottomSheet visible={asking} onClose={() => setAsking(false)} background={c.card} rtl={rtl} testID="to-page-sheet">
+        <Text style={[styles.sheetTitle, { color: c.ink }]}>{v.toPage}</Text>
+        <View style={styles.sheetRow}>
+          <TextInput testID="to-page" value={typed} onChangeText={setTyped} keyboardType="number-pad" autoFocus maxLength={4} placeholder={`${f.num(1)} - ${f.num(book.pages)}`} placeholderTextColor={c.muted} accessibilityLabel={v.toPage} style={[styles.toField, { color: c.ink, borderColor: c.line, backgroundColor: c.bg }]} />
+          <Pressable testID="to-page-go" accessibilityRole="button" disabled={!(wanted >= 1 && wanted <= book.pages)} onPress={() => { setAsking(false); to(wanted); }} style={[styles.sheetBtn, { borderColor: c.accent, backgroundColor: c.accent }, !(wanted >= 1 && wanted <= book.pages) && styles.off]}>
+            <Text style={[styles.sheetBtnText, { color: c.onAccent }]}>{v.go}</Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
     </Frame>
   );
 }
@@ -468,8 +521,8 @@ const styles = StyleSheet.create({
   off: { opacity: 0.3 },
   gone: { opacity: 0 },
   titles: { flex: 1, minWidth: 0 },
-  title: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 23, writingDirection: 'rtl' },
-  over: { fontFamily: FONTS.regular, fontSize: 11.5, lineHeight: 16, writingDirection: 'rtl' },
+  title: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 23, writingDirection: 'auto' },
+  over: { fontFamily: FONTS.regular, fontSize: 11.5, lineHeight: 16, writingDirection: 'auto' },
   step: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6 },
   stepEnd: { justifyContent: 'flex-end' },
   stepText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 19 },
@@ -492,6 +545,10 @@ const styles = StyleSheet.create({
   source: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20 },
   page: { alignItems: 'center' },
   paper: { backgroundColor: '#FFFFFF' },
+  drawn: { alignItems: 'center', justifyContent: 'center' },
+  lost: { fontFamily: FONTS.medium, fontSize: 14, lineHeight: 24, color: '#12241D', textAlign: 'center', padding: 20 },
+  toField: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, fontFamily: FONTS.semibold, fontSize: 17 },
+  placePress: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   band: { position: 'absolute', start: 0, end: 0, height: 26, backgroundColor: 'rgba(194,65,12,0.13)' },
   pin: { position: 'absolute', top: 1, width: 22, height: 24, backgroundColor: MARK_COLOR, alignItems: 'center', justifyContent: 'center' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14 },

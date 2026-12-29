@@ -14,7 +14,7 @@ import type { Route } from '../routes';
 import { HADITH_ROUTES, isRiyadh, isTalib } from '../routes';
 import { BookScreen } from '../library/BookScreen';
 import { LibraryDrawer } from '../library/LibraryDrawer';
-import { LibraryScreen, MutunScreen, ShelfScreen } from '../library/LibraryScreens';
+import { AllBooksScreen, LibraryScreen } from '../library/LibraryScreens';
 import { ReaderScreen } from '../library/ReaderScreen';
 import { SECTION_COLORS } from '../components/ColorTile';
 import type { IconName } from '../components/Icon';
@@ -139,20 +139,22 @@ function Pages(props: RouteViewProps) {
       {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
       {route.name === 'library' && (
         <LibraryScreen
-          onShelfOpen={(shelf) => go(shelf === 'mutun' ? { name: 'mutun' } : { name: 'libraryShelf', shelf })}
+          onAll={(ask) => go({ name: 'libraryAll', ...ask, back: route })}
           onBook={(id) => go({ name: 'libraryBook', id, back: route })}
           onPlace={(id, at, block) => go({ name: 'libraryRead', id, at, block, back: { name: 'libraryBook', id, back: route } })}
         />
       )}
-      {route.name === 'mutun' && (
-        <MutunScreen
-          onBook={(id) => go({ name: 'libraryBook', id, back: route })}
-          onPlace={(id, at, block) => go({ name: 'libraryRead', id, at, block, back: { name: 'libraryBook', id, back: route } })}
-        />
+      {route.name === 'libraryAll' && (
+        <AllBooksScreen key={`${route.subject ?? ''}${route.by ?? ''}${route.mine ?? ''}`} subject={route.subject} by={route.by} mine={route.mine} onBook={(id) => go({ name: 'libraryBook', id, back: route })} />
       )}
-      {route.name === 'libraryShelf' && <ShelfScreen shelf={route.shelf} onBook={(id) => go({ name: 'libraryBook', id, back: route })} />}
       {route.name === 'libraryBook' && (
-        <BookScreen key={route.id} id={route.id} onRead={(at, block, y) => go({ name: 'libraryRead', id: route.id, at, block, y, back: route })} onGone={goBackOne} />
+        <BookScreen
+          key={route.id}
+          id={route.id}
+          onRead={(at, block, y) => go({ name: 'libraryRead', id: route.id, at, block, y, back: route })}
+          onBook={(id) => go({ name: 'libraryBook', id, back: route })}
+          onAll={(ask) => go({ name: 'libraryAll', ...ask, back: route })}
+        />
       )}
       {route.name === 'libraryRead' && (
         <ReaderScreen

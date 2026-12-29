@@ -61,6 +61,13 @@ class PrayerVibrationModule : Module() {
       CupNotice.dismiss(context, id)
     }
 
+    // A page of a library book, out of the source's PDF file (PdfPages); on a thread of their own, since a scanned page can take a second.
+    AsyncFunction("pdfCount") { path: String, promise: Promise -> PdfPages.thread.execute { promise.resolve(PdfPages.count(path)) } }
+
+    AsyncFunction("pdfPage") { path: String, page: Int, width: Int, out: String, promise: Promise ->
+      PdfPages.thread.execute { promise.resolve(PdfPages.draw(path, page, width, out)) }
+    }
+
     // This install's versionCode (the CI run number), for the forced update.
     Function("buildNumber") {
       runCatching {
