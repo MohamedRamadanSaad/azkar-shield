@@ -13,7 +13,7 @@ const TIMEOUT = 20_000;
 /** Pages brought at the same time. */
 const TOGETHER = 4;
 
-export const coverUrl = (id: number) => `${LIBRARY_URL}/covers/${id}.webp`;
+export const coverUrl = (b: LibraryBook) => `${LIBRARY_URL}/covers/${b.id}.webp?v=${b.ver}`;
 const dirOf = (id: number) => new Directory(Paths.document, 'library', String(id));
 const textFile = (b: LibraryBook) => new File(dirOf(b.id), `${b.ver}.json`);
 const pageFile = (b: LibraryBook, page: number) => new File(dirOf(b.id), `${b.ver}-${page}.webp`);

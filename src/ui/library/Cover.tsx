@@ -50,7 +50,7 @@ export function Cover({ book, width, radius = 14, here = true, coming, label }: 
             {small ? null : <Text numberOfLines={4} testID="library-cover-arabic" style={[styles.plainText, { color: c.ink }]}>{book.title}</Text>}
           </View>
         ) : (
-          <Image source={{ uri: coverUrl(book.id) }} resizeMode="cover" onError={() => setMissing(true)} style={{ width, height }} accessibilityIgnoresInvertColors />
+          <Image source={{ uri: coverUrl(book) }} resizeMode="cover" onError={() => setMissing(true)} style={{ width, height }} accessibilityIgnoresInvertColors />
         )}
       </Animated.View>
       {!here && !small ? (

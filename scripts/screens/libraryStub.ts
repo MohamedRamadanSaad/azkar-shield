@@ -6,7 +6,7 @@
 import { cleanChapters, cleanIndex, type BookChapter, type LibraryBook } from '../../src/domain/library';
 
 export const LIBRARY_URL = 'http://127.0.0.1:8099';
-export const coverUrl = (id: number) => `${LIBRARY_URL}/covers/${id}.webp`;
+export const coverUrl = (b: LibraryBook) => `${LIBRARY_URL}/covers/${b.id}.webp?v=${b.ver}`;
 export const pageUri = (b: LibraryBook, page: number) => `${LIBRARY_URL}/pages/${b.id}/${page}.webp`;
 export const savedBooks = async () => null;
 export async function newBooks(): Promise<LibraryBook[]> {

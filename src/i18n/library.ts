@@ -303,7 +303,7 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     parents: 'Para os pais',
     mine: 'No meu telemóvel',
     mineEmpty: 'Ainda não descarregou nenhum livro daqui. Toque num livro para o descarregar e guardar no telemóvel.',
-    here: 'Descarregado',
+    here: 'Guardado',
     download: (x) => `${x}, toque para descarregar`,
     downloading: (x) => `${x}, a descarregar`,
     open: (x) => `Abrir ${x}`,

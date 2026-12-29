@@ -129,7 +129,6 @@ export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (
   const [query, setQuery] = useState('');
   useBackStep(!!query, () => setQuery(''));
   const { width, fontScale } = useScreenSize();
-  const library = useMemo(() => books.filter((b) => b.lib !== 'mutun'), [books]);
   const roomy = width >= 350 && fontScale <= 1.2;
   return (
     <View style={styles.root}>
@@ -144,7 +143,7 @@ export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (
         <ScrollView testID="library-screen" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Resume books={books} onPlace={onPlace} />
           {LIBRARY_IDS.map((id) => {
-            const own = onShelf(library, id);
+            const own = onShelf(books, id);
             if (!own.length) return null;
             const look = LIB_LOOK[id];
             // The colour of the library's own covers on its card: three, one over the other.
@@ -166,7 +165,7 @@ export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (
                 </View>
                 {roomy ? (
                   <View style={styles.fan}>
-                    {[2, 1, 0].map((k) => (three[k] ? <Image key={k} source={{ uri: coverUrl(three[k].id) }} accessibilityIgnoresInvertColors style={[styles.fanCover, FAN[k]]} /> : null))}
+                    {[2, 1, 0].map((k) => (three[k] ? <Image key={k} source={{ uri: coverUrl(three[k]) }} accessibilityIgnoresInvertColors style={[styles.fanCover, FAN[k]]} /> : null))}
                   </View>
                 ) : null}
               </Pressable>

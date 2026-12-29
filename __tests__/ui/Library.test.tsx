@@ -10,7 +10,7 @@ import { LibraryScreen, ShelfScreen } from '../../src/ui/library/LibraryScreens'
 import { at, renderWithApp } from '../helpers';
 
 jest.mock('../../src/services/library', () => ({
-  coverUrl: (id: number) => `https://x/covers/${id}.webp`,
+  coverUrl: (b: { id: number }) => `https://x/covers/${b.id}.webp`,
   pageUri: (b: { id: number }, p: number) => `file:///${b.id}-${p}.webp`,
   savedBooks: jest.fn(), newBooks: jest.fn(), bringBook: jest.fn(), readBook: jest.fn(), bookNow: () => null, removeBook: jest.fn(),
 }));
