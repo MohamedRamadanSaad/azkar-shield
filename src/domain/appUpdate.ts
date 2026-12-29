@@ -1,12 +1,13 @@
 /**
- * The forced update (Mohamed, 12 Dec). A small public file, update.json at the top of the
- * repository, names the oldest build that may still run; an older install shows only the update
+ * The forced update (Mohamed, 12 Dec). A small public file on our site, whose copy here is update.json
+ * at the top of the repository, names the oldest build that may still run; an older install shows only the update
  * screen until it is updated. Raising minBuild there forces everyone below it, without a new release.
  * Only builds that carry this check (1.1.2 and later) can be forced.
  */
 import type { Lang } from './types';
 
-export const UPDATE_URL = 'https://raw.githubusercontent.com/MohamedRamadanSaad/azkar-shield/main/update.json';
+/** On the site since the repository is private (29 Dec 2026): `frontend/public/apps/muslim-shield/update.json` there. */
+export const UPDATE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield/update.json';
 
 export interface UpdateConfig {
   /** Installs with a lower versionCode must update. */
