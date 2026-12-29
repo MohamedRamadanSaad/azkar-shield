@@ -4,6 +4,7 @@ import { followFr } from './academyFollow.fr';
 import { manageFr } from './academyManage.fr';
 import { moreFr } from './academyMore.fr';
 import { removalsFr } from './academyRemovals.more';
+import { partsFr } from './academyParts';
 import { safetyFr } from './academySafety';
 import { shineFr } from './academyShine.fr';
 
@@ -31,7 +32,7 @@ const errors: Readonly<Record<string, string>> = {
 export const academyFr: AcademyText = {
   comma: ', ',
   title: 'Académies et concours',
-  error: (word) => errors[word] ?? removalsFr.errors[word] ?? safetyFr.errors[word] ?? errors.server,
+  error: (word) => errors[word] ?? removalsFr.errors[word] ?? safetyFr.errors[word] ?? partsFr.errors[word] ?? errors.server,
   retry: 'Réessayer',
   demo: 'Version d’essai avec des données fictives. Rien n’est envoyé.',
   cancel: 'Annuler',
@@ -547,6 +548,7 @@ export const academyFr: AcademyText = {
   more: moreFr,
   gone: removalsFr,
   safe: safetyFr,
+  parts: partsFr,
   days: { today: 'Aujourd’hui', tomorrow: 'Demain' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} à ${y}` : `${a} ${x} à ${b} ${y}`),
   whole: (a) => `${a}, en entier`,

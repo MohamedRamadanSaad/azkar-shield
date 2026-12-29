@@ -44,6 +44,7 @@ export const ICONS = {
   flame: 'M12 21c3.6 0 6-2.4 6-5.8 0-3.4-2.6-5.4-3.6-8.7-1.6 1.2-2.2 2.7-2.2 4.2-1.2-.8-1.9-2.2-1.9-3.7C7.6 9 6 11.8 6 15.2 6 18.6 8.4 21 12 21z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   edit: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
   /** Ending a Talib programme (Mohamed, 21 Dec). */
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',

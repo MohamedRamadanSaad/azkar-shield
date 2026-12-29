@@ -1,7 +1,7 @@
 /** The student: his day (board «أ», the wird first), the extra dhikr, the prayers, his marks and the contest. */
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
-import { ageOn, answered, contestStage, EMPTY_FORM, HAS_SUNNAH, PRAYER_IDS, type DayLog, type JoinForm, type OwnStudent, type PrayerAnswer, type Prayers, type StudentHome, type TeacherWird } from '../../domain/academy';
+import { ageOn, answered, byContest, contestName, contestStage, EMPTY_FORM, HAS_SUNNAH, PRAYER_IDS, type DayLog, type JoinForm, type OwnStudent, type PrayerAnswer, type Prayers, type StudentHome, type TeacherWird } from '../../domain/academy';
 import { classDays, classesOf, holidayOn } from '../../domain/academyFollow';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
@@ -20,7 +20,7 @@ import { fresher, useAzkarDay } from './daySync';
 import { ExamCard, HonorCard } from './exams';
 import { CameCard, ChildrenCard, GuardianSheet, refreshMe } from './family';
 import { AcademyCard, AcademyMark } from './look';
-import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
+import { Asking, Button, Card, Check, dayOf, dayText, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, amountText, Row, StarCard, styles as k, Tile, Wrong, whole } from './kit';
 import { pageStyles as p } from './sheets';
 import { academy, useAcademy, useAsk, useStudent, useWork } from './store';
 import { StudentNow } from './next';
@@ -36,10 +36,10 @@ function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: stri
   return (
     <StarCard color={color} testID={`wird-${wird.id}`}>
       <View style={p.line}>
-        <Icon name={fresh ? 'book' : 'repeat'} size={26} color="#FFFFFF" />
+        <Icon name={wird.book || fresh ? 'book' : 'repeat'} size={26} color="#FFFFFF" />
         <View style={k.words}>
           <Text style={k.onColor}>{whole(fresh ? A.home.new : A.home.review)}</Text>
-          <Text style={k.onColorSub}>{whole(rangeText(wird.from, wird.to, f))}</Text>
+          <Text style={k.onColorSub}>{whole(amountText(wird, f))}</Text>
         </View>
         <Text maxFontSizeMultiplier={1} style={p.duePill}>{fresh ? A.home.due(dayText(wird.due, today, f)) : dayText(wird.due, today, f)}</Text>
       </View>
@@ -47,8 +47,8 @@ function WirdCard({ wird, today, nav, onDone }: { wird: TeacherWird; today: stri
         <Text style={k.onColorSub}>{whole(A.home.finished)}</Text>
       ) : (
         <View style={k.buttons}>
-          <Pressable testID={`wird-open-${wird.id}`} accessibilityRole="button" onPress={() => nav.openMushaf(ayahIndex(...wird.from))} style={({ pressed }) => [p.wirdButton, pressed && k.pressed]}>
-            <Text style={[p.wirdButtonText, { color }]}>{whole(fresh ? A.home.openNew : A.home.openReview)}</Text>
+          <Pressable testID={`wird-open-${wird.id}`} accessibilityRole="button" onPress={() => (wird.book ? nav.go({ at: 'part', part: wird.book, wird: wird.id }) : nav.openMushaf(ayahIndex(...wird.from)))} style={({ pressed }) => [p.wirdButton, pressed && k.pressed]}>
+            <Text style={[p.wirdButtonText, { color }]}>{whole(wird.book ? A.parts.see : fresh ? A.home.openNew : A.home.openReview)}</Text>
           </Pressable>
           <Pressable
             testID={`wird-done-${wird.id}`}
@@ -92,7 +92,7 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
   // A server older than the contests says nothing of them.
   const contests = data.contests ?? [];
   const joined = contests.filter((x) => ['joined', 'waiting'].includes(contestStage(x, today)));
-  const open = contests.filter((x) => contestStage(x, today) === 'open').length;
+  const open = byContest(contests).filter((all) => all.every((x) => contestStage(x, today) === 'open')).length;
   // Today's circle counts until it begins.
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const nextDay = circle ? classDays(circle.days, data.holidays ?? [], today).find((d) => d > today || !circle.time || circle.time > clock) : undefined;
@@ -139,13 +139,13 @@ export function StudentPage({ student, nav }: { student: OwnStudent; nav: Academ
         <Card testID="academy-no-wird"><Row last lead={<Tile icon="book" hue={HUES.blue} />} title={A.home.noWird} sub={A.home.noWirdHint} /></Card>
       )}
       <View style={k.buttons}>
-        <Button testID="academy-recite" flex kind="soft" icon="mic" text={A.home.recite} onPress={() => { const w = wirds.find((x) => x.state === 'open'); nav.go({ at: 'send', kind: 'tasmee', from: w?.from, to: w?.to }); }} />
+        <Button testID="academy-recite" flex kind="soft" icon="mic" text={A.home.recite} onPress={() => { const w = wirds.find((x) => x.state === 'open'); nav.go({ at: 'send', kind: 'tasmee', ...(w?.book ? { book: w.book } : { from: w?.from, to: w?.to }) }); }} />
         <Button testID="academy-ask" flex kind="soft" icon="ask" text={A.home.ask} onPress={() => nav.go({ at: 'send', kind: 'question' })} />
       </View>
       <ExamCard exams={data.exams ?? []} />
       {joined.map((x) => <ContestCard key={x.id} contest={x} today={today} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
       <Card>
-        <Row last testID="academy-contests-row" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.home.contests} sub={open ? A.home.openContests(open, f.num(open)) : joined.map((x) => x.name).join(A.comma) || A.home.noContests} end={open ? <Pill hue={HUES.amber} text={f.num(open)} /> : undefined} onPress={() => nav.go({ at: 'contests' })} />
+        <Row last testID="academy-contests-row" lead={<Tile icon="trophy" hue={HUES.amber} />} title={A.home.contests} sub={open ? A.home.openContests(open, f.num(open)) : joined.map(contestName).join(A.comma) || A.home.noContests} end={open ? <Pill hue={HUES.amber} text={f.num(open)} /> : undefined} onPress={() => nav.go({ at: 'contests' })} />
       </Card>
       <Heading>{A.home.tasks}</Heading>
       <Card>

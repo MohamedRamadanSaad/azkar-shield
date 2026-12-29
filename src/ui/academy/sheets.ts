@@ -61,6 +61,25 @@ export const pageStyles = StyleSheet.create({
   time: { fontFamily: FONTS.bold, fontSize: 14, lineHeight: 22 },
 });
 
+/** An amount out of a book, and the branches of a contest. */
+export const partStyles = StyleSheet.create({
+  bound: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 14, minHeight: 50 },
+  step: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  number: { flex: 1, minWidth: 0, minHeight: 46, borderWidth: 0, paddingHorizontal: 0, backgroundColor: 'transparent', textAlign: 'center', fontFamily: FONTS.bold, fontSize: 18 },
+  verse: { flexDirection: 'row', gap: 10, paddingVertical: 8, direction: 'rtl' },
+  verseN: { minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 4, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
+  verseNText: { fontFamily: FONTS.bold, fontSize: 13.5, lineHeight: 22 },
+  half: { alignSelf: 'flex-start', writingDirection: 'rtl' },
+  second: { alignSelf: 'flex-end' },
+  /** On a narrow phone the button goes under the name. */
+  wrap: { flexWrap: 'wrap' },
+  name: { minWidth: 112 },
+  bookRow: { gap: 12, paddingVertical: 8 },
+  branch: { borderWidth: 2.5, borderColor: 'transparent' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  radio: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+});
+
 export const contestStyles = StyleSheet.create({
   big: { fontSize: 21, lineHeight: 33 },
   centered: { alignSelf: 'center', textAlign: 'center' },

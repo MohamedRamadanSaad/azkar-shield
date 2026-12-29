@@ -46,7 +46,8 @@ const UPLOAD_TIMEOUT = 120_000;
 
 export function httpAcademyApi(base: string): AcademyApi {
   let token: string | null = null;
-  const headers = (): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {});
+  /** What this app can show: 2, a contest's branches and amounts out of a book. The server keeps from an older one what it could not draw. */
+  const headers = (): Record<string, string> => ({ 'X-Academy': '2', ...(token ? { Authorization: `Bearer ${token}` } : {}) });
   const ask = async <T>(path: string, init: { method: string; body?: string | Uint8Array; headers?: Record<string, string> }, timeout = TIMEOUT, fetcher: typeof fetch = fetch): Promise<T> => {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), timeout);

@@ -13,7 +13,7 @@ import { useUi } from '../useUi';
 import { CAME_LOOK, cameWord } from './attendance';
 import { circleWhen, wordOfError } from './circles';
 import { AcademyCard, AcademyMark } from './look';
-import { Asking, Button, Card, Check, dayOf, dayText, Field, Heading, Hint, HUES, Page, Pill, rangeText, Row, styles as k, Tile, whole, Wrong } from './kit';
+import { Asking, Button, Card, Check, dayOf, dayText, Field, Heading, Hint, HUES, Page, Pill, amountText, Row, styles as k, Tile, whole, Wrong } from './kit';
 import { ExamCard } from './exams';
 import { NewsCard } from './news';
 import { countryOf, PhoneField } from './phoneField';
@@ -130,7 +130,7 @@ export function ChildPage({ id }: { id: string }) {
       {data.wirds.length ? (
         <Card>
           {data.wirds.map((w, i) => (
-            <Row key={w.id} last={i === data.wirds.length - 1} lead={<Tile icon={w.kind === 'new' ? 'book' : 'repeat'} hue={w.kind === 'new' ? HUES.blue : HUES.green} />} title={rangeText(w.from, w.to, f)} sub={w.state === 'done' ? t.done : w.due < today ? t.late : t.due(dayText(w.due, today, f))} end={w.state === 'done' ? <Check /> : undefined} />
+            <Row key={w.id} last={i === data.wirds.length - 1} lead={<Tile icon={w.kind === 'new' ? 'book' : 'repeat'} hue={w.kind === 'new' ? HUES.blue : HUES.green} />} title={amountText(w, f)} sub={w.state === 'done' ? t.done : w.due < today ? t.late : t.due(dayText(w.due, today, f))} end={w.state === 'done' ? <Check /> : undefined} />
           ))}
         </Card>
       ) : <Hint center>{t.noWirds}</Hint>}
@@ -138,7 +138,7 @@ export function ChildPage({ id }: { id: string }) {
       {data.words.length ? (
         data.words.map((w) => (
           <Card key={w.at}>
-            <Row last lead={<Tile icon="mic" hue={HUES.violet} />} title={rangeText(w.from, w.to, f)} sub={dayText(dateKey(new Date(w.at * 1000)), today, f)} end={w.grade ? <Pill hue={w.grade === 'repeat' ? HUES.amber : HUES.green} text={A.grade[w.grade as keyof typeof A.grade]} /> : undefined} />
+            <Row last lead={<Tile icon="mic" hue={HUES.violet} />} title={amountText(w, f)} sub={dayText(dateKey(new Date(w.at * 1000)), today, f)} end={w.grade ? <Pill hue={w.grade === 'repeat' ? HUES.amber : HUES.green} text={A.grade[w.grade as keyof typeof A.grade]} /> : undefined} />
             {w.reply ? <Text style={[k.hint, { color: c.ink, paddingBottom: 12 }]}>{whole(w.reply)}</Text> : null}
           </Card>
         ))

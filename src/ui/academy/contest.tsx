@@ -1,7 +1,7 @@
 /** The contests of an academy as its student sees them (Mohamed, 25 Dec; board «أ»: his day first, no marks until the result). */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
-import { answered, contestStage, dayState, HAS_SUNNAH, PRAYER_IDS, type ContestDay, type ContestResult, type DayLog, type DayState, type MyContest, type StudentHome } from '../../domain/academy';
+import { answered, byContest, contestName, contestStage, mayEnter, dayState, HAS_SUNNAH, PRAYER_IDS, type ContestDay, type ContestResult, type DayLog, type DayState, type MyContest, type StudentHome } from '../../domain/academy';
 import { azkarWindow } from '../../domain/azkarTime';
 import { computeDayTimes } from '../../domain/prayerTimes';
 import { dateKey } from '../../domain/sessions';
@@ -9,13 +9,14 @@ import { academyText as A } from '../../i18n/academy';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
 import { Cup } from '../components/WinnerCup';
+import { softCard } from '../theme';
 import { useUi } from '../useUi';
 import { fresher, useAzkarDay, type Finished } from './daySync';
 import { Filtered } from './filter';
 import { AcademyMark } from './look';
 import { Boxes, Night, UnderMoon } from './night';
-import { Asking, Bar, BROWN, Button, Card, Check, dayOf, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, rangeText, Row, StarCard, styles as k, tenths, Tile, Wrong, whole } from './kit';
-import { contestStyles as s, pageStyles as p } from './sheets';
+import { Asking, Bar, BROWN, Button, Card, Check, dayOf, GREEN, Heading, Hint, HUES, NAVY, Page, Pill, amountText, Row, StarCard, styles as k, tenths, Tile, Wrong, whole } from './kit';
+import { contestStyles as s, pageStyles as p, partStyles as part } from './sheets';
 import { useAcademy, useAsk, useStudent, useWork } from './store';
 import type { AcademyNav } from './views';
 
@@ -57,7 +58,7 @@ export function ContestCard({ contest, today, onPress }: { contest: MyContest; t
       <View style={p.line}>
         <Icon name="moonStars" size={26} color="#FFFFFF" />
         <View style={k.words}>
-          <Text style={k.onColor}>{whole(contest.name)}</Text>
+          <Text style={k.onColor}>{whole(contestName(contest))}</Text>
           {contest.number ? <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{contest.number}</Text> : null}
         </View>
         {left >= 0 ? <Text maxFontSizeMultiplier={1} style={p.duePill}>{left ? A.daysLeft(left, f.num(left)) : A.contest.testToday}</Text> : null}
@@ -65,7 +66,7 @@ export function ContestCard({ contest, today, onPress }: { contest: MyContest; t
     </StarCard>
   );
   return onPress ? (
-    <Pressable testID={`contest-${contest.id}`} accessibilityRole="button" accessibilityLabel={`${contest.name}${A.comma}${A.contest.follow}`} onPress={onPress} style={({ pressed }) => pressed && k.pressed}>{inside}</Pressable>
+    <Pressable testID={`contest-${contest.id}`} accessibilityRole="button" accessibilityLabel={`${contestName(contest)}${A.comma}${A.contest.follow}`} onPress={onPress} style={({ pressed }) => pressed && k.pressed}>{inside}</Pressable>
   ) : inside;
 }
 
@@ -78,16 +79,18 @@ const spans = (x: MyContest, today: string, f: ReturnType<typeof useUi>['f']): (
 };
 
 /** A contest under the night sky: its name, what is recited, and how long is left. */
-function Hero({ contest: x, today, over, testID, children }: { contest: MyContest; today: string; over?: string; testID?: string; children?: ReactNode }) {
+function Hero({ contest: x, all, today, over, testID, children }: { contest: MyContest; /** Its branches, before he is in one of them. */ all?: readonly MyContest[]; today: string; over?: string; testID?: string; children?: ReactNode }) {
   const { f } = useUi();
-  const boxes = spans(x, today, f);
+  const many = all && all.length > 1 ? all : null;
+  const inAll = many?.reduce((n, y) => n + (y.entrants ?? 0), 0) ?? 0;
+  const boxes = [...spans(x, today, f), ...(inAll ? [[A.students(inAll, f.num(inAll)), A.parts.all] as const] : [])];
   return (
     <Night testID={testID}>
       <UnderMoon>
         {over ? <Text style={k.onColorSub}>{whole(over)}</Text> : null}
-        <Text accessibilityRole="header" style={[k.onColor, s.big]}>{whole(x.name)}</Text>
+        <Text accessibilityRole="header" style={[k.onColor, s.big]}>{whole(many ? x.name : contestName(x))}</Text>
         {x.number ? <Text testID="contest-number-latin" style={[k.onColorSub, p.latin]}>{x.number}</Text> : null}
-        <Text style={k.onColorSub}>{whole(rangeText(x.from, x.to, f))}</Text>
+        <Text style={k.onColorSub}>{whole(many ? A.parts.pickOne(many.length, f.num(many.length)) : amountText(x, f))}</Text>
       </UnderMoon>
       {boxes.length ? <Boxes items={boxes} /> : null}
       {children}
@@ -102,7 +105,7 @@ function Past({ list, nav }: { list: readonly MyContest[]; nav: AcademyNav }) {
     <>
       <Heading>{A.more.contest.past}</Heading>
       <Card>
-        {list.map((x, i) => <Row key={x.id} testID={`contest-${x.id}`} last={i === list.length - 1} lead={<Tile icon="trophy" hue={HUES.violet} />} title={x.name} sub={`${A.contest.result}${A.comma}${tenths(x.result!.total, f)}`} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
+        {list.map((x, i) => <Row key={x.id} testID={`contest-${x.id}`} last={i === list.length - 1} lead={<Tile icon="trophy" hue={HUES.violet} />} title={contestName(x)} sub={`${A.contest.result}${A.comma}${tenths(x.result!.total, f)}`} onPress={() => nav.go({ at: 'contest', id: x.id })} />)}
       </Card>
     </>
   );
@@ -117,7 +120,10 @@ export function ContestsPage({ nav }: { nav: AcademyNav }) {
   const { data, error, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
   if (!data) return <Page testID="academy-contests"><Asking error={error} onRetry={reload} /></Page>;
   const contests = data.contests ?? [];
-  const live = contests.filter((x) => contestStage(x, today) !== 'result');
+  // The branches of a contest are one card: the one he is in, else all of them.
+  const groups = byContest(contests.filter((x) => contestStage(x, today) !== 'result')).map((all) => ({ all, x: all.find((y) => y.number) ?? all[0] }));
+  const live = groups.map((g) => g.x);
+  const branchesOf = (x: MyContest) => (x.number ? undefined : groups.find((g) => g.x === x)?.all);
   const past = <Past list={contests.filter((x) => contestStage(x, today) === 'result')} nav={nav} />;
   if (live.length === 1) return <ContestPage id={live[0].id} nav={nav} after={past} />;
   if (!live.length)
@@ -138,7 +144,7 @@ export function ContestsPage({ nav }: { nav: AcademyNav }) {
         const open = contestStage(x, today) === 'open';
         const button = open ? A.contest.enterNow : A.contest.follow;
         return (
-          <Hero key={x.id} contest={x} today={today} over={open ? A.contest.open : A.contest.joined}>
+          <Hero key={x.id} contest={x} all={branchesOf(x)} today={today} over={open ? A.contest.open : A.contest.joined}>
             <Pressable testID={`contest-${x.id}`} accessibilityRole="button" accessibilityLabel={`${x.name}${A.comma}${button}`} onPress={() => nav.go({ at: 'contest', id: x.id })} style={({ pressed }) => [p.wirdButton, s.cardButton, pressed && k.pressed]}>
               <Text style={[p.wirdButtonText, { color: NAVY }]}>{whole(button)}</Text>
             </Pressable>
@@ -155,12 +161,15 @@ export function ContestPage({ id, nav, after }: { id: string; nav: AcademyNav; a
   const { now } = useApp();
   const student = useStudent();
   const today = dateKey(now);
-  const { data, error, reload } = useAsk<ContestDay>(`contests/${id}`, { student: student.id, day: today });
+  /** The branch he chose, or the one he was in when this page was opened by another. */
+  const [mine, setMine] = useState(id);
+  const { data, error, reload } = useAsk<ContestDay>(`contests/${mine}`, { student: student.id, day: today });
   /** He has just registered: his number and what comes next, once. */
   const [entered, setEntered] = useState(false);
   if (!data) return <Page testID="academy-contest"><Asking error={error} onRetry={reload} /></Page>;
   const stage = contestStage(data.contest, today);
   if (stage === 'result') return <Result contest={data.contest} result={data.contest.result!} />;
+  if (stage === 'open' && data.contest.group) return <Branches contest={data.contest} today={today} after={after} onOpen={setMine} onEntered={(b) => { setEntered(true); if (b === mine) void reload(); else setMine(b); }} />;
   if (stage === 'open') return <Details contest={data.contest} today={today} after={after} onEntered={async () => { setEntered(true); await reload(); }} />;
   return entered ? <Entered contest={data.contest} onGo={() => setEntered(false)} /> : <Day data={data} today={today} nav={nav} after={after} />;
 }
@@ -169,7 +178,7 @@ export function ContestPage({ id, nav, after }: { id: string; nav: AcademyNav; a
 function Weights({ contest, girl }: { contest: MyContest; girl: boolean }) {
   const { tokens: c, f } = useUi();
   const parts = [
-    { n: contest.weights[0], color: GREEN, title: A.contest.quran, sub: A.contest.quranHint },
+    { n: contest.weights[0], color: GREEN, title: contest.book ? A.parts.learn : A.contest.quran, sub: A.contest.quranHint },
     { n: contest.weights[1], color: BROWN, title: A.contest.azkar, sub: A.contest.azkarHint },
     { n: contest.weights[2], color: HUES.blue, title: A.contest.prayers, sub: girl ? A.contest.prayersHintF : A.contest.prayersHint },
   ].filter((x) => x.n > 0);
@@ -223,6 +232,70 @@ function Details({ contest, today, onEntered, after }: { contest: MyContest; tod
   );
 }
 
+/** «اختر فرعك» (board, أ «بطاقات الفروع»): every branch with what is learnt, for whom, and how many are in it. */
+function Branches({ contest, today, onOpen, onEntered, after }: { contest: MyContest; today: string; onOpen: (id: string) => void; onEntered: (id: string) => void; after?: ReactNode }) {
+  const { tokens: c, f } = useUi();
+  const { api } = useAcademy();
+  const student = useStudent();
+  const { data, error: lost, reload } = useAsk<StudentHome>('home', { student: student.id, day: today });
+  const [picked, setPicked] = useState<string | null>(null);
+  const { busy, error, run } = useWork();
+  const all = (data?.contests ?? []).filter((x) => x.group === contest.group);
+  const his = all.find((x) => x.number);
+  useEffect(() => {
+    if (his) onOpen(his.id);
+  }, [his, onOpen]);
+  if (!data || his) return <Page testID="academy-contest"><Asking error={lost} onRetry={reload} /></Page>;
+  const branch = all.find((x) => x.id === picked);
+  return (
+    <Page
+      testID="academy-contest"
+      footer={
+        <>
+          {error ? <Wrong>{A.error(error)}</Wrong> : null}
+          <Button testID="contest-enter" busy={busy} disabled={!branch} text={branch ? A.parts.enter(branch.branch ?? '') : A.parts.mustPick} onPress={() => void run(async () => {
+            await api.send('POST', `contests/${branch!.id}/enter`, { student: student.id, day: today });
+            onEntered(branch!.id);
+          })} />
+        </>
+      }
+    >
+      <Hero contest={contest} all={all} today={today} over={A.contest.open} />
+      <Heading>{A.parts.yours}</Heading>
+      {all.map((x) => {
+        const on = x.id === picked;
+        const may = mayEnter(x, student.birth);
+        const hue = x.book ? HUES.violet : HUES.green;
+        const [from, to] = x.ages ?? [0, 0];
+        return (
+          <Pressable key={x.id} testID={`branch-${x.id}`} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: !may }} accessibilityLabel={`${x.branch}${A.comma}${amountText(x, f)}${may ? '' : `${A.comma}${A.parts.notYours}`}`} disabled={!may} onPress={() => setPicked(x.id)} style={({ pressed }) => [softCard(c, 20), k.card, part.branch, on && { borderColor: c.accent }, !may && { opacity: 0.55 }, pressed && k.pressed]}>
+            <View style={p.line}>
+              <Tile icon="book" hue={hue} size={48} />
+              <View style={k.words}>
+                <Text style={[k.rowTitle, { color: c.ink }]}>{whole(x.branch ?? '')}</Text>
+                <Text style={[k.rowSub, { color: c.muted }]}>{whole(amountText(x, f))}</Text>
+                <View style={part.chips}>
+                  {may ? null : <Pill hue={HUES.red} text={A.parts.notYours} />}
+                  <Pill hue={HUES.amber} text={A.parts.ages(from, f.num(from), to, f.num(to))} />
+                  {x.entrants ? <Pill hue={HUES.blue} text={A.students(x.entrants, f.num(x.entrants))} /> : null}
+                </View>
+              </View>
+              <View style={[part.radio, { borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : 'transparent' }]}>{on ? <Icon name="check" size={17} color={c.onAccent} strokeWidth={2.6} /> : null}</View>
+            </View>
+          </Pressable>
+        );
+      })}
+      <Card>
+        <Row lead={<Tile icon="calendar" hue={HUES.blue} />} title={A.contest.start} sub={f.dayMonth(dayOf(contest.start))} />
+        <Row last lead={<Tile icon="mic" hue={HUES.green} />} title={A.contest.test} sub={f.dayMonth(dayOf(contest.test))} />
+      </Card>
+      {contest.start < today ? <Hint testID="contest-began">{A.contest.began(f.dayMonth(dayOf(contest.start)))}</Hint> : null}
+      <Weights contest={contest} girl={student.gender === 'f'} />
+      {after}
+    </Page>
+  );
+}
+
 function Dates({ items }: { items: readonly (readonly [string, string])[] }) {
   return (
     <View style={p.three}>
@@ -246,7 +319,7 @@ function Entered({ contest, onGo }: { contest: MyContest; onGo: () => void }) {
       footer={
         <View style={k.buttons}>
           <Button testID="contest-follow" flex text={A.contest.follow} onPress={onGo} />
-          <Button testID="contest-share" flex kind="soft" icon="share" text={A.contest.share} onPress={() => void Share.share({ message: A.contest.message(number, contest.name, student.academy) }).catch(() => undefined)} />
+          <Button testID="contest-share" flex kind="soft" icon="share" text={A.contest.share} onPress={() => void Share.share({ message: A.contest.message(number, contestName(contest), student.academy) }).catch(() => undefined)} />
         </View>
       }
     >
@@ -255,7 +328,7 @@ function Entered({ contest, onGo }: { contest: MyContest; onGo: () => void }) {
         <View style={p.line}>
           <AcademyMark id={student.academyId} look={student.look} size={50} />
           <View style={k.words}>
-            <Text style={k.onColor}>{whole(contest.name)}</Text>
+            <Text style={k.onColor}>{whole(contestName(contest))}</Text>
             <Text style={k.onColorSub}>{whole(student.academy)}</Text>
           </View>
         </View>
@@ -392,7 +465,7 @@ function Result({ contest, result }: { contest: MyContest; result: ContestResult
   return (
     <Page testID="academy-result">
       <StarCard color={NAVY}>
-        <Text style={[k.onColorSub, s.centered]}>{whole(contest.name)}</Text>
+        <Text style={[k.onColorSub, s.centered]}>{whole(contestName(contest))}</Text>
         {result.place ? (
           <View testID="result-place" style={s.cup}>
             <Cup place={result.place} size={118} />
@@ -403,7 +476,7 @@ function Result({ contest, result }: { contest: MyContest; result: ContestResult
         <Dates items={[[tenths(result.total - result.jabr, f), A.contest.of(f.num(100))], [`+ ${tenths(result.jabr, f)}`, A.contest.added]]} />
       </StarCard>
       <Card>
-        <Bar testID="result-quran" title={A.contest.quran} sub={A.contest.committee} n={result.quran} max={quran * 10} color={GREEN} />
+        <Bar testID="result-quran" title={contest.book ? A.parts.learn : A.contest.quran} sub={A.contest.committee} n={result.quran} max={quran * 10} color={GREEN} />
         <Bar testID="result-azkar" title={A.contest.azkar} sub={A.contest.onTime(f.num(result.said), f.num(result.of))} n={result.azkar} max={azkar * 10} color={HUES.amber} />
         <Bar testID="result-prayers" last title={A.contest.prayers} sub={A.contest.prayersFrom} n={result.prayers} max={prayers * 10} color={HUES.blue} />
       </Card>

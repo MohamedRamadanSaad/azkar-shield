@@ -26,6 +26,8 @@ import { TermsGate } from './safety';
 import { RemovalsPage, Stopped } from './removals';
 import { ReportPage } from './report';
 import { BranchesPage, CupsPage, LogPage, WatchPage } from './run';
+import { ContestPart, ContestParts } from './branches';
+import { PartPage } from './parts';
 import { CirclePage, RequestPage, SetWird } from './staff';
 import { academy, currentStaff, currentStudent, useAcademy, useWork } from './store';
 import { Dhikr, PrayersPage, StudentPage } from './student';
@@ -72,6 +74,10 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
         return <ContestTable id={view.id} nav={nav} />;
       case 'contestEdit':
         return <ContestEdit id={view.id} nav={nav} />;
+      case 'contestParts':
+        return <ContestParts id={view.id} nav={nav} />;
+      case 'contestPart':
+        return <ContestPart id={view.id} part={view.part} nav={nav} />;
       case 'marks':
         return <MarksPage id={view.id} />;
       case 'judge':
@@ -136,6 +142,8 @@ export function AcademyScreen({ view, nav }: { view: AcademyView; nav: AcademyNa
       return <ContestPage id={view.id} nav={nav} />;
     case 'send':
       return <Send view={view} nav={nav} />;
+    case 'part':
+      return <PartPage view={view} nav={nav} />;
     case 'certs':
       return <CertsPage />;
     case 'news':

@@ -14,7 +14,7 @@ const clock = () => at(16, 0);
 const press = (id: string) => act(async () => void fireEvent.press(screen.getByTestId(id)));
 const type = (id: string, text: string) => act(async () => void fireEvent.changeText(screen.getByTestId(id), text));
 const see = (id: string) => waitFor(() => expect(screen.getByTestId(id)).toBeTruthy());
-const nav: jest.Mocked<AcademyNav> = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openAzkar: jest.fn() };
+const nav: jest.Mocked<AcademyNav> = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openBook: jest.fn(), openAzkar: jest.fn() };
 let sent: { method: string; path: string; body: unknown }[] = [];
 const open = async (view: AcademyView, role: 'student' | 'teacher' | 'admin', more: Partial<Me> = {}) => {
   const demo = demoAcademyApi(clock, 0, true);

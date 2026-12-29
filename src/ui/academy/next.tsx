@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { answered, contestStage, PRAYER_IDS, type Circle, type CircleStudent, type DayLog, type MyContest, type StaffContest, type TeacherWird } from '../../domain/academy';
+import { answered, byContest, contestName, contestStage, PRAYER_IDS, type Circle, type CircleStudent, type DayLog, type MyContest, type StaffContest, type TeacherWird } from '../../domain/academy';
 import type { CircleInfo } from '../../domain/academyManage';
 import { classDays, type Holiday } from '../../domain/academyFollow';
 import { azkarWindow } from '../../domain/azkarTime';
@@ -17,7 +17,7 @@ import { LiveCountdown } from '../components/LiveCountdown';
 import { useUi } from '../useUi';
 import { clockAt } from './circles';
 import type { Finished } from './daySync';
-import { Avatar, BROWN, Button, Card, dayOf, dayText, GREEN, Pill, rangeText, Row, StarCard, styles as k, Tile, HUES, whole, Wrong } from './kit';
+import { Avatar, BROWN, Button, Card, dayOf, dayText, GREEN, Pill, amountText, Row, StarCard, styles as k, Tile, HUES, whole, Wrong } from './kit';
 import { pageStyles as p } from './sheets';
 import { useAcademy, useWork } from './store';
 import type { AcademyNav } from './views';
@@ -95,7 +95,7 @@ export function NextClass({ data, nav, reload, onAll }: { data: Circle; nav: Aca
               last={i === Math.min(here.length, SHOWN) - 1 && here.length <= SHOWN}
               lead={<Avatar name={x.name} id={x.id} photo={x.photo} />}
               title={x.name}
-              sub={w ? (w.kind === 'review' ? t.reviews : t.recites)(rangeText(w.from, w.to, f)) : t.nothing}
+              sub={w ? (w.kind === 'review' ? t.reviews : t.recites)(amountText(w, f)) : t.nothing}
               onPress={() => nav.go({ at: 'wird', id: x.id })}
               end={w ? <Button testID={`heard-${x.id}`} kind="soft" icon="check" busy={busy && marking === w.id} text={t.heard} onPress={() => heard(w.id)} /> : <Pill text={t.give} />}
             />
@@ -142,10 +142,10 @@ export function StudentNow({ day, finished, wirds, circle, holidays, contests, n
     if (now >= w.start && now < w.end && mark !== 2 && !finished[kind]) return <NowCard title={kind === 'm' ? A.home.morning : A.home.evening} sub={n.until(f.clock(w.end))} button={mark === 1 ? A.home.more : A.home.begin} onPress={() => nav.openAzkar(kind)} />;
   }
   const wird = wirds.find((x) => x.state === 'open' && x.due <= today);
-  if (wird) return <NowCard title={n.wird} sub={rangeText(wird.from, wird.to, f)} button={A.home.recite} onPress={() => nav.go({ at: 'send', kind: 'tasmee', from: wird.from, to: wird.to })} />;
+  if (wird) return <NowCard title={n.wird} sub={amountText(wird, f)} button={A.home.recite} onPress={() => nav.go({ at: 'send', kind: 'tasmee', ...(wird.book ? { book: wird.book } : { from: wird.from, to: wird.to }) })} />;
   const left = day.prayers.excused ? [] : PRAYER_IDS.filter((id) => now >= times[id] && !day.prayers[id]);
   if (left.length && answered(day.prayers) < 5) return <NowCard title={n.prayers} sub={left.map((id) => t.prayers[id]).join(A.comma)} button={n.record} onPress={() => nav.go({ at: 'prayers' })} />;
-  const contest = contests.find((x) => contestStage(x, today) === 'open');
+  const contest = byContest(contests).find((all) => all.every((x) => contestStage(x, today) === 'open'))?.[0];
   if (contest) return <NowCard title={contest.name} sub={A.contest.open} button={A.contest.enterNow} onPress={() => nav.go({ at: 'contest', id: contest.id })} />;
   return null;
 }
@@ -155,5 +155,5 @@ export function ManagerNow({ waiting, waitingText, contests, nav }: { waiting: n
   const { now } = useApp();
   if (waiting) return <NowCard title={waitingText} sub="" button={A.next.requests} onPress={() => nav.go({ at: 'pupils' })} />;
   const due = contests.find((x) => !x.done && x.entrants > 0 && x.test <= dateKey(now));
-  return due ? <NowCard title={due.name} sub={A.next.test} button={A.committee.marks} onPress={() => nav.go({ at: 'contest', id: due.id })} /> : null;
+  return due ? <NowCard title={contestName(due)} sub={A.next.test} button={A.committee.marks} onPress={() => nav.go({ at: 'contest', id: due.id })} /> : null;
 }

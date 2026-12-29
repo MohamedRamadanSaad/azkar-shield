@@ -10,6 +10,7 @@ import { azkarWindow } from './azkarTime';
 import type { CameCount, Child, Drift, Holiday, News } from './academyFollow';
 import type { Exam, HonorRow } from './academyShine';
 import type { AcademyKind, CircleInfo, Links, Perm, Rating } from './academyManage';
+import type { BookPart } from './bookPart';
 import type { SessionRecord } from './stats';
 import type { DayTimes, PrayerId } from './types';
 import { ayahIndex, pageOf } from './wird';
@@ -135,6 +136,8 @@ export interface TeacherWird {
   readonly kind: 'new' | 'review';
   readonly from: Ayah;
   readonly to: Ayah;
+  /** Out of a book of the library, and then the ayahs are 0. The same in a contest and a recitation. */
+  readonly book?: BookPart;
   readonly due: string;
   readonly state: 'open' | 'done';
   readonly doneAt: number;
@@ -164,6 +167,14 @@ export interface Contest {
   readonly name: string;
   readonly from: Ayah;
   readonly to: Ayah;
+  readonly book?: BookPart;
+  /**
+   * «فروع المسابقة» (29 Dec 2026): each branch is a contest of its own, and `group`, the same in all of them, says they
+   * are one, with one name, days and weights. '' and absent: it has no branches. `ages`: full years on the test's day, 0 for no limit.
+   */
+  readonly group?: string;
+  readonly branch?: string;
+  readonly ages?: readonly [from: number, to: number];
   readonly start: string;
   readonly test: string;
   readonly days: number;
@@ -193,6 +204,8 @@ export interface ContestResult {
 export interface MyContest extends Contest {
   readonly number: string | null;
   readonly result: ContestResult | null;
+  /** How many are in it, said of a branch. */
+  readonly entrants?: number;
 }
 /** A day of the contest: 'off' is out of the count (an excuse only she sees). */
 export type DayState = 'full' | 'part' | 'none' | 'off';
@@ -249,6 +262,7 @@ export interface Submission {
   readonly kind: 'tasmee' | 'question';
   readonly from: Ayah;
   readonly to: Ayah;
+  readonly book?: BookPart;
   readonly body: string;
   readonly audio: boolean;
   readonly secs: number;
@@ -537,3 +551,23 @@ export function finishedAs(r: SessionRecord | undefined, times: DayTimes): 'late
 /** «٠:٥٢» in Western digits; the screen writes them the language's way. */
 export const clockOf = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 export const initialOf = (name: string) => name.replace(/^(الشيخ|المعلمة|المعلّمة|الأستاذ|الأستاذة)\s+/, '').charAt(0);
+
+/** «مسابقة رمضان: جزء عمّ» where it is a branch. */
+export const contestName = (x: Contest): string => (x.branch ? `${x.name}: ${x.branch}` : x.name);
+/** The branches of one contest together, each contest with no branches alone, in the order they came. */
+export function byContest<T extends Contest>(list: readonly T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const x of list) {
+    const key = x.group || x.id;
+    const g = groups.get(key);
+    if (g) g.push(x);
+    else groups.set(key, [x]);
+  }
+  return [...groups.values()];
+}
+/** Whether his age on the day of the test lets him into this branch. */
+export function mayEnter(x: Contest, birth: string): boolean {
+  const [from, to] = x.ages ?? [0, 0];
+  const age = ageOn(birth, x.test);
+  return (!from || age >= from) && (!to || age <= to);
+}

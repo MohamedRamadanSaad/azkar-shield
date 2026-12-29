@@ -3,6 +3,7 @@
  * days, the holidays, the announcements and the guardian. What the phone and the server (academies/src/Follow.php) say
  * to each other about it, and the rules the screens need. Pure.
  */
+import type { BookPart } from './bookPart';
 import { AYAH_WEIGHTS, SURAS } from '../data/quranMeta';
 import type { AcademyLook, Ayah, TeacherWird } from './academy';
 import type { CircleInfo } from './academyManage';
@@ -119,7 +120,7 @@ export interface ChildPage {
   readonly wirds: readonly TeacherWird[];
   readonly azkarDays: number;
   readonly openDays: number;
-  readonly words: readonly { readonly from: Ayah; readonly to: Ayah; readonly grade: string; readonly reply: string; readonly at: number }[];
+  readonly words: readonly { readonly from: Ayah; readonly to: Ayah; readonly book?: BookPart; readonly grade: string; readonly reply: string; readonly at: number }[];
   readonly circle: Pick<CircleInfo, 'id' | 'name' | 'days' | 'time' | 'way' | 'teacher'> | null;
   readonly holidays: readonly Holiday[];
   readonly news: readonly News[];

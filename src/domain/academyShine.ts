@@ -50,7 +50,8 @@ const PAGE = AYAH_WEIGHTS.reduce((a, b) => a + b, 0) / TOTAL_PAGES;
 /** Pages by the letters in them, to the half: a third of a page read three times is one page, not three. */
 export function pagesDone(row: Pick<ReportRow, 'done'>, kind: 'new' | 'review'): number {
   let sum = 0;
-  for (const x of row.done) if (x.kind === kind) for (let g = ayahIndex(...x.from); g <= ayahIndex(...x.to); g++) sum += AYAH_WEIGHTS[g];
+  // What is out of a book is no page of the mushaf.
+  for (const x of row.done) if (x.kind === kind && x.from[0]) for (let g = ayahIndex(...x.from); g <= ayahIndex(...x.to); g++) sum += AYAH_WEIGHTS[g];
   return Math.round((2 * sum) / PAGE) / 2;
 }
 /** Out of a hundred, of the times written; an excuse is not held against him. Null when nothing was written. */

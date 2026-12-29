@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { SAHABA } from '../../data/sahaba';
-import { ageOn, clockOf, validRange, type Ayah, type Circle, type CircleStudent, type SchoolYear } from '../../domain/academy';
+import { ageOn, clockOf, type Circle, type CircleStudent, type SchoolYear } from '../../domain/academy';
 import { isManager } from '../../domain/academyManage';
+import type { Amount } from '../../domain/bookPart';
 import { classDays, holidayOn, lostWhy } from '../../domain/academyFollow';
 import { dateKey } from '../../domain/sessions';
 import { addDaysToKey } from '../../domain/wird';
@@ -14,11 +15,12 @@ import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
 import { useBackStep } from '../backSteps';
+import { useLibrary } from '../library/useLibrary';
 import { useUi } from '../useUi';
 import { PickSheet, SahabiStory } from './join';
 import { openWhatsApp } from './whatsapp';
-import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, rangeText, Row, styles as k, Tile, Wrong } from './kit';
-import { RangePicker } from './RangePicker';
+import { Asking, Avatar, Button, Card, Check, Chips, dayText, Field, Heading, Hint, HUES, Input, Numbers, Page, Pill, amountText, Row, styles as k, Tile, Wrong } from './kit';
+import { amountBody, AmountPicker, goodAmount } from './parts';
 import { pageStyles as p } from './sheets';
 import { Report } from './safety';
 import { academy, useAcademy, useAsk, useStaff, useWork } from './store';
@@ -118,7 +120,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
       {tab === 'students' ? (
         data.students.length ? (
           <Filtered key="students" id="students" items={data.students} nameOf={(x) => x.name} groups={[opens, ...groups]}>{(some) => <Card>
-            {some.map((x, i) => <Row key={x.id} testID={`student-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={`${x.lastWird ? A.circle.lastWird(rangeText(x.lastWird.from, x.lastWird.to, f)) : A.circle.noWird}\n${A.circle.azkar(f.num(x.azkarDays))}`} end={<Pill text={A.circle.setWird} />} onPress={() => nav.go({ at: 'wird', id: x.id })} />)}
+            {some.map((x, i) => <Row key={x.id} testID={`student-${x.id}`} last={i === some.length - 1} lead={<Avatar name={x.name} id={x.id} photo={x.photo} />} title={x.name} sub={`${x.lastWird ? A.circle.lastWird(amountText(x.lastWird, f)) : A.circle.noWird}\n${A.circle.azkar(f.num(x.azkarDays))}`} end={<Pill text={A.circle.setWird} />} onPress={() => nav.go({ at: 'wird', id: x.id })} />)}
           </Card>}</Filtered>
         ) : <Hint center>{A.circle.noStudents}</Hint>
       ) : null}
@@ -128,7 +130,7 @@ export function CirclePage({ nav }: { nav: AcademyNav }) {
             byCircle<(typeof inbox)[number]>(data.circles ?? [], (x) => sender(x)?.circleId ?? ''),
             { ...byGender<{ gender: string }>(), has: (x, v) => sender(x)?.gender === v },
           ]}>{(some) => <Card>
-            {some.map((x, i, all) => <Row key={x.id} testID={`inbox-${x.id}`} last={i === all.length - 1} lead={<Avatar name={nameOf(x.student)} />} title={nameOf(x.student)} sub={x.kind === 'tasmee' ? rangeText(x.from, x.to, f) : x.body} end={x.kind === 'tasmee' ? <Pill text={f.num(clockOf(x.secs))} /> : undefined} onPress={() => nav.go({ at: 'review', id: x.id })} />)}
+            {some.map((x, i, all) => <Row key={x.id} testID={`inbox-${x.id}`} last={i === all.length - 1} lead={<Avatar name={nameOf(x.student)} />} title={nameOf(x.student)} sub={x.kind === 'tasmee' ? amountText(x, f) : x.body} end={x.kind === 'tasmee' ? <Pill text={f.num(clockOf(x.secs))} /> : undefined} onPress={() => nav.go({ at: 'review', id: x.id })} />)}
           </Card>}</Filtered>
         ) : <Hint center>{tab === 'tasmee' ? A.circle.noTasmee : A.circle.noQuestions}</Hint>
       ) : null}
@@ -220,9 +222,10 @@ export function RequestPage({ id, nav }: { id: string; nav: AcademyNav }) {
 }
 
 /** Opens on the last wird, so the sheikh moves on from it; else on al-Naba. */
-function startRange(x: CircleStudent | undefined): { from: Ayah; to: Ayah } {
+function startAmount(x: CircleStudent | undefined): Amount {
   const last = x?.lastWird;
-  return last ? { from: last.from, to: last.to } : { from: [78, 1], to: [78, 40] };
+  const naba = { from: [78, 1], to: [78, 40] } as const;
+  return !last ? naba : last.book ? { ...naba, book: last.book } : { from: last.from, to: last.to };
 }
 
 /** A day on its own button starts with a capital: «lundi» is a word inside a sentence. */
@@ -242,13 +245,14 @@ function WirdForm({ student, all, nav, reload }: { student: CircleStudent; all: 
   const { api } = useAcademy();
   const today = dateKey(now);
   const [kind, setKind] = useState<'new' | 'review'>('new');
-  const [range, setRange] = useState(() => startRange(student));
+  const [amount, setAmount] = useState(() => startAmount(student));
+  const { books } = useLibrary();
   const [due, setDue] = useState(addDaysToKey(today, 1));
   const [weekly, setWeekly] = useState<'once' | 'weekly'>('once');
   const [others, setOthers] = useState<readonly string[]>([]);
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useWork();
-  const good = validRange(range.from, range.to);
+  const good = goodAmount(amount, books);
   const colors = { track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.ink };
   return (
     <Page
@@ -257,22 +261,22 @@ function WirdForm({ student, all, nav, reload }: { student: CircleStudent; all: 
         <>
           {error ? <Wrong>{A.error(error)}</Wrong> : null}
           <Button testID="wird-send" text={A.wird.send} busy={busy} disabled={!good} onPress={() => void run(async () => {
-            await api.send('POST', 'wirds', { students: [student.id, ...others], kind, from: range.from, to: range.to, due, weeks: weekly === 'weekly' ? 4 : 1 });
+            await api.send('POST', 'wirds', { students: [student.id, ...others], kind, ...amountBody(amount), due, weeks: weekly === 'weekly' ? 4 : 1 });
             nav.back();
           })} />
         </>
       }
     >
       <Card>
-        <Row lead={<Avatar name={student.name} />} title={student.name} sub={student.lastWird ? A.circle.lastWird(rangeText(student.lastWird.from, student.lastWird.to, f)) : A.circle.noWird} />
+        <Row lead={<Avatar name={student.name} />} title={student.name} sub={student.lastWird ? A.circle.lastWird(amountText(student.lastWird, f)) : A.circle.noWird} />
         <Row testID="wird-plan" lead={<Tile icon="calendar" hue={HUES.green} />} title={A.follow.plan.title} sub={A.follow.plan.row} onPress={() => nav.go({ at: 'plan', id: student.id })} />
         <Row last testID="wird-guardian" lead={<Tile icon="careHeart" hue={HUES.violet} />} title={A.follow.guardian.title} sub={student.guardianPhone ? `\u2066+${student.guardianPhone}\u2069` : A.follow.guardian.noneStaff} onPress={() => setGuardian(true)} />
       </Card>
       <GuardianSheet key={String(guardian)} student={student.id} phone={student.guardianPhone ?? ''} visible={guardian} onClose={() => setGuardian(false)} onSaved={reload} />
       <Heading>{A.wird.kind}</Heading>
       <Segmented testID="wird-kind" fill label={A.wird.kind} options={[{ value: 'new', label: A.home.new }, { value: 'review', label: A.home.review }]} value={kind} onChange={setKind} colors={colors} />
-      <RangePicker from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
-      {good ? null : <Wrong>{A.wird.bad}</Wrong>}
+      <AmountPicker value={amount} onChange={setAmount} />
+      {good || amount.book ? null : <Wrong>{A.wird.bad}</Wrong>}
       <Heading>{A.wird.when}</Heading>
       <Chips testID="wird-due" label={A.wird.when} options={Array.from({ length: 7 }, (_, i) => addDaysToKey(today, i)).map((d) => ({ value: d, label: capital(dayText(d, today, f)) }))} value={due} onPick={setDue} />
       <Heading>{A.wird.repeat}</Heading>

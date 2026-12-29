@@ -2,17 +2,19 @@
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { clockOf, GRADES, validRange, type Ayah, type Circle, type Grade, type Note, type Submission } from '../../domain/academy';
+import { clockOf, GRADES, type Circle, type Grade, type Note, type Submission } from '../../domain/academy';
+import type { Amount } from '../../domain/bookPart';
 import { dateKey } from '../../domain/sessions';
 import { academyText as A } from '../../i18n/academy';
 import { voice, VOICE } from '../../services/academyVoice';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
 import { Segmented } from '../components/Segmented';
+import { useLibrary } from '../library/useLibrary';
 import { useUi } from '../useUi';
 import { Filtered } from './filter';
-import { Asking, Avatar, Button, Card, Chips, Field, Heading, Hint, HUES, Input, Page, Pill, rangeText, Row, styles as k, Tile, useRed, Wrong } from './kit';
-import { RangePicker } from './RangePicker';
+import { Asking, Avatar, Button, Card, Chips, Field, Heading, Hint, HUES, Input, Page, Pill, amountText, Row, styles as k, Tile, useRed, Wrong } from './kit';
+import { amountBody, AmountPicker, goodAmount } from './parts';
 import { Report } from './safety';
 import { pageStyles as p } from './sheets';
 import { currentStaff, useAcademy, useAsk, useWork, useStudent } from './store';
@@ -117,18 +119,19 @@ export function Send({ view, nav }: { view: Extract<AcademyView, { at: 'send' }>
   const { api } = useAcademy();
   const student = useStudent();
   const [kind, setKind] = useState(view.kind);
-  const [range, setRange] = useState<{ from: Ayah; to: Ayah }>({ from: view.from ?? [78, 1], to: view.to ?? [78, 40] });
+  const [amount, setAmount] = useState<Amount>({ from: view.from ?? [78, 1], to: view.to ?? [78, 40], ...(view.book ? { book: view.book } : {}) });
+  const { books } = useLibrary();
   const [take, setTake] = useState<Take | null>(null);
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
   const { busy, error, run } = useWork();
   // The words went up and the sound did not: the next press sends the sound alone.
   const begun = useRef<{ id: string; what: string } | null>(null);
-  const good = validRange(range.from, range.to);
+  const good = goodAmount(amount, books);
   const ready = kind === 'question' ? text.trim().length > 0 : !!take && good;
   const send = () =>
     void run(async () => {
-      const body = { student: student.id, kind, body: text.trim(), ...(kind === 'tasmee' ? range : {}) };
+      const body = { student: student.id, kind, body: text.trim(), ...(kind === 'tasmee' ? amountBody(amount) : {}) };
       const what = JSON.stringify(body);
       if (begun.current?.what !== what) begun.current = { id: (await api.send<{ id: string }>('POST', 'submissions', body)).id, what };
       if (kind === 'tasmee' && take) await api.putAudio(`submissions/${begun.current.id}/audio`, take.uri, take.secs);
@@ -161,8 +164,8 @@ export function Send({ view, nav }: { view: Extract<AcademyView, { at: 'send' }>
       {kind === 'tasmee' ? (
         <>
           <Heading>{A.send.range}</Heading>
-          <RangePicker from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
-          {good ? null : <Wrong>{A.send.badRange}</Wrong>}
+          <AmountPicker value={amount} onChange={setAmount} />
+          {good || amount.book ? null : <Wrong>{A.send.badRange}</Wrong>}
           <Recorder take={take} onTake={setTake} />
         </>
       ) : null}
@@ -195,7 +198,7 @@ export function Replies({ nav }: { nav: AcademyNav }) {
         return (
           <Card key={x.id} testID={`reply-${x.id}`}>
             <View style={k.gap}>
-              <Row last lead={<Tile icon={x.kind === 'tasmee' ? 'mic' : 'ask'} hue={x.kind === 'tasmee' ? HUES.green : HUES.blue} />} title={x.kind === 'tasmee' ? rangeText(x.from, x.to, f) : A.replies.question} sub={f.dayMonth(new Date(x.createdAt * 1000))} end={x.state === 'new' ? <Pill hue={HUES.amber} text={A.replies.waiting} /> : x.grade ? <Pill hue={HUE[x.grade]} text={A.grade[x.grade]} /> : undefined} />
+              <Row last lead={<Tile icon={x.kind === 'tasmee' ? 'mic' : 'ask'} hue={x.kind === 'tasmee' ? HUES.green : HUES.blue} />} title={x.kind === 'tasmee' ? amountText(x, f) : A.replies.question} sub={f.dayMonth(new Date(x.createdAt * 1000))} end={x.state === 'new' ? <Pill hue={HUES.amber} text={A.replies.waiting} /> : x.grade ? <Pill hue={HUE[x.grade]} text={A.grade[x.grade]} /> : undefined} />
               {x.body ? <Text style={[p.story, { color: c.ink }]}>{x.body}</Text> : null}
               {x.kind === 'tasmee' ? <Player id={`sound:${x.id}`} source={x.audio ? sound : null} secs={x.secs} marks={x.notes.map((n) => n.at)} /> : null}
               {x.reply ? (
@@ -270,7 +273,7 @@ export function Review({ id, nav }: { id: string; nav: AcademyNav }) {
     >
       <Card>
         <View style={k.gap}>
-          <Row last lead={<Avatar name={who?.name ?? ''} />} title={who?.name ?? ''} sub={tasmee ? rangeText(x.from, x.to, f) : A.replies.question} />
+          <Row last lead={<Avatar name={who?.name ?? ''} />} title={who?.name ?? ''} sub={tasmee ? amountText(x, f) : A.replies.question} />
           {x.body ? <Text style={[p.story, { color: c.ink }]}>{x.body}</Text> : null}
           {tasmee ? <Player id={key} source={x.audio ? st.api.audio(`submissions/${x.id}/audio`) : null} secs={x.secs} marks={notes.map((n) => n.at)} /> : null}
           <Report kind={tasmee ? 'recording' : 'question'} id={x.id} name={who?.name} />

@@ -20,7 +20,7 @@ const back = (n: number) => addDaysToKey(today, -n);
 const press = (id: string) => act(async () => void fireEvent.press(screen.getByTestId(id)));
 const type = (id: string, text: string) => act(async () => void fireEvent.changeText(screen.getByTestId(id), text));
 const see = (id: string) => waitFor(() => expect(screen.getByTestId(id)).toBeTruthy());
-const nav: jest.Mocked<AcademyNav> = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openAzkar: jest.fn() };
+const nav: jest.Mocked<AcademyNav> = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openBook: jest.fn(), openAzkar: jest.fn() };
 const PIC = 'data:image/webp;base64,AAAA';
 
 /** One page, as someone who is in. */
