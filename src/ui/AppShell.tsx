@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AcademyAlert } from '../domain/academy';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { bookIndexOf } from '../domain/riyadh';
+import { LIBRARY_TEXT } from '../i18n/library';
 import type { HeadingSource } from '../services/heading';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
@@ -26,7 +27,7 @@ import { academyTitle, type AcademyView } from './academy/views';
 import { WhoBadge, whoIsIn } from './academy/who';
 import { dateKey } from '../domain/sessions';
 import { settleActive, switchProgram } from '../domain/talib';
-import { alertTarget, hasOwnHeader, isRiyadh, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
+import { alertTarget, hasOwnHeader, isRiyadh, libraryHome, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
@@ -140,7 +141,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const insets = useSafeAreaInsets();
   /** «جديد» seen: the badge in «المزيد» goes. */
-  const markSeen = (key: 'wird' | 'riyadh') => {
+  const markSeen = (key: 'wird' | 'riyadh' | 'library') => {
     if (!settings[key].seen) updateSettings((s) => ({ ...s, [key]: { ...s[key], seen: true } }));
   };
   const storeBuild = useStoreBuild();
@@ -205,7 +206,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   });
 
   // The same list until something in it changes, so the bar is not drawn again with every page (memo in TabBar).
-  const fresh = !settings.riyadh.seen || !settings.wird.seen;
+  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen || !settings.library.mutunSeen;
   const tabs = useMemo<TabItem<TabKey>[]>(() => [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
@@ -239,6 +240,15 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'riyadh', label: t.riyadh.title, icon: 'riyadh' as const, group: 'reading' as const, color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: isRiyadh(route), onPress: () => {
       markSeen('riyadh');
       go({ name: 'riyadh' });
+    } },
+    // «المتون» then «المكتبة الإسلامية» after رياض الصالحين (Mohamed, 29 Dec).
+    { key: 'mutun', label: LIBRARY_TEXT[settings.language].mutun, icon: 'scroll' as const, group: 'reading' as const, color: SECTION_COLORS.mutun, badge: settings.library.mutunSeen ? undefined : t.wird.newBadge, selected: libraryHome(route) === 'mutun', onPress: () => {
+      if (!settings.library.mutunSeen) updateSettings((s) => ({ ...s, library: { ...s.library, mutunSeen: true } }));
+      go({ name: 'mutun' });
+    } },
+    { key: 'library', label: LIBRARY_TEXT[settings.language].title, icon: 'books' as const, group: 'reading' as const, color: SECTION_COLORS.library, badge: settings.library.seen ? undefined : t.wird.newBadge, selected: libraryHome(route) === 'library', onPress: () => {
+      markSeen('library');
+      go({ name: 'library' });
     } },
     // «البرامج» (Mohamed, 27 Dec): what goes on from day to day, «طالب العلم» and the academies with their contests.
     { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
@@ -349,7 +359,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
-                : undefined
+                : route.name === 'libraryRead'
+                  ? { onPress: () => setRiyadhMenu(true), a11y: LIBRARY_TEXT[settings.language].index, testID: 'library-menu', color: SECTION_COLORS.library }
+                  : undefined
             }
             rtl={rtl}
           />

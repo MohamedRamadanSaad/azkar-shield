@@ -1,3 +1,4 @@
+import type { LibrarySettings } from './library';
 import type { RiyadhSettings } from './riyadh';
 /** Shared domain types. Pure TypeScript — no React Native imports here. */
 
@@ -238,6 +239,8 @@ export interface Settings {
   readonly hisnLast: number | null;
   /** رياض الصالحين: favourites, notes, last page and reading size. */
   readonly riyadh: RiyadhSettings;
+  /** «المكتبة الإسلامية» and «المتون» (domain/library). */
+  readonly library: LibrarySettings;
   /** موسوعة الأحاديث: starred hadith ids, oldest first. */
   readonly hadithFavorites: readonly number[];
   /** موسوعة الأحاديث: the hadith opened last («أكمل من حيث توقفت»). */

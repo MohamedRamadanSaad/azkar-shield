@@ -12,6 +12,10 @@ import type { TiltSource } from '../../services/tilt';
 import { useApp } from '../../state/AppState';
 import type { Route } from '../routes';
 import { HADITH_ROUTES, isRiyadh, isTalib } from '../routes';
+import { BookScreen } from '../library/BookScreen';
+import { LibraryDrawer } from '../library/LibraryDrawer';
+import { LibraryScreen, MutunScreen, ShelfScreen } from '../library/LibraryScreens';
+import { ReaderScreen } from '../library/ReaderScreen';
 import { SECTION_COLORS } from '../components/ColorTile';
 import type { IconName } from '../components/Icon';
 import { hadithData, hadithReady } from '../hadithData';
@@ -54,6 +58,7 @@ export interface RouteViewProps {
   openAzkar: (kind: SessionKind, essential?: boolean, at?: number) => void;
   /** The adhan screen is up: the Talib popup waits. */
   adhanShown: boolean;
+  /** The open book's index from the side: رياض الصالحين's, or a book's of the library. */
   riyadhMenu: boolean;
   setRiyadhMenu: (open: boolean) => void;
   /** «المهملات» of «برامجي», opened from the bin at the top. */
@@ -130,6 +135,32 @@ function Pages(props: RouteViewProps) {
       />
       {route.name === 'riyadhBook' && <RiyadhBookScreen book={route.book} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
       {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
+      {route.name === 'library' && (
+        <LibraryScreen
+          onShelfOpen={(shelf) => go({ name: 'libraryShelf', shelf })}
+          onBook={(id) => go({ name: 'libraryBook', id, back: route })}
+          onPlace={(id, at, block) => go({ name: 'libraryRead', id, at, block, back: { name: 'libraryBook', id, back: route } })}
+        />
+      )}
+      {route.name === 'mutun' && (
+        <MutunScreen
+          onBook={(id) => go({ name: 'libraryBook', id, back: route })}
+          onPlace={(id, at, block) => go({ name: 'libraryRead', id, at, block, back: { name: 'libraryBook', id, back: route } })}
+        />
+      )}
+      {route.name === 'libraryShelf' && <ShelfScreen shelf={route.shelf} onBook={(id) => go({ name: 'libraryBook', id, back: route })} />}
+      {route.name === 'libraryBook' && <BookScreen key={route.id} id={route.id} onRead={(at) => go({ name: 'libraryRead', id: route.id, at, back: route })} onGone={() => setRoute(route.back)} />}
+      {route.name === 'libraryRead' && (
+        <ReaderScreen key={`${route.id}-${route.at}`} id={route.id} at={route.at} block={route.block} onOpen={(at) => go({ name: 'libraryRead', id: route.id, at, back: route.back })} onMissing={() => setRoute(route.back)} />
+      )}
+      {route.name === 'libraryBook' || route.name === 'libraryRead' ? (
+        <LibraryDrawer
+          visible={riyadhMenu}
+          onClose={() => setRiyadhMenu(false)}
+          id={route.id}
+          onRead={(at) => go({ name: 'libraryRead', id: route.id, at, back: route.name === 'libraryRead' ? route.back : route })}
+        />
+      ) : null}
       {route.name === 'academy' && (
         <AcademyScreen
           view={route.view}

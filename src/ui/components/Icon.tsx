@@ -48,6 +48,7 @@ export const ICONS = {
   /** Ending a Talib programme (Mohamed, 21 Dec). */
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   restart: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7',
+  download: 'M12 4v11M7 10.5l5 5 5-5M5 20h14',
   close: 'M6 6l12 12M18 6 6 18',
   /** Chevrons for «go» affordances; `back`/`forward` are logical and flipped for RTL by the caller. */
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2',
