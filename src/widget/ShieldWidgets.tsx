@@ -30,7 +30,7 @@ import { wxOf, wxToneOf, type Rect } from '../art/weatherOver';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { boardSvg, shieldSvg } from './svg';
 
-export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird', all: 'AzkarAll' } as const;
+export const WIDGET_NAMES = { shield: 'AzkarShield', times: 'AzkarTimes', board: 'AzkarBoard', wird: 'AzkarWird', all: 'AzkarAll', hadith: 'AzkarHadith', alerts: 'AzkarAlerts' } as const;
 
 /** Opens the app on the wird (handled by AppShell through Linking). */
 export const WIRD_URI = 'muslimshield://wird';

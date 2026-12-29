@@ -43,7 +43,7 @@ export function PreAlarmSheet({ prayer, at, onClose, pickers }: Props) {
   const { t, f, rtl, lang, tokens: c } = useUi();
   // The draft is taken when the sheet opens; later setting changes come through save.
   const [draft, setDraft] = useState<PreAlarm>(() => settings.preAlarms[prayer]);
-  // «مقاطع مختارة»: what is on the phone, and the list as it last came.
+  // «مختارات صوتية»: what is on the phone, and the list as it last came.
   const { clips, get, getting, failed } = useClips(false);
   const [playing, setPlaying] = useState(false);
   const [pickError, setPickError] = useState(false);

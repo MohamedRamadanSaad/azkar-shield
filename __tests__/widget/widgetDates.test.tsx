@@ -27,7 +27,8 @@ function texts(n: Node, avail: number, out: { text: string; fs: number; avail: n
   return out;
 }
 
-const NAMES = [...Object.values(WIDGET_NAMES), ...(Object.values(PRAYER_WIDGET_NAMES) as string[])];
+// The hadith and the alerts carry no date: all their room is for their own words.
+const NAMES = [...Object.values(WIDGET_NAMES).filter((n) => n !== WIDGET_NAMES.hadith && n !== WIDGET_NAMES.alerts), ...(Object.values(PRAYER_WIDGET_NAMES) as string[])];
 /** The smallest size Android lets each widget be resized to. */
 const MIN: Record<string, { width: number; height: number }> = {
   AzkarTimes: { width: 250, height: 110 },
@@ -35,6 +36,8 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
   AzkarAll: { width: 250, height: 110 },
+  AzkarHadith: { width: 250, height: 110 },
+  AzkarAlerts: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
   PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },

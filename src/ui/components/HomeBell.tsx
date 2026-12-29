@@ -68,7 +68,7 @@ export function HomeBell(p: Props) {
   const lang = settings.language;
   const today = dateKey(now);
   const s = settings.talib;
-  const written = !s.on || (s.cue?.day === today && (!s.quiz || s.quizCue?.day === today));
+  const written = !s.on || (s.cue?.day === today && s.card?.day === today && (!s.quiz || s.quizCue?.day === today));
   useLoaded(() => !talibOn || written || hadithReady(lang), () => void hadithData(lang), TALIB_LOAD_MS, true);
   if (!talibOn) return <BellOf {...p} talibWaits={false} />;
   return !deferral.on || hadithReady(lang) ? <WithTalib {...p} /> : <BellOf {...p} talibWaits={[settings.talib, ...settings.talibPrograms].some((x) => waitsToday(x, today))} />;

@@ -31,7 +31,8 @@ function base(lang: Settings['language'] = 'ar'): Snapshot {
   return withWeather(buildSnapshot(DAY, s, EMPTY_PROGRESS), reading, DAY.getTime());
 }
 const PRAYER = Object.values(PRAYER_WIDGET_NAMES) as string[];
-const NAMES = [...Object.values(WIDGET_NAMES), ...PRAYER];
+// «الكل في واحد» draws the dashboard's own card in a narrower room (sizes covered here); the hadith and the alerts have no sky.
+const NAMES = [...Object.values(WIDGET_NAMES).filter((n) => ![WIDGET_NAMES.all, WIDGET_NAMES.hadith, WIDGET_NAMES.alerts].includes(n as never)), ...PRAYER];
 // From the smallest each can be (2×2, 3×2, 4×2 on a 320-wide phone) to a large tablet cell.
 const SIZES = [
   { width: 110, height: 110 },

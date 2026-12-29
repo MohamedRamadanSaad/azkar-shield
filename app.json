@@ -135,7 +135,7 @@
             {
               "name": "AzkarAll",
               "label": "درع المسلم: الكل في واحد",
-              "description": "المواقيت وورد الختمة وأذكار اليوم في ويدجت واحد، تبدّل بينها بسهمين",
+              "description": "المواقيت وحديث اليوم وورد الختمة والتنبيهات في ويدجت واحد، تبدّل بينها بسهمين",
               "minWidth": "@dimen/widget_full_width",
               "minHeight": "110dp",
               "minResizeWidth": "250dp",
@@ -147,6 +147,38 @@
               "maxResizeWidth": "2000dp",
               "maxResizeHeight": "2000dp",
               "previewImage": "./assets/widget-previews/azkarall.png"
+            },
+            {
+              "name": "AzkarHadith",
+              "label": "درع المسلم: حديث اليوم",
+              "description": "حديث اليوم كاملًا من برنامجك في «طالب العلم»",
+              "minWidth": "@dimen/widget_full_width",
+              "minHeight": "110dp",
+              "minResizeWidth": "250dp",
+              "minResizeHeight": "110dp",
+              "targetCellWidth": "@integer/widget_full_columns",
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/azkarhadith.png"
+            },
+            {
+              "name": "AzkarAlerts",
+              "label": "درع المسلم: التنبيهات",
+              "description": "ما ينتظرك اليوم والتنبيهات القادمة بأوقاتها",
+              "minWidth": "@dimen/widget_full_width",
+              "minHeight": "110dp",
+              "minResizeWidth": "250dp",
+              "minResizeHeight": "110dp",
+              "targetCellWidth": "@integer/widget_full_columns",
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "maxResizeWidth": "2000dp",
+              "maxResizeHeight": "2000dp",
+              "previewImage": "./assets/widget-previews/azkaralerts.png"
             },
             {
               "name": "AzkarShield",

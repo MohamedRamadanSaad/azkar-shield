@@ -129,7 +129,9 @@ export function useNotificationTargets(opens: AzkarOpenSource | undefined, toNud
  * azkar; the alarm at the adhan opens muslimshield://adhan/<prayer> («إظهار شاشة الأذان»); an academy's
  * invitation opens muslimshield://circle/<code>.
  */
-export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openCircle: (code: string) => void): void {
+export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void, showAdhan: (p: PrayerId) => void, openCircle: (code: string) => void, openTalib: (target: string) => void): void {
+  const talib = useRef(openTalib);
+  talib.current = openTalib;
   useEffect(() => {
     const open = (url: string | null | undefined) => {
       const link = parseDeepLink(url);
@@ -138,6 +140,7 @@ export function useAppLinks(toNudge: () => boolean, setRoute: (r: Route) => void
       if (link.adhan) showAdhan(link.adhan);
       if (link.circle) openCircle(link.circle);
       if (link.cup) setRoute({ name: 'home' });
+      if (link.talib && !toNudge()) talib.current(link.talib);
     };
     Linking.getInitialURL().then(open).catch(() => undefined);
     const sub = Linking.addEventListener('url', (e) => open(e.url));

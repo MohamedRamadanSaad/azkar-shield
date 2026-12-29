@@ -30,7 +30,8 @@ function base(lang: Settings['language']): Snapshot {
   const reading = { at: DAY.getTime() - 60_000, lat: roundCoord(s.location.latitude), lon: roundCoord(s.location.longitude), temp: 6, max: 18, min: 5, code: 0, day: true };
   return withWeather(buildSnapshot(DAY, s, EMPTY_PROGRESS), reading, DAY.getTime());
 }
-const NAMES = [...Object.values(WIDGET_NAMES), ...(Object.values(PRAYER_WIDGET_NAMES) as string[])];
+// The hadith and the alerts have no sky.
+const NAMES = [...Object.values(WIDGET_NAMES).filter((n) => n !== WIDGET_NAMES.hadith && n !== WIDGET_NAMES.alerts), ...(Object.values(PRAYER_WIDGET_NAMES) as string[])];
 const SIZES = [
   { width: 110, height: 110 },
   { width: 150, height: 110 },
@@ -47,6 +48,8 @@ const MIN: Record<string, { width: number; height: number }> = {
   AzkarBoard: { width: 250, height: 180 },
   AzkarWird: { width: 250, height: 110 },
   AzkarAll: { width: 250, height: 110 },
+  AzkarHadith: { width: 250, height: 110 },
+  AzkarAlerts: { width: 250, height: 110 },
   PrayerWide: { width: 180, height: 110 },
   PrayerLine: { width: 180, height: 110 },
   PrayerList: { width: 250, height: 110 },

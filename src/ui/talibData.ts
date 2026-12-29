@@ -14,6 +14,7 @@ import { riyadhBooks } from '../domain/riyadh';
 import { dateKey } from '../domain/sessions';
 import { refOf } from '../domain/wird';
 import {
+  CUE_MAX,
   STAGE_SIZE,
   changeProgram,
   currentStage,
@@ -26,6 +27,8 @@ import {
   newLeft,
   phaseOf,
   type Phase,
+  type TalibCard,
+  type TalibSaying,
   type TalibState,
 } from '../domain/talib';
 import {
@@ -314,13 +317,30 @@ export function useTalib(): TalibView {
   const first = [...nextNew, ...due].find((x) => x.kind !== 'quran');
   // The whole hadith (Mohamed, 16 Dec: «يظهر كامل» on the lock screen and over the screen); only a
   // very long one is cut, at a word, well past what a notification shows expanded.
-  const cueText = first?.matn ? opening(first.matn, 700) : null;
+  const cueText = first?.matn ? opening(first.matn, CUE_MAX) : null;
   useEffect(() => {
     if (!s.on) return;
     const want = cueText ? { day: today, text: cueText } : null;
     if (s.cue?.day === want?.day && s.cue?.text === want?.text) return;
     update((x) => ({ ...x, cue: want }));
   }, [s.on, cueText, today]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The widgets' hadith, whole: today's lesson, else the one learned today, else one due for review; and the
+  // next of the programme for the days the app stays closed. A verse is not a hadith: it is passed over.
+  const learnedToday = s.items.filter((i) => i.learned === today && kindOf(i.id) !== 'quran').pop();
+  const isSaying = (id: number) => kindOf(id) !== 'quran';
+  const cardIds = [nextIds.find(isSaying) ?? learnedToday?.id ?? dueIds.find(isSaying), pool.find(isSaying)] as const;
+  const cardDone = !nextIds.some(isSaying) && !!learnedToday;
+  useEffect(() => {
+    if (!s.on) return;
+    const saying = (id: number | undefined): TalibSaying | null => {
+      const e = id === undefined ? null : byId(id);
+      return e?.matn ? { id: e.id, lead: e.lead, matn: e.matn, source: e.source } : null;
+    };
+    const want: TalibCard = { day: today, now: saying(cardIds[0]), done: cardDone, next: saying(cardIds[1]) };
+    if (JSON.stringify(want) === JSON.stringify(s.card)) return;
+    update((x) => ({ ...x, card: want }));
+  }, [s.on, s.id, s.card, cardIds[0], cardIds[1], cardDone, today, byId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The day's notification question, from what this programme learned, never another's (Mohamed, 26
   // Dec); sayings only, made once a day.

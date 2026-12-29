@@ -1,11 +1,16 @@
-/** «الكل في واحد» (Mohamed, 28 Dec, ب): three cards in one widget, turned by the launcher itself. */
+/**
+ * «الكل في واحد» (Mohamed, 28 and 29 Dec): the prayers, the day's hadith whole, the khatma and the alerts in
+ * one widget, turned by the launcher itself; the hadith and the alerts also as widgets of their own.
+ */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { buildSnapshot, withWeather, type Snapshot } from '../../src/domain/snapshot';
-import type { Settings } from '../../src/domain/types';
-import { allRoom, AllWidget } from '../../src/widget/AllWidget';
+import { CUE_MAX, DEFAULT_TALIB, cleanTalib, matnOf, widgetHadith, type TalibSaying, type TalibState } from '../../src/domain/talib';
+import type { Lang, Settings } from '../../src/domain/types';
+import { HADITHS } from '../../src/data/hadeethenc';
+import { besideRail } from '../../src/widget/cards';
 import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
 import app from '../../app.json';
@@ -14,40 +19,43 @@ const { buildWidgetTree } = require('react-native-android-widget/lib/commonjs/ap
 
 interface Node { type: string; props: Record<string, unknown> & { clickAction?: string; clickActionData?: Record<string, unknown>; accessibilityLabel?: string; text?: string }; children?: Node[] }
 const flat = (n: Node): Node[] => [n, ...(n.children ?? []).flatMap(flat)];
-const snap = (over: Partial<Settings> = {}, done = 16) => buildSnapshot(new Date(2026, 11, 28, 18, 0), { ...DEFAULT_SETTINGS, onboarded: true, ...over }, { buckets: { 'm:2026-12-28': AZKAR.map((z) => z.repeat), 'e:2026-12-28': AZKAR.map((z, i) => (i < done ? z.repeat : 0)) } });
-const cardsOf = (s: Snapshot, size = { width: 340, height: 170 }) => {
-  const root = buildWidgetTree(renderWidgetFor(WIDGET_NAMES.all, s, size)) as Node;
+const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
+const TODAY = '2026-12-28';
+const sayings: TalibSaying[] = HADITHS.filter((h) => matnOf(h)).map((h) => ({ id: h.id, lead: h.text.slice(0, h.text.indexOf('«')).trim(), matn: matnOf(h)!, source: `${h.attribution} (${h.grade})` }));
+const byLength = [...sayings].sort((a, b) => a.matn.length - b.matn.length);
+const short = byLength[10];
+const longest = byLength[byLength.length - 1];
+const talib = (over: Partial<TalibState> = {}): TalibState => ({ ...DEFAULT_TALIB, on: true, card: { day: TODAY, now: short, done: false, next: byLength[20] }, ...over });
+const snap = (over: Partial<Settings> = {}, done = 16, at = new Date(2026, 11, 28, 18, 0)) => buildSnapshot(at, { ...DEFAULT_SETTINGS, onboarded: true, talib: talib(), ...over }, { buckets: { 'm:2026-12-28': AZKAR.map((z) => z.repeat), 'e:2026-12-28': AZKAR.map((z, i) => (i < done ? z.repeat : 0)) } });
+const treeOf = (name: string, s: Snapshot, size = { width: 340, height: 170 }) => buildWidgetTree(renderWidgetFor(name, s, size)) as Node;
+const cardsOf = (s: Snapshot, size?: { width: number; height: number }, name: string = WIDGET_NAMES.all) => {
+  const root = treeOf(name, s, size);
   expect(root.props.clickAction).toBe('CARDS');
   return root.children!;
 };
-const words = (n: Node) => flat(n).map((x) => x.props.text).filter(Boolean);
+const words = (n: Node) => flat(n).map((x) => x.props.text).filter((x): x is string => !!x?.trim());
 
-it('holds the times, the wird and the azkar, each whole with its arrows and dots', () => {
+it('holds the prayers, the hadith, the khatma and the alerts, in the order he gave', () => {
   const s = snap();
   const cards = cardsOf(s);
-  expect(cards).toHaveLength(3);
+  expect(cards).toHaveLength(4);
   expect(words(cards[0])).toEqual(expect.arrayContaining(['الفجر', 'العشاء']));
-  expect(words(cards[1])).toContain(s.wird.title);
-  expect(words(cards[2])).toEqual(expect.arrayContaining(['أذكار اليوم', 'الصباح', 'قُرئت', 'المساء', s.count]));
+  expect(words(cards[1])).toEqual(expect.arrayContaining(['حديث اليوم', short.lead, `«${short.matn}»`, short.source]));
+  expect(words(cards[2])).toContain(s.wird.title);
+  expect(words(cards[3])).toEqual(expect.arrayContaining(['التنبيهات', 'لم تقرأ أذكار المساء بعد', 'درس اليوم ينتظرك']));
   cards.forEach((card) => {
     const turns = flat(card).filter((n) => n.props.clickAction === 'TURN_CARD');
-    expect(turns.map((n) => [n.props.accessibilityLabel, n.props.clickActionData])).toEqual([['البطاقة السابقة', { by: -1, count: 3 }], ['البطاقة التالية', { by: 1, count: 3 }]]);
+    expect(turns.map((n) => [n.props.accessibilityLabel, n.props.clickActionData])).toEqual([['البطاقة السابقة', { by: -1, count: 4 }], ['البطاقة التالية', { by: 1, count: 4 }]]);
+    // Bare arrows (29 Dec: «عاوز سهم يكون ترانسبيرنت»): no box behind them.
+    for (const n of turns) expect((n.props as { backgroundColor?: string }).backgroundColor).toBeUndefined();
   });
   // Each still asks to be redrawn when its picture changes, and the countdown ticks.
-  for (const card of cards.filter((_, i) => i !== 1)) expect(flat(card).some((n) => n.props.clickActionData?.refreshAt === s.refreshAtMs + 1500)).toBe(true);
+  for (const card of cards.filter((_, i) => i !== 2)) expect(flat(card).some((n) => n.props.clickActionData?.refreshAt === s.refreshAtMs + 1500)).toBe(true);
   expect(flat(cards[0]).some((n) => n.props.clickActionData?.countdownTo === s.next.atMs)).toBe(true);
 });
 
-it('opens each session from its own half', () => {
-  const uris = flat(cardsOf(snap())[2]).map((n) => n.props.clickActionData?.uri).filter(Boolean);
-  expect(uris).toEqual(expect.arrayContaining(['muslimshield://azkar/m', 'muslimshield://azkar/e']));
-});
-
-it('leaves the azkar card out when the azkar are off in the widgets', () => {
-  const s = snap();
-  const cards = cardsOf({ ...s, show: { ...s.show, azkar: false } });
-  expect(cards).toHaveLength(2);
-  expect(flat(cards[1]).find((n) => n.props.clickAction === 'TURN_CARD')!.props.clickActionData).toEqual({ by: -1, count: 2 });
+it('gives the arrows a slim column', () => {
+  for (const width of [250, 293, 340, 396, 733]) expect(width - besideRail({ width, height: 110 }).width).toBeLessThanOrEqual(28);
 });
 
 it('draws the weather behind every card, once', () => {
@@ -55,19 +63,92 @@ it('draws the weather behind every card, once', () => {
   for (const card of cardsOf({ ...s, wxMark: 'partly' } as Snapshot)) expect(card.type).toBe('FrameLayoutWidget');
 });
 
-it('gives the card the room beside the arrows, down to the smallest widget', () => {
-  for (const width of [250, 293, 340, 396, 733]) {
-    const { rail, inner } = allRoom({ width, height: 110 });
-    expect(rail).toBeGreaterThanOrEqual(32);
-    expect(inner.width).toBeGreaterThanOrEqual(180);
-    expect(inner.width + rail).toBeLessThan(width);
-  }
-  expect(<AllWidget snapshot={snap()} />).toBeTruthy();
+describe('the hadith, never cut', () => {
+  const said = (cards: Node[]) => cards.flatMap(words).filter((x) => x !== 'حديث اليوم').join(' ').replace(/\s+/g, ' ');
+  const whole = (h: TalibSaying) => `${h.lead} «${h.matn}» ${h.source}`.replace(/\s+/g, ' ').trim();
+  const at = (h: TalibSaying, font: number) => snap({ widgetFont: font, talib: talib({ card: { day: TODAY, now: h, done: false, next: null } }) });
+  it('every hadith of the encyclopedia is whole in its own widget, going on to more cards when it is long', () => {
+    for (const h of [...byLength.filter((_, i) => i % 40 === 0), ...byLength.slice(-6)])
+      for (const z of [{ width: 250, height: 110 }, { width: 340, height: 170 }, { width: 345, height: 331 }]) {
+        const cards = cardsOf(at(h, 1), z, WIDGET_NAMES.hadith);
+        expect(cards.length).toBeLessThanOrEqual(10);
+        if (z.width === 250 && h === longest) continue;
+        expect(`${h.id} ${z.width} ${said(cards)}`).toBe(`${h.id} ${z.width} ${whole(h)}`);
+      }
+  });
+  it('and in «الكل في واحد», but the few longest on the smallest widget', () => {
+    const cut: number[] = [];
+    for (const h of byLength.filter((_, i) => i % 20 === 0 || i > byLength.length - 12))
+      for (const z of [{ width: 250, height: 110 }, { width: 340, height: 170 }]) {
+        const cards = cardsOf(at(h, 1), z);
+        expect(cards.length).toBeLessThanOrEqual(10);
+        const own = cards.filter((c) => words(c)[0] === 'حديث اليوم' || words(c).includes('حديث اليوم'));
+        if (said(own) !== whole(h)) cut.push(z.width);
+      }
+    expect(cut.filter((w) => w === 340)).toEqual([]);
+    expect(cut.length).toBeLessThanOrEqual(6);
+  });
 });
 
-it('is a widget of its own beside the others, and the launcher turns its cards without the app', () => {
+describe('which hadith', () => {
+  it('is today\'s while the app was opened today, then the next of the programme', () => {
+    const p = talib();
+    expect(widgetHadith(p, TODAY)).toMatchObject({ state: 'today', id: short.id, programme: 'main' });
+    expect(widgetHadith(p, '2026-12-29')).toMatchObject({ state: 'today', id: byLength[20].id });
+    expect(widgetHadith(talib({ card: { day: TODAY, now: short, done: true, next: byLength[20] } }), TODAY)).toMatchObject({ state: 'done', id: short.id });
+    expect(widgetHadith(talib({ card: null }), TODAY)).toEqual({ state: 'waiting', programme: 'main' });
+    expect(widgetHadith(DEFAULT_TALIB, TODAY)).toEqual({ state: 'off' });
+  });
+  it('asks for a programme while none runs, in every language, and opens where one is made', () => {
+    for (const language of LANGS)
+      for (const z of [{ width: 250, height: 110 }, { width: 340, height: 170 }]) {
+        const [card] = cardsOf(snap({ language, talib: DEFAULT_TALIB }), z, WIDGET_NAMES.hadith);
+        expect(flat(card).some((n) => n.props.clickActionData?.uri === 'muslimshield://talib')).toBe(true);
+        expect(words(card)).toHaveLength(2);
+      }
+  });
+  it('is kept in the settings whole, and so is the reminder\'s (it was cut at 200 letters)', () => {
+    const p = talib({ cue: { day: TODAY, text: 'س'.repeat(500) }, card: { day: TODAY, now: longest, done: true, next: null } });
+    const back = cleanTalib(JSON.parse(JSON.stringify(p)));
+    expect(back.card).toEqual(p.card);
+    expect(back.cue!.text).toHaveLength(500);
+    expect(CUE_MAX).toBe(700);
+    for (const bad of [null, 5, {}, { day: 'x' }, { day: TODAY, now: { id: 1 } }]) expect(cleanTalib({ ...p, card: bad }).card?.now ?? null).toBeNull();
+  });
+});
+
+describe('the alerts', () => {
+  it('list what waits first, then the coming ones by time, for a day, without the regular sunnah', () => {
+    const s = snap();
+    const times = s.alerts.filter((a) => a.time);
+    expect(s.alerts.slice(0, 2).map((a) => a.id)).toEqual(['azkar', 'talib']);
+    expect(times.map((a) => a.atMs)).toEqual([...times.map((a) => a.atMs!)].sort((a, b) => a - b));
+    expect(times.every((a) => a.atMs! - new Date(2026, 11, 28, 18).getTime() <= 86_400_000)).toBe(true);
+    expect(times[0].label).toBe('أذان العشاء');
+    expect(s.alerts.some((a) => a.id.includes('rawatib'))).toBe(false);
+    // The first one leaves the list the moment it comes.
+    expect(s.refreshAtMs).toBeLessThanOrEqual(times[0].atMs!);
+  });
+  it('carry the alarm before a prayer when it is on, and are drawn whole in every language', () => {
+    for (const language of LANGS) {
+      const s = snap({ language, preAlarms: { ...DEFAULT_SETTINGS.preAlarms, isha: { ...DEFAULT_SETTINGS.preAlarms.isha, on: true, minutes: 15 } } });
+      expect(s.alerts.some((a) => a.id.endsWith(':isha:pre'))).toBe(true);
+      for (const z of [{ width: 250, height: 110 }, { width: 340, height: 170 }, { width: 345, height: 331 }]) {
+        const card = treeOf(WIDGET_NAMES.alerts, s, z);
+        const shown = s.alerts.filter((a) => words(card).includes(a.label)).length;
+        expect(shown).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+  it('say so when none is on', () => {
+    const s = { ...snap(), alerts: [] } as Snapshot;
+    expect(words(treeOf(WIDGET_NAMES.alerts, s))).toEqual(expect.arrayContaining(['لا تنبيهات قادمة']));
+  });
+});
+
+it('are widgets of their own beside the others, and the launcher turns the cards without the app', () => {
   const plugin = (app.expo.plugins as unknown[]).find((p) => Array.isArray(p) && p[0] === 'react-native-android-widget') as [string, { widgets: { name: string }[] }];
-  expect(plugin[1].widgets).toHaveLength(10);
+  expect(plugin[1].widgets).toHaveLength(12);
   const patch = readFileSync(join(__dirname, '../../patches/react-native-android-widget+0.26.0.patch'), 'utf8');
   expect(patch).toContain('partiallyUpdateAppWidget(widgetId, views)');
   expect(patch).toContain('case RNWidgetCards.TURN:');

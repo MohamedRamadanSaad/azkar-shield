@@ -10,6 +10,7 @@ import { CHANNELS, QUIZ_ACTION, channelFor, openTargetOf, quizCategory, reschedu
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { DEFAULT_TALIB, STAGE_SIZE, deleteProgram, learnedEverywhere, matnOf, newProgram, plusDays, poolOf, quizOf, switchProgram, type TalibState } from '../../src/domain/talib';
 import type { PrayerId, Settings } from '../../src/domain/types';
+import { useApp } from '../../src/state/AppState';
 import { AppShell } from '../../src/ui/AppShell';
 import { buildExam, examPlan } from '../../src/domain/talibExam';
 import { TalibCert, TalibQuiz, TalibReview, TalibScreen, TalibStudy, TalibTest } from '../../src/ui/screens/TalibScreen';
@@ -218,6 +219,27 @@ describe('«طالب العلم»', () => {
     await fireEvent.press(screen.getByTestId('talib-popup-start'));
     expect(await screen.findByTestId('talib-study')).toBeTruthy();
     expect(screen.queryByTestId('talib-popup')).toBeNull();
+  });
+
+  describe('the widget\'s hadith (Mohamed, 29 Dec)', () => {
+    const cardOf = async (settings: Settings) => {
+      const seen: Settings[] = [];
+      const Watch = () => {
+        seen.push(useApp().settings);
+        return <TalibScreen {...road} />;
+      };
+      await renderWithApp(<Watch />, { settings, now: NOW });
+      return seen[seen.length - 1].talib.card;
+    };
+    it('is kept whole, with the next one for the days the app stays closed', async () => {
+      const card = await cardOf(withTalib({}));
+      expect(card).toMatchObject({ day: TODAY, done: false, now: { id: pool[0].id }, next: { id: pool[0].id } });
+      expect(card!.now!.matn).toBe(matnOf(pool[0]));
+    });
+    it('stays the day\'s when learned, marked, and tomorrow\'s is ready', async () => {
+      const card = await cardOf(withTalib({ items: [{ id: pool[0].id, learned: TODAY, reviews: [] }] }));
+      expect(card).toMatchObject({ day: TODAY, done: true, now: { id: pool[0].id }, next: { id: pool[1].id } });
+    });
   });
 
   it('plans its notifications forty minutes after the chosen prayers, with today\'s hadith', () => {

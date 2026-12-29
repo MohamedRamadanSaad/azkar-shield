@@ -86,6 +86,10 @@ describe('notification targets and links', () => {
     expect(parseDeepLink('muslimshield://adhan/isha')).toEqual({ wird: false, adhan: 'isha' });
     expect(parseDeepLink('muslimshield://adhan/noon')).toEqual({ wird: false, adhan: null });
     expect(parseDeepLink(null)).toEqual({ wird: false, adhan: null });
+    // The hadith and alerts widgets (29 Dec).
+    expect(parseDeepLink('muslimshield://talib')).toEqual({ wird: false, adhan: null, talib: 'talib' });
+    expect(parseDeepLink('muslimshield://talib/p2')).toEqual({ wird: false, adhan: null, talib: 'talib:p2' });
+    expect(parseDeepLink('muslimshield://talib/<x>')).toEqual({ wird: false, adhan: null });
     expect(parseDeepLink('https://example.com')).toEqual({ wird: false, adhan: null });
   });
 });
