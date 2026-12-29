@@ -559,9 +559,11 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
             ) : tab === 'home' ? (
               // As AppShell: the day's warnings beside the dark-mode button (18 Dec, design ب).
               <HomeBell onOpenAzkar={noop} onOpenTalib={noop} />
+            ) : tab === 'library' && !/^library-(book|all|comment)/.test(page) ? (
+              <IconButton testID="library-ask" icon="bookUpload" label={LIBRARY_TEXT[uiLang].ask} onPress={noop} background={tokens.accent} color={tokens.onAccent} size={24} />
             ) : undefined
           }
-          extraFits={talibList ? rtl : talibRoad || tab === 'misbaha' || tab === 'home'}
+          extraFits={talibList ? rtl : tab === 'library' || talibRoad || tab === 'misbaha' || tab === 'home'}
           onBack={talibList ? noop : undefined}
           tokens={tokens}
           darkA11y={t.topBar.light}

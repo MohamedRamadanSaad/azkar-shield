@@ -224,7 +224,11 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     const view = await renderWithApp(<BookScreen id={1} onRead={jest.fn()} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
     expect([!!screen.getByText('صاحب الكتاب'), screen.queryByTestId('book-source-open')]).toEqual([true, null]);
     await view.unmount();
-    await renderWithApp(<LibraryScreen onAll={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13) });
+    // Beside the dark-mode button, on the library's own page.
+    await renderWithApp(shell(), { now: at(13) });
+    await press('tab-more');
+    await press('more-library');
+    await waitFor(() => expect(screen.getByTestId('library-screen')).toBeTruthy());
     await press('library-ask');
     expect(open).toHaveBeenCalledWith('https://sabil-elmomneen.org/books/add');
     open.mockRestore();

@@ -4,8 +4,8 @@
  * stopped; and every book of a shelf on a page of its own.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
-import { ASK_BOOK_URL, joinLists, LIST_LANGS, searchBook, searchTitles, SUBJECTS, subjectsOf, type LibraryBook, type ListLang, type Subject, type TextHit } from '../../domain/library';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
+import { joinLists, LIST_LANGS, searchBook, searchTitles, SUBJECTS, subjectsOf, type LibraryBook, type ListLang, type Subject, type TextHit } from '../../domain/library';
 import { searchable } from '../../domain/hisn';
 import { isRtl } from '../../domain/types';
 import { listSep } from '../../i18n/format';
@@ -139,7 +139,7 @@ function Langs({ lang, onPick }: { lang: ListLang; onPick: (l: ListLang) => void
 const HERO = '#08402F';
 /** «الرفوف» (Mohamed, 29 Dec; board «مكتبة راقية», أ): a search over all, where he stopped, and a shelf for each subject. */
 export function LibraryScreen({ onAll, onBook, onPlace }: { onAll: (ask: { subject?: Subject; mine?: 'here' | 'saved' }) => void; onBook: OpenBook; onPlace: OpenPlace }) {
-  const { w, v, f, lang: ui, tokens: c } = useWords();
+  const { w, v, f, tokens: c } = useWords();
   const { settings } = useApp();
   const { books, all, lang, setLang, waiting, lost, isHere, lists } = useShelves();
   const [query, setQuery] = useState('');
@@ -195,14 +195,6 @@ export function LibraryScreen({ onAll, onBook, onPlace }: { onAll: (ask: { subje
           ListFooterComponent={
             <View style={styles.side}>
               {waiting || (!all.length && !lost) ? <View style={styles.waiting}><LoadingMark icon="books" /></View> : null}
-              <Pressable testID="library-ask" accessibilityRole="link" onPress={() => void Linking.openURL(ASK_BOOK_URL).catch(() => undefined)} style={({ pressed }) => [softCard(c, 18), styles.ask, pressed && styles.pressed]}>
-                <Icon name="bookUpload" size={26} color={c.accent} />
-                <View style={styles.grow}>
-                  <Text style={[styles.askName, { color: c.ink }]}>{w.ask}</Text>
-                  <Text style={[styles.resumeTop, { color: c.muted }]}>{w.askLead}</Text>
-                </View>
-                <Icon name={isRtl(ui) ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
-              </Pressable>
               <Text style={[styles.source, { color: c.muted }]}>{w.source}</Text>
             </View>
           }
@@ -392,8 +384,6 @@ const styles = StyleSheet.create({
   retry: { minHeight: MIN_TOUCH, paddingHorizontal: 22, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   retryText: { fontFamily: FONTS.bold, fontSize: 14 },
   resume: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18 },
-  ask: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  askName: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   resumeTop: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19 },
   resumeTitle: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   source: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20, paddingHorizontal: 4 },

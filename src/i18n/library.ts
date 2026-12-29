@@ -47,7 +47,6 @@ export interface LibraryText {
   readonly owner: string;
   /** «طلب نشر كتاب», on its button and its icon. */
   readonly ask: string;
-  readonly askLead: string;
   readonly note: string;
   readonly notePlaceholder: string;
   readonly footnotes: string;
@@ -99,7 +98,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     openSource: 'صفحة الكتاب في المصدر',
     owner: 'صاحب الكتاب',
     ask: 'طلب نشر كتاب',
-    askLead: 'عندك كتاب؟ أرسله نراجعه وننشره مجانًا باسم مؤلفه.',
     note: 'ملاحظتي هنا',
     notePlaceholder: 'اكتب ملاحظتك',
     footnotes: 'الحواشي',
@@ -149,7 +147,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     openSource: 'The book’s page at the source',
     owner: 'The owner of the book',
     ask: 'Publish a book',
-    askLead: 'Do you have a book? Send it: we review it and publish it free under its author’s name.',
     note: 'My note here',
     notePlaceholder: 'Write your note',
     footnotes: 'Footnotes',
@@ -199,7 +196,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     openSource: 'La page du livre à la source',
     owner: 'Le propriétaire du livre',
     ask: 'Publier un livre',
-    askLead: 'Vous avez un livre ? Envoyez-le : nous le relisons et le publions gratuitement au nom de son auteur.',
     note: 'Ma note ici',
     notePlaceholder: 'Écrivez votre note',
     footnotes: 'Notes de bas de page',
@@ -249,7 +245,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     openSource: 'Die Seite des Buches bei der Quelle',
     owner: 'Der Rechteinhaber des Buches',
     ask: 'Buch einreichen',
-    askLead: 'Haben Sie ein Buch? Senden Sie es uns: Wir prüfen es und veröffentlichen es kostenlos unter dem Namen des Autors.',
     note: 'Meine Notiz hier',
     notePlaceholder: 'Schreibe deine Notiz',
     footnotes: 'Fußnoten',
@@ -299,7 +294,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     openSource: 'A página do livro na fonte',
     owner: 'O proprietário do livro',
     ask: 'Publicar um livro',
-    askLead: 'Tem um livro? Envie-o: revemo-lo e publicamo-lo gratuitamente em nome do autor.',
     note: 'A minha nota aqui',
     notePlaceholder: 'Escreva a sua nota',
     footnotes: 'Notas de rodapé',
@@ -349,7 +343,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     openSource: 'ماخذ پر کتاب کا صفحہ',
     owner: 'کتاب کے مالک',
     ask: 'کتاب شائع کرائیں',
-    askLead: 'آپ کے پاس کتاب ہے؟ بھیجیں، ہم جائزہ لے کر اسے مصنف کے نام سے مفت شائع کریں گے۔',
     note: 'یہاں میرا نوٹ',
     notePlaceholder: 'اپنا نوٹ لکھیں',
     footnotes: 'حواشی',

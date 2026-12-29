@@ -367,11 +367,14 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               ) : route.name === 'misbaha' ? (
                 // The misbaha's own settings beside dark mode, like Hisn al-Muslim (Mohamed, 16 Dec).
                 <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={() => setMisbahaOptions(true)} background={tokens.accent} color={tokens.onAccent} />
+              ) : route.name === 'library' ? (
+                // «طلب نشر كتاب» (Mohamed, 29 Dec): its page on the site.
+                <IconButton testID="library-ask" icon="bookUpload" label={LIBRARY_TEXT[settings.language].ask} onPress={() => void Linking.openURL(ASK_BOOK_URL).catch(() => undefined)} background={tokens.accent} color={tokens.onAccent} size={24} />
               ) : undefined
             }
             // «برامجي» keeps its bin beside dark mode; a longer translated title («Mes programmes») on a
             // narrow phone or with large text lets the header's own rule put the bin on the row under it.
-            extraFits={route.name === 'talib' || (route.name === 'talibPrograms' && rtl) || route.name === 'misbaha' || route.name === 'home' || route.name === 'academy'}
+            extraFits={route.name === 'talib' || (route.name === 'talibPrograms' && rtl) || route.name === 'library' || route.name === 'misbaha' || route.name === 'home' || route.name === 'academy'}
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
