@@ -122,8 +122,8 @@ function Resume({ books, onPlace }: { books: readonly LibraryBook[]; onPlace: Op
   );
 }
 
-/** The four libraries. */
-export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (id: LibraryId) => void; onBook: OpenBook; onPlace: OpenPlace }) {
+/** «المتون» and the four libraries. */
+export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (id: ShelfId) => void; onBook: OpenBook; onPlace: OpenPlace }) {
   const { w, f, lang, tokens: c } = useWords();
   const { books } = useLibrary();
   const [query, setQuery] = useState('');
@@ -142,8 +142,9 @@ export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (
       ) : (
         <ScrollView testID="library-screen" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Resume books={books} onPlace={onPlace} />
-          {LIBRARY_IDS.map((id) => {
+          {(['mutun', ...LIBRARY_IDS] as const).map((id) => {
             const own = onShelf(books, id);
+            const { name, sub } = id === 'mutun' ? { name: w.mutun, sub: w.mutunLead } : w.libs[id];
             if (!own.length) return null;
             const look = LIB_LOOK[id];
             // The colour of the library's own covers on its card: three, one over the other.
@@ -153,14 +154,14 @@ export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (
                 key={id}
                 testID={`library-${id}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${w.title}${listSep(lang)}${w.libs[id].name}${listSep(lang)}${w.count(own.length, f.num(own.length))}`}
+                accessibilityLabel={`${w.title}${listSep(lang)}${name}${listSep(lang)}${w.count(own.length, f.num(own.length))}`}
                 onPress={() => onShelfOpen(id)}
                 style={({ pressed }) => [styles.lib, { backgroundColor: look.bg }, pressed && styles.pressed]}
               >
                 <View style={styles.grow}>
                   <Text style={[styles.libTop, { color: look.tint }]}>{w.title}</Text>
-                  <Text style={styles.libName}>{w.libs[id].name}</Text>
-                  <Text style={styles.libSub}>{w.libs[id].sub}</Text>
+                  <Text style={styles.libName}>{name}</Text>
+                  <Text style={styles.libSub}>{sub}</Text>
                   <Text style={[styles.libCount, { color: look.tint }]}>{w.count(own.length, f.num(own.length))}</Text>
                 </View>
                 {roomy ? (
@@ -262,6 +263,7 @@ export function MutunScreen({ onBook, onPlace }: { onBook: OpenBook; onPlace: Op
       ) : (
         <ScrollView testID="mutun-screen" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.lead, { color: c.muted }]}>{w.mutunLead}</Text>
+          <Resume books={own} onPlace={onPlace} />
           <Failed of={own} />
           {MUTUN_TOPICS.map((topic) => {
             const list = own.filter((b) => b.topic === topic);

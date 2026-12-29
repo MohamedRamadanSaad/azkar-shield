@@ -53,6 +53,8 @@ export interface RouteViewProps {
   setRoute: (r: Route) => void;
   /** Leaves a finished page (a lesson, a test, a quiz) without keeping it for the back button. */
   finishTo: (r: Route) => void;
+  /** One step back, as the phone's back button. */
+  goBackOne: () => void;
   /** The academies' first page, with nothing of the finished flow behind it. */
   academyHome: () => void;
   openAzkar: (kind: SessionKind, essential?: boolean, at?: number) => void;
@@ -106,7 +108,7 @@ export function RouteView(props: RouteViewProps) {
 }
 
 function Pages(props: RouteViewProps) {
-  const { route, go, setRoute, finishTo, academyHome, openAzkar, adhanShown, riyadhMenu, setRiyadhMenu, talibTrash, setTalibTrash, setFullScreen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
+  const { route, go, setRoute, finishTo, goBackOne, academyHome, openAzkar, adhanShown, riyadhMenu, setRiyadhMenu, talibTrash, setTalibTrash, setFullScreen, onRequestLocation, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt } = props;
   const { settings, now } = useApp();
   const lang = settings.language;
   return (
@@ -137,7 +139,7 @@ function Pages(props: RouteViewProps) {
       {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
       {route.name === 'library' && (
         <LibraryScreen
-          onShelfOpen={(shelf) => go({ name: 'libraryShelf', shelf })}
+          onShelfOpen={(shelf) => go(shelf === 'mutun' ? { name: 'mutun' } : { name: 'libraryShelf', shelf })}
           onBook={(id) => go({ name: 'libraryBook', id, back: route })}
           onPlace={(id, at, block) => go({ name: 'libraryRead', id, at, block, back: { name: 'libraryBook', id, back: route } })}
         />
@@ -149,17 +151,25 @@ function Pages(props: RouteViewProps) {
         />
       )}
       {route.name === 'libraryShelf' && <ShelfScreen shelf={route.shelf} onBook={(id) => go({ name: 'libraryBook', id, back: route })} />}
-      {route.name === 'libraryBook' && <BookScreen key={route.id} id={route.id} onRead={(at) => go({ name: 'libraryRead', id: route.id, at, back: route })} onGone={() => setRoute(route.back)} />}
-      {route.name === 'libraryRead' && (
-        <ReaderScreen key={`${route.id}-${route.at}`} id={route.id} at={route.at} block={route.block} onOpen={(at) => go({ name: 'libraryRead', id: route.id, at, back: route.back })} onMissing={() => setRoute(route.back)} />
+      {route.name === 'libraryBook' && (
+        <BookScreen key={route.id} id={route.id} onRead={(at, block, y) => go({ name: 'libraryRead', id: route.id, at, block, y, back: route })} onGone={goBackOne} />
       )}
-      {route.name === 'libraryBook' || route.name === 'libraryRead' ? (
-        <LibraryDrawer
-          visible={riyadhMenu}
-          onClose={() => setRiyadhMenu(false)}
+      {route.name === 'libraryRead' && (
+        <ReaderScreen
+          key={`${route.id}-${route.at}-${route.block ?? ''}-${route.y ?? ''}-${route.n ?? ''}`}
           id={route.id}
-          onRead={(at) => go({ name: 'libraryRead', id: route.id, at, back: route.name === 'libraryRead' ? route.back : route })}
+          at={route.at}
+          block={route.block}
+          y={route.y}
+          // From chapter to chapter is one page to the back button: it leaves the reading, not to the chapter before.
+          onOpen={(at) => finishTo({ name: 'libraryRead', id: route.id, at, back: route.back })}
+          onBack={goBackOne}
+          onIndex={() => setRiyadhMenu(true)}
+          onMissing={() => finishTo(route.back)}
         />
+      )}
+      {route.name === 'libraryRead' ? (
+        <LibraryDrawer visible={riyadhMenu} onClose={() => setRiyadhMenu(false)} id={route.id} onRead={(at, block, y) => finishTo({ name: 'libraryRead', id: route.id, at, block, y, n: Date.now(), back: route.back })} />
       ) : null}
       {route.name === 'academy' && (
         <AcademyScreen

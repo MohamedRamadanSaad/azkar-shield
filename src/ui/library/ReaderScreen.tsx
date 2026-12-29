@@ -1,27 +1,32 @@
 /**
- * Reading a book, in the way of رياض الصالحين (Mohamed, 29 Dec): the chapter's title, the star, the note and the
- * letters' size, the words in their card with the verses and the sayings coloured, the footnotes under them, and the
- * chapter before and after. A printed book shows its pages as they are, larger or smaller with the same buttons.
+ * Reading a book with the whole screen (Mohamed, 29 Dec: «تكبير بملء الشاشة لأن دي قراءة»): no app header and no tab
+ * bar; a slim bar over the page and one under it, which step aside as he reads on and come back when he scrolls up.
+ * A press anywhere puts a mark there or a note, and where he stopped is kept to the page, or to the paragraph.
+ * A book is its own words, or its pages as they were printed.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
-import { bookSpans, chapterOfPage, LIBRARY_FONT_MAX, LIBRARY_FONT_MIN, placeKey, readAt, toggleFav, writeNote, type BookBlock, type BookChapter, type LibraryBook } from '../../domain/library';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { bookSpans, blockWords, chapterOfPage, dropMark, LIBRARY_FONT_MAX, LIBRARY_FONT_MIN, markAt, marksOf, putMark, readAt, type BookBlock, type BookChapter, type BookMark, type LibraryBook } from '../../domain/library';
 import { bookNow, pageUri, readBook } from '../../services/library';
 import { useApp } from '../../state/AppState';
+import { useBackStep } from '../backSteps';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
 import { Icon, type IconName } from '../components/Icon';
 import { LoadingMark } from '../heavy';
 import { useGrowing } from '../screens/RiyadhChapterScreen';
-import { RIYADH_STAR } from '../screens/RiyadhScreen';
-import { FONTS, MIN_TOUCH, softCard, type Tokens } from '../theme';
+import { FONTS, MIN_TOUCH, type Tokens } from '../theme';
+import { physicalRight } from '../sides';
 import { useScreenSize } from '../useScreen';
+import { MARK_COLOR } from './BookScreen';
 import { useWords } from './LibraryScreens';
 import { useLibrary } from './useLibrary';
 
-const MARGIN = 12;
 /** How much wider than the screen a printed page may be drawn. */
 const ZOOMS = [1, 1.35, 1.75, 2.25] as const;
+export const BAR = 58;
+const GAP = 8;
 
 function Words({ text, c, size, num }: { text: string; c: Tokens; size: number; num: (n: string) => string }) {
   const verse = c.mode === 'dark' ? '#5EEAD4' : '#0F766E';
@@ -50,21 +55,24 @@ function Block({ b, c, size, num }: { b: BookBlock; c: Tokens; size: number; num
       </View>
     );
   }
-  if (b[0] === 'n') return null;
-  return <Words text={b[1]} c={c} size={size} num={num} />;
+  return b[0] === 'n' ? null : <Words text={b[1]} c={c} size={size} num={num} />;
 }
 
 interface Props {
   id: number;
   at: number;
-  /** A paragraph found by the search, brought into view. */
+  /** A paragraph (from the search, or a mark), and how far down a page a mark is: brought into view. */
   block?: number;
+  y?: number;
   onOpen: (at: number) => void;
+  onBack: () => void;
+  onIndex: () => void;
   /** The book is not on the phone after all: its own page, to bring it again. */
   onMissing: () => void;
 }
 
-export function ReaderScreen({ id, at, block, onOpen, onMissing }: Props) {
+export function ReaderScreen(props: Props) {
+  const { id, at, onMissing } = props;
   const { books, drop } = useLibrary();
   const book = books.find((b) => b.id === id);
   const [chapters, setChapters] = useState<BookChapter[] | null>(() => (book?.kind === 'text' ? bookNow(book) : null));
@@ -85,131 +93,257 @@ export function ReaderScreen({ id, at, block, onOpen, onMissing }: Props) {
       live = false;
     };
   }, [book, chapters]);
-  if (!book) return <LoadingMark icon="books" />;
-  if (book.kind === 'pages') return <PagesReader book={book} page={Math.max(1, Math.min(book.pages, at))} onMissing={() => missing.current()} />;
-  if (!chapters) return <LoadingMark icon="books" />;
-  return <TextReader book={book} chapters={chapters} at={Math.min(at, chapters.length - 1)} block={block} onOpen={onOpen} />;
+  if (!book || (book.kind === 'text' && !chapters)) return <LoadingMark icon="books" />;
+  if (book.kind === 'pages') return <PagesReader {...props} book={book} at={Math.max(1, Math.min(book.pages, at))} onMissing={() => missing.current()} />;
+  return <TextReader {...props} book={book} chapters={chapters!} at={Math.min(at, chapters!.length - 1)} />;
 }
 
-/** The star, the note and the size, with the note's sheet. */
-function Tools({ book, chapter, smaller, larger }: { book: LibraryBook; chapter: number; smaller: (() => void) | null; larger: (() => void) | null }) {
-  const { settings, updateSettings } = useApp();
+/** The bars show at first and at both ends, step aside going down, and come back going up. */
+function useBars() {
+  const [shown, setShown] = useState(true);
+  const slide = useRef(new Animated.Value(1)).current;
+  const last = useRef(0);
+  // A long title or a large text setting makes the upper bar taller: the page begins under it.
+  const [top, setTop] = useState(BAR);
+  // Only his own finger hides them: a page brought to its place opens with its two bars.
+  const held = useRef(false);
+  useEffect(() => {
+    Animated.timing(slide, { toValue: shown ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [shown, slide]);
+  const onScroll = useCallback((y: number, room: number) => {
+    const d = y - last.current;
+    if (!held.current) {
+      last.current = y;
+      return;
+    }
+    if (y < 40 || y > room - 24) setShown(true);
+    else if (Math.abs(d) < 10) return;
+    else setShown(d < 0);
+    last.current = y;
+  }, []);
+  return { shown, slide, onScroll, top, setTop, hold: useCallback(() => { held.current = true; }, []), show: useCallback(() => { held.current = false; setShown(true); }, []) };
+}
+
+interface FrameProps {
+  title: string;
+  over: string;
+  bars: ReturnType<typeof useBars>;
+  onBack: () => void;
+  onIndex: () => void;
+  smaller: (() => void) | null;
+  larger: (() => void) | null;
+  chapter: number;
+  count: number;
+  go: (chapter: number) => void;
+  place: string;
+  ground: string;
+  children: ReactNode;
+}
+/** The page with its two bars over it. */
+function Frame({ title, over, bars, onBack, onIndex, smaller, larger, chapter, count, go, place, ground, children }: FrameProps) {
   const { t, w, tokens: c, rtl } = useWords();
-  const key = placeKey(book.id, chapter);
-  const fav = settings.library.fav.includes(key);
-  const note = settings.library.notes[key] ?? '';
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState('');
-  const button = (icon: IconName, label: string, onPress: (() => void) | null, testID: string, on = false) => (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled: !onPress }} disabled={!onPress} onPress={onPress ?? undefined} style={[styles.tool, { backgroundColor: c.card, opacity: onPress ? 1 : 0.4 }]}>
-      <Icon name={icon} size={18} color={on ? (icon === 'star' ? RIYADH_STAR : c.accent) : c.muted} fill={on && icon === 'star' ? RIYADH_STAR : 'none'} />
+  const tool = (icon: IconName, label: string, press: (() => void) | null, testID: string) => (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !press }} disabled={!press} onPress={press ?? undefined} style={[styles.tool, !press && styles.off]}>
+      <Icon name={icon} size={21} color={c.ink} />
     </Pressable>
   );
-  const save = (text: string) => {
-    updateSettings((s) => ({ ...s, library: writeNote(s.library, key, text) }));
-    setOpen(false);
-  };
-  return (
-    <>
-      <View style={styles.tools}>
-        {button('star', fav ? w.favRemove : w.favAdd, () => updateSettings((s) => ({ ...s, library: toggleFav(s.library, key) })), 'reader-star', fav)}
-        {button('file', w.note, () => { setDraft(note); setOpen(true); }, 'reader-note', !!note)}
-        {button('textSmaller', w.smaller, smaller, 'reader-smaller')}
-        {button('textLarger', w.larger, larger, 'reader-larger')}
-      </View>
-      {note ? (
-        <Pressable testID="reader-note-shown" accessibilityRole="button" accessibilityLabel={w.note} onPress={() => { setDraft(note); setOpen(true); }} style={[styles.noteShown, { backgroundColor: c.accentSoft }]}>
-          <Icon name="file" size={16} color={c.accent} />
-          <Text testID="reader-note-arabic" style={[styles.noteText, { color: c.ink }]}>{note}</Text>
-        </Pressable>
-      ) : null}
-      <BottomSheet visible={open} onClose={() => setOpen(false)} background={c.card} rtl={rtl} testID="reader-note-sheet">
-        <Text style={[styles.sheetTitle, { color: c.ink }]}>{w.note}</Text>
-        <TextInput testID="reader-note-input" value={draft} onChangeText={setDraft} multiline placeholder={w.notePlaceholder} placeholderTextColor={c.muted} accessibilityLabel={w.notePlaceholder} style={[styles.noteInput, { color: c.ink, borderColor: c.line, backgroundColor: c.bg }]} />
-        <View style={styles.sheetRow}>
-          {note ? <Pressable testID="reader-note-delete" accessibilityRole="button" onPress={() => save('')} style={[styles.sheetBtn, { borderColor: c.line }]}><Text style={[styles.sheetBtnText, { color: c.ink }]}>{t.riyadh.deleteNote}</Text></Pressable> : null}
-          <View style={styles.grow} />
-          <Pressable testID="reader-note-cancel" accessibilityRole="button" onPress={() => setOpen(false)} style={[styles.sheetBtn, { borderColor: c.line }]}><Text style={[styles.sheetBtnText, { color: c.ink }]}>{t.riyadh.cancel}</Text></Pressable>
-          <Pressable testID="reader-note-save" accessibilityRole="button" onPress={() => save(draft)} style={[styles.sheetBtn, { backgroundColor: c.accent, borderColor: c.accent }]}><Text style={[styles.sheetBtnText, { color: c.onAccent }]}>{t.riyadh.save}</Text></Pressable>
-        </View>
-      </BottomSheet>
-    </>
+  const step = (to: number, label: string, testID: string, back: boolean) => (
+    <Pressable testID={testID} accessibilityRole="button" disabled={to < 0 || to >= count} onPress={() => go(to)} style={[styles.step, !back && styles.stepEnd, (to < 0 || to >= count) && styles.gone]}>
+      {back ? <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} size={15} /> : null}
+      <Text style={[styles.stepText, { color: c.ink }]}>{label}</Text>
+      {back ? null : <Chevron direction={rtl ? 'left' : 'right'} color={c.ink} size={15} />}
+    </Pressable>
   );
-}
-
-/** The chapter before and the one after. */
-function Around({ chapter, count, go, middle }: { chapter: number; count: number; go: (chapter: number) => void; middle: string }) {
-  const { w, tokens: c, rtl } = useWords();
-  if (count < 2 && !middle) return null;
-  const has = { prev: chapter > 0, next: chapter < count - 1 };
+  const bar = { backgroundColor: c.card, borderColor: c.line };
   return (
-    <View style={[styles.nav, { borderTopColor: c.line }]}>
-      {has.prev ? (
-        <Pressable testID="reader-prev" accessibilityRole="button" onPress={() => go(chapter - 1)} style={[styles.navBtn, { backgroundColor: c.card }]}>
-          <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} size={16} />
-          <Text style={[styles.navText, { color: c.ink }]}>{w.prev}</Text>
+    <View style={[styles.root, { backgroundColor: ground }]}>
+      {children}
+      <Animated.View testID="reader-top" onLayout={(e) => bars.setTop(Math.max(BAR, Math.round(e.nativeEvent.layout.height)))} pointerEvents={bars.shown ? 'auto' : 'none'} style={[styles.top, bar, { opacity: bars.slide, transform: [{ translateY: bars.slide.interpolate({ inputRange: [0, 1], outputRange: [-bars.top - 20, 0] }) }] }]}>
+        <Pressable testID="reader-back" accessibilityRole="button" accessibilityLabel={t.common.back} onPress={onBack} style={styles.tool}>
+          <Chevron direction={rtl ? 'right' : 'left'} color={c.ink} size={20} />
         </Pressable>
-      ) : <View style={styles.grow} />}
-      {middle ? <Text testID="reader-place" style={[styles.navMid, { color: c.muted }]}>{middle}</Text> : null}
-      {has.next ? (
-        <Pressable testID="reader-next" accessibilityRole="button" onPress={() => go(chapter + 1)} style={[styles.navBtn, styles.navEnd, { backgroundColor: c.card }]}>
-          <Text style={[styles.navText, { color: c.ink }]}>{w.next}</Text>
-          <Chevron direction={rtl ? 'left' : 'right'} color={c.ink} size={16} />
-        </Pressable>
-      ) : <View style={styles.grow} />}
+        <View style={styles.titles}>
+          <Text testID="reader-title-arabic" accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{title}</Text>
+          {over ? <Text testID="reader-book-arabic" style={[styles.over, { color: c.muted }]}>{over}</Text> : null}
+        </View>
+        {tool('textSmaller', w.smaller, smaller, 'reader-smaller')}
+        {tool('textLarger', w.larger, larger, 'reader-larger')}
+        {tool('contents', w.index, onIndex, 'library-menu')}
+      </Animated.View>
+      <Animated.View testID="reader-bottom" pointerEvents={bars.shown ? 'auto' : 'none'} style={[styles.bottom, bar, { opacity: bars.slide, transform: [{ translateY: bars.slide.interpolate({ inputRange: [0, 1], outputRange: [BAR + 20, 0] }) }] }]}>
+        {step(chapter - 1, w.prev, 'reader-prev', true)}
+        {place ? <Text testID="reader-place" style={[styles.place, { color: c.muted }]}>{place}</Text> : null}
+        {step(chapter + 1, w.next, 'reader-next', false)}
+      </Animated.View>
     </View>
   );
 }
 
-function TextReader({ book, chapters, at, block, onOpen }: { book: LibraryBook; chapters: readonly BookChapter[]; at: number; block?: number; onOpen: (at: number) => void }) {
+/** Where he pressed: the mark to be, or the one already there. */
+type Spot = Omit<BookMark, 'id' | 'note'> & { readonly top: number; readonly old?: BookMark };
+
+/** The two choices beside the place pressed, and the note's sheet. */
+function useSpots(book: LibraryBook) {
+  const { settings, updateSettings } = useApp();
+  const { t, w, tokens: c, rtl } = useWords();
+  const { height } = useScreenSize();
+  const marks = marksOf(settings.library, book.id);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [writing, setWriting] = useState<Spot | null>(null);
+  const [draft, setDraft] = useState('');
+  // The page is under the phone's status bar; a press is measured from the top of the window.
+  const { top: under, bottom: below } = useSafeAreaInsets();
+  const [menuTall, setMenuTall] = useState(120);
+  useBackStep(!!spot, () => setSpot(null));
+  const close = useCallback(() => setSpot(null), []);
+  const press = (e: GestureResponderEvent, at: number, p: { x?: number; y?: number; b?: number; w?: string }) => {
+    setSpot({ at, ...p, top: e.nativeEvent.pageY - under, old: markAt(marks, at, p) });
+  };
+  const save = (s: Spot, note: string) => {
+    const { top: _t, old, ...m } = s;
+    updateSettings((x) => ({ ...x, library: putMark(x.library, book.id, old ? { ...old, note } : { ...m, id: Date.now(), note }) }));
+    setSpot(null);
+    setWriting(null);
+  };
+  const remove = (m: BookMark) => {
+    updateSettings((x) => ({ ...x, library: dropMark(x.library, book.id, m.id) }));
+    setSpot(null);
+    setWriting(null);
+  };
+  const write = (s: Spot) => {
+    setDraft(s.old?.note ?? '');
+    setSpot(null);
+    setWriting(s);
+  };
+  const choice = (icon: IconName, label: string, onPress: () => void, testID: string) => (
+    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.choice, pressed && { backgroundColor: c.accentSoft }]}>
+      <Icon name={icon} size={20} color={icon === 'bookmark' ? MARK_COLOR : c.accent} />
+      <Text style={[styles.choiceText, { color: c.ink }]}>{label}</Text>
+    </Pressable>
+  );
+  const layer = (
+    <>
+      {spot ? (
+        <View style={StyleSheet.absoluteFill}>
+          <Pressable testID="spot-close" accessibilityRole="button" accessibilityLabel={w.close} onPress={close} style={StyleSheet.absoluteFill} />
+          <View testID="spot-menu" onLayout={(e) => setMenuTall(Math.round(e.nativeEvent.layout.height))} style={[styles.menu, { backgroundColor: c.card, borderColor: c.line, top: Math.max(BAR + 8, Math.min(height - under - below - menuTall - BAR - 8, spot.top - 20)) }]}>
+            {spot.old?.note ? <Text testID="spot-note-arabic" numberOfLines={5} style={[styles.menuNote, { color: c.ink }]}>{spot.old.note}</Text> : null}
+            {spot.old ? null : choice('bookmark', w.markHere, () => save(spot, ''), 'spot-mark')}
+            {choice('file', spot.old?.note ? w.editNote : w.noteHere, () => write(spot), 'spot-note')}
+            {spot.old ? choice('trash', w.removeMark, () => remove(spot.old!), 'spot-remove') : null}
+          </View>
+        </View>
+      ) : null}
+      <BottomSheet visible={!!writing} onClose={() => setWriting(null)} background={c.card} rtl={rtl} testID="reader-note-sheet">
+        <Text style={[styles.sheetTitle, { color: c.ink }]}>{w.note}</Text>
+        <TextInput testID="reader-note-input" value={draft} onChangeText={setDraft} multiline autoFocus placeholder={w.notePlaceholder} placeholderTextColor={c.muted} accessibilityLabel={w.notePlaceholder} style={[styles.noteInput, { color: c.ink, borderColor: c.line, backgroundColor: c.bg }]} />
+        <View style={styles.sheetRow}>
+          <View style={styles.grow} />
+          <Pressable testID="reader-note-cancel" accessibilityRole="button" onPress={() => setWriting(null)} style={[styles.sheetBtn, { borderColor: c.line }]}><Text style={[styles.sheetBtnText, { color: c.ink }]}>{t.riyadh.cancel}</Text></Pressable>
+          <Pressable testID="reader-note-save" accessibilityRole="button" onPress={() => writing && save(writing, draft)} style={[styles.sheetBtn, { backgroundColor: c.accent, borderColor: c.accent }]}><Text style={[styles.sheetBtnText, { color: c.onAccent }]}>{t.riyadh.save}</Text></Pressable>
+        </View>
+      </BottomSheet>
+    </>
+  );
+  return { marks, press, close, layer, hint: !settings.library.tapped };
+}
+
+/** Said until he has put his first mark. */
+function Hint() {
+  const { w, tokens: c } = useWords();
+  return (
+    <View testID="reader-hint" style={[styles.hint, { backgroundColor: c.accentSoft }]}>
+      <Icon name="bookmark" size={18} color={MARK_COLOR} />
+      <Text style={[styles.hintText, { color: c.ink }]}>{w.tapHint}</Text>
+    </View>
+  );
+}
+
+function TextReader({ book, chapters, at, block, onOpen, onBack, onIndex }: Props & { book: LibraryBook; chapters: readonly BookChapter[] }) {
   const { settings, updateSettings } = useApp();
   const { w, f, tokens: c } = useWords();
   const chapter = chapters[at];
-  const size = 18 + settings.library.font * 2;
+  const size = 19 + settings.library.font * 2;
+  const bars = useBars();
+  const spots = useSpots(book);
   const scroll = useRef<ScrollViewInstance>(null);
-  const card = useRef(0);
-  const found = useRef<number | null>(null);
-  useEffect(() => {
-    updateSettings((s) => { const library = readAt(s.library, book.id, at); return library === s.library ? s : { ...s, library }; });
-  }, [book.id, at, updateSettings]);
+  const tops = useRef(new Map<number, number>());
+  const body = useRef(0);
+  // Brought into view once: what was searched or marked, else the paragraph he stopped at.
+  const [resume] = useState(() => block ?? (settings.library.at[book.id] === at ? (settings.library.pos[book.id] ?? 0) : 0));
+  const placed = useRef(resume === 0 && block === undefined);
+  const keep = useCallback((pos: number) => updateSettings((s) => { const library = readAt(s.library, book.id, at, pos); return library === s.library ? s : { ...s, library }; }), [book.id, at, updateSettings]);
+  useEffect(() => keep(resume), [keep, resume]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const moved = (y: number, room: number) => {
+    bars.onScroll(y, room);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      let first = 0;
+      for (const [i, top] of tops.current) if (top + body.current <= y + bars.top + 24 && i > first) first = i;
+      keep(first);
+    }, 350);
+  };
   const setFont = (d: number) => updateSettings((s) => ({ ...s, library: { ...s.library, font: Math.max(LIBRARY_FONT_MIN, Math.min(LIBRARY_FONT_MAX, s.library.font + d)) } }));
   const num = useCallback((n: string) => f.num(Number(n)), [f]);
   // The «كتاب» this chapter is in, over its title.
   const over = useMemo(() => {
-    if (/^كتاب\s/.test(chapter.t)) return null;
-    for (let i = at - 1; i >= 0; i -= 1) if (/^كتاب\s/.test(chapters[i].t)) return chapters[i].t;
-    return null;
-  }, [chapters, at, chapter]);
-  const drawn = useGrowing(chapter.b.length, at, block === undefined);
+    if (/^كتاب\s/.test(chapter.t)) return book.title;
+    for (let i = at - 1; i >= 0; i -= 1) if (/^كتاب\s/.test(chapters[i].t)) return `${book.title}، ${chapters[i].t}`;
+    return book.title;
+  }, [chapters, at, chapter, book.title]);
+  const drawn = useGrowing(chapter.b.length, at, placed.current);
   const notes = chapter.b.filter((b): b is Extract<BookBlock, readonly ['n', number, string]> => b[0] === 'n');
-  const body = chapter.b.some((b) => b[0] !== 'n');
+  const here = new Map(spots.marks.filter((m) => m.at === at && m.b !== undefined).map((m) => [m.b!, m]));
   return (
-    <View style={styles.root}>
+    <Frame
+      title={chapter.t} over={over} bars={bars} onBack={onBack} onIndex={onIndex} ground={c.card}
+      smaller={settings.library.font > LIBRARY_FONT_MIN ? () => setFont(-1) : null} larger={settings.library.font < LIBRARY_FONT_MAX ? () => setFont(1) : null}
+      chapter={at} count={chapters.length} go={onOpen} place={chapters.length > 1 ? `${f.num(at + 1)} / ${f.num(chapters.length)}` : ''}
+    >
       <ScrollView
         ref={scroll}
-        key={at}
         testID="library-reader"
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.words, { paddingTop: bars.top + 14 }]}
+        scrollEventThrottle={48}
+        onScrollBeginDrag={() => { bars.hold(); spots.close(); }}
+        onScroll={(e) => moved(e.nativeEvent.contentOffset.y, e.nativeEvent.contentSize.height - e.nativeEvent.layoutMeasurement.height)}
         onContentSizeChange={() => {
-          if (found.current !== null) scroll.current?.scrollTo({ y: Math.max(0, card.current + found.current - 24), animated: false });
+          const top = tops.current.get(resume);
+          if (placed.current || top === undefined) return;
+          placed.current = true;
+          scroll.current?.scrollTo({ y: Math.max(0, body.current + top - bars.top - 16), animated: false });
         }}
       >
-        <View style={styles.head}>
-          <Text testID="reader-book-arabic" style={[styles.over, { color: c.muted }]}>{over ? `${book.title}، ${over}` : book.title}</Text>
-          <Text testID="reader-title-arabic" accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{chapter.t}</Text>
-        </View>
-        <Tools book={book} chapter={at} smaller={settings.library.font > LIBRARY_FONT_MIN ? () => setFont(-1) : null} larger={settings.library.font < LIBRARY_FONT_MAX ? () => setFont(1) : null} />
-        {body ? (
-          <View testID="reader-card" onLayout={(e) => { card.current = e.nativeEvent.layout.y; }} style={[softCard(c, 20), styles.card]}>
-            {chapter.b.slice(0, drawn).map((b, i) => (b[0] === 'n' ? null : (
-              <View key={i} onLayout={i === block ? (e) => { found.current = e.nativeEvent.layout.y; } : undefined} style={i === block ? [styles.found, { backgroundColor: c.accentSoft }] : undefined}>
+        {spots.hint ? <Hint /> : null}
+        <Text testID="book-chapter-arabic" style={[styles.chapter, { color: c.ink }]}>{chapter.t}</Text>
+        <View testID="reader-card" onLayout={(e) => { body.current = e.nativeEvent.layout.y; }} style={styles.blocks}>
+          {chapter.b.slice(0, drawn).map((b, i) => {
+            if (b[0] === 'n') return null;
+            const m = here.get(i);
+            return (
+              <Pressable
+                key={i}
+                testID={`para-${i}`}
+                accessibilityHint={w.tapHint}
+                onPress={(e) => spots.press(e, at, { b: i, w: blockWords(b).split(' ').slice(0, 9).join(' ') })}
+                onLayout={(e) => tops.current.set(i, e.nativeEvent.layout.y)}
+                style={[styles.block, (i === block || m) && { backgroundColor: c.accentSoft }]}
+              >
                 <Block b={b} c={c} size={size} num={num} />
-              </View>
-            )))}
-          </View>
-        ) : null}
+                {m ? (
+                  <View testID={`mark-${m.id}`} style={styles.under}>
+                    <Icon name="bookmark" size={18} color={MARK_COLOR} fill={MARK_COLOR} />
+                    {m.note ? <Text testID="mark-note-arabic" style={[styles.underText, { color: c.ink }]}>{m.note}</Text> : null}
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
         {notes.length && drawn >= chapter.b.length ? (
-          <View style={[softCard(c, 20), styles.card, styles.notes]}>
+          <View style={[styles.notes, { borderTopColor: c.line }]}>
             <Text accessibilityRole="header" style={[styles.notesHead, { color: c.muted }]}>{w.footnotes}</Text>
             {notes.map((n, i) => (
               <Text key={i} testID="book-footnote-arabic" style={[styles.para, { color: c.muted, fontSize: size - 4, lineHeight: Math.round((size - 4) * 1.75) }]}>{`(${f.num(n[1])}) ${n[2]}`}</Text>
@@ -218,111 +352,157 @@ function TextReader({ book, chapters, at, block, onOpen }: { book: LibraryBook; 
         ) : null}
         <Text style={[styles.source, { color: c.muted }]}>{w.source}</Text>
       </ScrollView>
-      <Around chapter={at} count={chapters.length} go={onOpen} middle="" />
-    </View>
+      {spots.layer}
+    </Frame>
   );
 }
 
-function PagesReader({ book, page, onMissing }: { book: LibraryBook; page: number; onMissing: () => void }) {
+function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book: LibraryBook }) {
   const { updateSettings } = useApp();
-  const { w, f, tokens: c } = useWords();
-  const { width } = useScreenSize();
-  const [now, setNow] = useState(page);
+  const { w, f, tokens: c, rtl } = useWords();
+  const { width, height } = useScreenSize();
+  const bars = useBars();
+  const spots = useSpots(book);
+  const [now, setNow] = useState(at);
   const [zoom, setZoom] = useState(0);
   const list = useRef<FlatList<number>>(null);
   const side = useRef<ScrollViewInstance>(null);
-  const wide = Math.min(width, 760) - 2 * MARGIN;
-  const paper = Math.round(wide * ZOOMS[zoom]);
-  const step = Math.round(paper * book.shape) + 10;
+  const base = Math.min(width, 820);
+  const paper = Math.round(base * ZOOMS[zoom]);
+  const tall = Math.round(paper * book.shape);
+  const step = tall + GAP;
   const pages = useMemo(() => Array.from({ length: book.pages }, (_, i) => i + 1), [book.pages]);
   // Kept once he rests on a page, not with every one that passes.
   useEffect(() => {
     const timer = setTimeout(() => updateSettings((s) => { const library = readAt(s.library, book.id, now); return library === s.library ? s : { ...s, library }; }), 400);
     return () => clearTimeout(timer);
   }, [book.id, now, updateSettings]);
+  const offsetOf = useCallback((p: number, s: number, down = 0) => Math.max(0, (p - 1) * s + down * (s - GAP) - (down ? height * 0.3 : 0)), [height]);
+  // Placed once the upper bar's height is known: the page under it, or a mark in the upper part of the screen.
+  useEffect(() => {
+    if (y === undefined && bars.top === BAR) return undefined;
+    const id = requestAnimationFrame(() => list.current?.scrollToOffset({ offset: offsetOf(at, step, y), animated: false }));
+    return () => cancelAnimationFrame(id);
+  }, [bars.top]); // eslint-disable-line react-hooks/exhaustive-deps
   const chapter = chapterOfPage(book, now);
   const to = (p: number) => {
-    list.current?.scrollToOffset({ offset: (p - 1) * step, animated: false });
+    bars.show();
+    list.current?.scrollToOffset({ offset: offsetOf(p, step), animated: false });
     setNow(p);
   };
   const resize = (z: number) => {
+    bars.show();
     setZoom(z);
-    const next = Math.round(Math.round(wide * ZOOMS[z]) * book.shape) + 10;
+    const wide = Math.round(base * ZOOMS[z]);
     // The same page stays in view, and the middle of it.
     requestAnimationFrame(() => {
-      list.current?.scrollToOffset({ offset: (now - 1) * next, animated: false });
-      side.current?.scrollTo({ x: (Math.round(wide * ZOOMS[z]) - wide) / 2, animated: false });
+      list.current?.scrollToOffset({ offset: offsetOf(now, Math.round(wide * book.shape) + GAP), animated: false });
+      side.current?.scrollTo({ x: (wide - base) / 2, animated: false });
     });
   };
   return (
-    <View style={styles.root}>
-      <View style={styles.pagesHead}>
-        <Text testID="reader-title-arabic" accessibilityRole="header" style={[styles.pagesTitle, { color: c.ink }]}>{book.toc[chapter].t}</Text>
-        <Tools book={book} chapter={chapter} smaller={zoom > 0 ? () => resize(zoom - 1) : null} larger={zoom < ZOOMS.length - 1 ? () => resize(zoom + 1) : null} />
-      </View>
-      <ScrollView ref={side} horizontal scrollEnabled={zoom > 0} showsHorizontalScrollIndicator={false} contentContainerStyle={{ width: Math.max(width, paper + 2 * MARGIN) }} style={styles.grow}>
+    <Frame
+      title={book.toc[chapter].t} over={book.title} bars={bars} onBack={onBack} onIndex={onIndex} ground={c.mode === 'dark' ? c.bg : '#ECEAE3'}
+      smaller={zoom > 0 ? () => resize(zoom - 1) : null} larger={zoom < ZOOMS.length - 1 ? () => resize(zoom + 1) : null}
+      chapter={chapter} count={book.toc.length} go={(i) => to(book.toc[i].p ?? 1)} place={`${f.num(now)} / ${f.num(book.pages)}`}
+    >
+      <ScrollView ref={side} horizontal scrollEnabled={zoom > 0} showsHorizontalScrollIndicator={false} contentContainerStyle={{ width: Math.max(width, paper) }} style={styles.grow}>
         <FlatList
           ref={list}
           testID="library-pages"
           data={pages}
-          extraData={paper}
+          extraData={[paper, spots.marks]}
           keyExtractor={(p) => String(p)}
+          ListHeaderComponent={<View style={{ height: bars.top }} />}
+          ListFooterComponent={<View style={{ height: BAR }} />}
+          // Without the room over the first page, so a page opened at begins under the bar, not behind it.
           getItemLayout={(_, i) => ({ length: step, offset: step * i, index: i })}
-          initialScrollIndex={page - 1}
+          initialScrollIndex={at > 1 ? at - 1 : undefined}
           initialNumToRender={2}
           maxToRenderPerBatch={2}
           windowSize={5}
-          scrollEventThrottle={64}
+          scrollEventThrottle={48}
+          onScrollBeginDrag={() => { bars.hold(); spots.close(); }}
           onScroll={(e) => {
-            const p = Math.max(1, Math.min(book.pages, Math.floor((e.nativeEvent.contentOffset.y + step * 0.45) / step) + 1));
+            const s = e.nativeEvent;
+            bars.onScroll(s.contentOffset.y, s.contentSize.height - s.layoutMeasurement.height);
+            const p = Math.max(1, Math.min(book.pages, Math.floor((s.contentOffset.y + step * 0.45) / step) + 1));
             if (p !== now) setNow(p);
           }}
           renderItem={({ item: p }) => (
             <View style={[styles.page, { height: step }]}>
-              <Image source={{ uri: pageUri(book, p) }} accessibilityLabel={w.page(f.num(p), f.num(book.pages))} resizeMode="contain" onError={onMissing} style={[styles.paper, { width: paper, height: step - 10 }]} />
+              <Pressable
+                testID={`page-${p}`}
+                accessibilityRole="button"
+                accessibilityLabel={w.page(f.num(p), f.num(book.pages))}
+                accessibilityHint={w.tapHint}
+                onPress={(e) => spots.press(e, p, { x: Math.max(0, Math.min(1, e.nativeEvent.locationX / paper || 0)), y: Math.max(0, Math.min(1, e.nativeEvent.locationY / tall || 0)) })}
+                style={{ width: paper, height: tall }}
+              >
+                <Image source={{ uri: pageUri(book, p) }} resizeMode="contain" onError={onMissing} style={[styles.paper, { width: paper, height: tall }]} />
+                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  {spots.marks.filter((m) => m.at === p && m.x !== undefined).map((m) => (
+                    // At the page's edge, with a faint band over its line: nothing covers the words.
+                    <View key={m.id} testID={`mark-${m.id}`} style={[styles.band, { top: m.y! * tall - 13 }]}>
+                      <View style={[styles.pin, physicalRight(rtl, 0)]}><Icon name={m.note ? 'file' : 'bookmark'} size={14} color="#FFFFFF" strokeWidth={2} /></View>
+                    </View>
+                  ))}
+                </View>
+              </Pressable>
             </View>
           )}
         />
       </ScrollView>
-      <Around chapter={chapter} count={book.toc.length} go={(i) => to(book.toc[i].p ?? 1)} middle={`${f.num(now)} / ${f.num(book.pages)}`} />
-    </View>
+      {spots.hint && bars.shown ? <View pointerEvents="none" style={styles.hintOver}><Hint /></View> : null}
+      {spots.layer}
+    </Frame>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
+  root: { flex: 1, overflow: 'hidden' },
   grow: { flex: 1, minWidth: 0 },
-  list: { paddingHorizontal: 16, paddingBottom: 24, gap: 12 },
-  head: { gap: 2, paddingTop: 4 },
-  over: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20, writingDirection: 'rtl' },
-  title: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 32, writingDirection: 'rtl' },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tool: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  noteShown: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: 14 },
-  noteText: { flex: 1, minWidth: 0, fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, writingDirection: 'auto' },
-  card: { padding: 16, gap: 12 },
+  top: { position: 'absolute', top: 0, start: 0, end: 0, minHeight: BAR, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth },
+  bottom: { position: 'absolute', bottom: 0, start: 0, end: 0, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  tool: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  off: { opacity: 0.3 },
+  gone: { opacity: 0 },
+  titles: { flex: 1, minWidth: 0 },
+  title: { fontFamily: FONTS.bold, fontSize: 15, lineHeight: 23, writingDirection: 'rtl' },
+  over: { fontFamily: FONTS.regular, fontSize: 11.5, lineHeight: 16, writingDirection: 'rtl' },
+  step: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6 },
+  stepEnd: { justifyContent: 'flex-end' },
+  stepText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 19 },
+  place: { fontFamily: FONTS.semibold, fontSize: 12.5 },
+  words: { paddingHorizontal: 16, paddingBottom: BAR + 24, gap: 10 },
+  chapter: { fontFamily: FONTS.bold, fontSize: 21, lineHeight: 34, writingDirection: 'rtl' },
+  blocks: { gap: 6 },
+  block: { borderRadius: 12, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 3 },
   para: { fontFamily: FONTS.regular, writingDirection: 'rtl' },
   heading: { fontFamily: FONTS.bold, writingDirection: 'rtl' },
-  found: { borderRadius: 12, marginHorizontal: -8, paddingHorizontal: 8, paddingVertical: 4 },
   verse: { flexDirection: 'row', direction: 'rtl', gap: 12, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   verseTall: { direction: 'rtl', paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   half: { fontFamily: FONTS.quran, writingDirection: 'rtl', textAlign: 'center' },
   firstHalf: { alignSelf: 'flex-start' },
   secondHalf: { alignSelf: 'flex-end' },
-  notes: { gap: 6 },
+  under: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingTop: 6, paddingBottom: 4 },
+  underText: { flex: 1, minWidth: 0, fontFamily: FONTS.medium, fontSize: 14, lineHeight: 23, writingDirection: 'auto' },
+  notes: { gap: 6, marginTop: 8, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
   notesHead: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21 },
   source: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20 },
-  pagesHead: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  pagesTitle: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 26, writingDirection: 'rtl' },
   page: { alignItems: 'center' },
-  paper: { backgroundColor: '#FFFFFF', borderRadius: 6 },
-  nav: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  navBtn: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
-  navEnd: { justifyContent: 'flex-end' },
-  navText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 19 },
-  navMid: { fontFamily: FONTS.semibold, fontSize: 12.5 },
+  paper: { backgroundColor: '#FFFFFF' },
+  band: { position: 'absolute', start: 0, end: 0, height: 26, backgroundColor: 'rgba(194,65,12,0.13)' },
+  pin: { position: 'absolute', top: 1, width: 22, height: 24, backgroundColor: MARK_COLOR, alignItems: 'center', justifyContent: 'center' },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14 },
+  hintText: { flex: 1, minWidth: 0, fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21 },
+  hintOver: { position: 'absolute', start: 12, end: 12, bottom: BAR + 8 },
+  menu: { position: 'absolute', alignSelf: 'center', minWidth: 220, maxWidth: 340, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 14 },
+  menuNote: { fontFamily: FONTS.medium, fontSize: 14, lineHeight: 23, paddingHorizontal: 12, paddingVertical: 8, writingDirection: 'auto' },
+  choice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, borderRadius: 13 },
+  choiceText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   sheetTitle: { fontFamily: FONTS.bold, fontSize: 16, lineHeight: 26 },
-  noteInput: { minHeight: 140, maxHeight: 280, borderWidth: 1, borderRadius: 14, padding: 12, fontFamily: FONTS.regular, fontSize: 15, lineHeight: 24, textAlignVertical: 'top' },
+  noteInput: { minHeight: 120, maxHeight: 280, borderWidth: 1, borderRadius: 14, padding: 12, fontFamily: FONTS.regular, fontSize: 15, lineHeight: 24, textAlignVertical: 'top' },
   sheetRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   sheetBtn: { minHeight: MIN_TOUCH, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5, justifyContent: 'center' },
   sheetBtnText: { fontFamily: FONTS.bold, fontSize: 14 },

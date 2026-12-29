@@ -9,12 +9,12 @@ import { searchable } from './hisn';
 
 export const LIBRARY_IDS = ['hadith', 'fiqh', 'woman', 'child'] as const;
 export type LibraryId = (typeof LIBRARY_IDS)[number];
-/** The mutun are a shelf of their own, in «القراءة» beside the library. */
+/** The mutun are a shelf of their own in the library. */
 export type ShelfId = LibraryId | 'mutun';
 const SHELVES: readonly ShelfId[] = [...LIBRARY_IDS, 'mutun'];
 
 /** The sciences the mutun are set out by. */
-export const MUTUN_TOPICS = ['aqidah', 'hadith', 'fiqh', 'usul', 'other'] as const;
+export const MUTUN_TOPICS = ['quran', 'aqidah', 'hadith', 'fiqh', 'usul', 'other'] as const;
 export type MutunTopic = (typeof MUTUN_TOPICS)[number];
 
 export interface TocEntry {
@@ -30,6 +30,9 @@ export interface LibraryBook {
   readonly also: readonly ShelfId[];
   readonly title: string;
   readonly by: string;
+  /** Who published it, when the source says; and its own page there. */
+  readonly pub: string;
+  readonly url: string;
   readonly kind: 'text' | 'pages';
   readonly ver: number;
   /** In the children's library: a book for their parents. */
@@ -69,7 +72,7 @@ function cleanBook(raw: unknown): LibraryBook | null {
   // The id goes into files' names and addresses.
   if (id === null || !Number.isInteger(id) || !lib || !title || !kind || !toc.length || (kind === 'pages' && !pages)) return null;
   const also = (Array.isArray(o.also) ? o.also : []).flatMap((x) => SHELVES.find((s) => s === x) ?? []);
-  return { id, lib, also, title, by: str(o.by, 200), kind, ver: num(o.ver, 0, 1e13) ?? 0, parents: o.part === 'parents', topic: MUTUN_TOPICS.find((x) => x === o.topic) ?? 'other', bytes: num(o.bytes, 0, 1e10) ?? 0, pages, shape: num(o.shape, 0.5, 3) ?? 1.414, toc };
+  return { id, lib, also, title, by: str(o.by, 200), pub: str(o.pub, 200), url: typeof o.url === 'string' && /^https:\/\/islamhouse\.com\/[\w/-]*$/.test(o.url) ? o.url : '', kind, ver: num(o.ver, 0, 1e13) ?? 0, parents: o.part === 'parents', topic: MUTUN_TOPICS.find((x) => x === o.topic) ?? 'other', bytes: num(o.bytes, 0, 1e10) ?? 0, pages, shape: num(o.shape, 0.5, 3) ?? 1.414, toc };
 }
 
 /** The list as the site gives it, each book checked; null when it is not a list at all (a page of the site, say). */
@@ -102,26 +105,52 @@ export const onShelf = (books: readonly LibraryBook[], shelf: ShelfId): LibraryB
 
 // ---------- the reader's own things, kept in the settings ----------
 
+/** A mark, with or without a note. In a printed page: where it was put, as parts of the page; in words: the paragraph. */
+export interface BookMark {
+  readonly id: number;
+  /** The page, or the chapter's place. */
+  readonly at: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly b?: number;
+  readonly note: string;
+  /** The first words of the paragraph, to know it in the list. */
+  readonly w?: string;
+}
+export const MAX_MARKS = 500;
+
 export interface LibrarySettings {
   readonly seen: boolean;
-  readonly mutunSeen: boolean;
   /** Steps of the letters' size over the design. */
   readonly font: number;
   readonly last: { readonly id: number; readonly at: number } | null;
   /** Where he stopped in each book: a chapter's place, or a page. */
   readonly at: Readonly<Record<string, number>>;
-  /** Chapters marked and notes, by «book:chapter». */
-  readonly fav: readonly string[];
-  readonly notes: Readonly<Record<string, string>>;
+  /** The paragraph he stopped at in a chapter of words (a page is its own place). */
+  readonly pos: Readonly<Record<string, number>>;
+  /** His marks and notes in each book, put by a press anywhere in a page. */
+  readonly marks: Readonly<Record<string, readonly BookMark[]>>;
+  /** He has pressed a page once: the line that says it can be pressed is not shown again. */
+  readonly tapped: boolean;
   /** The books on this phone, and each one's version. */
   readonly kept: Readonly<Record<string, number>>;
 }
-export const DEFAULT_LIBRARY: LibrarySettings = { seen: false, mutunSeen: false, font: 0, last: null, at: {}, fav: [], notes: {}, kept: {} };
+export const DEFAULT_LIBRARY: LibrarySettings = { seen: false, font: 0, last: null, at: {}, pos: {}, marks: {}, tapped: false, kept: {} };
 export const LIBRARY_FONT_MIN = -2;
 export const LIBRARY_FONT_MAX = 5;
-const PLACE = /^\d{1,9}:\d{1,4}$/;
 const NOTE_MAX = 4000;
-export const placeKey = (id: number, at: number) => `${id}:${at}`;
+
+function cleanMark(raw: unknown): BookMark | null {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  const id = num(o.id, 0, 1e15);
+  const at = num(o.at, 0, 5000);
+  if (id === null || at === null) return null;
+  const x = num(o.x, 0, 1);
+  const y = num(o.y, 0, 1);
+  const b = num(o.b, 0, 1e5);
+  const w = str(o.w, 200);
+  return { id, at, ...(x !== null && y !== null ? { x, y } : {}), ...(b !== null ? { b } : {}), note: typeof o.note === 'string' ? o.note.slice(0, NOTE_MAX) : '', ...(w ? { w } : {}) };
+}
 
 export function cleanLibrary(raw: unknown): LibrarySettings {
   const o = (raw ?? {}) as Partial<Record<keyof LibrarySettings, unknown>>;
@@ -129,22 +158,39 @@ export function cleanLibrary(raw: unknown): LibrarySettings {
   const numbers = (v: unknown, max: number) => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).filter(([k, n]) => /^\d{1,9}$/.test(k) && num(n, 0, max) !== null)) as Record<string, number>;
   return {
     seen: o.seen === true,
-    mutunSeen: o.mutunSeen === true,
     font: Math.round(num(o.font, LIBRARY_FONT_MIN, LIBRARY_FONT_MAX) ?? 0),
     last: last && num(last.id, 1, 1e9) !== null && num(last.at, 0, 5000) !== null ? { id: last.id as number, at: last.at as number } : null,
     at: numbers(o.at, 5000),
-    fav: Array.isArray(o.fav) ? [...new Set(o.fav.filter((x): x is string => typeof x === 'string' && PLACE.test(x)))] : [],
-    notes: Object.fromEntries(Object.entries((o.notes ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => PLACE.test(e[0]) && typeof e[1] === 'string' && !!e[1].trim()).map(([k, v]) => [k, v.slice(0, NOTE_MAX)])),
+    pos: numbers(o.pos, 1e5),
+    marks: Object.fromEntries(Object.entries((o.marks ?? {}) as Record<string, unknown>).flatMap(([k, v]) => {
+      const list = /^\d{1,9}$/.test(k) && Array.isArray(v) ? v.flatMap((m) => cleanMark(m) ?? []).slice(0, MAX_MARKS) : [];
+      return list.length ? [[k, list]] : [];
+    })),
+    tapped: o.tapped === true,
     kept: numbers(o.kept, 1e13),
   };
 }
 
-export const toggleFav = (l: LibrarySettings, key: string): LibrarySettings => ({ ...l, fav: l.fav.includes(key) ? l.fav.filter((x) => x !== key) : [...l.fav, key] });
-export function writeNote(l: LibrarySettings, key: string, text: string): LibrarySettings {
-  const { [key]: _, ...rest } = l.notes;
-  return { ...l, notes: text.trim() ? { ...rest, [key]: text.slice(0, NOTE_MAX) } : rest };
+const inPlace = (a: BookMark, b: BookMark) => a.at - b.at || (a.b ?? a.y ?? 0) - (b.b ?? b.y ?? 0) || a.id - b.id;
+/** A book's marks in the order of its pages. */
+export const marksOf = (l: LibrarySettings, id: number): readonly BookMark[] => l.marks[id] ?? [];
+/** Puts a mark, or writes over the one with its id. */
+export function putMark(l: LibrarySettings, id: number, m: BookMark): LibrarySettings {
+  const list = [...marksOf(l, id).filter((x) => x.id !== m.id), { ...m, note: m.note.trim().slice(0, NOTE_MAX) }].sort(inPlace).slice(0, MAX_MARKS);
+  return { ...l, tapped: true, marks: { ...l.marks, [id]: list } };
 }
-export const readAt = (l: LibrarySettings, id: number, at: number): LibrarySettings => (l.last?.id === id && l.last.at === at ? l : { ...l, last: { id, at }, at: { ...l.at, [id]: at } });
+export function dropMark(l: LibrarySettings, id: number, mark: number): LibrarySettings {
+  const { [id]: list = [], ...rest } = l.marks;
+  const left = list.filter((m) => m.id !== mark);
+  return { ...l, marks: left.length ? { ...rest, [id]: left } : rest };
+}
+/** The mark already where he pressed: the paragraph's own, or the one on the same line of a page. */
+export const markAt = (list: readonly BookMark[], at: number, p: { x?: number; y?: number; b?: number }): BookMark | undefined =>
+  list.find((m) => m.at === at && (p.b !== undefined ? m.b === p.b : m.y !== undefined && Math.abs(m.y - p.y!) < 0.025));
+
+/** Where he is now: the page, or the chapter and the paragraph at the top of the screen. */
+export const readAt = (l: LibrarySettings, id: number, at: number, pos = 0): LibrarySettings =>
+  l.last?.id === id && l.last.at === at && (l.pos[id] ?? 0) === pos ? l : { ...l, last: { id, at }, at: { ...l.at, [id]: at }, pos: { ...l.pos, [id]: pos } };
 
 /** The chapter a page of a printed book is in. */
 export function chapterOfPage(b: LibraryBook, page: number): number {

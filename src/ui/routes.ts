@@ -55,7 +55,7 @@ export type Route =
   | { name: 'library' }
   | { name: 'libraryShelf'; shelf: LibraryId }
   | { name: 'libraryBook'; id: number; back: Route }
-  | { name: 'libraryRead'; id: number; at: number; block?: number; back: Route }
+  | { name: 'libraryRead'; id: number; at: number; block?: number; y?: number; n?: number; back: Route }
   | { name: 'academy'; view: AcademyView; back: Route }
   | { name: 'about' }
   | { name: 'clips' }
@@ -72,7 +72,7 @@ export const isTalib = (r: Route): r is Extract<Route, { name: 'talib' | 'talibS
 export const RIYADH_ROUTES: readonly Route['name'][] = ['riyadh', 'riyadhBook', 'riyadhChapter'];
 export const isRiyadh = (r: Route): boolean => RIYADH_ROUTES.includes(r.name);
 
-/** «المتون», and «المكتبة الإسلامية» with everything opened from it: a book belongs to the page it was opened from. */
+/** «المكتبة الإسلامية» with everything opened from it, «المتون» too: a book belongs to the page it was opened from. */
 export const isLibrary = (r: Route): r is Extract<Route, { name: 'mutun' | 'library' | 'libraryShelf' | 'libraryBook' | 'libraryRead' }> =>
   r.name === 'mutun' || r.name === 'library' || r.name === 'libraryShelf' || r.name === 'libraryBook' || r.name === 'libraryRead';
 export function libraryHome(r: Route): 'mutun' | 'library' | null {
@@ -122,6 +122,7 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
       return { name: 'wird' };
     case 'kunuzSection':
       return { name: 'kunuz' };
+    case 'mutun':
     case 'libraryShelf':
       return { name: 'library' };
     default:
@@ -247,7 +248,7 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
 
 /** The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header. */
 export const hasOwnHeader = (r: Route): boolean =>
-  r.name === 'azkar' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh';
+  r.name === 'azkar' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh' || r.name === 'libraryRead';
 
 /** A tapped notification: the adhan screen for a prayer, or a page. */
 export type TargetOpen = { readonly adhan: PrayerId } | { readonly route: Route };

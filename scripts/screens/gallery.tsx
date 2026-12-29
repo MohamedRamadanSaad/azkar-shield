@@ -285,8 +285,11 @@ const settings = {
     kept: Object.fromEntries([2836957, 2836958, 2832683, 2821335, 286768, 2388, 497019, 1880].map((id) => [id, 1])),
     last: { id: 2832683, at: 9 },
     at: { 2832683: 9, 2836958: 12 },
-    fav: ['2832683:9', '2832683:2'],
-    notes: page === 'library-read' ? { '2832683:9': 'أراجع هذا الباب مع ابني يوم الجمعة.' } : ({} as Record<string, string>),
+    tapped: page !== 'library-read-new',
+    marks: {
+      2832683: [{ id: 3, at: 9, b: 1, note: 'أراجع هذا الباب مع ابني يوم الجمعة.', w: '' }, { id: 1, at: 1, b: 2, note: '', w: 'لولا أن أشق على أمتي لأمرتهم بالسواك مع كل وضوء' }],
+      2836958: [{ id: 2, at: 12, x: 0.75, y: 0.24, note: 'نكمل من هنا.' }, { id: 4, at: 12, x: 0.3, y: 0.5, note: '' }],
+    } as Record<number, { id: number; at: number; b?: number; x?: number; y?: number; note: string; w?: string }[]>,
   },
   riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6 },
   hisnLast: 36,
@@ -439,6 +442,30 @@ function PressEach({ ids }: { ids: string[] }) {
   return null;
 }
 
+/** As AppShell gives the reader: the whole screen, no header and no tab bar. */
+function Whole({ children }: { children: React.ReactNode }) {
+  const { rtl, tokens } = useUi();
+  const insets = useSafeAreaInsets();
+  return <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}><View style={{ flex: 1 }}>{children}</View></View>;
+}
+
+/** A press in the middle of a thing, where a finger would be. */
+function TapPage({ id }: { id: string }) {
+  useEffect(() => {
+    let tries = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+      if (!el && ++tries < 40) return;
+      clearInterval(t);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + r.width * 0.5, clientY: Math.min(r.top + r.height * 0.4, 420) }));
+    }, 300);
+    return () => clearInterval(t);
+  }, [id]);
+  return null;
+}
+
 function Press({ id }: { id: string }) {
   useEffect(() => {
     // Waits for the control to exist (data may still be loading), then presses it once.
@@ -540,7 +567,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           onToggleDark={() => updateSettings((s) => s)}
           backA11y={t.common.back}
           rtl={rtl}
-          menu={page.startsWith('library-read') || page === 'library-drawer' ? { onPress: () => undefined, a11y: LIBRARY_TEXT[uiLang].index, testID: 'library-menu', color: SECTION_COLORS.library } : tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
+          menu={tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
         />
       ) : null}
       <View style={{ flex: 1 }}>
@@ -557,7 +584,6 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'wird', group: 'reading', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', group: 'reading', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
               { key: 'riyadh', group: 'reading', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
-              { key: 'mutun', group: 'reading', label: LIBRARY_TEXT[uiLang].mutun, icon: 'scroll', color: SECTION_COLORS.mutun, badge: t.wird.newBadge, selected: tab === 'mutun', onPress: noop },
               { key: 'library', group: 'reading', label: LIBRARY_TEXT[uiLang].title, icon: 'books', color: SECTION_COLORS.library, badge: t.wird.newBadge, selected: tab === 'library', onPress: noop },
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
@@ -1449,20 +1475,30 @@ function Page() {
     case 'library-book-new':
       return <Frame tab="library"><BookScreen id={2824758} onRead={noop} onGone={noop} /></Frame>;
     case 'library-read':
-      return <Frame tab="library"><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} /></Frame>;
+      return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
+    case 'library-read-new':
+      return <Whole><ReaderScreen id={2832683} at={10} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
+    case 'library-read-tap':
+      return <Whole><ReaderScreen id={2836958} at={12} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><TapPage id="page-12" /></Whole>;
+    case 'library-read-marked':
+      return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><TapPage id="para-1" /></Whole>;
+    case 'library-drawer-marks':
+      return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /><Press id="drawer-tab-marks" /></Whole>;
+    case 'library-book-pages':
+      return <Frame tab="library"><BookScreen id={2836958} onRead={noop} onGone={noop} /></Frame>;
     case 'library-read-long':
-      return <Frame tab="library"><ReaderScreen id={2821335} at={3} onOpen={noop} onMissing={noop} /></Frame>;
+      return <Whole><ReaderScreen id={2821335} at={3} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
     case 'library-read-found':
-      return <Frame tab="library"><ReaderScreen id={2832683} at={4} block={6} onOpen={noop} onMissing={noop} /></Frame>;
+      return <Whole><ReaderScreen id={2832683} at={4} block={6} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
     case 'library-read-note':
-      return <Frame tab="library"><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} /><Press id="reader-note" /></Frame>;
+      return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><TapPage id="para-1" /><Press id="spot-note" /></Whole>;
     case 'library-read-verse':
-      return <Frame tab="mutun"><ReaderScreen id={286768} at={2} onOpen={noop} onMissing={noop} /></Frame>;
+      return <Whole><ReaderScreen id={286768} at={2} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
     case 'library-read-pages':
     case 'library-read-zoom':
-      return <Frame tab="library"><ReaderScreen id={2836958} at={12} onOpen={noop} onMissing={noop} />{page === 'library-read-zoom' ? <Press id="reader-larger" /> : null}</Frame>;
+      return <Whole><ReaderScreen id={2836958} at={12} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} />{page === 'library-read-zoom' ? <Press id="reader-larger" /> : null}</Whole>;
     case 'library-drawer':
-      return <Frame tab="library"><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /></Frame>;
+      return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /></Whole>;
     case 'mutun':
       return <Frame tab="mutun"><MutunScreen onBook={noop} onPlace={noop} /><Press id="matn-1899" /></Frame>;
     case 'mutun-search':

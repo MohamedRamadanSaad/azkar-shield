@@ -61,7 +61,7 @@ describe('رياض الصالحين', () => {
   });
 
   it('marks رياض الصالحين as new until it is opened once: a dot on «المزيد» and a «جديد» badge', async () => {
-    const settings = { ...DEFAULT_SETTINGS, wird: { ...DEFAULT_SETTINGS.wird, seen: true }, library: { ...DEFAULT_SETTINGS.library, seen: true, mutunSeen: true } };
+    const settings = { ...DEFAULT_SETTINGS, wird: { ...DEFAULT_SETTINGS.wird, seen: true }, library: { ...DEFAULT_SETTINGS.library, seen: true } };
     const { services } = await renderWithApp(shell(), { now: at(13), settings });
     expect(screen.getByTestId('tab-more-dot')).toBeTruthy();
     await press('tab-more');
@@ -74,7 +74,7 @@ describe('رياض الصالحين', () => {
   });
 
   it('marks ورد الختمة as new only until it is opened once, plan or no plan (Mohamed, 11 Dec)', async () => {
-    const settings = { ...DEFAULT_SETTINGS, library: { ...DEFAULT_SETTINGS.library, seen: true, mutunSeen: true }, riyadh: { ...DEFAULT_SETTINGS.riyadh, seen: true } };
+    const settings = { ...DEFAULT_SETTINGS, library: { ...DEFAULT_SETTINGS.library, seen: true }, riyadh: { ...DEFAULT_SETTINGS.riyadh, seen: true } };
     const { services } = await renderWithApp(shell(), { now: at(13), settings });
     expect(screen.getByTestId('tab-more-dot')).toBeTruthy();
     await press('tab-more');

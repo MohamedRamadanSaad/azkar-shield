@@ -304,6 +304,9 @@ function __audit({ lang, mode }) {
         return p;
       };
       if (getComputedStyle(a).display === 'inline' && getComputedStyle(b).display === 'inline' && block(a) === block(b)) continue;
+      // The library's reader: its words pass under its two solid bars while they are read.
+      const barred = (x, y) => !!x.closest('[data-testid^="reader-top"], [data-testid="reader-bottom"]') && !y.closest('[data-testid^="reader-top"], [data-testid="reader-bottom"]') && !!document.querySelector('[data-testid="library-reader"], [data-testid="library-pages"]')?.contains(y);
+      if (barred(a, b) || barred(b, a)) continue;
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
       // Mushaf lines sit 1.5 font sizes apart while each word keeps the font's full height (1.76),

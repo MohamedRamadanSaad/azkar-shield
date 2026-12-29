@@ -38,6 +38,15 @@ export function goBack<R>(nav: Nav<R>, home: R, parent?: R): Nav<R> | null {
 }
 
 /**
+ * The state after the header's arrow: the parent, with everything opened after it forgotten, so the phone's back
+ * button then goes on back from there and never forward again (Mohamed, 29 Dec: «دايمًا يرجع لورا خطوة»).
+ */
+export function backTo<R>(nav: Nav<R>, parent: R): Nav<R> {
+  for (let i = nav.history.length - 1; i >= 0; i -= 1) if (same(nav.history[i], parent)) return { route: parent, history: nav.history.slice(0, i) };
+  return { route: parent, history: nav.history };
+}
+
+/**
  * The state after leaving a finished page for `next`: the finished page is not kept for back
  * (Mohamed, 20 Dec: after today's hadith, the phone's back button opened the finished lesson
  * again, an empty page). When `next` is the page just behind, it is the same as going back.

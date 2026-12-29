@@ -16,7 +16,7 @@ import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notificati
 import type { TiltSource } from '../services/tilt';
 import { installedBuild } from '../services/appUpdate';
 import { useApp } from '../state/AppState';
-import { goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
+import { backTo, goBack, navigate, replaceWith, restartAt, type Nav } from './navHistory';
 import { academy, useAcademy } from './academy/store';
 import { takeBackStep } from './backSteps';
 import { academyText, setAcademyLang } from '../i18n/academy';
@@ -27,7 +27,7 @@ import { academyTitle, type AcademyView } from './academy/views';
 import { WhoBadge, whoIsIn } from './academy/who';
 import { dateKey } from '../domain/sessions';
 import { settleActive, switchProgram } from '../domain/talib';
-import { alertTarget, hasOwnHeader, isRiyadh, libraryHome, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
+import { alertTarget, hasOwnHeader, isLibrary, isRiyadh, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
@@ -135,7 +135,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const [misbahaOptions, setMisbahaOptions] = useState(false);
   const [talibTrash, setTalibTrash] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
+  /** The page last opened from «المزيد», and how deep it is in the trail. */
+  const fromMore = useRef<{ name: Route['name']; depth: number } | null>(null);
   const go = (r: Route) => {
+    if (moreOpen) {
+      const next = navigate(nav, r);
+      fromMore.current = next.history.length > nav.history.length ? { name: r.name, depth: next.history.length } : null;
+    }
     setMoreOpen(false);
     setRoute(r);
   };
@@ -196,17 +202,22 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
-  useHardwareBack(() => {
+  // A page opened from «المزيد» goes back to «المزيد», which was the step before it (Mohamed, 29 Dec).
+  const goBackOne = () => {
     if (takeBackStep()) return true;
     const next = goBack(nav, { name: 'home' } as Route, parentOf(route, riyadhBookOf));
     if (!next) return false;
-    setMoreOpen(false);
+    const from = fromMore.current;
+    const toMore = !!from && from.depth === nav.history.length && from.name === route.name;
+    if (toMore || (from && next.history.length < from.depth)) fromMore.current = null;
+    setMoreOpen(toMore);
     setNav(next);
     return true;
-  });
+  };
+  useHardwareBack(goBackOne);
 
   // The same list until something in it changes, so the bar is not drawn again with every page (memo in TabBar).
-  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen || !settings.library.mutunSeen;
+  const fresh = !settings.riyadh.seen || !settings.wird.seen || !settings.library.seen;
   const tabs = useMemo<TabItem<TabKey>[]>(() => [
     { key: 'home', label: t.tabs.home, icon: 'home', color: SECTION_COLORS.home },
     { key: 'azkar', label: t.tabs.azkar, icon: 'azkar', color: SECTION_COLORS.azkar },
@@ -241,12 +252,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       markSeen('riyadh');
       go({ name: 'riyadh' });
     } },
-    // «المتون» then «المكتبة الإسلامية» after رياض الصالحين (Mohamed, 29 Dec).
-    { key: 'mutun', label: LIBRARY_TEXT[settings.language].mutun, icon: 'scroll' as const, group: 'reading' as const, color: SECTION_COLORS.mutun, badge: settings.library.mutunSeen ? undefined : t.wird.newBadge, selected: libraryHome(route) === 'mutun', onPress: () => {
-      if (!settings.library.mutunSeen) updateSettings((s) => ({ ...s, library: { ...s.library, mutunSeen: true } }));
-      go({ name: 'mutun' });
-    } },
-    { key: 'library', label: LIBRARY_TEXT[settings.language].title, icon: 'books' as const, group: 'reading' as const, color: SECTION_COLORS.library, badge: settings.library.seen ? undefined : t.wird.newBadge, selected: libraryHome(route) === 'library', onPress: () => {
+    // «المكتبة الإسلامية» after رياض الصالحين, with «المتون» inside it (Mohamed, 29 Dec).
+    { key: 'library', label: LIBRARY_TEXT[settings.language].title, icon: 'books' as const, group: 'reading' as const, color: SECTION_COLORS.library, badge: settings.library.seen ? undefined : t.wird.newBadge, selected: isLibrary(route), onPress: () => {
       markSeen('library');
       go({ name: 'library' });
     } },
@@ -282,6 +289,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const title = route.name === 'academy' ? academyTitle(route.view, academyState) : titleOf(route, t, settings);
   const who = route.name === 'academy' && route.view.at === 'home' ? whoIsIn(academyState) : null;
   const ownHeader = hasOwnHeader(route);
+  // The mushaf when asked for, and a book of the library always, have the whole screen.
+  const noBar = (fullScreen && route.name === 'mushaf') || route.name === 'libraryRead';
   // The header's back arrow: the same parent as the phone's back button (pages with their own header have their own).
   const headerParent = parentOf(route, riyadhBookOf);
   const page = (
@@ -290,6 +299,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
       go={go}
       setRoute={setRoute}
       finishTo={finishTo}
+      goBackOne={() => void goBackOne()}
       academyHome={academyHome}
       openAzkar={openAzkar}
       adhanShown={!!adhanFor}
@@ -314,12 +324,12 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         style={[
           styles.root,
           // Full-screen mushaf: no tab bar, so the page keeps clear of the phone's navigation bar itself.
-          { paddingTop: insets.top, paddingBottom: fullScreen && route.name === 'mushaf' ? insets.bottom : 0, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' },
+          { paddingTop: insets.top, paddingBottom: noBar ? insets.bottom : 0, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' },
         ]}
       >
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
         {/* The geometric background (design أ), fixed behind every page but the mushaf's paper (Mohamed, 16 Dec). */}
-        {route.name !== 'mushaf' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
+        {route.name !== 'mushaf' && route.name !== 'libraryRead' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
         {!ownHeader ? (
           <TopBar
             title={title}
@@ -327,7 +337,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             tokens={tokens}
             darkA11y={tokens.mode === 'dark' ? t.topBar.light : t.topBar.dark}
             onToggleDark={() => updateSettings((s) => ({ ...s, appearance: s.appearance === 'dark' ? 'light' : 'dark' }))}
-            onBack={headerParent ? () => void (takeBackStep() || setRoute(headerParent)) : undefined}
+            onBack={headerParent ? () => void (takeBackStep() || setNav((n) => backTo(n, headerParent))) : undefined}
             backA11y={t.common.back}
             extra={
               // The programme's own settings beside the dark-mode button, coloured like the azkar
@@ -359,9 +369,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             menu={
               route.name === 'riyadhBook' || route.name === 'riyadhChapter'
                 ? { onPress: () => setRiyadhMenu(true), a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh }
-                : route.name === 'libraryRead'
-                  ? { onPress: () => setRiyadhMenu(true), a11y: LIBRARY_TEXT[settings.language].index, testID: 'library-menu', color: SECTION_COLORS.library }
-                  : undefined
+                : undefined
             }
             rtl={rtl}
           />
@@ -394,7 +402,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
           {moreOpen ? <MoreSheet items={moreItems()} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
         </View>
-        {fullScreen && route.name === 'mushaf' ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
+        {noBar ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
         <MorphLayer />
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
         <ReviewPrompt

@@ -113,9 +113,17 @@ export function essentialIndices(azkar: readonly Zikr[] = AZKAR, order: readonly
   return out;
 }
 
-/** What the reader goes through: everything, or the essentials («مستعجل؟»). */
+const quickCache = new WeakMap<readonly number[], readonly number[]>();
+/**
+ * What the reader goes through: everything, or the essentials («مستعجل؟»). The opening line leads the short
+ * list too (Mohamed, 29 Dec: «ده من الأساسيات»): read, not counted, so nothing is asked of him for it.
+ */
 export function visibleIndices(essentialOnly: boolean, azkar: readonly Zikr[] = AZKAR, order: readonly string[] = []): readonly number[] {
-  return essentialOnly ? essentialIndices(azkar, order) : orderedIndices(order, azkar);
+  if (!essentialOnly) return orderedIndices(order, azkar);
+  const short = essentialIndices(azkar, order);
+  let out = quickCache.get(short);
+  if (!out) quickCache.set(short, (out = orderedIndices(order, azkar).filter((i) => azkar[i].essential || azkar[i].kind === 'opening')));
+  return out;
 }
 
 /** Moves one zikr a place earlier (-1) or later (+1) in the user's order. */

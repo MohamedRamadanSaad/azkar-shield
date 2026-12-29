@@ -72,7 +72,9 @@ describe('the user\'s essentials («مستعجل؟»)', () => {
   it('lists what the reader goes through, in the user\'s order', () => {
     const azkar = azkarFor({}, ['z02', 'z05']);
     const order = cleanOrder(['z05']);
-    expect(visibleIndices(true, azkar, order)).toEqual([idx('z05'), idx('z02')]);
+    // The opening line leads the short list too (Mohamed, 29 Dec), and is not counted among the essentials.
+    expect(visibleIndices(true, azkar, order)).toEqual([idx('z00'), idx('z05'), idx('z02')]);
+    expect(essentialIndices(azkar, order)).toEqual([idx('z05'), idx('z02')]);
     expect(visibleIndices(false, azkar, order).slice(0, 2)).toEqual([idx('z00'), idx('z05')]);
     expect(essentialIndices()).toEqual(ESSENTIAL_INDICES);
   });

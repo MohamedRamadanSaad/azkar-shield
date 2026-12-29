@@ -99,9 +99,10 @@ describe('«المزيد» search', () => {
 describe('«المزيد» size', () => {
   it('never grows past the page onto the header, and the open search row takes its share', () => {
     // A small phone with large text: the page under the header is 394 high.
-    expect(listRoom(568, 394, false)).toBe(341); // 60% of the screen is the tighter bound
+    expect(listRoom(568, 394, false)).toBe(356); // 394 - 38
     expect(listRoom(568, 394, true)).toBe(306); // 394 - 38 - 50
     expect(listRoom(568, 300, false)).toBe(262); // a taller header leaves less
+    expect(listRoom(800, 700, false)).toBe(560); // 70% of a tall screen
     // Before the page is measured, a guess from the screen.
     expect(listRoom(568, 0, true)).toBe(278);
   });

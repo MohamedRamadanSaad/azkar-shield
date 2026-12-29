@@ -103,7 +103,8 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
   const [room, setRoom] = useState(0);
   // When the sections are taller than the panel, the last row fades out instead of being cut, until scrolled to.
   const [seen, setSeen] = useState({ view: 0, content: 0, y: 0 });
-  const more = seen.content - seen.view - seen.y > 2;
+  // (Past the padding under it: a row that is whole keeps its names clear.)
+  const more = seen.content - seen.view - seen.y > 7;
   const known = useStillOrUnknown();
   const still = known === true;
   const [searching, setSearching] = useState(initialQuery !== undefined);
@@ -343,13 +344,13 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
 }
 
 /**
- * Height for the sections: at most 60% of the screen, and never more than the page leaves once the
+ * Height for the sections: at most 70% of the screen, and never more than the page leaves once the
  * panel's margins (12 below, 12 under the header), its padding (14) and the open search row (50) are
  * taken. Before the page is measured, a guess from the screen height.
  */
 export function listRoom(height: number, room: number, searching: boolean) {
   const left = room > 0 ? room - 38 - (searching ? 50 : 0) : height - (searching ? 290 : 240);
-  return Math.max(0, Math.round(Math.min(height * 0.6, left)));
+  return Math.max(0, Math.round(Math.min(height * 0.7, left)));
 }
 
 /**
