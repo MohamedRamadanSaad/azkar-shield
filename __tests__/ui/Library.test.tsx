@@ -185,6 +185,18 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     open.mockRestore();
   });
 
+  it('a book its owner sent says so, and «طلب نشر كتاب» opens the site’s page', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+    setLibrary({ books: cleanIndex({ books: [{ ...raw.books[0], from: 'owner' }] })!, state: 'fresh' });
+    const view = await renderWithApp(<BookScreen id={1} onRead={jest.fn()} onGone={jest.fn()} />, { now: at(13) });
+    expect([!!screen.getByText('صاحب الكتاب'), screen.queryByTestId('book-source-open')]).toEqual([true, null]);
+    await view.unmount();
+    await renderWithApp(<LibraryScreen onShelfOpen={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13) });
+    await press('library-ask');
+    expect(open).toHaveBeenCalledWith('https://sabil-elmomneen.org/books/add');
+    open.mockRestore();
+  });
+
   it('a book that cannot come says so and stays dimmed; removing one asks first', async () => {
     bring.mockRejectedValue(new Error('offline'));
     const onBook = jest.fn();

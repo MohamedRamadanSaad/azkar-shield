@@ -124,7 +124,7 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
               ) : null))}
               <View style={styles.fact}>
                 <Text style={[styles.factName, { color: c.muted }]}>{w.from}</Text>
-                <Text style={[styles.factText, { color: c.ink }]}>{w.source.replace(/^[^:]*:\s*/, '')}</Text>
+                <Text style={[styles.factText, { color: c.ink }]}>{book.owner ? w.owner : w.source.replace(/^[^:]*:\s*/, '')}</Text>
               </View>
               {book.url ? (
                 <Pressable testID="book-source-open" accessibilityRole="link" accessibilityHint={book.url} onPress={() => void Linking.openURL(book.url).catch(() => undefined)} style={[styles.link, { borderTopColor: c.line }]}>

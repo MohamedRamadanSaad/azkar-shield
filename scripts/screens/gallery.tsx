@@ -588,6 +588,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
               { key: 'marqoom', group: 'programs' as const, label: t.marqoom.title, icon: 'world' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: noop },
+              { key: 'ask', group: 'programs', label: LIBRARY_TEXT[uiLang].ask, icon: 'bookUpload', color: SECTION_COLORS.library, selected: false, onPress: noop },
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
               { key: 'qibla', group: 'tools', label: t.tabs.qibla, icon: 'qibla', color: SECTION_COLORS.qibla, selected: tab === 'qibla', onPress: noop },
               { key: 'stats', group: 'tools', label: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats, selected: tab === 'stats', onPress: noop },

@@ -5,11 +5,12 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type HostInstance } from 'react-native';
+import { Linking, StyleSheet, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AcademyAlert } from '../domain/academy';
 import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { bookIndexOf } from '../domain/riyadh';
+import { ASK_BOOK_URL } from '../domain/library';
 import { LIBRARY_TEXT } from '../i18n/library';
 import type { HeadingSource } from '../services/heading';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
@@ -262,6 +263,11 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     { key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
     // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec).
     { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined },
+    // «طلب نشر كتاب» (Mohamed, 29 Dec): the site's own page, where the owner's number is confirmed and the file is checked.
+    { key: 'ask', label: LIBRARY_TEXT[settings.language].ask, icon: 'bookUpload' as const, group: 'programs' as const, color: SECTION_COLORS.library, selected: false, onPress: () => {
+      setMoreOpen(false);
+      void Linking.openURL(ASK_BOOK_URL).catch(() => undefined);
+    } },
     { key: 'calendar', label: t.tabs.calendar, icon: 'calendar' as const, group: 'tools' as const, color: SECTION_COLORS.calendar, selected: route.name === 'calendar', onPress: () => go({ name: 'calendar' }) },
     { key: 'qibla', label: t.tabs.qibla, icon: 'qibla' as const, group: 'tools' as const, color: SECTION_COLORS.qibla, selected: route.name === 'qibla', onPress: () => go({ name: 'qibla' }) },
     { key: 'stats', label: t.tabs.stats, icon: 'stats' as const, group: 'tools' as const, color: SECTION_COLORS.stats, selected: route.name === 'stats', onPress: () => go({ name: 'stats' }) },
