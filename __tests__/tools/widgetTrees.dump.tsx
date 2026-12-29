@@ -11,7 +11,11 @@ import { buildSnapshot, withWeather } from '../../src/domain/snapshot';
 import { roundCoord } from '../../src/domain/weather';
 import type { Lang, WidgetTheme } from '../../src/domain/types';
 import { BoardWidget, ShieldWidget, TimesWidget, WirdWidget } from '../../src/widget/ShieldWidgets';
+import { AlertsWidget } from '../../src/widget/AlertsWidget';
 import { AllWidget } from '../../src/widget/AllWidget';
+import { HadithWidget } from '../../src/widget/HadithWidget';
+import { HADITHS } from '../../src/data/hadeethenc';
+import { matnOf } from '../../src/domain/talib';
 import { PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from '../../src/widget/PrayerWidgets';
 import { applyRead, newPlan, todayOf } from '../../src/domain/wird';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -106,6 +110,12 @@ const VARIANTS: Record<string, { location?: (typeof PLACES)[keyof typeof PLACES]
   day13: { at: new Date(2026, 11, 21, 10, 30), font: 1.3 },
 };
 
+// A hadith of the usual length and a long one (some 250 letters), as «طالب العلم» gives them.
+const HADITH = [90, 330].map((n) => {
+  const h = HADITHS.filter((x) => (matnOf(x)?.length ?? 0) >= n).sort((a, b) => matnOf(a)!.length - matnOf(b)!.length)[0];
+  return { state: 'today' as const, programme: 'main', id: h.id, lead: h.text.slice(0, h.text.indexOf('«')).trim(), matn: matnOf(h)!, source: `${h.attribution} (${h.grade})` };
+});
+
 const WANTED = process.env.WIDGET_VARIANTS?.split(' ');
 
 it('dumps widget trees', () => {
@@ -143,7 +153,9 @@ it('dumps widget trees', () => {
             }),
             pwide: buildWidgetTree(<PrayerWide snapshot={snap} size={{ width: z.w, height: z.medium }} />),
             // «الكل في واحد»: its three cards, each as the launcher shows it.
-            ...Object.fromEntries((buildWidgetTree(<AllWidget snapshot={{ ...snap, wird: wirdSnap.wird }} size={{ width: z.w, height: z.medium }} />).children as unknown[]).map((c, i) => [`all${i}`, c])),
+            ...Object.fromEntries((buildWidgetTree(<AllWidget snapshot={{ ...snap, wird: wirdSnap.wird, hadith: HADITH[v.font === 1.4 ? 1 : 0] }} size={{ width: z.w, height: z.medium }} />).children as unknown[]).map((c, i) => [`all${i}`, c])),
+            ...Object.fromEntries((buildWidgetTree(<HadithWidget snapshot={{ ...snap, hadith: HADITH[v.font === 1.4 ? 1 : 0] }} size={{ width: z.w, height: z.medium }} />).children as unknown[]).map((c, i) => [`hadith${i}`, c])),
+            alerts: buildWidgetTree(<AlertsWidget snapshot={snap} size={{ width: z.w, height: z.medium }} />),
             pline: buildWidgetTree(<PrayerLine snapshot={snap} size={{ width: z.w, height: z.medium }} />),
             ...(z.w < 250 ? {} : {
               ...(z.tall && z.tall >= 180 ? { board3: buildWidgetTree(<BoardWidget snapshot={snap} size={{ width: z.w, height: tall }} />) } : {}),

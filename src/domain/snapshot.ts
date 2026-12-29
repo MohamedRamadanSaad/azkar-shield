@@ -14,7 +14,9 @@ import { azkarAlert, type AzkarAlertLevel } from './azkarTime';
 import { skyState, type SkyState } from './sky';
 import { PRAYER_IDS, addDays, computeDayTimes, nextPrayer } from './prayerTimes';
 import { summarize, type SessionSummary } from './progress';
-import { activeSession, sessionKey, type ActiveSession } from './sessions';
+import { widgetHadith, type WidgetHadith } from './talib';
+import { activeSession, dateKey, sessionKey, type ActiveSession } from './sessions';
+import { alertRows, type AlertRow } from './alertsCard';
 import { azkarDay, type AzkarDay } from './azkarDay';
 import { RIYADH } from './settings';
 import { isRtl, type DayTimes, type IconKey, type Lang, type PrayerId, type ProgressState, type Settings, type SessionKind, type WidgetShow, type WidgetTheme } from './types';
@@ -131,6 +133,10 @@ export interface Snapshot {
   readonly sky: SkyState;
   /** The wird card of the khatma widget. */
   readonly wird: WirdCard;
+  /** The day's hadith of «طالب العلم», whole (Mohamed, 29 Dec). */
+  readonly hadith: WidgetHadith;
+  /** What waits today and the coming alerts (domain/alertsCard). */
+  readonly alerts: readonly AlertRow[];
 }
 
 export interface WirdCard {
@@ -211,7 +217,10 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
   const look = widgetLook(style, settings.widgetTheme, settings.widgetOpacity ?? 1, auto.id);
   const show = settings.widgetShow ?? { temp: settings.showWeather, seconds: true, azkar: true, date: true, next: true, mark: true };
   const sunnah = sunnahNow(now, today);
+  const alerts = alertRows(now, settings, session.kind, summary.complete);
   const refreshAtMs = Math.min(
+    // An alert that has come leaves the list.
+    alerts.find((a) => a.atMs !== undefined)?.atMs ?? Infinity,
     upcoming.at.getTime(),
     // Fajr's sunnah leaves the widgets at sunrise.
     sunnah === 'fajr' ? today.sunrise.getTime() : Infinity,
@@ -278,6 +287,8 @@ export function buildSnapshot(now: Date, settings: Settings, progress: ProgressS
     rawatib: sunnah ? rawatibLine(lang, t.sunnah.notifTitle[sunnah], t.sunnah.notifBody[sunnah]) : undefined,
     sky: skyState(now, settings.location, today),
     wird: wirdCard(now, settings.wird, today.fajr, lang),
+    hadith: widgetHadith(settings.talib, dateKey(now)),
+    alerts,
   };
 }
 

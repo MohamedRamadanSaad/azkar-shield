@@ -80,10 +80,31 @@ export interface TalibState {
   readonly popupDay: string | null;
   /** Today's hadith opening for the reminders, kept when the plan changes (the data is loaded on use). */
   readonly cue: { readonly day: string; readonly text: string } | null;
+  /** The hadith the widgets show, whole (Mohamed, 29 Dec), kept when the data is loaded: see widgetHadith. */
+  readonly card: TalibCard | null;
   /** Every lesson of what was chosen is learned: no new one waits (kept when the data is loaded). */
   readonly finished: boolean;
   /** Today's question for the notification («سؤال بعد الصلاة»), made when the data is loaded. */
   readonly quizCue: TalibQuiz | null;
+}
+
+/** A hadith with who reported it, as the app shows it. */
+export interface TalibSaying {
+  readonly id: number;
+  readonly lead: string;
+  readonly matn: string;
+  readonly source: string;
+}
+
+/**
+ * The day's hadith (null when the day's lesson is a verse and nothing is due), whether it is learned
+ * already, and the one that comes after it: the days the app is not opened show that one.
+ */
+export interface TalibCard {
+  readonly day: string;
+  readonly now: TalibSaying | null;
+  readonly done: boolean;
+  readonly next: TalibSaying | null;
 }
 
 /** A question in a notification: a learned hadith with a word blanked, and three words to choose. */
@@ -115,6 +136,7 @@ export const DEFAULT_TALIB: TalibState = {
   certs: [],
   popupDay: null,
   cue: null,
+  card: null,
   finished: false,
   quizCue: null,
 };
@@ -123,6 +145,34 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const PRAYERS: readonly PrayerId[] = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const days = (v: unknown): string[] => (Array.isArray(v) ? v.filter((d): d is string => typeof d === 'string' && DAY.test(d)) : []);
 const int = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null);
+
+/** The longest opening a reminder carries: a whole hadith but for the few very long ones. */
+export const CUE_MAX = 700;
+
+function cleanSaying(raw: unknown): TalibSaying | null {
+  const o = raw as Partial<Record<keyof TalibSaying, unknown>> | null | undefined;
+  const id = int(o?.id, 0, MAX_ID);
+  if (!o || id === null || typeof o.lead !== 'string' || typeof o.matn !== 'string' || typeof o.source !== 'string' || !o.matn) return null;
+  return { id, lead: o.lead, matn: o.matn, source: o.source };
+}
+
+function cleanCard(raw: unknown): TalibCard | null {
+  const o = raw as Partial<Record<keyof TalibCard, unknown>> | null | undefined;
+  if (!o || typeof o.day !== 'string' || !DAY.test(o.day)) return null;
+  return { day: o.day, now: cleanSaying(o.now), done: o.done === true, next: cleanSaying(o.next) };
+}
+
+/** What the hadith widget says: no programme runs, its hadith is not written yet, or the hadith (learned today or not). */
+export type WidgetHadith = { readonly state: 'off' } | { readonly state: 'waiting'; readonly programme: string } | ({ readonly state: 'today' | 'done'; readonly programme: string } & TalibSaying);
+
+/** The hadith the widgets show on `today`: the programme's own day while the app was opened on it, then the next one. */
+export function widgetHadith(p: TalibState | undefined, today: string): WidgetHadith {
+  if (!p?.on) return { state: 'off' };
+  const c = p.card;
+  const own = c?.day === today ? c.now : null;
+  const saying = own ?? c?.next ?? c?.now;
+  return saying ? { state: own && c!.done ? 'done' : 'today', programme: p.id, ...saying } : { state: 'waiting', programme: p.id };
+}
 
 /** Stored state, checked field by field (anything odd falls back to the default). */
 export function cleanTalib(raw: unknown): TalibState {
@@ -173,7 +223,8 @@ export function cleanTalib(raw: unknown): TalibState {
     attempts,
     certs,
     popupDay: typeof r.popupDay === 'string' && DAY.test(r.popupDay) ? r.popupDay : null,
-    cue: r.cue && typeof (r.cue as { day?: unknown }).day === 'string' && typeof (r.cue as { text?: unknown }).text === 'string' ? { day: (r.cue as { day: string }).day, text: (r.cue as { text: string }).text.slice(0, 200) } : null,
+    cue: r.cue && typeof (r.cue as { day?: unknown }).day === 'string' && typeof (r.cue as { text?: unknown }).text === 'string' ? { day: (r.cue as { day: string }).day, text: (r.cue as { text: string }).text.slice(0, CUE_MAX + 1) } : null,
+    card: cleanCard(r.card),
     finished: r.finished === true,
     quizCue: cleanQuiz(r.quizCue),
   };

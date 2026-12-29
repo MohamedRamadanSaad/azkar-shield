@@ -15,7 +15,9 @@ import { loadHijriStarts, refreshHijri } from '../services/hijriSync';
 import { loadProgress, loadSettings } from '../services/storage';
 import { BoardWidget, ShieldWidget, TimesWidget, WIDGET_NAMES, WirdWidget, type WidgetSize } from './ShieldWidgets';
 import { PRAYER_WIDGET_NAMES, PrayerArc, PrayerLine, PrayerList, PrayerTimes, PrayerWide } from './PrayerWidgets';
+import { AlertsWidget } from './AlertsWidget';
 import { AllWidget } from './AllWidget';
+import { HadithWidget } from './HadithWidget';
 import { withWeatherMark } from './weatherMark';
 import type { MarkStyle } from '../art/weatherMark';
 
@@ -25,6 +27,8 @@ const DESIGN: Record<string, { width: number; height: number }> = {
   [WIDGET_NAMES.times]: { width: 368, height: 183 },
   [WIDGET_NAMES.wird]: { width: 368, height: 183 },
   [WIDGET_NAMES.all]: { width: 368, height: 183 },
+  [WIDGET_NAMES.hadith]: { width: 368, height: 183 },
+  [WIDGET_NAMES.alerts]: { width: 368, height: 183 },
   [PRAYER_WIDGET_NAMES.wide]: { width: 368, height: 183 },
   [PRAYER_WIDGET_NAMES.line]: { width: 368, height: 183 },
   [PRAYER_WIDGET_NAMES.list]: { width: 368, height: 262 },
@@ -37,6 +41,7 @@ function widgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.J
   if (name === WIDGET_NAMES.board) return <BoardWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.times) return <TimesWidget snapshot={snapshot} size={size} />;
   if (name === WIDGET_NAMES.wird) return <WirdWidget snapshot={snapshot} size={size} />;
+  if (name === WIDGET_NAMES.alerts) return <AlertsWidget snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.wide) return <PrayerWide snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.list) return <PrayerList snapshot={snapshot} size={size} />;
   if (name === PRAYER_WIDGET_NAMES.arc) return <PrayerArc snapshot={snapshot} size={size} />;
@@ -49,6 +54,7 @@ function widgetFor(name: string, snapshot: Snapshot, size?: WidgetSize): React.J
 export function renderWidgetFor(name: string, snapshot: Snapshot, size?: WidgetSize, markStyle?: MarkStyle): React.JSX.Element {
   // «الكل في واحد» draws the weather behind each of its cards itself.
   if (name === WIDGET_NAMES.all) return <AllWidget snapshot={snapshot} size={size} markStyle={markStyle} />;
+  if (name === WIDGET_NAMES.hadith) return <HadithWidget snapshot={snapshot} size={size} markStyle={markStyle} />;
   const el = widgetFor(name, snapshot, size);
   if (!snapshot.wxMark) return el;
   return withWeatherMark(el, snapshot, size, DESIGN[name] ?? DESIGN[WIDGET_NAMES.shield], markStyle);

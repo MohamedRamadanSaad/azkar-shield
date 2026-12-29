@@ -1,5 +1,5 @@
 /**
- * «مقاطع مختارة» (Mohamed, 28 Dec), in «المزيد» before the settings: the sounds he offers for the alarms, from the
+ * «مختارات صوتية» (Mohamed, 28 Dec), in «المزيد» before the settings: the sounds he offers for the alarms, from the
  * panel of sabil-elmomneen.org. Each is heard here, and «اجعله منبهًا» puts it on an alarm (ClipAlarmSheet).
  */
 import { useEffect, useState } from 'react';

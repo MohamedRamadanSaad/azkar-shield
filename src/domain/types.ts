@@ -244,7 +244,7 @@ export interface Settings {
   readonly hadithLast: number | null;
   /** «مكتبة المواقع الإسلامية»: the saved sites, by address, oldest first (domain/kunuz). */
   readonly kunuzSaved: readonly string[];
-  /** «مقاطع مختارة»: the clips brought to this phone, for the alarms that use them (domain/clips). */
+  /** «مختارات صوتية»: the clips brought to this phone, for the alarms that use them (domain/clips). */
   readonly clips: readonly import('./clips').KeptClip[];
   /** «الأربعون النووية»: memorisation by hadith id (domain/nawawi). */
   readonly nawawiMemo: import('./nawawi').NawawiMemo;

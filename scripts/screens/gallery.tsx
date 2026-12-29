@@ -1582,7 +1582,7 @@ function Root() {
   );
 }
 // The gallery shoots complete pages (src/ui/deferred.tsx), except «home-loading», which shows the placeholders.
-// «مقاطع مختارة»: a list as the site gives it, for the pages that show it.
+// «مختارات صوتية»: a list as the site gives it, for the pages that show it.
 if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   const list = [
     { id: 'eid1', name: 'تكبيرات العيد', about: 'تكبير جماعي من الحرم المكي، يصلح منبّهًا لصباح يوم العيد', secs: 42, type: 'audio/mpeg' },

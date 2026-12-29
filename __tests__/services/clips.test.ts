@@ -1,4 +1,4 @@
-/** The list of «مقاطع مختارة» and its files: what comes from the site is checked, kept, and brought once. */
+/** The list of «مختارات صوتية» and its files: what comes from the site is checked, kept, and brought once. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const mockDisk = new Map<string, number>();

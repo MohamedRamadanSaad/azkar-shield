@@ -1,5 +1,5 @@
 /**
- * «مقاطع مختارة» (Mohamed, 28 Dec): sounds he offers people for their alarms. He adds them in the
+ * «مختارات صوتية» (Mohamed, 28 Dec): sounds he offers people for their alarms. He adds them in the
  * panel of sabil-elmomneen.org; the list is asked for when the page is opened, and a clip is brought to
  * the phone when it is heard or chosen. The one that came with the app (data/alertSounds) needs no internet.
  */

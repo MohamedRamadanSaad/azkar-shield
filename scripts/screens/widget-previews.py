@@ -27,6 +27,8 @@ WIDGETS = {
     'AzkarBoard': ('board', W, z['large']),
     'AzkarWird': ('wird', W, M),
     'AzkarAll': ('all0', W, M),
+    'AzkarHadith': ('hadith', W, M),
+    'AzkarAlerts': ('alerts', W, M),
     'PrayerWide': ('pwide', W, M),
     'PrayerLine': ('pline', W, M),
     'PrayerList': ('plist', W, L),

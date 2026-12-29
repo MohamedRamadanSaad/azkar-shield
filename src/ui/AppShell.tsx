@@ -161,11 +161,12 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   };
   const win = useAcademyWords(true);
   const { adhanFor, showAdhan, closeAdhan } = useAdhanScreen(settings.adhanScreen, adhanArrivals);
-  useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan, (target) => {
+  const openTalibOf = (target: string) => {
     const open = openTalibTarget(target, settings, dateKey(now));
     if (open.id) updateSettings((x) => ({ ...x, ...switchProgram(x.talib, x.talibPrograms, open.id!) }));
     setRoute(open.route);
-  }, (target) => void openAcademy(alertTarget(target)!));
+  };
+  useNotificationTargets(azkarOpens, toNudge, setRoute, showAdhan, openTalibOf, (target) => void openAcademy(alertTarget(target)!));
   // A new programme left before it was started gives way, on home, to the one that runs: the card,
   // the bell and the day's reminder are that one's. The unfinished one waits in «برامجي».
   const atHome = route.name === 'home';
@@ -177,7 +178,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     const first: Route = { name: 'academy', view: { at: 'home' }, back: { name: 'home' } };
     setRoute(first);
     void acceptInvite(code, () => setRoute({ name: 'academy', view: { at: 'enter' }, back: first }));
-  });
+    // The hadith widget: with no programme running it asks for one, so its tap opens where one is made.
+  }, (target) => (settings.talib.on || settings.talibPrograms.some((p) => p.on) ? openTalibOf(target) : setRoute({ name: 'talibPrograms', back: { name: 'home' } })));
   // The manager's parts and «+» shrink back into their buttons when they are left.
   const academyAt = route.name === 'academy' ? route.view.at : null;
   const wasAt = useRef(academyAt);
@@ -262,7 +264,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         void shareApp(t.about.shareMessage);
       },
     },
-    // «مقاطع مختارة» (Mohamed, 28 Dec): out of the settings, just before them.
+    // «مختارات صوتية» (Mohamed, 28 Dec): out of the settings, just before them.
     { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'app' as const, color: SECTION_COLORS.clips, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, group: 'app' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },

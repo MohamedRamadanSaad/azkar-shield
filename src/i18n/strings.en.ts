@@ -1114,9 +1114,9 @@ export const en: Strings = {
   },
   academy: 'Academies and contests',
   marqoom: { title: 'Marqoom', soon: 'Soon' },
-  /** «مقاطع مختارة» (28 Dec). */
+  /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'Chosen clips',
+    title: 'Audio picks',
     lead: 'Audio clips chosen for you: listen to them, and use the ones you like as the alarm before a prayer or for the azkar reminder.',
     refresh: 'Get new clips',
     loading: 'Loading the list…',
@@ -1378,8 +1378,8 @@ export const en: Strings = {
       less: 'One minute less',
       more: 'One minute more',
       sound: 'Sound',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Chosen clips', ringtone: 'Phone ringtone', file: 'Audio file' },
-      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From the “Chosen clips” page in More', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio picks', ringtone: 'Phone ringtone', file: 'Audio file' },
+      soundHints: { adhan: 'The muezzin chosen in settings', takbir: 'The first two takbirs by the chosen muezzin', suggested: 'From the “Audio picks” page in More', ringtone: 'Picked from the phone’s ringtones', file: 'From the phone’s files' },
       notPicked: 'Not picked yet',
       pick: 'Pick',
       duration: 'Play for',
