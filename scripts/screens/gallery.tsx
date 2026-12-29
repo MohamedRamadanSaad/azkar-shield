@@ -637,10 +637,12 @@ function GalleryPlayer() {
  * «المسابقات والأكاديميات» on its made-up academy: the page after what must come before it (signed in,
  * accepted, a wird set, an answer given).
  */
+const TUHFA_PART = { id: 283121502, name: 'تحفة الأطفال', unit: 'v', from: 2, to: 5 } as const;
 const ACADEMY_VIEWS: Record<string, AcademyView> = {
   'academy-start': { at: 'home' }, 'academy-enter': { at: 'enter' }, 'academy-again': { at: 'home' }, 'academy-no-student': { at: 'home' }, 'academy-looks': { at: 'home' }, 'academy-phone': { at: 'phone' }, 'academy-countries': { at: 'phone' }, 'academy-confirm': { at: 'confirm' }, 'academy-confirm-over': { at: 'confirm' }, 'academy-join': { at: 'join' }, 'academy-join-end': { at: 'join' }, 'academy-join-wrong': { at: 'join' }, 'academy-join2': { at: 'join2' },
   'academy-sahaba': { at: 'sahaba' }, 'academy-story': { at: 'sahaba' }, 'academy-waiting': { at: 'home' }, 'academy-home': { at: 'home' }, 'academy-account': { at: 'account' }, 'academy-settings': { at: 'account' }, 'academy-out': { at: 'account' }, 'academy-wipe': { at: 'account' }, 'academy-photo': { at: 'account' }, 'academy-me-staff': { at: 'account' }, 'academy-none': { at: 'contests' }, 'academy-only': { at: 'contests' }, 'academy-filtering': { at: 'pupils' }, 'academy-filtered': { at: 'pupils' }, 'academy-dhikr': { at: 'dhikr' }, 'academy-prayers': { at: 'prayers' }, 'academy-girl': { at: 'prayers' }, 'academy-contests': { at: 'contests' },
   'academy-contest': { at: 'contest', id: 'c1' }, 'academy-card': { at: 'contest', id: 'c1' }, 'academy-myday': { at: 'contest', id: 'c1' }, 'academy-result': { at: 'contest', id: 'c1' }, 'academy-send': { at: 'send', kind: 'tasmee', from: [45, 1], to: [45, 6] }, 'academy-ask': { at: 'send', kind: 'question' }, 'academy-replies': { at: 'replies' },
+  'academy-part': { at: 'part', part: TUHFA_PART, wird: 'w1' }, 'academy-pick': { at: 'contest', id: 'c2' }, 'academy-parts': { at: 'contestParts', id: 'c2' }, 'academy-parts-done': { at: 'contestParts', id: 'c1' }, 'academy-part-new': { at: 'contestPart', id: 'c2' }, 'academy-part-first': { at: 'contestPart', id: 'c1' }, 'academy-wird-book': { at: 'wird', id: 's2' }, 'academy-book-sheet': { at: 'wird', id: 's2' }, 'academy-send-book': { at: 'send', kind: 'tasmee', book: TUHFA_PART },
   'academy-circle': { at: 'home' }, 'academy-students': { at: 'home' }, 'academy-admin': { at: 'home' }, 'academy-request': { at: 'request', id: 's1' }, 'academy-wird': { at: 'wird', id: 's2' }, 'academy-sura': { at: 'wird', id: 's2' }, 'academy-review': { at: 'review', id: 'b5' }, 'academy-announced': { at: 'contests' }, 'academy-announce': { at: 'contestEdit' }, 'academy-dates': { at: 'contestEdit' }, 'academy-table': { at: 'contest', id: 'c1' }, 'academy-publish': { at: 'contest', id: 'c1' }, 'academy-judge': { at: 'judge', id: 'c1', student: 's2' },
   'academy-marks': { at: 'marks', id: 'c1' }, 'academy-alerts': { at: 'alerts' }, 'academy-alerts-staff': { at: 'alerts' },
   'academy-not-staff': { at: 'home' },
@@ -655,6 +657,7 @@ const ACADEMY_VIEWS: Record<string, AcademyView> = {
 };
 /** The manager's pages, and the one pressed on each. */
 const ACADEMY_RUN: Record<string, string[]> = {
+  parts: [], 'parts-done': [], 'part-new': [], 'part-first': ['amount-source-book'],
   admin: [], new: [], super: [], teachers: [], 'teacher-new': ['staff-new'], 'teacher-one': ['staff-t1'], supers: [], 'super-new': ['staff-new'], circles: [], 'circle-one': ['circle-h1'], invite: ['circle-invite-h1'],
   pupils: [], place: ['accept-s1'], 'me-staff': [], filtering: ['pupils-tab-all', 'list-filter'], filtered: ['pupils-tab-all', 'quick-circle:h1'], 'pupils-all': ['pupils-tab-all'], 'pupil-one': ['pupils-tab-all', 'pupil-s2'], 'pupil-new': ['pupil-new'], look: ['link-fb'], removals: [], 'pupil-settings': ['pupils-tab-all', 'pupil-s2', 'pupil-settings'], 'pupil-remove': ['pupils-tab-all', 'pupil-s2', 'pupil-settings', 'pupil-remove'], 'teacher-remove': ['staff-t1', 'staff-settings', 'staff-remove', 'staff-remove-agree'], 'logo-remove': ['look-logo-remove'], follow: [],
   attendance: [], came: ['came-s3', 'came-s4', 'came-s4', 'came-save'], lost: [], timetable: [], holiday: ['holiday-new'], news: [], 'news-new': ['news-new'], plan: [], 'plan-again': ['plan-stop'],
@@ -662,13 +665,14 @@ const ACADEMY_RUN: Record<string, string[]> = {
 };
 /** What is pressed on the others, in order. */
 const ACADEMY_PRESS: Record<string, string[]> = {
+  pick: ['branch-c2'], 'book-sheet': ['part-other'],
   guardian: ['academy-guardian-row'], countries: ['phone-country'], 'join-wrong': ['join-send'], 'join-end': ['join-send'], story: ['sahabi-4'], settings: ['account-settings'], out: ['account-out'], wipe: ['account-settings', 'account-remove'], photo: ['account-photo'], leave: ['account-settings', 'account-leave'], sura: ['range-from'], card: ['contest-enter'], dates: ['contest-test'], publish: ['contest-publish'],
   'phone-agree': ['phone-whatsapp'], 'report-news': ['report-news-n1', 'report-why-abuse'], reported: ['report-news-n1', 'report-why-abuse', 'report-send'], 'report-who': ['account-settings', 'account-report'], blocks: ['account-settings'],
   filter: ['find-filter'], code: ['find-code'], 'apply-wrong': ['apply-next'], 'asked-one': ['application-p1'], ...ACADEMY_RUN,
 };
 /** A drawn face, for the pages that show a picture. */
 const FACE = 'data:image/webp;base64,UklGRl4CAABXRUJQVlA4IFICAADwGACdASrAAMAAPrVaqE2nJaQiJ9ZoSOAWiWdu4W0Q2J8zP3sW4jqVaqvAWuzc839yrNEhh7c839jmcrfWm/T2vyAObTD24s2HbA7yW0DWB0yZoVpSrLibB0FWYVExt+ig8TntI1gh6s3FuVFrJ1pWrT4RdAnCPXEIEQE2+VWaIElgTCvgm0gKjV2zTrAMy5gAAtu1v1+3fr5mw3jQrd8qj9QjRAneq413Z0LRDmYQ6KqEKmZOD/7NQk+5VYdjA/IDRy4Rn6xWhiE86OAOUv4AAP77kFvzbyNvo5VX985J/DkQCTKIgAVodD6DzpfJvjO7o7DukleNiGLntUOjrbZYXo3MltMyBkbNJFg5LgbJaB+XBTzYZO7/sAN+rj88++XAHVBaFHoGARQ4Pq1ZvcYLgQHff6ig8mS74KtPJxYKthPvqYo87Cjr384Tm62Jy9Zu0PfPjiJn8g4m6cKeBoZ89Skv0zHu2syNza2Nf/2HACV8hHON/Pl+stl5K3zPLcg5AtmxPhMi0eYouVqfMY0ymNqsydYNE6FL7GFVjhLSw5ipsGD88WAfvMOBiEb3zOQjT3ebhK5gTVMgymKTrl9Zm8Yh+hwRQSqyyARe/xKMts5v+l4oehkUFlqxznkxO5J+l2hYnaCYlPooCoMNaBQbIhwW2bhDFvXMK2fhworkcMuQq73zBQBWOkUpGkW+QT8BaACQJGfnies7vKfhR5+B2cF02F+/L5mEClL/z4MkNpOzXKzKT364LMlpADaMaqu6603bg/25ofXErBsXVST34AA=';
-const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff', 'marks', 'alerts-staff'];
+const ACADEMY_STAFF = [...Object.keys(ACADEMY_RUN), 'circle', 'students', 'request', 'wird', 'wird-book', 'book-sheet', 'sura', 'review', 'announced', 'announce', 'dates', 'table', 'publish', 'judge', 'not-staff', 'marks', 'alerts-staff'];
 function AcademyPage() {
   const [ready, setReady] = useState(false);
   const { tokens, rtl, t } = useUi();
@@ -743,6 +747,19 @@ function AcademyPage() {
           if (what === 'certs') await api.send('POST', 'exams/' + (await api.get<{ exams: { id: string }[] }>('exams', { staff: 'a1' })).exams.at(-1)!.id, { grade: 'mutqin', note: '' });
         }
         if (what === 'plan-again') await api.send('POST', 'plans', { student: 's2', items: planItems({ from: [67, 1], way: 'down', amount: 0.5, days: [0, 2, 4], weeks: 4, review: 3 }, dateKey(NOW)) });
+        if (['pick', 'parts', 'part-new', 'parts-done'].includes(what)) {
+          const c = what === 'parts-done' ? 'c1' : 'c2';
+          await api.send('POST', `contests/${c}/branches`, { first: what === 'parts-done' ? 'خمسة أجزاء' : 'جزء عمّ', branch: 'عشرة أجزاء', from: [29, 46], to: [114, 6], ages: [12, 0], winners: 3 });
+          await api.send('POST', `contests/${c}/branches`, { branch: 'تحفة الأطفال', book: { ...TUHFA_PART, from: 1, to: 61 }, ages: [0, 0], winners: 3 });
+          if (what === 'pick') for (const [x, y] of [['s2', 'c2'], ['s3', 'c2']]) await api.send('POST', `contests/${y}/enter`, { student: x });
+        }
+        if (what === 'parts-done') {
+          const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
+          await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
+          await api.send('POST', 'contests/c1/results');
+        }
+        if (what === 'wird-book' || what === 'book-sheet') await api.send('POST', 'wirds', { students: ['s2'], kind: 'new', book: TUHFA_PART, due: dateKey(NOW) });
+        if (what === 'home') await api.send('POST', 'wirds', { students: [me.students[0].id], kind: 'new', book: TUHFA_PART, due: dateKey(NOW) });
         if (what === 'publish') {
           const { contests } = await api.get<{ contests: StaffContest[] }>('contests', { staff: 'a1' });
           await api.send('POST', 'contests', { ...contests.find((x) => x.id === 'c1'), test: dateKey(NOW) });
@@ -776,7 +793,7 @@ function AcademyPage() {
     })();
   }, [what]);
   if (!ready) return null;
-  const nav = { go: noop, back: noop, home: noop, openMushaf: noop, openAzkar: noop };
+  const nav = { go: noop, back: noop, home: noop, openMushaf: noop, openBook: noop, openAzkar: noop };
   const who = view.at === 'home' ? whoIsIn(academy.get()) : null;
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>

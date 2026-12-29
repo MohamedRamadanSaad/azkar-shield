@@ -9,7 +9,7 @@ import { useApp } from '../../state/AppState';
 import { Segmented } from '../components/Segmented';
 import { useUi } from '../useUi';
 import { wordOfError } from './circles';
-import { Asking, Avatar, Button, Card, Chips, dayOf, dayText, Field, Hint, HUES, Page, rangeText, Row, Tile, Wrong } from './kit';
+import { Asking, Avatar, Button, Card, Chips, dayOf, dayText, Field, Hint, HUES, Page, amountText, rangeText, Row, Tile, Wrong } from './kit';
 import { AyahField } from './RangePicker';
 import { useCircle } from './staff';
 import { useAcademy, useAsk, useWork } from './store';
@@ -29,7 +29,7 @@ export function PlanPage({ id, nav }: { id: string; nav: AcademyNav }) {
 function startOf(student: CircleStudent, items: readonly TeacherWird[]): Ayah {
   const left = items.find((x) => x.kind === 'new' && x.state === 'open');
   if (left) return left.from;
-  const last = student.lastWird?.kind === 'new' ? student.lastWird.to : null;
+  const last = student.lastWird?.kind === 'new' && !student.lastWird.book ? student.lastWird.to : null;
   if (last) {
     const g = ayahIndex(...last) + 1;
     if (g < TOTAL_AYAHS) return [refOf(g).sura, refOf(g).aya];
@@ -69,7 +69,7 @@ function PlanForm({ student, items, days, off, reload, nav }: { student: CircleS
         </>
       }
     >
-      <Card><Row last lead={<Avatar name={student.name} />} title={student.name} sub={student.lastWird ? A.circle.lastWird(rangeText(student.lastWird.from, student.lastWird.to, f)) : A.circle.noWird} /></Card>
+      <Card><Row last lead={<Avatar name={student.name} />} title={student.name} sub={student.lastWird ? A.circle.lastWird(amountText(student.lastWird, f)) : A.circle.noWird} /></Card>
       {open ? (
         <Card testID="plan-now">
           <Row last lead={<Tile icon="stats" hue={HUES.green} />} title={t.now} sub={`${t.done(f.num(done), f.num(items.length))}\n${t.againHint}`} />

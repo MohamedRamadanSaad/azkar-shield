@@ -4,6 +4,7 @@ import { followPt } from './academyFollow.pt';
 import { managePt } from './academyManage.pt';
 import { morePt } from './academyMore.pt';
 import { removalsPt } from './academyRemovals.more';
+import { partsPt } from './academyParts';
 import { safetyPt } from './academySafety';
 import { shinePt } from './academyShine.pt';
 
@@ -31,7 +32,7 @@ const errors: Readonly<Record<string, string>> = {
 export const academyPt: AcademyText = {
   comma: ', ',
   title: 'Academias e concursos',
-  error: (word) => errors[word] ?? removalsPt.errors[word] ?? safetyPt.errors[word] ?? errors.server,
+  error: (word) => errors[word] ?? removalsPt.errors[word] ?? safetyPt.errors[word] ?? partsPt.errors[word] ?? errors.server,
   retry: 'Tentar de novo',
   demo: 'Versão de teste com dados fictícios. Nada chega a ninguém.',
   cancel: 'Cancelar',
@@ -547,6 +548,7 @@ export const academyPt: AcademyText = {
   more: morePt,
   gone: removalsPt,
   safe: safetyPt,
+  parts: partsPt,
   days: { today: 'Hoje', tomorrow: 'Amanhã' },
   range: (a, x, b, y) => (a === b ? `${a}, ${x} a ${y}` : `${a} ${x} a ${b} ${y}`),
   whole: (a) => `${a}, completa`,

@@ -179,6 +179,7 @@ function Pages(props: RouteViewProps) {
             back: () => setRoute(route.back),
             home: academyHome,
             openMushaf: (g) => go({ name: 'mushaf', at: g, mark: true, back: route }),
+            openBook: (id, at) => go({ name: 'libraryRead', id, at, back: route }),
             openAzkar: (kind) => openAzkar(kind),
           }}
         />

@@ -3,13 +3,14 @@
  * same questions and answers as the server's App.php, kept in memory. The phone may enter as any of
  * the three; a request sent as a student is there for the sheikh to accept.
  */
+import type { Amount, BookPart } from '../domain/bookPart';
 import { PERMS, type Application, type ApplyForm, type CircleInfo, type Invite, type Links, type Panel, type Perm, type Removal, type StaffMember } from '../domain/academyManage';
 import type { AcademyAlert, AlertKind } from '../domain/academy';
 import type { Branch, Cup, LogLine, StaffExam } from '../domain/academyShine';
 import type { CameState, Child, ChildPage, Holiday, PlanItem, Sitting } from '../domain/academyFollow';
 import { CAME } from '../domain/academyFollow';
 import type { Academy, AcademyLook, Ayah, Blocked, Circle, CircleStudent, Contest, Contestant, ContestDay, ContestResult, DayLog, Me, MyContest, OwnStudent, Prayers, StaffContest, StaffPlace, Student, StudentHome, Submission, Teacher, TeacherWird } from '../domain/academy';
-import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, PRAYER_IDS, winnersOf } from '../domain/academy';
+import { ageOn, dayState, HAS_SUNNAH, JABR_MAX, mayEnter, PRAYER_IDS, winnersOf } from '../domain/academy';
 import { dateKey } from '../domain/sessions';
 import { addDaysToKey } from '../domain/wird';
 import { AcademyError, type AcademyApi, type LoginStart } from './academyApi';
@@ -155,6 +156,8 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
   const under = (staff: string, state: Student['state']) => students.filter((s) => s.state === state && (staff === 'a1' || s.teacherId === staff));
   const wirdOut = ({ student: _s, plan: _p, ...w }: TeacherWird & { student: string; plan?: boolean }): TeacherWird => w;
   const subOut = ({ teacher: _t, ...b }: Submission & { teacher: string }): Submission => b;
+  /** Out of a book, or of the Quran. */
+  const amountIn = (b: Record<string, unknown>): Amount => (b.book ? { from: [0, 0], to: [0, 0], book: b.book as BookPart } : { from: (b.from as Ayah) ?? [0, 0], to: (b.to as Ayah) ?? [0, 0] });
   const contest = (cid: unknown): Contest => contests.find((x) => x.id === cid) ?? fail('not_found');
   const entryOf = (cid: string, sid: string) => entries.find((x) => x.contest === cid && x.student === sid) ?? null;
   const daysOf = (c: Contest, sid: string) => Array.from({ length: c.days }, (_, i) => days.get(`${sid}:${addDaysToKey(c.start, i)}`) ?? null);
@@ -191,7 +194,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     const said = x as { title?: string; body?: string } | undefined;
     if (said?.title) news.unshift({ id: id('n'), circle: '', title: said.title, body: said.body ?? '', at: now(), read: 0 });
   };
-  const mineOf = (c: Contest, sid: string): MyContest => ({ ...c, number: entryOf(c.id, sid)?.number ?? null, result: entryOf(c.id, sid)?.result ?? null });
+  const mineOf = (c: Contest, sid: string): MyContest => ({ ...c, number: entryOf(c.id, sid)?.number ?? null, result: entryOf(c.id, sid)?.result ?? null, ...(c.group ? { entrants: entries.filter((e) => e.contest === c.id).length } : {}) });
   const staffOf = (c: Contest): StaffContest => ({ ...c, entrants: entries.filter((e) => e.contest === c.id).length });
 
   let alertsAt = 0;
@@ -524,7 +527,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     }
     if (path === 'wirds') {
       for (const s of b.students as string[])
-        for (let w = 0; w < Number(b.weeks ?? 1); w++) wirds.push({ id: id('w'), student: s, kind: b.kind as TeacherWird['kind'], from: b.from as Ayah, to: b.to as Ayah, due: addDaysToKey(String(b.due), 7 * w), state: 'open', doneAt: 0 });
+        for (let w = 0; w < Number(b.weeks ?? 1); w++) wirds.push({ id: id('w'), student: s, kind: b.kind as TeacherWird['kind'], ...amountIn(b), due: addDaysToKey(String(b.due), 7 * w), state: 'open', doneAt: 0 });
       return { ok: true };
     }
     if (at === 'wirds') {
@@ -542,7 +545,7 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
     }
     if (path === 'submissions') {
       const s = find(b.student);
-      const sub = { id: id('b'), teacher: s.teacherId, student: s.id, kind: b.kind as Submission['kind'], from: (b.from as Ayah) ?? [0, 0], to: (b.to as Ayah) ?? [0, 0], body: String(b.body ?? ''), audio: false, secs: 0, state: 'new' as const, grade: '' as const, reply: '', notes: [], replyAudio: false, replySecs: 0, createdAt: now(), repliedAt: 0, seen: false };
+      const sub = { id: id('b'), teacher: s.teacherId, student: s.id, kind: b.kind as Submission['kind'], ...amountIn(b), body: String(b.body ?? ''), audio: false, secs: 0, state: 'new' as const, grade: '' as const, reply: '', notes: [], replyAudio: false, replySecs: 0, createdAt: now(), repliedAt: 0, seen: false };
       subs.push(sub);
       return { id: sub.id };
     }
@@ -553,12 +556,13 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       return { ok: true };
     }
     if (path === 'contests') {
-      const c = { id: String(b.id ?? id('c')), name: String(b.name), from: b.from as Ayah, to: b.to as Ayah, start: String(b.start), test: String(b.test), weights: b.weights as Contest['weights'], jabr: Number(b.jabr), per: Number(b.per ?? 1000), winners: Number(b.winners ?? 3) };
+      const c = { id: String(b.id ?? id('c')), name: String(b.name), ...amountIn(b), start: String(b.start), test: String(b.test), weights: b.weights as Contest['weights'], jabr: Number(b.jabr), per: Number(b.per ?? 1000), winners: Number(b.winners ?? 3) };
       const at = contests.findIndex((x) => x.id === c.id);
       let n = 0;
       while (addDaysToKey(c.start, n) < c.test) n += 1;
-      const next: Contest = { ...c, days: n, done: contests[at]?.done ?? false };
-      if (at >= 0) contests[at] = next;
+      const old = contests[at];
+      const next: Contest = { ...c, days: n, done: old?.done ?? false, ...(old?.group ? { group: old.group, branch: old.branch, ages: old.ages } : {}) };
+      if (old) contests.forEach((x, i) => { if (i === at || (old.group && x.group === old.group)) contests[i] = i === at ? next : { ...x, name: next.name, start: next.start, test: next.test, days: n, weights: next.weights, jabr: next.jabr, per: next.per }; });
       else {
         contests.push(next);
         tell(b.news);
@@ -572,13 +576,39 @@ export function demoAcademyApi(clock: () => Date = () => new Date(), loginMs = 2
       if (what === 'results') {
         if (today() < c.test) return fail('early');
         if (!c.done) tell(b.news);
-        contests[contests.indexOf(c)] = { ...c, done: true };
-        settle(contest(sid));
+        for (const x of contests.filter((y) => y.id === c.id || (c.group && y.group === c.group))) {
+          contests[contests.indexOf(x)] = { ...x, done: true };
+          settle(contest(x.id));
+        }
+        return { ok: true };
+      }
+      if (what === 'branches') {
+        const own = { branch: String(b.branch), ages: (b.ages as [number, number]) ?? [0, 0], winners: Number(b.winners ?? 3), ...amountIn(b) };
+        const at = contests.findIndex((x) => x.id === b.id);
+        if (at >= 0) {
+          const { book: _b, ...rest } = contests[at];
+          contests[at] = { ...rest, ...own };
+          return { id: contests[at].id };
+        }
+        if (contests.some((x) => x.group && x.group === c.group && x.branch === own.branch) || b.first === own.branch) return fail('same_name');
+        if (!c.group) contests[contests.indexOf(c)] = { ...c, group: c.id, branch: String(b.first) };
+        const { book: _b, ...rest } = c;
+        const fresh: Contest = { ...rest, ...own, id: id('c'), group: c.group || c.id };
+        contests.push(fresh);
+        return { id: fresh.id };
+      }
+      if (method === 'DELETE') {
+        if (entries.some((x) => x.contest === c.id)) return fail('has_entrants');
+        contests.splice(contests.indexOf(c), 1);
+        const left = contests.filter((x) => x.group === c.group);
+        for (const x of left) contests[contests.indexOf(x)] = left.length > 1 ? { ...x, group: left[0].id } : { ...x, group: '', branch: '' };
         return { ok: true };
       }
       const s = find(b.student);
       if (what === 'enter') {
         const old = entryOf(c.id, s.id);
+        if (!old && !mayEnter(c, s.birth)) return fail('bad_age');
+        if (!old && c.group && contests.some((x) => x.group === c.group && entryOf(x.id, s.id))) return fail('in_branch');
         if (!old && (c.done || today() >= c.test)) return fail('closed');
         const series = c.name.includes('رمضان') ? 'RM-2027' : `MS-${c.test.slice(0, 4)}`;
         const number = old?.number ?? `${series}-${1000 + entries.filter((e) => e.number.startsWith(series)).length}`;

@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { ActivityIndicator, Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { ayahCount, ayahsIn, initialOf, type Ayah } from '../../domain/academy';
+import type { Amount } from '../../domain/bookPart';
 import { academyLang, academyText as A } from '../../i18n/academy';
 import { SURAS } from '../../data/quranMeta';
 import type { Fmt } from '../../i18n/format';
@@ -380,6 +381,13 @@ export function rangeText(from: Ayah, to: Ayah, f: Fmt): string {
   if (from[0] === to[0] && from[1] === 1 && to[1] === ayahsIn(to[0])) return A.whole(a);
   if (ayahCount(from, to) === 1) return A.one(a, f.num(from[1]));
   return A.range(a, f.num(from[1]), b, f.num(to[1]));
+}
+/** Of the Quran, or of a book of the library: «تحفة الأطفال، من البيت ١ إلى البيت ١٠». */
+export function amountText(x: Amount, f: Fmt): string {
+  const b = x.book;
+  if (!b) return rangeText(x.from, x.to, f);
+  const where = b.from === b.to ? [`${A.parts.one[b.unit]} ${f.num(b.from)}`, ''] : [`${A.parts.from[b.unit]} ${f.num(b.from)}`, `${A.parts.to[b.unit]} ${f.num(b.to)}`];
+  return b.name ? A.parts.text(b.name, where[0], where[1]).trim() : where.join(' ').trim();
 }
 export const dayOf = (key: string) => new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
 const DAY_MS = 86_400_000;

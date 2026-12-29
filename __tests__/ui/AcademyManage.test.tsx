@@ -412,7 +412,7 @@ describe('a long list (Mohamed, 27 Dec: nothing freezes where there is a lot of 
 // Mohamed, 27 Dec: «مكتوب جنب أذكار المساء ابدأ ليه ولسه وقتها مجاش».
 describe('the azkar of the day', () => {
   const day = { day: '2026-12-27', morning: 0 as const, evening: 0 as const, dhikr: 0, beads: 0, prayers: {} };
-  const nav = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openAzkar: jest.fn() };
+  const nav = { go: jest.fn(), back: jest.fn(), home: jest.fn(), openMushaf: jest.fn(), openBook: jest.fn(), openAzkar: jest.fn() };
   it.each([
     [new Date(2026, 11, 27, 4, 0), 'بعد الفجر', 'بعد العصر'],
     [new Date(2026, 11, 27, 6, 55), 'ابدأ', 'بعد العصر'],

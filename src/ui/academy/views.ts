@@ -1,5 +1,6 @@
 /** The academies' pages, one route each (routes.ts «academy»), and what a page may ask the shell for. */
 import type { Ayah } from '../../domain/academy';
+import type { BookPart } from '../../domain/bookPart';
 import type { SessionKind } from '../../domain/types';
 import { academyText as A } from '../../i18n/academy';
 import { currentStaff, currentStudent, type AcademyState } from './store';
@@ -22,12 +23,17 @@ export type AcademyView =
   | { at: 'contests' }
   /** The student's own contest, or for staff who is in it. */
   | { at: 'contest'; id: string }
-  | { at: 'send'; kind: 'tasmee' | 'question'; from?: Ayah; to?: Ayah }
+  | { at: 'send'; kind: 'tasmee' | 'question'; from?: Ayah; to?: Ayah; book?: BookPart }
+  /** A portion of a book: the student learns it here; `wird` is the one it was set in. */
+  | { at: 'part'; part: BookPart; wird?: string }
   | { at: 'replies' }
   | { at: 'request'; id: string }
   | { at: 'wird'; id: string }
   | { at: 'review'; id: string }
   | { at: 'contestEdit'; id?: string }
+  /** «فروع المسابقة» for its manager, by any of them; and one of them, or a new one beside `id`. */
+  | { at: 'contestParts'; id: string }
+  | { at: 'contestPart'; id: string; part?: string }
   /** «إدخال الدرجات»: everyone in it, with a box for the recitation beside each. */
   | { at: 'marks'; id: string }
   /** «الإشعارات»: everything that reached him, whoever he is. */
@@ -67,6 +73,8 @@ export interface AcademyNav {
   /** A flow is over: the academy's first page, with nothing of the flow behind it. */
   home: () => void;
   openMushaf: (g: number) => void;
+  /** A book of the library, on the phone already, at a page or a chapter. */
+  openBook: (id: number, at: number) => void;
   openAzkar: (kind: SessionKind) => void;
 }
 
@@ -157,6 +165,12 @@ export function academyTitle(view: AcademyView, s: AcademyState): string {
       return A.review.title;
     case 'contestEdit':
       return view.id ? A.committee.edit : A.committee.fresh;
+    case 'contestParts':
+      return A.parts.branches;
+    case 'contestPart':
+      return view.part ? A.parts.editTitle : A.parts.add;
+    case 'part':
+      return A.parts.title;
     case 'alerts':
       return A.alerts.title;
     case 'marks':
