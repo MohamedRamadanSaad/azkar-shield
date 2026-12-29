@@ -10,7 +10,6 @@ import { buildSnapshot, withWeather, type Snapshot } from '../../src/domain/snap
 import { CUE_MAX, DEFAULT_TALIB, cleanTalib, matnOf, widgetHadith, type TalibSaying, type TalibState } from '../../src/domain/talib';
 import type { Lang, Settings } from '../../src/domain/types';
 import { HADITHS } from '../../src/data/hadeethenc';
-import { besideRail } from '../../src/widget/cards';
 import { WIDGET_NAMES } from '../../src/widget/ShieldWidgets';
 import { renderWidgetFor } from '../../src/widget/widgetTaskHandler';
 import app from '../../app.json';
@@ -45,7 +44,7 @@ it('holds the prayers, the hadith, the khatma and the alerts, in the order he ga
   expect(words(cards[3])).toEqual(expect.arrayContaining(['التنبيهات', 'لم تقرأ أذكار المساء بعد', 'درس اليوم ينتظرك']));
   cards.forEach((card) => {
     const turns = flat(card).filter((n) => n.props.clickAction === 'TURN_CARD');
-    expect(turns.map((n) => [n.props.accessibilityLabel, n.props.clickActionData])).toEqual([['البطاقة السابقة', { by: -1, count: 4 }], ['البطاقة التالية', { by: 1, count: 4 }]]);
+    expect(turns.map((n) => [n.props.accessibilityLabel, n.props.clickActionData]).reverse()).toEqual([['البطاقة السابقة', { by: -1, count: 4 }], ['البطاقة التالية', { by: 1, count: 4 }]]);
     // Bare arrows (29 Dec: «عاوز سهم يكون ترانسبيرنت»): no box behind them.
     for (const n of turns) expect((n.props as { backgroundColor?: string }).backgroundColor).toBeUndefined();
   });
@@ -54,8 +53,23 @@ it('holds the prayers, the hadith, the khatma and the alerts, in the order he ga
   expect(flat(cards[0]).some((n) => n.props.clickActionData?.countdownTo === s.next.atMs)).toBe(true);
 });
 
-it('gives the arrows a slim column', () => {
-  for (const width of [250, 293, 340, 396, 733]) expect(width - besideRail({ width, height: 110 }).width).toBeLessThanOrEqual(28);
+it('the switch takes nothing from any card: each is drawn as it is alone, and it stands over the top margin', () => {
+  const texts = (n: Node) => flat(n).filter((x) => x.props.text?.trim()).map((x) => [x.props.text, x.props.fontSize]);
+  for (const size of [{ width: 250, height: 110 }, { width: 340, height: 170 }, { width: 345, height: 215 }, { width: 733, height: 260 }]) {
+    const s = snap();
+    const cards = cardsOf(s, size);
+    expect([size, texts(cards[0])]).toEqual([size, texts(treeOf(WIDGET_NAMES.times, s, size))]);
+    for (const card of cards) {
+      const turns = flat(card).filter((n) => n.props.clickAction === 'TURN_CARD');
+      // Seen small, pressed large.
+      for (const t of turns) expect([(t.props.width as number) >= 72, (t.props.height as number) >= 28, (t.children![0].props.height as number) <= 11]).toEqual([true, true, true]);
+    }
+  }
+});
+
+it('the arc of the sun and the moon is wide on a tall phone too', () => {
+  const arcs = flat(treeOf(WIDGET_NAMES.times, snap(), { width: 345, height: 215 })).filter((n) => n.type === 'FrameLayoutWidget' && (n.props.width as number) > 60 && (n.props.width as number) < 140);
+  expect(Math.max(...arcs.map((n) => n.props.width as number))).toBeGreaterThanOrEqual(96);
 });
 
 it('draws the weather behind every card, once', () => {

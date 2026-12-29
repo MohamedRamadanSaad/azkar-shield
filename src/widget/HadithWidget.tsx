@@ -11,7 +11,7 @@ import type { Snapshot } from '../domain/snapshot';
 import { isRtl } from '../domain/types';
 import { PRAYER_WIDGET_TEXT } from '../i18n/prayerWidget';
 import { strings } from '../i18n/strings';
-import { besideRail, CardStack, MAX_CARDS, sizeOf } from './cards';
+import { CardStack, MAX_CARDS, sizeOf } from './cards';
 import { boldEms, card, LINE_EM, paletteOf, type WidgetSize } from './ShieldWidgets';
 
 const BOLD = 'IBMPlexSansArabicBold';
@@ -148,5 +148,5 @@ export function hadithPages(s: Snapshot, size: { width: number; height: number }
 /** The hadith alone in a widget: one card, or as many as a long one takes. */
 export function HadithWidget({ snapshot: s, size, markStyle }: { snapshot: Snapshot; size?: WidgetSize; markStyle?: MarkStyle }) {
   const whole = hadithPages(s, sizeOf(size), MAX_CARDS);
-  return <CardStack snapshot={s} size={size} markStyle={markStyle} cards={whole.length === 1 ? whole : hadithPages(s, besideRail(size), MAX_CARDS)} />;
+  return <CardStack snapshot={s} size={size} markStyle={markStyle} cards={whole.length === 1 ? whole : hadithPages(s, sizeOf(size), MAX_CARDS)} />;
 }

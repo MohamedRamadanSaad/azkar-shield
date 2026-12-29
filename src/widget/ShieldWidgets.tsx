@@ -677,6 +677,8 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
   const hijriText = `${snapshot.dates.hijri} ${snapshot.dates.hijriYear}`;
   const placeText = snapshot.area ? `${snapshot.place}${rtl ? '، ' : ', '}${snapshot.area}` : snapshot.place;
 
+  // Its dates must still read: the long month names of some languages keep the narrower arc.
+  const tallShape = H / W > 0.56 && boldEms(hijriText, 0.42) * 10 * f <= inner - (alert ? 26 + 53 : 60) * kW - sc(102, kW) - 2 * gap - 14;
   // g scales the drawings (shield, arc, spacing), t the text.
   // `lean`: a widget too short for every line drops the place (the temperature stays) before the dates.
   // `tight`: the card's own margins give way too, on a widget one row high.
@@ -684,7 +686,7 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     const k = g;
     const edge = tight ? 5 : TIMES_EDGE;
     const alertW = alert ? Math.round(Math.min(22 * k, 26 * kW)) : 0;
-    const iconMax = Math.min(56 * k, (72 * kW) / Math.sqrt(Math.max(1, f)));
+    const iconMax = Math.min(56 * k, ((tallShape ? (alert ? 53 : 60) : 72) * kW) / Math.sqrt(Math.max(1, f)));
     // The shield keeps its large size only while the whole Gregorian date reads at 13 dp beside it (24 Dec); it gives way down to 50.
     const spareForIcon = inner - alertW - sc(88, kW) - gap * 2 - (alert ? 4 : 0) - Math.ceil(boldEms(snapshot.dates.gregorian, 0.42) * 13 * f);
     const iconW = show.azkar ? Math.round(Math.max(Math.min(iconMax, 50 * kW), Math.min(iconMax, spareForIcon))) : 0;
@@ -692,11 +694,13 @@ export function TimesWidget({ snapshot, size }: { snapshot: Snapshot; size?: Wid
     // The dates come first: the arc gives up width (down to 76 dp) so the Hijri date can reach its
     // designed size; it never takes more than 110 dp.
     const skyW0 = sc(110, kW);
-    const wantDate = Math.round(15 * t);
+    // …and no further: on a tall widget the arc keeps its width instead of larger dates (Mohamed, 29 Dec: «عايزها زي الأول واسعة»).
+    const wantDate = Math.round(15 * Math.min(t, Math.max(1, f)));
     const room0 = inner - iconW - alertW - skyW0 - gap * 2 - (alert ? 4 : 0);
     const short = Math.max(0, Math.ceil(Math.max(boldEms(hijriText, 0.42), boldEms(snapshot.dates.gregorian, 0.42)) * wantDate + 10 - room0));
     // Larger widget text takes more of the arc's width.
-    const skyW = skyW0 - Math.min(short, Math.max(0, skyW0 - sc(f > 1 ? 72 : 88, kW)));
+    // On a tall widget (his own phone's) an arc that narrow stands like a jar: there it keeps at least 102, and the shield gives way too.
+    const skyW = skyW0 - Math.min(short, Math.max(0, skyW0 - sc(f > 1 ? 72 : tallShape ? 102 : 88, kW)));
     const skyH = Math.round(Math.min(68 * k, skyW * 0.8));
     const colW = inner - iconW - alertW - skyW - gap * 2 - (alert ? 4 : 0);
     const dateSize = Math.max(9, Math.min(Math.round(15 * t), Math.floor((colW - 10) / boldEms(hijriText, 0.42))));
