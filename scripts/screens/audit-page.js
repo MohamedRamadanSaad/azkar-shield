@@ -33,6 +33,9 @@ function __audit({ lang, mode }) {
   // The language list names each language in its own script.
   const LATIN_OK_CONTAINER = /language|lang-|muezzin-name|kunuz-host|-latin/i;
 
+  // A book's name under its cover on a shelf may end in an ellipsis: a press opens its page, with the name whole.
+  const SHELF_NAME = /shelf-title|library-cover/;
+
   const testPath = (el) => {
     const ids = [];
     for (let a = el; a && ids.length < 3; a = a.parentElement) {
@@ -214,7 +217,7 @@ function __audit({ lang, mode }) {
 
     // Truncated: an ellipsis or a line clamp that is cutting text.
     const clamps = cs.textOverflow === 'ellipsis' || cs.webkitLineClamp !== 'none' || /hidden|clip/.test(cs.overflow);
-    if (clamps && !fitted.has(el) && !el.hasAttribute('data-fit-min') && !el.hasAttribute('data-truncate-ok') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) {
+    if (clamps && !hasAncestorId(el, SHELF_NAME) && !fitted.has(el) && !el.hasAttribute('data-fit-min') && !el.hasAttribute('data-truncate-ok') && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)) {
       add('truncated', el, `content ${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight}`);
     }
 
@@ -237,7 +240,7 @@ function __audit({ lang, mode }) {
     // Glyphs overhang their own line box by a pixel or two (Arabic marks, autosized text): tolerated.
     const tol = self ? 3 : 1;
     if (ink.left < c.left - tol || ink.right > c.right + tol || (!self && (ink.top < c.top - 1 || ink.bottom > c.bottom + 1)) || (self && (ink.top < c.top - 6 || ink.bottom > c.bottom + 6))) {
-      if (!(hScroll && ink.top >= c.top && ink.bottom <= c.bottom)) add('clipped', el, `ink ${Math.round(ink.left)}–${Math.round(ink.right)} × ${Math.round(ink.top)}–${Math.round(ink.bottom)}, box ${Math.round(c.left)}–${Math.round(c.right)} × ${Math.round(c.top)}–${Math.round(c.bottom)}`);
+      if (!hasAncestorId(el, SHELF_NAME) && !(hScroll && ink.top >= c.top && ink.bottom <= c.bottom)) add('clipped', el, `ink ${Math.round(ink.left)}–${Math.round(ink.right)} × ${Math.round(ink.top)}–${Math.round(ink.bottom)}, box ${Math.round(c.left)}–${Math.round(c.right)} × ${Math.round(c.top)}–${Math.round(c.bottom)}`);
     }
     if (!hScroll && (ink.right > vw + 1 || ink.left < -1)) add('offscreen', el, `ink ${Math.round(ink.left)}–${Math.round(ink.right)} of ${vw}`);
 

@@ -1,13 +1,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { bookSpans, chapterOfPage, cleanChapters, cleanIndex, cleanLibrary, DEFAULT_LIBRARY, dropMark, markAt, marksOf, putMark, readAt, searchBook, searchTitles, type BookChapter } from '../../src/domain/library';
+import { bookSpans, chapterOfPage, cleanCatalog, cleanChapters, cleanIndex, cleanLibrary, DEFAULT_LIBRARY, dropMark, joinLists, markAt, marksOf, onSubject, putMark, readable, readAt, searchBook, searchTitles, type BookChapter } from '../../src/domain/library';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 import { LIBRARY_TEXT } from '../../src/i18n/library';
-import { bringBook, newBooks, readBook, removeBook, savedBooks } from '../../src/services/library';
+import { SHELVES_TEXT } from '../../src/i18n/libraryShelves';
+import { aboutBook, bringBook, drawnPage, isWhole, newBooks, newCatalog, readBook, removeBook, savedBooks, savedCatalog, sendComment } from '../../src/services/library';
 import { setLibrary } from '../../src/ui/library/useLibrary';
-import { BackHandler, Linking } from 'react-native';
+import { BackHandler, Linking, Share } from 'react-native';
 import { AppShell } from '../../src/ui/AppShell';
 import { ReaderScreen } from '../../src/ui/library/ReaderScreen';
-import { LibraryScreen, ShelfScreen } from '../../src/ui/library/LibraryScreens';
+import { AllBooksScreen, LibraryScreen } from '../../src/ui/library/LibraryScreens';
 import { BookScreen } from '../../src/ui/library/BookScreen';
 import { backTo } from '../../src/ui/navHistory';
 import { at, renderWithApp } from '../helpers';
@@ -16,6 +17,8 @@ jest.mock('../../src/services/library', () => ({
   coverUrl: (b: { id: number }) => `https://x/covers/${b.id}.webp`,
   pageUri: (b: { id: number }, p: number) => `file:///${b.id}-${p}.webp`,
   savedBooks: jest.fn(), newBooks: jest.fn(), bringBook: jest.fn(), readBook: jest.fn(), bookNow: () => null, removeBook: jest.fn(),
+  savedCatalog: jest.fn(), newCatalog: jest.fn(), isWhole: jest.fn(), drawnPage: jest.fn(), keepDrawn: jest.fn(), aboutBook: jest.fn(), sendComment: jest.fn(),
+  pageOf: (b: { id: number }) => `https://site/books/${b.id}`,
 }));
 
 const raw = {
@@ -32,6 +35,16 @@ const chapters: BookChapter[] = [
   { t: 'كتاب الصلاة', b: [['p', 'المواقيت']] },
 ];
 const books = cleanIndex(raw)!;
+const BASE = 'https://d1.islamhouse.com/data/';
+const rows = [
+  [1, 'عمدة الأحكام', 'المقدسي', 'ht', 0, 1.4, 1, 0, 'ar/ih_books/omda.pdf'],
+  [70, 'شرح الواسطية', 'ابن عثيمين', 'a', 320, 1.4, 1, 0, 'ar/ih_books/w1.pdf', 'ar/ih_books/w2.pdf'],
+  [71, 'كتاب محفوظ الحقوق', 'ابن عثيمين', 'a', 90, 1.4, 0, 1],
+  [72, 'مجلة', '', 'z', 0, 1.4, 0, 0, 'ar/ih_books/m.pdf'],
+];
+const list = cleanCatalog({ v: 1, base: BASE, books: rows }, 'ar')!;
+const english = cleanCatalog({ v: 1, base: BASE, books: [[90, 'The Creed', 'A. Author', 'a', 40, 1.5, 1, 0, 'en/ih_books/creed.pdf']] }, 'en')!;
+const v = SHELVES_TEXT.ar;
 const bring = jest.mocked(bringBook);
 const read = jest.mocked(readBook);
 const shell = () => <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
@@ -58,6 +71,12 @@ beforeEach(() => {
   bring.mockReset().mockResolvedValue(undefined);
   read.mockReset().mockResolvedValue(chapters);
   jest.mocked(removeBook).mockReset();
+  jest.mocked(savedCatalog).mockReset().mockResolvedValue(null);
+  jest.mocked(newCatalog).mockReset().mockImplementation(async (l) => (l === 'en' ? english : list));
+  jest.mocked(isWhole).mockReset().mockReturnValue(true);
+  jest.mocked(drawnPage).mockReset().mockImplementation(async (b, p) => `file:///drawn/${b.id}-${p}.jpg`);
+  jest.mocked(aboutBook).mockReset().mockResolvedValue('');
+  jest.mocked(sendComment).mockReset().mockResolvedValue(null);
 });
 
 describe('the library’s list and books', () => {
@@ -68,6 +87,21 @@ describe('the library’s list and books', () => {
     expect(cleanIndex({ books: [{ ...raw.books[1], toc: [['أ', 1], ['ب', 99]] }] })![0].toc).toEqual([{ t: 'أ', p: 1 }]);
     expect(cleanChapters({ ch: chapters })).toEqual(chapters);
     expect(cleanChapters({ ch: [{ t: 'أ', b: [['p']] }] })).toBeNull();
+  });
+
+  it('takes the source’s list: only its own files, each on its shelves, ours first with their file at the source', () => {
+    expect(cleanCatalog('<html>', 'ar')).toBeNull();
+    expect(cleanCatalog({ base: 'https://evil.example/', books: rows }, 'ar')).toBeNull();
+    expect(cleanCatalog({ base: BASE, books: [[5, '\u200e\u2068أ\u2069', '', '', 9, 9, 1, 0, '../x.pdf', 'https://evil.example/a.pdf', 'ar/a.pdf'], [0, 'x'], ['7', 'x', '', '', 1, 1, 1, 0]] }, 'ar')!.map((b) => [b.id, b.title, b.shape, b.files, b.subjects])).toEqual([[5, 'أ', 1.414, [`${BASE}ar/a.pdf`], ['o']]]);
+    const all = joinLists(books, list);
+    expect(all.map((b) => b.id)).toEqual([1, 2, 3, 70, 71, 72]);
+    expect([all[0].kind, all[0].files]).toEqual(['text', [`${BASE}ar/ih_books/omda.pdf`]]);
+    expect(all.map(readable)).toEqual([true, true, true, true, false, false]);
+    expect(onSubject(all, 'a').map((b) => b.id)).toEqual([70, 71]);
+    expect(onSubject(all, 't').map((b) => b.id)).toEqual([1]);
+    // The search finds a book of the list by its author, and does not repeat its name as a chapter.
+    expect(searchTitles(all, 'عثيمين').map((x) => [x.book.id, x.at])).toEqual([[70, undefined], [71, undefined]]);
+    expect(cleanLibrary({ lang: 'xx', saved: [70, 70, 'x', -1] })).toMatchObject({ lang: null, saved: [70] });
   });
 
   it('knows the chapter of a page, the parts of a paragraph, and finds words in titles, in the text and then in the footnotes', () => {
@@ -98,7 +132,7 @@ describe('the library’s list and books', () => {
 });
 
 describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 29 Dec)', () => {
-  it('sits in «المزيد» with «جديد»; a dimmed book is brought by a press and opens; it is read chapter by chapter, with its index, and back goes step by step', async () => {
+  it('sits in «المزيد» with «جديد»; a shelf, its books, a book’s page, then reading brings it; it is read chapter by chapter, with its index, and back goes step by step', async () => {
     let done = () => undefined as void;
     bring.mockImplementation((_b, on) => {
       on!(0.5);
@@ -108,24 +142,24 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     await press('tab-more');
     expect(screen.queryByTestId('more-mutun')).toBeNull();
     await press('more-library');
-    await waitFor(() => expect(screen.getByTestId('library-hadith')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('shelf-t')).toBeTruthy());
     await waitFor(() => expect(last(services).seen).toBe(true));
-    // A library with no books yet is not shown.
-    expect(screen.queryByTestId('library-woman')).toBeNull();
-    // «المتون» is inside the library, and the phone's back goes to the library from it.
-    await press('library-mutun');
-    await waitFor(() => expect(screen.getByTestId('mutun-screen')).toBeTruthy());
-    await act(async () => { hardware(); });
-    await waitFor(() => expect(screen.getByTestId('library-screen')).toBeTruthy());
-    await press('library-hadith');
-    expect(screen.getByLabelText(w.download('عمدة الأحكام'))).toBeTruthy();
-    expect(screen.getByTestId('cover-download')).toBeTruthy();
+    // Every subject that has books is a shelf; all of its books are on a page of their own.
+    expect(screen.queryByTestId('shelf-l')).toBeNull();
+    await press('shelf-all-t');
+    await waitFor(() => expect(screen.getByTestId('library-all')).toBeTruthy());
+    expect(screen.getByTestId('all-count').props.children).toBe('كتاب واحد');
     await press('book-1');
-    expect(screen.getByTestId('cover-coming')).toBeTruthy();
-    expect(screen.queryByTestId('library-book')).toBeNull();
-    await act(async () => done());
     await waitFor(() => expect(screen.getByTestId('library-book')).toBeTruthy());
+    expect([screen.getByTestId('book-start-text').props.children, !!screen.getByTestId('book-once')]).toEqual([v.read, true]);
+    await press('book-start');
+    expect(screen.getByTestId('book-start-text').props.children).toBe(`${v.bringing} ٥٠٪`);
+    expect(screen.queryByTestId('library-reader')).toBeNull();
+    await act(async () => done());
+    await waitFor(() => expect(screen.getByTestId('library-reader')).toBeTruthy());
     expect(last(services).kept).toEqual({ 1: 5 });
+    await act(async () => { hardware(); });
+    await waitFor(() => expect(screen.getByTestId('library-book')).toBeTruthy());
     await press('chapter-0');
     await waitFor(() => expect(screen.getByTestId('library-reader')).toBeTruthy());
     // The whole screen: no header of the app and no tab bar.
@@ -159,8 +193,7 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     await waitFor(() => expect(screen.getByTestId('library-book')).toBeTruthy());
     expect([!!screen.getByText(w.resume), !!screen.getByTestId('book-marks')]).toEqual([true, true]);
     await back();
-    await waitFor(() => expect(screen.getByTestId('library-shelf')).toBeTruthy());
-    expect(screen.queryByTestId('cover-download')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('library-all')).toBeTruthy());
     await back();
     await waitFor(() => expect(screen.getByTestId('library-screen')).toBeTruthy());
     await back();
@@ -178,7 +211,7 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
   it('names the author, the publisher and the source, and opens the book’s own page there', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
     setLibrary({ books: cleanIndex({ books: [{ ...raw.books[0], pub: 'دار', url: 'https://islamhouse.com/ar/books/1/' }] })!, state: 'fresh' });
-    await renderWithApp(<BookScreen id={1} onRead={jest.fn()} onGone={jest.fn()} />, { now: at(13) });
+    await renderWithApp(<BookScreen id={1} onRead={jest.fn()} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
     expect([!!screen.getByText('دار'), !!screen.getByText('المصدر')]).toEqual([true, true]);
     await press('book-source-open');
     expect(open).toHaveBeenCalledWith('https://islamhouse.com/ar/books/1/');
@@ -188,39 +221,144 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
   it('a book its owner sent says so, and «طلب نشر كتاب» opens the site’s page', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
     setLibrary({ books: cleanIndex({ books: [{ ...raw.books[0], from: 'owner' }] })!, state: 'fresh' });
-    const view = await renderWithApp(<BookScreen id={1} onRead={jest.fn()} onGone={jest.fn()} />, { now: at(13) });
+    const view = await renderWithApp(<BookScreen id={1} onRead={jest.fn()} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
     expect([!!screen.getByText('صاحب الكتاب'), screen.queryByTestId('book-source-open')]).toEqual([true, null]);
     await view.unmount();
-    await renderWithApp(<LibraryScreen onShelfOpen={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13) });
+    await renderWithApp(<LibraryScreen onAll={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13) });
     await press('library-ask');
     expect(open).toHaveBeenCalledWith('https://sabil-elmomneen.org/books/add');
     open.mockRestore();
   });
 
-  it('a book that cannot come says so and stays dimmed; removing one asks first', async () => {
+  it('a book that cannot come says so and is not opened', async () => {
     bring.mockRejectedValue(new Error('offline'));
-    const onBook = jest.fn();
-    await renderWithApp(<ShelfScreen shelf="hadith" onBook={onBook} />, { now: at(13) });
-    await waitFor(() => expect(screen.getByTestId('book-1')).toBeTruthy());
-    await press('book-1');
+    const onRead = jest.fn();
+    setLibrary({ books, state: 'fresh' });
+    await renderWithApp(<BookScreen id={2} onRead={onRead} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
+    await press('book-start');
     await waitFor(() => expect(screen.getByTestId('library-failed')).toBeTruthy());
-    expect([onBook.mock.calls.length, !!screen.getByTestId('cover-download')]).toEqual([0, true]);
+    expect([onRead.mock.calls.length, screen.getByTestId('book-start-text').props.children]).toEqual([0, v.read]);
   });
 
-  it('the children’s library keeps the parents’ books under their own chip, and «على هاتفي» the ones that are here', async () => {
-    await renderWithApp(<ShelfScreen shelf="child" onBook={jest.fn()} />, { now: at(13), settings: withKept({ 2: 3 }) });
-    await waitFor(() => expect(screen.getByTestId('book-2')).toBeTruthy());
-    expect(screen.queryByTestId('book-3')).toBeNull();
-    await press('shelf-parents');
-    expect([!!screen.queryByTestId('book-2'), !!screen.queryByTestId('book-3')]).toEqual([false, true]);
-    await press('shelf-mine');
-    expect([!!screen.queryByTestId('book-2'), !!screen.queryByTestId('book-3')]).toEqual([true, false]);
+  it('a book of the source’s list: read here, its volumes from the source, kept for later, shared, and its author’s books', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    jest.mocked(aboutBook).mockResolvedValue('شرح لطيف');
+    const [onRead, onAll] = [jest.fn(), jest.fn()];
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    const { services } = await renderWithApp(<BookScreen id={70} onRead={onRead} onBook={jest.fn()} onAll={onAll} />, { now: at(13) });
+    await waitFor(() => expect(screen.getByTestId('book-about-arabic').props.children).toBe('شرح لطيف'));
+    expect([!!screen.getByText('الجزء ١'), !!screen.getByText('الجزء ٢'), screen.queryByTestId('chapter-0')]).toEqual([true, true, null]);
+    await press('book-file-1');
+    expect(open).toHaveBeenLastCalledWith(`${BASE}ar/ih_books/w2.pdf`);
+    await press('book-save');
+    await waitFor(() => expect(last(services).saved).toEqual([70]));
+    await press('book-save');
+    await waitFor(() => expect(last(services).saved).toEqual([]));
+    await press('book-share');
+    expect(share).toHaveBeenCalledWith({ message: 'شرح الواسطية\nhttps://site/books/70' });
+    await press('book-author');
+    expect(onAll).toHaveBeenCalledWith({ by: 'ابن عثيمين' });
+    // Of several volumes, it is the first that is read here.
+    expect(screen.getByTestId('book-start-text').props.children).toBe('اقرأ الجزء ١');
+    await press('book-start');
+    await waitFor(() => expect(onRead).toHaveBeenCalledWith(1, undefined, undefined));
+    expect(last(services).kept).toEqual({ 70: 0 });
+    open.mockRestore();
+    share.mockRestore();
+  });
+
+  it('a book whose rights are reserved is only its page at the source', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    await renderWithApp(<BookScreen id={71} onRead={jest.fn()} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
+    expect([screen.getByTestId('book-only').props.children, screen.queryByTestId('book-start'), screen.queryByTestId('book-files')]).toEqual([v.reserved, null, null]);
+    await press('book-at-source');
+    expect(open).toHaveBeenCalledWith('https://islamhouse.com/ar/books/71/');
+    open.mockRestore();
+  });
+
+  it('«علّق» checks what is written, says when it did not arrive, and thanks him when it did', async () => {
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    await renderWithApp(<BookScreen id={70} onRead={jest.fn()} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
+    await press('book-comment');
+    const wrong = () => screen.getByTestId('comment-wrong').props.children;
+    const type = (id: string, x: string) => act(async () => { fireEvent.changeText(screen.getByTestId(id), x); });
+    await type('comment-words', 'قصير');
+    await press('comment-send');
+    expect(wrong()).toBe(v.short);
+    await type('comment-words', 'كتاب نافع جزاكم الله خيرًا');
+    await type('comment-email', 'x@y');
+    await press('comment-send');
+    expect([wrong(), jest.mocked(sendComment).mock.calls.length]).toEqual([v.badEmail, 0]);
+    await type('comment-email', '');
+    jest.mocked(sendComment).mockResolvedValueOnce('tooMany');
+    await press('comment-send');
+    await waitFor(() => expect(wrong()).toBe(v.tooMany));
+    await press('comment-send');
+    await waitFor(() => expect(screen.getByTestId('comment-sent')).toBeTruthy());
+    expect(jest.mocked(sendComment)).toHaveBeenLastCalledWith(list[1], 'كتاب نافع جزاكم الله خيرًا', '', 'ar');
+  });
+
+  it('the pages of the source’s file are drawn on the phone; a press on the number goes to another page', async () => {
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    const { services } = await renderWithApp(<ReaderScreen id={70} at={5} onOpen={jest.fn()} onMissing={jest.fn()} onBack={jest.fn()} onIndex={jest.fn()} />, { now: at(13), settings: withKept({ 70: 0 }) });
+    await waitFor(() => expect(jest.mocked(drawnPage).mock.calls.some(([b, p]) => b.id === 70 && p === 5)).toBe(true));
+    await press('reader-to');
+    await act(async () => { fireEvent.changeText(screen.getByTestId('to-page'), '٣٢١'); });
+    expect(screen.getByTestId('to-page-go').props.accessibilityState?.disabled ?? screen.getByTestId('to-page-go').props['aria-disabled']).toBe(true);
+    await act(async () => { fireEvent.changeText(screen.getByTestId('to-page'), '٢١٠'); });
+    await press('to-page-go');
+    expect(screen.getByTestId('reader-place').props.children).toBe('٢١٠ / ٣٢٠');
+    await waitFor(() => expect(last(services).last).toEqual({ id: 70, at: 210 }));
+  });
+
+  it('a page that cannot be drawn says so, and a file that left the phone goes back to the book’s page', async () => {
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    jest.mocked(drawnPage).mockResolvedValue(null);
+    jest.mocked(isWhole).mockReturnValue(false);
+    const gone = jest.fn();
+    await renderWithApp(<ReaderScreen id={70} at={1} onOpen={jest.fn()} onMissing={gone} onBack={jest.fn()} onIndex={jest.fn()} />, { now: at(13), settings: withKept({ 70: 0 }) });
+    await waitFor(() => expect(screen.getAllByTestId('page-lost').length).toBeGreaterThan(0));
+    expect(gone).toHaveBeenCalled();
+  });
+
+  it('the books of another language by one press, kept for the next time; what is on the phone or saved stands first whatever its language', async () => {
+    const onAll = jest.fn();
+    const { services } = await renderWithApp(<LibraryScreen onAll={onAll} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13), settings: withKept({ 1: 5 }, { saved: [70] }) });
+    await waitFor(() => expect(screen.getByTestId('shelf-saved')).toBeTruthy());
+    expect(screen.getByTestId('shelf-here')).toBeTruthy();
+    await press('library-lang-en');
+    await waitFor(() => expect(screen.getByTestId('book-90')).toBeTruthy());
+    expect([last(services).lang, !!screen.getByTestId('shelf-here'), !!screen.getByTestId('shelf-saved'), screen.queryByTestId('shelf-t')]).toEqual(['en', true, true, null]);
+    await press('shelf-all-here');
+    expect(onAll).toHaveBeenCalledWith({ mine: 'here' });
+  });
+
+  it('a book of another language that is on the phone is found in that language’s kept list', async () => {
+    jest.mocked(savedCatalog).mockImplementation(async (l) => (l === 'en' ? { books: english, old: false } : null));
+    await renderWithApp(<LibraryScreen onAll={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13), settings: withKept({ 90: 0 }) });
+    await waitFor(() => expect(screen.getByTestId('shelf-here')).toBeTruthy());
+    expect(jest.mocked(newCatalog).mock.calls.map(([l]) => l)).toEqual(['ar']);
+  });
+
+  it('every book of a shelf has a search inside it, and an author’s books are together', async () => {
+    const onBook = jest.fn();
+    const view = await renderWithApp(<AllBooksScreen subject="a" onBook={onBook} />, { now: at(13) });
+    await waitFor(() => expect(screen.getByTestId('book-71')).toBeTruthy());
+    await act(async () => { fireEvent.changeText(screen.getByTestId('all-search'), 'الواسطيه'); });
+    await waitFor(() => expect(screen.queryByTestId('book-71')).toBeNull());
+    await press('book-70');
+    expect(onBook).toHaveBeenCalledWith(70);
+    await view.unmount();
+    await renderWithApp(<AllBooksScreen by="المقدسي" onBook={onBook} />, { now: at(13) });
+    await waitFor(() => expect(screen.getByTestId('all-count').props.children).toBe('كتاب واحد'));
   });
 
   it('searches every library at once: inside the books that are here, and the titles and chapters of all; a result opens at its paragraph', async () => {
     const onPlace = jest.fn();
-    await renderWithApp(<LibraryScreen onShelfOpen={jest.fn()} onBook={jest.fn()} onPlace={onPlace} />, { now: at(13), settings: withKept({ 1: 5 }) });
-    await waitFor(() => expect(screen.getByTestId('library-hadith')).toBeTruthy());
+    await renderWithApp(<LibraryScreen onAll={jest.fn()} onBook={jest.fn()} onPlace={onPlace} />, { now: at(13), settings: withKept({ 1: 5 }) });
+    await waitFor(() => expect(screen.getByTestId('shelf-t')).toBeTruthy());
     await act(async () => { fireEvent.changeText(screen.getByTestId('library-search'), 'السواك'); });
     await waitFor(() => expect(screen.getByTestId('hit-1-1-1')).toBeTruthy());
     await press('hit-1-1-1');
@@ -234,11 +372,12 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
 
   it('with no internet and nothing kept it says so and tries again; with a kept list it shows it', async () => {
     jest.mocked(newBooks).mockRejectedValue(new Error('offline'));
-    await renderWithApp(<LibraryScreen onShelfOpen={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13) });
+    jest.mocked(newCatalog).mockRejectedValue(new Error('offline'));
+    await renderWithApp(<LibraryScreen onAll={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13) });
     await waitFor(() => expect(screen.getByTestId('library-offline')).toBeTruthy());
     jest.mocked(savedBooks).mockResolvedValue(books);
     await press('library-retry');
-    await waitFor(() => expect(screen.getByTestId('library-hadith')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('shelf-t')).toBeTruthy());
   });
 
   it('a printed book opens at its page and goes by its chapters; a press puts a note there, found again and removed', async () => {
@@ -273,8 +412,8 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
 
   it('says everything in the six languages, with no mid-dot in Arabic or Urdu', () => {
     const keys = (o: object): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v).map((x) => `${k}.${x}`) : [k])).sort();
-    for (const [lang, text] of Object.entries(LIBRARY_TEXT)) {
-      expect([lang, keys(text)]).toEqual([lang, keys(LIBRARY_TEXT.ar)]);
+    for (const [lang, text, whole] of [...Object.entries(LIBRARY_TEXT).map(([l, x]) => [l, x, LIBRARY_TEXT.ar] as const), ...Object.entries(SHELVES_TEXT).map(([l, x]) => [l, x, SHELVES_TEXT.ar] as const)]) {
+      expect([lang, keys(text)]).toEqual([lang, keys(whole)]);
       if (lang === 'ar' || lang === 'ur') expect(JSON.stringify(text)).not.toContain('·');
     }
     expect([1, 2, 5, 11, 86].map((n) => w.count(n, String(n)))).toEqual(['كتاب واحد', 'كتابان', '5 كتب', '11 كتابًا', '86 كتابًا']);

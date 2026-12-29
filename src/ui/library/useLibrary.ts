@@ -1,23 +1,30 @@
 /**
- * The library for its pages: the list (as last kept, then asked for anew), what is on its way to the phone, and
- * bringing a book. One store for all of them, so a book that is coming keeps coming from page to page.
+ * The library for its pages: our books and the source's list in the language he looks at (as last kept, then asked for
+ * anew), what is on its way to the phone, and bringing a book. One store for all of them, so a book that is coming
+ * keeps coming from page to page.
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { type LibraryBook } from '../../domain/library';
-import { bringBook, newBooks, removeBook, savedBooks } from '../../services/library';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { joinLists, LIST_LANGS, type LibraryBook, type ListLang } from '../../domain/library';
+import { bringBook, newBooks, newCatalog, removeBook, savedBooks, savedCatalog } from '../../services/library';
 import { useApp } from '../../state/AppState';
 
 export interface LibraryState {
+  /** The books we set out, and those their owners sent. */
   readonly books: readonly LibraryBook[];
+  /** The source's own lists that have come. */
+  readonly lists: Readonly<Partial<Record<ListLang, readonly LibraryBook[]>>>;
   /** idle: not asked yet; loading; fresh; offline: the site did not answer. */
   readonly state: 'idle' | 'loading' | 'fresh' | 'offline';
+  /** The list on its way, and the one that could not come. */
+  readonly listing: ListLang | null;
+  readonly lost: ListLang | null;
   /** How much of each book on its way has come, 0 to 1. */
   readonly coming: Readonly<Record<number, number>>;
   /** The last one that could not come. */
   readonly failed: number | null;
 }
 
-const EMPTY: LibraryState = { books: [], state: 'idle', coming: {}, failed: null };
+const EMPTY: LibraryState = { books: [], lists: {}, state: 'idle', listing: null, lost: null, coming: {}, failed: null };
 let now = EMPTY;
 const hearers = new Set<() => void>();
 const put = (patch: Partial<LibraryState>) => {
@@ -46,6 +53,39 @@ export async function refreshLibrary(): Promise<void> {
   }
 }
 
+/** The source's list in a language: the kept one, and the site's where there is none or it is old. */
+export async function loadList(lang: ListLang): Promise<void> {
+  if (now.listing === lang) return;
+  put({ listing: lang, lost: null });
+  const add = (books: readonly LibraryBook[]) => put({ lists: { ...now.lists, [lang]: books } });
+  const saved = now.lists[lang] ? null : await savedCatalog(lang);
+  if (saved) add(saved.books);
+  try {
+    if (!now.lists[lang] || saved?.old) add(await newCatalog(lang));
+  } catch {
+    if (!now.lists[lang]) put({ lost: lang });
+  }
+  if (now.listing === lang) put({ listing: null });
+}
+
+/** The kept lists of the other languages, for a book of theirs that is on the phone or saved. Nothing is asked of the site. */
+let looking = false;
+export async function findKept(ids: readonly number[]): Promise<void> {
+  if (looking) return;
+  looking = true;
+  try {
+    for (const lang of LIST_LANGS) {
+      if (now.lists[lang]) continue;
+      if (ids.every((id) => now.books.some((b) => b.id === id) || Object.values(now.lists).some((l) => l?.some((b) => b.id === id)))) return;
+      const saved = await savedCatalog(lang);
+      if (saved && !now.lists[lang]) put({ lists: { ...now.lists, [lang]: saved.books } });
+    }
+  } finally {
+    looking = false;
+  }
+}
+
+/** Our books alone, for the places that need no more (the academies' amounts). */
 export function useLibrary() {
   const { settings, updateSettings } = useApp();
   const s = useSyncExternalStore(hear, () => now, () => now);
@@ -91,4 +131,35 @@ export function useLibrary() {
     [updateSettings],
   );
   return { ...s, isHere, bring, drop };
+}
+
+/** Every book of the language he looks at: ours first in Arabic, then the source's list. */
+export function useShelves() {
+  const { settings, updateSettings } = useApp();
+  const lib = useLibrary();
+  const lang: ListLang = settings.library.lang ?? settings.language;
+  const list = lib.lists[lang];
+  const { kept, saved } = settings.library;
+  useEffect(() => {
+    void loadList(lang).then(() => findKept([...Object.keys(kept).map(Number), ...saved]));
+  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = useMemo(() => joinLists(lang === 'ar' ? lib.books : [], list ?? []), [lang, lib.books, list]);
+  const setLang = useCallback((l: ListLang) => updateSettings((s) => ({ ...s, library: { ...s.library, lang: l } })), [updateSettings]);
+  return { ...lib, all, lang, setLang, waiting: !list && lib.listing === lang, lost: !list && lib.lost === lang };
+}
+
+/** One book, whichever list it is in; undefined while it has not come. */
+export function useBook(id: number): LibraryBook | undefined {
+  const { books, lists } = useLibrary();
+  const { settings } = useApp();
+  const lang: ListLang = settings.library.lang ?? settings.language;
+  const known = books.some((b) => b.id === id) || Object.values(lists).some((l) => l?.some((b) => b.id === id));
+  useEffect(() => {
+    if (!known) void loadList(lang).then(() => findKept([id]));
+  }, [known, lang, id]);
+  return useMemo(() => {
+    const listed = Object.values(lists).flatMap((l) => l?.find((b) => b.id === id) ?? [])[0];
+    const own = books.find((b) => b.id === id);
+    return own ? joinLists([own], listed ? [listed] : [])[0] : listed;
+  }, [books, lists, id]);
 }

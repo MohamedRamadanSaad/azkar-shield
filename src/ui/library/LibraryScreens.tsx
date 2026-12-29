@@ -1,16 +1,17 @@
 /**
- * «المكتبة الإسلامية» (Mohamed, 29 Dec; board 94CyxGoh3aQPT4Jok77LoG): its four libraries, a search over all of them,
- * and where he stopped; a library's books two covers a row (أ); and «المتون» by science. A book that is not on the
- * phone is dimmed with a download mark: a press brings it, and it opens.
+ * «المكتبة الإسلامية» (Mohamed, 29 Dec 2026; board «مكتبة راقية», أ «الرفوف»): a shelf for each subject with the books
+ * standing on it, ours first and then the source's own list in the language he picks; a search over all of them; where he
+ * stopped; and every book of a shelf on a page of its own.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ASK_BOOK_URL, LIBRARY_IDS, MUTUN_TOPICS, onShelf, searchBook, searchTitles, type LibraryBook, type LibraryId, type ShelfId, type TextHit } from '../../domain/library';
+import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
+import { ASK_BOOK_URL, joinLists, LIST_LANGS, searchBook, searchTitles, SUBJECTS, subjectsOf, type LibraryBook, type ListLang, type Subject, type TextHit } from '../../domain/library';
 import { searchable } from '../../domain/hisn';
 import { isRtl } from '../../domain/types';
 import { listSep } from '../../i18n/format';
 import { LIBRARY_TEXT } from '../../i18n/library';
-import { coverUrl, readBook } from '../../services/library';
+import { LIST_NAMES, SHELVES_TEXT } from '../../i18n/libraryShelves';
+import { readBook } from '../../services/library';
 import { useApp } from '../../state/AppState';
 import { useBackStep } from '../backSteps';
 import { Icon } from '../components/Icon';
@@ -18,17 +19,9 @@ import { LoadingMark } from '../heavy';
 import { FONTS, MIN_TOUCH, softCard } from '../theme';
 import { useScreenSize } from '../useScreen';
 import { useUi } from '../useUi';
-import { Cover, Turning } from './Cover';
-import { refreshLibrary, useLibrary } from './useLibrary';
-
-/** Each library's own colour, deep enough for white words in light and dark alike. */
-export const LIB_LOOK: Readonly<Record<ShelfId, { readonly bg: string; readonly tint: string }>> = {
-  hadith: { bg: '#16423C', tint: '#9FE0CF' },
-  fiqh: { bg: '#3A2F63', tint: '#CFC3F7' },
-  woman: { bg: '#5A2744', tint: '#F6BFD9' },
-  child: { bg: '#1D4568', tint: '#B5DCF9' },
-  mutun: { bg: '#3B2A17', tint: '#F3CF97' },
-};
+import { Cover, COVER_SHAPE } from './Cover';
+import { leaveFrom } from './grow';
+import { loadList, refreshLibrary, useLibrary, useShelves } from './useLibrary';
 
 export interface OpenBook {
   /** The book's own page: its cover and its index. */
@@ -40,7 +33,7 @@ export interface OpenPlace {
 
 export function useWords() {
   const ui = useUi();
-  return { ...ui, w: LIBRARY_TEXT[ui.lang] };
+  return { ...ui, w: LIBRARY_TEXT[ui.lang], v: SHELVES_TEXT[ui.lang] };
 }
 
 function SearchBox({ value, onChange, label, testID }: { value: string; onChange: (s: string) => void; label: string; testID: string }) {
@@ -56,48 +49,6 @@ function SearchBox({ value, onChange, label, testID }: { value: string; onChange
       ) : null}
     </View>
   );
-}
-
-/** The list could not come and none is kept, or it is on its way. */
-function NoList() {
-  const { w, tokens: c } = useWords();
-  const { state } = useLibrary();
-  if (state !== 'offline') return <LoadingMark icon="books" />;
-  return (
-    <View style={styles.none}>
-      <Icon name="books" size={34} color={c.muted} />
-      <Text testID="library-offline" style={[styles.noneText, { color: c.ink }]}>{w.offline}</Text>
-      <Pressable testID="library-retry" accessibilityRole="button" onPress={() => void refreshLibrary()} style={[styles.retry, { backgroundColor: c.accent }]}>
-        <Text style={[styles.retryText, { color: c.onAccent }]}>{w.retry}</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-/** Presses a book: opens it when it is here, else brings it and opens it, unless he has gone elsewhere meanwhile. */
-function usePress(onBook: OpenBook) {
-  const { isHere, bring, coming } = useLibrary();
-  const here = useRef(true);
-  const last = useRef<number | null>(null);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
-  return async (b: LibraryBook) => {
-    last.current = b.id;
-    if (isHere(b)) return onBook(b.id);
-    if (coming[b.id] !== undefined) return;
-    if ((await bring(b)) && here.current && last.current === b.id) onBook(b.id);
-  };
-}
-
-function Failed({ of }: { of: readonly LibraryBook[] }) {
-  const { w, tokens: c } = useWords();
-  const { failed } = useLibrary();
-  if (failed === null || !of.some((b) => b.id === failed)) return null;
-  return <Text testID="library-failed" accessibilityLiveRegion="polite" style={[styles.failed, { color: c.ink, backgroundColor: c.accentSoft }]}>{w.failed}</Text>;
 }
 
 /** «أكمل من حيث توقفت». */
@@ -122,199 +73,217 @@ function Resume({ books, onPlace }: { books: readonly LibraryBook[]; onPlace: Op
   );
 }
 
-/** «المتون» and the four libraries. */
-export function LibraryScreen({ onShelfOpen, onBook, onPlace }: { onShelfOpen: (id: ShelfId) => void; onBook: OpenBook; onPlace: OpenPlace }) {
-  const { w, f, lang, tokens: c } = useWords();
-  const { books } = useLibrary();
+/** A book standing on a shelf. Its cover goes with him into its page. */
+function Standing({ book: b, width, onBook }: { book: LibraryBook; width: number; onBook: OpenBook }) {
+  const { tokens: c, lang } = useWords();
+  const cover = useRef<ViewInstance>(null);
+  const open = () => {
+    cover.current?.measureInWindow((x, y, w) => leaveFrom({ x, y, width: w }));
+    onBook(b.id);
+  };
+  return (
+    <Pressable testID={`book-${b.id}`} accessibilityRole="button" accessibilityLabel={b.by ? `${b.title}${listSep(lang)}${b.by}` : b.title} onPress={open} style={({ pressed }) => [{ width }, pressed && styles.lifted]}>
+      <View ref={cover} collapsable={false} style={styles.stand}><Cover book={b} width={width} radius={6} /></View>
+      <Text testID="shelf-title-arabic" numberOfLines={3} style={[styles.standName, { color: c.ink }]}>{b.title}</Text>
+    </Pressable>
+  );
+}
+
+/** One shelf: a subject's first books standing on their board, and the way to all of them. */
+export function Shelf({ id, name, count, books, onAll, onBook }: { id: string; name: string; count?: string; books: readonly LibraryBook[]; onAll?: () => void; onBook: OpenBook }) {
+  const { w, tokens: c, lang } = useWords();
+  const { width } = useScreenSize();
+  const cover = width >= 600 ? 136 : 112;
+  const tall = Math.round(cover * COVER_SHAPE);
+  return (
+    <View testID={`shelf-${id}`}>
+      <View style={styles.shelfHead}>
+        <View style={styles.shelfWords}>
+          <Text accessibilityRole="header" style={[styles.shelfName, { color: c.ink }]}>{name}</Text>
+          {count ? <Text style={[styles.shelfCount, { color: c.muted }]}>{count}</Text> : null}
+        </View>
+        {onAll ? (
+          <Pressable testID={`shelf-all-${id}`} accessibilityRole="button" accessibilityLabel={`${w.all}${listSep(lang)}${name}`} onPress={onAll} style={styles.shelfAll}>
+            <Text style={[styles.shelfAllText, { color: c.accent }]}>{w.all}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelfBooks}>
+        {/* The board goes under every book and between them, so it moves with them. */}
+        <View pointerEvents="none" style={[styles.board, { top: tall }]}>
+          <View style={[styles.boardTop, { backgroundColor: '#F0DFB4' }]} />
+          <View style={[styles.boardFace, { backgroundColor: '#CFA95A' }]} />
+          <View style={[styles.boardFoot, { backgroundColor: '#A67C33' }]} />
+        </View>
+        {books.slice(0, ON_SHELF).map((b) => <Standing key={b.id} book={b} width={cover} onBook={onBook} />)}
+      </ScrollView>
+    </View>
+  );
+}
+const ON_SHELF = 12;
+
+/** The languages of the books. */
+function Langs({ lang, onPick }: { lang: ListLang; onPick: (l: ListLang) => void }) {
+  const { v, tokens: c } = useWords();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={v.langOf} style={styles.langs} contentContainerStyle={styles.chipsRow}>
+      {LIST_LANGS.map((l) => (
+        <Pressable key={l} testID={`library-lang-${l}`} accessibilityRole="radio" accessibilityState={{ selected: l === lang }} onPress={() => onPick(l)} style={[styles.chip, { backgroundColor: l === lang ? c.accent : c.card }]}>
+          <Text testID="library-lang-latin" style={[styles.chipText, { color: l === lang ? c.onAccent : c.ink }]}>{LIST_NAMES[l]}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+const HERO = '#08402F';
+/** «الرفوف» (Mohamed, 29 Dec; board «مكتبة راقية», أ): a search over all, where he stopped, and a shelf for each subject. */
+export function LibraryScreen({ onAll, onBook, onPlace }: { onAll: (ask: { subject?: Subject; mine?: 'here' | 'saved' }) => void; onBook: OpenBook; onPlace: OpenPlace }) {
+  const { w, v, f, lang: ui, tokens: c } = useWords();
+  const { settings } = useApp();
+  const { books, all, lang, setLang, waiting, lost, isHere, lists } = useShelves();
   const [query, setQuery] = useState('');
   useBackStep(!!query, () => setQuery(''));
-  const { width, fontScale } = useScreenSize();
-  const roomy = width >= 350 && fontScale <= 1.2;
+  const count = (n: number) => w.count(n, f.num(n));
+  // Whatever its language, what is on the phone or saved has its own shelf.
+  const every = useMemo(() => joinLists(books, Object.values(lists).flatMap((l) => l ?? [])), [books, lists]);
+  const here = useMemo(() => every.filter(isHere), [every, isHere]);
+  const saved = useMemo(() => settings.library.saved.flatMap((id) => every.find((b) => b.id === id) ?? []), [every, settings.library.saved]);
+  const shelves = useMemo(() => {
+    const by = new Map<Subject, LibraryBook[]>();
+    for (const b of all) {
+      for (const x of subjectsOf(b)) {
+        const list = by.get(x);
+        if (list) list.push(b);
+        else by.set(x, [b]);
+      }
+    }
+    return [
+      ...(here.length ? [{ id: 'here', name: v.mine, list: here, ask: { mine: 'here' as const } }] : []),
+      ...(saved.length ? [{ id: 'saved', name: v.saved, list: saved, ask: { mine: 'saved' as const } }] : []),
+      ...SUBJECTS.flatMap((x) => (by.has(x) ? [{ id: x as string, name: v.subjects[x], list: by.get(x)!, ask: { subject: x } }] : [])),
+    ];
+  }, [all, here, saved, v]);
   return (
     <View style={styles.root}>
       <View style={styles.top}>
-        <SearchBox value={query} onChange={setQuery} label={w.search} testID="library-search" />
+        <View style={styles.hero}>
+          {all.length ? <Text testID="library-lead" style={styles.heroLead}>{v.lead(count(all.length))}</Text> : null}
+          <SearchBox value={query} onChange={setQuery} label={v.search} testID="library-search" />
+        </View>
       </View>
-      {!books.length ? (
-        <NoList />
-      ) : query.trim() ? (
-        <Results books={books} query={query} onBook={onBook} onPlace={onPlace} />
+      {query.trim() ? (
+        <Results books={all} query={query} onBook={onBook} onPlace={onPlace} />
       ) : (
-        <ScrollView testID="library-screen" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Resume books={books} onPlace={onPlace} />
-          {(['mutun', ...LIBRARY_IDS] as const).map((id) => {
-            const own = onShelf(books, id);
-            const { name, sub } = id === 'mutun' ? { name: w.mutun, sub: w.mutunLead } : w.libs[id];
-            if (!own.length) return null;
-            const look = LIB_LOOK[id];
-            // The colour of the library's own covers on its card: three, one over the other.
-            const three = own.slice(0, 3);
-            return (
-              <Pressable
-                key={id}
-                testID={`library-${id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${w.title}${listSep(lang)}${name}${listSep(lang)}${w.count(own.length, f.num(own.length))}`}
-                onPress={() => onShelfOpen(id)}
-                style={({ pressed }) => [styles.lib, { backgroundColor: look.bg }, pressed && styles.pressed]}
-              >
-                <View style={styles.grow}>
-                  <Text style={[styles.libTop, { color: look.tint }]}>{w.title}</Text>
-                  <Text style={styles.libName}>{name}</Text>
-                  <Text style={styles.libSub}>{sub}</Text>
-                  <Text style={[styles.libCount, { color: look.tint }]}>{w.count(own.length, f.num(own.length))}</Text>
-                </View>
-                {roomy ? (
-                  <View style={styles.fan}>
-                    {[2, 1, 0].map((k) => (three[k] ? <Image key={k} source={{ uri: coverUrl(three[k]) }} accessibilityIgnoresInvertColors style={[styles.fanCover, FAN[k]]} /> : null))}
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-          <Pressable testID="library-ask" accessibilityRole="link" onPress={() => void Linking.openURL(ASK_BOOK_URL).catch(() => undefined)} style={({ pressed }) => [softCard(c, 18), styles.ask, pressed && styles.pressed]}>
-            <Icon name="bookUpload" size={26} color={c.accent} />
-            <View style={styles.grow}>
-              <Text style={[styles.askName, { color: c.ink }]}>{w.ask}</Text>
-              <Text style={[styles.resumeTop, { color: c.muted }]}>{w.askLead}</Text>
+        <FlatList
+          testID="library-screen"
+          data={shelves}
+          keyExtractor={(x) => x.id}
+          contentContainerStyle={styles.shelves}
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={3}
+          maxToRenderPerBatch={2}
+          windowSize={5}
+          ListHeaderComponent={
+            <View style={styles.shelvesTop}>
+              <View style={styles.side}><Resume books={every} onPlace={onPlace} /></View>
+              <Langs lang={lang} onPick={setLang} />
+              {lost ? <View style={styles.side}><ListLost lang={lang} /></View> : null}
             </View>
-            <Icon name={isRtl(lang) ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
-          </Pressable>
-          <Text style={[styles.source, { color: c.muted }]}>{[w.source, w.arabicOnly].filter(Boolean).join('. ')}</Text>
-        </ScrollView>
+          }
+          renderItem={({ item: x }) => <Shelf id={x.id} name={x.name} count={count(x.list.length)} books={x.list} onAll={() => onAll(x.ask)} onBook={onBook} />}
+          ListFooterComponent={
+            <View style={styles.side}>
+              {waiting || (!all.length && !lost) ? <View style={styles.waiting}><LoadingMark icon="books" /></View> : null}
+              <Pressable testID="library-ask" accessibilityRole="link" onPress={() => void Linking.openURL(ASK_BOOK_URL).catch(() => undefined)} style={({ pressed }) => [softCard(c, 18), styles.ask, pressed && styles.pressed]}>
+                <Icon name="bookUpload" size={26} color={c.accent} />
+                <View style={styles.grow}>
+                  <Text style={[styles.askName, { color: c.ink }]}>{w.ask}</Text>
+                  <Text style={[styles.resumeTop, { color: c.muted }]}>{w.askLead}</Text>
+                </View>
+                <Icon name={isRtl(ui) ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} />
+              </Pressable>
+              <Text style={[styles.source, { color: c.muted }]}>{w.source}</Text>
+            </View>
+          }
+        />
       )}
     </View>
   );
 }
 
-/** One library's books, two covers a row. */
-export function ShelfScreen({ shelf, onBook }: { shelf: LibraryId; onBook: OpenBook }) {
-  const { w, f, tokens: c } = useWords();
-  const { books, isHere, coming } = useLibrary();
-  const [only, setOnly] = useState<'all' | 'parents' | 'mine'>('all');
-  const { width } = useScreenSize();
-  const own = useMemo(() => onShelf(books, shelf), [books, shelf]);
-  const parents = own.some((b) => b.parents);
-  const shown = own.filter((b) => (only === 'parents' ? b.parents : only === 'mine' ? isHere(b) : parents ? !b.parents : true));
-  const press = usePress(onBook);
-  const across = width >= 600 ? 4 : 2;
-  const cover = Math.floor((Math.min(width, 900) - 2 * 16 - (across - 1) * 14) / across);
-  if (!own.length) return <NoList />;
-  const chip = (id: typeof only, label: string) => (
-    <Pressable key={id} testID={`shelf-${id}`} accessibilityRole="button" accessibilityState={{ selected: only === id }} onPress={() => setOnly(id)} style={[styles.chip, { backgroundColor: only === id ? c.accent : c.card }]}>
-      <Text style={[styles.chipText, { color: only === id ? c.onAccent : c.ink }]}>{label}</Text>
-    </Pressable>
+/** The list could not come and none is kept. */
+function ListLost({ lang }: { lang: ListLang }) {
+  const { w, tokens: c } = useWords();
+  const { state } = useLibrary();
+  const again = () => {
+    if (state === 'offline') void refreshLibrary();
+    void loadList(lang);
+  };
+  return (
+    <View style={[softCard(c, 18), styles.lost]}>
+      <Text testID="library-offline" style={[styles.noneText, { color: c.ink }]}>{w.offline}</Text>
+      <Pressable testID="library-retry" accessibilityRole="button" onPress={again} style={[styles.retry, { backgroundColor: c.accent }]}>
+        <Text style={[styles.retryText, { color: c.onAccent }]}>{w.retry}</Text>
+      </Pressable>
+    </View>
   );
+}
+
+/** Every book of a subject, of an author, on the phone or saved, with a search inside them. */
+export function AllBooksScreen({ subject, by, mine, onBook }: { subject?: Subject; by?: string; mine?: 'here' | 'saved'; onBook: OpenBook }) {
+  const { w, v, f, tokens: c } = useWords();
+  const { settings } = useApp();
+  const { books, lists, all, isHere, waiting } = useShelves();
+  const [query, setQuery] = useState('');
+  useBackStep(!!query, () => setQuery(''));
+  const q = useLater(query.trim(), 200);
+  const own = useMemo(() => {
+    if (!mine) return all.filter((b) => (!subject || subjectsOf(b).includes(subject)) && (!by || b.by.includes(by)));
+    const every = joinLists(books, Object.values(lists).flatMap((l) => l ?? []));
+    return mine === 'here' ? every.filter(isHere) : settings.library.saved.flatMap((id) => every.find((b) => b.id === id) ?? []);
+  }, [all, books, lists, subject, by, mine, isHere, settings.library.saved]);
+  const shown = useMemo(() => (q ? searchTitles(own, q, 400).flatMap((x) => (x.at === undefined ? [x.book] : [])) : own), [own, q]);
+  const name = mine === 'here' ? v.mine : mine === 'saved' ? v.saved : by ? v.by(by) : subject ? v.subjects[subject] : v.allBooks;
   return (
     <FlatList
-      testID="library-shelf"
-      key={across}
+      testID="library-all"
       data={shown}
-      numColumns={across}
       keyExtractor={(b) => String(b.id)}
-      columnWrapperStyle={styles.columns}
-      contentContainerStyle={styles.shelf}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.body}
+      initialNumToRender={8}
+      windowSize={7}
       ListHeaderComponent={
-        <View style={styles.shelfTop}>
-          <Text accessibilityRole="header" style={[styles.shelfName, { color: c.ink }]}>{w.libs[shelf].name}</Text>
-          <View style={styles.chips}>
-            {chip('all', parents ? w.libs[shelf].name : w.all)}
-            {parents ? chip('parents', w.parents) : null}
-            {chip('mine', w.mine)}
-          </View>
-          <Failed of={own} />
+        <View style={styles.allTop}>
+          <Text testID={by ? 'all-name-arabic' : undefined} accessibilityRole="header" style={[styles.shelfName, { color: c.ink }]}>{name}</Text>
+          <SearchBox value={query} onChange={setQuery} label={v.search} testID="all-search" />
+          <Text testID="all-count" style={[styles.shelfCount, { color: c.muted }]}>{w.count(shown.length, f.num(shown.length))}</Text>
         </View>
       }
-      ListEmptyComponent={<Text testID="shelf-empty" style={[styles.empty, { color: c.muted }]}>{w.mineEmpty}</Text>}
-      renderItem={({ item: b }) => {
-        const here = isHere(b);
-        const part = coming[b.id];
-        const mb = b.bytes / 1_048_576;
-        const size = mb >= 1 ? w.size(f.num(Math.round(mb))) : w.sizeKb(f.num(Math.max(1, Math.round(b.bytes / 1024))));
-        return (
-          <Pressable
-            testID={`book-${b.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={here ? w.open(b.title) : part !== undefined ? w.downloading(b.title) : w.download(b.title)}
-            accessibilityState={{ busy: part !== undefined }}
-            onPress={() => void press(b)}
-            style={({ pressed }) => [{ width: cover }, styles.book, pressed && styles.pressed]}
-          >
-            <Cover book={b} width={cover} here={here} coming={part} label={w.here} />
-            <Text testID="book-title-arabic" style={[styles.bookTitle, { color: c.ink }]}>{b.title}</Text>
-            <Text testID="book-by-arabic" style={[styles.bookBy, { color: c.muted }]}>{b.by}</Text>
-            {here ? null : <Text style={[styles.bookBy, { color: c.muted }]}>{size}</Text>}
-          </Pressable>
-        );
-      }}
+      ListEmptyComponent={waiting ? <LoadingMark icon="books" /> : <Text testID="shelf-empty" style={[styles.empty, { color: c.muted }]}>{mine && !q ? w.mineEmpty : v.none}</Text>}
+      renderItem={({ item: b }) => (
+        <Pressable testID={`book-${b.id}`} accessibilityRole="button" onPress={() => onBook(b.id)} style={({ pressed }) => [softCard(c, 18), styles.hit, pressed && styles.pressed]}>
+          <Cover book={b} width={60} radius={6} />
+          <View style={[styles.grow, styles.rowWords]}>
+            <Text testID="book-title-arabic" style={[styles.matnTitle, { color: c.ink }]}>{b.title}</Text>
+            {b.by ? <Text testID="book-by-arabic" style={[styles.bookBy, { color: c.muted }]}>{b.by}</Text> : null}
+            {b.kind === 'pages' && b.pages ? <Text style={[styles.bookBy, { color: c.accent }]}>{w.pages(b.pages, f.num(b.pages))}</Text> : null}
+          </View>
+        </Pressable>
+      )}
     />
   );
 }
 
-/** «المتون», by science: a row each, brought by a press like the books. */
-export function MutunScreen({ onBook, onPlace }: { onBook: OpenBook; onPlace: OpenPlace }) {
-  const { w, f, lang, tokens: c } = useWords();
-  const { books, isHere, coming } = useLibrary();
-  const [query, setQuery] = useState('');
-  useBackStep(!!query, () => setQuery(''));
-  const own = useMemo(() => onShelf(books, 'mutun'), [books]);
-  const press = usePress(onBook);
-  return (
-    <View style={styles.root}>
-      <View style={styles.top}>
-        <SearchBox value={query} onChange={setQuery} label={w.searchMutun} testID="mutun-search" />
-      </View>
-      {!own.length ? (
-        <NoList />
-      ) : query.trim() ? (
-        <Results books={own} query={query} onBook={onBook} onPlace={onPlace} />
-      ) : (
-        <ScrollView testID="mutun-screen" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.lead, { color: c.muted }]}>{w.mutunLead}</Text>
-          <Resume books={own} onPlace={onPlace} />
-          <Failed of={own} />
-          {MUTUN_TOPICS.map((topic) => {
-            const list = own.filter((b) => b.topic === topic);
-            if (!list.length) return null;
-            return (
-              <View key={topic} style={styles.group}>
-                <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{w.topics[topic]}</Text>
-                {list.map((b) => {
-                  const here = isHere(b);
-                  const part = coming[b.id];
-                  const n = b.toc.length;
-                  return (
-                    <Pressable
-                      key={b.id}
-                      testID={`matn-${b.id}`}
-                      accessibilityRole="button"
-                      accessibilityLabel={here ? w.open(b.title) : part !== undefined ? w.downloading(b.title) : w.download(b.title)}
-                      accessibilityState={{ busy: part !== undefined }}
-                      onPress={() => void press(b)}
-                      style={({ pressed }) => [softCard(c, 16), styles.matn, pressed && styles.pressed]}
-                    >
-                      <View style={[styles.matnIcon, { backgroundColor: LIB_LOOK.mutun.bg, opacity: here ? 1 : 0.5 }]}>
-                        <Icon name="scroll" size={22} color={LIB_LOOK.mutun.tint} />
-                      </View>
-                      <View style={[styles.grow, !here && styles.dim]}>
-                        <Text testID="matn-title-arabic" style={[styles.matnTitle, { color: c.ink }]}>{b.title}</Text>
-                        <Text testID="matn-by-arabic" style={[styles.bookBy, { color: c.muted }]}>{b.by}</Text>
-                        {n > 1 ? <Text style={[styles.bookBy, { color: c.muted }]}>{b.kind === 'pages' ? w.pages(b.pages, f.num(b.pages)) : w.chapters(n, f.num(n))}</Text> : null}
-                      </View>
-                      <View style={styles.matnEnd}>
-                        {here ? <Icon name={isRtl(lang) ? 'chevronLeft' : 'chevronRight'} size={18} color={c.muted} /> : part !== undefined ? <Turning size={28} color={c.accent} track={c.line} /> : <Icon name="download" size={24} color={c.accent} />}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            );
-          })}
-          <Text style={[styles.source, { color: c.muted }]}>{[w.source, w.arabicOnly].filter(Boolean).join('. ')}</Text>
-        </ScrollView>
-      )}
-    </View>
-  );
+/** What he is writing, once he has stopped for a moment. */
+function useLater(value: string, ms: number): string {
+  const [late, setLate] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return late;
 }
 
 /** The words found, marked in their line. */
@@ -337,11 +306,10 @@ export function Marked({ text, query, style, testID }: { text: string; query: st
 
 /** Inside the books on the phone first, then titles and chapters of every book. */
 function Results({ books, query, onBook, onPlace }: { books: readonly LibraryBook[]; query: string; onBook: OpenBook; onPlace: OpenPlace }) {
-  const { w, tokens: c } = useWords();
-  const { isHere, coming } = useLibrary();
-  const press = usePress(onBook);
+  const { w, v, tokens: c } = useWords();
+  const { isHere } = useLibrary();
   const [inside, setInside] = useState<{ of: string; hits: readonly TextHit[] } | null>(null);
-  const q = query.trim();
+  const q = useLater(query.trim(), 200);
   const titles = useMemo(() => searchTitles(books, q), [books, q]);
   const here = useMemo(() => books.filter((b) => b.kind === 'text' && isHere(b)), [books, isHere]);
   useEffect(() => {
@@ -369,7 +337,6 @@ function Results({ books, query, onBook, onPlace }: { books: readonly LibraryBoo
   const byId = new Map(books.map((b) => [b.id, b]));
   return (
     <ScrollView testID="library-results" contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-      <Failed of={books} />
       {waiting ? <ActivityIndicator color={c.accent} /> : null}
       {hits.length ? <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{w.inBooks}</Text> : null}
       {hits.map((h, i) => {
@@ -388,27 +355,25 @@ function Results({ books, query, onBook, onPlace }: { books: readonly LibraryBoo
       {titles.length ? <Text accessibilityRole="header" style={[styles.heading, { color: c.muted }]}>{w.inIndexes}</Text> : null}
       {titles.map(({ book: b, at }) => {
         const ready = isHere(b);
-        const part = coming[b.id];
         const chapter = at === undefined ? undefined : b.toc[at];
         return (
           <Pressable
             key={`t${b.id}-${at ?? ''}`}
             testID={`title-${b.id}-${at ?? 'book'}`}
             accessibilityRole="button"
-            accessibilityLabel={ready ? w.open(chapter?.t ?? b.title) : w.download(b.title)}
-            onPress={() => (ready && at !== undefined ? onPlace(b.id, b.kind === 'pages' ? (chapter!.p ?? 1) : at) : void press(b))}
+            accessibilityLabel={w.open(chapter?.t ?? b.title)}
+            onPress={() => (ready && at !== undefined ? onPlace(b.id, b.kind === 'pages' ? (chapter!.p ?? 1) : at) : onBook(b.id))}
             style={({ pressed }) => [softCard(c, 18), styles.hit, styles.center, pressed && styles.pressed]}
           >
-            <View style={ready ? undefined : styles.dim}><Cover book={b} width={48} radius={6} /></View>
+            <Cover book={b} width={48} radius={6} />
             <View style={styles.grow}>
               <Marked testID="title-arabic" text={chapter?.t ?? b.title} query={q} style={[styles.matnTitle, { color: c.ink }]} />
               <Text testID="title-of-arabic" style={[styles.bookBy, { color: c.muted }]}>{chapter ? b.title : b.by}</Text>
             </View>
-            {ready ? null : part !== undefined ? <Turning size={28} color={c.accent} track={c.line} /> : <Icon name="download" size={24} color={c.accent} />}
           </Pressable>
         );
       })}
-      {!waiting && !hits.length && !titles.length ? <Text testID="library-no-results" style={[styles.empty, { color: c.muted }]}>{w.noResults}</Text> : null}
+      {!waiting && !hits.length && !titles.length ? <Text testID="library-no-results" style={[styles.empty, { color: c.muted }]}>{v.none}</Text> : null}
     </ScrollView>
   );
 }
@@ -418,55 +383,53 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   center: { alignItems: 'center' },
   pressed: { opacity: 0.75 },
-  dim: { opacity: 0.55 },
   top: { paddingHorizontal: 16, paddingBottom: 10 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1 },
   input: { flex: 1, minWidth: 0, height: 48, fontFamily: FONTS.regular, fontSize: 15, paddingVertical: 0 },
   clear: { width: MIN_TOUCH, height: MIN_TOUCH, marginEnd: -14, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 16, paddingBottom: 28, gap: 12 },
-  none: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28 },
   noneText: { fontFamily: FONTS.medium, fontSize: 15, lineHeight: 25, textAlign: 'center' },
   retry: { minHeight: MIN_TOUCH, paddingHorizontal: 22, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   retryText: { fontFamily: FONTS.bold, fontSize: 14 },
-  failed: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21, borderRadius: 14, padding: 12, overflow: 'hidden' },
   resume: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18 },
   ask: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
   askName: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
   resumeTop: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 19 },
   resumeTitle: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24 },
-  lib: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 136, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 22, overflow: 'hidden' },
-  libTop: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21 },
-  libName: { fontFamily: FONTS.bold, fontSize: 22, lineHeight: 34, color: '#FFFFFF' },
-  libSub: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, color: '#E4EAF7' },
-  libCount: { fontFamily: FONTS.semibold, fontSize: 12, lineHeight: 20, marginTop: 2 },
-  fan: { width: 146, height: 110 },
-  fanCover: { position: 'absolute', borderRadius: 6 },
   source: { fontFamily: FONTS.regular, fontSize: 12, lineHeight: 20, paddingHorizontal: 4 },
-  shelf: { paddingHorizontal: 16, paddingBottom: 28, gap: 20, width: '100%', maxWidth: 932, alignSelf: 'center' },
-  shelfTop: { gap: 10 },
-  shelfName: { fontFamily: FONTS.bold, fontSize: 21, lineHeight: 32 },
-  columns: { gap: 14, alignItems: 'flex-start' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  hero: { borderRadius: 24, padding: 16, gap: 12, backgroundColor: HERO },
+  heroLead: { fontFamily: FONTS.medium, fontSize: 14.5, lineHeight: 24, color: '#DCEFE5' },
+  shelves: { paddingBottom: 28, gap: 14 },
+  shelvesTop: { gap: 14 },
+  side: { paddingHorizontal: 16, gap: 12 },
+  langs: { flexGrow: 0 },
+  chipsRow: { paddingHorizontal: 16, gap: 8 },
+  waiting: { minHeight: 220 },
+  lost: { padding: 16, gap: 12, alignItems: 'center' },
+  shelfHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, minHeight: MIN_TOUCH },
+  shelfWords: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  shelfName: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 19, lineHeight: 30 },
+  shelfCount: { flexShrink: 1, fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
+  shelfAll: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  shelfAllText: { fontFamily: FONTS.bold, fontSize: 14, lineHeight: 22 },
+  shelfBooks: { paddingHorizontal: 18, paddingTop: 6, gap: 18, minWidth: '100%' },
+  board: { position: 'absolute', start: 0, end: 0, marginTop: 6, height: 12 },
+  boardTop: { height: 2 },
+  boardFace: { height: 6 },
+  boardFoot: { height: 4 },
+  stand: { shadowColor: '#2B1D06', shadowOpacity: 0.35, shadowRadius: 7, shadowOffset: { width: 0, height: 4 } },
+  lifted: { transform: [{ translateY: -6 }] },
+  standName: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 22, marginTop: 20 },
+  allTop: { gap: 10, paddingBottom: 2 },
+  rowWords: { justifyContent: 'center', gap: 2 },
   chip: { minHeight: MIN_TOUCH, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22 },
-  book: { gap: 3 },
-  bookTitle: { fontFamily: FONTS.semibold, fontSize: 15, lineHeight: 24, marginTop: 6 },
   bookBy: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20 },
   empty: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 24, textAlign: 'center', marginTop: 28, paddingHorizontal: 20 },
-  lead: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
-  group: { gap: 8 },
   heading: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22, paddingHorizontal: 4 },
-  matn: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 12 },
-  matnIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   matnTitle: { fontFamily: FONTS.semibold, fontSize: 15.5, lineHeight: 25 },
-  matnEnd: { width: 30, alignItems: 'center' },
   hit: { flexDirection: 'row', gap: 12, padding: 12 },
   hitText: { fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 26, writingDirection: 'rtl' },
   mark: { backgroundColor: '#F2D27A', color: '#1B1505' },
 });
 
-const FAN = [
-  { width: 72, height: 102, left: 37, top: 4 },
-  { width: 60, height: 85, left: 82, top: 14, transform: [{ rotate: '8deg' }] },
-  { width: 60, height: 85, left: 4, top: 14, transform: [{ rotate: '-8deg' }] },
-] as const;

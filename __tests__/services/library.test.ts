@@ -27,13 +27,19 @@ jest.mock('expo-file-system', () => {
     constructor(...p: unknown[]) { this.uri = join(p); }
     get exists() { return true; }
     create() {}
-    list() { return [...mockDisk.keys()].filter((k) => k.startsWith(`${this.uri}/`)).map((k) => new File(k)); }
+    get name() { return this.uri.split('/').pop()!; }
+    list() {
+      const under = [...mockDisk.keys()].filter((k) => k.startsWith(`${this.uri}/`)).map((k) => k.slice(this.uri.length + 1).split('/'));
+      return [...new Map(under.map((p) => [p[0], p.length > 1 ? new Directory(this, p[0]) : new File(this, p[0])])).values()];
+    }
     delete() { for (const k of [...mockDisk.keys()]) if (k.startsWith(`${this.uri}/`)) mockDisk.delete(k); }
   }
-  return { File, Directory, Paths: { document: new Directory('doc') } };
+  return { File, Directory, Paths: { document: new Directory('doc'), cache: new Directory('cache') } };
 });
-import { cleanIndex } from '../../src/domain/library';
-import { bringBook, isWhole, newBooks, readBook, removeBook, savedBooks } from '../../src/services/library';
+const mockPdf = { count: jest.fn(async (_p: string) => 12), draw: jest.fn(async (_p: string, _n: number, _w: number, out: string) => { mockDisk.set(out, 'jpg'); return true; }) };
+jest.mock('../../modules/prayer-vibration', () => ({ prayerVibration: { pdfCount: (p: string) => mockPdf.count(p), pdfPage: (p: string, n: number, w: number, o: string) => mockPdf.draw(p, n, w, o) } }));
+import { cleanCatalog, cleanIndex } from '../../src/domain/library';
+import { aboutBook, bringBook, coverUrl, drawnPage, isWhole, keepDrawn, newBooks, newCatalog, readBook, removeBook, savedBooks, savedCatalog, sendComment } from '../../src/services/library';
 
 const raw = { books: [
   { id: 1, lib: 'hadith', title: 'أ', by: 'ب', kind: 'text', ver: 2, bytes: 9, toc: [['باب']] },
@@ -97,4 +103,56 @@ it('adds the books their owners sent, says so of them, and goes on without that 
   expect(got.map((b) => [b.id, b.owner, b.url])).toEqual([[1, false, ''], [2, false, ''], [9000001, true, '']]);
   expect((await savedBooks())!.map((b) => b.id)).toEqual([1, 2, 9000001]);
   for (added of [null, {}, []]) expect((await newBooks()).map((b) => b.id)).toEqual([1, 2]);
+});
+
+const BASE = 'https://d1.islamhouse.com/data/';
+const rawList = { v: 1, base: BASE, books: [[70, 'شرح', 'ع', 'a', 12, 1.4, 1, 0, 'ar/ih_books/w1.pdf', 'ar/ih_books/w2.pdf'], [71, 'x', '', 'a', 3, 1.4, 0, 1]] };
+const [source, bare] = cleanCatalog(rawList, 'ar')!;
+
+it('brings a book of the source as its own file, refuses what is not a PDF, draws a page once, and lets go of the drawn pages of other books', async () => {
+  expect([coverUrl(source), coverUrl(bare)]).toEqual(['https://sabil-elmomneen.org/library/small/70.webp', null]);
+  mockAnswer = () => '<!doctype html>';
+  mockPdf.count.mockResolvedValueOnce(0);
+  await expect(bringBook(source)).rejects.toThrow();
+  expect([isWhole(source), mockDisk.size]).toEqual([false, 0]);
+  await bringBook(source);
+  expect([isWhole(source), mockGot[mockGot.length - 1], [...mockDisk.keys()]]).toEqual([true, `${BASE}ar/ih_books/w1.pdf`, ['doc/library/70/0.pdf']]);
+  const [a, b] = await Promise.all([drawnPage(source, 3, 900), drawnPage(source, 3, 900)]);
+  expect([a, b, await drawnPage(source, 3, 900), mockPdf.draw.mock.calls.length]).toEqual(['cache/library/70/3-900.jpg', a, a, 1]);
+  expect(mockPdf.draw).toHaveBeenCalledWith('doc/library/70/0.pdf', 3, 900, 'cache/library/70/3-900.jpg');
+  mockDisk.set('cache/library/5/1-900.jpg', 'old');
+  keepDrawn(70);
+  expect([mockDisk.has('cache/library/5/1-900.jpg'), mockDisk.has('cache/library/70/3-900.jpg')]).toEqual([false, true]);
+  mockPdf.draw.mockResolvedValueOnce(false);
+  expect(await drawnPage(source, 4, 900)).toBeNull();
+  // A book with no file at the source is never asked for.
+  await expect(bringBook(bare)).rejects.toThrow();
+});
+
+it('keeps the source’s list of each language; a page of the site in its place changes nothing; it is old after three days', async () => {
+  mockAnswer = () => JSON.stringify(rawList);
+  expect(await savedCatalog('ar')).toBeNull();
+  expect((await newCatalog('ar')).map((x) => x.id)).toEqual([70, 71]);
+  expect(await savedCatalog('ar')).toMatchObject({ old: false, books: [{ id: 70 }, { id: 71 }] });
+  mockAnswer = () => '<!doctype html>';
+  await expect(newCatalog('ar')).rejects.toThrow();
+  expect((await savedCatalog('ar'))!.books).toHaveLength(2);
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 4 * 86_400_000);
+  expect((await savedCatalog('ar'))!.old).toBe(true);
+  clock.mockRestore();
+  expect(await savedCatalog('en')).toBeNull();
+});
+
+it('sends a comment with the book’s name and page, and says what went wrong; what is written of a book may not come', async () => {
+  const reply = (status: number, body: unknown = {}) => { global.fetch = jest.fn(async () => ({ ok: status < 300, status, json: async () => body })) as never; };
+  reply(201);
+  expect(await sendComment(source, ' كتاب نافع جدًا ', '', 'ar')).toBeNull();
+  const [url, init] = jest.mocked(global.fetch).mock.calls[0] as [string, { body: string }];
+  expect([url, JSON.parse(init.body)]).toEqual(['https://sabil-elmomneen.org/api/submissions', { kind: 'BOOK_COMMENT', lang: 'ar', subject: 'تعليق على كتاب: شرح', message: 'كتاب نافع جدًا\n\nhttps://sabil-elmomneen.org/books/70', website: '' }]);
+  reply(429);
+  expect(await sendComment(source, 'كتاب نافع جدًا', 'a@b.co', 'ar')).toBe('tooMany');
+  global.fetch = jest.fn(async () => { throw new Error('offline'); }) as never;
+  expect([await sendComment(source, 'كتاب نافع جدًا', '', 'ar'), await aboutBook(source)]).toEqual(['failed', '']);
+  reply(200, { 70: 'وصف' });
+  expect(await aboutBook(source)).toBe('وصف');
 });

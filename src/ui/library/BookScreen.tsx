@@ -1,17 +1,20 @@
-/** A book's own page: its cover, its author, going on from where he stopped, and its index. */
-import { useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+/** A book's own page: its cover over its own colours, reading it here, its file at the source, a comment on it, its index, and the books like it. */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
 import { searchable } from '../../domain/hisn';
-import { chapterOfPage, marksOf, type BookMark, type LibraryBook } from '../../domain/library';
+import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type LibraryBook, type Subject } from '../../domain/library';
+import { aboutBook, coverUrl, pageOf, sendComment } from '../../services/library';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { LoadingMark } from '../heavy';
 import { FONTS, MIN_TOUCH, softCard, type Tokens } from '../theme';
+import { useReducedMotion } from '../useBreath';
 import { useScreenSize } from '../useScreen';
-import { Cover, Turning } from './Cover';
-import { useWords } from './LibraryScreens';
-import { useLibrary } from './useLibrary';
+import { Cover, COVER_SHAPE, Turning } from './Cover';
+import { cameFrom } from './grow';
+import { Shelf, useWords } from './LibraryScreens';
+import { useBook, useLibrary, useShelves } from './useLibrary';
 
 export const MARK_COLOR = '#C2410C';
 
@@ -62,22 +65,79 @@ export function MarkRow({ book, mark, page, c, onPress }: { book: LibraryBook; m
 
 export const placeOf = (b: LibraryBook, at: number) => (b.kind === 'pages' ? (b.toc[at].p ?? 1) : at);
 
-export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: number, block?: number, y?: number) => void; onGone: () => void }) {
-  const { settings } = useApp();
-  const { w, f, tokens: c, rtl } = useWords();
-  const { books, isHere, coming, failed, bring, drop } = useLibrary();
+type Ask = { subject?: Subject; by?: string };
+interface BookProps {
+  id: number;
+  onRead: (at: number, block?: number, y?: number) => void;
+  onBook: (id: number) => void;
+  onAll: (ask: Ask) => void;
+}
+export function BookScreen(props: BookProps) {
+  const book = useBook(props.id);
+  return book ? <BookPage {...props} book={book} /> : <LoadingMark icon="books" />;
+}
+
+/** The cover, coming from where it stood on the shelf. */
+function GrowingCover({ book, width }: { book: LibraryBook; width: number }) {
+  const still = useReducedMotion();
+  const box = useRef<ViewInstance>(null);
+  const [from] = useState(cameFrom);
+  const [start, setStart] = useState<{ x: number; y: number; scale: number } | null>(null);
+  const grow = useRef(new Animated.Value(still || !from ? 1 : 0)).current;
+  const placed = useRef(false);
+  const place = () => {
+    if (!from || still || placed.current) return;
+    placed.current = true;
+    box.current?.measureInWindow((x, y, w) => {
+      // Of its middle, since a view grows from there.
+      const middle = { x: x + w / 2, y: y + (w * COVER_SHAPE) / 2 };
+      setStart({ x: from.x + from.width / 2 - middle.x, y: from.y + (from.width * COVER_SHAPE) / 2 - middle.y, scale: from.width / (w || width) });
+      Animated.timing(grow, { toValue: 1, duration: 360, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    });
+  };
+  const at = start ?? { x: 0, y: 0, scale: 1 };
+  const way = (a: number, b: number) => grow.interpolate({ inputRange: [0, 1], outputRange: [a, b] });
+  return (
+    <View ref={box} collapsable={false} onLayout={place}>
+      <Animated.View testID="book-cover" style={{ opacity: from && !still && !start ? 0 : 1, transform: [{ translateX: way(at.x, 0) }, { translateY: way(at.y, 0) }, { scale: way(at.scale, 1) }] }}>
+        <Cover book={book} width={width} radius={8} />
+      </Animated.View>
+    </View>
+  );
+}
+
+const DEEP = '#08402F';
+const ON_DEEP = '#DCEFE5';
+const GOLD = '#E9C46A';
+
+function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: LibraryBook }) {
+  const { settings, updateSettings } = useApp();
+  const { w, v, f, lang, tokens: c, rtl } = useWords();
+  const { all } = useShelves();
+  const { isHere, coming, failed, bring, drop } = useLibrary();
   const { width, fontScale } = useScreenSize();
   const [query, setQuery] = useState('');
   const [asking, setAsking] = useState(false);
-  const book = books.find((b) => b.id === id);
+  const [commenting, setCommenting] = useState(false);
+  const [about, setAbout] = useState('');
+  useEffect(() => {
+    let live = true;
+    void aboutBook(book).then((x) => { if (live) setAbout(x); });
+    return () => { live = false; };
+  }, [book]);
   const rows = useMemo(() => {
+    // A book with no index of its own has one line, its name: nothing to show.
+    if (book.toc.length < 2) return [];
     const q = searchable(query);
-    return (book?.toc ?? []).flatMap((e, at) => (!q || searchable(e.t).includes(q) ? [at] : []));
+    return book.toc.flatMap((e, at) => (!q || searchable(e.t).includes(q) ? [at] : []));
   }, [book, query]);
-  if (!book) return <LoadingMark icon="books" />;
+  const subject = subjectsOf(book)[0];
+  const near = useMemo(() => onSubject(all, subject).filter((b) => b.id !== book.id).slice(0, 12), [all, subject, book.id]);
+  const can = readable(book);
   const here = isHere(book);
   const part = coming[id];
   const lib = settings.library;
+  const saved = lib.saved.includes(id);
   const stopped = lib.at[id];
   const stoppedAt = stopped === undefined ? undefined : book.kind === 'pages' ? chapterOfPage(book, stopped) : Math.min(stopped, book.toc.length - 1);
   const marks = marksOf(lib, id);
@@ -87,8 +147,20 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
     if (part !== undefined) return;
     if (await bring(book)) onRead(at, block, y);
   };
+  const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
   const start = stopped === undefined || stoppedAt === undefined ? placeOf(book, 0) : book.kind === 'pages' ? Math.min(stopped, book.pages) : stoppedAt;
-  const cover = Math.min(150, Math.round(width * (fontScale > 1.2 ? 0.28 : 0.34)));
+  const cover = Math.min(170, Math.round(width * (fontScale > 1.2 ? 0.38 : 0.42)));
+  const ground = coverUrl(book);
+  const chapters = book.toc.length > 1;
+  const begin = part !== undefined
+    ? (part > 0 ? `${v.bringing} ${f.percent(Math.floor(part * 100))}` : v.bringing)
+    : stopped === undefined ? (book.subjects && book.files!.length > 1 ? `${v.read} ${v.volume(f.num(1))}` : v.read) : book.kind === 'pages' ? v.goOn(f.num(start)) : w.resume;
+  const act = (icon: IconName, label: string, onPress: () => void, testID: string, on = false) => (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => [softCard(c, 18), styles.act, fontScale > 1.2 && styles.actWide, on && { backgroundColor: c.accentSoft }, pressed && styles.pressed]}>
+      <Icon name={icon} size={21} color={c.accent} />
+      <Text style={[styles.actText, { color: c.ink }]}>{label}</Text>
+    </Pressable>
+  );
   return (
     <>
       <FlatList
@@ -100,26 +172,69 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.headGap}>
-            <View style={[softCard(c, 22), styles.head]}>
-              <Cover book={book} width={cover} radius={10} here={here} coming={part} />
-              <View style={styles.words}>
-                <Text testID="book-title-arabic" accessibilityRole="header" style={[styles.title, { color: c.ink }]}>{book.title}</Text>
-                <Text testID="book-by-arabic" style={[styles.by, { color: c.muted }]}>{book.by}</Text>
-                <Text style={[styles.meta, { color: c.muted }]}>{w.chapters(book.toc.length, f.num(book.toc.length))}</Text>
-                {book.kind === 'pages' ? <Text style={[styles.meta, { color: c.muted }]}>{w.pages(book.pages, f.num(book.pages))}</Text> : null}
+            <View style={styles.hero}>
+              <View style={[StyleSheet.absoluteFill, styles.ground]}>
+                {ground ? <Image source={{ uri: ground }} blurRadius={18} resizeMode="cover" style={[StyleSheet.absoluteFill, styles.blur]} accessibilityIgnoresInvertColors /> : null}
+              </View>
+              <GrowingCover book={book} width={cover} />
+              <Text testID="book-title-arabic" accessibilityRole="header" style={styles.title}>{book.title}</Text>
+              {book.by ? (
+                <Pressable testID="book-author" accessibilityRole="button" accessibilityLabel={v.by(book.by)} onPress={() => onAll({ by: book.by })} style={styles.author}>
+                  <Text testID="book-by-arabic" style={styles.by}>{book.by}</Text>
+                </Pressable>
+              ) : null}
+              <View style={styles.pills}>
+                <Pressable testID="book-subject" accessibilityRole="button" onPress={() => onAll({ subject })} style={[styles.pill, styles.pillGold]}><Text style={styles.pillGoldText}>{v.subjects[subject]}</Text></Pressable>
+                {book.pages ? <View style={styles.pill}><Text style={styles.pillText}>{w.pages(book.pages, f.num(book.pages))}</Text></View> : null}
+                {chapters && book.kind === 'text' ? <View style={styles.pill}><Text style={styles.pillText}>{w.chapters(book.toc.length, f.num(book.toc.length))}</Text></View> : null}
               </View>
             </View>
             {failed === id ? <Text testID="library-failed" accessibilityLiveRegion="polite" style={[styles.notice, { color: c.ink, backgroundColor: c.accentSoft }]}>{w.failed}</Text> : null}
-            <Pressable testID="book-start" accessibilityRole="button" accessibilityState={{ busy: part !== undefined }} onPress={() => void go(start)} style={({ pressed }) => [styles.start, { backgroundColor: c.accent }, pressed && styles.pressed]}>
-              {part !== undefined ? <Turning size={22} color={c.onAccent} track="rgba(255,255,255,0.3)" /> : <Icon name={here ? 'book' : 'download'} size={20} color={c.onAccent} />}
-              <Text style={[styles.startText, { color: c.onAccent }]}>{here ? (stopped === undefined ? w.begin : w.resume) : w.downloadOpen}</Text>
-            </Pressable>
-            {here && stoppedAt !== undefined ? <Text testID="book-stopped-arabic" style={[styles.stopped, { color: c.muted }]}>{book.toc[stoppedAt].t}</Text> : null}
+            {can ? (
+              <>
+                <Pressable testID="book-start" accessibilityRole="button" accessibilityState={{ busy: part !== undefined }} onPress={() => void go(start)} style={({ pressed }) => [styles.start, { backgroundColor: c.accent }, pressed && styles.pressed]}>
+                  {part !== undefined ? <Turning size={22} color={c.onAccent} track="rgba(255,255,255,0.3)" /> : <Icon name="book" size={20} color={c.onAccent} />}
+                  <Text testID="book-start-text" style={[styles.startText, { color: c.onAccent }]}>{begin}</Text>
+                </Pressable>
+                {chapters && stoppedAt !== undefined ? <Text testID="book-stopped-arabic" style={[styles.stopped, { color: c.muted }]}>{book.toc[stoppedAt].t}</Text> : null}
+                {here ? null : <Text testID="book-once" style={[styles.stopped, { color: c.muted }]}>{v.once}</Text>}
+              </>
+            ) : (
+              <>
+                <Text testID="book-only" style={[styles.notice, { color: c.ink, backgroundColor: c.accentSoft }]}>{book.reserved ? v.reserved : v.noFile}</Text>
+                <Pressable testID="book-at-source" accessibilityRole="link" onPress={() => open(book.url)} style={({ pressed }) => [styles.start, { backgroundColor: c.accent }, pressed && styles.pressed]}>
+                  <Icon name="external" size={20} color={c.onAccent} />
+                  <Text style={[styles.startText, { color: c.onAccent }]}>{v.only}</Text>
+                </Pressable>
+              </>
+            )}
+            {!book.reserved && book.files?.length ? (
+              <View testID="book-files" style={styles.files}>
+                {book.files.length > 1 ? <Text style={[styles.heading, styles.whole, { color: c.ink }]}>{v.download}</Text> : null}
+                {book.files.map((url, i) => (
+                  <Pressable key={url} testID={`book-file-${i}`} accessibilityRole="link" accessibilityHint={url} onPress={() => open(url)} style={({ pressed }) => [styles.file, book.files!.length === 1 && styles.fileOne, { borderColor: c.accent }, pressed && styles.pressed]}>
+                    <Icon name="download" size={20} color={c.accent} />
+                    <Text style={[styles.fileText, { color: c.accent }]}>{book.files!.length === 1 ? v.download : v.volume(f.num(i + 1))}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+            <View style={styles.acts}>
+              {act('bookmark', saved ? v.kept : v.keep, () => updateSettings((s) => ({ ...s, library: { ...s.library, saved: saved ? s.library.saved.filter((x) => x !== id) : [id, ...s.library.saved] } })), 'book-save', saved)}
+              {act('share', v.share, () => void Share.share({ message: `${book.title}\n${pageOf(book)}` }).catch(() => undefined), 'book-share')}
+              {act('ask', v.comment, () => setCommenting(true), 'book-comment')}
+            </View>
+            {about ? (
+              <>
+                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.about}</Text>
+                <Text testID="book-about-arabic" style={[softCard(c, 18), styles.about, { color: c.ink }]}>{about}</Text>
+              </>
+            ) : null}
             <View testID="book-source" style={[softCard(c, 18), styles.origin]}>
-              {([[w.author, book.by], [w.publisher, book.pub]] as const).map(([k, v]) => (v ? (
+              {([[w.author, book.by], [w.publisher, book.pub]] as const).map(([k, x]) => (x ? (
                 <View key={k} style={styles.fact}>
                   <Text style={[styles.factName, { color: c.muted }]}>{k}</Text>
-                  <Text testID="book-fact-arabic" style={[styles.factText, { color: c.ink }]}>{v}</Text>
+                  <Text testID="book-fact-arabic" style={[styles.factText, { color: c.ink }]}>{x}</Text>
                 </View>
               ) : null))}
               <View style={styles.fact}>
@@ -127,7 +242,7 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
                 <Text style={[styles.factText, { color: c.ink }]}>{book.owner ? w.owner : w.source.replace(/^[^:]*:\s*/, '')}</Text>
               </View>
               {book.url ? (
-                <Pressable testID="book-source-open" accessibilityRole="link" accessibilityHint={book.url} onPress={() => void Linking.openURL(book.url).catch(() => undefined)} style={[styles.link, { borderTopColor: c.line }]}>
+                <Pressable testID="book-source-open" accessibilityRole="link" accessibilityHint={book.url} onPress={() => open(book.url)} style={[styles.link, { borderTopColor: c.line }]}>
                   <Icon name="link" size={18} color={c.accent} />
                   <Text style={[styles.linkText, { color: c.accent }]}>{w.openSource}</Text>
                 </Pressable>
@@ -135,13 +250,13 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
             </View>
             {marks.length ? (
               <>
-                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{w.marks}</Text>
+                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.notes}</Text>
                 <View testID="book-marks" style={[softCard(c, 18), styles.marks]}>
                   {marks.map((m) => <MarkRow key={m.id} book={book} mark={m} page={book.kind === 'pages' ? f.num(m.at) : undefined} c={c} onPress={() => void go(m.at, m.b, m.y)} />)}
                 </View>
               </>
             ) : null}
-            <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{w.index}</Text>
+            {chapters ? <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{w.index}</Text> : null}
             {book.toc.length > 12 ? (
               <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
                 <Icon name="search" size={18} color={c.muted} />
@@ -154,9 +269,10 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
           const p = book.toc[at].p;
           return <View style={[styles.rowBack, index === 0 && styles.rowFirst, index === rows.length - 1 && styles.rowLast, { backgroundColor: c.card }]}><ChapterRow book={book} at={at} num={f.num(at + 1)} page={p ? f.num(p) : undefined} marked={marked.has(at)} c={c} onPress={() => void go(placeOf(book, at))} /></View>;
         }}
-        ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>{w.noResults}</Text>}
+        ListEmptyComponent={chapters ? <Text style={[styles.empty, { color: c.muted }]}>{w.noResults}</Text> : undefined}
         ListFooterComponent={
           <View style={styles.foot}>
+            {near.length ? <View style={styles.near}><Shelf id="near" name={v.near} books={near} onBook={onBook} /></View> : null}
             <Text style={[styles.meta, { color: c.muted }]}>{w.caveat}</Text>
             {here ? (
               <Pressable testID="book-remove" accessibilityRole="button" onPress={() => setAsking(true)} style={styles.remove}>
@@ -167,13 +283,14 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
           </View>
         }
       />
+      <CommentSheet book={book} visible={commenting} onClose={() => setCommenting(false)} lang={lang === 'ar' ? 'ar' : 'en'} />
       <BottomSheet visible={asking} onClose={() => setAsking(false)} background={c.card} rtl={rtl} testID="book-remove-sheet">
         <Text style={[styles.ask, { color: c.ink }]}>{w.removeAsk}</Text>
         <View style={styles.askRow}>
           <Pressable testID="book-keep" accessibilityRole="button" onPress={() => setAsking(false)} style={[styles.askBtn, { backgroundColor: c.accent }]}>
             <Text style={[styles.askText, { color: c.onAccent }]}>{w.keep}</Text>
           </Pressable>
-          <Pressable testID="book-remove-yes" accessibilityRole="button" onPress={() => { setAsking(false); drop(id); onGone(); }} style={[styles.askBtn, { backgroundColor: c.bg }]}>
+          <Pressable testID="book-remove-yes" accessibilityRole="button" onPress={() => { setAsking(false); drop(id); }} style={[styles.askBtn, { backgroundColor: c.bg }]}>
             <Text style={[styles.askText, { color: c.ink }]}>{w.removeYes}</Text>
           </Pressable>
         </View>
@@ -182,14 +299,90 @@ export function BookScreen({ id, onRead, onGone }: { id: number; onRead: (at: nu
   );
 }
 
+/** «علّق»: a word on the book to the people of the site, with an address for the answer if he wants one. */
+function CommentSheet({ book, visible, onClose, lang }: { book: LibraryBook; visible: boolean; onClose: () => void; lang: 'ar' | 'en' }) {
+  const { v, tokens: c, rtl } = useWords();
+  const [words, setWords] = useState('');
+  const [email, setEmail] = useState('');
+  const [wrong, setWrong] = useState('');
+  const [state, setState] = useState<'write' | 'sending' | 'sent'>('write');
+  const close = () => {
+    onClose();
+    if (state === 'sent') setState('write');
+  };
+  const send = async () => {
+    if (state === 'sending') return;
+    if (words.trim().length < 10) return setWrong(v.short);
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return setWrong(v.badEmail);
+    setWrong('');
+    setState('sending');
+    const bad = await sendComment(book, words, email, lang);
+    if (bad) {
+      setState('write');
+      return setWrong(v[bad]);
+    }
+    setWords('');
+    setState('sent');
+  };
+  const field = [styles.field, { color: c.ink, borderColor: c.line, backgroundColor: c.bg }];
+  return (
+    <BottomSheet visible={visible} onClose={close} background={c.card} rtl={rtl} testID="comment-sheet">
+      {state === 'sent' ? (
+        <View style={styles.sent}>
+          <Icon name="check" size={34} color={c.accent} strokeWidth={2.6} />
+          <Text testID="comment-sent" accessibilityLiveRegion="polite" style={[styles.ask, styles.middle, { color: c.ink }]}>{v.thanks}</Text>
+        </View>
+      ) : (
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
+          <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.commentTitle}</Text>
+          <Text testID="comment-book-arabic" style={[styles.commentBook, { color: c.accent }]}>{book.title}</Text>
+          <Text style={[styles.meta, { color: c.muted }]}>{v.commentLead}</Text>
+          <TextInput testID="comment-words" value={words} onChangeText={setWords} multiline maxLength={3000} placeholder={v.message} placeholderTextColor={c.muted} accessibilityLabel={v.message} style={[field, styles.tallField]} />
+          <TextInput testID="comment-email" value={email} onChangeText={setEmail} maxLength={200} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder={v.email} placeholderTextColor={c.muted} accessibilityLabel={v.email} style={field} />
+          {wrong ? <Text testID="comment-wrong" accessibilityLiveRegion="polite" style={[styles.notice, { color: c.ink, backgroundColor: c.accentSoft }]}>{wrong}</Text> : null}
+          <Pressable testID="comment-send" accessibilityRole="button" accessibilityState={{ busy: state === 'sending' }} onPress={() => void send()} style={({ pressed }) => [styles.start, { backgroundColor: c.accent }, pressed && styles.pressed]}>
+            {state === 'sending' ? <Turning size={22} color={c.onAccent} track="rgba(255,255,255,0.3)" /> : <Icon name="ask" size={20} color={c.onAccent} />}
+            <Text style={[styles.startText, { color: c.onAccent }]}>{v.send}</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+    </BottomSheet>
+  );
+}
+
 const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   list: { paddingHorizontal: 16, paddingBottom: 28 },
   headGap: { gap: 12, paddingBottom: 10 },
-  head: { flexDirection: 'row', gap: 14, padding: 14, alignItems: 'center' },
+  hero: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 22, paddingBottom: 18 },
+  ground: { borderRadius: 26, overflow: 'hidden', backgroundColor: DEEP },
+  blur: { opacity: 0.32 },
+  author: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 10 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  pill: { minHeight: 32, borderRadius: 16, paddingHorizontal: 13, justifyContent: 'center', backgroundColor: '#1C5443' },
+  pillText: { fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 21, color: '#FFFFFF' },
+  pillGold: { minHeight: MIN_TOUCH, borderRadius: 22, backgroundColor: GOLD },
+  pillGoldText: { fontFamily: FONTS.bold, fontSize: 13, lineHeight: 21, color: '#12241D' },
+  files: { gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
+  file: { minHeight: 48, borderRadius: 16, borderWidth: 1.5, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  whole: { width: '100%' },
+  fileOne: { flexGrow: 1 },
+  fileText: { flexShrink: 1, fontFamily: FONTS.bold, fontSize: 14, lineHeight: 23 },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  act: { flexGrow: 1, flexBasis: '28%', minHeight: 72, paddingHorizontal: 6, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 5 },
+  actWide: { flexBasis: '45%' },
+  actText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21, textAlign: 'center' },
+  about: { padding: 14, fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 26, writingDirection: 'auto' },
+  near: { marginHorizontal: -16, paddingBottom: 6 },
+  form: { gap: 10, paddingHorizontal: 3 },
+  commentBook: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 24, writingDirection: 'auto' },
+  field: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, fontFamily: FONTS.regular, fontSize: 15, lineHeight: 24 },
+  tallField: { minHeight: 120, maxHeight: 220, paddingVertical: 12, textAlignVertical: 'top' },
+  sent: { alignItems: 'center', gap: 10, paddingVertical: 24 },
+  middle: { textAlign: 'center' },
   words: { flex: 1, minWidth: 0, gap: 3 },
-  title: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 29 },
-  by: { fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 22 },
+  title: { fontFamily: FONTS.bold, fontSize: 20, lineHeight: 32, textAlign: 'center', color: '#FFFFFF', marginTop: 8 },
+  by: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 23, textAlign: 'center', color: ON_DEEP },
   meta: { fontFamily: FONTS.regular, fontSize: 12.5, lineHeight: 20 },
   notice: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21, borderRadius: 14, padding: 12, overflow: 'hidden' },
   start: { minHeight: 50, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },

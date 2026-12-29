@@ -9,12 +9,11 @@ import { Icon } from '../components/Icon';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { chapterOfMark, ChapterRow, MarkRow, placeOf } from './BookScreen';
 import { useWords } from './LibraryScreens';
-import { useLibrary } from './useLibrary';
+import { useBook } from './useLibrary';
 
 export function LibraryDrawer({ visible, onClose, id, onRead }: { visible: boolean; onClose: () => void; id: number; onRead: (at: number, block?: number, y?: number) => void }) {
   const { settings } = useApp();
   const { t, w, f, tokens: c, rtl } = useWords();
-  const { books } = useLibrary();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const panel = Math.min(Math.round(width * 0.86), 380);
@@ -22,7 +21,7 @@ export function LibraryDrawer({ visible, onClose, id, onRead }: { visible: boole
   const [tab, setTab] = useState<'index' | 'marks'>('index');
   const slide = useRef(new Animated.Value(0)).current;
   const list = useRef<FlatList<number>>(null);
-  const book = books.find((b) => b.id === id);
+  const book = useBook(id);
   const lib = settings.library;
   const stopped = lib.at[id];
   const here = !book || stopped === undefined ? -1 : book.kind === 'pages' ? chapterOfPage(book, stopped) : stopped;

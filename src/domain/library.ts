@@ -1,23 +1,26 @@
 /**
- * «المكتبة الإسلامية» and «المتون» (Mohamed, 29 Dec; board 94CyxGoh3aQPT4Jok77LoG, أ «غلافان في الصف»): books of
- * IslamHouse.com in libraries (hadith, fiqh, women, children) and the students' mutun. The list and the books are
- * files on sabil-elmomneen.org, so a book is added there without an update of the app. A book comes to the phone
- * when it is pressed and stays there; it is its own words chapter by chapter (kind «text»), or its pages as they
- * were printed (kind «pages»). Nothing of a book's words is changed.
+ * «المكتبة الإسلامية» (Mohamed, 29 Dec): the books we set out, in chapters or in printed pages with their index, and
+ * the whole list of IslamHouse.com in six languages, each read from the source's own file. The lists and our books are
+ * files on sabil-elmomneen.org, so a book is added there without an update of the app. A book comes to the phone when
+ * he opens it and stays there. Nothing of a book's words is changed.
  */
 import { searchable } from './hisn';
 
-export const LIBRARY_IDS = ['hadith', 'fiqh', 'woman', 'child'] as const;
-export type LibraryId = (typeof LIBRARY_IDS)[number];
+const LIBRARY_IDS = ['hadith', 'fiqh', 'woman', 'child'] as const;
+type LibraryId = (typeof LIBRARY_IDS)[number];
 /** The mutun are a shelf of their own in the library. */
 export type ShelfId = LibraryId | 'mutun';
 /** Where a book's owner asks for it to be published: his number is confirmed there, and the file is checked. */
 export const ASK_BOOK_URL = 'https://sabil-elmomneen.org/books/add';
 const SHELVES: readonly ShelfId[] = [...LIBRARY_IDS, 'mutun'];
 
-/** The sciences the mutun are set out by. */
-export const MUTUN_TOPICS = ['quran', 'aqidah', 'hadith', 'fiqh', 'usul', 'other'] as const;
-export type MutunTopic = (typeof MUTUN_TOPICS)[number];
+/** The subjects of the shelves, by their letter in the site's lists, in the order they stand (29 Dec 2026, design أ «الرفوف»). */
+export const SUBJECTS = ['t', 'a', 'f', 'h', 'q', 's', 'm', 'w', 'c', 'd', 'r', 'l', 'o'] as const;
+export type Subject = (typeof SUBJECTS)[number];
+const OF_SHELF: Readonly<Record<ShelfId, Subject>> = { mutun: 't', hadith: 'h', fiqh: 'f', woman: 'w', child: 'c' };
+/** The languages of the source's lists: the app's own six. */
+export const LIST_LANGS = ['ar', 'en', 'ur', 'fr', 'de', 'pt'] as const;
+export type ListLang = (typeof LIST_LANGS)[number];
 
 export interface TocEntry {
   readonly t: string;
@@ -39,14 +42,18 @@ export interface LibraryBook {
   readonly owner: boolean;
   readonly kind: 'text' | 'pages';
   readonly ver: number;
-  /** In the children's library: a book for their parents. */
-  readonly parents: boolean;
-  readonly topic: MutunTopic;
-  readonly bytes: number;
   /** The number of pages and their height over their width, in a book of pages. */
   readonly pages: number;
   readonly shape: number;
   readonly toc: readonly TocEntry[];
+  /** Of the source's own list: its shelves, its language, and whether it has a cover. Absent in the books we set out. */
+  readonly subjects?: readonly Subject[];
+  readonly lang?: ListLang;
+  readonly cover?: boolean;
+  /** The source's own files, a volume each. A book of its list is read from the first, page by page. */
+  readonly files?: readonly string[];
+  /** Its publisher keeps its rights: only its page at the source, until he allows it. */
+  readonly reserved?: boolean;
 }
 
 /** h: a heading inside the chapter; p: a paragraph; v: a verse of two halves; n: a footnote and its number. */
@@ -56,7 +63,8 @@ export interface BookChapter {
   readonly b: readonly BookBlock[];
 }
 
-const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+/** Without the unseen marks of direction some of the source's names begin with: they turn a line to the wrong side. */
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max) : '');
 const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
 
 function cleanBook(raw: unknown): LibraryBook | null {
@@ -76,7 +84,7 @@ function cleanBook(raw: unknown): LibraryBook | null {
   // The id goes into files' names and addresses.
   if (id === null || !Number.isInteger(id) || !lib || !title || !kind || !toc.length || (kind === 'pages' && !pages)) return null;
   const also = (Array.isArray(o.also) ? o.also : []).flatMap((x) => SHELVES.find((s) => s === x) ?? []);
-  return { id, lib, also, title, by: str(o.by, 200), pub: str(o.pub, 200), url: typeof o.url === 'string' && /^https:\/\/islamhouse\.com\/[\w/-]*$/.test(o.url) ? o.url : '', owner: o.from === 'owner', kind, ver: num(o.ver, 0, 1e13) ?? 0, parents: o.part === 'parents', topic: MUTUN_TOPICS.find((x) => x === o.topic) ?? 'other', bytes: num(o.bytes, 0, 1e10) ?? 0, pages, shape: num(o.shape, 0.5, 3) ?? 1.414, toc };
+  return { id, lib, also, title, by: str(o.by, 200), pub: str(o.pub, 200), url: typeof o.url === 'string' && /^https:\/\/islamhouse\.com\/[\w/-]*$/.test(o.url) ? o.url : '', owner: o.from === 'owner', kind, ver: num(o.ver, 0, 1e13) ?? 0, pages, shape: num(o.shape, 0.5, 3) ?? 1.414, toc };
 }
 
 /** The list as the site gives it, each book checked; null when it is not a list at all (a page of the site, say). */
@@ -105,7 +113,45 @@ export function cleanChapters(raw: unknown): BookChapter[] | null {
   return out.every((c) => c !== null) ? (out as BookChapter[]) : null;
 }
 
-export const onShelf = (books: readonly LibraryBook[], shelf: ShelfId): LibraryBook[] => books.filter((b) => b.lib === shelf || b.also.includes(shelf));
+const BASE = 'https://d1.islamhouse.com/data/';
+/**
+ * The source's list in one language, as the site keeps it (/library/catalog): each book is
+ * [id, title, author, subjects, pages, shape, has a cover, rights reserved, ...files]. Its books are read from the
+ * source's own file, brought to the phone when he opens them; nothing in them is changed.
+ */
+export function cleanCatalog(raw: unknown, lang: ListLang): LibraryBook[] | null {
+  const list = (raw as { base?: unknown; books?: unknown } | null) ?? null;
+  if (!list || list.base !== BASE || !Array.isArray(list.books)) return null;
+  return list.books.flatMap((r: unknown): LibraryBook[] => {
+    if (!Array.isArray(r) || r.length < 8) return [];
+    const id = num(r[0], 1, 1e9);
+    const title = str(r[1], 300);
+    if (id === null || !Number.isInteger(id) || !title) return [];
+    const files = r.slice(8).flatMap((x) => (typeof x === 'string' && /^[\w\-./%() ]+\.pdf$/i.test(x) && !x.includes('..') ? [BASE + x] : []));
+    const subjects = SUBJECTS.filter((s) => typeof r[3] === 'string' && r[3].includes(s));
+    const pages = num(r[4], 0, 5000) ?? 0;
+    return [{
+      id, lib: 'fiqh', also: [], title, by: str(r[2], 200), pub: '', url: `https://islamhouse.com/${lang}/books/${id}/`, owner: false, kind: 'pages', ver: 0,
+      pages, shape: num(r[5], 0.5, 3) ?? 1.414, toc: [{ t: title, p: 1 }], subjects: subjects.length ? subjects : ['o'], lang, cover: r[6] === 1, files, reserved: r[7] === 1,
+    }];
+  });
+}
+export const subjectsOf = (b: LibraryBook): readonly Subject[] => b.subjects ?? [...new Set([b.lib, ...b.also].map((s) => OF_SHELF[s]))];
+/** Whether it can be read here: ours always, one of the source's list when its file is known and its rights allow it. */
+export const readable = (b: LibraryBook): boolean => !b.files || !b.subjects || (!b.reserved && b.files.length > 0 && b.pages > 0);
+/** Ours first, each with what the list adds to it (its other shelves and its file at the source); then the rest. */
+export function joinLists(own: readonly LibraryBook[], list: readonly LibraryBook[]): LibraryBook[] {
+  const listed = new Map(list.map((b) => [b.id, b]));
+  const ids = new Set(own.map((b) => b.id));
+  return [
+    ...own.map((b) => {
+      const same = listed.get(b.id);
+      return same && !same.reserved ? { ...b, files: same.files } : b;
+    }),
+    ...list.filter((b) => !ids.has(b.id)),
+  ];
+}
+export const onSubject = (books: readonly LibraryBook[], s: Subject): LibraryBook[] => books.filter((b) => subjectsOf(b).includes(s));
 
 // ---------- the reader's own things, kept in the settings ----------
 
@@ -138,8 +184,12 @@ export interface LibrarySettings {
   readonly tapped: boolean;
   /** The books on this phone, and each one's version. */
   readonly kept: Readonly<Record<string, number>>;
+  /** The language of the source's list he looks at; the app's own until he chooses. */
+  readonly lang: ListLang | null;
+  /** What he saved for later, the last first. */
+  readonly saved: readonly number[];
 }
-export const DEFAULT_LIBRARY: LibrarySettings = { seen: false, font: 0, last: null, at: {}, pos: {}, marks: {}, tapped: false, kept: {} };
+export const DEFAULT_LIBRARY: LibrarySettings = { seen: false, font: 0, last: null, at: {}, pos: {}, marks: {}, tapped: false, kept: {}, lang: null, saved: [] };
 export const LIBRARY_FONT_MIN = -2;
 export const LIBRARY_FONT_MAX = 5;
 const NOTE_MAX = 4000;
@@ -172,6 +222,8 @@ export function cleanLibrary(raw: unknown): LibrarySettings {
     })),
     tapped: o.tapped === true,
     kept: numbers(o.kept, 1e13),
+    lang: LIST_LANGS.find((x) => x === o.lang) ?? null,
+    saved: [...new Set((Array.isArray(o.saved) ? o.saved : []).filter((n): n is number => num(n, 1, 1e9) !== null))].slice(0, 500),
   };
 }
 
@@ -232,11 +284,18 @@ export interface TitleHit {
   readonly at?: number;
 }
 /** Books by title or author, then chapters by title, whether the book is on the phone or not. */
+const names = new WeakMap<LibraryBook, string>();
+/** Its title and author as the search compares them, worked out once: the lists hold thousands. */
+const nameOf = (b: LibraryBook) => {
+  let n = names.get(b);
+  if (n === undefined) names.set(b, (n = `${searchable(b.title)}\n${searchable(b.by)}`));
+  return n;
+};
 export function searchTitles(books: readonly LibraryBook[], query: string, limit = 40): TitleHit[] {
   const q = searchable(query);
   if (!q) return [];
-  const own = books.filter((b) => searchable(b.title).includes(q) || searchable(b.by).includes(q)).map((book): TitleHit => ({ book }));
-  const chapters = books.flatMap((book) => book.toc.flatMap((e, at): TitleHit[] => (searchable(e.t).includes(q) ? [{ book, at }] : [])));
+  const own = books.filter((b) => nameOf(b).includes(q)).map((book): TitleHit => ({ book }));
+  const chapters = books.filter((b) => !b.subjects).flatMap((book) => book.toc.flatMap((e, at): TitleHit[] => (searchable(e.t).includes(q) ? [{ book, at }] : [])));
   return [...own, ...chapters].slice(0, limit);
 }
 

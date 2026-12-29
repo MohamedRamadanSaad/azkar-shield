@@ -44,6 +44,8 @@ interface Native {
   availableUpdate(): Promise<number>;
   buzz(kind: string): void;
   buildNumber(): number;
+  pdfCount?(path: string): Promise<number>;
+  pdfPage?(path: string, page: number, width: number, out: string): Promise<boolean>;
   showCup?(json: string): boolean;
   dismissCup?(id: string): void;
 }
@@ -360,6 +362,14 @@ export const prayerVibration = {
     } catch {
       return false;
     }
+  },
+  /** How many pages a PDF file on the phone has; 0 where it cannot be read. */
+  async pdfCount(path: string): Promise<number> {
+    return (await native?.pdfCount?.(path).catch(() => 0)) ?? 0;
+  },
+  /** Draws one page of it into a picture; false where it cannot. */
+  async pdfPage(path: string, page: number, width: number, out: string): Promise<boolean> {
+    return (await native?.pdfPage?.(path, page, width, out).catch(() => false)) ?? false;
   },
   /** This install's versionCode; null where there is no native module (iOS, tests, web). */
   buildNumber(): number | null {

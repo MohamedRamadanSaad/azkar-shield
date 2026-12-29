@@ -1,31 +1,18 @@
-/** «المكتبة الإسلامية» and «المتون» (Mohamed, 29 Dec). The books are in Arabic in every language of the app. */
-import type { LibraryId, MutunTopic } from '../domain/library';
+/** «المكتبة الإسلامية» (Mohamed, 29 Dec): its books, the reader, the marks. The shelves' words are in libraryShelves.ts. */
 import type { Lang } from '../domain/types';
 
 export interface LibraryText {
   readonly title: string;
-  readonly mutun: string;
-  readonly mutunLead: string;
-  readonly topics: Readonly<Record<MutunTopic, string>>;
-  readonly libs: Readonly<Record<LibraryId, { readonly name: string; readonly sub: string }>>;
   readonly count: (n: number, s: string) => string;
-  readonly search: string;
-  readonly searchMutun: string;
   readonly inBooks: string;
   readonly inIndexes: string;
   readonly noResults: string;
   readonly resume: string;
   readonly all: string;
-  readonly parents: string;
   readonly mine: string;
   readonly mineEmpty: string;
-  readonly here: string;
-  readonly download: (title: string) => string;
-  readonly downloading: (title: string) => string;
   readonly open: (title: string) => string;
   readonly size: (mb: string) => string;
-  readonly sizeKb: (kb: string) => string;
-  readonly downloadOpen: string;
   readonly failed: string;
   readonly offline: string;
   readonly retry: string;
@@ -34,7 +21,6 @@ export interface LibraryText {
   readonly chapters: (n: number, s: string) => string;
   readonly pages: (n: number, s: string) => string;
   readonly page: (n: string, total: string) => string;
-  readonly begin: string;
   readonly source: string;
   readonly caveat: string;
   /** On the sources page. */
@@ -67,40 +53,21 @@ export interface LibraryText {
   readonly footnotes: string;
   readonly larger: string;
   readonly smaller: string;
-  /** Said where the app is not in Arabic; empty in Arabic. */
-  readonly arabicOnly: string;
 }
 
 export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
   ar: {
     title: 'المكتبة الإسلامية',
-    mutun: 'المتون',
-    mutunLead: 'متون مختصرة يحفظها طالب العلم',
-    topics: { quran: 'القرآن والتجويد', aqidah: 'العقيدة', hadith: 'الحديث', fiqh: 'الفقه', usul: 'أصول الفقه', other: 'متون أخرى' },
-    libs: {
-      hadith: { name: 'للحديث', sub: 'متون الحديث وشروحه' },
-      fiqh: { name: 'الفقهية', sub: 'الطهارة والصلاة والصيام' },
-      woman: { name: 'للمرأة', sub: 'أحكامها وحقوقها ونصائح لها' },
-      child: { name: 'للطفل', sub: 'قصص وسير وأسئلة، وركن للوالدين' },
-    },
     count: (n, s) => (n === 1 ? 'كتاب واحد' : n === 2 ? 'كتابان' : n % 100 >= 3 && n % 100 <= 10 ? `${s} كتب` : `${s} كتابًا`),
-    search: 'ابحث في كل الكتب',
-    searchMutun: 'ابحث في المتون',
     inBooks: 'داخل كتبك المحمّلة',
     inIndexes: 'الكتب والأبواب',
     noResults: 'لا نتائج. حمّل الكتاب ليشمل البحث ما بداخله.',
     resume: 'أكمل من حيث توقفت',
     all: 'الكل',
-    parents: 'للوالدين',
     mine: 'على هاتفي',
     mineEmpty: 'لم تحمّل كتابًا من هنا بعد. اضغط أي كتاب ليُحمّل ويُحفظ على هاتفك.',
-    here: 'على هاتفك',
-    download: (x) => `${x}، اضغط للتحميل`,
-    downloading: (x) => `${x}، جارٍ التحميل`,
     open: (x) => `فتح ${x}`,
     size: (x) => `${x} ميجابايت`,
-    sizeKb: (x) => `${x} كيلوبايت`,
-    downloadOpen: 'تحميل الكتاب',
     failed: 'تعذّر تحميل الكتاب. تأكد من الإنترنت ثم اضغطه مرة أخرى.',
     offline: 'تعذّر تحميل قائمة الكتب. تأكد من الإنترنت ثم حاول مرة أخرى.',
     retry: 'حاول مرة أخرى',
@@ -109,7 +76,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     chapters: (n, s) => (n === 1 ? 'باب واحد' : n === 2 ? 'بابان' : n % 100 >= 3 && n % 100 <= 10 ? `${s} أبواب` : `${s} بابًا`),
     pages: (n, s) => (n % 100 >= 3 && n % 100 <= 10 ? `${s} صفحات` : `${s} صفحة`),
     page: (n, total) => `الصفحة ${n} من ${total}`,
-    begin: 'ابدأ القراءة',
     source: 'المصدر: دار الإسلام IslamHouse.com',
     caveat: 'ما في الكتاب اختيار مؤلفه، وما فيه خلاف يُسأل عنه أهل العلم في بلدك.',
     sourceBody: 'الكتب بنصّها أو بصورة صفحاتها كما نشرها الموقع، بلا تغيير، ومع كل كتاب اسم مؤلفه.',
@@ -139,37 +105,19 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     footnotes: 'الحواشي',
     larger: 'تكبير',
     smaller: 'تصغير',
-    arabicOnly: '',
   },
   en: {
     title: 'Islamic library',
-    mutun: 'Mutun',
-    mutunLead: 'Short classical texts that students of knowledge memorise',
-    topics: { quran: 'Quran and tajweed', aqidah: 'Creed', hadith: 'Hadith', fiqh: 'Fiqh', usul: 'Principles of fiqh', other: 'Other texts' },
-    libs: {
-      hadith: { name: 'Hadith', sub: 'Hadith texts and their explanations' },
-      fiqh: { name: 'Fiqh', sub: 'Purification, prayer and fasting' },
-      woman: { name: 'For women', sub: 'Rulings, rights and advice' },
-      child: { name: 'For children', sub: 'Stories, biographies, questions, and a corner for parents' },
-    },
     count: (n, s) => (n === 1 ? '1 book' : `${s} books`),
-    search: 'Search all the books',
-    searchMutun: 'Search the mutun',
     inBooks: 'Inside your downloaded books',
     inIndexes: 'Books and chapters',
     noResults: 'No results. Download a book to search inside it.',
     resume: 'Continue where you stopped',
     all: 'All',
-    parents: 'For parents',
     mine: 'On my phone',
     mineEmpty: 'No book downloaded from here yet. Tap any book to download it and keep it on your phone.',
-    here: 'On your phone',
-    download: (x) => `${x}, tap to download`,
-    downloading: (x) => `${x}, downloading`,
     open: (x) => `Open ${x}`,
     size: (x) => `${x} MB`,
-    sizeKb: (x) => `${x} KB`,
-    downloadOpen: 'Download the book',
     failed: 'The book could not be downloaded. Check your internet connection, then tap it again.',
     offline: 'The list of books could not be loaded. Check your internet connection, then try again.',
     retry: 'Try again',
@@ -178,7 +126,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     chapters: (n, s) => (n === 1 ? '1 chapter' : `${s} chapters`),
     pages: (_n, s) => `${s} pages`,
     page: (n, total) => `Page ${n} of ${total}`,
-    begin: 'Start reading',
     source: 'Source: IslamHouse.com',
     caveat: 'The rulings are the author’s choice. Where scholars differ, ask the scholars of your country.',
     sourceBody: 'The books are the text, or pictures of the pages, as the site published them, unchanged, each with its author’s name.',
@@ -208,37 +155,19 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     footnotes: 'Footnotes',
     larger: 'Larger',
     smaller: 'Smaller',
-    arabicOnly: 'The books are in Arabic.',
   },
   fr: {
     title: 'Bibliothèque islamique',
-    mutun: 'Mutun',
-    mutunLead: 'Textes classiques courts que l’étudiant en science mémorise',
-    topics: { quran: 'Coran et tajwid', aqidah: 'Croyance', hadith: 'Hadith', fiqh: 'Fiqh', usul: 'Fondements du fiqh', other: 'Autres textes' },
-    libs: {
-      hadith: { name: 'Hadith', sub: 'Textes de hadith et leurs explications' },
-      fiqh: { name: 'Fiqh', sub: 'Purification, prière et jeûne' },
-      woman: { name: 'Pour la femme', sub: 'Règles, droits et conseils' },
-      child: { name: 'Pour l’enfant', sub: 'Récits, biographies, questions, et un coin pour les parents' },
-    },
     count: (n, s) => (n <= 1 ? `${s} livre` : `${s} livres`),
-    search: 'Chercher dans les livres',
-    searchMutun: 'Rechercher dans les mutun',
     inBooks: 'Dans vos livres téléchargés',
     inIndexes: 'Livres et chapitres',
     noResults: 'Aucun résultat. Téléchargez un livre pour chercher à l’intérieur.',
     resume: 'Reprendre où vous vous êtes arrêté',
     all: 'Tous',
-    parents: 'Pour les parents',
     mine: 'Sur mon téléphone',
     mineEmpty: 'Aucun livre téléchargé ici. Touchez un livre pour le télécharger et le garder sur votre téléphone.',
-    here: 'Téléchargé',
-    download: (x) => `${x}, toucher pour télécharger`,
-    downloading: (x) => `${x}, téléchargement en cours`,
     open: (x) => `Ouvrir ${x}`,
     size: (x) => `${x} Mo`,
-    sizeKb: (x) => `${x} Ko`,
-    downloadOpen: 'Télécharger le livre',
     failed: 'Le livre n’a pas pu être téléchargé. Vérifiez votre connexion, puis touchez-le de nouveau.',
     offline: 'La liste des livres n’a pas pu être chargée. Vérifiez votre connexion, puis réessayez.',
     retry: 'Réessayer',
@@ -247,7 +176,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     chapters: (n, s) => (n <= 1 ? `${s} chapitre` : `${s} chapitres`),
     pages: (_n, s) => `${s} pages`,
     page: (n, total) => `Page ${n} sur ${total}`,
-    begin: 'Commencer la lecture',
     source: 'Source : IslamHouse.com',
     caveat: 'Les avis sont ceux de l’auteur. En cas de divergence, interrogez les savants de votre pays.',
     sourceBody: 'Les livres sont donnés tels que le site les a publiés, texte ou pages en images, sans modification, avec le nom de l’auteur.',
@@ -277,37 +205,19 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     footnotes: 'Notes de bas de page',
     larger: 'Agrandir',
     smaller: 'Réduire',
-    arabicOnly: 'Les livres sont en arabe.',
   },
   de: {
     title: 'Islamische Bibliothek',
-    mutun: 'Mutun',
-    mutunLead: 'Kurze klassische Texte, die Studenten des Wissens auswendig lernen',
-    topics: { quran: 'Quran und Tadschwid', aqidah: 'Glaubenslehre', hadith: 'Hadith', fiqh: 'Fiqh', usul: 'Grundlagen des Fiqh', other: 'Weitere Texte' },
-    libs: {
-      hadith: { name: 'Hadith', sub: 'Hadith-Texte und ihre Erläuterungen' },
-      fiqh: { name: 'Fiqh', sub: 'Reinheit, Gebet und Fasten' },
-      woman: { name: 'Für Frauen', sub: 'Regeln, Rechte und Ratschläge' },
-      child: { name: 'Für Kinder', sub: 'Geschichten, Lebensbilder, Fragen und eine Ecke für Eltern' },
-    },
     count: (n, s) => (n === 1 ? '1 Buch' : `${s} Bücher`),
-    search: 'In allen Büchern suchen',
-    searchMutun: 'In den Mutun suchen',
     inBooks: 'In deinen geladenen Büchern',
     inIndexes: 'Bücher und Kapitel',
     noResults: 'Keine Treffer. Lade ein Buch herunter, um darin zu suchen.',
     resume: 'Dort weiterlesen, wo du aufgehört hast',
     all: 'Alle',
-    parents: 'Für Eltern',
     mine: 'Auf meinem Telefon',
     mineEmpty: 'Hier ist noch kein Buch geladen. Tippe auf ein Buch, um es zu laden und auf dem Telefon zu behalten.',
-    here: 'Geladen',
-    download: (x) => `${x}, zum Laden tippen`,
-    downloading: (x) => `${x}, wird geladen`,
     open: (x) => `${x} öffnen`,
     size: (x) => `${x} MB`,
-    sizeKb: (x) => `${x} KB`,
-    downloadOpen: 'Buch herunterladen',
     failed: 'Das Buch konnte nicht geladen werden. Prüfe die Internetverbindung und tippe es erneut an.',
     offline: 'Die Bücherliste konnte nicht geladen werden. Prüfe die Internetverbindung und versuche es erneut.',
     retry: 'Erneut versuchen',
@@ -316,7 +226,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     chapters: (n, s) => (n === 1 ? '1 Kapitel' : `${s} Kapitel`),
     pages: (_n, s) => `${s} Seiten`,
     page: (n, total) => `Seite ${n} von ${total}`,
-    begin: 'Lesen beginnen',
     source: 'Quelle: IslamHouse.com',
     caveat: 'Die Urteile sind die Wahl des Verfassers. Bei Meinungsunterschieden frage die Gelehrten deines Landes.',
     sourceBody: 'Die Bücher stehen hier so, wie die Website sie veröffentlicht hat, als Text oder als Bild der Seiten, unverändert und mit dem Namen des Verfassers.',
@@ -346,37 +255,19 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     footnotes: 'Fußnoten',
     larger: 'Größer',
     smaller: 'Kleiner',
-    arabicOnly: 'Die Bücher sind auf Arabisch.',
   },
   pt: {
     title: 'Biblioteca islâmica',
-    mutun: 'Mutun',
-    mutunLead: 'Textos clássicos breves que o estudante do conhecimento memoriza',
-    topics: { quran: 'Alcorão e tajwid', aqidah: 'Crença', hadith: 'Hadith', fiqh: 'Fiqh', usul: 'Fundamentos do fiqh', other: 'Outros textos' },
-    libs: {
-      hadith: { name: 'Hadith', sub: 'Textos de hadith e as suas explicações' },
-      fiqh: { name: 'Fiqh', sub: 'Purificação, oração e jejum' },
-      woman: { name: 'Para a mulher', sub: 'Regras, direitos e conselhos' },
-      child: { name: 'Para a criança', sub: 'Histórias, biografias, perguntas e um canto para os pais' },
-    },
     count: (n, s) => (n === 1 ? '1 livro' : `${s} livros`),
-    search: 'Pesquisar nos livros',
-    searchMutun: 'Pesquisar nos mutun',
     inBooks: 'Dentro dos seus livros descarregados',
     inIndexes: 'Livros e capítulos',
     noResults: 'Sem resultados. Descarregue um livro para pesquisar dentro dele.',
     resume: 'Continuar onde parou',
     all: 'Todos',
-    parents: 'Para os pais',
     mine: 'No meu telemóvel',
     mineEmpty: 'Ainda não descarregou nenhum livro daqui. Toque num livro para o descarregar e guardar no telemóvel.',
-    here: 'Guardado',
-    download: (x) => `${x}, toque para descarregar`,
-    downloading: (x) => `${x}, a descarregar`,
     open: (x) => `Abrir ${x}`,
     size: (x) => `${x} MB`,
-    sizeKb: (x) => `${x} KB`,
-    downloadOpen: 'Descarregar o livro',
     failed: 'Não foi possível descarregar o livro. Verifique a ligação à internet e toque nele outra vez.',
     offline: 'Não foi possível carregar a lista de livros. Verifique a ligação à internet e tente de novo.',
     retry: 'Tentar de novo',
@@ -385,7 +276,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     chapters: (n, s) => (n === 1 ? '1 capítulo' : `${s} capítulos`),
     pages: (_n, s) => `${s} páginas`,
     page: (n, total) => `Página ${n} de ${total}`,
-    begin: 'Começar a ler',
     source: 'Fonte: IslamHouse.com',
     caveat: 'As opiniões são a escolha do autor. Onde há divergência, pergunte aos sábios do seu país.',
     sourceBody: 'Os livros estão como o site os publicou, em texto ou em imagem das páginas, sem alterações, cada um com o nome do autor.',
@@ -415,37 +305,19 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     footnotes: 'Notas de rodapé',
     larger: 'Aumentar',
     smaller: 'Diminuir',
-    arabicOnly: 'Os livros estão em árabe.',
   },
   ur: {
     title: 'اسلامی کتب خانہ',
-    mutun: 'متون',
-    mutunLead: 'مختصر متون جو طالبِ علم یاد کرتے ہیں',
-    topics: { quran: 'قرآن اور تجوید', aqidah: 'عقیدہ', hadith: 'حدیث', fiqh: 'فقہ', usul: 'اصولِ فقہ', other: 'دیگر متون' },
-    libs: {
-      hadith: { name: 'حدیث', sub: 'حدیث کے متون اور ان کی شرحیں' },
-      fiqh: { name: 'فقہ', sub: 'طہارت، نماز اور روزہ' },
-      woman: { name: 'خواتین کے لیے', sub: 'احکام، حقوق اور نصیحتیں' },
-      child: { name: 'بچوں کے لیے', sub: 'قصے، سیرتیں، سوالات، اور والدین کا گوشہ' },
-    },
     count: (n, s) => (n === 1 ? 'ایک کتاب' : `${s} کتابیں`),
-    search: 'سب کتابوں میں تلاش کریں',
-    searchMutun: 'متون میں تلاش کریں',
     inBooks: 'آپ کی ڈاؤن لوڈ کی ہوئی کتابوں میں',
     inIndexes: 'کتابیں اور ابواب',
     noResults: 'کوئی نتیجہ نہیں۔ کتاب کے اندر تلاش کے لیے اسے ڈاؤن لوڈ کریں۔',
     resume: 'جہاں چھوڑا تھا وہیں سے پڑھیں',
     all: 'سب',
-    parents: 'والدین کے لیے',
     mine: 'میرے فون پر',
     mineEmpty: 'یہاں سے ابھی کوئی کتاب ڈاؤن لوڈ نہیں کی۔ کسی بھی کتاب کو دبائیں، وہ ڈاؤن لوڈ ہو کر آپ کے فون میں محفوظ ہو جائے گی۔',
-    here: 'آپ کے فون پر',
-    download: (x) => `${x}، ڈاؤن لوڈ کے لیے دبائیں`,
-    downloading: (x) => `${x}، ڈاؤن لوڈ ہو رہی ہے`,
     open: (x) => `${x} کھولیں`,
     size: (x) => `${x} ایم بی`,
-    sizeKb: (x) => `${x} کے بی`,
-    downloadOpen: 'کتاب ڈاؤن لوڈ کریں',
     failed: 'کتاب ڈاؤن لوڈ نہیں ہو سکی۔ انٹرنیٹ دیکھ کر دوبارہ دبائیں۔',
     offline: 'کتابوں کی فہرست نہیں آ سکی۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔',
     retry: 'دوبارہ کوشش کریں',
@@ -454,7 +326,6 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     chapters: (n, s) => (n === 1 ? 'ایک باب' : `${s} ابواب`),
     pages: (_n, s) => `${s} صفحات`,
     page: (n, total) => `صفحہ ${n} از ${total}`,
-    begin: 'پڑھنا شروع کریں',
     source: 'ماخذ: IslamHouse.com',
     caveat: 'کتاب کے مسائل مؤلف کا انتخاب ہیں۔ جہاں اختلاف ہو وہاں اپنے ملک کے اہلِ علم سے پوچھیں۔',
     sourceBody: 'کتابیں اسی طرح ہیں جیسے ویب سائٹ نے شائع کیں، متن یا صفحات کی تصویر، بغیر کسی تبدیلی کے، اور ہر کتاب کے ساتھ اس کے مؤلف کا نام ہے۔',
@@ -484,6 +355,5 @@ export const LIBRARY_TEXT: Record<Lang, LibraryText> = {
     footnotes: 'حواشی',
     larger: 'بڑا کریں',
     smaller: 'چھوٹا کریں',
-    arabicOnly: 'کتابیں عربی میں ہیں۔',
   },
 };

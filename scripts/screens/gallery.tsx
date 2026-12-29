@@ -61,7 +61,7 @@ import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
 import { BookScreen } from '../../src/ui/library/BookScreen';
 import { LibraryDrawer } from '../../src/ui/library/LibraryDrawer';
-import { LibraryScreen, MutunScreen, ShelfScreen } from '../../src/ui/library/LibraryScreens';
+import { AllBooksScreen, LibraryScreen } from '../../src/ui/library/LibraryScreens';
 import { ReaderScreen } from '../../src/ui/library/ReaderScreen';
 import { LIBRARY_TEXT } from '../../src/i18n/library';
 import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
@@ -426,6 +426,7 @@ const CLIP_STEPS: Record<string, string[]> = {
   'clips-ask': ['clip-use-jamanahum', 'clip-to-azkar-m', 'clip-ok'],
   'clips-set': ['clip-use-jamanahum', 'clip-to-dhuhr', 'clip-ok'],
 };
+const COMMENT_SEND = ['comment-send'];
 function PressEach({ ids }: { ids: string[] }) {
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -531,7 +532,7 @@ const galleryWeather = {
   },
 };
 
-function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips' | 'library' | 'mutun'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
+function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips' | 'library'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
@@ -546,7 +547,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={tab === 'library' || tab === 'mutun' ? LIBRARY_TEXT[uiLang][tab === 'mutun' ? 'mutun' : 'title'] : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
+          title={tab === 'library' ? LIBRARY_TEXT[uiLang].title : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
             talibList ? (
@@ -610,7 +611,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' || tab === 'library' || tab === 'mutun' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' || tab === 'library' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -1477,21 +1478,44 @@ function Page() {
     // «المكتبة الإسلامية» and «المتون» (29 Dec), with the library's files served on this machine (libraryStub.ts).
     case 'library':
     case 'library-offline':
-      return <Frame tab="library"><LibraryScreen onShelfOpen={noop} onBook={noop} onPlace={noop} /></Frame>;
+      return <Frame tab="library"><LibraryScreen onAll={noop} onBook={noop} onPlace={noop} /></Frame>;
     case 'library-search':
     case 'library-search-none':
-      return <Frame tab="library"><LibraryScreen onShelfOpen={noop} onBook={noop} onPlace={noop} /><Type id="library-search" text={page === 'library-search' ? 'الوضوء' : 'زقزقة'} after={900} /></Frame>;
-    case 'library-shelf':
-      return <Frame tab="library"><ShelfScreen shelf="child" onBook={noop} /><Press id="book-2836959" /></Frame>;
-    case 'library-shelf-hadith':
-      return <Frame tab="library"><ShelfScreen shelf="hadith" onBook={noop} /></Frame>;
-    case 'library-shelf-mine':
-      return <Frame tab="library"><ShelfScreen shelf="woman" onBook={noop} /><Press id="shelf-mine" /></Frame>;
+      return <Frame tab="library"><LibraryScreen onAll={noop} onBook={noop} onPlace={noop} /><Type id="library-search" text={page === 'library-search' ? 'الوضوء' : 'زقزقة'} after={900} /></Frame>;
+    case 'library-all':
+      return <Frame tab="library"><AllBooksScreen subject="t" onBook={noop} /></Frame>;
+    case 'library-all-mine':
+      return <Frame tab="library"><AllBooksScreen mine="here" onBook={noop} /></Frame>;
+    case 'library-all-none':
+      return <Frame tab="library"><AllBooksScreen subject="a" onBook={noop} /><Type id="all-search" text="زقزقة" after={900} /></Frame>;
     case 'library-book':
     case 'library-book-remove':
-      return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onGone={noop} />{page === 'library-book-remove' ? <Press id="book-remove" /> : null}</Frame>;
+      return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-book-remove' ? <Press id="book-remove" /> : null}</Frame>;
     case 'library-book-new':
-      return <Frame tab="library"><BookScreen id={2824758} onRead={noop} onGone={noop} /></Frame>;
+    case 'library-book-coming':
+      return <Frame tab="library"><BookScreen id={2813040} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-book-coming' ? <Press id="book-start" /> : null}</Frame>;
+    case 'library-book-reserved':
+      return <Frame tab="library"><BookScreen id={2834368} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
+    case 'library-book-volumes':
+      return <Frame tab="library"><BookScreen id={2836217} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
+    case 'library-book-bare':
+      return <Frame tab="library"><BookScreen id={2834053} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
+    case 'library-comment':
+    case 'library-comment-short':
+    case 'library-comment-sent':
+      return (
+        <Frame tab="library">
+          <BookScreen id={2813040} onRead={noop} onBook={noop} onAll={noop} />
+          <Press id="book-comment" />
+          {page === 'library-comment-sent' ? <Type id="comment-words" text="كتاب نافع جدًا، جزاكم الله خيرًا" after={500} /> : null}
+          {page !== 'library-comment' ? <PressEach ids={COMMENT_SEND} /> : null}
+        </Frame>
+      );
+    case 'library-read-source':
+    case 'library-read-to':
+      return <Whole><ReaderScreen id={2836019} at={12} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} />{page === 'library-read-to' ? <Press id="reader-to" /> : null}</Whole>;
+    case 'library-read-lost':
+      return <Whole><ReaderScreen id={2836019} at={20} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
     case 'library-read':
       return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
     case 'library-read-new':
@@ -1503,7 +1527,7 @@ function Page() {
     case 'library-drawer-marks':
       return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /><Press id="drawer-tab-marks" /></Whole>;
     case 'library-book-pages':
-      return <Frame tab="library"><BookScreen id={2836958} onRead={noop} onGone={noop} /></Frame>;
+      return <Frame tab="library"><BookScreen id={2836958} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
     case 'library-read-long':
       return <Whole><ReaderScreen id={2821335} at={3} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /></Whole>;
     case 'library-read-found':
@@ -1517,10 +1541,6 @@ function Page() {
       return <Whole><ReaderScreen id={2836958} at={12} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} />{page === 'library-read-zoom' ? <Press id="reader-larger" /> : null}</Whole>;
     case 'library-drawer':
       return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /></Whole>;
-    case 'mutun':
-      return <Frame tab="mutun"><MutunScreen onBook={noop} onPlace={noop} /><Press id="matn-1899" /></Frame>;
-    case 'mutun-search':
-      return <Frame tab="mutun"><MutunScreen onBook={noop} onPlace={noop} /><Type id="mutun-search" text="التوحيد" after={900} /></Frame>;
     case 'clips':
     case 'clips-sheet':
     case 'clips-time':
