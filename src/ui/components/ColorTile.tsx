@@ -13,6 +13,8 @@ export const SECTION_COLORS = {
   hisn: '#0EA5E9',
   hadith: '#2563EB',
   riyadh: '#65A30D',
+  mutun: '#B45309',
+  library: '#7C5CD6',
   more: '#64748B',
   calendar: '#EF4444',
   stats: '#6366F1',

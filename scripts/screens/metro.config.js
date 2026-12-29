@@ -16,5 +16,7 @@ config.resolver.resolveRequest = (ctx, name, platform) =>
       ? { type: 'sourceFile', filePath: path.join(__dirname, 'tasmeeStub.ts') }
       : /services\/riwayaPacks$/.test(name)
       ? { type: 'sourceFile', filePath: path.join(__dirname, 'riwayaStub.ts') }
+      : /services\/library$/.test(name)
+      ? { type: 'sourceFile', filePath: path.join(__dirname, 'libraryStub.ts') }
       : ctx.resolveRequest(ctx, name, platform);
 module.exports = config;

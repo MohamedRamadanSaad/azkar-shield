@@ -15,6 +15,7 @@ import { cleanMarks, cleanNotes } from './quranNotes';
 import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
+import { cleanLibrary, DEFAULT_LIBRARY } from './library';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
 import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetShow, WidgetStyle, WidgetTheme } from './types';
@@ -120,6 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hisnFavorites: [],
   hisnLast: null,
   riyadh: DEFAULT_RIYADH,
+  library: DEFAULT_LIBRARY,
   hadithFavorites: [],
   kunuzSaved: [],
   clips: [],
@@ -261,6 +263,7 @@ export function mergeSettings(raw: unknown): Settings {
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
     riyadh: cleanRiyadh(s.riyadh),
+    library: cleanLibrary(s.library),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),
     kunuzSaved: cleanKunuz(s.kunuzSaved),
     clips: cleanKept(s.clips),

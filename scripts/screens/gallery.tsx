@@ -59,6 +59,11 @@ import { HadithReaderScreen } from '../../src/ui/screens/HadithReaderScreen';
 import type { Settings } from '../../src/domain/types';
 import { NawawiScreen } from '../../src/ui/screens/NawawiScreen';
 import { HadithScreen } from '../../src/ui/screens/HadithScreen';
+import { BookScreen } from '../../src/ui/library/BookScreen';
+import { LibraryDrawer } from '../../src/ui/library/LibraryDrawer';
+import { LibraryScreen, MutunScreen, ShelfScreen } from '../../src/ui/library/LibraryScreens';
+import { ReaderScreen } from '../../src/ui/library/ReaderScreen';
+import { LIBRARY_TEXT } from '../../src/i18n/library';
 import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
 import { WinnerCup } from '../../src/ui/components/WinnerCup';
@@ -274,6 +279,15 @@ const settings = {
   // The «إعدادات الأذكار» callout shows on the plain azkar page; the other azkar pages hide it.
   azkarSettingsSeen: page !== 'azkar',
   hisnFavorites: [29, 36, 98],
+  library: {
+    ...DEFAULT_SETTINGS.library,
+    seen: page !== 'more',
+    kept: Object.fromEntries([2836957, 2836958, 2832683, 2821335, 286768, 2388, 497019, 1880].map((id) => [id, 1])),
+    last: { id: 2832683, at: 9 },
+    at: { 2832683: 9, 2836958: 12 },
+    fav: ['2832683:9', '2832683:2'],
+    notes: page === 'library-read' ? { '2832683:9': 'أراجع هذا الباب مع ابني يوم الجمعة.' } : ({} as Record<string, string>),
+  },
   riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6 },
   hisnLast: 36,
   hadithFavorites: [6274],
@@ -490,7 +504,7 @@ const galleryWeather = {
   },
 };
 
-function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
+function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips' | 'library' | 'mutun'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
@@ -505,7 +519,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
+          title={tab === 'library' || tab === 'mutun' ? LIBRARY_TEXT[uiLang][tab === 'mutun' ? 'mutun' : 'title'] : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
             talibList ? (
@@ -526,7 +540,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           onToggleDark={() => updateSettings((s) => s)}
           backA11y={t.common.back}
           rtl={rtl}
-          menu={tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
+          menu={page.startsWith('library-read') || page === 'library-drawer' ? { onPress: () => undefined, a11y: LIBRARY_TEXT[uiLang].index, testID: 'library-menu', color: SECTION_COLORS.library } : tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
         />
       ) : null}
       <View style={{ flex: 1 }}>
@@ -543,6 +557,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'wird', group: 'reading', label: t.wird.title, icon: 'quran', art: <WirdColorIcon />, badge: settings.wird.seen ? undefined : t.wird.newBadge, selected: false, onPress: noop },
               { key: 'hadith', group: 'reading', label: t.tabs.hadith, icon: 'hadith', color: SECTION_COLORS.hadith, selected: tab === 'hadith', onPress: noop },
               { key: 'riyadh', group: 'reading', label: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh, badge: settings.riyadh.seen ? undefined : t.wird.newBadge, selected: tab === 'riyadh', onPress: noop },
+              { key: 'mutun', group: 'reading', label: LIBRARY_TEXT[uiLang].mutun, icon: 'scroll', color: SECTION_COLORS.mutun, badge: t.wird.newBadge, selected: tab === 'mutun', onPress: noop },
+              { key: 'library', group: 'reading', label: LIBRARY_TEXT[uiLang].title, icon: 'books', color: SECTION_COLORS.library, badge: t.wird.newBadge, selected: tab === 'library', onPress: noop },
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
               { key: 'marqoom', group: 'programs' as const, label: t.marqoom.title, icon: 'world' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: noop },
@@ -567,7 +583,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' || tab === 'library' || tab === 'mutun' ? 'more' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -1414,6 +1430,43 @@ function Page() {
       return <Frame tab="wird"><QuranNotesScreen onOpen={noop} /></Frame>;
     case 'sources':
       return <Frame tab="wird"><SourcesScreen /></Frame>;
+    // «المكتبة الإسلامية» and «المتون» (29 Dec), with the library's files served on this machine (libraryStub.ts).
+    case 'library':
+    case 'library-offline':
+      return <Frame tab="library"><LibraryScreen onShelfOpen={noop} onBook={noop} onPlace={noop} /></Frame>;
+    case 'library-search':
+    case 'library-search-none':
+      return <Frame tab="library"><LibraryScreen onShelfOpen={noop} onBook={noop} onPlace={noop} /><Type id="library-search" text={page === 'library-search' ? 'الوضوء' : 'زقزقة'} after={900} /></Frame>;
+    case 'library-shelf':
+      return <Frame tab="library"><ShelfScreen shelf="child" onBook={noop} /><Press id="book-2836959" /></Frame>;
+    case 'library-shelf-hadith':
+      return <Frame tab="library"><ShelfScreen shelf="hadith" onBook={noop} /></Frame>;
+    case 'library-shelf-mine':
+      return <Frame tab="library"><ShelfScreen shelf="woman" onBook={noop} /><Press id="shelf-mine" /></Frame>;
+    case 'library-book':
+    case 'library-book-remove':
+      return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onGone={noop} />{page === 'library-book-remove' ? <Press id="book-remove" /> : null}</Frame>;
+    case 'library-book-new':
+      return <Frame tab="library"><BookScreen id={2824758} onRead={noop} onGone={noop} /></Frame>;
+    case 'library-read':
+      return <Frame tab="library"><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} /></Frame>;
+    case 'library-read-long':
+      return <Frame tab="library"><ReaderScreen id={2821335} at={3} onOpen={noop} onMissing={noop} /></Frame>;
+    case 'library-read-found':
+      return <Frame tab="library"><ReaderScreen id={2832683} at={4} block={6} onOpen={noop} onMissing={noop} /></Frame>;
+    case 'library-read-note':
+      return <Frame tab="library"><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} /><Press id="reader-note" /></Frame>;
+    case 'library-read-verse':
+      return <Frame tab="mutun"><ReaderScreen id={286768} at={2} onOpen={noop} onMissing={noop} /></Frame>;
+    case 'library-read-pages':
+    case 'library-read-zoom':
+      return <Frame tab="library"><ReaderScreen id={2836958} at={12} onOpen={noop} onMissing={noop} />{page === 'library-read-zoom' ? <Press id="reader-larger" /> : null}</Frame>;
+    case 'library-drawer':
+      return <Frame tab="library"><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /></Frame>;
+    case 'mutun':
+      return <Frame tab="mutun"><MutunScreen onBook={noop} onPlace={noop} /><Press id="matn-1899" /></Frame>;
+    case 'mutun-search':
+      return <Frame tab="mutun"><MutunScreen onBook={noop} onPlace={noop} /><Type id="mutun-search" text="التوحيد" after={900} /></Frame>;
     case 'clips':
     case 'clips-sheet':
     case 'clips-time':

@@ -8,6 +8,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { HADEETHENC } from '../../data/hadeethencMeta';
 import { QURAN_SOURCE, SARF_SOURCE, TAFSIRS, TAFSIR_SOURCE, TAJWEED_SOURCE } from '../../data/quranMeta';
 import { TILAWA_LICENSE } from '../../data/tasmeeModels';
+import { LIBRARY_TEXT } from '../../i18n/library';
 import { AUDIO_SOURCE } from '../../domain/quranSettings';
 import { Icon, type IconName } from '../components/Icon';
 import { FONTS, softCard, type Tokens } from '../theme';
@@ -39,6 +40,7 @@ export function SourcesScreen() {
       <Item c={c} icon="hadith" title={s.hadith} name={s.hadithName(ver(HADEETHENC.version))} body={s.hadithBody} url={HADEETHENC.url} testID="source-hadith" />
       <Item c={c} icon="hisn" title={s.hisn} name={s.hisnName} body={s.hisnBody} testID="source-hisn" />
       <Item c={c} icon="riyadh" title={s.riyadh} name={s.riyadhName(RIYADH_SOURCE.retrieved.split('-').reverse().map((n) => f.num(Number(n))).join('/'))} body={s.riyadhBody} url={RIYADH_SOURCE.url} testID="source-riyadh" />
+      <Item c={c} icon="books" title={LIBRARY_TEXT[lang].title} name={LIBRARY_TEXT[lang].source} body={LIBRARY_TEXT[lang].sourceBody} url="https://islamhouse.com/ar" testID="source-library" />
       <Item c={c} icon="sun" title={s.weather} name={s.weatherName} body={s.weatherBody} url="https://open-meteo.com" testID="source-weather" />
       <Item c={c} icon="globe" title={s.fonts} name={s.fontsName} body={s.fontsBody} testID="source-fonts" />
       <Text style={[styles.report, { color: c.muted, borderColor: c.line }]}>{s.report}</Text>

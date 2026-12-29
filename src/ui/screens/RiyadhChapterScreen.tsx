@@ -107,7 +107,7 @@ export const FIRST_CARDS = 10;
 const MORE_CARDS = 16;
 
 /** How many of `count` to draw now: the first screens with the tap, the rest right after, some a frame. All at once when not `on`. */
-function useGrowing(count: number, of: number, on: boolean): number {
+export function useGrowing(count: number, of: number, on: boolean): number {
   const all = !on || !deferral.on;
   const [drawn, setDrawn] = useState({ of, n: FIRST_CARDS });
   const n = drawn.of === of ? drawn.n : FIRST_CARDS;
