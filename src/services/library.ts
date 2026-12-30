@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { prayerVibration } from '../../modules/prayer-vibration';
-import { cleanCatalog, cleanChapters, cleanIndex, type BookChapter, type LibraryBook, type ListLang } from '../domain/library';
+import { cleanCatalog, cleanChapters, cleanIndex, cleanInfo, type BookChapter, type BookInfo, type LibraryBook, type ListLang } from '../domain/library';
 
 export const LIBRARY_URL = 'https://sabil-elmomneen.org/library';
 const KEY = 'library.list.v1';
@@ -187,6 +187,23 @@ export async function aboutBook(b: LibraryBook): Promise<string> {
     return typeof text === 'string' ? text.slice(0, 2000) : '';
   } catch {
     return '';
+  }
+}
+
+const SITE = 'https://sabil-elmomneen.org';
+const known = new Map<number, BookInfo>();
+/** What the site knows of a book before it is brought. With no network, or for one it does not know, all of it is empty. */
+export async function bookInfo(b: LibraryBook): Promise<BookInfo> {
+  const had = known.get(b.id);
+  if (had) return had;
+  try {
+    const res = await fetch(`${SITE}/api/library/books/${b.id}`);
+    if (!res.ok) return cleanInfo(null, SITE);
+    const info = cleanInfo(await res.json(), SITE);
+    known.set(b.id, info);
+    return info;
+  } catch {
+    return cleanInfo(null, SITE);
   }
 }
 

@@ -3,7 +3,7 @@
  * from a server on this machine (python3 -m http.server over the folder the site serves as /library, port 8099).
  * Without it the pages show what they show with no internet.
  */
-import { cleanCatalog, cleanChapters, cleanIndex, type BookChapter, type LibraryBook, type ListLang } from '../../src/domain/library';
+import { cleanCatalog, cleanChapters, cleanIndex, cleanInfo, type BookInfo, type BookChapter, type LibraryBook, type ListLang } from '../../src/domain/library';
 
 export const LIBRARY_URL = 'http://127.0.0.1:8099';
 export const coverUrl = (b: LibraryBook) => (!b.subjects ? `${LIBRARY_URL}/covers/${b.id}.webp?v=${b.ver}` : b.cover ? `${LIBRARY_URL}/small/${b.id}.webp` : null);
@@ -34,4 +34,6 @@ export const drawnPage = async (b: LibraryBook, page: number) => ([10, 11, 12, 1
 export const keepDrawn = () => undefined;
 export const pageOf = (b: LibraryBook) => `https://sabil-elmomneen.org/books/${b.id}`;
 export const aboutBook = async (b: LibraryBook) => (((await (await fetch(`${LIBRARY_URL}/about/${b.lang ?? 'ar'}/${b.id % 40}.json`)).json()) as Record<string, string>)[b.id] ?? '');
+/** From the site's API running on this machine (port 8090); without it, nothing is known of a book. */
+export const bookInfo = async (b: LibraryBook): Promise<BookInfo> => cleanInfo(await fetch(`http://127.0.0.1:8090/api/library/books/${b.id}`).then((r) => (r.ok ? r.json() : null)).catch(() => null), 'http://127.0.0.1:8090');
 export const sendComment = async () => null;
