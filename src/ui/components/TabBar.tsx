@@ -30,6 +30,8 @@ interface Props<K extends string> {
   tokens: Tokens;
   rtl: boolean;
   bottomInset: number;
+  /** Told where a tab stands: its box from the bar's left, and the bar's height. */
+  onPlace?: (key: K, place: { readonly x: number; readonly w: number; readonly bar: number }) => void;
 }
 
 /** A tab's colour: its own, or its section's (design ب). */
@@ -38,8 +40,9 @@ const colorOf = (item?: TabItem<string>): string | undefined => item && (item.co
 const PILL_W = 56;
 const PILL_H = 32;
 
-function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bottomInset }: Props<K>) {
+function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bottomInset, onPlace }: Props<K>) {
   const [width, setWidth] = useState(0);
+  const [bar, setBar] = useState(0);
   const index = Math.max(
     0,
     items.findIndex((i) => i.key === active),
@@ -54,6 +57,10 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
   const pillW = Math.min(PILL_W, Math.max(40, tabW - 4));
   const x = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
+
+  useEffect(() => {
+    if (bar) items.forEach((i) => boxes[i.key] && onPlace?.(i.key, { ...boxes[i.key], bar }));
+  }, [items, boxes, bar, onPlace]);
 
   useEffect(() => {
     if (!tabW) return;
@@ -71,7 +78,10 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
     <View
       testID="tab-bar"
       accessibilityRole="tablist"
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      onLayout={(e) => {
+        setWidth(e.nativeEvent.layout.width);
+        setBar(e.nativeEvent.layout.height);
+      }}
       style={[styles.bar, { backgroundColor: tokens.card, borderTopColor: tokens.line, paddingBottom: Math.max(bottomInset, 8) }]}
     >
       {tabW ? (

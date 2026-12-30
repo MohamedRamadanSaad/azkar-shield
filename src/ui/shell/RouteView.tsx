@@ -43,6 +43,7 @@ import { WirdScreen } from '../screens/WirdScreen';
 import { WirdSetupScreen } from '../screens/WirdSetupScreen';
 import { ClipsScreen } from '../screens/ClipsScreen';
 import { SettingsScreen, type ExactAlarmControl } from '../screens/SettingsScreen';
+import { SleepScreen } from '../screens/SleepScreen';
 import { StatsScreen } from '../screens/StatsScreen';
 
 export interface RouteViewProps {
@@ -121,6 +122,7 @@ function Pages(props: RouteViewProps) {
           initialAt={route.at}
         />
       )}
+      {route.name === 'sleep' && <SleepScreen onBack={goBackOne} />}
       {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
       {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
       {route.name === 'home' && settings.talib.on && settings.talib.popupDay !== dateKey(now) && !adhanShown ? (

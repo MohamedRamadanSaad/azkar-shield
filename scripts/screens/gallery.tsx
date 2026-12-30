@@ -10,8 +10,8 @@ import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-goo
 import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
 import { DEFAULT_MISBAHA, type MisbahaState } from '../../src/domain/misbaha';
@@ -85,6 +85,12 @@ import { IconButton } from '../../src/ui/components/IconButton';
 import { AppBackground, HeaderFade } from '../../src/ui/components/AppBackground';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
+import { BeadsFan, type FanPlace } from '../../src/ui/quick/BeadsFan';
+import { BeadsSheet } from '../../src/ui/quick/BeadsSheet';
+import { QuickAccess } from '../../src/ui/quick/QuickAccess';
+import { QuickSheet } from '../../src/ui/quick/QuickSheet';
+import { SleepScreen } from '../../src/ui/screens/SleepScreen';
+import { freshSleep, SLEEP_AZKAR } from '../../src/domain/sleepAzkar';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
@@ -293,6 +299,8 @@ const settings = {
   },
   riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6 },
   hisnLast: 36,
+  // «وصول سريع» (30 Dec): empty at first, then his own.
+  quick: /^(quick-(row|edit)|home-quick)/.test(page) ? [{ k: 'sleep' }, { k: 'sura:18' }, { k: 'hisn:26' }, { k: 'section:qibla' }, { k: 'book:2832683', t: 'مختصر فقه السنة' }, { k: 'hisn:25' }] : [],
   hadithFavorites: [6274],
   hadithLast: 5907,
   ...(page === 'settings-silence' ? { silence: { on: true, after: 5, lasts: 30 } } : null),
@@ -537,6 +545,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
+  const [beads, setBeads] = useState<FanPlace | null>(null);
+  const onPlace = useCallback((k: string, p: FanPlace) => (k === 'misbaha' ? setBeads(p) : undefined), []);
   const mushafPage = page.startsWith('mushaf') || page.startsWith('app-mushaf');
   const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
   // As AppShell: «برامجي» has its title, the back button and «المهملات» beside dark mode (21 Dec).
@@ -619,7 +629,9 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
         tokens={tokens}
         rtl={rtl}
         bottomInset={insets.bottom}
+        onPlace={onPlace}
       />
+      {page === 'beads-fan' && beads ? <BeadsFan open place={beads} onPick={noop} onClose={noop} /> : null}
     </View>
   );
 }
@@ -916,6 +928,43 @@ function Page() {
             save={asyncNoop}
           />
           {page === 'misbaha-lock' ? <PressN id="misbaha-lock" n={1} /> : null}
+        </Frame>
+      );
+    case 'quick-empty':
+    case 'quick-row':
+    case 'quick-edit':
+      return <Frame tab="home"><ScrollView contentContainerStyle={{ padding: 20 }}><QuickAccess onOpen={noop} initialEdit={page === 'quick-edit'} /></ScrollView></Frame>;
+    case 'quick-pick':
+    case 'quick-pick-quran':
+    case 'quick-pick-books':
+    case 'quick-pick-sections':
+    case 'quick-pick-search':
+      return (
+        <Frame tab="home">
+          <QuickSheet visible onClose={noop} initialKind={page === 'quick-pick-quran' ? 'quran' : page === 'quick-pick-books' ? 'books' : page === 'quick-pick-sections' ? 'sections' : 'azkar'} />
+          {page === 'quick-pick-search' ? <Type id="quick-search" text="الك" /> : null}
+        </Frame>
+      );
+    case 'home-quick':
+      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenQuick={noop} /><ScrollTo id="quick-access" /></Frame>;
+    case 'beads-fan':
+      return (
+        <Frame tab="home">
+          <HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} />
+        </Frame>
+      );
+    case 'beads-pick':
+      return <Frame tab="misbaha"><BeadsSheet visible onClose={noop} onPick={noop} /></Frame>;
+    case 'sleep':
+    case 'sleep-first':
+    case 'sleep-done':
+      return (
+        <Frame tab="misbaha" top={false}>
+          <SleepScreen
+            onBack={noop}
+            load={async (now) => ({ ...freshSleep(now), counts: SLEEP_AZKAR.map((z, i) => (page === 'sleep-done' || (page === 'sleep' && i < 5) ? z.count : 0)) })}
+            save={asyncNoop}
+          />
         </Frame>
       );
     case 'home-stopped':

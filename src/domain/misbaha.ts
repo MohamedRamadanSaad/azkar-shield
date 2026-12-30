@@ -8,6 +8,8 @@ import { dayKey } from './stats';
 
 export const MAX_TARGET = 10000;
 export const MAX_TEXT = 400;
+/** A dhikr brought from Hisn al-Muslim is kept whole, however long. */
+const BOOK_TEXT = 6000;
 
 export interface Tasbeeh {
   readonly id: string;
@@ -90,6 +92,8 @@ export type MisbahaAction =
   | { type: 'select'; index: number }
   | { type: 'step'; delta: 1 | -1 }
   | { type: 'add'; id: string; text: string; target: number; vibrateEvery?: number }
+  /** A dhikr of the book with its count: the one already in the list, or a new one. */
+  | { type: 'bring'; id: string; text: string; target: number }
   | { type: 'edit'; id: string; text: string; target: number; vibrateEvery?: number }
   | { type: 'remove'; id: string }
   | { type: 'set'; patch: Partial<Pick<MisbahaState, 'autoAdvance' | 'tapHaptics' | 'tapAnywhere' | 'ring' | 'counterSize'>> }
@@ -98,7 +102,7 @@ export type MisbahaAction =
 const wrap = (i: number, n: number) => (n === 0 ? 0 : ((i % n) + n) % n);
 const clampTarget = (n: number) => Math.max(1, Math.min(MAX_TARGET, Math.floor(n)));
 const clampEvery = (n: number | undefined) => (n && Number.isFinite(n) ? Math.max(0, Math.min(MAX_TARGET, Math.floor(n))) : 0);
-const cleanText = (s: string) => s.trim().slice(0, MAX_TEXT);
+const cleanText = (s: string) => s.trim().slice(0, BOOK_TEXT);
 
 export function misbahaReducer(state: MisbahaState, action: MisbahaAction): MisbahaState {
   const n = state.items.length;
@@ -124,6 +128,10 @@ export function misbahaReducer(state: MisbahaState, action: MisbahaAction): Misb
       const text = cleanText(action.text);
       if (!text) return state;
       return { ...state, items: [...state.items, fresh(action.id, text, clampTarget(action.target), clampEvery(action.vibrateEvery))], active: n };
+    }
+    case 'bring': {
+      const here = state.items.findIndex((t) => t.target === action.target && plain(t.text) === plain(action.text));
+      return here >= 0 ? { ...state, active: here } : misbahaReducer(state, { ...action, type: 'add' });
     }
     case 'edit': {
       const text = cleanText(action.text);

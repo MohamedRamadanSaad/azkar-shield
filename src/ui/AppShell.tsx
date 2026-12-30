@@ -28,11 +28,14 @@ import { academyTitle, type AcademyView } from './academy/views';
 import { WhoBadge, whoIsIn } from './academy/who';
 import { dateKey } from '../domain/sessions';
 import { settleActive, switchProgram } from '../domain/talib';
-import { alertTarget, hasOwnHeader, isLibrary, isRiyadh, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
+import { alertTarget, hasOwnHeader, isLibrary, isRiyadh, isTalib, openTalibTarget, HADITH_ROUTES, parentOf, quickRoute, tabOf, titleOf, WIRD_ROUTES, type Route, type TabKey } from './routes';
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
 import { SECTION_COLORS } from './components/ColorTile';
+import { BeadsFan, type FanPick, type FanPlace } from './quick/BeadsFan';
+import { BeadsSheet } from './quick/BeadsSheet';
+import type { Quick } from '../domain/quick';
 import { MoreSheet } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
@@ -135,6 +138,15 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const [riyadhMenu, setRiyadhMenu] = useState(false);
   const [misbahaOptions, setMisbahaOptions] = useState(false);
   const [talibTrash, setTalibTrash] = useState(false);
+  // The misbaha's button opens three over it (Mohamed, 30 Dec, design أ), and a dhikr of the book may be brought to it.
+  const [fan, setFan] = useState(false);
+  const [beadsList, setBeadsList] = useState(false);
+  const [bring, setBring] = useState<{ text: string; count: number } | null>(null);
+  const [beadsAt, setBeadsAt] = useState<FanPlace | null>(null);
+  const closeFan = useCallback(() => setFan(false), []);
+  const onPlace = useCallback((key: TabKey, p: FanPlace) => {
+    if (key === 'misbaha') setBeadsAt((o) => (o && o.x === p.x && o.w === p.w && o.bar === p.bar ? o : p));
+  }, []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   /** The page last opened from «المزيد», and how deep it is in the trail. */
   const fromMore = useRef<{ name: Route['name']; depth: number } | null>(null);
@@ -157,6 +169,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // «طالب العلم» from home (its tile, its banner and the quick button at the top): the list of
   // programmes once there is one, else the first programme's start.
   const openTalib = () => go(settings.talib.on || settings.talibPrograms.length || settings.talibTrash.length ? { name: 'talibPrograms', back: { name: 'home' } } : { name: 'talib', back: { name: 'home' } });
+  const openQuick = (q: Quick) => {
+    const to = quickRoute(q, settings);
+    if (!to) return;
+    if (to.name === 'talibPrograms') return openTalib();
+    if (to.name === 'wird' || to.name === 'riyadh' || to.name === 'library') markSeen(to.name);
+    go(to);
+  };
   const openAzkar = (kind: SessionKind, essential = false, at?: number) => setRoute({ name: 'azkar', kind, essential, at });
   const toNudge = useAzkarNudge({ settings, now, route, setRoute, closeMore });
   /** Something that reached him from an academy, pressed outside the app: its page, or the list when it is not known. */
@@ -233,12 +252,20 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const onTab = useCallback((key: TabKey) => pressTab.current(key), []);
   pressTab.current = (key) => {
     if (key === 'more') return setMoreOpen((v) => !v);
+    // Where its place is not known yet, the misbaha opens at once.
+    if (key === 'misbaha' && beadsAt) return setFan(true);
     moveHint.current = { kind: 'tab', at: Date.now() };
     if (key === 'azkar') {
       setMoreOpen(false);
       return openAzkar(snapshot.session.kind);
     }
     go({ name: key } as Route);
+  };
+  const onFan = (p: FanPick) => {
+    setFan(false);
+    if (p === 'hisn') return setBeadsList(true);
+    moveHint.current = { kind: 'tab', at: Date.now() };
+    go({ name: p });
   };
   const fromWird = route.name === 'mushaf' && !!route.portion;
   /** Made only when «المزيد» is open. */
@@ -393,6 +420,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             go={go}
             openAzkar={openAzkar}
             openTalib={openTalib}
+            openQuick={openQuick}
+            bring={bring}
             markSeen={markSeen}
             showUpdate={showUpdate}
             storeBuild={storeBuild}
@@ -411,7 +440,17 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {!ownHeader ? <HeaderFade color={tokens.bg} /> : null}
           {moreOpen ? <MoreSheet items={moreItems()} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
         </View>
-        {noBar ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} />}
+        {noBar ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} onPlace={onPlace} />}
+        {beadsAt && !noBar ? <BeadsFan open={fan} place={beadsAt} onPick={onFan} onClose={closeFan} /> : null}
+        <BeadsSheet
+          visible={beadsList}
+          onClose={() => setBeadsList(false)}
+          onPick={(d) => {
+            setBeadsList(false);
+            setBring({ text: d.text, count: d.count });
+            go({ name: 'misbaha' });
+          }}
+        />
         <MorphLayer />
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
         <ReviewPrompt

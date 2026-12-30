@@ -237,6 +237,8 @@ export interface Settings {
   readonly hisnFavorites: readonly number[];
   /** حصن المسلم: the chapter opened last («أكمل من حيث توقفت»). */
   readonly hisnLast: number | null;
+  /** «وصول سريع» on the home page: what he put there, in his order (domain/quick). */
+  readonly quick: readonly import('./quick').Quick[];
   /** رياض الصالحين: favourites, notes, last page and reading size. */
   readonly riyadh: RiyadhSettings;
   /** «المكتبة الإسلامية» and «المتون» (domain/library). */

@@ -10,6 +10,8 @@ import type { KunuzId } from '../data/kunuz';
 import type { AcademyView } from './academy/views';
 import type { Subject } from '../domain/library';
 import { LIBRARY_TEXT } from '../i18n/library';
+import { QUICK_TEXT } from '../i18n/quick';
+import { targetOf, type Quick } from '../domain/quick';
 import { SURAS } from '../data/quranMeta';
 import { programReminded } from '../domain/talib';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
@@ -23,6 +25,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'azkar'; kind: SessionKind; essential?: boolean; at?: number }
   | { name: 'misbaha' }
+  /** «أذكار النوم», from the misbaha's button or «وصول سريع». */
+  | { name: 'sleep' }
   | { name: 'hisn' }
   | { name: 'hisnChapter'; id: number }
   | { name: 'hadith' }
@@ -128,6 +132,8 @@ export function tabOf(r: Route): TabKey {
   switch (r.name) {
     case 'hisnChapter':
       return 'hisn';
+    case 'sleep':
+      return 'misbaha';
     case 'quran':
       return 'quran';
     case 'mushaf':
@@ -187,6 +193,8 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
       return t.appName;
     case 'azkar':
       return t.tabs.azkar;
+    case 'sleep':
+      return QUICK_TEXT[settings.language].sleep;
     case 'hisnChapter':
       return t.tabs.hisn;
     case 'hadithCat':
@@ -239,7 +247,7 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
 
 /** The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header. */
 export const hasOwnHeader = (r: Route): boolean =>
-  r.name === 'azkar' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh' || r.name === 'libraryRead';
+  r.name === 'azkar' || r.name === 'sleep' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh' || r.name === 'libraryRead';
 
 /** A tapped notification: the adhan screen for a prayer, or a page. */
 export type TargetOpen = { readonly adhan: PrayerId } | { readonly route: Route };
@@ -293,4 +301,45 @@ export function parseDeepLink(url: string | null | undefined): { readonly wird: 
   // An academy's invitation, from its page on the site (sabil-elmomneen.org/join/<code>).
   const circle = /^muslimshield:\/\/circle\/([A-Za-z0-9]{6})\b/.exec(url);
   return { wird: /^muslimshield:\/\/wird/.test(url), adhan: adhan ? (adhan[1] as PrayerId) : null, ...(azkar ? { azkar: azkar[1] as SessionKind } : {}), ...(circle ? { circle: circle[1].toUpperCase() } : {}), ...(/^muslimshield:\/\/cup\b/.test(url) ? { cup: true as const } : {}), ...(talib ? { talib: talib[1] ? `talib:${talib[1]}` : 'talib' } : {}) };
+}
+
+/** What a shortcut of «وصول سريع» opens; a book that is on the phone opens where he stopped in it. */
+export function quickRoute(q: Quick, settings: Settings): Route | null {
+  const home: Route = { name: 'home' };
+  const to = targetOf(q.k);
+  switch (to?.at) {
+    case 'sleep':
+      return { name: 'sleep' };
+    case 'hisn':
+      return { name: 'hisnChapter', id: to.id };
+    case 'last':
+      return { name: 'mushaf', page: settings.quran.page, back: home };
+    case 'sura':
+      return { name: 'mushaf', at: SURAS[to.n - 1].start, back: home };
+    case 'book':
+    case 'place': {
+      const { kept, at, pos, marks } = settings.library;
+      const book: Route = { name: 'libraryBook', id: to.id, back: home };
+      if (kept[to.id] === undefined) return book;
+      const mark = to.at === 'place' ? marks[to.id]?.find((m) => m.id === to.mark) : undefined;
+      if (mark) return { name: 'libraryRead', id: to.id, at: mark.at, block: mark.b, y: mark.y, back: book };
+      return at[to.id] === undefined ? book : { name: 'libraryRead', id: to.id, at: at[to.id], block: pos[to.id], back: book };
+    }
+    case 'section':
+      switch (to.id) {
+        case 'morning':
+        case 'evening':
+          return { name: 'azkar', kind: to.id === 'morning' ? 'm' : 'e' };
+        case 'nawawi':
+          return { name: 'nawawi', back: home };
+        case 'academy':
+          return { name: 'academy', view: { at: 'home' }, back: home };
+        case 'talib':
+          return { name: 'talibPrograms', back: home };
+        default:
+          return { name: to.id };
+      }
+    default:
+      return null;
+  }
 }

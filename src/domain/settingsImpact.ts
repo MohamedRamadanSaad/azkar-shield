@@ -12,7 +12,7 @@ import type { Settings } from './types';
  */
 export const READING_ONLY: ReadonlySet<keyof Settings> = new Set<keyof Settings>([
   'quran', 'quranNotes', 'quranMarks',
-  'hisnLast', 'hisnFavorites', 'hadithLast', 'hadithFavorites', 'riyadh', 'library', 'kunuzSaved', 'nawawiMemo',
+  'hisnLast', 'hisnFavorites', 'hadithLast', 'hadithFavorites', 'riyadh', 'library', 'kunuzSaved', 'nawawiMemo', 'quick',
   'fontSize', 'tapAnywhere', 'countDirection', 'azkarSettingsSeen',
   'averagesSince', 'missedSince', 'updateDismissed',
   'backgroundTone', 'appearance', 'themeId',
