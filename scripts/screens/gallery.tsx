@@ -83,6 +83,7 @@ import { HisnScreen } from '../../src/ui/screens/HisnScreen';
 import { TopBar } from '../../src/ui/components/TopBar';
 import { IconButton } from '../../src/ui/components/IconButton';
 import { AppBackground, HeaderFade } from '../../src/ui/components/AppBackground';
+import { showZikrVoice } from '../../src/services/zikrVoice';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { CalendarScreen } from '../../src/ui/screens/CalendarScreen';
 import { BeadsFan, type FanPlace } from '../../src/ui/quick/BeadsFan';
@@ -867,11 +868,16 @@ function AppLive() {
   return ready ? <AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /> : null;
 }
 
+// The azkar while a recording comes from the internet (30 Dec).
+if (page.startsWith('azkar-getting')) showZikrVoice({ getting: page === 'azkar-getting' ? 'one' : 'list', got: 0.42 });
+
 function Page() {
   if (page.startsWith('academy-')) return <AcademyPage />;
   switch (page) {
     case 'azkar':
     case 'azkar-listen-all':
+    case 'azkar-getting':
+    case 'azkar-getting-all':
     case 'azkar-urgent':
     case 'azkar-done':
     case 'azkar-done-all':
