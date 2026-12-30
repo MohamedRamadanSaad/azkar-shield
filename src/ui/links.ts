@@ -11,5 +11,5 @@ export const ACADEMY_PRIVACY_URL = PRIVACY_POLICY_URL;
 export const WEBSITE_URL = 'https://sabil-elmomneen.org/apps/muslim-shield';
 /** The app's Facebook page (Mohamed, 17 Dec). */
 export const FACEBOOK_URL = 'https://www.facebook.com/share/1CvLGZcuZm/';
-/** Where «أرسل ملاحظة» writes: the developer's contact address shown on the Google Play listing. */
-export const SUPPORT_EMAIL = 'support@sabil-elmomneen.org';
+/** «راسلنا»: the site's own page to write to us, with this app already chosen. */
+export const CONTACT_URL = 'https://sabil-elmomneen.org/contact?app=muslim-shield';

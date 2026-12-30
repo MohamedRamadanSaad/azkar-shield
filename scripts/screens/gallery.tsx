@@ -1074,7 +1074,8 @@ function Page() {
       return <ForceUpdate onUpdate={noop} />;
     // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب).
     case 'review-prompt':
-      return <ReviewPrompt visible onRate={noop} onFeedback={noop} onLater={noop} onNever={noop} />;
+    case 'review-prompt-back':
+      return <ReviewPrompt visible went={page === 'review-prompt-back'} onRate={noop} onRated={noop} onWrite={noop} onLater={noop} />;
     // The adhan screen: Fajr with the Haram (Mulla), Maghrib with Madinah (Surayhi), Dhuhr with
     // Cairo (Abdulbasit), Isha from the user's own file (a plain mosque, the sound already over).
     case 'adhan-screen':

@@ -1,7 +1,6 @@
 import {
   ASK_AT_OPENS,
   FIRST_DAY_MS,
-  MAX_ASKS,
   OPEN_GAP_MS,
   REVIEW_PROMPT_DEFAULT,
   SNOOZE_OPENS,
@@ -9,6 +8,7 @@ import {
   noteOpen,
   reviewPromptOf,
   shouldAsk,
+  snoozeAfter,
   type ReviewPromptState,
 } from '../../src/domain/reviewPrompt';
 
@@ -62,26 +62,21 @@ describe('when to ask', () => {
     expect(shouldAsk(s, at, true)).toBe(false);
   });
 
-  it('«later» waits more opens, then asks again; at most MAX_ASKS times', () => {
+  it('comes back until he says he has rated, further apart each time (Mohamed, 30 Dec)', () => {
     let { s, at } = opens(ASK_AT_OPENS, 12 * H);
-    for (let i = 0; i < MAX_ASKS; i++) {
+    for (const [i, a] of (['later', 'rate', 'later', 'rate', 'later', 'later'] as const).entries()) {
       expect(shouldAsk(s, at)).toBe(true);
-      s = answer(s, 'later');
-      expect(shouldAsk(s, at)).toBe(false);
-      const more = opens(SNOOZE_OPENS, 12 * H, s, at + 12 * H);
-      s = more.s;
-      at = more.at;
+      s = answer(s, a);
+      const wait = [5, 10, 20, 30, 30, 30][i];
+      expect(snoozeAfter(s.asks)).toBe(wait);
+      const almost = opens(wait - 1, 12 * H, s, at + 12 * H);
+      expect(shouldAsk(almost.s, almost.at)).toBe(false);
+      ({ s, at } = opens(1, 0, almost.s, almost.at + 12 * H));
     }
-    expect(s.asks).toBe(MAX_ASKS);
-    expect(shouldAsk(s, at)).toBe(false);
-  });
-
-  it('never again after rating or «never»', () => {
-    const { s, at } = opens(ASK_AT_OPENS, 12 * H);
-    for (const a of ['rate', 'never'] as const) {
-      const after = opens(20, 12 * H, answer(s, a), at + 12 * H);
-      expect(shouldAsk(after.s, after.at)).toBe(false);
-    }
+    expect(shouldAsk(s, at)).toBe(true);
+    const after = opens(200, 12 * H, answer(s, 'rated'), at + 12 * H);
+    expect(shouldAsk(after.s, after.at)).toBe(false);
+    expect(SNOOZE_OPENS).toHaveLength(4);
   });
 });
 
@@ -89,6 +84,9 @@ describe('stored state', () => {
   it('fills missing or broken fields', () => {
     expect(reviewPromptOf(undefined)).toEqual(REVIEW_PROMPT_DEFAULT);
     expect(reviewPromptOf({ opens: -1, asks: 'x', closed: 'maybe', nextAt: NaN })).toEqual(REVIEW_PROMPT_DEFAULT);
+    // Those who only opened the store before are asked once more, not at once; those who said no are left alone.
+    expect(reviewPromptOf({ opens: 40, asks: 2, closed: 'done' })).toMatchObject({ closed: null, nextAt: 45, asks: 1 });
+    expect(reviewPromptOf({ opens: 40, closed: 'rated' }).closed).toBe('rated');
     expect(reviewPromptOf({ opens: 5, closed: 'never' })).toMatchObject({ opens: 5, closed: 'never' });
   });
 });
