@@ -27,12 +27,14 @@ const left = () => Number(screen.getByTestId('zikr-listen-ring').props.strokeDas
 const morning = AZKAR.findIndex((z) => z.id === 'z08');
 
 describe('the dhikr read aloud', () => {
-  it('has a recording of every dhikr, and none for evening words not recorded', () => {
+  it('has a recording of every dhikr, and of the evening\'s own words where they differ', () => {
     for (const z of AZKAR) {
       expect(AZKAR_VOICE[z.id]).toBeDefined();
       expect(existsSync(join(__dirname, '../../assets/azkar-voice', `${z.id}.mp3`))).toBe(true);
       expect(voiceOf(z, 'm')).not.toBeNull();
-      if (z.text.e && AZKAR_VOICE[z.id].e === undefined) expect(voiceOf(z, 'e')).toBeNull();
+      expect(AZKAR_VOICE[z.id].e !== undefined).toBe(z.text.e !== undefined);
+      if (z.text.e) expect(existsSync(join(__dirname, '../../assets/azkar-voice', `${z.id}e.mp3`))).toBe(true);
+      expect(voiceOf(z, 'e')).not.toBeNull();
       if (!z.text.e) expect(voiceOf(z, 'e')).toBe(voiceOf(z, 'm'));
     }
   });
@@ -152,9 +154,9 @@ describe('the dhikr read aloud', () => {
     });
   });
 
-  it('is not on an evening card whose words were not recorded', async () => {
+  it('is on an evening card too, with the evening\'s own words', async () => {
     await renderWithApp(<AzkarScreen initialKind="e" initialAt={morning} />, { now: at(17, 30) });
-    expect(AZKAR_VOICE.z08.e).toBeUndefined();
-    expect(screen.queryByTestId('zikr-listen')).toBeNull();
+    expect(AZKAR_VOICE.z08.e).toBeDefined();
+    expect(screen.getByTestId('zikr-listen')).toBeTruthy();
   });
 });
