@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
 import { searchable } from '../../domain/hisn';
-import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type LibraryBook, type Subject } from '../../domain/library';
+import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type BookYear, type LibraryBook, type Subject } from '../../domain/library';
+import { listSep } from '../../i18n/format';
+import { BEFORE_TEXT } from '../../i18n/libraryBefore';
 import { aboutBook, coverUrl, pageOf, sendComment } from '../../services/library';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -11,6 +13,7 @@ import { LoadingMark } from '../heavy';
 import { FONTS, MIN_TOUCH, softCard, type Tokens } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useScreenSize } from '../useScreen';
+import { Before, useBookInfo } from './Before';
 import { Cover, COVER_SHAPE, Turning } from './Cover';
 import { cameFrom } from './grow';
 import { Shelf, useWords } from './LibraryScreens';
@@ -119,7 +122,12 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
   const [query, setQuery] = useState('');
   const [asking, setAsking] = useState(false);
   const [commenting, setCommenting] = useState(false);
-  const [about, setAbout] = useState('');
+  const [says, setAbout] = useState('');
+  const info = useBookInfo(book);
+  // Some of the source's words on a book are a dot alone.
+  const about = info?.about || (says.length > 15 ? says : '');
+  const b = BEFORE_TEXT[lang];
+  const year = (y: BookYear | null | undefined) => [y?.hijri ? b.hijri(f.num(y.hijri)) : '', y?.gregorian ? b.gregorian(f.num(y.gregorian)) : ''].filter(Boolean).join(listSep(lang));
   useEffect(() => {
     let live = true;
     void aboutBook(book).then((x) => { if (live) setAbout(x); });
@@ -231,7 +239,11 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
               </>
             ) : null}
             <View testID="book-source" style={[softCard(c, 18), styles.origin]}>
-              {([[w.author, book.by], [w.publisher, book.pub]] as const).map(([k, x]) => (x ? (
+              {([
+                [w.author, book.by], [b.translator, info?.translator], [b.reviewer, info?.reviewer], [w.publisher, book.pub || info?.publisher],
+                [b.edition, info?.edition ? `${b.editions[info.edition.number - 1]}${listSep(lang)}${year(info.edition.year)}` : ''], [b.introDate, year(info?.introDate)],
+                [b.listed, info?.listed ? b.gregorian(f.num(info.listed)) : ''],
+              ] as const).map(([k, x]) => (x ? (
                 <View key={k} style={styles.fact}>
                   <Text style={[styles.factName, { color: c.muted }]}>{k}</Text>
                   <Text testID="book-fact-arabic" style={[styles.factText, { color: c.ink }]}>{x}</Text>
@@ -248,6 +260,13 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
                 </Pressable>
               ) : null}
             </View>
+            {info?.authorBio ? (
+              <>
+                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{b.whose}</Text>
+                <Text testID="book-bio-arabic" style={[softCard(c, 18), styles.about, { color: c.ink }]}>{info.authorBio}</Text>
+              </>
+            ) : null}
+            {info ? <Before book={book} info={chapters ? { ...info, index: [], indexPages: [] } : info} onPage={(page) => void go(page)} /> : null}
             {marks.length ? (
               <>
                 <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.notes}</Text>
@@ -373,7 +392,7 @@ const styles = StyleSheet.create({
   actWide: { flexBasis: '45%' },
   actText: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21, textAlign: 'center' },
   about: { padding: 14, fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 26, writingDirection: 'auto' },
-  near: { marginHorizontal: -16, paddingBottom: 6 },
+  near: { marginHorizontal: -16, paddingBottom: 16 },
   form: { gap: 10, paddingHorizontal: 3 },
   commentBook: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 24, writingDirection: 'auto' },
   field: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, fontFamily: FONTS.regular, fontSize: 15, lineHeight: 24 },
@@ -390,7 +409,7 @@ const styles = StyleSheet.create({
   stopped: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, textAlign: 'center', marginTop: -4 },
   origin: { paddingHorizontal: 14, paddingTop: 12, gap: 6 },
   fact: { flexDirection: 'row', gap: 10 },
-  factName: { minWidth: 58, fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
+  factName: { minWidth: 92, fontFamily: FONTS.regular, fontSize: 13, lineHeight: 22 },
   factText: { flex: 1, minWidth: 0, fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 22 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   linkText: { flex: 1, minWidth: 0, fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22 },

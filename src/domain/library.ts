@@ -151,6 +151,65 @@ export function joinLists(own: readonly LibraryBook[], list: readonly LibraryBoo
     ...list.filter((b) => !ids.has(b.id)),
   ];
 }
+/** A year as a book gives it, in either calendar or both. */
+export interface BookYear {
+  readonly hijri?: number;
+  readonly gregorian?: number;
+}
+export interface BookPrint {
+  readonly page: number;
+  readonly uri: string;
+}
+/** What is known of a book before it is brought; what is not known is left out, never guessed. */
+export interface BookInfo {
+  readonly about: string;
+  readonly authorBio: string;
+  readonly translator: string;
+  readonly reviewer: string;
+  readonly publisher: string;
+  readonly edition: { readonly number: number; readonly year: BookYear } | null;
+  /** The year the source began to offer it. */
+  readonly listed: number | null;
+  readonly introDate: BookYear | null;
+  readonly intro: { readonly text: string; readonly more: boolean; readonly pages: readonly BookPrint[] } | null;
+  readonly index: readonly { readonly level: number; readonly title: string; readonly page?: number }[];
+  readonly indexPages: readonly BookPrint[];
+  readonly firstPages: readonly BookPrint[];
+}
+/** The site's answer of /api/library/books/{id}, each part checked. */
+export function cleanInfo(raw: unknown, site: string): BookInfo {
+  const o = (raw ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const year = (y: unknown): BookYear | null => {
+    const { hijri, gregorian } = (y ?? {}) as Record<string, unknown>;
+    const h = num(hijri, 1, 1600);
+    const g = num(gregorian, 600, 2100);
+    return h || g ? { ...(h ? { hijri: h } : {}), ...(g ? { gregorian: g } : {}) } : null;
+  };
+  const prints = (list: unknown): BookPrint[] =>
+    (Array.isArray(list) ? list : []).flatMap((x) => {
+      const m = typeof x === 'string' ? /^\/api\/library\/books\/\d+\/pages\/(\d+)\.webp$/.exec(x) : null;
+      return m ? [{ page: Number(m[1]), uri: site + x }] : [];
+    });
+  const text = str(o.introduction?.text, 12_000);
+  const pages = prints(o.introduction?.pages);
+  const edition = year(o.edition?.year);
+  const number = num(o.edition?.number, 1, 10);
+  return {
+    about: str(o.about, 4000), authorBio: str(o.authorBio, 1500), translator: str(o.translator, 300), reviewer: str(o.reviewer, 300), publisher: str(o.publisher, 300),
+    edition: edition && number ? { number, year: edition } : null,
+    listed: num(Number(str(o.listed, 10).slice(0, 4)), 1990, 2100),
+    introDate: year(o.introduction?.date),
+    intro: text || pages.length ? { text, more: o.introduction?.more === true, pages } : null,
+    index: (Array.isArray(o.index) ? o.index : []).flatMap((h: Record<string, unknown>) => {
+      const title = str(h?.title, 300);
+      const page = num(h?.page, 1, 5000);
+      return title ? [{ level: num(h.level, 0, 2) ?? 0, title, ...(page ? { page } : {}) }] : [];
+    }),
+    indexPages: prints(o.indexPages),
+    firstPages: prints(o.firstPages),
+  };
+}
+
 export const onSubject = (books: readonly LibraryBook[], s: Subject): LibraryBook[] => books.filter((b) => subjectsOf(b).includes(s));
 
 // ---------- the reader's own things, kept in the settings ----------

@@ -39,7 +39,7 @@ jest.mock('expo-file-system', () => {
 const mockPdf = { count: jest.fn(async (_p: string) => 12), draw: jest.fn(async (_p: string, _n: number, _w: number, out: string) => { mockDisk.set(out, 'jpg'); return true; }) };
 jest.mock('../../modules/prayer-vibration', () => ({ prayerVibration: { pdfCount: (p: string) => mockPdf.count(p), pdfPage: (p: string, n: number, w: number, o: string) => mockPdf.draw(p, n, w, o) } }));
 import { cleanCatalog, cleanIndex } from '../../src/domain/library';
-import { aboutBook, bringBook, coverUrl, drawnPage, isWhole, keepDrawn, newBooks, newCatalog, readBook, removeBook, savedBooks, savedCatalog, sendComment } from '../../src/services/library';
+import { aboutBook, bookInfo, bringBook, coverUrl, drawnPage, isWhole, keepDrawn, newBooks, newCatalog, readBook, removeBook, savedBooks, savedCatalog, sendComment } from '../../src/services/library';
 
 const raw = { books: [
   { id: 1, lib: 'hadith', title: 'أ', by: 'ب', kind: 'text', ver: 2, bytes: 9, toc: [['باب']] },
@@ -155,4 +155,13 @@ it('sends a comment with the book’s name and page, and says what went wrong; w
   expect([await sendComment(source, 'كتاب نافع جدًا', '', 'ar'), await aboutBook(source)]).toEqual(['failed', '']);
   reply(200, { 70: 'وصف' });
   expect(await aboutBook(source)).toBe('وصف');
+});
+
+it('asks the site for what is known of a book once, and with no network knows nothing', async () => {
+  global.fetch = jest.fn(async () => { throw new Error('offline'); }) as never;
+  expect(await bookInfo(source)).toMatchObject({ about: '', intro: null, index: [], firstPages: [] });
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ about: 'شرح', firstPages: ['/api/library/books/70/pages/3.webp'] }) })) as never;
+  expect(await bookInfo(source)).toMatchObject({ about: 'شرح', firstPages: [{ page: 3, uri: 'https://sabil-elmomneen.org/api/library/books/70/pages/3.webp' }] });
+  await bookInfo(source);
+  expect(jest.mocked(global.fetch).mock.calls).toEqual([['https://sabil-elmomneen.org/api/library/books/70']]);
 });

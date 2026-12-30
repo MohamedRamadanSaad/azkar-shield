@@ -426,6 +426,7 @@ const CLIP_STEPS: Record<string, string[]> = {
   'clips-ask': ['clip-use-jamanahum', 'clip-to-azkar-m', 'clip-ok'],
   'clips-set': ['clip-use-jamanahum', 'clip-to-dhuhr', 'clip-ok'],
 };
+const BEFORE_ALL = ['intro-whole', 'index-all'];
 const COMMENT_SEND = ['comment-send'];
 function PressEach({ ids }: { ids: string[] }) {
   const [n, setN] = useState(0);
@@ -1502,6 +1503,17 @@ function Page() {
       return <Frame tab="library"><BookScreen id={2836217} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
     case 'library-book-bare':
       return <Frame tab="library"><BookScreen id={2834053} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
+    // Before a book is brought (30 Dec): its introduction and index in words, in pictures of its pages, or its first pages.
+    case 'library-before':
+    case 'library-before-whole':
+      return <Frame tab="library"><BookScreen id={411360} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-before-whole' ? <PressEach ids={BEFORE_ALL} /> : null}</Frame>;
+    case 'library-before-prints':
+    case 'library-before-large':
+      return <Frame tab="library"><BookScreen id={2832023} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-before-large' ? <Press id="print-123" /> : null}</Frame>;
+    case 'library-before-first':
+      return <Frame tab="library"><BookScreen id={697614} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
+    case 'library-before-bio':
+      return <Frame tab="library"><BookScreen id={335007} onRead={noop} onBook={noop} onAll={noop} /></Frame>;
     case 'library-comment':
     case 'library-comment-short':
     case 'library-comment-sent':
