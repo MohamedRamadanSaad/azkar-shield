@@ -11,6 +11,7 @@
  * (HeldApp), so counting azkar or turning pages of the mushaf costs nothing here.
  */
 import { Activity, memo, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import type { Quick } from '../../domain/quick';
 import type { SessionKind } from '../../domain/types';
 import { openUpdate } from '../../services/appUpdate';
 import { HeldApp, useApp } from '../../state/AppState';
@@ -37,6 +38,7 @@ export interface TabActions {
   go: (r: Route) => void;
   openAzkar: (kind: SessionKind, essential?: boolean, at?: number) => void;
   openTalib: () => void;
+  openQuick: (q: Quick) => void;
   markSeen: (key: 'wird' | 'riyadh') => void;
 }
 
@@ -49,6 +51,7 @@ function useStableActions(latest: TabActions): TabActions {
       go: (r) => ref.current.go(r),
       openAzkar: (kind, essential, at) => ref.current.openAzkar(kind, essential, at),
       openTalib: () => ref.current.openTalib(),
+      openQuick: (q) => ref.current.openQuick(q),
       markSeen: (key) => ref.current.markSeen(key),
     }),
     [],
@@ -70,6 +73,7 @@ const HomeTab = memo(function HomeTab({ actions: a, showUpdate, storeBuild, exac
       onOpenQuran={({ page, listen, tasmee }) => a.go({ name: 'mushaf', page, listen, tasmee, back: { name: 'home' } })}
       // One programme not started yet: straight in (guide, then sources); otherwise «برامجي».
       onOpenTalib={a.openTalib}
+      onOpenQuick={a.openQuick}
       update={
         showUpdate
           ? {
@@ -104,9 +108,11 @@ interface Props extends TabActions {
   exactAlarms?: ExactAlarmControl;
   misbahaOptions: boolean;
   setMisbahaOptions: Dispatch<SetStateAction<boolean>>;
+  /** The dhikr just chosen for the misbaha. */
+  bring: { readonly text: string; readonly count: number } | null;
 }
 
-export function KeptTabs({ route, move, rtl, showUpdate, storeBuild, exactAlarms, misbahaOptions, setMisbahaOptions, ...shell }: Props) {
+export function KeptTabs({ route, move, rtl, showUpdate, storeBuild, exactAlarms, misbahaOptions, setMisbahaOptions, bring, ...shell }: Props) {
   const actions = useStableActions(shell);
   const at = isKept(route.name) ? route.name : null;
   // Off in tests, like the deferred parts: there the page left is gone at once (its own test turns it on).
@@ -148,7 +154,7 @@ export function KeptTabs({ route, move, rtl, showUpdate, storeBuild, exactAlarms
       case 'hisn':
         return <HisnTab actions={actions} />;
       case 'misbaha':
-        return <MisbahaTab optionsOpen={misbahaOptions} onOptionsChange={setMisbahaOptions} />;
+        return <MisbahaTab optionsOpen={misbahaOptions} onOptionsChange={setMisbahaOptions} bring={bring} />;
     }
   };
   const shown = keep ? KEPT_TABS.filter((k) => k === at || built.includes(k)) : at ? [at] : [];

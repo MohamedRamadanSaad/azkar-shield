@@ -11,6 +11,7 @@ import { homeCardOf } from '../../domain/tasmee';
 import { suraName } from '../quranUi';
 import { ScrollHint, SectionLabel, SectionTile, SkyTile, TeachTile, WirdRing } from '../components/HomeTiles';
 import { boardIndices, essentialIndices } from '../../domain/essentials';
+import type { Quick } from '../../domain/quick';
 import { iqamaNow } from '../../domain/iqama';
 import { addDays, computeDayTimes } from '../../domain/prayerTimes';
 import { moonPhaseAt, skyState } from '../../domain/sky';
@@ -22,6 +23,7 @@ import { tintYears } from '../components/HijriYear';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { HourChip, HourRoom, WeatherChip } from '../components/WeatherChip';
 import { hourAt, isDayAt, weatherLook } from '../../domain/weather';
+import { QuickAccess } from '../quick/QuickAccess';
 import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
 import { TalibMark } from '../components/TalibScene';
 import { QuranStarIcon } from '../components/ColorIcons';
@@ -81,6 +83,8 @@ interface Props {
   onOpenQuran?: (target: { page: number; listen?: boolean; tasmee?: number }) => void;
   /** Opens «طالب العلم» (the programmes section and its reminder banner). */
   onOpenTalib?: () => void;
+  /** A shortcut of «وصول سريع». */
+  onOpenQuick?: (q: Quick) => void;
   /** «تحديث متاح»: shown first when Play offers this phone a newer build (AppShell). */
   update?: { readonly onUpdate: () => void; readonly onClose: () => void };
   /** Tests and the gallery: where the temperature comes from (useWeather). */
@@ -90,7 +94,7 @@ interface Props {
 type QuickLink = 'riyadh' | 'hadith' | 'calendar' | 'stats';
 export type QuickSection = QuickLink | 'hisn' | 'nawawi' | 'qibla';
 
-export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, update, weather, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
+export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, onOpenQuick, update, weather, exactAlarms, onOpenCalendar, onOpenSettings, onOpenSection, pickers = DEFAULT_PICKERS, stopProbe }: Props) {
   const { now, clock, settings, snapshot, summaryFor, updateSettings } = useApp();
   const ui = useUi();
   const { t, f, lang, tokens: c, rtl } = ui;
@@ -397,6 +401,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           <Text style={s.quickSub}>{t.home.quickSub(quick.done, quick.total)}</Text>
         </View>
       </Pressable>
+      {onOpenQuick ? <QuickAccess onOpen={onOpenQuick} /> : null}
       </Deferred>
 
 

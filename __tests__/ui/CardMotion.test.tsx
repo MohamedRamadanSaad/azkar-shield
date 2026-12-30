@@ -78,21 +78,35 @@ describe('Home card motion', () => {
     expect(loops.every((l) => l.stopped)).toBe(true);
   });
 
-  it('lights the dot of the card that is coming, in its colour, as the move begins (Mohamed, 26 Dec)', async () => {
+  it('draws the dots from the place of the cards themselves, all the way through a move (Mohamed, 26 and 30 Dec)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    // Moves that never end: the dots may not wait for the end.
+    // A move that never ends, so its middle can be looked at.
+    let place: Animated.Value | undefined;
     const real = Animated.timing;
-    jest.spyOn(Animated, 'timing').mockImplementation((v, cfg) => (cfg.duration === 520 ? ({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() } as never) : real(v, cfg)));
+    jest.spyOn(Animated, 'timing').mockImplementation((v, cfg) => {
+      if (cfg.duration !== 520) return real(v, cfg);
+      place = v as Animated.Value;
+      return { start: jest.fn(), stop: jest.fn(), reset: jest.fn() } as never;
+    });
     const every = jest.spyOn(global, 'setInterval');
     await renderWithApp(<QuickCarousel cards={[{ ...card('hisn'), color: '#0284C7' }, { ...card('wird'), color: '#15803D' }, card('qibla')]} />);
     await fireEvent(screen.getByTestId('home-cards-strip'), 'layout', { nativeEvent: { layout: { width: 400, height: 152 } } });
     await act(async () => undefined);
-    const dot = (key: string) => StyleSheet.flatten(screen.getByTestId(`home-cards-dot-${key}`).props.style);
-    expect(dot('hisn').backgroundColor).toBe('#0284C7');
+    const lit = (key: string) => StyleSheet.flatten(screen.getByTestId(`home-cards-lit-${key}`).props.style);
+    const all = () => ['hisn', 'wird', 'qibla'].map((k) => Number(lit(k).opacity));
+    expect(all()).toEqual([1, 0, 0]);
+    expect(lit('wird').backgroundColor).toBe('#15803D');
     const next = every.mock.calls.filter(([, ms]) => ms === QUICK_EVERY_MS).at(-1)![0] as () => void;
     await act(async () => next());
-    expect(dot('wird')).toMatchObject({ backgroundColor: '#15803D', width: 16 });
-    expect(dot('hisn').width).toBe(6);
+    await act(async () => place!.setValue(0.5));
+    expect(all()).toEqual([0.5, 0.5, 0]);
+    await act(async () => place!.setValue(1));
+    expect(all()).toEqual([0, 1, 0]);
+    // Past the last card it comes round to the first, and back before the first to the last.
+    await act(async () => place!.setValue(3));
+    expect(all()).toEqual([1, 0, 0]);
+    await act(async () => place!.setValue(-1));
+    expect(all()).toEqual([0, 0, 1]);
   });
 
   it('keeps each card a button that opens its section', async () => {

@@ -16,6 +16,7 @@ import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { cleanLibrary, DEFAULT_LIBRARY } from './library';
+import { cleanQuick } from './quick';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
 import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetShow, WidgetStyle, WidgetTheme } from './types';
@@ -120,6 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   essentials: null,
   hisnFavorites: [],
   hisnLast: null,
+  quick: [],
   riyadh: DEFAULT_RIYADH,
   library: DEFAULT_LIBRARY,
   hadithFavorites: [],
@@ -262,6 +264,7 @@ export function mergeSettings(raw: unknown): Settings {
     essentials: cleanEssentials(s.essentials),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
+    quick: cleanQuick(s.quick),
     riyadh: cleanRiyadh(s.riyadh),
     library: cleanLibrary(s.library),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),

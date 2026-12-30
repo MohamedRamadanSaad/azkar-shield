@@ -11,7 +11,7 @@
  * Each card lives a little (20 Dec, option ب): a turning star, a drifting pattern and a small motion
  * of its picture (CardMotion), all still under reduced motion.
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
@@ -40,6 +40,9 @@ const GAP = 10;
 const PEEK = 16;
 /** At the phone's normal text size; it grows with larger text, up to the cards' own 120% cap. */
 const HEIGHT = 152;
+/** A dot, and the bar of the card on view. */
+const DOT = 6;
+const BAR = 16;
 /** The turning star behind each card's picture. */
 const STAR = 190;
 export const QUICK_EVERY_MS = 4200;
@@ -68,14 +71,11 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
   // +1: towards the next card. In Arabic the next card waits on the left.
   const dir = rtl ? -1 : 1;
   const at = (i: number) => ((i % n) + n) % n;
-  /** The dots, told where a move is going the moment it begins (see Dots). */
-  const light = useRef<(at: number) => void>(() => undefined);
 
   const go = (to: 1 | -1) => {
     if (busy.current || n < 2) return;
     busy.current = true;
     const target = posRef.current + to;
-    light.current(target);
     Animated.timing(move, { toValue: target, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
       posRef.current = target;
       setPos(target);
@@ -146,8 +146,8 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
         </View>
         <Dots
           cards={cards}
-          pos={pos}
-          light={light}
+          move={move}
+          current={at(pos)}
           rtl={rtl}
           testID={testID}
           onPick={(i) => {
@@ -164,31 +164,44 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
 }
 
 /**
- * Where the strip is, and a tap jumps to that card. They change as a move begins, not when it ends: the card
- * slows into its place, so for half a second it stood there over the dot and the colour of the one before
- * (Mohamed, 26 Dec). On their own, so the cards are not drawn again in the middle of the move.
+ * Where the strip is, and a tap jumps to that card. They are drawn from the strip's own position, on the same
+ * thread as the cards: told apart from it, a dot stayed under the card before, in that card's colour, while the
+ * next one was already in its place (Mohamed, 26 and 30 Dec). So they also go with the finger.
+ *
+ * The row is laid out left to right and mirrored as a whole in Arabic. Every dot has the same small place; the
+ * lit one's bar grows out of it, and the dots after it step aside.
  */
-function Dots({ cards, pos, light, rtl, testID, onPick }: { cards: readonly QuickCard[]; pos: number; light: RefObject<(at: number) => void>; rtl: boolean; testID: string; onPick: (i: number) => void }) {
-  const [on, setOn] = useState(pos);
-  useEffect(() => setOn(pos), [pos]);
-  useEffect(() => {
-    light.current = setOn;
-  }, [light]);
+function Dots({ cards, move, current, rtl, testID, onPick }: { cards: readonly QuickCard[]; move: Animated.Value; current: number; rtl: boolean; testID: string; onPick: (i: number) => void }) {
   const n = cards.length;
-  const index = ((on % n) + n) % n;
+  const looks = useMemo(() => {
+    if (n < 2) return null;
+    const place = Animated.modulo(move, n);
+    const stops = Array.from({ length: n + 1 }, (_, k) => k);
+    const by = (at: (lit: number) => number) => place.interpolate({ inputRange: stops, outputRange: stops.map((k) => at(k % n)) });
+    return stops.slice(0, n).map((i) => ({
+      aside: by((lit) => (lit < i ? BAR - DOT : 0)),
+      lit: by((lit) => (lit === i ? 1 : 0)),
+      grow: by((lit) => (lit === i ? 1 : DOT / BAR)),
+      from: by((lit) => (lit === i ? 0 : (DOT - BAR) / 2)),
+    }));
+  }, [move, n]);
+  if (!looks) return null;
   return (
-    <View style={[styles.dots, { direction: rtl ? 'rtl' : 'ltr' }]}>
+    <View style={[styles.dots, rtl && styles.mirrored]}>
       {cards.map((c, i) => (
         <Pressable
           key={c.key}
           testID={`${testID}-dot-${c.key}`}
           accessibilityRole="button"
           accessibilityLabel={c.title}
-          accessibilityState={{ selected: i === index }}
+          accessibilityState={{ selected: i === current }}
           hitSlop={{ top: 12, bottom: 12, left: 3, right: 3 }}
           onPress={() => onPick(i)}
-          style={[styles.dot, i === index && [styles.dotOn, { backgroundColor: c.color }]]}
-        />
+        >
+          <Animated.View style={[styles.dot, { transform: [{ translateX: looks[i].aside }] }]}>
+            <Animated.View testID={`${testID}-lit-${c.key}`} style={[styles.bar, { backgroundColor: c.color, opacity: looks[i].lit, transform: [{ translateX: looks[i].from }, { scaleX: looks[i].grow }] }]} />
+          </Animated.View>
+        </Pressable>
       ))}
     </View>
   );
@@ -268,7 +281,8 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: FONTS.bold, fontSize: 13 },
   artSmall: { width: 68, height: 68, borderRadius: 16 },
   art: { width: 92, height: 92, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 5 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(120,120,120,0.35)' },
-  dotOn: { width: 16 },
+  dots: { direction: 'ltr', flexDirection: 'row', alignSelf: 'center', gap: 5, paddingEnd: BAR - DOT },
+  mirrored: { transform: [{ scaleX: -1 }] },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: 'rgba(120,120,120,0.35)' },
+  bar: { width: BAR, height: DOT, borderRadius: DOT / 2 },
 });

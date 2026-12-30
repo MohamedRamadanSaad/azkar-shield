@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AZKAR } from '../data/azkar';
 import { EMPTY_PROGRESS, sanitizeProgress } from '../domain/progress';
 import { DEFAULT_MISBAHA, sanitizeMisbaha, type MisbahaState } from '../domain/misbaha';
+import { sleepOf, type SleepProgress } from '../domain/sleepAzkar';
 import { mergeSettings } from '../domain/settings';
 import type { ProgressState, Settings } from '../domain/types';
 
@@ -10,6 +11,7 @@ export const STORAGE_KEYS = {
   progress: 'azkar.progress.v1',
   settings: 'azkar.settings.v1',
   misbaha: 'misbaha.v1',
+  sleep: 'sleep.v1',
 } as const;
 
 async function readJson(key: string): Promise<unknown> {
@@ -45,4 +47,13 @@ export async function loadMisbaha(): Promise<MisbahaState> {
 
 export async function saveMisbaha(state: MisbahaState): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEYS.misbaha, JSON.stringify(state));
+}
+
+/** «أذكار النوم»: what was said this night. */
+export async function loadSleep(now: Date): Promise<SleepProgress> {
+  return sleepOf(await readJson(STORAGE_KEYS.sleep), now);
+}
+
+export async function saveSleep(p: SleepProgress): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.sleep, JSON.stringify(p));
 }

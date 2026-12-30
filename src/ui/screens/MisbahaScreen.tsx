@@ -7,7 +7,7 @@
 import { buzz } from '../../services/haptics';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { COUNTER_SIZES, DEFAULT_MISBAHA, MISBAHA_RINGS, misbahaReducer, newTasbeehId, parseTarget, tapFeel, type CounterSize, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
+import { COUNTER_SIZES, DEFAULT_MISBAHA, MAX_TEXT, MISBAHA_RINGS, misbahaReducer, newTasbeehId, parseTarget, tapFeel, type CounterSize, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
 import Svg from 'react-native-svg';
 import { loadMisbaha, saveMisbaha } from '../../services/storage';
 import { BottomSheet } from '../components/BottomSheet';
@@ -36,6 +36,7 @@ export function MisbahaScreen({
   initialView = 'counter',
   optionsOpen,
   onOptionsChange,
+  bring,
 }: {
   load?: () => Promise<MisbahaState>;
   save?: (s: MisbahaState) => Promise<void>;
@@ -43,6 +44,8 @@ export function MisbahaScreen({
   /** The misbaha settings, opened from the header beside dark mode (Mohamed, 16 Dec). */
   optionsOpen?: boolean;
   onOptionsChange?: (open: boolean) => void;
+  /** «ذكر من الحصن»: the dhikr just chosen, to count here with the book's own number (Mohamed, 30 Dec). */
+  bring?: { readonly text: string; readonly count: number } | null;
 }) {
   const { t, f, rtl, tokens: c } = useUi();
   const m = t.misbaha;
@@ -86,6 +89,14 @@ export function MisbahaScreen({
   useEffect(() => {
     if (ready) save(state).catch(() => undefined);
   }, [state, ready, save]);
+
+  const brought = useRef<typeof bring>(null);
+  useEffect(() => {
+    if (!ready || !bring || brought.current === bring) return;
+    brought.current = bring;
+    dispatch({ type: 'bring', id: newTasbeehId(state.items, Date.now()), text: bring.text, target: bring.count });
+    setView('counter');
+  }, [bring, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cur = state.items[state.active];
   const { width: screenW, height: screenH } = useWindowDimensions();
@@ -390,7 +401,8 @@ function EditSheet({ tokens: c, item, onClose, onSave, onDelete }: { tokens: Tok
             placeholder={m.textPlaceholder}
             placeholderTextColor={c.muted}
             multiline
-            maxLength={400}
+            // A dhikr of the book may be longer than what is typed: it is never cut.
+            maxLength={Math.max(MAX_TEXT, item && item !== 'new' ? item.text.length : 0)}
             style={[styles.field, styles.fieldText, { color: c.ink, backgroundColor: c.bg }]}
           />
           <Text style={[styles.fieldLabel, { color: c.muted }]}>{`${m.targetLabel} (${m.targetHint})`}</Text>
