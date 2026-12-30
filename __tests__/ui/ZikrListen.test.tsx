@@ -3,9 +3,19 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { AZKAR_VOICE, voiceOf } from '../../src/data/azkarVoice';
+import { AZKAR_VOICE, voiceOf, voiceTimes } from '../../src/data/azkarVoice';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { at, renderWithApp } from '../helpers';
+
+// The test runner gives every sound the same number: these have their own.
+jest.mock('../../assets/azkar-voice/z04.mp3', () => 40);
+jest.mock('../../assets/azkar-voice/z04r.mp3', () => 41);
+jest.mock('../../assets/azkar-voice/z05.mp3', () => 50);
+jest.mock('../../assets/azkar-voice/z05r.mp3', () => 51);
+jest.mock('../../assets/azkar-voice/z06.mp3', () => 60);
+jest.mock('../../assets/azkar-voice/z06r.mp3', () => 61);
+jest.mock('../../assets/azkar-voice/z15.mp3', () => 150);
+jest.mock('../../assets/azkar-voice/z15r.mp3', () => 151);
 
 type Status = { playing?: boolean; currentTime?: number; duration?: number; didJustFinish?: boolean };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -37,6 +47,21 @@ describe('the dhikr read aloud', () => {
       expect(voiceOf(z, 'e')).not.toBeNull();
       if (!z.text.e) expect(voiceOf(z, 'e')).toBe(voiceOf(z, 'm'));
     }
+  });
+
+  it('says the basmala of the three suras once, before the first time only (Mohamed, 30 Dec)', () => {
+    for (const id of ['z04', 'z05', 'z06']) {
+      const z = AZKAR.find((x) => x.id === id)!;
+      expect(z.text.m).toContain('بِسْمِ');
+      const { m, again } = AZKAR_VOICE[id];
+      expect(again).toBe(m + 1);
+      for (const kind of ['m', 'e'] as const) expect(voiceTimes(z, kind, 3)).toEqual([m, again, again]);
+      expect(voiceTimes(z, 'm', 1)).toEqual([m]);
+    }
+    // The others end with the longer echo, as before.
+    const other = AZKAR.find((x) => x.id === 'z15')!;
+    expect(voiceTimes(other, 'm', 3)).toEqual([151, 151, 150]);
+    expect(Object.values(AZKAR_VOICE).filter((v) => v.basmala)).toHaveLength(3);
   });
 
   it('plays, fills its ring, pauses and goes on from its place, and is ready again at the end', async () => {

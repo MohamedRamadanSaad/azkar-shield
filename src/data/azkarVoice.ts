@@ -3,22 +3,24 @@
  * echo ending about a second and a half after the last word). `e` is the evening's own wording where it
  * differs; without it the evening card has no listen button, so the voice never says words other than those
  * on the card. `again` is the same reading with a shorter end, for all the times of a repeated dhikr but
- * the last.
+ * the last. For the three suras `again` has no basmala: it is said once, before the first time only
+ * (Mohamed, 30 Dec), so for them (`basmala`) the whole reading comes first and the others follow.
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
 interface Voice {
   readonly m: number;
   readonly e?: number;
   readonly again?: number;
+  readonly basmala?: true;
 }
 export const AZKAR_VOICE: Readonly<Record<string, Voice>> = {
   z00: { m: require('../../assets/azkar-voice/z00.mp3') },
   z01: { m: require('../../assets/azkar-voice/z01.mp3') },
   z02: { m: require('../../assets/azkar-voice/z02.mp3') },
   z03: { m: require('../../assets/azkar-voice/z03.mp3') },
-  z04: { m: require('../../assets/azkar-voice/z04.mp3'), again: require('../../assets/azkar-voice/z04r.mp3') },
-  z05: { m: require('../../assets/azkar-voice/z05.mp3'), again: require('../../assets/azkar-voice/z05r.mp3') },
-  z06: { m: require('../../assets/azkar-voice/z06.mp3'), again: require('../../assets/azkar-voice/z06r.mp3') },
+  z04: { m: require('../../assets/azkar-voice/z04.mp3'), again: require('../../assets/azkar-voice/z04r.mp3'), basmala: true },
+  z05: { m: require('../../assets/azkar-voice/z05.mp3'), again: require('../../assets/azkar-voice/z05r.mp3'), basmala: true },
+  z06: { m: require('../../assets/azkar-voice/z06.mp3'), again: require('../../assets/azkar-voice/z06r.mp3'), basmala: true },
   z07: { m: require('../../assets/azkar-voice/z07.mp3'), e: require('../../assets/azkar-voice/z07e.mp3') },
   z08: { m: require('../../assets/azkar-voice/z08.mp3'), e: require('../../assets/azkar-voice/z08e.mp3') },
   z09: { m: require('../../assets/azkar-voice/z09.mp3') },
@@ -64,6 +66,7 @@ export function voiceOf(zikr: Words, kind: 'm' | 'e'): number | null {
 export function voiceTimes(zikr: Words, kind: 'm' | 'e', times: number): number[] {
   const whole = voiceOf(zikr, kind);
   if (whole === null) return [];
-  const again = whole === AZKAR_VOICE[zikr.id].m ? (AZKAR_VOICE[zikr.id].again ?? whole) : whole;
-  return [...Array<number>(Math.max(1, times) - 1).fill(again), whole];
+  const v = AZKAR_VOICE[zikr.id];
+  const more = Array<number>(Math.max(1, times) - 1).fill(whole === v.m ? (v.again ?? whole) : whole);
+  return v.basmala ? [whole, ...more] : [...more, whole];
 }
