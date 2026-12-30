@@ -51,6 +51,7 @@ import { KeptTabs, isKept } from './shell/KeptTabs';
 import { RouteView } from './shell/RouteView';
 import { touched } from './heavy';
 import { ScreenFade, pageMoveOf, type PageMove } from './motion';
+import { CONTACT_URL } from './links';
 import { useUi } from './useUi';
 import { Onboarding } from './components/Onboarding';
 import { ReviewPrompt } from './components/ReviewPrompt';
@@ -58,8 +59,7 @@ import { useAcademyWords } from './shell/useAcademyWords';
 import { academyCups, academyFeed, checkAcademyAlerts } from '../services/academyAlerts';
 import { WinnerCup } from './components/WinnerCup';
 import { useReviewPrompt } from './shell/useReviewPrompt';
-import { rateInStore, sendFeedback } from '../services/reviewPrompt';
-import VERSION from '../../version.json';
+import { rateInStore } from '../services/reviewPrompt';
 
 export type { Route, TabKey } from './routes';
 
@@ -218,7 +218,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   useCrashReportPrompt(t);
   // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب): on the home page only, with nothing else up.
   const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded || !!win);
-  const feedback = () => sendFeedback(t.review.feedbackSubject, t.review.feedbackBody(`${VERSION.name} (${installedBuild() ?? '-'})`));
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
@@ -455,16 +454,17 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
         <ReviewPrompt
           visible={review.visible}
+          went={review.went}
           onRate={() => {
             review.answer('rate');
             void rateInStore();
           }}
-          onFeedback={() => {
+          onRated={() => review.answer('rated')}
+          onWrite={() => {
             review.answer('later');
-            feedback();
+            void Linking.openURL(CONTACT_URL).catch(() => undefined);
           }}
           onLater={() => review.answer('later')}
-          onNever={() => review.answer('never')}
         />
         {win && atHome && !adhanFor && !moreOpen && settings.onboarded ? (
           <WinnerCup

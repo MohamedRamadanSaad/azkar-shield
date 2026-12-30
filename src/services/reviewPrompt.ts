@@ -6,7 +6,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking } from 'react-native';
 import { openStorePage } from '../../modules/store-review';
 import { reviewPromptOf, type ReviewPromptState } from '../domain/reviewPrompt';
-import { SUPPORT_EMAIL } from '../ui/links';
 
 export const REVIEW_PROMPT_KEY = 'reviewPrompt.v1';
 
@@ -36,10 +35,4 @@ export async function rateInStore(): Promise<void> {
   } catch {
     await Linking.openURL(`https://play.google.com/store/apps/details?id=${PACKAGE}`).catch(() => undefined);
   }
-}
-
-/** A note to the developer, in the phone's mail app. */
-export function sendFeedback(subject: string, body: string): void {
-  const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  Linking.openURL(url).catch(() => undefined);
 }

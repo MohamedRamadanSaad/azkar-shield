@@ -12,9 +12,11 @@ import { useOnForeground } from '../useOnForeground';
 /** How long the home page settles before the card may show. */
 export const REVIEW_SETTLE_MS = 2500;
 
-export function useReviewPrompt(busy: boolean): { visible: boolean; answer: (a: ReviewAnswer) => void } {
+export function useReviewPrompt(busy: boolean): { visible: boolean; went: boolean; answer: (a: ReviewAnswer) => void } {
   const state = useRef<ReviewPromptState | null>(null);
   const [visible, setVisible] = useState(false);
+  // Gone to the store from this card: it waits behind it, and coming back he can say he has rated.
+  const [went, setWent] = useState(false);
   const [opens, setOpens] = useState(0);
 
   const noteNow = useCallback(() => {
@@ -33,7 +35,10 @@ export function useReviewPrompt(busy: boolean): { visible: boolean; answer: (a: 
     if (busy || visible) return undefined;
     const timer = setTimeout(() => {
       const s = state.current;
-      if (s && shouldAsk(s, Date.now(), false)) setVisible(true);
+      if (s && shouldAsk(s, Date.now(), false)) {
+        setWent(false);
+        setVisible(true);
+      }
     }, REVIEW_SETTLE_MS);
     return () => clearTimeout(timer);
   }, [busy, opens, visible]);
@@ -44,13 +49,15 @@ export function useReviewPrompt(busy: boolean): { visible: boolean; answer: (a: 
   }, [busy, visible]);
 
   const onAnswer = useCallback((a: ReviewAnswer) => {
-    setVisible(false);
+    if (a === 'rate') setWent(true);
+    else setVisible(false);
     const s = state.current;
-    if (!s) return;
+    // One card is one ask: put away after the store, it is not counted again.
+    if (!s || (went && a !== 'rated')) return;
     const next = answer(s, a);
     state.current = next;
     saveReviewPrompt(next);
-  }, []);
+  }, [went]);
 
-  return { visible, answer: onAnswer };
+  return { visible, went, answer: onAnswer };
 }
