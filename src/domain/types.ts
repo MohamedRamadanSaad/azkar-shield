@@ -239,6 +239,8 @@ export interface Settings {
   readonly hisnLast: number | null;
   /** «وصول سريع» on the home page: what he put there, in his order (domain/quick). */
   readonly quick: readonly import('./quick').Quick[];
+  /** The azkar of Hisn he keeps on the misbaha's button (domain/beads), in his order. */
+  readonly beadsPins: readonly string[];
   /** رياض الصالحين: favourites, notes, last page and reading size. */
   readonly riyadh: RiyadhSettings;
   /** «المكتبة الإسلامية» and «المتون» (domain/library). */

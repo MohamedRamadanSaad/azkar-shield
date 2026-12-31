@@ -1,6 +1,6 @@
 /** «وصول سريع», «أذكار النوم» and «ذكر من الحصن» (Mohamed, 30 Dec). */
 import { HISN } from '../../src/data/hisn';
-import { BEADS_AZKAR, findBeads } from '../../src/domain/beads';
+import { BEADS_AZKAR, beadsOf, cleanPins, findBeads, flipPin, pinOf, shortWords } from '../../src/domain/beads';
 import { DEFAULT_MISBAHA, misbahaReducer, sanitizeMisbaha } from '../../src/domain/misbaha';
 import { cleanQuick, flipQuick, MAX_QUICK, QUICK_SECTIONS, targetOf } from '../../src/domain/quick';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
@@ -79,6 +79,23 @@ describe('a dhikr of the book on the misbaha', () => {
     expect(BEADS_AZKAR.every((d) => d.count > 1 && texts.has(d.text))).toBe(true);
     expect(BEADS_AZKAR.some((d) => d.text.startsWith('يَجْمَعُ') || d.chapter.id === 17)).toBe(false);
     expect(BEADS_AZKAR.filter((d) => d.count === 100).length).toBeGreaterThanOrEqual(3);
+  });
+  it('keeps up to seven, once each, that the book has', () => {
+    const eight = BEADS_AZKAR.slice(0, 8).map((d) => d.key);
+    const seven = eight.reduce<readonly string[]>((p, k) => flipPin(p, k), []);
+    expect(seven).toEqual(eight.slice(0, 7));
+    expect(flipPin(seven, eight[2])).toEqual(eight.slice(0, 7).filter((_, i) => i !== 2));
+    expect(cleanPins(['27-2', '27-2', '999-1', '27-99', 'x', 5, '29-3'])).toEqual(['27-2', '29-3']);
+    expect(cleanPins('junk')).toEqual([]);
+    expect(eight.map((k) => pinOf(k)?.key)).toEqual(eight);
+  });
+  it('knows the dhikr on the counter by its words and count, and names it by its first words', () => {
+    const d = pinOf('27-2')!;
+    expect(beadsOf(d.text, 3, [])).toMatchObject({ text: d.text });
+    expect(beadsOf(d.text, 5, [])).toBeNull();
+    expect(beadsOf('كلام من عندي', 3, [])).toBeNull();
+    expect(shortWords(d.text)).toBe('قل هو الله أحد');
+    for (const x of BEADS_AZKAR) expect(shortWords(x.text)).toMatch(/^[\u0621-\u064A ]{3,22}$/);
   });
   it('looks in the whole book', () => {
     expect(findBeads('الاستخارة').length).toBeGreaterThan(0);

@@ -18,6 +18,8 @@ import { Icon } from '../components/Icon';
 import { IconButton } from '../components/IconButton';
 import { LockToggle } from '../components/LockToggle';
 import { stripOffset } from '../components/MedallionStrip';
+import { DhikrText } from '../components/DhikrText';
+import { useSuras } from '../useSuras';
 import { TapCounter } from '../components/TapCounter';
 import { TopBar } from '../components/TopBar';
 import { SEAM, TicketSeam, seamAt } from '../components/ZikrTicket';
@@ -85,6 +87,9 @@ export function SleepScreen({ onBack, load = loadSleep, save = saveSleep }: { on
     go(index + (i === 'next' ? 1 : -1));
     swipe.enter(i);
   };
+  const suras = useSuras(index, zikr.text, left, zikr.count);
+  const partY = useRef<number[]>([]);
+  const textY = useRef(0);
   const countOn = (i: number) => {
     const rest = SLEEP_AZKAR[i].count - counts[i];
     if (rest <= 0) return;
@@ -108,6 +113,14 @@ export function SleepScreen({ onBack, load = loadSleep, save = saveSleep }: { on
       return countOn(next);
     }
     if (left === 0) return step('next');
+    if (suras.at !== undefined) {
+      // The one to say now comes to the top of the card.
+      scroller.current?.scrollTo?.({ y: suras.next ? textY.current + (partY.current[suras.next] ?? 0) - 8 : 0, animated: true });
+      if (!suras.said()) {
+        if (settings.vibration.zikrCount) zikrCountHaptic();
+        return undefined;
+      }
+    }
     return countOn(index);
   };
   const say = (words: string) => {
@@ -190,7 +203,9 @@ export function SleepScreen({ onBack, load = loadSleep, save = saveSleep }: { on
               <Pressable testID="sleep-tap" accessible={false} disabled={!anywhere} onPress={tap} style={styles.grow}>
                 <View style={[styles.words, { minHeight: Math.max(0, seamAt(0, boxH) - SEAM / 2) }]}>
                   <Text testID="sleep-times" style={[styles.chip, { backgroundColor: pal.chip, color: pal.chipInk }]}>{f.times(zikr.count)}</Text>
-                  <Text testID="sleep-arabic-text" style={[styles.dhikr, { color: pal.ink, fontSize: settings.fontSize, lineHeight: Math.round(settings.fontSize * 1.85) }]}>{zikr.text}</Text>
+                  <View onLayout={(e) => { textY.current = e.nativeEvent.layout.y; }}>
+                    <DhikrText testID="sleep-arabic-text" text={zikr.text} size={settings.fontSize} lineHeight={Math.round(settings.fontSize * 1.85)} style={styles.dhikr} ink={pal.ink} accent={pal.chipInk} soft={pal.chip} part={suras.at} onPart={(i, y) => { partY.current[i] = y; }} />
+                  </View>
                   {meaning ? <Text testID="sleep-meaning" style={[styles.meaning, { color: pal.ink }, nastaliq(lang, 14)]}>{meaning.text}</Text> : null}
                 </View>
                 <TicketSeam palette={pal} />
@@ -228,6 +243,7 @@ export function SleepScreen({ onBack, load = loadSleep, save = saveSleep }: { on
                 size={short || screenW < 340 ? 72 : 84}
                 labels={{ tap: t.azkar.tap, done: t.azkar.doneTap, tapA11y: t.azkar.tapA11y, doneA11y: t.azkar.doneTapA11y, num: (n: number) => f.num(n) }}
                 countUp={up}
+                parts={suras.parts}
                 ofLabel={t.azkar.of}
               />
               <LockToggle

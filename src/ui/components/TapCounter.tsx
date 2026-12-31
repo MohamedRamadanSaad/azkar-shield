@@ -31,13 +31,16 @@ interface Props {
    */
   word?: string;
   wordA11y?: string;
+  /** A dhikr of several suras: the ring in as many pieces, and the name of the one being said (Mohamed, 31 Dec). */
+  parts?: { readonly at: number; readonly total: number; readonly name: string; readonly round: string };
 }
 
 const R = 50;
 const CIRC = 2 * Math.PI * R;
 
-export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, ring = 'plain', testID = 'tap-counter', word, wordA11y }: Props) {
+export function TapCounter({ remaining, total, palette, onPress, size = 112, labels, open = false, countUp = false, ofLabel, ring = 'plain', testID = 'tap-counter', word, wordA11y, parts: suras }: Props) {
   const done = !word && !open && remaining === 0;
+  const parts = done ? undefined : suras;
   const up = countUp && !open;
   const offset = open ? CIRC : CIRC * (total === 0 ? 0 : remaining / total);
   const pop = useRef(new Animated.Value(done ? 1 : 0)).current;
@@ -52,7 +55,7 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={word ? wordA11y ?? word : done ? labels.doneA11y : labels.tapA11y(remaining)}
+      accessibilityLabel={word ? wordA11y ?? word : done ? labels.doneA11y : parts ? `${parts.name}. ${parts.round}` : labels.tapA11y(remaining)}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -61,7 +64,9 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
       ]}
     >
       <Svg width={size} height={size} viewBox="0 0 112 112" style={StyleSheet.absoluteFill}>
-        {!open && ring !== 'plain' && (ring !== 'ticks' || total <= 100) ? (
+        {parts ? (
+          <RingPieces kind="ticks" done={parts.at} total={parts.total} ink={palette.onAccent} now />
+        ) : !open && ring !== 'plain' && (ring !== 'ticks' || total <= 100) ? (
           <RingPieces kind={ring} done={total - remaining} total={total} ink={palette.onAccent} />
         ) : (
           <>
@@ -93,12 +98,16 @@ export function TapCounter({ remaining, total, palette, onPress, size = 112, lab
           <Text testID="counter-word" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.word, { color: palette.onAccent, fontSize: Math.round(size * 0.24), lineHeight: Math.round(size * 0.36), maxWidth: Math.round(size * 0.8) }]}>
             {word}
           </Text>
+        ) : parts ? (
+          <Text testID="counter-sura" allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.word, { color: palette.onAccent, fontSize: Math.round(size * 0.22), lineHeight: Math.round(size * 0.36), maxWidth: Math.round(size * 0.8) }]}>
+            {parts.name}
+          </Text>
         ) : (
           <Text testID="remaining" allowFontScaling={false} style={[styles.count, { color: palette.onAccent, fontSize: Math.round(size * 0.3), lineHeight: Math.round(size * 0.42) }]}>
             {labels.num(up ? total - remaining : remaining)}
           </Text>
         )}
-        {word ? null : <Text maxFontSizeMultiplier={1.1} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12, maxWidth: Math.round(size * 0.74) }]}>{done ? labels.done : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>}
+        {word ? null : <Text maxFontSizeMultiplier={1.1} numberOfLines={parts ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.hint, { color: palette.onAccent, fontSize: size < 100 ? 11 : 12, maxWidth: Math.round(size * 0.74) }]}>{done ? labels.done : parts ? parts.round : up && ofLabel ? ofLabel(labels.num(total)) : labels.tap}</Text>}
       </View>
     </Pressable>
   );
@@ -117,7 +126,7 @@ const arc = (a0: number, a1: number) => {
  * 10, 100… with the current piece filling; «ticks» a piece per count (up to 100); «beads» up to
  * 33 beads that go round again, the next one larger.
  */
-export function RingPieces({ kind, done, total, ink }: { kind: MisbahaRing; done: number; total: number; ink: string }) {
+export function RingPieces({ kind, done, total, ink, now = false }: { kind: MisbahaRing; done: number; total: number; ink: string; /** The piece being said stands out from those to come. */ now?: boolean }) {
   if (kind === 'beads') {
     const n = Math.max(1, Math.min(total, 33));
     const lit = done >= total ? n : done % n;
@@ -144,7 +153,7 @@ export function RingPieces({ kind, done, total, ink }: { kind: MisbahaRing; done
         const a0 = i * step + gap / 2;
         const a1 = (i + 1) * step - gap / 2;
         return (
-          <Path key={i} testID="ring-piece" d={arc(a0, a1)} fill="none" stroke={ink} strokeOpacity={i < lit ? 1 : 0.25} strokeWidth={5} />
+          <Path key={i} testID="ring-piece" d={arc(a0, a1)} fill="none" stroke={ink} strokeOpacity={i < lit ? 1 : now && i === lit ? 0.6 : 0.25} strokeWidth={5} />
         );
       })}
       {part > 0 && lit < n ? <Path d={arc(lit * step + gap / 2, lit * step + gap / 2 + (step - gap) * part)} fill="none" stroke={ink} strokeOpacity={0.7} strokeWidth={5} /> : null}

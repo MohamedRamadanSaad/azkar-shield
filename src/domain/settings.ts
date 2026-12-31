@@ -16,6 +16,7 @@ import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { cleanLibrary, DEFAULT_LIBRARY } from './library';
+import { cleanPins } from './beads';
 import { cleanQuick } from './quick';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
@@ -122,6 +123,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hisnFavorites: [],
   hisnLast: null,
   quick: [],
+  beadsPins: [],
   riyadh: DEFAULT_RIYADH,
   library: DEFAULT_LIBRARY,
   hadithFavorites: [],
@@ -265,6 +267,7 @@ export function mergeSettings(raw: unknown): Settings {
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
     quick: cleanQuick(s.quick),
+    beadsPins: cleanPins(s.beadsPins),
     riyadh: cleanRiyadh(s.riyadh),
     library: cleanLibrary(s.library),
     hadithFavorites: cleanHadithIds(s.hadithFavorites),

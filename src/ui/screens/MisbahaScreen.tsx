@@ -5,10 +5,15 @@
  * progress, rounds, last use and an edit button; add a new one).
  */
 import { buzz } from '../../services/haptics';
-import { useEffect, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { COUNTER_SIZES, DEFAULT_MISBAHA, MAX_TEXT, MISBAHA_RINGS, misbahaReducer, newTasbeehId, parseTarget, tapFeel, type CounterSize, type MisbahaState, type Tasbeeh } from '../../domain/misbaha';
 import Svg from 'react-native-svg';
+import { beadsOf, flipPin, MAX_PINS } from '../../domain/beads';
+import { QUICK_TEXT } from '../../i18n/quick';
+import { useApp } from '../../state/AppState';
+import { DhikrText } from '../components/DhikrText';
+import { useSuras } from '../useSuras';
 import { loadMisbaha, saveMisbaha } from '../../services/storage';
 import { BottomSheet } from '../components/BottomSheet';
 import { Chevron } from '../components/Chevron';
@@ -47,7 +52,9 @@ export function MisbahaScreen({
   /** «ذكر من الحصن»: the dhikr just chosen, to count here with the book's own number (Mohamed, 30 Dec). */
   bring?: { readonly text: string; readonly count: number } | null;
 }) {
-  const { t, f, rtl, tokens: c } = useUi();
+  const { t, f, rtl, lang, tokens: c } = useUi();
+  const { settings, updateSettings } = useApp();
+  const w = QUICK_TEXT[lang];
   const m = t.misbaha;
   const [state, dispatch] = useReducer(misbahaReducer, DEFAULT_MISBAHA);
   const [ready, setReady] = useState(false);
@@ -103,8 +110,16 @@ export function MisbahaScreen({
   // The text box's real size, once laid out: the text never grows past what it holds.
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const size = cur ? Math.min(textSize(cur.text, screenW, screenH), box ? fitInBox(cur.text, box.w, box.h) : 99) : 30;
+  const words = useRef<ScrollViewInstance>(null);
+  const partY = useRef<number[]>([]);
+  const suras = useSuras(cur?.id ?? '', cur?.text ?? '', cur ? cur.target - cur.count : 1, cur?.target ?? 1);
   const tap = () => {
     if (!cur) return;
+    if (suras.at !== undefined) words.current?.scrollTo?.({ y: suras.next ? partY.current[suras.next] ?? 0 : 0, animated: true });
+    if (suras.at !== undefined && !suras.said()) {
+      if (state.tapHaptics) buzz('tap');
+      return;
+    }
     const feel = tapFeel(cur);
     dispatch({ type: 'tap', now: Date.now() });
     if (feel === 'interval') {
@@ -126,11 +141,32 @@ export function MisbahaScreen({
   const toggleLock = () => {
     const next = !tapAnywhere;
     dispatch({ type: 'set', patch: { tapAnywhere: next } });
-    setLockHint(next ? m.tapAnywhereOn : m.tapAnywhereOff);
+    say(next ? m.tapAnywhereOn : m.tapAnywhereOff);
+  };
+  const say = (words: string) => {
+    setLockHint(words);
     if (hintTimer.current) clearTimeout(hintTimer.current);
     hintTimer.current = setTimeout(() => setLockHint(null), LOCK_HINT_MS);
   };
   const narrow = screenW < 360;
+
+  const book = useMemo(() => (cur ? beadsOf(cur.text, cur.target, settings.beadsPins) : null), [cur?.text, cur?.target, settings.beadsPins]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pinned = !!book && settings.beadsPins.includes(book.key);
+  const flip = () => {
+    if (!book) return;
+    if (!pinned && settings.beadsPins.length >= MAX_PINS) return say(w.pinsFull);
+    updateSettings((s) => ({ ...s, beadsPins: flipPin(s.beadsPins, book.key) }));
+  };
+
+  // A dhikr of the book: kept on the misbaha's button, or taken off it, from here (Mohamed, 31 Dec). On a short phone it
+  // follows the words, so they keep their room.
+  const tall = screenH >= 720;
+  const pin = book ? (
+    <Pressable testID="misbaha-pin" accessibilityRole="button" onPress={flip} style={({ pressed }) => [styles.pin, { backgroundColor: pinned ? 'transparent' : c.accentSoft, borderColor: pinned ? c.line : c.accentSoft }, pressed && styles.pressed]}>
+      <Icon name={pinned ? 'trash' : 'star'} size={17} color={pinned ? c.muted : c.accent} />
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.pinText, { color: pinned ? c.muted : c.accent }]}>{pinned ? w.unpin : w.pin}</Text>
+    </Pressable>
+  ) : null;
 
   const seg = { track: c.cardAlt, active: c.accent, activeInk: c.onAccent, ink: c.muted };
   const startDir = rtl ? 'right' : 'left';
@@ -168,13 +204,14 @@ export function MisbahaScreen({
               </Pressable>
             </View>
 
-            <ScrollView style={styles.textBox} contentContainerStyle={styles.textInner} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width - 48, h: e.nativeEvent.layout.height - 24 })}>
+            <ScrollView ref={words} style={styles.textBox} contentContainerStyle={styles.textInner} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width - 48, h: e.nativeEvent.layout.height - 24 })}>
               <Pressable testID="misbaha-text-tap" accessible={false} disabled={!tapAnywhere} onPress={tap} style={styles.textTap}>
-                <Text testID="misbaha-text" style={[styles.tasbeeh, { color: c.ink, fontSize: size, lineHeight: Math.round(size * 1.75) }]}>
-                  {cur.text}
-                </Text>
+                <DhikrText testID="misbaha-text" text={cur.text} size={size} lineHeight={Math.round(size * 1.75)} style={styles.tasbeeh} ink={c.ink} accent={c.accent} soft={c.accentSoft} ground={c.card} part={suras.at} onPart={(i, y) => { partY.current[i] = y; }} />
               </Pressable>
+              {tall ? null : pin}
             </ScrollView>
+
+            {tall ? pin : null}
 
             <Pressable testID="misbaha-card-tap" accessible={false} disabled={!tapAnywhere} onPress={tap}>
               <View style={styles.statsRow}>
@@ -202,6 +239,7 @@ export function MisbahaScreen({
                 ring={state.ring}
                 countUp
                 ofLabel={m.of}
+                parts={suras.parts}
                 labels={{ tap: m.tap, done: m.tap, tapA11y: () => m.tapA11y(f.num(cur.count), f.num(cur.target)), doneA11y: m.roundDone, num: (n) => f.num(n) }}
               />
               {/* The tap lock on the counter's end side, as on the azkar card. */}
@@ -472,6 +510,9 @@ const styles = StyleSheet.create({
   posPill: { minHeight: MIN_TOUCH, paddingHorizontal: 16, borderRadius: RADIUS.pill, justifyContent: 'center' },
   posText: { fontFamily: FONTS.bold, fontSize: 15 },
   textBox: { flex: 1 },
+  pin: { alignSelf: 'center', maxWidth: '92%', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, borderRadius: MIN_TOUCH / 2, borderWidth: 1, marginVertical: 6 },
+  pressed: { opacity: 0.8 },
+  pinText: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 23 },
   textInner: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   tasbeeh: { fontFamily: FONTS.quranBold, textAlign: 'center', writingDirection: 'rtl' },
   statsRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, paddingTop: 4 },

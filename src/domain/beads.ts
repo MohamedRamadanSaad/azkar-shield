@@ -3,6 +3,7 @@
  * gives it. First those the book says more than once, each once; a search looks in the whole book.
  */
 import { HISN } from '../data/hisn';
+import { dhikrBlocks } from './dhikrBlocks';
 import { searchable, type HisnChapter } from './hisn';
 
 export interface BeadsDhikr {
@@ -34,4 +35,35 @@ export function findBeads(query: string): readonly BeadsDhikr[] {
   const q = searchable(query);
   if (!q) return BEADS_AZKAR;
   return once([...ALL].filter((d) => searchable(d.text).includes(q) || searchable(d.chapter.title).includes(q)).sort((a, b) => b.count - a.count)).slice(0, 60);
+}
+
+/** Those he keeps on the misbaha's button, to open at once (Mohamed, 31 Dec: up to seven). */
+export const MAX_PINS = 7;
+export function pinOf(key: string): BeadsDhikr | null {
+  const m = /^(\d{1,3})-(\d{1,3})$/.exec(key);
+  const c = m ? HISN[Number(m[1]) - 1] : undefined;
+  const i = Number(m?.[2]);
+  return c?.items[i] ? of(c, i) : null;
+}
+export const cleanPins = (raw: unknown): readonly string[] => (Array.isArray(raw) ? [...new Set(raw.filter((k): k is string => typeof k === 'string' && pinOf(k) !== null))].slice(0, MAX_PINS) : []);
+/** Puts it last, or takes it away; a full list stays as it is. */
+export const flipPin = (pins: readonly string[], key: string): readonly string[] => (pins.includes(key) ? pins.filter((k) => k !== key) : pins.length >= MAX_PINS ? pins : [...pins, key]);
+
+/** The book's dhikr that a tasbeeh on the counter is: the one he pinned, or the first with these words and this count. */
+export function beadsOf(text: string, count: number, pins: readonly string[]): BeadsDhikr | null {
+  const words = searchable(text);
+  const same = (d: BeadsDhikr | null): d is BeadsDhikr => !!d && d.count === count && searchable(d.text) === words;
+  return pins.map(pinOf).find(same) ?? ALL.find(same) ?? null;
+}
+
+/** Its first words, without vowel marks, to stand under an icon; of the Quran in it, not of the basmala before it. */
+export function shortWords(text: string): string {
+  const ayat = dhikrBlocks(text).find((b) => b.kind === 'ayat');
+  const words = (ayat?.kind === 'ayat' ? ayat.ayat[0].text : text).replace(/[\u064B-\u0652\u0670\u0640]/g, '').replace(/[^\u0621-\u064A\s]/g, ' ').trim().split(/\s+/);
+  let out = words[0] ?? '';
+  for (const w of words.slice(1, 5)) {
+    if (out.length + w.length > 21) break;
+    out += ` ${w}`;
+  }
+  return out;
 }
