@@ -4,7 +4,7 @@
  * fifth. Each card takes its place from it on the phone's own thread, so a move draws nothing: the cards on both
  * sides are ready before they are asked for.
  */
-import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform } from 'react-native';
 import { deferral } from './deferred';
 import { useReducedMotion } from './useBreath';
@@ -23,9 +23,14 @@ export function dragPlace(from: number, dx: number, width: number, rtl: boolean,
   return p < 0 ? p * EDGE_RESIST : p > last ? last + (p - last) * EDGE_RESIST : p;
 }
 
-/** The cards kept ready: the one read and its neighbours. */
-export function readyAround(at: number, count: number, beside: boolean): number[] {
-  return (beside ? [at - 1, at, at + 1] : [at]).filter((p) => p >= 0 && p < count);
+/** The cards kept on each side: one to be seen coming, and one more, so a second swipe finds its card too. */
+export const REACH = 2;
+/** A move is over: what it left to be made is made now, a card at a time. */
+export const REST_MS = 380;
+
+/** The cards kept ready: the one read and `reach` on each side of it. */
+export function readyAround(at: number, count: number, reach: number): number[] {
+  return Array.from({ length: 2 * reach + 1 }, (_, i) => at - reach + i).filter((p) => p >= 0 && p < count);
 }
 
 /** The style of the card at `p` for the place read. */
@@ -69,27 +74,33 @@ export function useDeck({ position, count, list, rtl, width, onMove }: Options) 
     else Animated.spring(place, { toValue: to, velocity: speed, stiffness: 150, damping: 23, mass: 1, useNativeDriver: true }).start();
   });
 
-  // The neighbours are drawn after the move, when there is time for them.
-  const later = useDeferredValue(position);
-  const at = deferral.on && later < count ? later : position;
+  // Nothing is made while a card moves: its neighbours come once it rests. A move past what is ready is made at once.
+  const [made, setMade] = useState({ at: position, reach: 0 });
+  const near = deferral.on && Math.abs(position - made.at) < Math.max(1, made.reach);
+  const at = near ? made.at : position;
+  const reach = deferral.on ? made.reach : 0;
+  useEffect(() => {
+    if (!deferral.on || (made.at === position && made.reach === REACH)) return undefined;
+    const id = setTimeout(() => setMade((m) => ({ at: position, reach: Math.min(REACH, m.reach + 1) })), REST_MS);
+    return () => clearTimeout(id);
+  }, [position, made]);
   const wasList = useRef(list);
   useEffect(() => {
-    if (at !== position) return;
     if (wasList.current !== list) {
       wasList.current = list;
-      target.current = at;
+      target.current = position;
       place.stopAnimation();
-      place.setValue(at);
-    } else if (target.current !== at) {
+      place.setValue(position);
+    } else if (target.current !== position) {
       // Moved from elsewhere: a medallion, a restart, the voice.
-      const far = at - target.current;
+      const far = position - target.current;
       if (Math.abs(far) > 1) {
         place.stopAnimation();
-        place.setValue(at - Math.sign(far) * NEAR);
+        place.setValue(position - Math.sign(far) * NEAR);
       }
-      glide(at);
+      glide(position);
     }
-  }, [at, position, list]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [position, list]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const drag = useStable((dx: number) => place.setValue(dragPlace(target.current, dx, width, rtl, count)));
   const release = useStable((dx: number, vx: number) => {
@@ -109,6 +120,6 @@ export function useDeck({ position, count, list, rtl, width, onMove }: Options) 
     }),
   ).current;
 
-  const ready = useMemo(() => readyAround(at, count, deferral.on), [at, count]);
+  const ready = useMemo(() => readyAround(at, count, reach), [at, count, reach]);
   return { place, glide, panHandlers: responder.panHandlers, ready };
 }

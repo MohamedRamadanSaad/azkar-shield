@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
-import { joinLists, LIST_LANGS, searchBook, searchTitles, SUBJECTS, subjectsOf, type LibraryBook, type ListLang, type Subject, type TextHit } from '../../domain/library';
+import { inLang, joinLists, LIST_LANGS, searchBook, searchTitles, SUBJECTS, subjectsOf, type LibraryBook, type ListLang, type Subject, type TextHit } from '../../domain/library';
 import { searchable } from '../../domain/hisn';
 import { isRtl } from '../../domain/types';
 import { listSep } from '../../i18n/format';
@@ -145,10 +145,10 @@ export function LibraryScreen({ onAll, onBook, onPlace }: { onAll: (ask: { subje
   const [query, setQuery] = useState('');
   useBackStep(!!query, () => setQuery(''));
   const count = (n: number) => w.count(n, f.num(n));
-  // Whatever its language, what is on the phone or saved has its own shelf.
+  // What is on the phone or saved has its own shelf, in the language chosen like the others (Mohamed, 31 Dec).
   const every = useMemo(() => joinLists(books, Object.values(lists).flatMap((l) => l ?? [])), [books, lists]);
-  const here = useMemo(() => every.filter(isHere), [every, isHere]);
-  const saved = useMemo(() => settings.library.saved.flatMap((id) => every.find((b) => b.id === id) ?? []), [every, settings.library.saved]);
+  const here = useMemo(() => inLang(every, lang).filter(isHere), [every, lang, isHere]);
+  const saved = useMemo(() => inLang(settings.library.saved.flatMap((id) => every.find((b) => b.id === id) ?? []), lang), [every, lang, settings.library.saved]);
   const shelves = useMemo(() => {
     const by = new Map<Subject, LibraryBook[]>();
     for (const b of all) {
@@ -226,15 +226,15 @@ function ListLost({ lang }: { lang: ListLang }) {
 export function AllBooksScreen({ subject, by, mine, onBook }: { subject?: Subject; by?: string; mine?: 'here' | 'saved'; onBook: OpenBook }) {
   const { w, v, f, tokens: c } = useWords();
   const { settings } = useApp();
-  const { books, lists, all, isHere, waiting } = useShelves();
+  const { books, lists, all, lang, isHere, waiting } = useShelves();
   const [query, setQuery] = useState('');
   useBackStep(!!query, () => setQuery(''));
   const q = useLater(query.trim(), 200);
   const own = useMemo(() => {
     if (!mine) return all.filter((b) => (!subject || subjectsOf(b).includes(subject)) && (!by || b.by.includes(by)));
     const every = joinLists(books, Object.values(lists).flatMap((l) => l ?? []));
-    return mine === 'here' ? every.filter(isHere) : settings.library.saved.flatMap((id) => every.find((b) => b.id === id) ?? []);
-  }, [all, books, lists, subject, by, mine, isHere, settings.library.saved]);
+    return inLang(mine === 'here' ? every.filter(isHere) : settings.library.saved.flatMap((id) => every.find((b) => b.id === id) ?? []), lang);
+  }, [all, lang, books, lists, subject, by, mine, isHere, settings.library.saved]);
   const shown = useMemo(() => (q ? searchTitles(own, q, 400).flatMap((x) => (x.at === undefined ? [x.book] : [])) : own), [own, q]);
   const name = mine === 'here' ? v.mine : mine === 'saved' ? v.saved : by ? v.by(by) : subject ? v.subjects[subject] : v.allBooks;
   return (

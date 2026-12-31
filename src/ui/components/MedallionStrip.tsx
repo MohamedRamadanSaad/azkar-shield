@@ -40,6 +40,15 @@ export function stripOffset(count: number, position: number, cell: number, viewW
   return Math.max(0, Math.min(max, fromLeft * cell - (viewW - cell) / 2));
 }
 
+/** One medallion: a move draws again only the one left and the one reached. */
+const Cell = memo(function Cell({ i, p, zikr, kind, lit, current, hint, palette, size, cell, label, onPick }: { i: number; p: number; zikr: Zikr; kind: SessionKind; lit: boolean; current: boolean; hint: string; palette: Palette; size: number; cell: number; label: string; onPick: (position: number) => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: current }} onPress={() => onPick(p)} style={[styles.cell, { width: cell, height: cell }]}>
+      <Medallion testID={`medal-${i}`} icon={zikr.icon} kind={kind} lit={lit} current={current} essential={zikr.essential} hint={hint} palette={palette} size={size} sparkleOffset={(i % 8) / 8} />
+    </Pressable>
+  );
+});
+
 /** The same medallions lit: a count that completes nothing changes nothing here. */
 const same = (a: Props, b: Props) =>
   (Object.keys(a) as (keyof Props)[]).every((k) => a[k] === b[k] || (k === 'lit' && a.lit.length === b.lit.length && a.lit.every((v, i) => v === b.lit[i])) || (k === 'indices' && a.indices.length === b.indices.length && a.indices.every((v, i) => v === b.indices[i])));
@@ -57,32 +66,9 @@ export const MedallionStrip = memo(function MedallionStrip({ azkar = AZKAR, lit,
     first.current = false;
   }, [position, viewW, indices.length, cell, rtl]);
 
-  const items = indices.map((i, p) => {
-    const current = i === currentIndex;
-    return (
-      <Pressable
-        key={i}
-        accessibilityRole="button"
-        accessibilityLabel={itemLabel(p)}
-        accessibilityState={{ selected: current }}
-        onPress={() => onPick(p)}
-        style={[styles.cell, { width: cell, height: cell }]}
-      >
-        <Medallion
-          testID={`medal-${i}`}
-          icon={azkar[i].icon}
-          kind={kind}
-          lit={lit[i]}
-          current={current}
-          essential={azkar[i].essential}
-          hint={essentialHint}
-          palette={palette}
-          size={size}
-          sparkleOffset={(i % 8) / 8}
-        />
-      </Pressable>
-    );
-  });
+  const items = indices.map((i, p) => (
+    <Cell key={i} i={i} p={p} zikr={azkar[i]} kind={kind} lit={lit[i]} current={i === currentIndex} hint={essentialHint} palette={palette} size={size} cell={cell} label={itemLabel(p)} onPick={onPick} />
+  ));
 
   return (
     <ScrollView

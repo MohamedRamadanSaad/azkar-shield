@@ -160,8 +160,8 @@ export function KeptTabs({ route, move, rtl, showUpdate, storeBuild, exactAlarms
   const shown = keep ? KEPT_TABS.filter((k) => k === at || built.includes(k)) : at ? [at] : [];
   return (
     <>
-      {shown.map((name) => (
-        <HeldApp key={name} active={name === at}>
+      {shown.map((name, turn) => (
+        <HeldApp key={name} active={name === at} turn={turn}>
           <Activity mode={name === at ? 'visible' : 'hidden'}>
             <ScreenFade testID={name === at ? 'screen-fade' : undefined} move={move} rtl={rtl}>
               {page(name)}

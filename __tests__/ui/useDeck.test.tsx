@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Animated } from 'react-native';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { deferral } from '../../src/ui/deferred';
-import { BESIDE, dragPlace, readyAround, slotStyle } from '../../src/ui/useDeck';
+import { BESIDE, dragPlace, readyAround, REST_MS, slotStyle } from '../../src/ui/useDeck';
 import * as Card from '../../src/ui/components/ZikrTicket';
 import { renderWithApp } from '../helpers';
 
@@ -18,9 +18,9 @@ describe('the deck', () => {
   });
 
   it('keeps the card read and its neighbours', () => {
-    expect(readyAround(0, 5, true)).toEqual([0, 1]);
-    expect(readyAround(3, 5, true)).toEqual([2, 3, 4]);
-    expect(readyAround(3, 5, false)).toEqual([3]);
+    expect(readyAround(0, 5, 1)).toEqual([0, 1]);
+    expect(readyAround(3, 6, 2)).toEqual([1, 2, 3, 4, 5]);
+    expect(readyAround(3, 5, 0)).toEqual([3]);
   });
 
   it('puts the next card on the left in Arabic, small and faint, whole when it is read', () => {
@@ -38,17 +38,21 @@ describe('the deck', () => {
     const seam = jest.spyOn(Card, 'TicketSeam');
     try {
       await renderWithApp(<AzkarScreen initialKind="m" initialAt={3} />);
-      await act(() => new Promise((ok) => setTimeout(ok, 120)));
-      expect(screen.getAllByTestId('zikr-text', { includeHiddenElements: true })).toHaveLength(3);
+      expect(screen.getAllByTestId('zikr-text', { includeHiddenElements: true })).toHaveLength(1); // the page opens with its card alone
+      for (let i = 0; i < 3; i += 1) await act(() => new Promise((ok) => setTimeout(ok, REST_MS + 60)));
+      expect(screen.getAllByTestId('zikr-text', { includeHiddenElements: true })).toHaveLength(5);
       expect(screen.getAllByTestId('zikr-text')).toHaveLength(1);
       seam.mockClear();
       await fireEvent.press(screen.getByTestId('tap-counter'));
       await act(() => new Promise((ok) => setTimeout(ok, 60)));
       expect(seam).not.toHaveBeenCalled();
+      const title = screen.getByTestId('zikr-title').props.children;
       await fireEvent.press(screen.getByTestId('next'));
-      await act(() => new Promise((ok) => setTimeout(ok, 120)));
-      expect(new Set(seam.mock.calls.map(() => 1)).size).toBeLessThanOrEqual(1);
-      expect(screen.getAllByTestId('zikr-text', { includeHiddenElements: true })).toHaveLength(3);
+      expect(screen.getByTestId('zikr-title').props.children).not.toBe(title);
+      expect(seam).not.toHaveBeenCalled(); // the move itself makes nothing
+      await act(() => new Promise((ok) => setTimeout(ok, REST_MS + 60)));
+      expect(seam).toHaveBeenCalled();
+      expect(screen.getAllByTestId('zikr-text', { includeHiddenElements: true })).toHaveLength(5);
     } finally {
       deferral.on = false;
       seam.mockRestore();
