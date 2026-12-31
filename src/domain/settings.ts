@@ -2,7 +2,7 @@
 import { cleanClassReminder, NO_CLASSES } from './academyFollow';
 import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
-import { DEFAULT_HIDDEN, LEGACY_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
+import { DEFAULT_HIDDEN, cleanCounts, cleanHidden, wasDefaultHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
 import { cleanOwn } from './own';
 import { cleanHadithIds } from './hadith';
@@ -30,7 +30,7 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 7;
+export const SETTINGS_VERSION = 8;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
@@ -265,9 +265,7 @@ export function mergeSettings(raw: unknown): Settings {
         : null,
     counts: cleanCounts(s.counts),
     order: cleanOrder(s.order),
-    // Settings saved before 5 Dec have no `hidden`: they keep the default of that time (LEGACY_HIDDEN),
-    // so the azkar switched on by default on 20 Dec only reach new installs. A saved list is kept as is.
-    hidden: s.hidden === undefined ? (typeof s.settingsVersion === 'number' ? LEGACY_HIDDEN : DEFAULT_HIDDEN) : cleanHidden(s.hidden),
+    hidden: mergeHidden(s),
     essentials: cleanEssentials(s.essentials),
     own: cleanOwn(s.own),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
@@ -368,6 +366,17 @@ function mergeNudge(s: Partial<Settings>): boolean {
   const beforeV7 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 7;
   if (beforeV7) return true;
   return typeof s.azkarNudge === 'boolean' ? s.azkarNudge : DEFAULT_SETTINGS.azkarNudge;
+}
+
+/**
+ * Every dhikr is on from version 8 (Mohamed, 31 Dec), for those who already use the app too: a list the app itself had
+ * switched off turns on once. A list the user made is kept, and from version 8 so is any list.
+ */
+function mergeHidden(s: Partial<Settings>): readonly string[] {
+  if (s.hidden === undefined) return DEFAULT_HIDDEN;
+  const hidden = cleanHidden(s.hidden);
+  const beforeV8 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 8;
+  return beforeV8 && wasDefaultHidden(hidden) ? DEFAULT_HIDDEN : hidden;
 }
 
 function mergeReminder(raw: unknown, kind: SessionKind): AzkarReminder {

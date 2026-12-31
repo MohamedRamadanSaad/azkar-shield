@@ -17,23 +17,19 @@ export const defaultRepeat = (id: string): number => DEFAULTS.get(id) ?? 1;
 
 const NO_COUNTS: RepeatCounts = {};
 const NO_HIDDEN: readonly string[] = [];
-/**
- * Off by default for a new install: the azkar of the app that حصن المسلم does not list in its
- * morning and evening chapters (Mohamed, 5 Dec). They stay in the list and can be switched on in
- * «إعدادات الأذكار». On by default since 20 Dec (Mohamed): z03 خواتيم البقرة، z25 من غضبه وعقابه،
- * z26 من كل شيطان وهامة (z16 حسبي الله was never off). Still off: z01 أول البقرة، z12 تمام النعمة
- * (ابن السني)، z13 الهم والحزن، z14 التوكل، z28 يا رب لك الحمد.
- */
-export const DEFAULT_HIDDEN: readonly string[] = ['z01', 'z12', 'z13', 'z14', 'z28'];
-/**
- * The default before 20 Dec. Settings saved by an earlier version without a `hidden` list keep it,
- * so nothing switches on for someone already using the app.
- */
-export const LEGACY_HIDDEN: readonly string[] = ['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28'];
-
+/** Every dhikr is on to begin with (Mohamed, 31 Dec); each can be switched off in «إعدادات الأذكار». */
+export const DEFAULT_HIDDEN: readonly string[] = [];
 const sameIds = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
-/** Whether the switched-off azkar are a default (today's or the one before 20 Dec), not the user's own choice. */
-export const isDefaultHidden = (hidden: readonly string[]): boolean => sameIds(hidden, DEFAULT_HIDDEN) || sameIds(hidden, LEGACY_HIDDEN);
+/**
+ * What the app itself switched off before: until 20 Dec, and from then to 31 Dec (azkar that حصن المسلم does not list in
+ * its morning and evening chapters). Settings that hold exactly one of them were not chosen by the user.
+ */
+const FORMER_HIDDEN: readonly (readonly string[])[] = [
+  ['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28'],
+  ['z01', 'z12', 'z13', 'z14', 'z28'],
+];
+export const wasDefaultHidden = (hidden: readonly string[]): boolean => FORMER_HIDDEN.some((f) => sameIds(hidden, f));
+export const isDefaultHidden = (hidden: readonly string[]): boolean => hidden.length === 0;
 const cache = new WeakMap<RepeatCounts, Map<string, readonly Zikr[]>>();
 
 /**

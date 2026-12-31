@@ -5,7 +5,7 @@
  */
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { DEFAULT_HIDDEN, cleanHidden, toggleHidden, userAzkar } from '../../src/domain/azkarCounts';
+import { cleanHidden, toggleHidden, userAzkar } from '../../src/domain/azkarCounts';
 import { essentialIndices, orderedIndices, visibleIndices } from '../../src/domain/essentials';
 import { summarize } from '../../src/domain/progress';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
@@ -58,8 +58,8 @@ describe('إيقاف ذكر', () => {
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: ['z04', 'z00'] })));
   });
 
-  it('«إظهار الكل» switches every zikr on, «استعادة الأصل» back to the book\'s default (Mohamed, 5 and 31 Dec)', async () => {
-    const { services } = await renderWithApp(<AzkarSettingsPanel />, { settings: DEFAULT_SETTINGS });
+  it('«إظهار الكل» switches every zikr on, as the list begins (Mohamed, 5 and 31 Dec)', async () => {
+    const { services } = await renderWithApp(<AzkarSettingsPanel />, { settings: { ...DEFAULT_SETTINGS, hidden: ['z01', 'z12', 'z13', 'z14', 'z28'] } });
     await fireEvent.press(screen.getByTestId('counts-open'));
     expect(screen.getByTestId('counts-show-all-hint').props.children).toBe('الظاهر ٢٨ من ٣٣');
     await fireEvent.press(screen.getByTestId('counts-show-all'));
@@ -67,10 +67,9 @@ describe('إيقاف ذكر', () => {
     expect(screen.queryByTestId('counts-show-all')).toBeNull();
     await fireEvent.press(screen.getByTestId('counts-save'));
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: [] })));
+    // Every dhikr on is how the list begins, so there is nothing to put back.
     await fireEvent.press(screen.getByTestId('counts-open'));
-    await fireEvent.press(screen.getByTestId('counts-reset'));
-    await fireEvent.press(screen.getByTestId('counts-save'));
-    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hidden: DEFAULT_HIDDEN })));
+    expect(screen.queryByTestId('counts-reset')).toBeNull();
   });
 
   it('a tap on the title opens the zikr\'s text with its on/off button (Mohamed, 5 Dec)', async () => {
