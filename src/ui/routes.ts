@@ -32,7 +32,7 @@ export type Route =
   | { name: 'hadith' }
   | { name: 'riyadh' }
   | { name: 'riyadhBook'; book: number }
-  | { name: 'riyadhChapter'; page: number; hadith?: number }
+  | { name: 'riyadhChapter'; page: number; hadith?: number; y?: number }
   | { name: 'hadithCat'; id: number; back: Route }
   | { name: 'nawawi'; back: Route }
   | { name: 'talib'; back: Route }

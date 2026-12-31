@@ -6,11 +6,11 @@
  *
  * Cost: the whole strip shares two native-driven clocks (the slow turn and a short beat), so the
  * JS thread does nothing per frame. The clocks stop when the app leaves the foreground, when the
- * home screen is left (the carousel unmounts) and under the system's reduced motion, where every
+ * home screen is left and under the system's reduced motion, where every
  * card rests in its still pose.
  */
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { createContext, memo, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { Animated, Easing, Image, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
 import { atEnd } from '../sides';
 import { useAppActive } from '../useAppActive';
@@ -83,10 +83,36 @@ function useClocks(): Clocks {
 /** A smooth swell for one beat: rest, full, rest. */
 const SWELL = { inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: [0, 0.7, 1, 0.7, 0] };
 
-/** The star and the drifting pattern, behind a card's words and picture. */
-export function CardBackdrop({ size, testID }: { size: number; testID?: string }) {
-  return <Backdrop slow={useClocks().slow} size={size} testID={testID} />;
-}
+const PATTERN = require('../../../assets/cards/pattern.png') as ImageSourcePropType;
+const STAR = require('../../../assets/cards/star.png') as ImageSourcePropType;
+/** The pattern's picture, in points: whole tiles, so it meets itself at its edges. */
+const SHEET = { width: 480, height: 280 };
+
+/**
+ * The star and the drifting pattern, behind a card's words and picture. Two pictures that every card shares: drawn as
+ * shapes, each card had the phone paint its whole pattern again as it came in, in the middle of the swipe (31 Dec).
+ * `alive`: only the cards that can be seen move.
+ */
+export const CardBackdrop = memo(function CardBackdrop({ size, alive = true, testID }: { size: number; alive?: boolean; testID?: string }) {
+  const { slow } = useClocks();
+  const { rtl } = useUi();
+  const { width } = useWindowDimensions();
+  const moves = useMemo(() => {
+    const drift = slow.interpolate({ inputRange: [0, 1], outputRange: [0, -DRIFT] });
+    return { pattern: { transform: [{ translateX: drift }, { translateY: drift }] }, star: { transform: [{ rotate: slow.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] } };
+  }, [slow]);
+  const sheets = Math.ceil((width + 2 * DRIFT) / SHEET.width);
+  return (
+    <View testID={testID} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Animated.View style={[styles.pattern, styles.sheets, alive ? moves.pattern : null]}>
+        {Array.from({ length: sheets }, (_, i) => <Image key={i} source={PATTERN} fadeDuration={0} style={SHEET} />)}
+      </Animated.View>
+      <Animated.View style={[styles.star, atEnd(rtl, -24), { width: size, height: size, marginTop: -size / 2 }, alive ? moves.star : null]}>
+        <Image source={STAR} fadeDuration={0} style={{ width: size, height: size }} />
+      </Animated.View>
+    </View>
+  );
+});
 
 /** The same on a clock of its own; the pattern alone without `star`. */
 export function Backdrop({ slow, size, star = true, testID }: { slow: Animated.Value; size: number; star?: boolean; testID?: string }) {
@@ -124,13 +150,13 @@ export function Backdrop({ slow, size, star = true, testID }: { slow: Animated.V
 }
 
 /** A card's picture with its small motion. */
-export function CardArt({ kind, children }: { kind: CardMotionKind; children: ReactNode }) {
+export function CardArt({ kind, alive = true, children }: { kind: CardMotionKind; alive?: boolean; children: ReactNode }) {
   const { beat } = useClocks();
   const swell = beat.interpolate(SWELL);
   return (
     <>
-      <Animated.View style={[styles.fill, { transform: transformOf(kind, beat, swell) }]}>{children}</Animated.View>
-      {kind === 'shine' ? <Shine beat={beat} /> : null}
+      <Animated.View style={[styles.fill, alive ? { transform: transformOf(kind, beat, swell) } : null]}>{children}</Animated.View>
+      {alive && kind === 'shine' ? <Shine beat={beat} /> : null}
     </>
   );
 }
@@ -166,6 +192,7 @@ const styles = StyleSheet.create({
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   // Wider on both sides: the phone swaps left and right in a right-to-left layout (sides.ts).
   pattern: { position: 'absolute', top: 0, left: -DRIFT, right: -DRIFT, bottom: -DRIFT },
+  sheets: { flexDirection: 'row', direction: 'ltr' },
   star: { position: 'absolute', top: '50%' },
   shine: { position: 'absolute', top: -10, bottom: -10, width: 22, backgroundColor: 'rgba(255,255,255,0.28)' },
 });

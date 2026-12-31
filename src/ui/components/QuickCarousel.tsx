@@ -4,6 +4,11 @@
  * at the sides, sliding by itself to the next every few seconds; a finger drags it either way.
  * «طالب العلم» comes first. Still while touched, and with reduced motion it never moves by itself.
  *
+ * How it moves (31 Dec: «بطيئة جدًا ومش سلسة», and a user's report of cards that did not answer): the strip is the phone's own
+ * sideways scroll, so the finger is followed by the phone and not by our code, and nothing here can hold it. The cards
+ * are a ring (domain/ring), each made once; the phone puts each one beside the strip's place as it scrolls. A swipe
+ * therefore makes no card and draws nothing again.
+ *
  * The strip is laid out left to right whatever the language (its own `direction: 'ltr'`), so the
  * phone's swap of left and right in Arabic (sides.ts) cannot move it; the next card comes from the
  * side a line of text runs towards: the left in Arabic, the right otherwise.
@@ -11,8 +16,9 @@
  * Each card lives a little (20 Dec, option ب): a turning star, a drifting pattern and a small motion
  * of its picture (CardMotion), all still under reduced motion.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { memo, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, AppState, Pressable, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { awayFrom, nearest, ringOf, slotAt } from '../../domain/ring';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
@@ -43,9 +49,13 @@ const HEIGHT = 152;
 /** A dot, and the bar of the card on view. */
 const DOT = 6;
 const BAR = 16;
+/** Rounds added before the remainder is taken, so it is never taken of a number below zero. */
+const PLUS = 1000;
 /** The turning star behind each card's picture. */
 const STAR = 190;
 export const QUICK_EVERY_MS = 4200;
+/** The strip has settled when it said nothing for this long. */
+const SETTLED_MS = 140;
 
 export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonly QuickCard[]; testID?: string }) {
   const { t, rtl } = useUi();
@@ -53,114 +63,138 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
   const { fontScale } = useWindowDimensions();
   const height = Math.round(HEIGHT * Math.min(Math.max(fontScale, 1), 1.2));
   const [w, setW] = useState(0);
-  /**
-   * The strip's position counts on and is never reset (Mohamed, 17 Dec: «رعشة» after each move):
-   * each card keeps its own place, keyed by its absolute position, so nothing jumps when a
-   * move ends. Resetting to 0 on the UI thread before the new slots arrived drew a frame with
-   * the cards one place back.
-   */
-  const [pos, setPos] = useState(0);
-  const posRef = useRef(0);
-  posRef.current = pos;
-  const move = useRef(new Animated.Value(0)).current;
-  const busy = useRef(false);
-  const held = useRef(0);
   const n = cards.length;
+  const ring = useMemo(() => ringOf(n), [n]);
   const cardW = Math.max(0, w - 2 * (PEEK + GAP));
   const step = cardW + GAP;
-  // +1: towards the next card. In Arabic the next card waits on the left.
-  const dir = rtl ? -1 : 1;
-  const at = (i: number) => ((i % n) + n) % n;
+  // In Arabic the next card waits on the left: the strip is read from its other end.
+  const placeOf = (pos: number) => (rtl ? ring.length - 1 - pos : pos) * step;
+  const now = useRef<ReadonlyMap<string, QuickCard>>(new Map());
+  now.current = new Map(cards.map((c) => [c.key, c]));
+  const scroller = useRef<ScrollViewInstance>(null);
+  const scrollX = useRef(new Animated.Value(0)).current;
+  /** The strip's position, told by the phone as it scrolls: `move` drives what is drawn, `pos` is its last whole value. */
+  const move = useMemo(() => {
+    const at = Animated.divide(scrollX, step || 1);
+    return rtl ? Animated.subtract(ring.length - 1, at) : at;
+  }, [scrollX, step, rtl, ring]);
+  const pos = useRef(ring.start);
+  const held = useRef(0);
+  const [current, setCurrent] = useState(0);
 
-  const go = (to: 1 | -1) => {
-    if (busy.current || n < 2) return;
-    busy.current = true;
-    const target = posRef.current + to;
-    Animated.timing(move, { toValue: target, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
-      posRef.current = target;
-      setPos(target);
-      busy.current = false;
-    });
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  /** The only drawing a swipe asks for, once it is over: which card is read aloud, and which ones move. */
+  const rested = () => {
+    clearTimeout(settle.current);
+    settle.current = setTimeout(() => startTransition(() => setCurrent(slotAt(latest.current.ring, pos.current))), SETTLED_MS);
   };
-  const goRef = useRef(go);
-  goRef.current = go;
+  const goTo = (to: number, animated: boolean) => {
+    pos.current = to;
+    rested();
+    scroller.current?.scrollTo?.({ x: placeOf(to), animated });
+    if (!animated) scrollX.setValue(placeOf(to));
+  };
+  const latest = useRef({ goTo, step, rtl, ring });
+  latest.current = { goTo, step, rtl, ring };
 
-  // Hidden in the middle of a move (the page is kept, shell/KeptTabs), it comes back square on its card.
+  // First laid out, turned, or its cards changed: square on its card.
   useEffect(() => {
-    busy.current = false;
-    move.setValue(posRef.current);
-    return () => move.stopAnimation();
-  }, [move]);
+    if (w) goTo(ring.start + slotAt(ring, Math.min(current, Math.max(0, ring.slots - 1))), false);
+  }, [w, rtl, ring]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+        useNativeDriver: true,
+        listener: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          const { step: s, rtl: r, ring: g } = latest.current;
+          if (!s) return;
+          const at = Math.round(e.nativeEvent.contentOffset.x / s);
+          pos.current = r ? g.length - 1 - at : at;
+          rested();
+        },
+      }),
+    [scrollX], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const touched = () => {
+    held.current = Date.now();
+  };
 
   useEffect(() => {
     if (still || n < 2 || !w) return;
     const id = setInterval(() => {
-      if (Date.now() - held.current > QUICK_EVERY_MS * 2) goRef.current(1);
+      if (AppState.currentState !== 'background' && Date.now() - held.current > QUICK_EVERY_MS * 2) latest.current.goTo(pos.current + 1, true);
     }, QUICK_EVERY_MS);
     return () => clearInterval(id);
   }, [still, n, w]);
 
-  const pan = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
-      onPanResponderGrant: () => {
-        held.current = Date.now();
-      },
-      onPanResponderMove: (_e, g) => {
-        held.current = Date.now();
-        if (!busy.current && stepRef.current) move.setValue(posRef.current + Math.max(-1, Math.min(1, (-g.dx * dirRef.current) / stepRef.current)));
-      },
-      onPanResponderRelease: (_e, g) => {
-        held.current = Date.now();
-        const p = stepRef.current ? (-g.dx * dirRef.current) / stepRef.current : 0;
-        if (p > 0.25) goRef.current(1);
-        else if (p < -0.25) goRef.current(-1);
-        else Animated.timing(move, { toValue: posRef.current, duration: 220, useNativeDriver: true }).start();
-      },
-    }),
-  ).current;
-  const stepRef = useRef(step);
-  stepRef.current = step;
-  const dirRef = useRef(dir);
-  dirRef.current = dir;
-
-  const centre = (w - cardW) / 2;
   return (
     <CardMotionProvider>
       <View testID={testID} style={styles.wrap}>
         <View testID={`${testID}-strip`} style={[styles.strip, { height }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-          <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
-          {w > 0
-            ? [-1, 0, 1, 2].map((slot) => {
-                const abs = pos + slot;
-                const card = cards[at(abs)];
-                const x = Animated.multiply(Animated.subtract(abs, move), step * dir);
+          {w > 0 ? (
+            <Animated.ScrollView
+              ref={scroller}
+              testID={`${testID}-scroll`}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              overScrollMode="never"
+              // One card a swipe, and square on it.
+              snapToInterval={step}
+              decelerationRate="fast"
+              disableIntervalMomentum
+              scrollEnabled={n > 1}
+              contentOffset={{ x: placeOf(pos.current), y: 0 }}
+              onScroll={onScroll}
+              scrollEventThrottle={32}
+              onScrollBeginDrag={touched}
+              onScrollEndDrag={touched}
+              contentContainerStyle={{ width: (ring.length - 1) * step + w, height }}
+            >
+              {Array.from({ length: ring.slots }, (_, slot) => {
+                const card = cards[slot % n];
+                const away = awayFrom(ring, slot, current);
                 return (
-                  <Animated.View key={abs} style={[styles.slot, { width: cardW, left: centre, transform: [{ translateX: x }] }]}>
-                    <Card card={card} rtl={rtl} open={t.home.cardOpen} current={slot === 0} testID={`home-card-${card.key}${slot === 0 ? '' : `-${slot}`}`} />
-                  </Animated.View>
+                  <Slot key={`${card.key}${slot < n ? '' : `-${Math.floor(slot / n)}`}`} slot={slot} slots={ring.slots} last={ring.length - 1} move={move} step={step} rtl={rtl} width={cardW} left={(w - cardW) / 2}>
+                    <Card card={card} now={now} rtl={rtl} open={t.home.cardOpen} current={away === 0} alive={Math.abs(away) <= 1} testID={`home-card-${card.key}${away === 0 ? '' : `-${away}`}`} />
+                  </Slot>
                 );
-              })
-            : null}
-          </View>
+              })}
+            </Animated.ScrollView>
+          ) : null}
         </View>
         <Dots
           cards={cards}
           move={move}
-          current={at(pos)}
+          current={current % n}
           rtl={rtl}
           testID={testID}
           onPick={(i) => {
-            held.current = Date.now();
-            const target = posRef.current - at(posRef.current) + i;
-            posRef.current = target;
-            move.setValue(target);
-            setPos(target);
+            touched();
+            goTo(nearest(ring, i, pos.current), true);
           }}
         />
       </View>
     </CardMotionProvider>
   );
+}
+
+/** The strip's position as the phone reckons it. */
+type StripPlace = ReturnType<typeof Animated.divide> | ReturnType<typeof Animated.subtract>;
+
+/**
+ * A card's place in the strip: the copy of it nearest to where the strip is. The number changes only when the card is out
+ * of sight, half a ring away, so what is seen is the phone's own scroll and nothing else.
+ */
+function Slot({ slot, slots, last, move, step, rtl, width, left, children }: { slot: number; slots: number; last: number; move: StripPlace; step: number; rtl: boolean; width: number; left: number; children: ReactNode }) {
+  const x = useMemo(() => {
+    const at = move as unknown as Animated.Value;
+    const away = Animated.subtract(Animated.modulo(Animated.subtract(slot + slots / 2 + slots * PLUS, at), slots), slots / 2);
+    const place = Animated.add(at, away);
+    return Animated.multiply(rtl ? Animated.subtract(last, place) : place, step);
+  }, [slot, slots, last, move, step, rtl]);
+  return <Animated.View style={[styles.slot, { width, left, transform: [{ translateX: slots > 1 ? x : 0 }] }]}>{children}</Animated.View>;
 }
 
 /**
@@ -171,11 +205,11 @@ export function QuickCarousel({ cards, testID = 'home-cards' }: { cards: readonl
  * The row is laid out left to right and mirrored as a whole in Arabic. Every dot has the same small place; the
  * lit one's bar grows out of it, and the dots after it step aside.
  */
-function Dots({ cards, move, current, rtl, testID, onPick }: { cards: readonly QuickCard[]; move: Animated.Value; current: number; rtl: boolean; testID: string; onPick: (i: number) => void }) {
+function Dots({ cards, move, current, rtl, testID, onPick }: { cards: readonly QuickCard[]; move: StripPlace; current: number; rtl: boolean; testID: string; onPick: (i: number) => void }) {
   const n = cards.length;
   const looks = useMemo(() => {
     if (n < 2) return null;
-    const place = Animated.modulo(move, n);
+    const place = Animated.modulo(move as unknown as Animated.Value, n);
     const stops = Array.from({ length: n + 1 }, (_, k) => k);
     const by = (at: (lit: number) => number) => place.interpolate({ inputRange: stops, outputRange: stops.map((k) => at(k % n)) });
     return stops.slice(0, n).map((i) => ({
@@ -207,7 +241,22 @@ function Dots({ cards, move, current, rtl, testID, onPick }: { cards: readonly Q
   );
 }
 
-function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: boolean; open: string; current: boolean; testID: string }) {
+/** What a card shows; what it opens is asked for when it is pressed. */
+const sameCard = (a: CardProps, b: CardProps) =>
+  a.current === b.current && a.alive === b.alive && a.rtl === b.rtl && a.open === b.open && a.testID === b.testID &&
+  a.card.key === b.card.key && a.card.title === b.card.title && a.card.sub === b.card.sub && a.card.color === b.card.color && a.card.progress === b.card.progress && !a.card.onHide === !b.card.onHide;
+interface CardProps {
+  readonly card: QuickCard;
+  /** The cards as the page has them now, by key. */
+  readonly now: { readonly current: ReadonlyMap<string, QuickCard> };
+  readonly rtl: boolean;
+  readonly open: string;
+  readonly current: boolean;
+  readonly alive: boolean;
+  readonly testID: string;
+}
+
+const Card = memo(function Card({ card, now, rtl, open, current, alive, testID }: CardProps) {
   const { width, fontScale } = useWindowDimensions();
   // Narrow phones: a smaller picture leaves the words their width; with large text on the
   // smallest phones, no picture at all.
@@ -221,14 +270,14 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
       accessibilityElementsHidden={!current}
       importantForAccessibility={current ? 'auto' : 'no-hide-descendants'}
       aria-hidden={!current}
-      onPress={card.onOpen}
-      onLongPress={card.onHide}
+      onPress={() => now.current.get(card.key)?.onOpen()}
+      onLongPress={card.onHide ? () => now.current.get(card.key)?.onHide?.() : undefined}
       accessibilityHint={card.onHide ? card.hideHint : undefined}
       accessibilityActions={card.onHide ? [{ name: 'longpress', label: card.hideHint }] : undefined}
-      onAccessibilityAction={card.onHide ? (e) => e.nativeEvent.actionName === 'longpress' && card.onHide?.() : undefined}
+      onAccessibilityAction={card.onHide ? (e) => e.nativeEvent.actionName === 'longpress' && now.current.get(card.key)?.onHide?.() : undefined}
       style={({ pressed }) => [styles.card, { backgroundColor: card.color, direction: rtl ? 'rtl' : 'ltr', opacity: pressed ? 0.9 : 1 }]}
     >
-      <CardBackdrop size={STAR} testID={`${testID}-backdrop`} />
+      <CardBackdrop size={STAR} alive={alive} testID={`${testID}-backdrop`} />
       <View style={styles.text}>
         {card.progress === undefined ? (
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.2} style={styles.title}>
@@ -256,12 +305,12 @@ function Card({ card, rtl, open, current, testID }: { card: QuickCard; rtl: bool
       </View>
       {bare ? null : (
         <View style={[styles.art, small && styles.artSmall]}>
-          <CardArt kind={MOTION_OF[card.key] ?? 'sway'}>{card.art}</CardArt>
+          <CardArt kind={MOTION_OF[card.key] ?? 'sway'} alive={alive}>{card.art}</CardArt>
         </View>
       )}
     </Pressable>
   );
-}
+}, sameCard);
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },

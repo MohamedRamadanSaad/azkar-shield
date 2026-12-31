@@ -13,6 +13,7 @@ import { riyadhTitle } from '../../data/riyadhI18n';
 import { bookIndexOf, searchTitles, type RiyadhBook, type RiyadhTocEntry } from '../../domain/riyadh';
 import { useApp } from '../../state/AppState';
 import { RIYADH_BOOKS, RIYADH_STAR, bookTitle } from '../screens/RiyadhScreen';
+import { runThen } from '../motion';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
 import { SECTION_COLORS } from './ColorTile';
@@ -53,7 +54,7 @@ export function RiyadhDrawer({ visible, onClose, page, book, onOpen }: Props) {
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => {
-    Animated.timing(slide, { toValue: 0, duration: 160, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onClose());
+    runThen(Animated.timing(slide, { toValue: 0, duration: 160, easing: Easing.in(Easing.cubic), useNativeDriver: true }), 160, () => onClose());
   };
   const choose = (p: number) => {
     onClose();

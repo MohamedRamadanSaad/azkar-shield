@@ -1,10 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { bookSpans, chapterOfPage, cleanCatalog, cleanChapters, cleanIndex, cleanInfo, cleanLibrary, DEFAULT_LIBRARY, dropMark, joinLists, markAt, marksOf, onSubject, putMark, readable, readAt, searchBook, searchTitles, type BookChapter } from '../../src/domain/library';
+import { bookSpans, chapterOfPage, cleanCatalog, cleanChapters, cleanIndex, cleanInfo, cleanLibrary, cleanSame, listLang, DEFAULT_LIBRARY, dropMark, joinLists, markAt, marksOf, onSubject, putMark, readable, readAt, searchBook, searchTitles, type BookChapter } from '../../src/domain/library';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 import { LIBRARY_TEXT } from '../../src/i18n/library';
 import { BEFORE_TEXT } from '../../src/i18n/libraryBefore';
 import { SHELVES_TEXT } from '../../src/i18n/libraryShelves';
-import { aboutBook, bookInfo, bringBook, drawnPage, isWhole, newBooks, newCatalog, readBook, removeBook, savedBooks, savedCatalog, sendComment } from '../../src/services/library';
+import { aboutBook, bookInfo, bringBook, drawnPage, isWhole, newBooks, newCatalog, readBook, removeBook, sameBooks, savedBooks, savedCatalog, sendComment } from '../../src/services/library';
 import { setLibrary } from '../../src/ui/library/useLibrary';
 import { BackHandler, Linking, Share } from 'react-native';
 import { AppShell } from '../../src/ui/AppShell';
@@ -18,7 +18,7 @@ jest.mock('../../src/services/library', () => ({
   coverUrl: (b: { id: number }) => `https://x/covers/${b.id}.webp`,
   pageUri: (b: { id: number }, p: number) => `file:///${b.id}-${p}.webp`,
   savedBooks: jest.fn(), newBooks: jest.fn(), bringBook: jest.fn(), readBook: jest.fn(), bookNow: () => null, removeBook: jest.fn(),
-  savedCatalog: jest.fn(), newCatalog: jest.fn(), isWhole: jest.fn(), drawnPage: jest.fn(), keepDrawn: jest.fn(), aboutBook: jest.fn(), bookInfo: jest.fn(), sendComment: jest.fn(),
+  savedCatalog: jest.fn(), newCatalog: jest.fn(), isWhole: jest.fn(), drawnPage: jest.fn(), keepDrawn: jest.fn(), aboutBook: jest.fn(), bookInfo: jest.fn(), sendComment: jest.fn(), sameBooks: jest.fn(async () => new Map()),
   pageOf: (b: { id: number }) => `https://site/books/${b.id}`,
 }));
 
@@ -367,21 +367,47 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     expect(gone).toHaveBeenCalled();
   });
 
-  it('the books of another language by one press, kept for the next time; what is on the phone or saved stands first whatever its language', async () => {
+  it('the books of another language by one press, kept while the app stays in its own; what is on the phone or saved follows the language chosen', async () => {
     const onAll = jest.fn();
-    const { services } = await renderWithApp(<LibraryScreen onAll={onAll} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13), settings: withKept({ 1: 5 }, { saved: [70] }) });
+    const { services } = await renderWithApp(<LibraryScreen onAll={onAll} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13), settings: withKept({ 1: 5, 90: 0 }, { saved: [70] }) });
     await waitFor(() => expect(screen.getByTestId('shelf-saved')).toBeTruthy());
     expect(screen.getByTestId('shelf-here')).toBeTruthy();
-    await press('library-lang-en');
-    await waitFor(() => expect(screen.getByTestId('book-90')).toBeTruthy());
-    expect([last(services).lang, !!screen.getByTestId('shelf-here'), !!screen.getByTestId('shelf-saved'), screen.queryByTestId('shelf-t')]).toEqual(['en', true, true, null]);
     await press('shelf-all-here');
     expect(onAll).toHaveBeenCalledWith({ mine: 'here' });
+    await press('library-lang-en');
+    await waitFor(() => expect(screen.getByTestId('shelf-here')).toBeTruthy());
+    // The English book of the phone, and nothing of the Arabic ones.
+    expect([last(services).lang, last(services).langIn, screen.queryByTestId('shelf-saved'), screen.queryByTestId('shelf-t')]).toEqual(['en', 'ar', null, null]);
+    expect(screen.queryByTestId('book-1')).toBeNull();
+  });
+
+  it('a language chosen in the library while the app was in another one is left with it', () => {
+    const l = { ...DEFAULT_LIBRARY, lang: 'ur' as const, langIn: 'ur' as const };
+    expect([listLang(l, 'ur'), listLang(l, 'ar'), listLang({ ...l, langIn: null }, 'ar'), listLang({ ...l, langIn: 'ar' }, 'ar')]).toEqual(['ur', 'ar', 'ar', 'ur']);
+  });
+
+  it('a book the source has in other languages asks which of them come, this one chosen already', async () => {
+    jest.mocked(sameBooks).mockResolvedValue(cleanSame({ same: { 70: { en: 90, xx: 5 }, 71: {}, x: { en: 3 }, 72: null } }));
+    setLibrary({ books, lists: { ar: list, en: english }, state: 'fresh' });
+    const onRead = jest.fn();
+    await renderWithApp(<BookScreen id={70} onRead={onRead} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
+    await act(async () => undefined);
+    await press('book-start');
+    expect(jest.mocked(bringBook)).not.toHaveBeenCalled();
+    const on = (l: string) => screen.getByTestId(`book-lang-${l}`).props.accessibilityState.checked;
+    expect([on('ar'), on('en')]).toEqual([true, false]);
+    await press('book-lang-en');
+    await press('book-langs-go');
+    await waitFor(() => expect(onRead).toHaveBeenCalled());
+    await waitFor(() => expect(jest.mocked(bringBook).mock.calls.map(([b]) => b.id)).toEqual([70, 90]));
+    jest.mocked(sameBooks).mockResolvedValue(new Map());
   });
 
   it('a book of another language that is on the phone is found in that language’s kept list', async () => {
     jest.mocked(savedCatalog).mockImplementation(async (l) => (l === 'en' ? { books: english, old: false } : null));
     await renderWithApp(<LibraryScreen onAll={jest.fn()} onBook={jest.fn()} onPlace={jest.fn()} />, { now: at(13), settings: withKept({ 90: 0 }) });
+    await waitFor(() => expect(jest.mocked(savedCatalog).mock.calls.some(([l]) => l === 'en')).toBe(true));
+    await press('library-lang-en');
     await waitFor(() => expect(screen.getByTestId('shelf-here')).toBeTruthy());
     expect(jest.mocked(newCatalog).mock.calls.map(([l]) => l)).toEqual(['ar']);
   });

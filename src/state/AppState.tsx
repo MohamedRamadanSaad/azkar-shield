@@ -299,14 +299,15 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
   );
 }
 
-/** How long the state must be quiet before a hidden page takes it in. */
+/** How long the state must be quiet before a hidden page takes it in, and the time between one hidden page and the next: a change of language draws each of them whole. */
 export const HOLD_MS = 800;
+export const HOLD_STEP_MS = 300;
 
 /**
  * The state for a page kept but not shown (shell/KeptTabs): live while `active`; hidden, the last one
  * it saw, brought up to date once nothing has changed for a moment. A shown page never waits.
  */
-export function HeldApp({ active, children }: { active: boolean; children: React.ReactNode }) {
+export function HeldApp({ active, turn = 0, children }: { active: boolean; turn?: number; children: React.ReactNode }) {
   const live = useContext(AppContext);
   const [held, setHeld] = useState(live);
   useEffect(() => {
@@ -314,9 +315,9 @@ export function HeldApp({ active, children }: { active: boolean; children: React
       setHeld(live);
       return undefined;
     }
-    const id = setTimeout(() => setHeld(live), HOLD_MS);
+    const id = setTimeout(() => setHeld(live), HOLD_MS + turn * HOLD_STEP_MS);
     return () => clearTimeout(id);
-  }, [active, live]);
+  }, [active, live, turn]);
   const value = active ? live : held;
   const look = useLookOf(value?.settings ?? DEFAULT_SETTINGS);
   return (

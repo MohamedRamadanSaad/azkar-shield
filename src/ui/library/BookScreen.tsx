@@ -2,9 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
 import { searchable } from '../../domain/hisn';
-import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type BookYear, type LibraryBook, type Subject } from '../../domain/library';
+import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type BookYear, type LibraryBook, type ListLang, type Subject } from '../../domain/library';
 import { listSep } from '../../i18n/format';
 import { BEFORE_TEXT } from '../../i18n/libraryBefore';
+import { LIST_NAMES } from '../../i18n/libraryShelves';
 import { aboutBook, coverUrl, pageOf, sendComment } from '../../services/library';
 import { useApp } from '../../state/AppState';
 import { BottomSheet } from '../components/BottomSheet';
@@ -17,7 +18,7 @@ import { Before, useBookInfo } from './Before';
 import { Cover, COVER_SHAPE, Turning } from './Cover';
 import { cameFrom } from './grow';
 import { Shelf, useWords } from './LibraryScreens';
-import { useBook, useLibrary, useShelves } from './useLibrary';
+import { bookIn, useBook, useLibrary, othersOf, useOthersSoon, useShelves } from './useLibrary';
 
 export const MARK_COLOR = '#C2410C';
 
@@ -144,6 +145,10 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
   const can = readable(book);
   const here = isHere(book);
   const part = coming[id];
+  useOthersSoon(can && !here);
+  const [others, setOthers] = useState<readonly (readonly [ListLang, number])[]>([]);
+  const [to, setTo] = useState<{ at: number; block?: number; y?: number } | null>(null);
+  const [picked, setPicked] = useState<readonly number[]>([id]);
   const lib = settings.library;
   const saved = lib.saved.includes(id);
   const stopped = lib.at[id];
@@ -153,7 +158,28 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
   const go = async (at: number, block?: number, y?: number) => {
     if (here) return onRead(at, block, y);
     if (part !== undefined) return;
+    // The source has it in other languages too: he says which (Mohamed, 31 Dec), this one chosen already.
+    const also = await othersOf(book);
+    if (also.length) {
+      setOthers(also);
+      setPicked([id]);
+      setTo({ at, block, y });
+      return;
+    }
     if (await bring(book)) onRead(at, block, y);
+  };
+  const bringPicked = async () => {
+    const place = to;
+    setTo(null);
+    const mine = picked.includes(id);
+    const rest = others.filter(([, x]) => picked.includes(x));
+    const read = mine ? await bring(book) : false;
+    if (read && place) onRead(place.at, place.block, place.y);
+    // One after the other, while he reads.
+    for (const [l, x] of rest) {
+      const b = await bookIn(l, x);
+      if (b) await bring(b);
+    }
   };
   const open = (url: string) => void Linking.openURL(url).catch(() => undefined);
   const start = stopped === undefined || stoppedAt === undefined ? placeOf(book, 0) : book.kind === 'pages' ? Math.min(stopped, book.pages) : stoppedAt;
@@ -216,6 +242,15 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
                 </Pressable>
               </>
             )}
+            {/* His own notes come before all that is said of the book (Mohamed, 31 Dec): one look, one press. */}
+            {marks.length ? (
+              <>
+                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.notes}</Text>
+                <View testID="book-marks" style={[softCard(c, 18), styles.marks]}>
+                  {marks.map((m) => <MarkRow key={m.id} book={book} mark={m} page={book.kind === 'pages' ? f.num(m.at) : undefined} c={c} onPress={() => void go(m.at, m.b, m.y)} />)}
+                </View>
+              </>
+            ) : null}
             {!book.reserved && book.files?.length ? (
               <View testID="book-files" style={styles.files}>
                 {book.files.length > 1 ? <Text style={[styles.heading, styles.whole, { color: c.ink }]}>{v.download}</Text> : null}
@@ -267,14 +302,6 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
               </>
             ) : null}
             {info ? <Before book={book} info={chapters ? { ...info, index: [], indexPages: [] } : info} onPage={(page) => void go(page)} /> : null}
-            {marks.length ? (
-              <>
-                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.notes}</Text>
-                <View testID="book-marks" style={[softCard(c, 18), styles.marks]}>
-                  {marks.map((m) => <MarkRow key={m.id} book={book} mark={m} page={book.kind === 'pages' ? f.num(m.at) : undefined} c={c} onPress={() => void go(m.at, m.b, m.y)} />)}
-                </View>
-              </>
-            ) : null}
             {chapters ? <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{w.index}</Text> : null}
             {book.toc.length > 12 ? (
               <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
@@ -302,6 +329,23 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
           </View>
         }
       />
+      <BottomSheet visible={to !== null} onClose={() => setTo(null)} background={c.card} rtl={rtl} testID="book-langs-sheet">
+        <Text accessibilityRole="header" style={[styles.ask, { color: c.ink }]}>{v.bringTitle}</Text>
+        <Text testID="book-langs-ask" style={[styles.langsAsk, { color: c.muted }]}>{v.bringOthers}</Text>
+        {([[book.lang ?? 'ar', id], ...others] as const).map(([l, x]) => {
+          const on = picked.includes(x);
+          return (
+            <Pressable key={x} testID={`book-lang-${l}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={LIST_NAMES[l]} onPress={() => setPicked(on ? picked.filter((p) => p !== x) : [...picked, x])} style={[styles.langRow, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : c.bg }]}>
+              <View style={[styles.tick, { borderColor: on ? c.accent : c.muted, backgroundColor: on ? c.accent : 'transparent' }]}>{on ? <Icon name="check" size={15} color={c.onAccent} strokeWidth={3} /> : null}</View>
+              <Text testID="library-lang-latin" style={[styles.langName, { color: c.ink }]}>{LIST_NAMES[l]}</Text>
+            </Pressable>
+          );
+        })}
+        <Pressable testID="book-langs-go" accessibilityRole="button" accessibilityState={{ disabled: !picked.length }} disabled={!picked.length} onPress={() => void bringPicked()} style={[styles.start, { backgroundColor: c.accent }, !picked.length && styles.off]}>
+          <Icon name="download" size={20} color={c.onAccent} />
+          <Text style={[styles.startText, { color: c.onAccent }]}>{v.bringNow}</Text>
+        </Pressable>
+      </BottomSheet>
       <CommentSheet book={book} visible={commenting} onClose={() => setCommenting(false)} lang={lang === 'ar' ? 'ar' : 'en'} />
       <BottomSheet visible={asking} onClose={() => setAsking(false)} background={c.card} rtl={rtl} testID="book-remove-sheet">
         <Text style={[styles.ask, { color: c.ink }]}>{w.removeAsk}</Text>
@@ -370,6 +414,11 @@ function CommentSheet({ book, visible, onClose, lang }: { book: LibraryBook; vis
 }
 
 const styles = StyleSheet.create({
+  langsAsk: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5 },
+  tick: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  langName: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 16, lineHeight: 26 },
+  off: { opacity: 0.45 },
   pressed: { opacity: 0.75 },
   list: { paddingHorizontal: 16, paddingBottom: 28 },
   headGap: { gap: 12, paddingBottom: 10 },

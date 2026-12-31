@@ -4,8 +4,8 @@
  * keeps coming from page to page.
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { joinLists, LIST_LANGS, type LibraryBook, type ListLang } from '../../domain/library';
-import { bringBook, newBooks, newCatalog, removeBook, savedBooks, savedCatalog } from '../../services/library';
+import { joinLists, LIST_LANGS, listLang, readable, type LibraryBook, type ListLang } from '../../domain/library';
+import { bringBook, newBooks, newCatalog, removeBook, sameBooks, savedBooks, savedCatalog } from '../../services/library';
 import { useApp } from '../../state/AppState';
 
 export interface LibraryState {
@@ -133,18 +133,18 @@ export function useLibrary() {
   return { ...s, isHere, bring, drop };
 }
 
-/** Every book of the language he looks at: ours first in Arabic, then the source's list. */
-export function useShelves() {
+/** Every book of the language he looks at (`own`: of the app's language): ours first in Arabic, then the source's list. */
+export function useShelves(own = false) {
   const { settings, updateSettings } = useApp();
   const lib = useLibrary();
-  const lang: ListLang = settings.library.lang ?? settings.language;
+  const lang: ListLang = own ? settings.language : listLang(settings.library, settings.language);
   const list = lib.lists[lang];
   const { kept, saved } = settings.library;
   useEffect(() => {
     void loadList(lang).then(() => findKept([...Object.keys(kept).map(Number), ...saved]));
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = useMemo(() => joinLists(lang === 'ar' ? lib.books : [], list ?? []), [lang, lib.books, list]);
-  const setLang = useCallback((l: ListLang) => updateSettings((s) => ({ ...s, library: { ...s.library, lang: l } })), [updateSettings]);
+  const setLang = useCallback((l: ListLang) => updateSettings((s) => ({ ...s, library: { ...s.library, lang: l, langIn: s.language } })), [updateSettings]);
   return { ...lib, all, lang, setLang, waiting: !list && lib.listing === lang, lost: !list && lib.lost === lang };
 }
 
@@ -152,7 +152,7 @@ export function useShelves() {
 export function useBook(id: number): LibraryBook | undefined {
   const { books, lists } = useLibrary();
   const { settings } = useApp();
-  const lang: ListLang = settings.library.lang ?? settings.language;
+  const lang: ListLang = listLang(settings.library, settings.language);
   const known = books.some((b) => b.id === id) || Object.values(lists).some((l) => l?.some((b) => b.id === id));
   useEffect(() => {
     if (!known) void loadList(lang).then(() => findKept([id]));
@@ -162,4 +162,26 @@ export function useBook(id: number): LibraryBook | undefined {
     const own = books.find((b) => b.id === id);
     return own ? joinLists([own], listed ? [listed] : [])[0] : listed;
   }, [books, lists, id]);
+}
+
+/** How long a press waits for the list of languages before the book comes without the question. */
+const OTHERS_MS = 1500;
+/** The book in the other languages of the library; none when that is not known in time. */
+export async function othersOf(book: LibraryBook): Promise<readonly (readonly [ListLang, number])[]> {
+  const late = new Promise<null>((ok) => { setTimeout(() => ok(null), OTHERS_MS); });
+  const all = await Promise.race([sameBooks(), late]);
+  return all?.get(book.id) ?? [];
+}
+/** Asked for with the page, so that a press finds it. */
+export function useOthersSoon(wanted: boolean): void {
+  useEffect(() => {
+    if (wanted) void sameBooks();
+  }, [wanted]);
+}
+
+/** A book of another language's list, once that list has come; undefined when it has not, or has no file to bring. */
+export async function bookIn(lang: ListLang, id: number): Promise<LibraryBook | undefined> {
+  if (!now.lists[lang]) await loadList(lang);
+  const b = now.lists[lang]?.find((x) => x.id === id);
+  return b && readable(b) ? b : undefined;
 }

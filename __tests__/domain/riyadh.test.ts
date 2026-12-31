@@ -9,6 +9,7 @@ import {
   blockText,
   bookIndexOf,
   cleanRiyadh,
+  placeAt,
   DEFAULT_RIYADH,
   exportNotes,
   groupByBook,
@@ -148,6 +149,8 @@ describe('favourites and notes', () => {
       favHadiths: [1],
       notes: { '5': 'نية' },
       last: 6,
+      at: null,
+      mark: null,
       font: 4,
       seen: false,
     });
@@ -167,5 +170,21 @@ describe('favourites and notes', () => {
     expect(importNotes(mine, file)).toEqual({ ...mine, notes: { '5': 'mine', '7': 'theirs' }, favPages: [5, 7], favHadiths: [3] });
     expect(importNotes(mine, '{"kind":"other"}')).toBeNull();
     expect(importNotes(mine, 'not json')).toBeNull();
+  });
+});
+
+describe('the reader’s place and bookmark', () => {
+  it('is the last hadith begun above the top of the screen, and how far into it', () => {
+    const tops = new Map([[3, 1700], [1, 200], [2, 900]]);
+    expect(placeAt(tops, 0)).toEqual({ h: null, y: 0 });
+    expect(placeAt(tops, 120)).toEqual({ h: null, y: 120 });
+    expect(placeAt(tops, 890)).toEqual({ h: 2, y: 0 });
+    expect(placeAt(tops, 1650)).toEqual({ h: 2, y: 750 });
+    expect(placeAt(tops, 5000)).toEqual({ h: 3, y: 3300 });
+  });
+  it('is read back only when whole', () => {
+    expect(cleanRiyadh({ last: 5, at: { h: 2, y: 30 }, mark: { p: 5, h: 3 } })).toMatchObject({ at: { h: 2, y: 30 }, mark: { p: 5, h: 3 } });
+    expect(cleanRiyadh({ at: { h: 2, y: 30 }, mark: { p: 'x', h: 3 } })).toMatchObject({ at: null, mark: null });
+    expect(cleanRiyadh({ last: 5, at: { h: 2 } }).at).toBeNull();
   });
 });

@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { prayerVibration } from '../../modules/prayer-vibration';
-import { cleanCatalog, cleanChapters, cleanIndex, cleanInfo, type BookChapter, type BookInfo, type LibraryBook, type ListLang } from '../domain/library';
+import { cleanCatalog, cleanChapters, cleanIndex, cleanInfo, cleanSame, type SameBooks, type BookChapter, type BookInfo, type LibraryBook, type ListLang } from '../domain/library';
 
 export const LIBRARY_URL = 'https://sabil-elmomneen.org/library';
 const KEY = 'library.list.v1';
@@ -176,6 +176,31 @@ export async function newCatalog(lang: ListLang): Promise<LibraryBook[]> {
   const was = JSON.parse((await AsyncStorage.getItem(LIST_KEY)) ?? '{}') as Record<string, number>;
   await AsyncStorage.setItem(LIST_KEY, JSON.stringify({ ...was, [lang]: Date.now() }));
   return books;
+}
+
+let same: SameBooks | null = null;
+/** Which books are one book in several languages. Kept like the lists; empty when it never came. */
+export async function sameBooks(): Promise<SameBooks> {
+  if (same) return same;
+  const f = new File(new Directory(Paths.document, 'library-lists'), 'same.json');
+  const kept = async () => (f.exists ? cleanSame(JSON.parse(await f.text())) : null);
+  try {
+    const at = (JSON.parse((await AsyncStorage.getItem(LIST_KEY)) ?? '{}') as Record<string, number>).same ?? 0;
+    const had = Math.abs(Date.now() - at) < LIST_MS ? await kept() : null;
+    if (had?.size) return (same = had);
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), TIMEOUT);
+    const raw = await listOf('catalog/same.json', stop.signal).finally(() => clearTimeout(timer));
+    const got = cleanSame(raw);
+    if (!got.size) throw new Error('library');
+    if (!f.parentDirectory.exists) f.parentDirectory.create({ intermediates: true, idempotent: true });
+    f.write(JSON.stringify(raw));
+    const was = JSON.parse((await AsyncStorage.getItem(LIST_KEY)) ?? '{}') as Record<string, number>;
+    await AsyncStorage.setItem(LIST_KEY, JSON.stringify({ ...was, same: Date.now() }));
+    return (same = got);
+  } catch {
+    return (await kept().catch(() => null)) ?? new Map();
+  }
 }
 
 /** What the source says of a book, from the site's small files. '' when there is nothing, or no network. */

@@ -21,6 +21,8 @@ import { PageSide, PlainPageFoot, type MushafColors } from './mushafArt';
 export const TOTAL_MUSHAF_PAGES = 604;
 const FOOTER_H = 44;
 const GAP = 10;
+/** The pages kept read at the same time. */
+export const KEPT_PAGES = 60;
 
 // Kept per source: Hafs's database, or a downloaded riwaya (each has its own lines on the same 604 pages).
 const caches = new WeakMap<object, Map<number, MushafLine[]>>();
@@ -40,7 +42,11 @@ export function loadPage(quran: Pick<QuranText, 'page'>, n: number): Promise<Mus
   let p = loading.get(n);
   if (!p) {
     p = quran.page(n).then((lines) => {
-      if (lines.length) cache.set(n, lines);
+      if (lines.length) {
+        cache.set(n, lines);
+        // The first read of those kept goes: turning through the whole mushaf does not fill the phone's memory.
+        if (cache.size > KEPT_PAGES) for (const old of cache.keys()) { cache.delete(old); break; }
+      }
       loading?.delete(n);
       return lines;
     });

@@ -124,7 +124,7 @@ function Pages(props: RouteViewProps) {
       )}
       {route.name === 'sleep' && <SleepScreen onBack={goBackOne} />}
       {route.name === 'hisnChapter' && <HisnChapterScreen key={route.id} id={route.id} onOpen={(id) => go({ name: 'hisnChapter', id })} />}
-      {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith) => go({ name: 'riyadhChapter', page, hadith })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
+      {route.name === 'riyadh' && <RiyadhScreen onOpen={(page, hadith, y) => go({ name: 'riyadhChapter', page, hadith, y })} onBook={(book) => go({ name: 'riyadhBook', book })} onMenu={() => setRiyadhMenu(true)} />}
       {route.name === 'home' && settings.talib.on && settings.talib.popupDay !== dateKey(now) && !adhanShown ? (
         <Later ready={() => hadithReady(lang)} load={() => void hadithData(lang)}>
           <TalibPopup onStart={(mode) => go({ name: 'talibStudy', mode, back: { name: 'talib', back: { name: 'home' } } })} />
@@ -138,7 +138,7 @@ function Pages(props: RouteViewProps) {
         onOpen={(page) => go({ name: 'riyadhChapter', page })}
       />
       {route.name === 'riyadhBook' && <RiyadhBookScreen book={route.book} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
-      {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
+      {route.name === 'riyadhChapter' && <RiyadhChapterScreen key={route.page} page={route.page} hadith={route.hadith} y={route.y} onOpen={(page) => go({ name: 'riyadhChapter', page })} />}
       {route.name === 'library' && (
         <LibraryScreen
           onAll={(ask) => go({ name: 'libraryAll', ...ask, back: route })}

@@ -245,10 +245,12 @@ export interface LibrarySettings {
   readonly kept: Readonly<Record<string, number>>;
   /** The language of the source's list he looks at; the app's own until he chooses. */
   readonly lang: ListLang | null;
+  /** The app's language when he chose it: in another language of the app, the books follow the app again (31 Dec). */
+  readonly langIn: ListLang | null;
   /** What he saved for later, the last first. */
   readonly saved: readonly number[];
 }
-export const DEFAULT_LIBRARY: LibrarySettings = { seen: false, font: 0, last: null, at: {}, pos: {}, marks: {}, tapped: false, kept: {}, lang: null, saved: [] };
+export const DEFAULT_LIBRARY: LibrarySettings = { seen: false, font: 0, last: null, at: {}, pos: {}, marks: {}, tapped: false, kept: {}, lang: null, langIn: null, saved: [] };
 export const LIBRARY_FONT_MIN = -2;
 export const LIBRARY_FONT_MAX = 5;
 const NOTE_MAX = 4000;
@@ -282,8 +284,28 @@ export function cleanLibrary(raw: unknown): LibrarySettings {
     tapped: o.tapped === true,
     kept: numbers(o.kept, 1e13),
     lang: LIST_LANGS.find((x) => x === o.lang) ?? null,
+    langIn: LIST_LANGS.find((x) => x === o.langIn) ?? null,
     saved: [...new Set((Array.isArray(o.saved) ? o.saved : []).filter((n): n is number => num(n, 1, 1e9) !== null))].slice(0, 500),
   };
+}
+
+/** The language of the books on view: his choice while the app stays in the language he chose it in, or the app's. */
+export const listLang = (l: LibrarySettings, app: ListLang): ListLang => (l.lang && l.langIn === app ? l.lang : app);
+/** The books of one language; ours are Arabic. */
+export const inLang = (books: readonly LibraryBook[], lang: ListLang): LibraryBook[] => books.filter((b) => (b.lang ?? 'ar') === lang);
+
+/** For each book, the same book in the other languages, as the source links them. */
+export type SameBooks = ReadonlyMap<number, readonly (readonly [ListLang, number])[]>;
+export function cleanSame(raw: unknown): SameBooks {
+  const out = new Map<number, readonly (readonly [ListLang, number])[]>();
+  for (const [k, row] of Object.entries((raw as { same?: Record<string, Record<string, unknown> | null> } | null)?.same ?? {})) {
+    const others = LIST_LANGS.flatMap((l): (readonly [ListLang, number])[] => {
+      const id = num(row?.[l], 1, 1e9);
+      return id === null ? [] : [[l, id]];
+    });
+    if (/^\d{1,9}$/.test(k) && others.length) out.set(Number(k), others);
+  }
+  return out;
 }
 
 const inPlace = (a: BookMark, b: BookMark) => a.at - b.at || (a.b ?? a.y ?? 0) - (b.b ?? b.y ?? 0) || a.id - b.id;

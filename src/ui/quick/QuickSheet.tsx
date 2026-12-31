@@ -25,7 +25,7 @@ const MOST = 80;
 
 /** The library's list is read only when books are looked for. */
 function Books({ onBooks }: { onBooks: (b: readonly LibraryBook[]) => void }) {
-  const { all, books } = useShelves();
+  const { all, books } = useShelves(true);
   const list = all.length ? all : books;
   useEffect(() => onBooks(list), [list, onBooks]);
   return null;
