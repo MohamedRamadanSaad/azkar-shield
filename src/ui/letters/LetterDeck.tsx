@@ -5,13 +5,13 @@
 import { useEffect, useRef } from 'react';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { Letter } from '../../domain/letters';
-import { minutesOf } from '../../domain/letters';
+import { Icon } from '../components/Icon';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { claimsSwipe, EDGE_RESIST, swipeIntent } from '../useSwipeCards';
 import { useUi } from '../useUi';
 import { Cover } from './covers';
-import { useLetters } from './useLetters';
+import { tellOf, useLetters } from './useLetters';
 
 const GO_MS = 320;
 /** How much of each card behind shows under the one before it. */
@@ -87,8 +87,8 @@ export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: rea
               </View>
               <View style={styles.foot}>
                 <View style={styles.rtl}><Text testID={`letter-title-arabic-${l.id}`} maxFontSizeMultiplier={1.2} numberOfLines={height < SHORT ? 3 : 4} style={[styles.title, height < SHORT && styles.titleShort]}>{l.title}</Text></View>
-                <Text maxFontSizeMultiplier={1.2} style={styles.meta}>{w.minutes(minutesOf(l), f.num(minutesOf(l)))}</Text>
-                <View style={styles.read}><Text maxFontSizeMultiplier={1.2} style={styles.readText}>{w.read}</Text></View>
+                <Text maxFontSizeMultiplier={1.2} style={styles.meta}>{tellOf(l, w, f)}</Text>
+                <View style={styles.read}>{l.video ? <Icon name="play" size={15} color="#1c3763" fill="#1c3763" /> : null}<Text maxFontSizeMultiplier={1.2} style={styles.readText}>{l.video && !l.body.length ? w.watch : w.read}</Text></View>
               </View>
             </Pressable>
           </Animated.View>
@@ -111,6 +111,6 @@ const styles = StyleSheet.create({
   title: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 26, lineHeight: 38 },
   titleShort: { fontSize: 21, lineHeight: 31 },
   meta: { color: '#FFFFFF', opacity: 0.92, fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 23 },
-  read: { alignSelf: 'flex-start', marginTop: 6, minHeight: 44, borderRadius: 22, backgroundColor: '#FFFFFF', paddingHorizontal: 24, justifyContent: 'center' },
+  read: { alignSelf: 'flex-start', marginTop: 6, minHeight: 44, borderRadius: 22, backgroundColor: '#FFFFFF', paddingHorizontal: 24, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
   readText: { color: '#1c3763', fontFamily: FONTS.bold, fontSize: 15.5 },
 });

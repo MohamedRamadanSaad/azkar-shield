@@ -1,10 +1,15 @@
 /** The mail's store for the pages, with the calls that need the app's language. */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import { GREG_MONTHS, WEEKDAYS } from '../../i18n/format';
-import { LETTERS_TEXT } from '../../i18n/letters';
+import { minutesOf, type Letter } from '../../domain/letters';
+import { comma, GREG_MONTHS, WEEKDAYS, type Fmt } from '../../i18n/format';
+import { LETTERS_TEXT, type LettersText } from '../../i18n/letters';
 import { lettersStore, type LettersState } from '../../services/letters';
 import { deferral } from '../deferred';
 import { useUi } from '../useUi';
+
+/** «قراءة دقيقتين», «فيديو», or both. */
+export const tellOf = (l: Letter, w: LettersText, f: Fmt): string =>
+  [l.video ? w.video : '', l.body.length ? w.minutes(minutesOf(l), f.num(minutesOf(l))) : ''].filter(Boolean).join(comma(f.lang));
 
 /** How long after home opens the site is asked: not while the page is being drawn. */
 export const ASK_AFTER_MS = 3000;

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import { BOLD, MARK, minutesOf, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
+import { BOLD, MARK, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
 import { comma } from '../../i18n/format';
 import { strings } from '../../i18n/strings';
 import { lettersStore } from '../../services/letters';
@@ -17,7 +17,8 @@ import { FONTS, MIN_TOUCH, RADIUS, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { Cover } from './covers';
 import { LetterPicture, PICTURE_H, PICTURE_W, TEMPLATES } from './templates';
-import { useLetters } from './useLetters';
+import { LetterVideo } from './LetterVideo';
+import { tellOf, useLetters } from './useLetters';
 
 const SIZES = [14.5, 17.5, 21.5, 26] as const;
 /** The grounds a paragraph may stand on, and the edge of a hadith or a step, in light and in dark. */
@@ -104,7 +105,6 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
         </View>
       </View>
     );
-  const minutes = minutesOf(letter);
   const far = Math.max(1, tall.page - tall.room);
   return (
     <View testID="letter-screen" style={[styles.page, { backgroundColor: c.card }]}>
@@ -119,8 +119,9 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
         <View style={[styles.cover, { minHeight: Math.max(230, Math.min(300, height * 0.36)) }]}>
           <View style={StyleSheet.absoluteFill}><Cover k={letter.cover} shade id={`a${letter.id}`} /></View>
           <View style={styles.rtl}><Text testID="letter-title-arabic" accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>{letter.title}</Text></View>
-          <Text maxFontSizeMultiplier={1.3} style={styles.meta}>{`${s.dated(letter.at)}${comma(lang)}${w.minutes(minutes, f.num(minutes))}`}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.meta}>{`${s.dated(letter.at)}${comma(lang)}${tellOf(letter, w, f)}`}</Text>
         </View>
+        {letter.video ? <LetterVideo video={letter.video} title={letter.title} /> : null}
         <View style={styles.body}>{letter.body.map((p, i) => <Para key={i} p={p} zoom={ZOOMS[zoom]} c={c} />)}</View>
         <Reactions letter={letter} onShare={() => setSharing(true)} />
       </Animated.ScrollView>

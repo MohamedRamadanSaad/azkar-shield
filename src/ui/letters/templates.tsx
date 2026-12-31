@@ -113,11 +113,11 @@ export function LetterPicture({ k, title, line, brand, width }: { k: number; tit
   const u = width / 360;
   const size = sizesOf(title, line);
   return (
-    <View testID={`letter-picture-${k}`} accessible accessibilityRole="image" accessibilityLabel={`${title}، ${line}`} style={{ width, height: 450 * u, overflow: 'hidden', direction: 'rtl' }}>
+    <View testID={`letter-picture-${k}`} accessible accessibilityRole="image" accessibilityLabel={line ? `${title}، ${line}` : title} style={{ width, height: 450 * u, overflow: 'hidden', direction: 'rtl' }}>
       <Svg width={width} height={450 * u} viewBox="0 0 360 450" style={StyleSheet.absoluteFill}>{art}</Svg>
       <View style={[styles.words, { top: box[0] * 4.5 * u, bottom: box[2] * 4.5 * u, marginHorizontal: box[1] * 3.6 * u, gap: 10 * u }]}>
         <Text testID="letter-picture-title-arabic" allowFontScaling={false} style={[styles.title, { color: ink, fontSize: size.title * u, lineHeight: size.title * 1.45 * u }]}>{title}</Text>
-        <Text testID="letter-picture-line-arabic" allowFontScaling={false} style={[styles.line, { color: ink, fontSize: size.line * u, lineHeight: size.line * 1.7 * u }]}>{line}</Text>
+        {line ? <Text testID="letter-picture-line-arabic" allowFontScaling={false} style={[styles.line, { color: ink, fontSize: size.line * u, lineHeight: size.line * 1.7 * u }]}>{line}</Text> : null}
       </View>
       <View style={[styles.brand, { bottom: foot * u, gap: 7 * u }]}>
         <Svg width={26 * u} height={26 * u} viewBox="0 0 24 24"><Path d={ICONS.shield} fill="none" stroke={tint} strokeWidth={2.2} strokeLinejoin="round" /></Svg>

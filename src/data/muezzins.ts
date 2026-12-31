@@ -19,7 +19,7 @@
  * (github.com/IslamAlorabI/SalatTimes-MP3Adhan, mohammad_qasas_bayat.mp3: its first 10 s,
  * levelled to match), then 0.4 s of silence, then the recording (Mohamed, 13 Dec). His takbir
  * alert (adhan_qassas_short) is that first takbir alone: the second runs 20 s in this recording.
- * The default Fajr adhan (adhan_mulla_fajr) is the Haram Fajr recording Mohamed supplied on
+ * The Fajr adhan of Mulla, and of the voices without one (adhan_mulla_fajr) is the Haram Fajr recording Mohamed supplied on
  * 12 Dec («اذان الفجر الحرم.mp3»), from 1.74 s, where the adhan begins (the knock before it is
  * cut, 13 Dec), re-encoded to 96 kbps mono; the iOS clip is its first 29.5 s. Mulla's takbir
  * (adhan_mulla_short) is its first two takbirs: the old Fajr recording it was cut from is gone
@@ -31,11 +31,12 @@ export interface Muezzin {
   readonly id: MuezzinId;
   readonly name: Readonly<Record<Lang, string>>;
   readonly place: Readonly<Record<Lang, string>>;
-  /** No recording with «الصلاة خير من النوم» yet: Fajr is called with the default voice's. */
+  /** No recording with «الصلاة خير من النوم» yet: Fajr is called with FAJR_MUEZZIN's. */
   readonly noFajr?: true;
 }
 
 export const MUEZZINS: readonly Muezzin[] = [
+  { id: 'ramadan', noFajr: true, name: { ar: 'محمد رمضان', en: 'Mohamed Ramadan', fr: 'Mohamed Ramadan', de: 'Mohamed Ramadan', pt: 'Mohamed Ramadan', ur: 'محمد رمضان' }, place: { ar: 'درع المسلم', en: 'Muslim Shield', fr: 'Muslim Shield', de: 'Muslim Shield', pt: 'Muslim Shield', ur: 'درع المسلم' } },
   { id: 'mulla', name: { ar: 'علي أحمد ملا', en: 'Ali Ahmed Mulla', fr: 'Ali Ahmed Mulla', de: 'Ali Ahmed Mulla', pt: 'Ali Ahmed Mulla', ur: 'علی احمد ملا' }, place: { ar: 'المسجد الحرام، مكة المكرمة', en: 'Al-Masjid al-Haram, Makkah', fr: "Al-Masjid al-Haram, La Mecque", de: "Al-Masjid al-Haram, Mekka", pt: "Al-Masjid al-Haram, Meca", ur: 'مسجد حرام، مکہ مکرمہ' } },
   { id: 'surayhi', name: { ar: 'عبدالمجيد السريحي', en: 'Abdulmajeed Al-Surayhi', fr: 'Abdulmajeed Al-Surayhi', de: 'Abdulmajeed Al-Surayhi', pt: 'Abdulmajeed Al-Surayhi', ur: 'عبدالمجید السریحی' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina", pt: "Mesquita do Profeta, Medina", ur: 'مسجد نبوی، مدینہ منورہ' } },
   { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas', fr: 'Mohammed Marwan Qassas', de: 'Mohammed Marwan Qassas', pt: 'Mohammed Marwan Qassas', ur: 'محمد مروان قصاص' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina", pt: "Mesquita do Profeta, Medina", ur: 'مسجد نبوی، مدینہ منورہ' } },
@@ -44,10 +45,12 @@ export const MUEZZINS: readonly Muezzin[] = [
   { id: 'rifaat', noFajr: true, name: { ar: 'محمد رفعت', en: 'Mohamed Rifaat', fr: 'Mohamed Rifaat', de: 'Mohamed Rifaat', pt: 'Mohamed Rifaat', ur: 'محمد رفعت' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
   { id: 'minshawi', noFajr: true, name: { ar: 'محمد صديق المنشاوي', en: 'Mohamed Siddiq Al-Minshawi', fr: 'Mohamed Siddiq Al-Minshawi', de: 'Mohamed Siddiq Al-Minshawi', pt: 'Mohamed Siddiq Al-Minshawi', ur: 'محمد صدیق المنشاوی' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
   { id: 'qatami', noFajr: true, name: { ar: 'ناصر القطامي', en: 'Nasser Al-Qatami', fr: 'Nasser Al-Qatami', de: 'Nasser Al-Qatami', pt: 'Nasser Al-Qatami', ur: 'ناصر القطامی' }, place: { ar: 'الرياض', en: 'Riyadh', fr: 'Riyad', de: 'Riad', pt: 'Riade', ur: 'ریاض' } },
-  { id: 'ramadan', noFajr: true, name: { ar: 'محمد رمضان', en: 'Mohamed Ramadan', fr: 'Mohamed Ramadan', de: 'Mohamed Ramadan', pt: 'Mohamed Ramadan', ur: 'محمد رمضان' }, place: { ar: 'درع المسلم', en: 'Muslim Shield', fr: 'Muslim Shield', de: 'Muslim Shield', pt: 'Muslim Shield', ur: 'درع المسلم' } },
 ];
 
-export const DEFAULT_MUEZZIN: MuezzinId = 'mulla';
+/** Of a new install (Mohamed, 31 Dec): his own recording. Whoever has the app keeps the voice he has. */
+export const DEFAULT_MUEZZIN: MuezzinId = 'ramadan';
+/** The Fajr adhan of the voices that have none with «الصلاة خير من النوم»: the Haram's. */
+export const FAJR_MUEZZIN: MuezzinId = 'mulla';
 
 export function muezzinById(id: MuezzinId): Muezzin {
   return MUEZZINS.find((m) => m.id === id) ?? MUEZZINS[0];
@@ -60,7 +63,7 @@ export type SoundKind = 'adhan' | 'short';
 export function soundBase(id: MuezzinId, prayer: PrayerId | undefined, kind: SoundKind = 'adhan'): string {
   const m = muezzinById(id);
   if (kind === 'short') return `adhan_${m.id}_short`;
-  if (prayer === 'fajr') return `adhan_${m.noFajr ? DEFAULT_MUEZZIN : m.id}_fajr`;
+  if (prayer === 'fajr') return `adhan_${m.noFajr ? FAJR_MUEZZIN : m.id}_fajr`;
   return `adhan_${m.id}`;
 }
 

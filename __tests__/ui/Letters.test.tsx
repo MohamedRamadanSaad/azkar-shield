@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
+import { Linking } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine } from '../../src/domain/letters';
 import { LANGS } from '../../src/domain/settings';
@@ -161,6 +162,27 @@ describe('the mail in the app', () => {
     await press('letter-like');
     await waitFor(() => expect(screen.getByTestId('letter-not-sent')).toBeTruthy());
     expect(lettersStore.get().said).toEqual({ 100: 1 });
+  });
+
+  it('shows a video by its picture, and asks YouTube for nothing more until it is pressed', async () => {
+    expect(cleanLetter({ ...one(5), body: [], video: 'x' })).toBeNull();
+    expect(cleanLetter({ ...one(5), body: [], video: 'dQw4w9WgXcQ' })).toMatchObject({ video: 'dQw4w9WgXcQ', body: [] });
+    answer = () => ({ letters: [{ ...one(100), body: [], video: 'dQw4w9WgXcQ' }, one(99)], more: false, coming: [] });
+    await fill();
+    const url = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const view = await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
+    expect(screen.getByLabelText('مشاهدة، مقال 100')).toBeTruthy();
+    // No native player in the tests, as on a phone without one: YouTube itself opens.
+    await press('letter-video-play');
+    expect(url).toHaveBeenCalledWith('https://youtu.be/dQw4w9WgXcQ');
+    // The words of the mail are said to it too, and there are no comments.
+    expect(screen.getByTestId('letter-like')).toBeTruthy();
+    await press('letter-share');
+    expect(screen.queryByTestId('letter-picture-line-arabic')).toBeNull();
+    await view.unmount();
+    await renderWithApp(<LettersScreen onOpen={jest.fn()} onAll={jest.fn()} />);
+    await waitFor(() => expect(screen.getByText('مشاهدة')).toBeTruthy());
+    expect(screen.getByText('فيديو')).toBeTruthy();
   });
 
   it('shares one of the ready pictures, and another when asked', async () => {

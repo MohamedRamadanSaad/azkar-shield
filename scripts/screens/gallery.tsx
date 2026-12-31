@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letter, letter-end, letter-words, letter-large, letter-share, letter-share-1 … -5,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letter, letter-end, letter-words, letter-large, letter-video, letter-share, letter-share-1 … -5,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -569,7 +569,7 @@ const LETTERS_DEMO = cleanPage({
   more: true,
   coming: [],
   letters: ['قليل يدوم خير من كثير ينقطع', 'ابدأ يومك بذكر الله قبل أن تنظر في هاتفك وتشغلك رسائل الناس', 'الكلمة الطيبة شجرة', 'ركعتان قبل النوم', 'بيت فيه قرآن', 'صديق يذكّرك', 'رتّب وقتك على صلاتك', 'شكر النعمة', 'قبل أن تتكلم', 'ساعة بلا هاتف'].map((title, i) => ({
-    id: 40 - i, title, cover: i % 8, at: new Date(NOW.getTime() - i * 86_400_000 - 3_600_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
+    id: 40 - i, title, cover: i % 8, at: new Date(NOW.getTime() - i * 86_400_000 - 3_600_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], video: i === 1 || page === 'letter-video' ? 'dQw4w9WgXcQ' : null, line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
     body: [
       { k: 'p', s: 1, c: 0, a: 0, t: [['قد يحمّس الإنسان نفسه يومًا فيقرأ كثيرًا، ثم ينقطع أسابيع. ', 0], ['والأنفع أن يختار شيئًا يسيرًا يثبت عليه.', 1]] },
       { k: 'hadith', s: 1, c: 1, a: 0, t: [['أحبُّ الأعمالِ إلى اللهِ أدومُها وإن قلَّ. متفق عليه', 0]] },
@@ -1736,6 +1736,7 @@ function Page() {
     case 'letter-end':
     case 'letter-words':
     case 'letter-large':
+    case 'letter-video':
     case 'letter-share':
     case 'letter-share-1':
     case 'letter-share-2':

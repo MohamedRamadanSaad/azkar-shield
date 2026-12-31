@@ -4,7 +4,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { CARDS, minutesOf, type Letter } from '../../domain/letters';
+import { CARDS, type Letter } from '../../domain/letters';
 import { comma } from '../../i18n/format';
 import { lettersStore } from '../../services/letters';
 import { Icon } from '../components/Icon';
@@ -15,7 +15,7 @@ import { useUi } from '../useUi';
 import { Cover } from './covers';
 import { MAIL_COLOR } from './HomeMail';
 import { LetterDeck } from './LetterDeck';
-import { useLetters } from './useLetters';
+import { tellOf, useLetters } from './useLetters';
 
 /** No articles here yet: they are coming, there is no internet, or none was written. */
 function Nothing({ children }: { children?: ReactNode }) {
@@ -98,7 +98,7 @@ export function AllLettersScreen({ onOpen }: { onOpen: (id: number) => void }) {
       <View style={styles.thumb}><Cover k={l.cover} id={`r${l.id}`} /></View>
       <View style={styles.grow}>
         <View style={styles.rtl}><Text testID={`letter-row-arabic-${l.id}`} style={[styles.rowTitle, { color: c.ink }]}>{l.title}</Text></View>
-        <Text style={[styles.rowMeta, { color: c.muted }]}>{`${s.dated(l.at)}${comma(lang)}${w.minutes(minutesOf(l), f.num(minutesOf(l)))}`}</Text>
+        <Text style={[styles.rowMeta, { color: c.muted }]}>{`${s.dated(l.at)}${comma(lang)}${tellOf(l, w, f)}`}</Text>
       </View>
       {s.seen.includes(l.id) ? null : <View accessible accessibilityLabel={w.unread} style={styles.dot} />}
     </Pressable>

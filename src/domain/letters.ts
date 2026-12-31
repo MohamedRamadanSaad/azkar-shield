@@ -22,7 +22,10 @@ export interface LetterPara {
 export interface Letter {
   readonly id: number;
   readonly title: string;
+  /** May be empty when there is a video. */
   readonly body: readonly LetterPara[];
+  /** A video of YouTube, by its eleven letters. */
+  readonly video: string | null;
   /** For the shared picture, when he wrote one. */
   readonly line: string | null;
   readonly cover: number;
@@ -72,9 +75,10 @@ export function cleanLetter(x: unknown): Letter | null {
   const title = text(l?.title, 120);
   if (!l || !at || !title || typeof l.id !== 'number' || !Number.isInteger(l.id) || l.id < 1 || !Array.isArray(l.body)) return null;
   const body = l.body.map(cleanPara).filter((p): p is LetterPara => p !== null);
-  if (!body.length) return null;
+  const video = typeof l.video === 'string' && /^[A-Za-z0-9_-]{11}$/.test(l.video) ? l.video : null;
+  if (!body.length && !video) return null;
   const words = Array.from({ length: LETTER_WORDS }, (_, i) => within(Array.isArray(l.words) ? l.words[i] : 0, 1e9, 0));
-  return { id: l.id, title, body, line: text(l.line, 160) || null, cover: within(l.cover, COVERS - 1, 0), at, words };
+  return { id: l.id, title, body, video, line: text(l.line, 160) || null, cover: within(l.cover, COVERS - 1, 0), at, words };
 }
 
 export function cleanPage(x: unknown): LetterPage | null {
@@ -117,7 +121,9 @@ const SHARED = 130;
 /** The words under the title on the picture: his own line, or the beginning of the article, ended at a word. */
 export function sharedLine(l: Letter): string {
   if (l.line) return l.line;
-  const first = paraText(l.body.find((p) => p.k === 'p' || p.k === 'step') ?? l.body[0]).replace(/\s+/g, ' ').trim();
+  const from = l.body.find((p) => p.k === 'p' || p.k === 'step') ?? l.body[0];
+  if (!from) return '';
+  const first = paraText(from).replace(/\s+/g, ' ').trim();
   if (first.length <= SHARED) return first;
   const cut = first.slice(0, SHARED);
   const stop = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('؟'), cut.lastIndexOf('!'));
