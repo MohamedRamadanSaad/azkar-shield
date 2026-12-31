@@ -41,6 +41,7 @@ import { useStaged } from '../deferred';
 import { useUi } from '../useUi';
 import { useOnForeground } from '../useOnForeground';
 import { slotStyle, useDeck } from '../useDeck';
+import { atEnd } from '../sides';
 import { useStable } from '../useStable';
 import type { SwipeIntent } from '../useSwipeCards';
 
@@ -564,30 +565,30 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
                 onPressIn={findLamp}
                 onPress={openFocus}
                 hitSlop={6}
-                style={({ pressed }) => [styles.lamp, shortScreen && styles.lampSmall, rtl ? styles.lampLeft : styles.lampRight, { backgroundColor: pal.accent, borderColor: pal.bg }, pressed && styles.lampPressed]}
+                style={({ pressed }) => [styles.lamp, shortScreen && styles.lampSmall, atEnd(rtl, SIDE + 12), { backgroundColor: pal.accent, borderColor: pal.bg }, pressed && styles.lampPressed]}
               >
                 <Icon name="bulb" size={23} color={tokens.mode === 'dark' ? pal.onAccent : '#FFD978'} strokeWidth={2} />
               </Pressable>
             </View>
-            {browsing && progress.complete ? (
-              <Pressable testID="browse-back" accessibilityRole="button" onPress={() => setBrowsing(false)} style={[styles.browseBack, { backgroundColor: pal.chip }]}>
-                <Text numberOfLines={1} style={[styles.browseBackText, { color: pal.chipInk }]}>{t.azkar.browseBack}</Text>
-              </Pressable>
-            ) : null}
             {lockHint ? (
               <Text testID="tap-lock-hint" numberOfLines={2} style={[styles.lockHint, { backgroundColor: pal.ink, color: pal.bg }]}>
                 {lockHint}
               </Text>
             ) : null}
-            {/* Under the card: previous and next at the ends, the counter in the middle,
+            {/* Under the card, on a white board of their own that never moves (Mohamed, 31 Dec): previous and next at the ends, the counter in the middle,
                 count direction on its start side and the tap lock on its end side. */}
-            <View style={styles.foot}>
+            <View testID="azkar-foot" style={[styles.foot, { backgroundColor: pal.card }]}>
+            {browsing && progress.complete ? (
+              <Pressable testID="browse-back" accessibilityRole="button" onPress={() => setBrowsing(false)} style={[styles.browseBack, { backgroundColor: pal.chip }]}>
+                <Text numberOfLines={1} style={[styles.browseBackText, { color: pal.chipInk }]}>{t.azkar.browseBack}</Text>
+              </Pressable>
+            ) : null}
             {/* Where you are, in clear type right above the counter. */}
             <Text testID="progress-label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.position, { color: pal.ink }]}>
               {opening ? t.azkar.openingPlace : t.azkar.position(shown.indexOf(index) + 1, shown.length, progress.done)}
             </Text>
             <View style={styles.controls}>
-              <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
+              <Pressable testID="prev" accessibilityRole="button" accessibilityLabel={t.azkar.prev} onPress={() => step('prev')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
                 <Chevron testID="prev-icon" direction={startDir} color={pal.ink} />
               </Pressable>
               <CountDirectionToggle direction={countUp ? 'up' : 'down'} onToggle={toggleDirection} palette={pal} size={LOCK_SIZE} label={t.azkar.countDirection} hint={countUp ? t.azkar.countUp : t.azkar.countDown} />
@@ -598,7 +599,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
                 <TapCounter remaining={remaining} total={zikr.repeat} palette={pal} onPress={onTap} size={shortScreen ? 72 : COUNTER} labels={counterLabels} countUp={countUp} ofLabel={t.azkar.of} />
               )}
               <LockToggle open={tapAnywhere} onToggle={toggleLock} palette={pal} size={LOCK_SIZE} label={t.azkar.tapAnywhere} hint={tapAnywhere ? t.azkar.tapAnywhereOn : t.azkar.tapAnywhereOff} />
-              <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.card }]}>
+              <Pressable testID="next" accessibilityRole="button" accessibilityLabel={t.azkar.next} onPress={() => step('next')} style={[styles.navBtn, { backgroundColor: pal.bg }]}>
                 <Chevron testID="next-icon" direction={endDir} color={pal.ink} />
               </Pressable>
             </View>
@@ -691,17 +692,16 @@ const styles = StyleSheet.create({
   // No height in the row of the page: the lamp stands over the card's lower edge, on the left in Arabic, under the thumb.
   lampRow: { height: 0, zIndex: 5, elevation: 5 },
   // A short card has few lines: the lamp stands lower and smaller.
-  lampSmall: { width: 44, height: 44, bottom: -15 },
-  lampLeft: { left: SIDE + 12 },
-  lampRight: { right: SIDE + 12 },
-  lamp: { position: 'absolute', bottom: -8, width: 52, height: 52, borderRadius: 26, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  lampSmall: { width: 44, height: 44, bottom: -12 },
+  // Its side comes from atEnd: in Arabic a phone turns a left into a right (the first build had the lamp on the right).
+  lamp: { position: 'absolute', bottom: -20, width: 52, height: 52, borderRadius: 26, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   lampPressed: { opacity: 0.85 },
-  deck: { flex: 1, marginHorizontal: SIDE, marginBottom: 6 },
+  deck: { flex: 1, marginHorizontal: SIDE, marginBottom: 8 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
-  foot: { paddingTop: 2 },
+  foot: { marginHorizontal: SIDE, marginBottom: 8, paddingTop: 8, borderRadius: 20 },
   position: { fontFamily: FONTS.bold, fontSize: 15, textAlign: 'center', paddingHorizontal: 14 },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SIDE + 4, paddingTop: 4, paddingBottom: 10 },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingTop: 4, paddingBottom: 10 },
   navBtn: { width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   done: { alignItems: 'center', gap: 14, padding: 20 },
   doneTitle: { fontFamily: FONTS.bold, fontSize: 26, textAlign: 'center' },

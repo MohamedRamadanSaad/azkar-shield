@@ -8,7 +8,7 @@ import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { splitBasmala } from '../../domain/basmala';
-import { focusSize, type FocusMode as Mode } from '../../domain/focus';
+import { fillScale, focusSize, type FocusMode as Mode } from '../../domain/focus';
 import { FOCUS_TEXT } from '../../i18n/focus';
 import { runThen } from '../motion';
 import { FONTS, type Palette } from '../theme';
@@ -23,7 +23,11 @@ import { TapCounter } from './TapCounter';
 
 export const DARK_MS = 1150;
 export const LIGHT_MS = 480;
+/** Held this long, the light under the finger begins to grow, and fills the screen in this much more. */
+export const HOLD_MS = 260;
+export const FILL_MS = 2200;
 const SPOT = 320;
+const BORN = 0.3;
 const COUNTER = 108;
 
 interface Props {
@@ -99,13 +103,36 @@ function Dark({ open, from, mode, text, fontSize, palette, remaining, total, lab
     if (!still) Animated.timing(fresh, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The place touched lights up, and fades.
-  const spot = useRef({ x: new Animated.Value(-SPOT), y: new Animated.Value(-SPOT), on: new Animated.Value(0) }).current;
-  const touch = (x: number, y: number) => {
+  // The place touched lights up; held, the light grows until it fills the screen (Mohamed, 31 Dec); let go, it fades.
+  const spot = useRef({ x: new Animated.Value(-SPOT), y: new Animated.Value(-SPOT), on: new Animated.Value(0), size: new Animated.Value(BORN) }).current;
+  const held = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const letGo = () => {
+    if (held.current) clearTimeout(held.current);
+    held.current = null;
+  };
+  useEffect(() => letGo, []);
+  const follow = (x: number, y: number) => {
     spot.x.setValue(x - SPOT / 2);
     spot.y.setValue(y - SPOT / 2);
+  };
+  const touch = (x: number, y: number) => {
+    letGo();
+    follow(x, y);
+    spot.on.stopAnimation();
+    spot.size.stopAnimation();
     spot.on.setValue(0);
-    Animated.timing(spot.on, { toValue: 1, duration: 950, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    spot.size.setValue(BORN);
+    Animated.timing(spot.on, { toValue: 1, duration: 90, useNativeDriver: true }).start();
+    Animated.timing(spot.size, { toValue: 1, duration: HOLD_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    held.current = setTimeout(() => {
+      Animated.timing(spot.size, { toValue: fillScale(x, y, width, height, SPOT), duration: FILL_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start();
+    }, HOLD_MS);
+  };
+  const lift = () => {
+    letGo();
+    Animated.timing(spot.on, { toValue: 0, duration: 900, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
+      if (finished) spot.size.stopAnimation();
+    });
   };
 
   const step = useStable((dx: number, vx: number) => {
@@ -127,22 +154,28 @@ function Dark({ open, from, mode, text, fontSize, palette, remaining, total, lab
       <View testID="focus-mode" style={[styles.root, { direction: rtl ? 'rtl' : 'ltr' }]} {...swipe.panHandlers} onTouchStart={(e) => {
         const at = e.nativeEvent.touches?.[0] ?? e.nativeEvent;
         touch(at.pageX, at.pageY);
-      }}>
-        <FocusDark mode={mode} dark={dark} width={width} height={height} x={from.x} y={from.y} />
-        <Animated.View
-          pointerEvents="none"
-          testID="focus-spot"
-          style={[styles.spot, { opacity: spot.on.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }), transform: [{ translateX: spot.x }, { translateY: spot.y }, { scale: spot.on.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1.1] }) }] }]}
-        >
-          <TouchLight warm={warm} size={SPOT} />
-        </Animated.View>
+      }} onTouchMove={(e) => {
+        const at = e.nativeEvent.touches?.[0] ?? e.nativeEvent;
+        follow(at.pageX, at.pageY);
+      }} onTouchEnd={lift} onTouchCancel={lift}>
+        {/* Placed by the screen's own measures, from its left in every language: in Arabic a phone would turn them round. */}
+        <View pointerEvents="none" testID="focus-ground" style={styles.ground}>
+          <FocusDark mode={mode} dark={dark} width={width} height={height} x={from.x} y={from.y} />
+          <Animated.View
+            pointerEvents="none"
+            testID="focus-spot"
+            style={[styles.spot, { opacity: spot.on, transform: [{ translateX: spot.x }, { translateY: spot.y }, { scale: spot.size }] }]}
+          >
+            <TouchLight warm={warm} size={SPOT} />
+          </Animated.View>
+        </View>
         <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[styles.page, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 26, opacity: said }]}>
           <Pressable testID="focus-close" accessibilityRole="button" accessibilityLabel={w.close} onPress={onClose} style={styles.close}>
             <Icon name="close" size={24} color="rgba(255,255,255,0.62)" />
           </Pressable>
           <Animated.View style={[styles.middle, { opacity: fresh, transform: [{ scale: dark.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0.72, 0.72, 1] }) }, { translateY: fresh.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }]}>
             <ScrollView key={text} testID="focus-scroll" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-              <Pressable testID="focus-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} style={styles.fill}>
+              <Pressable testID="focus-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} onLongPress={() => undefined} delayLongPress={HOLD_MS + 140} style={styles.fill}>
                 <Words text={text} size={focusSize(fontSize)} warm={warm} />
               </Pressable>
             </ScrollView>
@@ -158,6 +191,7 @@ function Dark({ open, from, mode, text, fontSize, palette, remaining, total, lab
 
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
+  ground: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, direction: 'ltr' },
   spot: { position: 'absolute', left: 0, top: 0, width: SPOT, height: SPOT },
   page: { flex: 1 },
   close: { alignSelf: 'flex-start', width: 48, height: 48, marginHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
