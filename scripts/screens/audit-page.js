@@ -165,6 +165,16 @@ function __audit({ lang, mode }) {
       }
     }
   }
+  // A sheet's list that runs behind the navigation bar hides whatever is scrolled there, even when nothing is there now
+  // (Mohamed's phone, 31 Dec: the last row of «ذكر جديد»).
+  const nav = document.querySelector('[data-testid="system-nav-bar"]')?.getBoundingClientRect();
+  if (nav) {
+    for (const el of all) {
+      if (!el.closest('[role="dialog"]') || !/auto|scroll/.test(getComputedStyle(el).overflowY) || el.scrollHeight <= el.clientHeight + 1) continue;
+      const under = Math.min(el.getBoundingClientRect().bottom, nav.bottom) - nav.top;
+      if (under > 2) add('under-system-bar', el, `a list runs ${Math.round(under)} px behind the phone's navigation bar`);
+    }
+  }
   // A text another element is drawn over (behind a sheet, under the tab bar) is not on screen.
   const onTop = (el, ink) => {
     const x = Math.min(Math.max((ink.left + ink.right) / 2, 0), vw - 1);

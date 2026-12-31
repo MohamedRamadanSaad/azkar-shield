@@ -8,6 +8,7 @@
  */
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_REPEAT, MIN_REPEAT } from '../../domain/azkarCounts';
 import { findDhikr, spell } from '../../domain/findDhikr';
 import { OWN_NAME_MAX, OWN_TEXT_MAX, shortName, titleName } from '../../domain/own';
@@ -23,6 +24,7 @@ import { useUi } from '../useUi';
 import { Gem } from './Gem';
 import { Icon } from './Icon';
 import { ON } from './OrderList';
+import { SHEET_BOTTOM_GAP } from './BottomSheet';
 import { Segmented } from './Segmented';
 
 type Draft = Omit<OwnDhikr, 'id'> & { id?: string };
@@ -50,6 +52,8 @@ interface Props {
 
 export function NewDhikr({ edited, onBack, onDone }: Props) {
   const { quran } = useApp();
+  // It lies over the whole sheet, its padding too: it keeps clear of the phone's own bar by itself (Mohamed, 31 Dec).
+  const below = useSafeAreaInsets().bottom;
   const { t, f, lang, rtl, tokens: c } = useUi();
   const w = OWN_TEXT[lang];
   const o = ORDER_TEXT[lang];
@@ -112,7 +116,7 @@ export function NewDhikr({ edited, onBack, onDone }: Props) {
   };
 
   return (
-    <View testID="new-dhikr" style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: c.card }]}>
+    <View testID="new-dhikr" style={[StyleSheet.absoluteFill, styles.page, { backgroundColor: c.card, paddingBottom: below + SHEET_BOTTOM_GAP }]}>
       <View style={styles.header}>
         <Pressable testID="new-back" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={onBack} hitSlop={6} style={styles.back}>
           <Icon name={rtl ? 'chevronRight' : 'chevronLeft'} size={24} color={c.ink} strokeWidth={2.2} />
