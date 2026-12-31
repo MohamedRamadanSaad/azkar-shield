@@ -33,6 +33,7 @@ import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHa
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
 import { SECTION_COLORS } from './components/ColorTile';
+import type { BeadsDhikr } from '../domain/beads';
 import { BeadsFan, type FanPick, type FanPlace } from './quick/BeadsFan';
 import { BeadsSheet } from './quick/BeadsSheet';
 import type { Quick } from '../domain/quick';
@@ -260,9 +261,15 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     }
     go({ name: key } as Route);
   };
+  const count = (d: BeadsDhikr) => {
+    moveHint.current = { kind: 'tab', at: Date.now() };
+    setBring({ text: d.text, count: d.count });
+    go({ name: 'misbaha' });
+  };
   const onFan = (p: FanPick) => {
     setFan(false);
     if (p === 'hisn') return setBeadsList(true);
+    if (typeof p === 'object') return count(p);
     moveHint.current = { kind: 'tab', at: Date.now() };
     go({ name: p });
   };
@@ -440,14 +447,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           {moreOpen ? <MoreSheet items={moreItems()} labels={t.more} onClose={closeMore} tokens={tokens} rtl={rtl} /> : null}
         </View>
         {noBar ? null : <TabBar items={tabs} active={activeTab} onChange={onTab} tokens={tokens} rtl={rtl} bottomInset={insets.bottom} onPlace={onPlace} />}
-        {beadsAt && !noBar ? <BeadsFan open={fan} place={beadsAt} onPick={onFan} onClose={closeFan} /> : null}
+        {beadsAt && !noBar ? <BeadsFan open={fan} place={beadsAt} pins={settings.beadsPins} onPick={onFan} onClose={closeFan} /> : null}
         <BeadsSheet
           visible={beadsList}
           onClose={() => setBeadsList(false)}
           onPick={(d) => {
             setBeadsList(false);
-            setBring({ text: d.text, count: d.count });
-            go({ name: 'misbaha' });
+            count(d);
           }}
         />
         <MorphLayer />

@@ -91,6 +91,8 @@ import { BeadsSheet } from '../../src/ui/quick/BeadsSheet';
 import { QuickAccess } from '../../src/ui/quick/QuickAccess';
 import { QuickSheet } from '../../src/ui/quick/QuickSheet';
 import { SleepScreen } from '../../src/ui/screens/SleepScreen';
+import { HISN } from '../../src/data/hisn';
+import { BEADS_AZKAR } from '../../src/domain/beads';
 import { freshSleep, SLEEP_AZKAR } from '../../src/domain/sleepAzkar';
 import { HomeScreen } from '../../src/ui/screens/HomeScreen';
 import { MisbahaScreen } from '../../src/ui/screens/MisbahaScreen';
@@ -301,6 +303,7 @@ const settings = {
   riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6 },
   hisnLast: 36,
   // «وصول سريع» (30 Dec): empty at first, then his own.
+  beadsPins: page === 'beads-fan-four' ? ['27-20', '27-14', '27-2', '1-0'] : /pin/.test(page) ? BEADS_AZKAR.slice(0, 6).map((d) => d.key).concat('27-2') : [],
   quick: /^(quick-(row|edit)|home-quick)/.test(page) ? [{ k: 'sleep' }, { k: 'sura:18' }, { k: 'hisn:26' }, { k: 'section:qibla' }, { k: 'book:2832683', t: 'مختصر فقه السنة' }, { k: 'hisn:25' }] : [],
   hadithFavorites: [6274],
   hadithLast: 5907,
@@ -632,7 +635,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
         bottomInset={insets.bottom}
         onPlace={onPlace}
       />
-      {page === 'beads-fan' && beads ? <BeadsFan open place={beads} onPick={noop} onClose={noop} /> : null}
+      {page.startsWith('beads-fan') && beads ? <BeadsFan open place={beads} pins={settings.beadsPins} onPick={noop} onClose={noop} /> : null}
     </View>
   );
 }
@@ -954,15 +957,19 @@ function Page() {
     case 'home-quick':
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenQuick={noop} /><ScrollTo id="quick-access" /></Frame>;
     case 'beads-fan':
+    case 'beads-fan-four':
+    case 'beads-fan-pins':
       return (
         <Frame tab="home">
           <HomeScreen weather={galleryWeather} onOpenWird={noop} onOpenQuran={noop} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} />
         </Frame>
       );
     case 'beads-pick':
+    case 'beads-pick-pins':
       return <Frame tab="misbaha"><BeadsSheet visible onClose={noop} onPick={noop} /></Frame>;
     case 'sleep':
     case 'sleep-first':
+    case 'sleep-suras':
     case 'sleep-done':
       return (
         <Frame tab="misbaha" top={false}>
@@ -971,6 +978,14 @@ function Page() {
             load={async (now) => ({ ...freshSleep(now), counts: SLEEP_AZKAR.map((z, i) => (page === 'sleep-done' || (page === 'sleep' && i < 5) ? z.count : 0)) })}
             save={asyncNoop}
           />
+          {page === 'sleep-suras' ? <PressN id="sleep-counter" n={4} /> : null}
+        </Frame>
+      );
+    case 'misbaha-suras':
+    case 'misbaha-pinned':
+      return (
+        <Frame tab="misbaha">
+          <MisbahaScreen load={async () => misbaha} save={asyncNoop} bring={page === 'misbaha-suras' ? { text: HISN[26].items[2].text, count: 3 } : { text: BEADS_AZKAR[0].text, count: BEADS_AZKAR[0].count }} />
         </Frame>
       );
     case 'home-stopped':
@@ -1038,6 +1053,10 @@ function Page() {
       return <Frame tab="hisn"><HisnScreen onOpen={noop} /></Frame>;
     case 'hisn-search':
       return <Frame tab="hisn"><HisnScreen onOpen={noop} initialSearch="الكرب" /></Frame>;
+    case 'hisn-chapter-suras':
+      return <Frame tab="hisn" top={false}><HisnChapterScreen id={27} onOpen={noop} /><PressN id="hisn-count-2" n={1} /></Frame>;
+    case 'hisn-chapter-ayat':
+      return <Frame tab="hisn" top={false}><HisnChapterScreen id={41} onOpen={noop} /></Frame>;
     case 'hisn-chapter':
       return <Frame tab="hisn" top={false}><HisnChapterScreen id={36} onOpen={noop} /></Frame>;
     case 'kunuz':

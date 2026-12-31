@@ -17,6 +17,8 @@ FIXES = {
     'الحَّقِّ': 'الحَقِّ',
     # Dua after the adhan: the imperative of بَعَثَ takes hamzat al-wasl (al-Bukhari 614: «وَابْعَثْهُ»).
     'وَأبْعَثْهُ': 'وَابْعَثْهُ',
+    # The basmala of the sleep azkar (chapter 29): a kasra typed where every other place in the book has a fatha.
+    'الرَّحْمِنِ': 'الرَّحْمَنِ',
 }
 
 def canon(text: str) -> str:
