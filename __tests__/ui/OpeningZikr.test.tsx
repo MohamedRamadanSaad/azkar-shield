@@ -10,7 +10,7 @@
 import { StyleSheet } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { DEFAULT_HIDDEN, LEGACY_HIDDEN, isDefaultHidden, userAzkar } from '../../src/domain/azkarCounts';
+import { isDefaultHidden, userAzkar } from '../../src/domain/azkarCounts';
 import { boardIndices, orderedIndices } from '../../src/domain/essentials';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 import { summarize } from '../../src/domain/progress';
@@ -51,16 +51,16 @@ describe('the opening line (z00)', () => {
     expect(word.maxWidth).toBeGreaterThan(0);
     expect(screen.queryByTestId('remaining')).toBeNull();
     await fireEvent.press(screen.getByTestId('opening-begin'));
-    // أول البقرة is still off by default; آية الكرسي follows, and its reward is under the line.
-    expect(titleOf()).toBe('آية الكرسي');
+    // أول البقرة follows (every dhikr is on), and its reward is under the line.
+    expect(titleOf()).toBe('أول سورة البقرة');
     expect(screen.getByTestId('virtue-text')).toBeTruthy();
-    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٢٧، أُنجز ٠'); // 28 shown, the opening not counted
+    expect(screen.getByTestId('progress-label').props.children).toBe('الذكر ١ من ٣٢، أُنجز ٠'); // 33 shown, the opening not counted
     expect(screen.queryByTestId('zikr-notice')).toBeNull();
   });
 
   it('is not read again once the session has begun', async () => {
     const counts = AZKAR.map(() => 0);
-    counts[AZKAR.findIndex((z) => z.id === 'z02')] = 1;
+    counts[AZKAR.findIndex((z) => z.id === 'z01')] = 1;
     await renderWithApp(<AzkarScreen initialKind="m" />, {
       settings: { ...DEFAULT_SETTINGS, onboarded: true },
       progress: progressWith({ 'm:2026-11-19': counts }),
@@ -85,7 +85,7 @@ describe('the opening line (z00)', () => {
     const counts = azkar.map((z) => (z.kind === 'opening' ? 0 : z.repeat));
     const sum = summarize({ buckets: { 'm:2026-12-21': counts } }, 'm:2026-12-21', azkar);
     expect(sum.complete).toBe(true);
-    expect(sum.total).toBe(27);
+    expect(sum.total).toBe(32);
     const [rec] = recordsFromProgress({ buckets: { 'm:2026-12-21': AZKAR.map((z) => (z.kind === 'opening' ? 0 : z.repeat)) } }, 1);
     expect(rec).toMatchObject({ done: 32, total: 32 });
     expect(rec.completedAt).toBe(1);
@@ -124,31 +124,24 @@ describe('the opening line (z00)', () => {
   });
 });
 
-describe('switched on by default from 20 Dec, for a new install only', () => {
-  const ON = ['z03', 'z16', 'z25', 'z26'];
+describe('every dhikr is on to begin with (Mohamed, 31 Dec)', () => {
+  const BEFORE_20_DEC = ['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28'];
+  const TO_31_DEC = ['z01', 'z12', 'z13', 'z14', 'z28'];
+  const saved = (hidden: readonly string[] | undefined, settingsVersion = 7) => mergeSettings({ ...DEFAULT_SETTINGS, hidden, settingsVersion } as never);
 
-  it('خواتيم البقرة، حسبي الله، من غضبه وعقابه، من كل شيطان وهامة are on for a new install', () => {
-    const fresh = mergeSettings(undefined);
-    for (const id of ON) expect(fresh.hidden).not.toContain(id);
-    const azkar = userAzkar(fresh);
-    for (const id of ON) expect(azkar.find((z) => z.id === id)!.hidden).toBeUndefined();
-    expect(fresh.hidden).toEqual(DEFAULT_HIDDEN);
+  it('for a new install, and once for whoever had only what the app switched off', () => {
+    expect(mergeSettings(undefined).hidden).toEqual([]);
+    expect(userAzkar(mergeSettings(undefined)).some((z) => z.hidden)).toBe(false);
+    for (const list of [BEFORE_20_DEC, TO_31_DEC, [...TO_31_DEC].reverse(), undefined]) expect(saved(list).hidden).toEqual([]);
   });
 
-  it('keeps what an earlier version saved', () => {
-    // Saved after 5 Dec: the list itself is kept, whatever it holds.
-    expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: LEGACY_HIDDEN }).hidden).toEqual(LEGACY_HIDDEN);
-    expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: ['z25'] }).hidden).toEqual(['z25']);
-    // Saved before 5 Dec, with no list: the default of that time.
-    const { hidden: _h, ...older } = DEFAULT_SETTINGS;
-    expect(mergeSettings(older).hidden).toEqual(LEGACY_HIDDEN);
-  });
-
-  it('either default reads as untouched in «إعدادات الأذكار»', () => {
-    expect(isDefaultHidden(DEFAULT_HIDDEN)).toBe(true);
-    expect(isDefaultHidden([...LEGACY_HIDDEN].reverse())).toBe(true);
-    expect(isDefaultHidden(['z01'])).toBe(false);
-    expect(isDefaultHidden([])).toBe(false);
+  it('what he switched off himself stays off', () => {
+    expect(saved(['z25']).hidden).toEqual(['z25']);
+    expect(saved([...TO_31_DEC, 'z05']).hidden).toHaveLength(6);
+    // Switched off again after the update: kept.
+    expect(saved(TO_31_DEC, 8).hidden).toEqual(TO_31_DEC);
+    expect(isDefaultHidden([])).toBe(true);
+    expect(isDefaultHidden(TO_31_DEC)).toBe(false);
   });
 });
 

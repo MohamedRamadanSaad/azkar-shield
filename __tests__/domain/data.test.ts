@@ -1,7 +1,7 @@
 import { AZKAR } from '../../src/data/azkar';
 import { HISN } from '../../src/data/hisn';
-import { DEFAULT_HIDDEN, LEGACY_HIDDEN } from '../../src/domain/azkarCounts';
-import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
+import { DEFAULT_HIDDEN } from '../../src/domain/azkarCounts';
+import { mergeSettings } from '../../src/domain/settings';
 import { GEM_OUTLINE, ICON_KEYS, ICON_NAMES, STAR_PATH, iconPath } from '../../src/data/icons';
 
 describe('azkar data', () => {
@@ -64,19 +64,9 @@ describe('azkar data', () => {
     expect(hisnCount('أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ')).toBe(byId.z29);
     expect(hisnCount('اللَّهُمَّ صَلِّ وَسَلِّمْ')).toBe(byId.z30);
     expect(hisnCount('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ')).toBe(byId.z31);
-    // 20 Dec (Mohamed): خواتيم البقرة، من غضبه وعقابه، من كل شيطان وهامة are on for a new install.
-    expect(DEFAULT_HIDDEN).toEqual(['z01', 'z12', 'z13', 'z14', 'z28']);
-    expect(LEGACY_HIDDEN).toEqual(['z01', 'z03', 'z12', 'z13', 'z14', 'z25', 'z26', 'z28']);
-    expect(DEFAULT_SETTINGS.hidden).toEqual(DEFAULT_HIDDEN);
-    expect(mergeSettings(undefined).hidden).toEqual(DEFAULT_HIDDEN);
-    // Settings saved before 5 Dec (no `hidden`) keep the default of that time; an explicit list is kept as is.
-    const { hidden: _h, ...legacy } = DEFAULT_SETTINGS;
-    expect(mergeSettings(legacy).hidden).toEqual(LEGACY_HIDDEN);
-    expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: LEGACY_HIDDEN }).hidden).toEqual(LEGACY_HIDDEN);
-    expect(mergeSettings({ ...DEFAULT_SETTINGS, hidden: [] }).hidden).toEqual([]);
-    // 33 azkar with the opening line; 28 show by default for a new install.
-    expect(AZKAR.filter((z) => !DEFAULT_HIDDEN.includes(z.id))).toHaveLength(28);
-    for (const id of ['z03', 'z16', 'z25', 'z26', 'z00']) expect(DEFAULT_HIDDEN).not.toContain(id);
+    // 31 Dec (Mohamed): every dhikr is on to begin with.
+    expect(DEFAULT_HIDDEN).toEqual([]);
+    expect(mergeSettings(undefined).hidden).toEqual([]);
   });
 
   it('has non-empty texts and evening variants that really differ', () => {
