@@ -50,6 +50,16 @@ export interface RiyadhSource {
   readonly hadiths: number;
 }
 
+export interface RiyadhPlace {
+  readonly h: number | null;
+  readonly y: number;
+}
+
+export interface RiyadhBookmark {
+  readonly p: number;
+  readonly h: number;
+}
+
 export interface RiyadhSettings {
   /** Favourite chapters, by page, newest last. */
   readonly favPages: readonly number[];
@@ -59,13 +69,17 @@ export interface RiyadhSettings {
   readonly notes: Readonly<Record<string, string>>;
   /** The page opened last («أكمل من حيث توقفت»). */
   readonly last: number | null;
+  /** Where in that page: the hadith in view (null above the first one) and how far under its top. */
+  readonly at: RiyadhPlace | null;
+  /** The reader's own mark: one hadith of the book, by its page and number. */
+  readonly mark: RiyadhBookmark | null;
   /** Reading size step: 0 is the default, −2 … 4. */
   readonly font: number;
   /** The section was opened once: its «جديد» badge and the dot on «المزيد» go. */
   readonly seen: boolean;
 }
 
-export const DEFAULT_RIYADH: RiyadhSettings = { favPages: [], favHadiths: [], notes: {}, last: null, font: 0, seen: false };
+export const DEFAULT_RIYADH: RiyadhSettings = { favPages: [], favHadiths: [], notes: {}, last: null, at: null, mark: null, font: 0, seen: false };
 
 export const RIYADH_FONT_MIN = -2;
 export const RIYADH_FONT_MAX = 4;
@@ -90,6 +104,27 @@ export function cleanRiyadhNotes(raw: unknown): Record<string, string> {
   return out;
 }
 
+const whole = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+
+function cleanPlace(raw: unknown): RiyadhPlace | null {
+  const o = (raw ?? {}) as { h?: unknown; y?: unknown };
+  if (!whole(o.y, 0, 1_000_000)) return null;
+  return o.h === null ? { h: null, y: o.y } : whole(o.h, 1, 5000) ? { h: o.h, y: o.y } : null;
+}
+
+function cleanMark(raw: unknown): RiyadhBookmark | null {
+  const o = (raw ?? {}) as { p?: unknown; h?: unknown };
+  return whole(o.p, 1, 2000) && whole(o.h, 1, 5000) ? { p: o.p, h: o.h } : null;
+}
+
+/** The place `y` points down a page is at, by the tops of the hadiths drawn: the last one begun, and how far into it. */
+export function placeAt(tops: ReadonlyMap<number, number>, y: number, slack = 24): RiyadhPlace {
+  let h: number | null = null;
+  let top = 0;
+  for (const [n, at] of tops) if (at <= y + slack && (h === null || at > top)) [h, top] = [n, at];
+  return { h, y: Math.max(0, Math.round(y - top)) };
+}
+
 export function cleanRiyadh(raw: unknown): RiyadhSettings {
   const o = (raw ?? {}) as Partial<Record<keyof RiyadhSettings, unknown>>;
   const font = Number.isInteger(o.font) ? Math.max(RIYADH_FONT_MIN, Math.min(RIYADH_FONT_MAX, o.font as number)) : 0;
@@ -99,6 +134,8 @@ export function cleanRiyadh(raw: unknown): RiyadhSettings {
     favHadiths: intList(o.favHadiths, 5000),
     notes: cleanRiyadhNotes(o.notes),
     last,
+    at: last === null ? null : cleanPlace(o.at),
+    mark: cleanMark(o.mark),
     font,
     seen: o.seen === true,
   };

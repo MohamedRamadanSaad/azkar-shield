@@ -20,6 +20,7 @@ import {
   bareTitle,
   blockText,
   pageHadiths,
+  placeAt,
   plain,
   RIYADH_FONT_MAX,
   RIYADH_FONT_MIN,
@@ -45,6 +46,8 @@ interface Props {
   page: number;
   /** A hadith (book number) to bring into view, from the search or the favourites. */
   hadith?: number;
+  /** How far under that hadith's top (or the page's) to land: «أكمل من حيث توقفت». */
+  y?: number;
   onOpen: (page: number) => void;
 }
 
@@ -120,7 +123,10 @@ export function useGrowing(count: number, of: number, on: boolean): number {
   return all ? count : n;
 }
 
-export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
+/** The scroll rests this long before the place is kept. */
+export const PLACE_REST_MS = 900;
+
+export function RiyadhChapterScreen({ page, hadith, y, onOpen }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, tokens: c, rtl, lang } = useUi();
   const sep = listSep(lang);
@@ -172,11 +178,37 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState<number | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
-  const offsets = useRef(new Map<number, number>());
+  // Where each hadith's card begins: in the page, or in the group that holds it, whose own place is kept beside.
+  const cardAt = useRef(new Map<number, { y: number; group?: number }>());
+  const groupAt = useRef(new Map<number, number>());
+  const topOf = (n: number): number | undefined => {
+    const at = cardAt.current.get(n);
+    if (!at) return undefined;
+    if (at.group === undefined) return at.y;
+    const g = groupAt.current.get(at.group);
+    return g === undefined ? undefined : g + at.y;
+  };
+  /** The reader moved the page: nothing brings it back to the hadith it opened at. */
+  const moved = useRef(false);
+  const land = () => {
+    if (moved.current || (hadith === undefined && y === undefined)) return;
+    const top = hadith === undefined ? 0 : topOf(hadith);
+    if (top !== undefined) scroll.current?.scrollTo({ y: Math.max(0, top + (y ?? -8)), animated: false });
+  };
+  const place = useRef<{ y: number; timer: ReturnType<typeof setTimeout> | null }>({ y: 0, timer: null });
+  const keepPlace = () => {
+    if (!place.current.timer) return;
+    clearTimeout(place.current.timer);
+    place.current.timer = null;
+    const tops = new Map([...cardAt.current.keys()].map((n) => [n, topOf(n) ?? 0]));
+    const at = placeAt(tops, place.current.y);
+    updateSettings((s) => (s.riyadh.last === page && s.riyadh.at?.h === at.h && s.riyadh.at.y === at.y ? s : { ...s, riyadh: { ...s.riyadh, last: page, at } }));
+  };
   const note = r.notes[String(page)] ?? '';
 
   useEffect(() => {
-    if (r.last !== page) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, last: page } }));
+    if (r.last !== page || hadith !== undefined) updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, last: page, at: hadith === undefined ? null : { h: hadith, y: y ?? 0 } } }));
+    return () => keepPlace();
   }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -189,6 +221,8 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
 
   const setFont = (d: number) => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, font: Math.max(RIYADH_FONT_MIN, Math.min(RIYADH_FONT_MAX, s.riyadh.font + d)) } }));
   const toggleHadith = (n: number) => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, favHadiths: toggleIn(s.riyadh.favHadiths, n) } }));
+  const marked = (n: number | undefined) => r.mark !== null && r.mark.p === page && r.mark.h === n;
+  const toggleMark = (n: number) => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, mark: s.riyadh.mark?.p === page && s.riyadh.mark.h === n ? null : { p: page, h: n } } }));
   // The hadith's words without the site's number (the badge's number goes in the reference),
   // any «وفي رواية» after it, and where it is from.
   const hadithMessage = (b: RiyadhBlock, extra: readonly RiyadhBlock[], n: number | undefined) =>
@@ -211,11 +245,11 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
       onPress={onPress}
       style={[styles.small, { backgroundColor: c.bg, opacity: disabled ? 0.4 : 1 }]}
     >
-      <Icon name={icon} size={18} color={on ? RIYADH_STAR : c.muted} fill={on && icon === 'star' ? RIYADH_STAR : 'none'} />
+      <Icon name={icon} size={18} color={!on ? c.muted : icon === 'bookmark' ? c.accent : RIYADH_STAR} fill={!on ? 'none' : icon === 'bookmark' ? c.accent : icon === 'star' ? RIYADH_STAR : 'none'} />
     </Pressable>
   );
 
-  const hadithCard = (b: RiyadhBlock, key: number, extra: readonly RiyadhBlock[] = [], arabicOnly = false) => {
+  const hadithCard = (b: RiyadhBlock, key: number, extra: readonly RiyadhBlock[] = [], arabicOnly = false, group?: number) => {
     const num = arabicOnly ? arNumberOf.get(b) : numberOf.get(b);
     const arabic = num !== undefined ? arabicHadith.get(num) : undefined;
     const favH = num !== undefined && r.favHadiths.includes(num);
@@ -226,8 +260,12 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
       <View
         key={key}
         testID={num !== undefined ? `riyadh-hadith-${num}` : undefined}
-        onLayout={(e) => num !== undefined && offsets.current.set(num, e.nativeEvent.layout.y)}
-        style={[styles.card, { backgroundColor: c.card, borderColor: num === hadith ? c.accent : c.line }]}
+        onLayout={(e) => {
+          if (num === undefined) return;
+          cardAt.current.set(num, { y: e.nativeEvent.layout.y, group });
+          if (num === hadith) land();
+        }}
+        style={[styles.card, { backgroundColor: c.card, borderColor: num === hadith && y === undefined ? c.accent : c.line }]}
       >
         <View style={styles.cardHead}>
           {num !== undefined ? (
@@ -239,9 +277,11 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
           ) : null}
           <View style={styles.flex} />
           {num !== undefined ? action('star', favH ? t.riyadh.hadithFavRemove(f.num(num)) : t.riyadh.hadithFavAdd(f.num(num)), () => toggleHadith(num), `riyadh-hstar-${num}`, favH) : null}
+          {num !== undefined ? action('bookmark', marked(num) ? t.riyadh.markRemove(f.num(num)) : t.riyadh.markAdd(f.num(num)), () => toggleMark(num), `riyadh-mark-${num}`, marked(num)) : null}
           {action('copy', copied === num ? t.riyadh.copied : t.riyadh.copy, () => copyHadith(source, sourceExtra, num ?? 0), `riyadh-copy-${num ?? key}`)}
           {action('share', t.riyadh.share, () => shareHadith(source, sourceExtra, num), `riyadh-share-${num ?? key}`)}
         </View>
+        {marked(num) ? <Text testID={`riyadh-mark-here-${num}`} style={[styles.copied, { color: c.accent }]}>{t.riyadh.markHere}</Text> : null}
         {!arabicUi && !arabicOnly && arabic ? <Spans spans={withoutNumber(arabic.slice(1) as RiyadhSpan[])} c={c} testID={`riyadh-arabic-q-${num}`} base={styles.hadith} size={size} /> : null}
         {!arabicUi && !arabicOnly && arabic
           ? (arAttached.get(arabic) ?? []).map((x, j) => <Spans key={`a${j}`} spans={x.slice(1) as RiyadhSpan[]} c={c} testID={`riyadh-arabic-qx-${num}-${j}`} base={styles.hadith} size={size - 2} />)
@@ -287,9 +327,12 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
       const before = missing.filter((h) => h.n < n && !placed.has(h.n));
       before.forEach((h) => placed.add(h.n));
       return (
-        <View key={i} style={styles.group}>
-          {before.map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true))}
-          {hadithCard(b, i, shownParts.m.get(b) ?? [])}
+        <View key={i} onLayout={(e) => {
+            groupAt.current.set(i, e.nativeEvent.layout.y);
+            if (hadith !== undefined && cardAt.current.get(hadith)?.group === i) land();
+          }} style={styles.group}>
+          {before.map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true, i))}
+          {hadithCard(b, i, shownParts.m.get(b) ?? [], false, i)}
         </View>
       );
     }
@@ -322,8 +365,8 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
     const rest = missing.filter((h) => !placed.has(h.n)).map((h) => hadithCard(h.b, -h.n, arAttached.get(h.b) ?? [], true));
     return [...rest, <Text key="source" style={[styles.sourceLine, { color: c.muted }]}>{t.riyadh.source}</Text>];
   })()), blocks.map((b) => b[0] === 'q').concat(Array.from({ length: missing.filter((h) => !placed.has(h.n)).length }, () => true), [false]), c);
-  }, [shown, ar, missing, shownParts, arAttached, numberOf, arNumberOf, arabicHadith, c, t, f, lang, size, copied, r.favHadiths, hadith, entry]); // eslint-disable-line react-hooks/exhaustive-deps
-  const limit = useGrowing(cards.length, page, hadith === undefined);
+  }, [shown, ar, missing, shownParts, arAttached, numberOf, arNumberOf, arabicHadith, c, t, f, lang, size, copied, r.favHadiths, r.mark, hadith, entry]); // eslint-disable-line react-hooks/exhaustive-deps
+  const limit = useGrowing(cards.length, page, hadith === undefined && y === undefined);
 
   return (
     <View style={styles.root}>
@@ -333,8 +376,15 @@ export function RiyadhChapterScreen({ page, hadith, onOpen }: Props) {
         testID="riyadh-chapter"
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => {
-          if (hadith !== undefined && offsets.current.has(hadith)) scroll.current?.scrollTo({ y: Math.max(0, offsets.current.get(hadith)! - 8), animated: false });
+        onContentSizeChange={land}
+        onScrollBeginDrag={() => {
+          moved.current = true;
+        }}
+        scrollEventThrottle={100}
+        onScroll={(e) => {
+          place.current.y = e.nativeEvent.contentOffset.y;
+          if (place.current.timer) clearTimeout(place.current.timer);
+          place.current.timer = setTimeout(keepPlace, PLACE_REST_MS);
         }}
       >
         <View style={styles.head}>
@@ -498,7 +548,7 @@ const styles = StyleSheet.create({
   group: { gap: 10 },
   noteCol: { flex: 1, gap: 2 },
   card: { borderRadius: 18, borderWidth: 1.5, padding: 14, gap: 10 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   num: { minWidth: 40, height: 32, paddingHorizontal: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   numText: { fontFamily: FONTS.bold, fontSize: 13 },
   hadith: { fontFamily: FONTS.quran, writingDirection: 'rtl' },

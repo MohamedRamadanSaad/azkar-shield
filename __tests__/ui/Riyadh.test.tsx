@@ -5,7 +5,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { AppShell } from '../../src/ui/AppShell';
-import { RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
+import { PLACE_REST_MS, RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
 import { RiyadhBookScreen, RiyadhScreen } from '../../src/ui/screens/RiyadhScreen';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { at, renderWithApp } from '../helpers';
@@ -144,6 +144,54 @@ describe('رياض الصالحين', () => {
     await waitFor(() => expect(saved(services).riyadh.favPages).toEqual([5]));
     await waitFor(() => expect(saved(services).riyadh.favHadiths).toEqual([1]));
     await waitFor(() => expect(saved(services).riyadh.last).toBe(5));
+  });
+
+  describe('the reader’s place (a user, 31 Dec): the hadith itself, not its chapter', () => {
+    const layout = (id: string, y: number) => fireEvent(screen.getByTestId(id), 'layout', { nativeEvent: { layout: { x: 0, y, width: 300, height: 400 } } });
+    /** Hadith 2 of the first chapter sits in its group, 900 down the page. */
+    const lay = async () => {
+      await act(async () => {
+        for (const [n, y] of [[1, 200], [2, 900], [3, 1700]]) {
+          layout(`riyadh-hadith-${n}`, 0);
+          fireEvent(screen.getByTestId(`riyadh-hadith-${n}`).parent!, 'layout', { nativeEvent: { layout: { x: 0, y, width: 300, height: 400 } } });
+        }
+        fireEvent(screen.getByTestId('riyadh-chapter'), 'contentSizeChange', 300, 9000);
+      });
+    };
+
+    it('puts the bookmark on a hadith, moves it, and takes it off', async () => {
+      const { services } = await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
+      await press('riyadh-mark-2');
+      await waitFor(() => expect(saved(services).riyadh.mark).toEqual({ p: 5, h: 2 }));
+      expect(screen.getByTestId('riyadh-mark-here-2').props.children).toBe('علامتك هنا');
+      await press('riyadh-mark-3');
+      await waitFor(() => expect(saved(services).riyadh.mark).toEqual({ p: 5, h: 3 }));
+      expect(screen.queryByTestId('riyadh-mark-here-2')).toBeNull();
+      await press('riyadh-mark-3');
+      await waitFor(() => expect(saved(services).riyadh.mark).toBeNull());
+    });
+
+    it('keeps where the reading stopped inside the chapter', async () => {
+      const { services } = await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13) });
+      await lay();
+      await act(async () => {
+        fireEvent(screen.getByTestId('riyadh-chapter'), 'scroll', { nativeEvent: { contentOffset: { x: 0, y: 1150 } } });
+        await new Promise((ok) => setTimeout(ok, PLACE_REST_MS + 80));
+      });
+      await waitFor(() => expect(saved(services).riyadh.at).toEqual({ h: 2, y: 250 }));
+    });
+
+    it('the contents open the bookmark and the last place at the hadith', async () => {
+      const onOpen = jest.fn();
+      const settings = { ...DEFAULT_SETTINGS, riyadh: { ...DEFAULT_SETTINGS.riyadh, last: 5, at: { h: 2, y: 250 }, mark: { p: 5, h: 3 } } };
+      await renderWithApp(<RiyadhScreen onOpen={onOpen} onBook={jest.fn()} onMenu={jest.fn()} />, { now: at(13), settings });
+      expect(screen.getByTestId('riyadh-continue-arabic').props.children).toContain('الحديث ٢');
+      expect(screen.getByTestId('riyadh-mark-arabic').props.children).toContain('علامتك: الحديث ٣');
+      await press('riyadh-continue');
+      expect(onOpen).toHaveBeenLastCalledWith(5, 2, 250);
+      await press('riyadh-mark');
+      expect(onOpen).toHaveBeenLastCalledWith(5, 3);
+    });
   });
 
   it('saves a note on a chapter, shows it, and deletes it', async () => {

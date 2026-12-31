@@ -18,6 +18,7 @@ import { SECTION_COLORS } from '../components/ColorTile';
 import { TopBar } from '../components/TopBar';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { useUi } from '../useUi';
+import { listSep } from '../../i18n/format';
 import { isRtl, type Lang } from '../../domain/types';
 
 export const RIYADH_STAR = '#2F6FE0';
@@ -42,7 +43,7 @@ function bookMeta(b: RiyadhBook, t: Ui['t'], f: Ui['f']): string {
 type Tab = 'all' | 'fav' | 'notes';
 
 interface Props {
-  onOpen: (page: number, hadith?: number) => void;
+  onOpen: (page: number, hadith?: number, y?: number) => void;
   onBook: (book: number) => void;
   /** The book's contents drawer, beside the light/dark switch. */
   onMenu: () => void;
@@ -101,6 +102,9 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   }, [query, tab, r.favPages, r.favHadiths, r.notes, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const last = r.last ? RIYADH_BY_PAGE.get(r.last) : undefined;
+  const mark = r.mark ? RIYADH_BY_PAGE.get(r.mark.p) : undefined;
+  const sep = listSep(lang);
+  const spot = (e: RiyadhTocEntry, h: number | null | undefined) => (h ? `${t.riyadh.hadithNo(f.num(h))}${sep}` : '') + titleOf(e);
 
   const renderItem = ({ item }: { item: Row }) => {
     if (item.kind === 'hadith') {
@@ -220,10 +224,18 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
           </View>
         ) : null}
         {last && !query && tab === 'all' ? (
-          <Pressable testID="riyadh-continue" accessibilityRole="button" onPress={() => onOpen(last.p)} style={[styles.continue, { backgroundColor: c.accentSoft }]}>
-            <Icon name="bookmark" size={16} color={c.accent} />
+          <Pressable testID="riyadh-continue" accessibilityRole="button" onPress={() => (r.at ? onOpen(last.p, r.at.h ?? undefined, r.at.y) : onOpen(last.p))} style={[styles.continue, { backgroundColor: c.accentSoft }]}>
+            <Icon name="riyadh" size={16} color={c.accent} />
             <Text testID={titleArabic ? 'riyadh-continue-arabic' : undefined} style={[styles.continueText, { color: c.ink }]}>
-              {t.riyadh.continueAt(titleOf(last))}
+              {t.riyadh.continueAt(spot(last, r.at?.h))}
+            </Text>
+          </Pressable>
+        ) : null}
+        {mark && r.mark && !query && tab === 'all' ? (
+          <Pressable testID="riyadh-mark" accessibilityRole="button" onPress={() => onOpen(mark.p, r.mark!.h)} style={[styles.continue, { backgroundColor: c.accentSoft }]}>
+            <Icon name="bookmark" size={16} color={c.accent} fill={c.accent} />
+            <Text testID={titleArabic ? 'riyadh-mark-arabic' : undefined} style={[styles.continueText, { color: c.ink }]}>
+              {t.riyadh.yourMark(spot(mark, r.mark.h))}
             </Text>
           </Pressable>
         ) : null}
