@@ -88,7 +88,7 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
         <Pressable testID="counts-close" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={() => leave(onClose)} hitSlop={6} style={styles.back}>
           <Icon name={rtl ? 'chevronRight' : 'chevronLeft'} size={24} color={c.ink} strokeWidth={2.2} />
         </Pressable>
-        <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{withOptions ? t.settings.azkarSettings : t.counts.title}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={[styles.heading, { color: c.ink }]}>{withOptions ? t.settings.azkarSettings : t.counts.title}</Text>
         <Pressable
           testID="counts-save"
           accessibilityRole="button"
@@ -100,7 +100,7 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
           }}
           style={[styles.save, { backgroundColor: saves && !dirty ? c.bg : ON }]}
         >
-          <Text style={[styles.saveText, { color: saves && !dirty ? c.muted : '#FFFFFF' }]}>{saves ? w.save : t.counts.done}</Text>
+          <Text maxFontSizeMultiplier={1.1} style={[styles.saveText, { color: saves && !dirty ? c.muted : '#FFFFFF' }]}>{saves ? w.save : t.counts.done}</Text>
         </Pressable>
       </View>
       {withOptions ? (
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   back: { width: 36, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, minWidth: 0, fontFamily: FONTS.bold, fontSize: 18 },
-  save: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  save: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   saveText: { fontFamily: FONTS.bold, fontSize: 15 },
   close: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
   closeText: { fontFamily: FONTS.semibold, fontSize: 14 },
