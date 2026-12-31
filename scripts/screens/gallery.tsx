@@ -1,16 +1,22 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letter, letter-end, letter-words, letter-large, letter-video, letter-share, letter-share-1 … -5,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
+import { HomeMail, MailPointer } from '../../src/ui/letters/HomeMail';
+import { LetterScreen, ShareLetter } from '../../src/ui/letters/LetterScreen';
+import { AllLettersScreen, LettersScreen } from '../../src/ui/letters/LettersScreens';
+import { cleanPage } from '../../src/domain/letters';
+import { LETTERS_TEXT } from '../../src/i18n/letters';
+import { lettersStore } from '../../src/services/letters';
 import { Loading } from '../../src/ui/components/Loading';
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
 import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
@@ -558,11 +564,47 @@ const galleryWeather = {
   },
 };
 
-function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips' | 'library'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
+/** Made-up articles for the pictures: short sayings of the app's own, a hadith already in its books, and an ayah. */
+const LETTERS_DEMO = cleanPage({
+  more: true,
+  coming: [],
+  letters: ['قليل يدوم خير من كثير ينقطع', 'ابدأ يومك بذكر الله قبل أن تنظر في هاتفك وتشغلك رسائل الناس', 'الكلمة الطيبة شجرة', 'ركعتان قبل النوم', 'بيت فيه قرآن', 'صديق يذكّرك', 'رتّب وقتك على صلاتك', 'شكر النعمة', 'قبل أن تتكلم', 'ساعة بلا هاتف'].map((title, i) => ({
+    id: 40 - i, title, cover: i % 8, at: new Date(NOW.getTime() - i * 86_400_000 - 3_600_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], video: i === 1 || page === 'letter-video' ? 'dQw4w9WgXcQ' : null, line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
+    body: [
+      { k: 'p', s: 1, c: 0, a: 0, t: [['قد يحمّس الإنسان نفسه يومًا فيقرأ كثيرًا، ثم ينقطع أسابيع. ', 0], ['والأنفع أن يختار شيئًا يسيرًا يثبت عليه.', 1]] },
+      { k: 'hadith', s: 1, c: 1, a: 0, t: [['أحبُّ الأعمالِ إلى اللهِ أدومُها وإن قلَّ. متفق عليه', 0]] },
+      { k: 'h', s: 2, c: 0, a: 0, t: [['كيف تبدأ؟', 0]] },
+      { k: 'p', s: 1, c: 0, a: 0, t: [['صفحة من القرآن بعد كل صلاة تصير ', 0], ['خمس صفحات في اليوم', 4], ['. وذكر قصير تحافظ عليه خير لك من ورد طويل ', 0], ['تتركه', 2], ['.', 0]] },
+      { k: 'ayah', s: 2, c: 2, a: 1, t: [['فَاذْكُرُونِي أَذْكُرْكُمْ', 0]] },
+      { k: 'step', s: 1, c: 3, a: 0, t: [['خطوة اليوم: ', 1], ['اختر ذكرًا واحدًا، وداوم عليه أسبوعًا.', 0]] },
+      { k: 'p', s: 0, c: 0, a: 0, t: [['هذا نص تجريبي للعرض.', 0]] },
+    ],
+  })),
+})!;
+
+/** Presses what is named, one after another, once the page is drawn. */
+function Pressed({ ids, children }: { ids: readonly string[]; children: React.ReactNode }) {
+  useEffect(() => {
+    if (!ids.length) return;
+    let k = 0;
+    const t = setInterval(() => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="${ids[k]}"]`);
+      if (!el) return;
+      el.click();
+      if (++k >= ids.length) clearInterval(t);
+    }, 250);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <>{children}</>;
+}
+
+function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'home' | 'azkar' | 'misbaha' | 'hisn' | 'hadith' | 'riyadh' | 'kunuz' | 'kunuz-sites' | 'stats' | 'qibla' | 'calendar' | 'wird' | 'quran' | 'clips' | 'library' | 'letters'; children: React.ReactNode; top?: boolean; more?: boolean; moreQuery?: string }) {
   const { t, rtl, tokens } = useUi();
   const { updateSettings, settings } = useApp();
   const insets = useSafeAreaInsets();
   const [beads, setBeads] = useState<FanPlace | null>(null);
+  const mailAt = useRef(null);
   const onPlace = useCallback((k: string, p: FanPlace) => (k === 'misbaha' ? setBeads(p) : undefined), []);
   const mushafPage = page.startsWith('mushaf') || page.startsWith('app-mushaf');
   const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
@@ -575,7 +617,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
-          title={tab === 'library' ? LIBRARY_TEXT[uiLang].title : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
+          title={tab === 'letters' ? LETTERS_TEXT[uiLang][/-(all|ten|end|saved)$/.test(page) ? 'all' : 'title'] : tab === 'library' ? LIBRARY_TEXT[uiLang].title : talibList ? t.talib.myPrograms : talibRoad ? settings.talib.title || t.talib.title : tab === 'home' ? t.appName : tab === 'wird' ? t.wird.title : tab === 'quran' ? t.quran.title : tab === 'riyadh' ? t.riyadh.title : tab === 'clips' ? t.clips.title : tab === 'kunuz' ? t.kunuz.title : tab === 'kunuz-sites' ? t.kunuz.sections.aqeedah : t.tabs[tab]}
           // As AppShell: the programme's settings on its road.
           extra={
             talibList ? (
@@ -586,13 +628,13 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={noop} background={tokens.accent} color={tokens.onAccent} />
             ) : tab === 'home' ? (
               // As AppShell: the day's warnings beside the dark-mode button (18 Dec, design ب).
-              <HomeBell onOpenAzkar={noop} onOpenTalib={noop} />
+              <View style={{ flexDirection: 'row', gap: 8 }}><HomeMail at={mailAt} onOpen={noop} /><HomeBell onOpenAzkar={noop} onOpenTalib={noop} /></View>
             ) : tab === 'library' && !/^library-(book|all|comment)/.test(page) ? (
               <IconButton testID="library-ask" icon="bookUpload" label={LIBRARY_TEXT[uiLang].ask} onPress={noop} background={tokens.accent} color={tokens.onAccent} size={24} />
             ) : undefined
           }
           extraFits={talibList ? rtl : tab === 'library' || talibRoad || tab === 'misbaha' || tab === 'home'}
-          onBack={talibList ? noop : undefined}
+          onBack={talibList || tab === 'letters' ? noop : undefined}
           tokens={tokens}
           darkA11y={t.topBar.light}
           onToggleDark={() => updateSettings((s) => s)}
@@ -601,6 +643,8 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           menu={tab === 'riyadh' ? { onPress: () => undefined, a11y: t.riyadh.menuA11y, testID: 'riyadh-menu', color: SECTION_COLORS.riyadh } : undefined}
         />
       ) : null}
+      {/* As AppShell: the words that always point at the mail. */}
+      {top && tab === 'home' ? <MailPointer at={mailAt} onOpen={noop} /> : null}
       <View style={{ flex: 1 }}>
         {children}
         {top && tab !== 'calendar' && tab !== 'hisn' ? <HeaderFade color={tokens.bg} /> : null}
@@ -641,7 +685,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
           { key: 'hisn', label: t.tabs.hisn, short: t.tabs.hisnTab, icon: 'hisn', color: SECTION_COLORS.hisn },
           { key: 'more', label: t.tabs.more, icon: 'more', color: SECTION_COLORS.more, dot: !settings.riyadh.seen },
         ]}
-        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' || tab === 'library' ? 'more' : tab}
+        active={more || tab === 'stats' || tab === 'calendar' || tab === 'qibla' || tab === 'wird' || tab === 'hadith' || tab === 'riyadh' || tab === 'kunuz' || tab === 'kunuz-sites' || tab === 'clips' || tab === 'library' ? 'more' : tab === 'letters' ? 'home' : tab}
         onChange={noop}
         tokens={tokens}
         rtl={rtl}
@@ -1678,6 +1722,28 @@ function Page() {
       return <Whole><ReaderScreen id={2836958} at={12} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} />{page === 'library-read-zoom' ? <Press id="reader-larger" /> : null}</Whole>;
     case 'library-drawer':
       return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /></Whole>;
+    case 'letters':
+    case 'letters-second':
+    case 'letters-empty':
+    case 'letters-offline':
+      return <Frame tab="letters"><Pressed ids={page === 'letters-second' ? ['letters-day-1'] : []}><LettersScreen onOpen={noop} onAll={noop} /></Pressed></Frame>;
+    case 'letters-all':
+    case 'letters-ten':
+    case 'letters-end':
+    case 'letters-saved':
+      return <Frame tab="letters"><Pressed ids={page === 'letters-saved' ? ['letters-mine-saved'] : page === 'letters-ten' ? ['letters-more'] : []}><AllLettersScreen onOpen={noop} /></Pressed></Frame>;
+    case 'letter':
+    case 'letter-end':
+    case 'letter-words':
+    case 'letter-large':
+    case 'letter-video':
+    case 'letter-share':
+    case 'letter-share-1':
+    case 'letter-share-2':
+    case 'letter-share-3':
+    case 'letter-share-4':
+    case 'letter-share-5':
+      return <Frame tab="letters" top={false}><Pressed ids={page === 'letter-words' ? ['letter-like', 'letter-others'] : page === 'letter-large' ? ['letter-larger', 'letter-larger', 'letter-save'] : []}><LetterScreen id={40} onBack={noop} /></Pressed>{page === 'letter-end' || page === 'letter-words' ? <ScrollTo id="letter-share-end" /> : null}{page.startsWith('letter-share') ? <ShareLetter letter={LETTERS_DEMO.letters[0]} first={Number(page.slice(13) || 0)} onClose={noop} /> : null}</Frame>;
     case 'clips':
     case 'clips-sheet':
     case 'clips-time':
@@ -1846,6 +1912,19 @@ function Root() {
   );
 }
 // The gallery shoots complete pages (src/ui/deferred.tsx), except «home-loading», which shows the placeholders.
+// «بريد درع المسلم»: the articles as the site gives them.
+if (page.startsWith('letter') || page === 'home') {
+  const real = globalThis.fetch;
+  if (page === 'letters-saved' || page === 'letter-large') globalThis.localStorage?.setItem('letters.v1', JSON.stringify({ saved: LETTERS_DEMO.letters.slice(1, 3) }));
+  globalThis.fetch = (async (u: string, o?: RequestInit) => {
+    if (!String(u).includes('/api/letters')) return real(u, o);
+    if (page === 'letters-offline') throw new Error('off');
+    if (page === 'letters-ten' && String(u).includes('before')) return new Promise(() => undefined);
+    if (o?.method === 'POST') return new Response(JSON.stringify({ words: [21, 36, 9, 4] }));
+    return new Response(JSON.stringify(page === 'letters-empty' ? { letters: [], more: false, coming: [] } : { ...LETTERS_DEMO, more: page !== 'letters-end' }));
+  }) as typeof fetch;
+  void lettersStore.refresh(true, '');
+}
 // «مختارات صوتية»: a list as the site gives it, for the pages that show it.
 if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   const list = [

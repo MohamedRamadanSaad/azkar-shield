@@ -32,6 +32,7 @@ import { alertTarget, hasOwnHeader, isLibrary, isRiyadh, isTalib, openTalibTarge
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
+import { HomeMail, MailPointer } from './letters/HomeMail';
 import { SECTION_COLORS } from './components/ColorTile';
 import type { BeadsDhikr } from '../domain/beads';
 import { BeadsFan, type FanPick, type FanPlace } from './quick/BeadsFan';
@@ -160,6 +161,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     setRoute(r);
   };
   const insets = useSafeAreaInsets();
+  /** The mail's icon on home: the words under the header point at it. */
+  const mailAt = useRef<HostInstance>(null);
   /** «جديد» seen: the badge in «المزيد» goes. */
   const markSeen = (key: 'wird' | 'riyadh' | 'library') => {
     if (!settings[key].seen) updateSettings((s) => ({ ...s, [key]: { ...s[key], seen: true } }));
@@ -396,7 +399,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 <AcademyBell onPress={() => go({ name: 'academy', view: { at: 'alerts' }, back: route })} />
               ) : route.name === 'home' ? (
                 // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
-                <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
+                <View style={styles.homeExtra}>
+                  <HomeMail at={mailAt} onOpen={() => go({ name: 'letters' })} />
+                  <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
+                </View>
               ) : route.name === 'misbaha' ? (
                 // The misbaha's own settings beside dark mode, like Hisn al-Muslim (Mohamed, 16 Dec).
                 <IconButton testID="misbaha-settings" icon="sliders" label={t.misbaha.options} onPress={() => setMisbahaOptions(true)} background={tokens.accent} color={tokens.onAccent} />
@@ -416,6 +422,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             rtl={rtl}
           />
         ) : null}
+        {route.name === 'home' ? <MailPointer at={mailAt} onOpen={() => go({ name: 'letters' })} /> : null}
         <View style={styles.body}>
           {/* Each page fades into place, sliding a little when opened or left for (Mohamed, 14 and 20 Dec). */}
           {/* Home, the misbaha, Hisn and the Quran index stay built, so their tabs open at once (23 Dec). */}
@@ -498,5 +505,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  homeExtra: { flexDirection: 'row', gap: 8 },
   body: { flex: 1 },
 });

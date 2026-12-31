@@ -9,6 +9,7 @@ import type { Strings } from '../i18n/strings';
 import type { KunuzId } from '../data/kunuz';
 import type { AcademyView } from './academy/views';
 import type { Subject } from '../domain/library';
+import { LETTERS_TEXT } from '../i18n/letters';
 import { LIBRARY_TEXT } from '../i18n/library';
 import { QUICK_TEXT } from '../i18n/quick';
 import { targetOf, type Quick } from '../domain/quick';
@@ -62,6 +63,10 @@ export type Route =
   | { name: 'academy'; view: AcademyView; back: Route }
   | { name: 'about' }
   | { name: 'clips' }
+  /** «بريد درع المسلم»: its cards, everything before, and an article. */
+  | { name: 'letters' }
+  | { name: 'lettersAll' }
+  | { name: 'letter'; id: number; back: Route }
   | { name: 'settings'; back?: Route };
 
 /** Surat al-Kahf, opened by the Friday reminder. */
@@ -110,7 +115,12 @@ export function parentOf(route: Route, bookOf: (page: number) => number): Route 
     case 'libraryAll':
     case 'libraryBook':
     case 'libraryRead':
+    case 'letter':
       return route.back;
+    case 'letters':
+      return { name: 'home' };
+    case 'lettersAll':
+      return { name: 'letters' };
     case 'hisnChapter':
       return { name: 'hisn' };
     case 'riyadhChapter':
@@ -148,6 +158,9 @@ export function tabOf(r: Route): TabKey {
     case 'talibCert':
     case 'talibQuiz':
     case 'talibPrograms':
+    case 'letters':
+    case 'lettersAll':
+    case 'letter':
       return 'home';
     case 'settings':
     case 'hadith':
@@ -229,6 +242,10 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
       return t.about.title;
     case 'clips':
       return t.clips.title;
+    case 'letters':
+    case 'lettersAll':
+    case 'letter':
+      return LETTERS_TEXT[settings.language][route.name === 'lettersAll' ? 'all' : 'title'];
     case 'academy':
       // The page's own title changes with who is signed in: AppShell asks academyTitle.
       return t.academy;
@@ -247,7 +264,7 @@ export function titleOf(route: Route, t: Strings, settings: Settings): string {
 
 /** The reader, a Hisn chapter and the calendar (its views in the title row) draw their own header. */
 export const hasOwnHeader = (r: Route): boolean =>
-  r.name === 'azkar' || r.name === 'sleep' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh' || r.name === 'libraryRead';
+  r.name === 'azkar' || r.name === 'sleep' || r.name === 'hadith' || r.name === 'hisn' || r.name === 'hisnChapter' || r.name === 'mushaf' || r.name === 'calendar' || r.name === 'quran' || r.name === 'riyadh' || r.name === 'libraryRead' || r.name === 'letter';
 
 /** A tapped notification: the adhan screen for a prayer, or a page. */
 export type TargetOpen = { readonly adhan: PrayerId } | { readonly route: Route };
@@ -257,6 +274,8 @@ export function openForTarget(target: string): TargetOpen {
   if (target.startsWith('adhan:')) return { adhan: target.slice(6) as PrayerId };
   // «طالب العلم» depends on which programme waits: the shell asks openTalibTarget.
   if (isTalibTarget(target)) return { route: { name: 'talibPrograms', back: { name: 'home' } } };
+  // An article of the mail, announced at its time.
+  if (target.startsWith('letter:')) return { route: { name: 'letter', id: Number(target.slice(7)), back: { name: 'letters' } } };
   if (target === 'wird') return { route: { name: 'wird' } };
   if (target === 'kahf') return { route: { name: 'mushaf', at: SURAS[KAHF - 1].start, back: { name: 'quran' } } };
   // The cup waits on the home page itself.

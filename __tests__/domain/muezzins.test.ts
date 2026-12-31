@@ -12,8 +12,8 @@ const wavSeconds = (f: string) => {
 
 describe('muezzins', () => {
   it('offers nine voices, named in both languages', () => {
-    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['علي أحمد ملا', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار', 'محمد رفعت', 'محمد صديق المنشاوي', 'ناصر القطامي', 'محمد رمضان']);
-    expect(MUEZZINS.map((m) => m.id)).toEqual(['mulla', 'surayhi', 'qassas', 'abdulbasit', 'tobar', 'rifaat', 'minshawi', 'qatami', 'ramadan']);
+    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['محمد رمضان', 'علي أحمد ملا', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار', 'محمد رفعت', 'محمد صديق المنشاوي', 'ناصر القطامي']);
+    expect(MUEZZINS.map((m) => m.id)).toEqual(['ramadan', 'mulla', 'surayhi', 'qassas', 'abdulbasit', 'tobar', 'rifaat', 'minshawi', 'qatami']);
     for (const m of MUEZZINS) {
       expect(m.name.en).toMatch(/^[A-Z]/);
       expect(m.place.ar.length).toBeGreaterThan(1);
@@ -23,10 +23,11 @@ describe('muezzins', () => {
     expect(muezzinById('qassas').place.ar).toBe('المسجد النبوي، المدينة المنورة');
   });
 
-  it('defaults to the Makkah adhan', () => {
-    expect(DEFAULT_MUEZZIN).toBe('mulla');
-    expect(DEFAULT_SETTINGS.muezzin).toBe('mulla');
-    expect(muezzinById('nobody' as never).id).toBe('mulla');
+  it('defaults to his own adhan, for a new install alone (Mohamed, 31 Dec)', () => {
+    expect(DEFAULT_MUEZZIN).toBe('ramadan');
+    expect(DEFAULT_SETTINGS.muezzin).toBe('ramadan');
+    expect(muezzinById('nobody' as never).id).toBe('ramadan');
+    expect(mergeSettings({ muezzin: 'mulla' }).muezzin).toBe('mulla');
   });
 
   it('always uses the Fajr recording (with «الصلاة خير من النوم») at Fajr', () => {
@@ -34,7 +35,7 @@ describe('muezzins', () => {
     expect(soundBase('tobar', 'maghrib')).toBe('adhan_tobar');
     expect(soundBase('qassas', 'fajr')).toBe('adhan_qassas_fajr');
     expect(soundBase('qassas', 'isha')).toBe('adhan_qassas');
-    // His Fajr is not recorded yet: the default voice's Fajr, never an adhan without «الصلاة خير من النوم».
+    // His Fajr is not recorded yet: the Haram's Fajr, never an adhan without «الصلاة خير من النوم».
     expect(soundBase('ramadan', 'fajr')).toBe('adhan_mulla_fajr');
     expect(soundBase('ramadan', 'isha')).toBe('adhan_ramadan');
   });
@@ -82,7 +83,7 @@ describe('muezzins', () => {
 
   it('validates the stored muezzin and moves removed voices', () => {
     expect(mergeSettings({ muezzin: 'tobar' }).muezzin).toBe('tobar');
-    expect(mergeSettings({ muezzin: 'unknown' }).muezzin).toBe('mulla');
+    expect(mergeSettings({ muezzin: 'unknown' }).muezzin).toBe('ramadan');
     expect(mergeSettings({ muezzin: 'added' }).muezzin).toBe('qassas');
     expect(mergeSettings({ muezzin: 'chime' }).muezzin).toBe('mulla');
     expect(mergeSettings({ fajrVariant: false })).not.toHaveProperty('fajrVariant');
