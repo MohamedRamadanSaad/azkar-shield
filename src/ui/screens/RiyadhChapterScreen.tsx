@@ -224,13 +224,15 @@ export function RiyadhChapterScreen({ page, hadith, y, onOpen }: Props) {
   const marked = (n: number | undefined) => r.mark !== null && r.mark.p === page && r.mark.h === n;
   const toggleMark = (n: number) => updateSettings((s) => ({ ...s, riyadh: { ...s.riyadh, mark: s.riyadh.mark?.p === page && s.riyadh.mark.h === n ? null : { p: page, h: n } } }));
   // The hadith's words without the site's number (the badge's number goes in the reference),
-  // any «وفي رواية» after it, and where it is from.
-  const hadithMessage = (b: RiyadhBlock, extra: readonly RiyadhBlock[], n: number | undefined) =>
-    [plain(withoutNumber(b.slice(1) as RiyadhSpan[])), ...extra.map((x) => blockText(x))].join('\n') +
+  // any «وفي رواية» after it, its translation as the card shows it (31 Dec: only the Arabic was
+  // copied), and where it is from.
+  const words = (b: RiyadhBlock, extra: readonly RiyadhBlock[]) => [plain(withoutNumber(b.slice(1) as RiyadhSpan[])), ...extra.map((x) => blockText(x))].join('\n');
+  const hadithMessage = (b: RiyadhBlock, extra: readonly RiyadhBlock[], n: number | undefined, translated?: string) =>
+    [words(b, extra), translated].filter(Boolean).join('\n\n') +
     `\n\n${t.riyadh.shareRef(f.num(n ?? 0), bareTitle(entry.t))}`;
-  const shareHadith = (b: RiyadhBlock, extra: readonly RiyadhBlock[], n: number | undefined) => Share.share({ message: hadithMessage(b, extra, n) }).catch(() => undefined);
-  const copyHadith = (b: RiyadhBlock, extra: readonly RiyadhBlock[], n: number) => {
-    Clipboard.setStringAsync(hadithMessage(b, extra, n))
+  const shareHadith = (...it: Parameters<typeof hadithMessage>) => Share.share({ message: hadithMessage(...it) }).catch(() => undefined);
+  const copyHadith = (b: RiyadhBlock, extra: readonly RiyadhBlock[], n: number, translated?: string) => {
+    Clipboard.setStringAsync(hadithMessage(b, extra, n, translated))
       .then(() => setCopied(n))
       .catch(() => undefined);
   };
@@ -256,6 +258,7 @@ export function RiyadhChapterScreen({ page, hadith, y, onOpen }: Props) {
     const source = arabicUi || arabicOnly ? b : (arabic ?? b);
     const ur = urdu && num !== undefined ? hadithData(lang).tr?.hadiths[riyadhUrdu(num) ?? 0]?.text : undefined;
     const sourceExtra = arabicUi || arabicOnly ? extra : (arabic ? (arAttached.get(arabic) ?? []) : extra);
+    const translated = ur ?? (source === b ? undefined : words(b, extra));
     return (
       <View
         key={key}
@@ -278,8 +281,8 @@ export function RiyadhChapterScreen({ page, hadith, y, onOpen }: Props) {
           <View style={styles.flex} />
           {num !== undefined ? action('star', favH ? t.riyadh.hadithFavRemove(f.num(num)) : t.riyadh.hadithFavAdd(f.num(num)), () => toggleHadith(num), `riyadh-hstar-${num}`, favH) : null}
           {num !== undefined ? action('bookmark', marked(num) ? t.riyadh.markRemove(f.num(num)) : t.riyadh.markAdd(f.num(num)), () => toggleMark(num), `riyadh-mark-${num}`, marked(num)) : null}
-          {action('copy', copied === num ? t.riyadh.copied : t.riyadh.copy, () => copyHadith(source, sourceExtra, num ?? 0), `riyadh-copy-${num ?? key}`)}
-          {action('share', t.riyadh.share, () => shareHadith(source, sourceExtra, num), `riyadh-share-${num ?? key}`)}
+          {action('copy', copied === num ? t.riyadh.copied : t.riyadh.copy, () => copyHadith(source, sourceExtra, num ?? 0, translated), `riyadh-copy-${num ?? key}`)}
+          {action('share', t.riyadh.share, () => shareHadith(source, sourceExtra, num, translated), `riyadh-share-${num ?? key}`)}
         </View>
         {marked(num) ? <Text testID={`riyadh-mark-here-${num}`} style={[styles.copied, { color: c.accent }]}>{t.riyadh.markHere}</Text> : null}
         {!arabicUi && !arabicOnly && arabic ? <Spans spans={withoutNumber(arabic.slice(1) as RiyadhSpan[])} c={c} testID={`riyadh-arabic-q-${num}`} base={styles.hadith} size={size} /> : null}

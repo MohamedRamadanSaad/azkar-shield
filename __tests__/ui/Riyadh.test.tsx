@@ -3,6 +3,7 @@
  * notes, search, and a chapter with its hadiths, guidance and listening.
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
 import { Share } from 'react-native';
 import { AppShell } from '../../src/ui/AppShell';
 import { PLACE_REST_MS, RiyadhChapterScreen } from '../../src/ui/screens/RiyadhChapterScreen';
@@ -275,6 +276,27 @@ describe('رياض الصالحين', () => {
     await press('riyadh-share-1102');
     expect(share.mock.calls[0][0].message).toMatch(/وفي رواية/);
     share.mockRestore();
+  });
+
+  it('copies and shares in the app’s language: the Arabic, then its translation (a user’s report, 31 Dec)', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
+    for (const [language, words] of [['en', /[A-Za-z]{4}/], ['ur', /[ےہگچپ]/], ['ar', null]] as const) {
+      share.mockClear();
+      copy.mockClear();
+      const { unmount } = await renderWithApp(<RiyadhChapterScreen page={5} onOpen={jest.fn()} />, { now: at(13), settings: { ...DEFAULT_SETTINGS, language } });
+      await press('riyadh-copy-1');
+      await press('riyadh-share-1');
+      const said = copy.mock.calls[0][0];
+      expect(share.mock.calls[0][0].message).toBe(said);
+      const parts = said.split('\n\n');
+      expect(parts[0]).toMatch(/[ء-ي]{3}/);
+      expect(parts).toHaveLength(words ? 3 : 2);
+      if (words) expect(parts[1]).toMatch(words);
+      await unmount();
+    }
+    share.mockRestore();
+    copy.mockRestore();
   });
 
   it('changes the text size within its limits', async () => {

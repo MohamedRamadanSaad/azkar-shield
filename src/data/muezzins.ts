@@ -7,6 +7,10 @@
  *   adhan_<id>_fajr.mp3   the Fajr adhan, with «الصلاة خير من النوم»
  *   adhan_<id>_short.mp3  the opening takbeers, used for the short "notify" alert
  *
+ * Rifaat, Al-Minshawi and Al-Qatami are from github.com/Kiwifu/adhan-mp3 as well (31 Dec). The last two were cleaned of
+ * their noise, their long pauses shortened, and given the hall of the azkar, as Mohamed asked. None of the three has a
+ * Fajr adhan. The `_ios.wav` clips are not in app.json: only an iOS build needs them (add them there for it).
+ *
  * Mohamed Ramadan's is his own recording for the app (31 Dec), with the hall of his azkar.
  *
  * Sources: github.com/Kiwifu/adhan-mp3 (Mulla, Al-Surayhi, Abdulbasit, Tobar),
@@ -37,6 +41,9 @@ export const MUEZZINS: readonly Muezzin[] = [
   { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas', fr: 'Mohammed Marwan Qassas', de: 'Mohammed Marwan Qassas', pt: 'Mohammed Marwan Qassas', ur: 'محمد مروان قصاص' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina", pt: "Mesquita do Profeta, Medina", ur: 'مسجد نبوی، مدینہ منورہ' } },
   { id: 'abdulbasit', name: { ar: 'عبد الباسط عبد الصمد', en: 'Abdulbasit Abdussamad', fr: 'Abdulbasit Abdussamad', de: 'Abdulbasit Abdussamad', pt: 'Abdulbasit Abdussamad', ur: 'عبدالباسط عبدالصمد' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
   { id: 'tobar', name: { ar: 'نصر الدين طوبار', en: 'Nasreddin Tobar', fr: 'Nasreddin Tobar', de: 'Nasreddin Tobar', pt: 'Nasreddin Tobar', ur: 'نصر الدین طوبار' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
+  { id: 'rifaat', noFajr: true, name: { ar: 'محمد رفعت', en: 'Mohamed Rifaat', fr: 'Mohamed Rifaat', de: 'Mohamed Rifaat', pt: 'Mohamed Rifaat', ur: 'محمد رفعت' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
+  { id: 'minshawi', noFajr: true, name: { ar: 'محمد صديق المنشاوي', en: 'Mohamed Siddiq Al-Minshawi', fr: 'Mohamed Siddiq Al-Minshawi', de: 'Mohamed Siddiq Al-Minshawi', pt: 'Mohamed Siddiq Al-Minshawi', ur: 'محمد صدیق المنشاوی' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
+  { id: 'qatami', noFajr: true, name: { ar: 'ناصر القطامي', en: 'Nasser Al-Qatami', fr: 'Nasser Al-Qatami', de: 'Nasser Al-Qatami', pt: 'Nasser Al-Qatami', ur: 'ناصر القطامی' }, place: { ar: 'الرياض', en: 'Riyadh', fr: 'Riyad', de: 'Riad', pt: 'Riade', ur: 'ریاض' } },
   { id: 'ramadan', noFajr: true, name: { ar: 'محمد رمضان', en: 'Mohamed Ramadan', fr: 'Mohamed Ramadan', de: 'Mohamed Ramadan', pt: 'Mohamed Ramadan', ur: 'محمد رمضان' }, place: { ar: 'درع المسلم', en: 'Muslim Shield', fr: 'Muslim Shield', de: 'Muslim Shield', pt: 'Muslim Shield', ur: 'درع المسلم' } },
 ];
 
