@@ -7,6 +7,8 @@
  *   adhan_<id>_fajr.mp3   the Fajr adhan, with «الصلاة خير من النوم»
  *   adhan_<id>_short.mp3  the opening takbeers, used for the short "notify" alert
  *
+ * Mohamed Ramadan's is his own recording for the app (31 Dec), with the hall of his azkar.
+ *
  * Sources: github.com/Kiwifu/adhan-mp3 (Mulla, Al-Surayhi, Abdulbasit, Tobar),
  * github.com/kashiif/prayer-reminder-dist (Qassas). That Qassas recording starts at the second
  * takbir, so its first takbir comes from another recording of his adhan
@@ -25,6 +27,8 @@ export interface Muezzin {
   readonly id: MuezzinId;
   readonly name: Readonly<Record<Lang, string>>;
   readonly place: Readonly<Record<Lang, string>>;
+  /** No recording with «الصلاة خير من النوم» yet: Fajr is called with the default voice's. */
+  readonly noFajr?: true;
 }
 
 export const MUEZZINS: readonly Muezzin[] = [
@@ -33,6 +37,7 @@ export const MUEZZINS: readonly Muezzin[] = [
   { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas', fr: 'Mohammed Marwan Qassas', de: 'Mohammed Marwan Qassas', pt: 'Mohammed Marwan Qassas', ur: 'محمد مروان قصاص' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina", pt: "Mesquita do Profeta, Medina", ur: 'مسجد نبوی، مدینہ منورہ' } },
   { id: 'abdulbasit', name: { ar: 'عبد الباسط عبد الصمد', en: 'Abdulbasit Abdussamad', fr: 'Abdulbasit Abdussamad', de: 'Abdulbasit Abdussamad', pt: 'Abdulbasit Abdussamad', ur: 'عبدالباسط عبدالصمد' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
   { id: 'tobar', name: { ar: 'نصر الدين طوبار', en: 'Nasreddin Tobar', fr: 'Nasreddin Tobar', de: 'Nasreddin Tobar', pt: 'Nasreddin Tobar', ur: 'نصر الدین طوبار' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
+  { id: 'ramadan', noFajr: true, name: { ar: 'محمد رمضان', en: 'Mohamed Ramadan', fr: 'Mohamed Ramadan', de: 'Mohamed Ramadan', pt: 'Mohamed Ramadan', ur: 'محمد رمضان' }, place: { ar: 'درع المسلم', en: 'Muslim Shield', fr: 'Muslim Shield', de: 'Muslim Shield', pt: 'Muslim Shield', ur: 'درع المسلم' } },
 ];
 
 export const DEFAULT_MUEZZIN: MuezzinId = 'mulla';
@@ -48,13 +53,14 @@ export type SoundKind = 'adhan' | 'short';
 export function soundBase(id: MuezzinId, prayer: PrayerId | undefined, kind: SoundKind = 'adhan'): string {
   const m = muezzinById(id);
   if (kind === 'short') return `adhan_${m.id}_short`;
-  return `adhan_${m.id}${prayer === 'fajr' ? '_fajr' : ''}`;
+  if (prayer === 'fajr') return `adhan_${m.noFajr ? DEFAULT_MUEZZIN : m.id}_fajr`;
+  return `adhan_${m.id}`;
 }
 
 /** Every Android notification channel's sound file (one channel per sound). */
 export const ANDROID_SOUND_FILES: readonly string[] = MUEZZINS.flatMap((m) => [
   `adhan_${m.id}.mp3`,
-  `adhan_${m.id}_fajr.mp3`,
+  ...(m.noFajr ? [] : [`adhan_${m.id}_fajr.mp3`]),
   `adhan_${m.id}_short.mp3`,
 ]);
 

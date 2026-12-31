@@ -9,6 +9,7 @@ export const PREVIEW_SOURCES: Record<MuezzinId, number> = {
   abdulbasit: require('../../assets/sounds/adhan_abdulbasit_ios.wav'),
   qassas: require('../../assets/sounds/adhan_qassas_ios.wav'),
   tobar: require('../../assets/sounds/adhan_tobar_ios.wav'),
+  ramadan: require('../../assets/sounds/adhan_ramadan_ios.wav'),
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
 
