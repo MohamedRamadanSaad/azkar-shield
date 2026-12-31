@@ -357,6 +357,26 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     await waitFor(() => expect(last(services).last).toEqual({ id: 70, at: 210 }));
   });
 
+  it('a longer title over another chapter does not send him back to the page he opened (Mohamed, 31 Dec)', async () => {
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    // The list's own scroll view hears it in the end, whichever way the list is made.
+    const go = jest.spyOn(jest.requireActual('@react-native/virtualized-lists/Lists/VirtualizedList').default.prototype, 'scrollToOffset').mockImplementation(() => undefined);
+    await renderWithApp(<ReaderScreen id={2} at={12} onOpen={jest.fn()} onMissing={jest.fn()} onBack={jest.fn()} onIndex={jest.fn()} />, { now: at(13), settings: withKept({ 2: 3 }) });
+    const bar = async (height: number) => {
+      await act(async () => { fireEvent(screen.getByTestId('reader-top'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } }); });
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 40)); });
+    };
+    // While it opens, the page is put under the bar once the bar is measured.
+    await bar(84);
+    expect(go).toHaveBeenCalled();
+    go.mockClear();
+    await act(async () => { fireEvent(screen.getByTestId('library-pages'), 'scrollBeginDrag', { nativeEvent: {} }); });
+    await bar(58);
+    await bar(84);
+    expect(go).not.toHaveBeenCalled();
+    go.mockRestore();
+  });
+
   it('a page that cannot be drawn says so, and a file that left the phone goes back to the book’s page', async () => {
     setLibrary({ books, lists: { ar: list }, state: 'fresh' });
     jest.mocked(drawnPage).mockResolvedValue(null);

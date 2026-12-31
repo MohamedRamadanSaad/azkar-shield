@@ -414,8 +414,14 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
   }, [book.id, now, updateSettings]);
   const offsetOf = useCallback((p: number, s: number, down = 0) => Math.max(0, (p - 1) * s + down * (s - GAP) - (down ? height * 0.3 : 0)), [height]);
   // Placed once the upper bar's height is known: the page under it, or a mark in the upper part of the screen.
+  // Only until he moves it himself: the title of another chapter can be two lines and the bar taller, and that sent him
+  // back to the page he had opened (Mohamed, 31 Dec).
+  const moved = useRef(false);
+  // The room over the first page stays as it was then too, so nothing under his finger shifts.
+  const room = useRef(BAR);
+  if (!moved.current) room.current = bars.top;
   useEffect(() => {
-    if (y === undefined && bars.top === BAR) return undefined;
+    if (moved.current || (y === undefined && bars.top === BAR)) return undefined;
     const id = requestAnimationFrame(() => list.current?.scrollToOffset({ offset: offsetOf(at, step, y), animated: false }));
     return () => cancelAnimationFrame(id);
   }, [bars.top]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -430,11 +436,13 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
   const [typed, setTyped] = useState('');
   const wanted = Number(toWesternDigitsAny(typed) || NaN);
   const to = (p: number) => {
+    moved.current = true;
     bars.show();
     list.current?.scrollToOffset({ offset: offsetOf(p, step), animated: false });
     setNow(p);
   };
   const resize = (z: number) => {
+    moved.current = true;
     bars.show();
     setZoom(z);
     const wide = Math.round(base * ZOOMS[z]);
@@ -457,7 +465,7 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
           data={pages}
           extraData={[paper, spots.marks]}
           keyExtractor={(p) => String(p)}
-          ListHeaderComponent={<View style={{ height: bars.top }} />}
+          ListHeaderComponent={<View style={{ height: room.current }} />}
           ListFooterComponent={<View style={{ height: BAR }} />}
           // Without the room over the first page, so a page opened at begins under the bar, not behind it.
           getItemLayout={(_, i) => ({ length: step, offset: step * i, index: i })}
@@ -466,7 +474,7 @@ function PagesReader({ book, at, y, onBack, onIndex, onMissing }: Props & { book
           maxToRenderPerBatch={2}
           windowSize={5}
           scrollEventThrottle={48}
-          onScrollBeginDrag={() => { bars.hold(); spots.close(); }}
+          onScrollBeginDrag={() => { moved.current = true; bars.hold(); spots.close(); }}
           onScroll={(e) => {
             const s = e.nativeEvent;
             bars.onScroll(s.contentOffset.y, s.contentSize.height - s.layoutMeasurement.height);
