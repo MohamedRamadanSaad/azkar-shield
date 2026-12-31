@@ -1,15 +1,18 @@
-/** Plays a short adhan preview in settings (the 30 s clips). */
+/** Plays a short adhan preview in settings: each voice's opening takbirs (the 30 s wav clips weighed 13 MB more). */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import type { MuezzinId } from '../domain/types';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const PREVIEW_SOURCES: Record<MuezzinId, number> = {
-  mulla: require('../../assets/sounds/adhan_mulla_ios.wav'),
-  surayhi: require('../../assets/sounds/adhan_surayhi_ios.wav'),
-  abdulbasit: require('../../assets/sounds/adhan_abdulbasit_ios.wav'),
-  qassas: require('../../assets/sounds/adhan_qassas_ios.wav'),
-  tobar: require('../../assets/sounds/adhan_tobar_ios.wav'),
-  ramadan: require('../../assets/sounds/adhan_ramadan_ios.wav'),
+  mulla: require('../../assets/sounds/adhan_mulla_short.mp3'),
+  surayhi: require('../../assets/sounds/adhan_surayhi_short.mp3'),
+  abdulbasit: require('../../assets/sounds/adhan_abdulbasit_short.mp3'),
+  qassas: require('../../assets/sounds/adhan_qassas_short.mp3'),
+  tobar: require('../../assets/sounds/adhan_tobar_short.mp3'),
+  ramadan: require('../../assets/sounds/adhan_ramadan_short.mp3'),
+  qatami: require('../../assets/sounds/adhan_qatami_short.mp3'),
+  rifaat: require('../../assets/sounds/adhan_rifaat_short.mp3'),
+  minshawi: require('../../assets/sounds/adhan_minshawi_short.mp3'),
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
 

@@ -11,9 +11,9 @@ const wavSeconds = (f: string) => {
 };
 
 describe('muezzins', () => {
-  it('offers six voices, named in both languages', () => {
-    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['علي أحمد ملا', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار', 'محمد رمضان']);
-    expect(MUEZZINS.map((m) => m.id)).toEqual(['mulla', 'surayhi', 'qassas', 'abdulbasit', 'tobar', 'ramadan']);
+  it('offers nine voices, named in both languages', () => {
+    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['علي أحمد ملا', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار', 'محمد رفعت', 'محمد صديق المنشاوي', 'ناصر القطامي', 'محمد رمضان']);
+    expect(MUEZZINS.map((m) => m.id)).toEqual(['mulla', 'surayhi', 'qassas', 'abdulbasit', 'tobar', 'rifaat', 'minshawi', 'qatami', 'ramadan']);
     for (const m of MUEZZINS) {
       expect(m.name.en).toMatch(/^[A-Z]/);
       expect(m.place.ar.length).toBeGreaterThan(1);
@@ -50,7 +50,7 @@ describe('muezzins', () => {
   });
 
   it('ships every sound file it references, for both platforms', () => {
-    expect(ANDROID_SOUND_FILES).toHaveLength(17);
+    expect(ANDROID_SOUND_FILES).toHaveLength(23);
     for (const m of MUEZZINS) {
       for (const base of [soundBase(m.id, 'dhuhr'), soundBase(m.id, 'fajr'), soundBase(m.id, 'fajr', 'short')]) {
         expect(fs.existsSync(soundPath(androidSoundFile(base)))).toBe(true);
@@ -76,7 +76,8 @@ describe('muezzins', () => {
     const plugin = appJson.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
     const listed = plugin[1].sounds.map((s: string) => path.basename(s));
     for (const f of ANDROID_SOUND_FILES) expect(listed).toContain(f);
-    for (const m of MUEZZINS) expect(listed).toContain(iosSoundFile(soundBase(m.id, 'asr')));
+    // The wav clips are for iOS alone: in an Android build they only add weight (27 MB until 31 Dec).
+    expect(listed.filter((f: string) => f.endsWith('.wav'))).toEqual([]);
   });
 
   it('validates the stored muezzin and moves removed voices', () => {

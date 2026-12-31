@@ -16,6 +16,9 @@ const SCENES: Record<MuezzinId, MosqueScene> = {
   abdulbasit: 'egypt',
   tobar: 'egypt',
   ramadan: 'plain',
+  qatami: 'plain',
+  rifaat: 'egypt',
+  minshawi: 'egypt',
 };
 
 export function sceneOf(muezzin: MuezzinId | null): MosqueScene {
