@@ -13,6 +13,9 @@ import { useUi } from '../useUi';
 import { useLetters } from './useLetters';
 
 export const MAIL_COLOR = '#C8941E';
+/** The icon moved (the bell beside it came or went): the words follow it. */
+const movers = new Set<() => void>();
+export const mailMoved = () => movers.forEach((f) => f());
 /** The words sway this many times when home opens, then rest. */
 const SWAYS = 6;
 const EDGE = 12;
@@ -55,6 +58,12 @@ export function MailPointer({ onOpen, at }: { onOpen: () => void; at: RefObject<
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, w.points, wide]);
+  useEffect(() => {
+    const again = () => setTimeout(look, 30);
+    movers.add(again);
+    return () => void movers.delete(again);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const mid = centre ?? width / 2;
   const left = Math.max(EDGE, Math.min(width - wide - EDGE, mid - wide / 2));
   return (

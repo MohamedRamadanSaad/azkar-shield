@@ -9,7 +9,7 @@ class VideoPlayerModule : Module() {
     Name("VideoPlayer")
 
     View(VideoView::class) {
-      Events("onFull")
+      Events("onFull", "onGone")
       Prop("video") { view: VideoView, v: String -> view.show(v) }
       AsyncFunction("leaveFull") { view: VideoView -> view.leaveFull() }
       OnViewDestroys { view: VideoView -> view.release() }

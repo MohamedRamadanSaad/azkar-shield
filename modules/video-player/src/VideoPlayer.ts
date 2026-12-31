@@ -15,6 +15,8 @@ export interface VideoPlayerNativeProps extends ViewProps {
   /** The video's eleven letters. */
   readonly video: string;
   readonly onFull?: (e: { nativeEvent: { on: boolean } }) => void;
+  /** The phone ended the player's own process: the page shows the picture again. */
+  readonly onGone?: () => void;
 }
 
 const present = Platform.OS === 'android' && !!requireOptionalNativeModule('VideoPlayer');

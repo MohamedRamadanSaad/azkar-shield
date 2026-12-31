@@ -34,6 +34,8 @@ class VideoView(context: Context, appContext: AppContext) : ExpoView(context, ap
   override val shouldUseAndroidLayout = true
 
   private val onFull by EventDispatcher()
+  private val onGone by EventDispatcher()
+  private val chrome = Chrome()
   private var web: WebView? = null
   private var video = ""
   private var full: View? = null
@@ -59,8 +61,8 @@ class VideoView(context: Context, appContext: AppContext) : ExpoView(context, ap
       w.settings.allowFileAccess = false
       w.settings.allowContentAccess = false
       w.webViewClient = Pages()
-      w.webChromeClient = Chrome()
-      addView(w, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+      w.webChromeClient = chrome
+      addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
     w.loadUrl("https://$HOST/embed/$id?autoplay=1&playsinline=1&rel=0", mapOf("Referer" to "https://${context.packageName}"))
   }
@@ -72,7 +74,7 @@ class VideoView(context: Context, appContext: AppContext) : ExpoView(context, ap
   }
 
   fun leaveFull() {
-    if (full != null) web?.webChromeClient?.onHideCustomView()
+    post { endFull() }
   }
 
   fun release() {
@@ -111,7 +113,7 @@ class VideoView(context: Context, appContext: AppContext) : ExpoView(context, ap
   }
 
   private inner class Chrome : WebChromeClient() {
-    override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+    override fun onShowCustomView(view: View, callback: WebChromeClient.CustomViewCallback) {
       val a = appContext.currentActivity
       if (a == null || full != null) return callback.onCustomViewHidden()
       full = view
@@ -145,12 +147,15 @@ class VideoView(context: Context, appContext: AppContext) : ExpoView(context, ap
     // The page's own process was ended by the phone: without this the whole app ends with it.
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
       release()
+      // The page shows the video's picture again.
+      onGone(mapOf("gone" to true))
       return true
     }
   }
 
   private companion object {
-    const val HOST = "www.youtube-nocookie.com"
+    // The address YouTube's own rules give for a player inside an app.
+    const val HOST = "www.youtube.com"
     val ID = Regex("[A-Za-z0-9_-]{11}")
   }
 }

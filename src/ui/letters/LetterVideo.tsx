@@ -24,7 +24,7 @@ export function LetterVideo({ video, title }: { video: string; title: string }) 
   return (
     <View testID="letter-video" style={styles.box}>
       {on && VideoPlayerNative ? (
-        <VideoPlayerNative ref={player} video={video} onFull={(e) => setFull(e.nativeEvent.on)} style={styles.fill} />
+        <VideoPlayerNative ref={player} video={video} onFull={(e) => setFull(e.nativeEvent.on)} onGone={() => { setFull(false); setOn(false); }} style={styles.fill} />
       ) : (
         <Pressable testID="letter-video-play" accessibilityRole="button" accessibilityLabel={`${w.watch}، ${title}`} onPress={press} style={styles.fill}>
           <Image source={{ uri: pictureOf(video) }} resizeMode="cover" style={styles.fill} accessibilityIgnoresInvertColors />

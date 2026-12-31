@@ -32,7 +32,7 @@ import { alertTarget, hasOwnHeader, isLibrary, isRiyadh, isTalib, openTalibTarge
 import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHardwareBack, useNotificationTargets, usePurgeRecordingsOnce, useStoreBuild } from './shell/useShellEffects';
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
-import { HomeMail, MailPointer } from './letters/HomeMail';
+import { HomeMail, mailMoved, MailPointer } from './letters/HomeMail';
 import { SECTION_COLORS } from './components/ColorTile';
 import type { BeadsDhikr } from '../domain/beads';
 import { BeadsFan, type FanPick, type FanPlace } from './quick/BeadsFan';
@@ -399,7 +399,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
                 <AcademyBell onPress={() => go({ name: 'academy', view: { at: 'alerts' }, back: route })} />
               ) : route.name === 'home' ? (
                 // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
-                <View style={styles.homeExtra}>
+                <View style={styles.homeExtra} onLayout={mailMoved}>
                   <HomeMail at={mailAt} onOpen={() => go({ name: 'letters' })} />
                   <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
                 </View>

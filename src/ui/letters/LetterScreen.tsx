@@ -65,8 +65,8 @@ export function Para({ p, zoom, c }: { p: LetterPara; zoom: number; c: Tokens })
 
 export function LetterScreen({ id, onBack }: { id: number; onBack: () => void }) {
   const { tokens: c, t, f, rtl, lang } = useUi();
-  const s = useLetters('later');
-  const { w } = s;
+  const s = useLetters('no');
+  const { w, refresh } = s;
   const { height } = useWindowDimensions();
   const letter = s.letters.find((l) => l.id === id) ?? s.saved.find((l) => l.id === id);
   const [zoom, setZoom] = useState(1);
@@ -76,7 +76,9 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
   const known = !!letter;
   useEffect(() => {
     if (known) lettersStore.read(id);
-  }, [id, known]);
+    // Opened from its notification before the list came: asked for now, whatever was asked a moment ago.
+    else void refresh();
+  }, [id, known, refresh]);
   const button = (icon: IconName | 'أ+' | 'أ−', label: string, testID: string, onPress: () => void, off = false, full = false) => (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress} style={[styles.tool, off && styles.off]}>
       {icon === 'أ+' || icon === 'أ−' ? <Text testID={`${testID}-arabic`} allowFontScaling={false} style={styles.toolText}>{icon}</Text> : <Icon name={icon} size={21} color="#FFFFFF" fill={full ? '#FFFFFF' : 'none'} strokeWidth={2.1} />}
