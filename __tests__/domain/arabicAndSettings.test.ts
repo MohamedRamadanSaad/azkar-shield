@@ -125,12 +125,15 @@ describe('settings', () => {
     expect(v4.azkarAlertInWidget).toBe(false);
   });
 
-  it('moves the old default reading size (22) to the new compact default', () => {
-    expect(DEFAULT_SETTINGS.fontSize).toBe(19);
-    expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(19); // stored by version 1
+  it('moves the default reading sizes of before (22, then 19) to the new one, and keeps what was chosen', () => {
+    expect(DEFAULT_SETTINGS.fontSize).toBe(23);
+    expect(mergeSettings({ fontSize: 22 }).fontSize).toBe(23); // stored by version 1
     expect(mergeSettings({ fontSize: 26 }).fontSize).toBe(26); // a real user choice
     expect(mergeSettings({ settingsVersion: 2, fontSize: 22 }).fontSize).toBe(22); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(8);
+    expect(mergeSettings({ settingsVersion: 8, fontSize: 19 }).fontSize).toBe(23); // never changed
+    expect(mergeSettings({ settingsVersion: 8, fontSize: 21 }).fontSize).toBe(21);
+    expect(mergeSettings({ settingsVersion: 9, fontSize: 19 }).fontSize).toBe(19); // chosen after the change
+    expect(mergeSettings({}).settingsVersion).toBe(9);
     // Silent sunrise chosen from version 5 on is kept.
     expect(mergeSettings({ settingsVersion: 5, sunrise: { alert: 'silent', showInWidget: false } }).sunrise.alert).toBe('silent');
   });

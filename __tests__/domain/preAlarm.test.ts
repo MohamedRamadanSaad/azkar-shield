@@ -40,8 +40,8 @@ describe('المنبّه قبل الصلاة', () => {
 
   it('turns the alarm into a sound item: the takbir, the adhan, or the picked uri, for its seconds', () => {
     const plan = planNotifications(NOW, withAlarm(), 1);
-    expect(alarmItems(plan, withAlarm())[0]).toMatchObject({ kind: 'raw', source: 'adhan_mulla_short', seconds: 60 });
-    expect(alarmItems(plan, withAlarm({ sound: 'adhan', seconds: 0 }))[0]).toMatchObject({ kind: 'raw', source: 'adhan_mulla', seconds: 0 });
+    expect(alarmItems(plan, withAlarm())[0]).toMatchObject({ kind: 'raw', source: 'adhan_ramadan_short', seconds: 60 });
+    expect(alarmItems(plan, withAlarm({ sound: 'adhan', seconds: 0 }))[0]).toMatchObject({ kind: 'raw', source: 'adhan_ramadan', seconds: 0 });
     const ring = withAlarm({ sound: 'ringtone', pick: { uri: 'content://media/ringtone/7', name: 'Bell' }, seconds: 30 });
     expect(alarmItems(plan, ring)[0]).toMatchObject({ kind: 'uri', source: 'content://media/ringtone/7', seconds: 30 });
   });
@@ -58,7 +58,7 @@ describe('المنبّه قبل الصلاة', () => {
     expect(alarmItems(plan, file).find((i) => i.id === adhan.id)).toMatchObject({ kind: 'uri', source: 'file:///sounds/1.mp3', seconds: 0 });
     expect(channelFor(adhan, cut)).toBe(CHANNELS.adhanQuietStill);
     expect(soundFor(adhan, cut, 'android')).toBe(false);
-    expect(channelFor(adhan, DEFAULT_SETTINGS)).toBe('adhan_mulla_still');
+    expect(channelFor(adhan, DEFAULT_SETTINGS)).toBe('adhan_ramadan_still');
     expect(toRequest(adhan, file, 'android').content.sound).toBe(false);
   });
 

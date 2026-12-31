@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { prayerVibration } from '../../../../modules/prayer-vibration';
-import { MUEZZINS } from '../../../data/muezzins';
+import { callerAt } from '../../../data/muezzins';
 import { PRAYER_IDS } from '../../../domain/prayerTimes';
 import { SILENCE_AFTER, SILENCE_LASTS } from '../../../domain/silence';
 import type { PrayerId, SunriseAlert } from '../../../domain/types';
@@ -22,7 +22,7 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
     const mode = t.settings.modes[settings.alerts[id]];
     if (settings.alerts[id] !== 'adhan') return mode;
     const a = adhanOf(settings, id);
-    const voice = a.kind === 'file' ? a.file.name || t.settings.adhanFile : (MUEZZINS.find((m) => m.id === a.muezzin)?.name[lang] ?? '');
+    const voice = a.kind === 'file' ? a.file.name || t.settings.adhanFile : callerAt(a.muezzin, id).name[lang];
     return `${mode}${t.common.comma}${voice}`;
   };
   // Android 14+ asks the user before an app shows over the lock screen; checked again on return.

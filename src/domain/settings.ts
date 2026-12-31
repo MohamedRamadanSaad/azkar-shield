@@ -30,7 +30,7 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 8;
+export const SETTINGS_VERSION = 9;
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
@@ -44,12 +44,14 @@ export const APPEARANCES: readonly Appearance[] = ['light', 'dark'];
 export const DEFAULT_THEME_ID = DESIGN.theme;
 /** Voices removed in v3 and what replaces them. */
 const MUEZZIN_MOVES: Record<string, MuezzinId> = { added: 'qassas', chime: 'mulla' };
-/** Reading size for the azkar text. Version 1 used 22, which read too large. */
-export const DEFAULT_FONT_SIZE = 19;
+/** Reading size for the azkar text. */
+export const DEFAULT_FONT_SIZE = 23;
 /** How small and how large the azkar's text goes, and one press of − or +. */
 export const FONT_SIZE = { min: 16, max: 34, step: 2 } as const;
 export const stepFontSize = (size: number, by: -1 | 1): number => Math.max(FONT_SIZE.min, Math.min(FONT_SIZE.max, size + by * FONT_SIZE.step));
 const V1_DEFAULT_FONT_SIZE = 22;
+/** The default until version 9 (Mohamed, 31 Dec: «خلي الخط بتاع الأذكار الديفولت ٢٣»): who never changed it moves with it. */
+const V8_DEFAULT_FONT_SIZE = 19;
 
 /** The quick choices for the alarm before a prayer; any other minute count is typed (Mohamed, 13 Dec). */
 export const PRE_ALARM_MINUTES: readonly number[] = [10, 15];
@@ -438,11 +440,12 @@ function migrateSunrise(s: Partial<Settings>): SunriseAlert {
   return beforeV5 && alert === 'silent' ? 'notify' : alert;
 }
 
-/** Version-1 settings stored the old default (22); move those to the new default. */
+/** Settings that still hold a default of before (22 in version 1, then 19 until version 9) move to today's. */
 function migrateFontSize(s: Partial<Settings>): number {
   const size = clamp(s.fontSize, FONT_SIZE.min, FONT_SIZE.max, DEFAULT_FONT_SIZE);
   const isV1 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 2;
-  return isV1 && size === V1_DEFAULT_FONT_SIZE ? DEFAULT_FONT_SIZE : size;
+  const beforeV9 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 9;
+  return (isV1 && size === V1_DEFAULT_FONT_SIZE) || (beforeV9 && size === V8_DEFAULT_FONT_SIZE) ? DEFAULT_FONT_SIZE : size;
 }
 
 export function withOffset(settings: Settings, id: PrayerId, delta: number): Settings {

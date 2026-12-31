@@ -56,6 +56,9 @@ export function muezzinById(id: MuezzinId): Muezzin {
   return MUEZZINS.find((m) => m.id === id) ?? MUEZZINS[0];
 }
 
+/** Whose voice is heard: the voices without a Fajr adhan leave that one to FAJR_MUEZZIN, and it is named by its own caller. */
+export const callerAt = (id: MuezzinId, prayer: PrayerId | undefined): Muezzin => muezzinById(prayer === 'fajr' && muezzinById(id).noFajr ? FAJR_MUEZZIN : id);
+
 /** Which recording: the full adhan or the short opening takbeers. */
 export type SoundKind = 'adhan' | 'short';
 

@@ -9,6 +9,8 @@ describe('SettingsScreen', () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
     expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان، علي أحمد ملا');
+    // His own recording has no Fajr yet: that one is named by who calls it.
+    expect(screen.getByTestId('alert-summary-asr').props.children).toBe('أذان، محمد رمضان');
     await fireEvent.press(screen.getByTestId('adhan-settings-fajr'));
     expect(screen.getByTestId('alert-fajr-adhan').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('alert-fajr-silent').props.accessibilityState.selected).toBe(false);
@@ -109,7 +111,7 @@ describe('SettingsScreen', () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
     await fireEvent.press(screen.getByTestId('font-up'));
-    expect(screen.getByTestId('font-size').props.children).toBe('٢١');
+    expect(screen.getByTestId('font-size').props.children).toBe('٢٥');
     for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByTestId('font-up'));
     expect(screen.getByTestId('font-size').props.children).toBe('٣٤');
     for (let i = 0; i < 20; i++) await fireEvent.press(screen.getByTestId('font-down'));
@@ -119,7 +121,7 @@ describe('SettingsScreen', () => {
   it('selects a muezzin and saves it', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('muezzin-mulla').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('muezzin-ramadan').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('muezzin-abdulbasit'));
     expect(screen.getByTestId('muezzin-abdulbasit').props.accessibilityState.selected).toBe(true);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ muezzin: 'abdulbasit' })));

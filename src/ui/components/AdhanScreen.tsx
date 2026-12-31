@@ -10,7 +10,7 @@ import { Animated, BackHandler, Easing, Modal, Pressable, ScrollView, StyleSheet
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prayerVibration } from '../../../modules/prayer-vibration';
-import { muezzinById } from '../../data/muezzins';
+import { callerAt } from '../../data/muezzins';
 import { adhanOf } from '../../domain/adhanSound';
 import { ADHAN_DUA } from '../../domain/adhanScreen';
 import { SUNNAH_HADITH, sunnahKey } from '../../domain/sunnah';
@@ -106,7 +106,7 @@ export function AdhanScreen({ prayer, onClose, sound = realSound(), onOpenHadith
 
   if (!prayer) return null;
   const choice = adhanOf(settings, prayer);
-  const muezzin = choice.kind === 'muezzin' ? muezzinById(choice.muezzin) : null;
+  const muezzin = choice.kind === 'muezzin' ? callerAt(choice.muezzin, prayer) : null;
   const row = snapshot.prayers.find((p) => p.id === prayer);
   // The regular sunnah of this prayer, after the dua (Mohamed, 13 Dec): answering the muezzin comes first.
   const key = sunnahKey(prayer, now);

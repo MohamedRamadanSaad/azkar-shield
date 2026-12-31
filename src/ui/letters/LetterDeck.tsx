@@ -80,11 +80,11 @@ export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: rea
           >
             <Pressable testID={`letter-card-${l.id}`} accessibilityRole="button" accessibilityLabel={`${l.title}، ${d.weekday} ${d.n} ${d.month}`} disabled={!top} onPress={() => onOpen(l)} style={styles.press}>
               <View style={StyleSheet.absoluteFill}><Cover k={l.cover} shade id={`c${l.id}`} /></View>
-              <View style={styles.day}>
+              <View style={styles.dayRoom}><View style={styles.day}>
                 <View style={styles.dayHead}><Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.dayName}>{d.weekday}</Text></View>
                 <Text maxFontSizeMultiplier={1} style={styles.dayN}>{d.n}</Text>
                 <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.dayMonth}>{d.month}</Text>
-              </View>
+              </View></View>
               <View style={styles.foot}>
                 <View style={styles.rtl}><Text testID={`letter-title-arabic-${l.id}`} maxFontSizeMultiplier={1.2} numberOfLines={height < SHORT ? 3 : 4} style={[styles.title, height < SHORT && styles.titleShort]}>{l.title}</Text></View>
                 <Text maxFontSizeMultiplier={1.2} style={styles.meta}>{tellOf(l, w, f)}</Text>
@@ -101,7 +101,8 @@ export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: rea
 const styles = StyleSheet.create({
   card: { position: 'absolute', top: 0, start: 4, end: 4, borderRadius: 28, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   press: { flex: 1, borderRadius: 28, overflow: 'hidden' },
-  day: { alignSelf: 'flex-start', marginTop: 14, marginStart: 14, width: 72, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', paddingBottom: 5 },
+  dayRoom: { padding: 14, paddingBottom: 0, alignItems: 'flex-start' },
+  day: { width: 72, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', paddingBottom: 5 },
   dayHead: { alignSelf: 'stretch', backgroundColor: '#C0392B', paddingHorizontal: 4, alignItems: 'center' },
   dayName: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 23 },
   dayN: { color: '#1c3763', fontFamily: FONTS.bold, fontSize: 27, lineHeight: 38 },
