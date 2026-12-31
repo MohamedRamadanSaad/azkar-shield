@@ -18,6 +18,7 @@ import { Before, useBookInfo } from './Before';
 import { Cover, COVER_SHAPE, Turning } from './Cover';
 import { cameFrom } from './grow';
 import { Shelf, useWords } from './LibraryScreens';
+import { MyMarks } from './MyMarks';
 import { bookIn, useBook, useLibrary, othersOf, useOthersSoon, useShelves } from './useLibrary';
 
 export const MARK_COLOR = '#C2410C';
@@ -242,15 +243,8 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
                 </Pressable>
               </>
             )}
-            {/* His own notes come before all that is said of the book (Mohamed, 31 Dec): one look, one press. */}
-            {marks.length ? (
-              <>
-                <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{v.notes}</Text>
-                <View testID="book-marks" style={[softCard(c, 18), styles.marks]}>
-                  {marks.map((m) => <MarkRow key={m.id} book={book} mark={m} page={book.kind === 'pages' ? f.num(m.at) : undefined} c={c} onPress={() => void go(m.at, m.b, m.y)} />)}
-                </View>
-              </>
-            ) : null}
+            {/* His own notes and marks come before all that is said of the book (Mohamed, 31 Dec): one look, one press. */}
+            {here || marks.length ? <MyMarks book={book} marks={marks} onGo={(m) => void go(m.at, m.b, m.y)} /> : null}
             {!book.reserved && book.files?.length ? (
               <View testID="book-files" style={styles.files}>
                 {book.files.length > 1 ? <Text style={[styles.heading, styles.whole, { color: c.ink }]}>{v.download}</Text> : null}
@@ -462,7 +456,6 @@ const styles = StyleSheet.create({
   factText: { flex: 1, minWidth: 0, fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 22 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   linkText: { flex: 1, minWidth: 0, fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22 },
-  marks: { paddingHorizontal: 12, paddingVertical: 4 },
   markTitle: { fontFamily: FONTS.medium, fontSize: 14.5, lineHeight: 24, writingDirection: 'auto' },
   heading: { fontFamily: FONTS.bold, fontSize: 17, lineHeight: 27, marginTop: 4 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1 },

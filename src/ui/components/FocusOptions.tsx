@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   lead: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
   modes: { gap: 10 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: 18, padding: 9 },
-  picture: { width: W, height: H, borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(120,130,150,0.35)' },
+  picture: { direction: 'ltr', width: W, height: H, borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(120,130,150,0.35)' },
   lines: { position: 'absolute', left: 0, top: 0, width: W, height: H, alignItems: 'center', justifyContent: 'center', gap: 7 },
   line: { height: 3, borderRadius: 2 },
   texts: { flex: 1, minWidth: 0, gap: 1 },

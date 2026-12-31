@@ -97,8 +97,9 @@ export function TouchLight({ warm, size }: { warm: boolean; size: number }) {
     <Svg width={size} height={size}>
       <Defs>
         <RadialGradient id="touch" gradientUnits="userSpaceOnUse" cx={size / 2} cy={size / 2} r={size / 2}>
-          <Stop offset="0" stopColor={ink} stopOpacity={0.5} />
-          <Stop offset="0.4" stopColor={ink} stopOpacity={0.17} />
+          <Stop offset="0" stopColor={ink} stopOpacity={0.68} />
+          <Stop offset="0.3" stopColor={ink} stopOpacity={0.5} />
+          <Stop offset="0.6" stopColor={ink} stopOpacity={0.22} />
           <Stop offset="1" stopColor={ink} stopOpacity={0} />
         </RadialGradient>
       </Defs>

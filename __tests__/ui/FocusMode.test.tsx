@@ -1,11 +1,12 @@
 /** «وضع التركيز» (31 Dec): the lamp, the dark with the dhikr and its counter, the three looks in the settings. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { cleanFocus, farthest, focusSize } from '../../src/domain/focus';
+import { cleanFocus, farthest, fillScale, focusSize } from '../../src/domain/focus';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { FOCUS_TEXT } from '../../src/i18n/focus';
 import { LANGS } from '../../src/domain/settings';
-import { LIGHT_MS } from '../../src/ui/components/FocusMode';
+import { HOLD_MS, LIGHT_MS } from '../../src/ui/components/FocusMode';
 import { AzkarScreen, ADVANCE_DELAY_MS } from '../../src/ui/screens/AzkarScreen';
 import { renderWithApp } from '../helpers';
 
@@ -64,6 +65,41 @@ describe('وضع التركيز', () => {
     await press('focus-try');
     await wait(520);
     expect(screen.getByTestId('dark-lantern')).toBeTruthy();
+  });
+
+  it('a finger held lights the place, and the light grows to every corner; let go, it fades (Mohamed, 31 Dec)', async () => {
+    expect(fillScale(0, 0, 300, 400, 320) * 320 * 0.27).toBeCloseTo(500);
+    await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />, { settings: { ...DEFAULT_SETTINGS, tapAnywhere: true } });
+    await press('focus-open');
+    const at = { nativeEvent: { touches: [{ pageX: 100, pageY: 200 }], pageX: 100, pageY: 200 } };
+    const timing = jest.spyOn(Animated, 'timing');
+    const aims = () => timing.mock.calls.map(([, o]) => o.toValue as number);
+    const finger = (what: 'onTouchStart' | 'onTouchEnd') =>
+      act(async () => {
+        screen.getByTestId('focus-mode').props[what](at);
+      });
+    // A tap: it lights and fades, and never grows.
+    await finger('onTouchStart');
+    await finger('onTouchEnd');
+    await wait(HOLD_MS + 60);
+    expect(aims()).toEqual([1, 1, 0]);
+    timing.mockClear();
+    await finger('onTouchStart');
+    await wait(HOLD_MS + 60);
+    expect(Math.max(...aims())).toBeGreaterThan(5);
+    await finger('onTouchEnd');
+    expect(aims().at(-1)).toBe(0);
+    timing.mockRestore();
+  });
+
+  it('nothing placed by a measure is turned round in Arabic, and the lamp is at the reading end (his phone, 31 Dec)', async () => {
+    await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />);
+    const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+    // `right` in a right-to-left layout is the left of the screen.
+    expect([flat('focus-open').right, flat('focus-open').left]).toEqual([expect.any(Number), undefined]);
+    expect(flat('azkar-foot').backgroundColor).toBeTruthy();
+    await press('focus-open');
+    expect(flat('focus-ground').direction).toBe('ltr');
   });
 
   it('is written in every language', () => {

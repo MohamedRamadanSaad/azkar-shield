@@ -1578,6 +1578,11 @@ function Page() {
     case 'library-book':
     case 'library-book-remove':
       return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-book-remove' ? <Press id="book-remove" /> : null}</Frame>;
+    case 'library-notes':
+    case 'library-marks':
+      return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onBook={noop} onAll={noop} /><ScrollTo id="book-marks" />{<Press id={page === 'library-notes' ? 'my-notes' : 'my-marks'} />}</Frame>;
+    case 'library-book-at':
+      return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onBook={noop} onAll={noop} /><ScrollTo id="book-marks" /></Frame>;
     case 'library-book-langs':
       return <Frame tab="library"><BookScreen id={2842429} onRead={noop} onBook={noop} onAll={noop} /><Press id="book-start" /></Frame>;
     case 'library-book-new':
