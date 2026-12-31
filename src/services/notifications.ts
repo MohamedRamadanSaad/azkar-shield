@@ -19,6 +19,7 @@ import { ANDROID_SOUND_FILES, androidSoundFile, iosSoundFile, soundBase } from '
 import { muezzinOf } from '../domain/adhanSound';
 import { adhanScreenItems, alarmItems, customAdhan, nudgesAt, planNotifications, reminderSound, type AlarmPlan, type Nudge, type PlannedNotification } from '../domain/notificationPlan';
 import { SUNNAH_HADITH, type SunnahKey } from '../domain/sunnah';
+import { LETTER_ALERT } from '../domain/letters';
 import { silentWindows, type SilentWindow } from '../domain/silence';
 import type { PrayerId, SessionKind, Settings } from '../domain/types';
 import { adhanPrayerOf } from '../domain/adhanScreen';
@@ -444,7 +445,7 @@ async function write(
   // It used to go first, all of it: closing the app right after opening it left the phone without an
   // adhan (Mohamed, 26 Dec).
   const wanted = new Set([...notified.map((p) => p.id), ...pendingTests.keys()]);
-  for (const old of await api.getAllScheduledNotificationsAsync()) if (!wanted.has(old.identifier)) await api.cancelScheduledNotificationAsync(old.identifier);
+  for (const old of await api.getAllScheduledNotificationsAsync()) if (!wanted.has(old.identifier) && !old.identifier.startsWith(LETTER_ALERT)) await api.cancelScheduledNotificationAsync(old.identifier);
   return notified.length;
 }
 
@@ -455,7 +456,7 @@ export function azkarKindOf(data: unknown): SessionKind | null {
 }
 
 /** What a tapped notification opens: the morning or evening azkar, the wird, the Kahf, «طالب العلم», or the adhan screen. */
-export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talib:${string}` | 'academy' | 'cup' | `academyalert:${string}` | `talibquiz:${number}` | `talibquiz:${number}:${string}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}`;
+export type OpenTarget = SessionKind | 'wird' | 'kahf' | 'talib' | `talib:${string}` | 'academy' | 'cup' | `academyalert:${string}` | `talibquiz:${number}` | `talibquiz:${number}:${string}` | `adhan:${PrayerId}` | `rawatib:${SunnahKey}` | `letter:${number}`;
 
 export function openTargetOf(data: unknown, action?: string): OpenTarget | null {
   const kind = (data as { kind?: unknown } | null)?.kind;
@@ -472,6 +473,11 @@ export function openTargetOf(data: unknown, action?: string): OpenTarget | null 
   if (kind === 'rawatib') {
     const key = (data as { sunnah?: unknown } | null)?.sunnah;
     return typeof key === 'string' && key in SUNNAH_HADITH ? `rawatib:${key as SunnahKey}` : null;
+  }
+  // An article of «بريد درع المسلم».
+  if (kind === 'letter') {
+    const id = (data as { letter?: unknown }).letter;
+    return typeof id === 'number' && id > 0 ? `letter:${id}` : null;
   }
   // An academy's word to a student: its page, as the one it is about (Mohamed, 26 Dec).
   if (kind === 'academy-cup') return 'cup';

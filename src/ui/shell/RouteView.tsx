@@ -42,6 +42,8 @@ import { RiyadhBookScreen, RiyadhScreen } from '../screens/RiyadhScreen';
 import { WirdScreen } from '../screens/WirdScreen';
 import { WirdSetupScreen } from '../screens/WirdSetupScreen';
 import { ClipsScreen } from '../screens/ClipsScreen';
+import { LetterScreen } from '../letters/LetterScreen';
+import { AllLettersScreen, LettersScreen } from '../letters/LettersScreens';
 import { SettingsScreen, type ExactAlarmControl } from '../screens/SettingsScreen';
 import { SleepScreen } from '../screens/SleepScreen';
 import { StatsScreen } from '../screens/StatsScreen';
@@ -273,6 +275,9 @@ function Pages(props: RouteViewProps) {
         />
       )}
       {route.name === 'clips' && <ClipsScreen />}
+      {route.name === 'letters' && <LettersScreen onOpen={(id) => go({ name: 'letter', id, back: route })} onAll={() => go({ name: 'lettersAll' })} />}
+      {route.name === 'lettersAll' && <AllLettersScreen onOpen={(id) => go({ name: 'letter', id, back: route })} />}
+      {route.name === 'letter' && <LetterScreen key={route.id} id={route.id} onBack={goBackOne} />}
       {route.name === 'settings' && (
         <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
       )}
