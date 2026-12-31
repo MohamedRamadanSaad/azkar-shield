@@ -13,11 +13,13 @@ interface Props {
   radiant?: boolean;
   idPrefix?: string;
   testID?: string;
+  /** Its full colour, without the rays. */
+  solid?: boolean;
   /** Position in the shared sparkle cycle (0–1); omit to keep the gem still. */
   sparkleOffset?: number;
 }
 
-export function Sapphire({ size = 16, radiant = true, idPrefix = 'gem', testID, sparkleOffset }: Props) {
+export function Sapphire({ size = 16, radiant = true, solid = radiant, idPrefix = 'gem', testID, sparkleOffset }: Props) {
   const sparkle = useSparkle(sparkleOffset ?? 0, sparkleOffset !== undefined);
   const animated = sparkleOffset !== undefined && sparkle;
   const grad = `${idPrefix}-sapphire`;
@@ -31,7 +33,7 @@ export function Sapphire({ size = 16, radiant = true, idPrefix = 'gem', testID, 
         </LinearGradient>
       </Defs>
       {radiant ? <Path d={GEM_RAYS} stroke={SAPPHIRE.glow} strokeWidth={1.4} strokeLinecap="round" /> : null}
-      <G opacity={radiant ? 1 : 0.75}>
+      <G opacity={solid ? 1 : 0.75}>
         <Path d={GEM_OUTLINE} fill={`url(#${grad})`} stroke={SAPPHIRE.light} strokeWidth={1} strokeLinejoin="round" />
         <Path d={GEM_FACETS} fill="none" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={0.8} strokeLinejoin="round" />
         <Path d="M7 3h5l-3.5 5.5H3z" fill="#FFFFFF" fillOpacity={0.35} />

@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-options, azkar-options-end,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-options, azkar-options-end,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -899,6 +899,8 @@ function Page() {
     case 'azkar-options':
     case 'azkar-options-end':
     case 'azkar-order':
+    case 'azkar-order-new':
+    case 'azkar-order-ask':
     case 'azkar-focus':
     case 'azkar-focus-lantern':
     case 'azkar-focus-curtain':
@@ -916,7 +918,10 @@ function Page() {
           {/* azkar-reset(-e): the restart menu open, morning and evening (21 Dec). */}
           {page === 'azkar-reset' || page === 'azkar-reset-e' ? <Press id="reset" /> : null}
           {/* The page's own settings, their two tabs (25 Dec): the list, and the text size, reminders and vibrations. */}
-          {page === 'azkar-order' ? <Press id="azkar-settings" /> : null}
+          {page.startsWith('azkar-order') ? <Press id="azkar-settings" /> : null}
+          {/* azkar-order-new: a count, a gem and a switch changed, not saved yet; -ask: leaving with them. */}
+          {page === 'azkar-order-new' || page === 'azkar-order-ask' ? <><Press id="count-more-z02" /><Press id="count-gem-z03" /><Press id="count-power-z04" /></> : null}
+          {page === 'azkar-order-ask' ? <Press id="counts-close" /> : null}
           {page === 'azkar-focus-tab' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-focus" /></> : page.startsWith('azkar-focus') ? <Press id="focus-open" /> : null}
           {page === 'azkar-options' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /></> : null}
           {page === 'azkar-options-end' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /><ScrollTo id="vibrate-zikr" /></> : null}

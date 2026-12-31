@@ -73,8 +73,9 @@ describe('the opening line (z00)', () => {
     await renderWithApp(<AzkarSettingsPanel />, { settings: { ...DEFAULT_SETTINGS, onboarded: true } });
     await fireEvent.press(screen.getByTestId('counts-open'));
     expect(screen.getByTestId('count-power-z00')).toBeTruthy();
-    expect(screen.getByTestId('count-up-z00').props.accessibilityState.disabled).toBe(true);
-    expect(screen.queryByTestId('count-star-z00')).toBeNull();
+    expect(screen.getByTestId('count-grip-z00')).toBeTruthy();
+    expect(screen.queryByTestId('count-gem-z00')).toBeNull();
+    expect(screen.queryByTestId('count-num-z00')).toBeNull();
     expect(screen.queryByTestId('count-input-z00')).toBeNull();
     expect(screen.getByTestId('count-input-z25').props.value).toBe('١');
   });

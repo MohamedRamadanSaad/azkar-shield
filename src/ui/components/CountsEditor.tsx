@@ -1,358 +1,248 @@
 /**
- * «ترتيب الأذكار وعددها»: every zikr, in the user's order, with
- * - up and down arrows that move it a place (the reader follows this order);
- * - a star that puts it in «مستعجل؟» (the last star cannot be taken off);
- * - a tap on the title opens the zikr's text with its on/off button (Mohamed, 5 Dec);
- * - «إظهار الكل» switches every zikr on at once;
- * - a number field the user types. A valid count (1–1000) is saved at once;
- *   leaving a field empty or invalid puts the current count back. Changed
- *   counts show the original under the title.
+ * «ترتيب الأذكار وعددها»: the list of OrderList, whose changes wait for «حفظ» (Mohamed, 31 Dec):
+ * - «حفظ» is grey while there is nothing to save and turns green with the first change; it saves and closes;
+ * - leaving with changes, by the arrow, the phone's back button or a tap outside, asks whether to save them;
+ * - a tap on a dhikr's name opens its text with its on/off button (Mohamed, 5 Dec);
+ * - «إظهار الكل» switches every dhikr on, «استعادة الأصل» puts the book's order and counts back; both wait for «حفظ» too.
  *
- * Opened from the azkar page (`withOptions`) it has two tabs (Mohamed, 25 Dec): this list on the
- * right, and the text size, reminders and vibrations on the left (AzkarOptions).
+ * Opened from the azkar page (`withOptions`) it has two more tabs: the text size, reminders and vibrations (AzkarOptions,
+ * Mohamed, 25 Dec) and the focus mode (FocusOptions). What is chosen in them is kept at once.
  */
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AZKAR } from '../../data/azkar';
-import type { Settings } from '../../domain/types';
-import { DEFAULT_HIDDEN, defaultRepeat, isDefaultHidden, parseCount, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
-
-import { allOrderedIndices, moveInOrder, toggleEssential } from '../../domain/essentials';
-import { Icon } from './Icon';
+import { arrangementOf, sameArrangement, type Arrangement } from '../../domain/arrangement';
+import { DEFAULT_HIDDEN, isDefaultHidden, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
+import { allOrderedIndices, moveToSeat, toggleEssential } from '../../domain/essentials';
+import { FOCUS_TEXT } from '../../i18n/focus';
+import { ORDER_TEXT } from '../../i18n/order';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
+import { useBackStep } from '../backSteps';
+import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
+import { useUi } from '../useUi';
 import { AzkarOptions } from './AzkarOptions';
 import { BottomSheet } from './BottomSheet';
-import { FOCUS_TEXT } from '../../i18n/focus';
 import { FocusOptions } from './FocusOptions';
+import { Icon } from './Icon';
+import { OFF, ON, OrderList } from './OrderList';
+import { Sapphire } from './Sapphire';
 import { Segmented } from './Segmented';
-import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
-import { inLangDigits } from '../../i18n/format';
-import { useUi } from '../useUi';
-import { useBackStep } from '../backSteps';
-
-const STAR = '#2F6FE0';
-
-interface RowProps {
-  id: string;
-  /** Index in AZKAR (titles and stored data). */
-  index: number;
-  /** Place in the user's order. */
-  position: number;
-  /** Its number among the azkar shown to count: the opening line is not numbered, so the first dhikr after it is 1. */
-  num: number;
-  last: boolean;
-  value: number;
-  starred: boolean;
-  /** The only star left: it stays on. */
-  starLocked: boolean;
-  /** Switched off: not shown in the azkar, nothing to count. */
-  hidden: boolean;
-  /** The only zikr left on: it stays on. */
-  hideLocked: boolean;
-  onCommit: (n: number) => void;
-  onMove: (step: -1 | 1) => void;
-  onStar: () => void;
-  onToggle: () => void;
-  onPreview: () => void;
-}
-
-const ON = '#1E8A5A';
-const OFF = '#C8463B';
-
-function CountField({ id, index, position, num, last, value, starred, starLocked, hidden, hideLocked, onCommit, onMove, onStar, onToggle, onPreview }: RowProps) {
-  const { t, f, lang, tokens: c } = useUi();
-  const [text, setText] = useState(f.num(value));
-  useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changed = value !== defaultRepeat(id);
-  const title = zikrTitle(index, 'm', lang);
-  // The opening line is read, not counted: no star and no count, only on/off and its place.
-  const opening = AZKAR[index].kind === 'opening';
-  return (
-    <View style={[styles.row, { borderBottomColor: c.line }, hidden && styles.hiddenRow]} testID={`count-row-${id}`}>
-      <Pressable
-        testID={`count-power-${id}`}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: !hidden, disabled: hideLocked }}
-        accessibilityLabel={t.counts.powerA11y(title)}
-        accessibilityHint={hideLocked ? t.counts.lastOn : undefined}
-        disabled={hideLocked}
-        onPress={onToggle}
-        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-        style={[styles.power, { backgroundColor: hidden ? OFF : ON }]}
-      >
-        <Icon name="power" size={16} color="#FFFFFF" strokeWidth={2.4} />
-      </Pressable>
-      <Pressable testID={`count-title-${id}`} accessibilityRole="button" accessibilityLabel={t.counts.previewA11y(title)} onPress={onPreview} style={styles.grow}>
-        <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
-        <Text testID={`count-sub-${id}`} style={[styles.hint, { color: c.muted }]}>
-          {hidden ? t.counts.hiddenHint : opening ? t.azkar.openingPlace : changed ? `${t.counts.position(f.num(num + 1))}${t.common.comma}${t.counts.original(f.num(defaultRepeat(id)))}` : t.counts.position(f.num(num + 1))}
-        </Text>
-      </Pressable>
-      {opening ? <View style={styles.star} /> : (
-      <Pressable
-        testID={`count-star-${id}`}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: starred, disabled: starLocked || hidden }}
-        accessibilityLabel={t.counts.starA11y(title)}
-        accessibilityHint={starLocked ? t.counts.lastStar : undefined}
-        disabled={starLocked || hidden}
-        onPress={onStar}
-        hitSlop={{ top: 6, bottom: 6 }}
-        style={styles.star}
-      >
-        <Icon name="star" size={24} color={starred ? STAR : c.muted} fill={starred ? STAR : 'none'} strokeWidth={1.8} />
-      </Pressable>
-      )}
-      <View style={styles.arrows}>
-        <Pressable
-          testID={`count-up-${id}`}
-          accessibilityRole="button"
-          accessibilityLabel={t.counts.moveUp(title)}
-          accessibilityState={{ disabled: position === 0 }}
-          disabled={position === 0}
-          onPress={() => onMove(-1)}
-          hitSlop={{ left: 4, right: 4, top: 4 }}
-          style={[styles.arrow, position === 0 && styles.off]}
-        >
-          <Icon name="up" size={20} color={c.ink} />
-        </Pressable>
-        <Pressable
-          testID={`count-down-${id}`}
-          accessibilityRole="button"
-          accessibilityLabel={t.counts.moveDown(title)}
-          accessibilityState={{ disabled: last }}
-          disabled={last}
-          onPress={() => onMove(1)}
-          hitSlop={{ left: 4, right: 4, bottom: 4 }}
-          style={[styles.arrow, last && styles.off]}
-        >
-          <Icon name="down" size={20} color={c.ink} />
-        </Pressable>
-      </View>
-      {opening ? <View style={[styles.input, styles.noInput]} /> : (
-      <TextInput
-        testID={`count-input-${id}`}
-        accessibilityLabel={t.counts.inputA11y(title)}
-        editable={!hidden}
-        value={text}
-        keyboardType="number-pad"
-        maxLength={4}
-        selectTextOnFocus
-        onChangeText={(v) => {
-          // The keypad's digits show the way the app's language writes them.
-          setText(inLangDigits(v, f.num));
-          const n = parseCount(v);
-          if (n !== null && n !== value) onCommit(n);
-        }}
-        onBlur={() => setText(f.num(value))}
-        style={[styles.input, { color: c.ink, backgroundColor: c.bg, borderColor: changed ? c.accent : c.line }]}
-      />
-      )}
-    </View>
-  );
-}
 
 type Tab = 'order' | 'options' | 'focus';
 
-export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus, initialTab = 'order' }: { visible: boolean; onClose: () => void; withOptions?: boolean; /** «جرّبه الآن»: the sheet goes and the page goes dark. */ onTryFocus?: () => void; initialTab?: Tab }) {
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  withOptions?: boolean;
+  /** «جرّبه الآن»: the sheet goes and the page goes dark. */
+  onTryFocus?: () => void;
+  initialTab?: Tab;
+}
+
+export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus, initialTab = 'order' }: Props) {
   const { settings, updateSettings } = useApp();
   const { t, f, rtl, lang, tokens: c } = useUi();
+  const w = ORDER_TEXT[lang];
   // The zikr whose text is open over the list.
   const [preview, setPreview] = useState<string | null>(null);
-  useBackStep(visible && preview !== null, () => setPreview(null));
   const [tab, setTab] = useState<Tab>(initialTab);
-  const options = withOptions && tab !== 'order';
-  // What the azkar settings were when the sheet opened: «إلغاء» puts them back (Mohamed, 5 Dec).
-  const opened = useRef<Pick<Settings, 'counts' | 'order' | 'essentials' | 'hidden'> | null>(null);
+  // What was changed and is not saved yet; null when nothing was touched.
+  const [draft, setDraft] = useState<Arrangement | null>(null);
+  // Leaving with changes: where to go once the question is answered.
+  const [asking, setAsking] = useState<{ then: () => void } | null>(null);
+  useBackStep(visible && preview !== null, () => setPreview(null));
+  useBackStep(visible && asking !== null, () => setAsking(null));
   useEffect(() => {
-    if (visible) {
-      opened.current = { counts: settings.counts, order: settings.order, essentials: settings.essentials, hidden: settings.hidden };
-    } else {
-      setPreview(null);
-      setTab('order');
-      opened.current = null;
-    }
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dirty = opened.current !== null && (opened.current.counts !== settings.counts || opened.current.order !== settings.order || opened.current.essentials !== settings.essentials || opened.current.hidden !== settings.hidden);
-  const cancel = () => {
-    const was = opened.current;
-    if (was) updateSettings((s) => ({ ...s, ...was }));
-    onClose();
+    if (visible) return;
+    setPreview(null);
+    setTab('order');
+    setDraft(null);
+    setAsking(null);
+  }, [visible]);
+  const now = draft ?? settings;
+  const dirty = draft !== null && !sameArrangement(draft, settings);
+  const change = (fn: (a: Arrangement) => Partial<Arrangement>) =>
+    setDraft((was) => {
+      const a = was ?? arrangementOf(settings);
+      return { ...a, ...fn(a) };
+    });
+  const save = () => {
+    if (dirty && draft) updateSettings((s) => ({ ...s, ...draft }));
   };
-  const azkar = userAzkar(settings);
-  const order = allOrderedIndices(settings.order);
-  const stars = azkar.filter((z) => z.essential).length;
+  const leave = (then: () => void) => (dirty ? setAsking({ then }) : then());
+
+  const options = withOptions && tab !== 'order';
+  const azkar = userAzkar(now);
   const shown = azkar.filter((z) => !z.hidden).length;
-  const anyChanged = Object.keys(settings.counts).length > 0 || settings.order.length > 0 || settings.essentials !== null || !isDefaultHidden(settings.hidden);
-  const commit = (id: string, n: number) => updateSettings((s) => ({ ...s, counts: withCount(s.counts, id, n) }));
-  const move = (id: string, step: -1 | 1) => updateSettings((s) => ({ ...s, order: moveInOrder(s.order, id, step) }));
-  const star = (id: string) => updateSettings((s) => ({ ...s, essentials: toggleEssential(userAzkar(s), id) }));
-  const toggle = (id: string) => updateSettings((s) => ({ ...s, hidden: toggleHidden(s.hidden, id) }));
-  const allShown = settings.hidden.length === 0;
-  // Checked: every zikr on. Unchecked again: back to the book's default (DEFAULT_HIDDEN).
-  const showAll = () => updateSettings((s) => ({ ...s, hidden: s.hidden.length === 0 ? DEFAULT_HIDDEN : [] }));
+  const anyChanged = Object.keys(now.counts).length > 0 || now.order.length > 0 || now.essentials !== null || !isDefaultHidden(now.hidden);
+  const toggle = (id: string) => change((a) => ({ hidden: toggleHidden(a.hidden, id) }));
   const previewIndex = preview === null ? -1 : AZKAR.findIndex((z) => z.id === preview);
   const previewZikr = previewIndex >= 0 ? azkar[previewIndex] : null;
+  // In the other tabs there is nothing to save: the button only closes.
+  const saves = dirty || !options;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
-          <View style={[styles.header, styles.headerWrap]}>
-            <Text accessibilityRole="header" style={[styles.headingWhole, { color: c.ink }]}>{withOptions ? t.settings.azkarSettings : t.counts.title}</Text>
-            {/* «إلغاء» puts the list back as it was: the other tab has nothing to put back. */}
-            <View style={styles.headerButtons}>
-            {options ? null : (
-            <Pressable testID="counts-cancel" accessibilityRole="button" accessibilityLabel={t.counts.cancelA11y} onPress={cancel} style={styles.close}>
-              <Text style={[styles.closeText, { color: dirty ? OFF : c.muted }]}>{t.counts.cancel}</Text>
-            </Pressable>
-            )}
-            <Pressable testID="counts-close" accessibilityRole="button" onPress={onClose} style={styles.close}>
-              <Text style={[styles.closeText, { color: c.accent }]}>{t.counts.done}</Text>
-            </Pressable>
-            </View>
-          </View>
-          {withOptions ? (
-            // Its own box: the bar would otherwise give up its height to the long list under it.
-            <View style={styles.tabs}>
-            <Segmented<Tab>
-              testID="azkar-settings-tab"
-              label={t.settings.azkarSettings}
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: 'order', label: t.counts.tabs.order },
-                { value: 'options', label: t.counts.tabs.options },
-                { value: 'focus', label: FOCUS_TEXT[lang].tab },
-              ]}
-              lines={2}
-              colors={{ track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted }}
-              fill
-            />
-            </View>
-          ) : null}
-          {options ? (
-            <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-              {tab === 'focus' ? <FocusOptions onTry={() => onTryFocus?.()} /> : <AzkarOptions />}
-            </ScrollView>
-          ) : (
-          <>
-          <Text style={[styles.note, { color: c.muted }]}>{t.counts.note}</Text>
-          <Pressable
-            testID="counts-show-all"
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: allShown }}
-            onPress={showAll}
-            style={[styles.showAll, { borderColor: c.line, backgroundColor: c.bg }]}
-          >
-            <View style={[styles.box, { borderColor: allShown ? c.accent : c.muted, backgroundColor: allShown ? c.accent : 'transparent' }]}>
-              {allShown ? <Icon name="check" size={16} color={c.onAccent} strokeWidth={2.6} /> : null}
-            </View>
-            <View style={styles.grow}>
-              <Text style={[styles.title, { color: c.ink }]}>{t.counts.showAll}</Text>
-              <Text testID="counts-show-all-hint" style={[styles.hint, { color: c.muted }]}>{t.counts.showAllHint(f.num(shown), f.num(azkar.length))}</Text>
-            </View>
-          </Pressable>
-          <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-            {order.map((i, pos) => {
-              const z = azkar[i];
-              return (
-                <CountField
-                  key={z.id}
-                  id={z.id}
-                  index={i}
-                  position={pos}
-                  num={order.slice(0, pos).filter((j) => AZKAR[j].kind !== 'opening').length}
-                  last={pos === order.length - 1}
-                  value={z.repeat}
-                  starred={z.essential}
-                  starLocked={z.essential && stars === 1}
-                  hidden={z.hidden === true}
-                  hideLocked={!z.hidden && shown === 1}
-                  onCommit={(n) => commit(z.id, n)}
-                  onMove={(step) => move(z.id, step)}
-                  onStar={() => star(z.id)}
-                  onToggle={() => toggle(z.id)}
-                  onPreview={() => setPreview(z.id)}
-                />
-              );
-            })}
-          </ScrollView>
-          {anyChanged ? (
-            <Pressable
-              testID="counts-reset"
-              accessibilityRole="button"
-              onPress={() => updateSettings((s) => ({ ...s, counts: {}, order: [], essentials: null, hidden: DEFAULT_HIDDEN }))}
-              style={[styles.reset, { borderColor: c.accent }]}
-            >
-              <Text style={[styles.resetText, { color: c.accent }]}>{t.counts.reset}</Text>
-            </Pressable>
-          ) : null}
-          </>
-          )}
-          {previewZikr ? (
-            <View testID="counts-preview" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
-              <Pressable testID="counts-preview-backdrop" accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPreview(null)} />
-              <View style={[styles.preview, { backgroundColor: c.card, borderColor: c.line }]}>
-                <View style={styles.header}>
-                  <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{zikrTitle(previewIndex, 'm', lang)}</Text>
-                  <Pressable testID="counts-preview-close" accessibilityRole="button" onPress={() => setPreview(null)} style={styles.close}>
-                    <Text style={[styles.closeText, { color: c.accent }]}>{t.common.close}</Text>
-                  </Pressable>
-                </View>
-                <ScrollView style={styles.previewScroll} contentContainerStyle={styles.previewScrollIn}>
-                  <Text testID="counts-preview-arabic-text" style={[styles.previewText, { color: c.ink }]}>{AZKAR[previewIndex].text.m}</Text>
-                  {AZKAR[previewIndex].text.e && AZKAR[previewIndex].text.e !== AZKAR[previewIndex].text.m ? (
-                    <Text style={[styles.previewText, styles.previewEvening, { color: c.muted }]}>{AZKAR[previewIndex].text.e}</Text>
+    <BottomSheet visible={visible} onClose={() => leave(onClose)} background={c.card} rtl={rtl} gap={8} testID="counts-editor">
+      <View style={styles.header}>
+        <Pressable testID="counts-close" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={() => leave(onClose)} hitSlop={6} style={styles.back}>
+          <Icon name={rtl ? 'chevronRight' : 'chevronLeft'} size={24} color={c.ink} strokeWidth={2.2} />
+        </Pressable>
+        <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{withOptions ? t.settings.azkarSettings : t.counts.title}</Text>
+        <Pressable
+          testID="counts-save"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: saves && !dirty }}
+          disabled={saves && !dirty}
+          onPress={() => {
+            save();
+            onClose();
+          }}
+          style={[styles.save, { backgroundColor: saves && !dirty ? c.bg : ON }]}
+        >
+          <Text style={[styles.saveText, { color: saves && !dirty ? c.muted : '#FFFFFF' }]}>{saves ? w.save : t.counts.done}</Text>
+        </Pressable>
+      </View>
+      {withOptions ? (
+        // Its own box: the bar would otherwise give up its height to the long list under it.
+        <View style={styles.tabs}>
+          <Segmented<Tab>
+            testID="azkar-settings-tab"
+            label={t.settings.azkarSettings}
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'order', label: t.counts.tabs.order },
+              { value: 'options', label: t.counts.tabs.options },
+              { value: 'focus', label: FOCUS_TEXT[lang].tab },
+            ]}
+            lines={2}
+            colors={{ track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted }}
+            fill
+          />
+        </View>
+      ) : null}
+      {options ? (
+        <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+          {tab === 'focus' ? <FocusOptions onTry={() => leave(() => onTryFocus?.())} /> : <AzkarOptions />}
+        </ScrollView>
+      ) : (
+        <OrderList
+            top={
+              <View style={styles.top}>
+                <View style={styles.tools}>
+                  <Text testID="counts-show-all-hint" style={[styles.shown, { color: c.ink }]}>{t.counts.showAllHint(f.num(shown), f.num(azkar.length))}</Text>
+                  {now.hidden.length > 0 ? (
+                    <Pressable testID="counts-show-all" accessibilityRole="button" onPress={() => change(() => ({ hidden: [] }))} style={[styles.tool, { backgroundColor: c.bg }]}>
+                      <Text style={[styles.toolText, { color: c.accent }]}>{t.counts.showAll}</Text>
+                    </Pressable>
                   ) : null}
-                </ScrollView>
-                <Pressable
-                  testID="counts-preview-toggle"
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: !previewZikr.hidden, disabled: !previewZikr.hidden && shown === 1 }}
-                  disabled={!previewZikr.hidden && shown === 1}
-                  onPress={() => toggle(previewZikr.id)}
-                  style={[styles.previewToggle, { backgroundColor: previewZikr.hidden ? OFF : ON }]}
-                >
-                  <Icon name="power" size={18} color="#FFFFFF" strokeWidth={2.4} />
-                  <Text style={styles.previewToggleText}>{previewZikr.hidden ? t.counts.previewToggleOn : t.counts.previewToggleOff}</Text>
-                </Pressable>
-                <Text testID="counts-preview-state" style={[styles.hint, styles.previewState, { color: c.muted }]}>{previewZikr.hidden ? t.counts.previewOff : t.counts.previewOn}</Text>
+                  {anyChanged ? (
+                    <Pressable testID="counts-reset" accessibilityRole="button" accessibilityLabel={t.counts.reset} onPress={() => change(() => ({ counts: {}, order: [], essentials: null, hidden: DEFAULT_HIDDEN }))} style={[styles.tool, { backgroundColor: c.bg }]}>
+                      <Text style={[styles.toolText, { color: c.accent }]}>{w.restore}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+                <View style={[styles.tip, { backgroundColor: c.accentSoft }]}>
+                  <Text testID="counts-tip" style={[styles.tipText, { color: c.ink }]}>
+                    {w.tip[0]}
+                    <View style={styles.tipGem}><Sapphire size={17} radiant={false} solid idPrefix="order-tip" /></View>
+                    {w.tip[1]}
+                  </Text>
+                </View>
               </View>
+            }
+            order={allOrderedIndices(now.order)}
+            azkar={azkar}
+            counts={now.counts}
+            onMove={(id, seat) => change((a) => ({ order: moveToSeat(a.order, id, seat) }))}
+            onCount={(id, n) => change((a) => ({ counts: withCount(a.counts, id, n) }))}
+            onGem={(id) => change((a) => ({ essentials: toggleEssential(userAzkar(a), id) }))}
+            onPower={toggle}
+            onOpen={setPreview}
+          />
+      )}
+      {previewZikr ? (
+        <View testID="counts-preview" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
+          <Pressable testID="counts-preview-backdrop" accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPreview(null)} />
+          <View style={[styles.preview, { backgroundColor: c.card, borderColor: c.line }]}>
+            <View style={styles.header}>
+              <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{zikrTitle(previewIndex, 'm', lang)}</Text>
+              <Pressable testID="counts-preview-close" accessibilityRole="button" onPress={() => setPreview(null)} style={styles.close}>
+                <Text style={[styles.closeText, { color: c.accent }]}>{t.common.close}</Text>
+              </Pressable>
             </View>
-          ) : null}
+            <ScrollView style={styles.previewScroll} contentContainerStyle={styles.previewScrollIn}>
+              <Text testID="counts-preview-arabic-text" style={[styles.previewText, { color: c.ink }]}>{AZKAR[previewIndex].text.m}</Text>
+              {AZKAR[previewIndex].text.e && AZKAR[previewIndex].text.e !== AZKAR[previewIndex].text.m ? (
+                <Text style={[styles.previewText, styles.previewEvening, { color: c.muted }]}>{AZKAR[previewIndex].text.e}</Text>
+              ) : null}
+            </ScrollView>
+            <Pressable
+              testID="counts-preview-toggle"
+              accessibilityRole="switch"
+              accessibilityState={{ checked: !previewZikr.hidden, disabled: !previewZikr.hidden && shown === 1 }}
+              disabled={!previewZikr.hidden && shown === 1}
+              onPress={() => toggle(previewZikr.id)}
+              style={[styles.previewToggle, { backgroundColor: previewZikr.hidden ? OFF : ON }]}
+            >
+              <Icon name="power" size={18} color="#FFFFFF" strokeWidth={2.4} />
+              <Text style={styles.previewToggleText}>{previewZikr.hidden ? t.counts.previewToggleOn : t.counts.previewToggleOff}</Text>
+            </Pressable>
+            <Text testID="counts-preview-state" style={[styles.hint, styles.previewState, { color: c.muted }]}>{previewZikr.hidden ? t.counts.previewOff : t.counts.previewOn}</Text>
+          </View>
+        </View>
+      ) : null}
+      {asking ? (
+        <View testID="counts-ask" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
+          <Pressable testID="counts-ask-backdrop" accessible={false} style={StyleSheet.absoluteFill} onPress={() => setAsking(null)} />
+          <View accessibilityViewIsModal style={[styles.preview, { backgroundColor: c.card, borderColor: c.line }]}>
+            <Text accessibilityRole="header" style={[styles.askTitle, { color: c.ink }]}>{w.askTitle}</Text>
+            <Text style={[styles.askBody, { color: c.muted }]}>{w.askBody}</Text>
+            <Pressable
+              testID="counts-ask-save"
+              accessibilityRole="button"
+              onPress={() => {
+                save();
+                asking.then();
+              }}
+              style={[styles.answer, { backgroundColor: ON }]}
+            >
+              <Text style={[styles.answerText, styles.white]}>{w.save}</Text>
+            </Pressable>
+            <Pressable testID="counts-ask-leave" accessibilityRole="button" onPress={asking.then} style={[styles.answer, { backgroundColor: c.bg }]}>
+              <Text style={[styles.answerText, { color: OFF }]}>{w.leave}</Text>
+            </Pressable>
+            <Pressable testID="counts-ask-stay" accessibilityRole="button" onPress={() => setAsking(null)} style={[styles.answer, { backgroundColor: c.bg }]}>
+              <Text style={[styles.answerText, { color: c.accent }]}>{w.stay}</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  // A long title (German, large text) keeps its words whole and the buttons go under it.
-  headerWrap: { flexWrap: 'wrap' },
-  headingWhole: { flexGrow: 1, flexShrink: 1, fontFamily: FONTS.bold, fontSize: 18 },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', marginStart: 'auto' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  back: { width: 36, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, minWidth: 0, fontFamily: FONTS.bold, fontSize: 18 },
+  save: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  saveText: { fontFamily: FONTS.bold, fontSize: 15 },
   close: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: 8 },
   closeText: { fontFamily: FONTS.semibold, fontSize: 14 },
-  note: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
   tabs: { flexShrink: 0 },
   list: { flexGrow: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 64, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  power: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  hiddenRow: { opacity: 0.6 },
-  star: { width: 36, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  arrows: { width: 40, gap: 2 },
-  arrow: { height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  off: { opacity: 0.25 },
-  grow: { flex: 1, gap: 2 },
-  title: { fontFamily: FONTS.semibold, fontSize: 15 },
+  top: { gap: 8, paddingBottom: 2 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  shown: { flexGrow: 1, fontFamily: FONTS.semibold, fontSize: 14 },
+  tool: { minHeight: 40, borderRadius: 20, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  toolText: { fontFamily: FONTS.semibold, fontSize: 13 },
+  tip: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7 },
+  tipText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
+  tipGem: { width: 17, height: 17 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
-  input: { width: 64, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, borderWidth: 1.5, textAlign: 'center', fontFamily: FONTS.bold, fontSize: 17, paddingVertical: 4 },
-  noInput: { borderWidth: 0 },
-  reset: { minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  resetText: { fontFamily: FONTS.semibold, fontSize: 14 },
-  showAll: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: MIN_TOUCH + 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: RADIUS.control, borderWidth: 1 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  previewWrap: { justifyContent: 'center', padding: 12, backgroundColor: 'rgba(0,0,0,0.35)' },
+  previewWrap: { justifyContent: 'center', padding: 12, backgroundColor: 'rgba(0,0,0,0.35)', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   preview: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 10, maxHeight: '92%', flexShrink: 1 },
   previewScroll: { flexGrow: 0, flexShrink: 1 },
   previewScrollIn: { paddingBottom: 4, paddingHorizontal: 6 },
@@ -361,4 +251,9 @@ const styles = StyleSheet.create({
   previewToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: MIN_TOUCH, borderRadius: RADIUS.pill },
   previewToggleText: { fontFamily: FONTS.bold, fontSize: 15, color: '#FFFFFF' },
   previewState: { textAlign: 'center' },
+  askTitle: { fontFamily: FONTS.bold, fontSize: 18 },
+  askBody: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22 },
+  answer: { minHeight: MIN_TOUCH + 4, borderRadius: RADIUS.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  answerText: { fontFamily: FONTS.bold, fontSize: 15 },
+  white: { color: '#FFFFFF' },
 });
