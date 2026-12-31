@@ -386,6 +386,24 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
     expect([listLang(l, 'ur'), listLang(l, 'ar'), listLang({ ...l, langIn: null }, 'ar'), listLang({ ...l, langIn: 'ar' }, 'ar')]).toEqual(['ur', 'ar', 'ar', 'ur']);
   });
 
+  it('his notes and his marks stand side by side with their numbers; each opens its list, with a search in what he wrote', async () => {
+    setLibrary({ books, lists: { ar: list }, state: 'fresh' });
+    const onRead = jest.fn();
+    const mine = [{ id: 1, at: 0, b: 1, note: 'أراجعه مع ابني يوم الجمعة' }, { id: 2, at: 1, note: '', w: 'لولا أن أشق' }, { id: 3, at: 2, b: 0, note: 'مواقيت الصَّلاة' }];
+    await renderWithApp(<BookScreen id={1} onRead={onRead} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13), settings: withKept({ 1: 5 }, { marks: { 1: mine } }) });
+    await waitFor(() => expect(screen.getByTestId('book-marks')).toBeTruthy());
+    expect([screen.getByTestId('my-notes-count').props.children, screen.getByTestId('my-marks-count').props.children]).toEqual(['٢', '١']);
+    expect(screen.queryByTestId('go-mark-1')).toBeNull();
+    await press('my-notes');
+    expect([!!screen.getByTestId('go-mark-1'), screen.queryByTestId('go-mark-2')]).toEqual([true, null]);
+    await act(async () => { fireEvent.changeText(screen.getByTestId('my-marks-search'), 'الصلاه'); });
+    expect(screen.queryByTestId('go-mark-1')).toBeNull();
+    await press('go-mark-3');
+    expect(onRead).toHaveBeenCalledWith(2, 0, undefined);
+    await press('my-marks');
+    expect(screen.getByTestId('go-mark-2')).toBeTruthy();
+  });
+
   it('a book the source has in other languages asks which of them come, this one chosen already', async () => {
     jest.mocked(sameBooks).mockResolvedValue(cleanSame({ same: { 70: { en: 90, xx: 5 }, 71: {}, x: { en: 3 }, 72: null } }));
     setLibrary({ books, lists: { ar: list, en: english }, state: 'fresh' });
