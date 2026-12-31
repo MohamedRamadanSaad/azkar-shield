@@ -129,10 +129,16 @@ export function visibleIndices(essentialOnly: boolean, azkar: readonly Zikr[] = 
 /** Moves one zikr a place earlier (-1) or later (+1) in the user's order. */
 export function moveInOrder(order: readonly string[], id: string, step: -1 | 1): string[] {
   const ids = allOrderedIndices(order).map((i) => AZKAR[i].id);
+  return moveToSeat(order, id, ids.indexOf(id) + step);
+}
+
+/** Puts one zikr in the given place of the whole list; the others close up behind it. Out of the list, nothing moves. */
+export function moveToSeat(order: readonly string[], id: string, seat: number): string[] {
+  const ids = allOrderedIndices(order).map((i) => AZKAR[i].id);
   const at = ids.indexOf(id);
-  const to = at + step;
-  if (at < 0 || to < 0 || to >= ids.length) return cleanOrder(ids);
-  [ids[at], ids[to]] = [ids[to], ids[at]];
+  if (at < 0 || seat < 0 || seat >= ids.length) return cleanOrder(ids);
+  ids.splice(at, 1);
+  ids.splice(seat, 0, id);
   return cleanOrder(ids);
 }
 
