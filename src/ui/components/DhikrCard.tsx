@@ -25,6 +25,9 @@ import { SEAM, TicketSeam, seamAt } from './ZikrTicket';
 /** The dhikr read now: only the parts that ask for it are drawn again when it changes. */
 export const DhikrNow = createContext(-1);
 
+/** Free at the foot of every card: the lamp stands on its edge, over no word. */
+export const LAMP_ROOM = 44;
+
 /** The room of the card as last measured: the next card starts with its line where it will stay. */
 export interface CardRoom {
   head: number;
@@ -155,7 +158,7 @@ export const DhikrCard = memo(function DhikrCard({ index, zikr, kind, palette: p
       >
         <View style={styles.headInfo}>
           <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
-            <Text testID="zikr-title" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{zikrTitle(index, kind, lang)}</Text>
+            <Text testID="zikr-title" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{zikrTitle(index, kind, lang)}</Text>
             {tight ? null : (
               <View style={styles.metaRow}>
                 <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
@@ -293,7 +296,7 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   textGrow: { flexGrow: 1 },
   textPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16, gap: 12 },
-  stub: { flexGrow: 1, gap: 2, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
+  stub: { flexGrow: 1, gap: 2, paddingHorizontal: 16, paddingTop: 4, paddingBottom: LAMP_ROOM },
   rewardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   rewardText: { fontFamily: FONTS.regular, fontSize: 15, lineHeight: 26 },
   rewardSource: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20 },

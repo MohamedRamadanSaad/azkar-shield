@@ -303,6 +303,7 @@ const settings = {
   riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6, at: { h: 15, y: 40 }, mark: { p: 5, h: 2 } },
   hisnLast: 36,
   // «وصول سريع» (30 Dec): empty at first, then his own.
+  focusMode: (page.endsWith('lantern') ? 'lantern' : page.endsWith('curtain') ? 'curtain' : 'light') as 'light' | 'curtain' | 'lantern',
   beadsPins: page === 'beads-fan-four' ? ['27-20', '27-14', '27-2', '1-0'] : /pin/.test(page) ? BEADS_AZKAR.slice(0, 6).map((d) => d.key).concat('27-2') : [],
   quick: /^(quick-(row|edit)|home-quick)/.test(page) ? [{ k: 'sleep' }, { k: 'sura:18' }, { k: 'hisn:26' }, { k: 'section:qibla' }, { k: 'book:2832683', t: 'مختصر فقه السنة' }, { k: 'hisn:25' }] : [],
   hadithFavorites: [6274],
@@ -898,10 +899,15 @@ function Page() {
     case 'azkar-options':
     case 'azkar-options-end':
     case 'azkar-order':
+    case 'azkar-focus':
+    case 'azkar-focus-lantern':
+    case 'azkar-focus-curtain':
+    case 'azkar-focus-long':
+    case 'azkar-focus-tab':
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
-          <AzkarScreen initialListenAll={page === 'azkar-listen-all'} initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : undefined} />
+          <AzkarScreen initialListenAll={page === 'azkar-listen-all'} initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') || page === 'azkar-focus-long' ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
           {/* azkar-proof: «حسبي الله» (z16), its details open: the evidence from the Quran and al-Bukhari (20 Dec). */}
           {page === 'azkar-proof' ? <Press id="virtue-details" /> : null}
@@ -911,6 +917,7 @@ function Page() {
           {page === 'azkar-reset' || page === 'azkar-reset-e' ? <Press id="reset" /> : null}
           {/* The page's own settings, their two tabs (25 Dec): the list, and the text size, reminders and vibrations. */}
           {page === 'azkar-order' ? <Press id="azkar-settings" /> : null}
+          {page === 'azkar-focus-tab' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-focus" /></> : page.startsWith('azkar-focus') ? <Press id="focus-open" /> : null}
           {page === 'azkar-options' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /></> : null}
           {page === 'azkar-options-end' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /><ScrollTo id="vibrate-zikr" /></> : null}
         </Frame>
