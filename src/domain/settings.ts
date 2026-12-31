@@ -14,6 +14,7 @@ import { DEFAULT_TALIB, cleanPrograms, cleanTalib, cleanTrash } from './talib';
 import { cleanMarks, cleanNotes } from './quranNotes';
 import { cleanWird, DEFAULT_WIRD } from './wird';
 import { cleanChapterIds } from './hisn';
+import { cleanFocus } from './focus';
 import { cleanRiyadh, DEFAULT_RIYADH } from './riyadh';
 import { cleanLibrary, DEFAULT_LIBRARY } from './library';
 import { cleanPins } from './beads';
@@ -111,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
   asr: 'standard',
   fontSize: DEFAULT_FONT_SIZE,
   tapAnywhere: false,
+  focusMode: 'light',
   azkarSettingsSeen: false,
   onboarded: false,
   countDirection: 'down',
@@ -249,6 +251,7 @@ export function mergeSettings(raw: unknown): Settings {
     asr: s.asr === 'hanafi' ? 'hanafi' : 'standard',
     fontSize: migrateFontSize(s),
     tapAnywhere: s.tapAnywhere === true,
+    focusMode: cleanFocus(s.focusMode),
     azkarSettingsSeen: s.azkarSettingsSeen === true,
     // Settings saved by an earlier version (before the tour existed) belong to someone already using the app.
     onboarded: s.onboarded === true || (s.onboarded === undefined && typeof s.settingsVersion === 'number'),

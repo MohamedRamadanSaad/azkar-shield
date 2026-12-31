@@ -23,6 +23,8 @@ import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { AzkarOptions } from './AzkarOptions';
 import { BottomSheet } from './BottomSheet';
+import { FOCUS_TEXT } from '../../i18n/focus';
+import { FocusOptions } from './FocusOptions';
 import { Segmented } from './Segmented';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { inLangDigits } from '../../i18n/format';
@@ -151,16 +153,16 @@ function CountField({ id, index, position, num, last, value, starred, starLocked
   );
 }
 
-type Tab = 'order' | 'options';
+type Tab = 'order' | 'options' | 'focus';
 
-export function CountsEditor({ visible, onClose, withOptions = false }: { visible: boolean; onClose: () => void; withOptions?: boolean }) {
+export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus, initialTab = 'order' }: { visible: boolean; onClose: () => void; withOptions?: boolean; /** «جرّبه الآن»: the sheet goes and the page goes dark. */ onTryFocus?: () => void; initialTab?: Tab }) {
   const { settings, updateSettings } = useApp();
   const { t, f, rtl, lang, tokens: c } = useUi();
   // The zikr whose text is open over the list.
   const [preview, setPreview] = useState<string | null>(null);
   useBackStep(visible && preview !== null, () => setPreview(null));
-  const [tab, setTab] = useState<Tab>('order');
-  const options = withOptions && tab === 'options';
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const options = withOptions && tab !== 'order';
   // What the azkar settings were when the sheet opened: «إلغاء» puts them back (Mohamed, 5 Dec).
   const opened = useRef<Pick<Settings, 'counts' | 'order' | 'essentials' | 'hidden'> | null>(null);
   useEffect(() => {
@@ -220,7 +222,9 @@ export function CountsEditor({ visible, onClose, withOptions = false }: { visibl
               options={[
                 { value: 'order', label: t.counts.tabs.order },
                 { value: 'options', label: t.counts.tabs.options },
+                { value: 'focus', label: FOCUS_TEXT[lang].tab },
               ]}
+              lines={2}
               colors={{ track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.muted }}
               fill
             />
@@ -228,7 +232,7 @@ export function CountsEditor({ visible, onClose, withOptions = false }: { visibl
           ) : null}
           {options ? (
             <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-              <AzkarOptions />
+              {tab === 'focus' ? <FocusOptions onTry={() => onTryFocus?.()} /> : <AzkarOptions />}
             </ScrollView>
           ) : (
           <>

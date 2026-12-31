@@ -215,6 +215,8 @@ export interface Settings {
   readonly fontSize: number;
   /** Lock open: a tap anywhere on the zikr card counts, like the counter button. */
   readonly tapAnywhere: boolean;
+  /** How the screen goes dark in «وضع التركيز». */
+  readonly focusMode: import('./focus').FocusMode;
   /** The «إعدادات الأذكار» callout on the azkar screen was dismissed. */
   readonly azkarSettingsSeen: boolean;
   /** The first-launch tour (location, azkar, Quran, adhan, widgets) was finished or skipped. */

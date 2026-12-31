@@ -5,7 +5,7 @@
  * doing more with the tahlil hadith and an open counter.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { voiceTimes } from '../../data/azkarVoice';
 import { userAzkar } from '../../domain/azkarCounts';
@@ -18,6 +18,8 @@ import { moveZikrTo, playZikrList, stopZikr, zikrVoice } from '../../services/zi
 import { zikrCountHaptic, zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
+import { FocusMode } from '../components/FocusMode';
+import { FOCUS_TEXT } from '../../i18n/focus';
 import { DhikrCard, DhikrNow, type CardRoom } from '../components/DhikrCard';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { CountsEditor } from '../components/CountsEditor';
@@ -51,6 +53,8 @@ const voiceAt = () => {
   const v = zikrVoice.state();
   return v.mode === 'list' ? String(v.index) : '';
 };
+/** The settings' sheet has gone: the page can go dark. */
+const SHEET_GONE_MS = 420;
 /** The page's edge on both sides of the card. */
 const SIDE = 14;
 
@@ -291,6 +295,25 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
     setIndex(firstOpen(k, essentialOnly));
   };
 
+  // «وضع التركيز»: the light goes back to the lamp, so the dark is asked where the lamp is.
+  const lamp = useRef<ViewInstance>(null);
+  const [focus, setFocus] = useState({ open: false, from: { x: 48, y: screenH - 260 } });
+  const focusSoon = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Looked for beforehand (as it is drawn, touched, or the settings open), so the press itself waits for nothing.
+  const lampAt = useRef(focus.from);
+  const findLamp = () =>
+    lamp.current?.measureInWindow?.((x, y, w, h) => {
+      if (w > 0) lampAt.current = { x: x + w / 2, y: y + h / 2 };
+    });
+  const openFocus = () => setFocus({ open: true, from: lampAt.current });
+  useEffect(() => () => {
+    if (focusSoon.current) clearTimeout(focusSoon.current);
+  }, []);
+  // The list is done: the page's own closing is shown, in the light.
+  useEffect(() => {
+    if (showDone) setFocus((x) => (x.open ? { ...x, open: false } : x));
+  }, [showDone]);
+
   // Restart opens a menu: this dhikr, this list, or the whole day (Mohamed, 21 Dec).
   const [resetOpen, setResetOpen] = useState(false);
   const [resetToast, setResetToast] = useState<string | null>(null);
@@ -311,6 +334,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
   };
 
   const openCounts = () => {
+    findLamp();
     setCountsOpen(true);
     if (!settings.azkarSettingsSeen) updateSettings((s) => ({ ...s, azkarSettingsSeen: true }));
   };
@@ -528,6 +552,23 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
                 ))}
               </View>
             </DhikrNow.Provider>
+            {/* The lamp of «وضع التركيز»: on the card's edge, still while the cards move under it (Mohamed's pick أ, 31 Dec). */}
+            <View style={styles.lampRow}>
+              <Pressable
+                ref={lamp}
+                collapsable={false}
+                testID="focus-open"
+                accessibilityRole="button"
+                accessibilityLabel={FOCUS_TEXT[lang].open}
+                onLayout={findLamp}
+                onPressIn={findLamp}
+                onPress={openFocus}
+                hitSlop={6}
+                style={({ pressed }) => [styles.lamp, shortScreen && styles.lampSmall, rtl ? styles.lampLeft : styles.lampRight, { backgroundColor: pal.accent, borderColor: pal.bg }, pressed && styles.lampPressed]}
+              >
+                <Icon name="bulb" size={23} color={tokens.mode === 'dark' ? pal.onAccent : '#FFD978'} strokeWidth={2} />
+              </Pressable>
+            </View>
             {browsing && progress.complete ? (
               <Pressable testID="browse-back" accessibilityRole="button" onPress={() => setBrowsing(false)} style={[styles.browseBack, { backgroundColor: pal.chip }]}>
                 <Text numberOfLines={1} style={[styles.browseBackText, { color: pal.chipInk }]}>{t.azkar.browseBack}</Text>
@@ -565,7 +606,34 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
           </View>
         </>
       )}
-      <CountsEditor visible={countsOpen} onClose={() => setCountsOpen(false)} withOptions />
+      <CountsEditor
+        visible={countsOpen}
+        onClose={() => setCountsOpen(false)}
+        withOptions
+        onTryFocus={() => {
+          setCountsOpen(false);
+          focusSoon.current = setTimeout(openFocus, SHEET_GONE_MS);
+        }}
+      />
+      <FocusMode
+        open={focus.open && !showDone && !extraMode}
+        from={focus.from}
+        mode={settings.focusMode}
+        text={kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m}
+        fontSize={settings.fontSize}
+        palette={pal}
+        remaining={opening ? 1 : remaining}
+        total={opening ? 1 : zikr.repeat}
+        labels={counterLabels}
+        countUp={!opening && countUp}
+        ofLabel={t.azkar.of}
+        word={opening ? t.azkar.openingBegin : undefined}
+        wordA11y={opening ? t.azkar.openingBeginA11y : undefined}
+        tapAnywhere={tapAnywhere}
+        onTap={onTap}
+        onStep={step}
+        onClose={() => setFocus((x) => ({ ...x, open: false }))}
+      />
       <AzkarResetSheet
         visible={resetOpen}
         kind={kind}
@@ -620,6 +688,14 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   centerText: { textAlign: 'center' },
   stage: { flex: 1, paddingTop: 8 },
+  // No height in the row of the page: the lamp stands over the card's lower edge, on the left in Arabic, under the thumb.
+  lampRow: { height: 0, zIndex: 5, elevation: 5 },
+  // A short card has few lines: the lamp stands lower and smaller.
+  lampSmall: { width: 44, height: 44, bottom: -15 },
+  lampLeft: { left: SIDE + 12 },
+  lampRight: { right: SIDE + 12 },
+  lamp: { position: 'absolute', bottom: -8, width: 52, height: 52, borderRadius: 26, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  lampPressed: { opacity: 0.85 },
   deck: { flex: 1, marginHorizontal: SIDE, marginBottom: 6 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
   virtueSource: { fontFamily: FONTS.regular, fontSize: 12 },
