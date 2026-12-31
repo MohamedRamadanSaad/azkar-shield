@@ -107,8 +107,18 @@ const table = () =>
     after: new Map(SPELLED_AFTER.split('|').map((x) => [foldWords(x), x.slice(x.indexOf(' ') + 1)])),
   });
 /** «اللهم ارحم» asks: after a call to Allah such a word gets no hamza unless the books write that very pair with one. */
-const CALL = /^(اللهم|ربي?|ربنا|يارب|الله)$/;
+const CALL = /^(اللهم|ربي?|ربنا|يارب|يا الله)$/;
+/** What he says of himself after a call, and the asking that itself begins with a hamza («أصلح», «أعنّي»). */
+const SAID = /^ا(عوذ|سال|ستغفر|ستخير|شكو)/;
+const GIVING = /^ا(عط|عن|غث|صلح|حي|لهم|نزل|كرم|سعد|حسن|فرغ|وزع|ذهب)(ني|نا|ه|ها|هم|هما|ي)?$/;
 const ASKING = /^[وف]?ا[^ا]..(ني|نا|ه|ها|هم|هما|ي)?$/;
+
+/** «أن أشرك», «لا أعلم»: after these he speaks of himself, never asks. */
+const OF_ONESELF = /^(ان|لن|لا|لم|كي|بان|الا)$/;
+const OWN_VERB = /^ا[^ال][^ا]{2}(ه|ها|هم|هما|ك|كم)?$/;
+/** «شيئًا أعلمه»: a verb that describes the word before it, which has no «ال» and ends in its alif. */
+const NAMED = /[^ندذمهل]ا$/;
+const DESCRIBES = /^ا[^ال][^ا]{2}(ه|ها|هم)$/;
 
 /**
  * The hamzas, ة and ى people leave out («اسالك», «انى», «العافيه») put right before the vowels are asked for, as
@@ -118,14 +128,19 @@ const ASKING = /^[وف]?ا[^ا]..(ني|نا|ه|ها|هم|هما|ي)?$/;
 export function spell(text: string): string {
   const { alone, after } = table();
   let was = '';
+  let wrote = '';
   return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[\u0621-\u064A]+/g, (word) => {
     const key = foldWords(word);
     const joined = /^[وف]ا/.test(key) ? alone.get(key.slice(1)) : undefined;
+    const called = CALL.test(was);
     const right =
       after.get(`${was} ${key}`) ??
-      (CALL.test(was) && ASKING.test(key) ? undefined : (alone.get(key) ?? (joined && !ASKING.test(key) ? word[0] + joined : undefined)));
-    was = key;
+      (called && GIVING.test(key) ? `أ${word.slice(1)}` : called && ASKING.test(key) && !SAID.test(key) ? undefined : (alone.get(key) ?? (joined && !ASKING.test(key) ? word[0] + joined : undefined)));
+    const himself = (OF_ONESELF.test(was) && OWN_VERB.test(key)) || (NAMED.test(wrote) && was !== 'يا' && DESCRIBES.test(key));
+    was = was === 'يا' && key === 'الله' ? 'يا الله' : key;
+    wrote = word;
     if (/[أإآؤئة]/.test(word)) return word;
+    if (himself && !right) return `أ${word.slice(1)}`;
     return right ?? (/^ال/.test(word) ? word : word.replace(/(...)نى$/, '$1ني'));
   });
 }
