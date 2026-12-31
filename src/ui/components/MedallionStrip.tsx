@@ -3,7 +3,7 @@
  * restart. All of them sit in a strip that scrolls sideways, kept centred on
  * the current dhikr; tapping a medallion opens that dhikr.
  */
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type ScrollViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import type { SessionKind, Zikr } from '../../domain/types';
@@ -40,7 +40,11 @@ export function stripOffset(count: number, position: number, cell: number, viewW
   return Math.max(0, Math.min(max, fromLeft * cell - (viewW - cell) / 2));
 }
 
-export function MedallionStrip({ azkar = AZKAR, lit, indices, currentIndex, kind, palette, size, rtl, essentialHint, a11yLabel, itemLabel, onPick, testID = 'mosaic' }: Props) {
+/** The same medallions lit: a count that completes nothing changes nothing here. */
+const same = (a: Props, b: Props) =>
+  (Object.keys(a) as (keyof Props)[]).every((k) => a[k] === b[k] || (k === 'lit' && a.lit.length === b.lit.length && a.lit.every((v, i) => v === b.lit[i])) || (k === 'indices' && a.indices.length === b.indices.length && a.indices.every((v, i) => v === b.indices[i])));
+
+export const MedallionStrip = memo(function MedallionStrip({ azkar = AZKAR, lit, indices, currentIndex, kind, palette, size, rtl, essentialHint, a11yLabel, itemLabel, onPick, testID = 'mosaic' }: Props) {
   // Each medallion sits in a full touch-size cell, so it is easy to tap.
   const cell = Math.max(MIN_TOUCH, size);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -95,7 +99,7 @@ export function MedallionStrip({ azkar = AZKAR, lit, indices, currentIndex, kind
       {rtl ? items.reverse() : items}
     </ScrollView>
   );
-}
+}, same);
 
 const styles = StyleSheet.create({
   strip: { flex: 1, direction: 'ltr' },
