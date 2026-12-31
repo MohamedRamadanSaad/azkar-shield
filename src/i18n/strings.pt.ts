@@ -190,7 +190,7 @@ export const pt: Strings = {
     countDown: 'Contagem decrescente até zero',
     countUp: 'Contagem crescente até ao objetivo',
     of: (n: string) => `de ${n}`,
-    kinds: { quran: 'Alcorão', zikr: 'Dhikr', dua: 'Du’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Abertura' },
+    kinds: { quran: 'Alcorão', zikr: 'Dhikr', dua: 'Du’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Abertura', own: 'Adicionado por si' },
     openingPlace: 'Fórmula de abertura',
     openingBegin: 'Começar',
     openingBeginA11y: 'Começar os adhkar pelo primeiro dhikr',

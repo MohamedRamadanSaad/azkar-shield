@@ -176,7 +176,7 @@ export const de: Strings = {
     countDown: 'Rückwärts bis null',
     countUp: 'Vorwärts bis zum Ziel',
     of: (n: string) => `von ${n}`,
-    kinds: { quran: 'Qur’an', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Eröffnung' },
+    kinds: { quran: 'Qur’an', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Eröffnung', own: 'Von dir hinzugefügt' },
     openingPlace: 'Eröffnungsformel',
     openingBegin: 'Beginnen',
     openingBeginA11y: 'Mit dem ersten Dhikr beginnen',

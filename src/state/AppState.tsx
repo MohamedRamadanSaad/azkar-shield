@@ -7,6 +7,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState as RNAppState } from 'react-native';
 import { AZKAR } from '../data/azkar';
 import { userAzkar } from '../domain/azkarCounts';
+import { allAzkar } from '../domain/own';
 import { EMPTY_PROGRESS, createProgressReducer, summarize, type SessionSummary } from '../domain/progress';
 import { sessionEnd } from '../domain/notificationPlan';
 import { testNudges } from '../services/notifications';
@@ -253,9 +254,9 @@ export function AppProvider({ children, services, clock = () => new Date(), tick
       settings,
       snapshot,
       bucketFor,
-      summaryFor: (kind) => summarize(progress, bucketFor(kind), userAzkar(settings)),
+      summaryFor: (kind) => summarize(progress, bucketFor(kind), allAzkar(settings, kind)),
       tap: (kind, index) => {
-        dispatch({ type: 'tap', key: bucketFor(kind), index, max: userAzkar(settings)[index]?.repeat });
+        dispatch({ type: 'tap', key: bucketFor(kind), index, max: allAzkar(settings, kind)[index]?.repeat });
         setNow(clockRef.current());
       },
       makeUp: (day, kind, index) =>

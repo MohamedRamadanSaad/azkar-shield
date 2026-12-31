@@ -10,12 +10,14 @@
  */
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AZKAR } from '../../data/azkar';
 import { arrangementOf, sameArrangement, type Arrangement } from '../../domain/arrangement';
 import { DEFAULT_HIDDEN, isDefaultHidden, toggleHidden, userAzkar, withCount } from '../../domain/azkarCounts';
-import { allOrderedIndices, moveToSeat, toggleEssential } from '../../domain/essentials';
+import { listIndices, moveToSeat, toggleEssential } from '../../domain/essentials';
+import { allAzkar, changedSlots, changeOwn, dropOwn, ownAt, ownCount, ownSlot, putOwn } from '../../domain/own';
+import { OWN_MAX, isOwn } from '../../domain/ownIds';
 import { FOCUS_TEXT } from '../../i18n/focus';
 import { ORDER_TEXT } from '../../i18n/order';
+import { OWN_TEXT } from '../../i18n/own';
 import { zikrTitle } from '../../i18n/zikr';
 import { useApp } from '../../state/AppState';
 import { useBackStep } from '../backSteps';
@@ -25,6 +27,7 @@ import { AzkarOptions } from './AzkarOptions';
 import { BottomSheet } from './BottomSheet';
 import { FocusOptions } from './FocusOptions';
 import { Icon } from './Icon';
+import { NewDhikr } from './NewDhikr';
 import { OFF, ON, OrderList } from './OrderList';
 import { Sapphire } from './Sapphire';
 import { Segmented } from './Segmented';
@@ -41,9 +44,10 @@ interface Props {
 }
 
 export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus, initialTab = 'order' }: Props) {
-  const { settings, updateSettings } = useApp();
+  const { settings, updateSettings, resetOne } = useApp();
   const { t, f, rtl, lang, tokens: c } = useUi();
   const w = ORDER_TEXT[lang];
+  const ow = OWN_TEXT[lang];
   // The zikr whose text is open over the list.
   const [preview, setPreview] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -51,7 +55,12 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
   const [draft, setDraft] = useState<Arrangement | null>(null);
   // Leaving with changes: where to go once the question is answered.
   const [asking, setAsking] = useState<{ then: () => void } | null>(null);
+  // The page of a new dhikr, or of one of his own being changed.
+  const [writing, setWriting] = useState<string | null>(null);
+  // Raised with each dhikr added: the list goes to its end, where it stands.
+  const [added, setAdded] = useState(0);
   useBackStep(visible && preview !== null, () => setPreview(null));
+  useBackStep(visible && writing !== null, () => setWriting(null));
   useBackStep(visible && asking !== null, () => setAsking(null));
   useEffect(() => {
     if (visible) return;
@@ -59,6 +68,8 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
     setTab('order');
     setDraft(null);
     setAsking(null);
+    setWriting(null);
+    setAdded(0);
   }, [visible]);
   const now = draft ?? settings;
   const dirty = draft !== null && !sameArrangement(draft, settings);
@@ -68,16 +79,21 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
       return { ...a, ...fn(a) };
     });
   const save = () => {
-    if (dirty && draft) updateSettings((s) => ({ ...s, ...draft }));
+    if (!dirty || !draft) return;
+    // Other words in a slot: what was counted of it today is not theirs.
+    for (const slot of changedSlots(settings.own, draft.own)) for (const k of ['m', 'e'] as const) resetOne(k, ownAt(slot));
+    updateSettings((s) => ({ ...s, ...draft }));
   };
   const leave = (then: () => void) => (dirty ? setAsking({ then }) : then());
 
   const options = withOptions && tab !== 'order';
-  const azkar = userAzkar(now);
+  const azkar = allAzkar(now);
+  const order = listIndices(now.order, azkar);
   const shown = azkar.filter((z) => !z.hidden).length;
   const anyChanged = Object.keys(now.counts).length > 0 || now.order.length > 0 || now.essentials !== null || !isDefaultHidden(now.hidden);
-  const toggle = (id: string) => change((a) => ({ hidden: toggleHidden(a.hidden, id) }));
-  const previewIndex = preview === null ? -1 : AZKAR.findIndex((z) => z.id === preview);
+  const mine = (id: string) => now.own[ownSlot(id)] ?? null;
+  const toggle = (id: string) => change((a) => (isOwn(id) ? { own: changeOwn(a.own, id, { off: !a.own[ownSlot(id)]?.off }) } : { hidden: toggleHidden(a.hidden, id) }));
+  const previewIndex = preview === null ? -1 : azkar.findIndex((z) => z.id === preview);
   const previewZikr = previewIndex >= 0 ? azkar[previewIndex] : null;
   // In the other tabs there is nothing to save: the button only closes.
   const saves = dirty || !options;
@@ -127,13 +143,14 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
           {tab === 'focus' ? <FocusOptions onTry={() => leave(() => onTryFocus?.())} /> : <AzkarOptions />}
         </ScrollView>
       ) : (
-        <OrderList
+        <>
+          <OrderList
             top={
               <View style={styles.top}>
                 <View style={styles.tools}>
-                  <Text testID="counts-show-all-hint" style={[styles.shown, { color: c.ink }]}>{t.counts.showAllHint(f.num(shown), f.num(azkar.length))}</Text>
-                  {now.hidden.length > 0 ? (
-                    <Pressable testID="counts-show-all" accessibilityRole="button" onPress={() => change(() => ({ hidden: [] }))} style={[styles.tool, { backgroundColor: c.bg }]}>
+                  <Text testID="counts-show-all-hint" style={[styles.shown, { color: c.ink }]}>{t.counts.showAllHint(f.num(shown), f.num(order.length))}</Text>
+                  {shown < order.length ? (
+                    <Pressable testID="counts-show-all" accessibilityRole="button" onPress={() => change((a) => ({ hidden: [], own: a.own.map((d) => (d ? { ...d, off: false } : d)) }))} style={[styles.tool, { backgroundColor: c.bg }]}>
                       <Text style={[styles.toolText, { color: c.accent }]}>{t.counts.showAll}</Text>
                     </Pressable>
                   ) : null}
@@ -152,30 +169,43 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
                 </View>
               </View>
             }
-            order={allOrderedIndices(now.order)}
+            order={order}
             azkar={azkar}
-            counts={now.counts}
-            onMove={(id, seat) => change((a) => ({ order: moveToSeat(a.order, id, seat) }))}
-            onCount={(id, n) => change((a) => ({ counts: withCount(a.counts, id, n) }))}
-            onGem={(id) => change((a) => ({ essentials: toggleEssential(userAzkar(a), id) }))}
+            counts={{ ...now.counts, ...Object.fromEntries(now.own.flatMap((d) => (d ? [[d.id, d.count]] : []))) }}
+            toEnd={added}
+            onMove={(id, seat) => change((a) => ({ order: moveToSeat(listIndices(a.order, allAzkar(a)).map((i) => allAzkar(a)[i].id), id, seat) }))}
+            onCount={(id, n) => change((a) => (isOwn(id) ? { own: changeOwn(a.own, id, { count: n }) } : { counts: withCount(a.counts, id, n) }))}
+            onGem={(id) => change((a) => (isOwn(id) ? { own: changeOwn(a.own, id, { essential: !a.own[ownSlot(id)]?.essential }) } : { essentials: toggleEssential(userAzkar(a), id) }))}
             onPower={toggle}
             onOpen={setPreview}
           />
+          <Pressable
+            testID="counts-add"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: ownCount(now.own) >= OWN_MAX }}
+            disabled={ownCount(now.own) >= OWN_MAX}
+            onPress={() => setWriting('')}
+            style={[styles.addOwn, { borderColor: c.accent, backgroundColor: c.accentSoft }]}
+          >
+            {ownCount(now.own) >= OWN_MAX ? null : <Icon name="plus" size={20} color={c.accent} strokeWidth={2.8} />}
+            <Text style={[styles.addOwnText, { color: c.accent }]}>{ownCount(now.own) >= OWN_MAX ? ow.full : ow.add}</Text>
+          </Pressable>
+        </>
       )}
       {previewZikr ? (
         <View testID="counts-preview" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
           <Pressable testID="counts-preview-backdrop" accessible={false} style={StyleSheet.absoluteFill} onPress={() => setPreview(null)} />
           <View style={[styles.preview, { backgroundColor: c.card, borderColor: c.line }]}>
             <View style={styles.header}>
-              <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{zikrTitle(previewIndex, 'm', lang)}</Text>
+              <Text accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>{zikrTitle(previewIndex, 'm', lang, azkar)}</Text>
               <Pressable testID="counts-preview-close" accessibilityRole="button" onPress={() => setPreview(null)} style={styles.close}>
                 <Text style={[styles.closeText, { color: c.accent }]}>{t.common.close}</Text>
               </Pressable>
             </View>
             <ScrollView style={styles.previewScroll} contentContainerStyle={styles.previewScrollIn}>
-              <Text testID="counts-preview-arabic-text" style={[styles.previewText, { color: c.ink }]}>{AZKAR[previewIndex].text.m}</Text>
-              {AZKAR[previewIndex].text.e && AZKAR[previewIndex].text.e !== AZKAR[previewIndex].text.m ? (
-                <Text style={[styles.previewText, styles.previewEvening, { color: c.muted }]}>{AZKAR[previewIndex].text.e}</Text>
+              <Text testID="counts-preview-arabic-text" style={[styles.previewText, previewZikr.ayah && styles.previewAyah, { color: c.ink }]}>{previewZikr.text.m}</Text>
+              {previewZikr.text.e && previewZikr.text.e !== previewZikr.text.m ? (
+                <Text style={[styles.previewText, styles.previewEvening, { color: c.muted }]}>{previewZikr.text.e}</Text>
               ) : null}
             </ScrollView>
             <Pressable
@@ -189,9 +219,32 @@ export function CountsEditor({ visible, onClose, withOptions = false, onTryFocus
               <Icon name="power" size={18} color="#FFFFFF" strokeWidth={2.4} />
               <Text style={styles.previewToggleText}>{previewZikr.hidden ? t.counts.previewToggleOn : t.counts.previewToggleOff}</Text>
             </Pressable>
+            {mine(previewZikr.id) ? (
+              <View style={styles.ownButtons}>
+                <Pressable testID="own-edit" accessibilityRole="button" onPress={() => { setPreview(null); setWriting(previewZikr.id); }} style={[styles.ownButton, { backgroundColor: c.bg }]}>
+                  <Icon name="edit" size={17} color={c.accent} />
+                  <Text style={[styles.ownButtonText, { color: c.accent }]}>{ow.edit}</Text>
+                </Pressable>
+                <Pressable testID="own-remove" accessibilityRole="button" onPress={() => { setPreview(null); change((a) => ({ own: dropOwn(a.own, previewZikr.id) })); }} style={[styles.ownButton, { backgroundColor: c.bg }]}>
+                  <Icon name="trash" size={17} color={OFF} />
+                  <Text style={[styles.ownButtonText, { color: OFF }]}>{ow.remove}</Text>
+                </Pressable>
+              </View>
+            ) : null}
             <Text testID="counts-preview-state" style={[styles.hint, styles.previewState, { color: c.muted }]}>{previewZikr.hidden ? t.counts.previewOff : t.counts.previewOn}</Text>
           </View>
         </View>
+      ) : null}
+      {writing !== null ? (
+        <NewDhikr
+          edited={mine(writing) ?? undefined}
+          onBack={() => setWriting(null)}
+          onDone={(d) => {
+            change((a) => ({ own: putOwn(a.own, d) }));
+            if (!d.id) setAdded((n) => n + 1);
+            setWriting(null);
+          }}
+        />
       ) : null}
       {asking ? (
         <View testID="counts-ask" style={[StyleSheet.absoluteFill, styles.previewWrap]}>
@@ -242,6 +295,12 @@ const styles = StyleSheet.create({
   tipText: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21 },
   tipGem: { width: 17, height: 17 },
   hint: { fontFamily: FONTS.regular, fontSize: 12 },
+  addOwn: { minHeight: 50, borderRadius: RADIUS.pill, borderWidth: 1.5, borderStyle: 'dashed', flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, marginTop: 2 },
+  addOwnText: { fontFamily: FONTS.bold, fontSize: 15 },
+  ownButtons: { flexDirection: 'row', gap: 8 },
+  ownButton: { flex: 1, minHeight: MIN_TOUCH, borderRadius: RADIUS.pill, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
+  ownButtonText: { fontFamily: FONTS.semibold, fontSize: 14 },
+  previewAyah: { fontFamily: FONTS.mushaf },
   previewWrap: { justifyContent: 'center', padding: 12, backgroundColor: 'rgba(0,0,0,0.35)', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   preview: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 10, maxHeight: '92%', flexShrink: 1 },
   previewScroll: { flexGrow: 0, flexShrink: 1 },

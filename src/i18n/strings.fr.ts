@@ -181,7 +181,7 @@ export const fr: Strings = {
     countDown: 'Décompte jusqu’à zéro',
     countUp: 'Comptage jusqu’à l’objectif',
     of: (n: string) => `sur ${n}`,
-    kinds: { quran: 'Coran', zikr: 'Dhikr', dua: 'Dou’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Ouverture' },
+    kinds: { quran: 'Coran', zikr: 'Dhikr', dua: 'Dou’a', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Ouverture', own: 'Ajouté par vous' },
     openingPlace: 'Formule d’ouverture',
     openingBegin: 'Commencer',
     openingBeginA11y: 'Commencer les adhkar par le premier dhikr',
