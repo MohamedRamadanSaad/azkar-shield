@@ -160,6 +160,10 @@ export const ar = {
     listenTimes: 'كل ذكر بعدد مراته',
     listenTimesHint: 'يقرأ من هذا الذكر، ويكرر كل ذكر بعدده',
     listenRound: (n: string, total: string) => `المرة ${n} من ${total}`,
+    listenGet: 'استمع إلى الذكر، ويُحمَّل صوته أول مرة',
+    getting: 'جارٍ تحميل الصوت، اضغط للإلغاء',
+    getFailed: 'تعذّر تحميل الصوت. تأكد من الإنترنت ثم حاول مرة أخرى.',
+    getSize: (mb: string) => `يُحمَّل الصوت أول مرة فقط (نحو ${mb} ميجابايت)، ثم يعمل بلا إنترنت.`,
     resetOne: 'إعادة هذا الذكر',
     // The count stays on one line: a no-break space inside «(٠ من ١)».
     resetOneHint: (name: string, done: string, total: string) => `يُصفَّر عدّ «${name}» (${done}\u00A0من\u00A0${total})`,

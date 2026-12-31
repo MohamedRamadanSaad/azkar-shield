@@ -2,8 +2,10 @@
  * The azkar read aloud (28 Dec): one dhikr, or one after another from the card on view («استماع متواصل»),
  * each once or each as many times as it is said. One voice for the whole app. The continuous reading is
  * one queue handed to the phone, so it goes on with the phone locked, with the phone's media controls.
+ * What is not on the phone yet comes first, and it reads when all of it is here (30 Dec).
  */
 import { createAudioPlayer, createAudioPlaylist, setAudioModeAsync, type AudioPlayer, type AudioPlaylist } from 'expo-audio';
+import { bringVoices, voiceHere, voicesToCome } from './azkarVoiceFiles';
 import { listenController } from './quranListen';
 
 export interface ZikrVoiceState {
@@ -16,21 +18,28 @@ export interface ZikrVoiceState {
   readonly index: number | null;
   readonly round: number;
   readonly rounds: number;
+  /** What is on its way to the phone, before it is read: one dhikr or the list; and how much of it came, 0 to 1. */
+  readonly getting: 'one' | 'list' | null;
+  readonly got: number;
 }
+/** played; cancelled: stopped, or another asked for meanwhile; failed: it could not come. */
+export type ZikrStart = 'played' | 'cancelled' | 'failed';
 export interface ZikrInList {
   readonly index: number;
-  /** One file for each time it is said. */
-  readonly files: readonly number[];
+  /** One recording for each time it is said. */
+  readonly files: readonly string[];
   readonly title: string;
 }
 
-const SILENT: ZikrVoiceState = { mode: null, playing: false, read: 0, index: null, round: 1, rounds: 1 };
+const SILENT: ZikrVoiceState = { mode: null, playing: false, read: 0, index: null, round: 1, rounds: 1, getting: null, got: 0 };
 let s: ZikrVoiceState = SILENT;
 const subs = new Set<() => void>();
 const set = (next: ZikrVoiceState) => {
   s = next;
   subs.forEach((f) => f());
 };
+/** For the screen gallery only: the page as it is while a recording comes. */
+export const showZikrVoice = (part: Partial<ZikrVoiceState>): void => set({ ...SILENT, ...part });
 export const zikrVoice = {
   state: () => s,
   subscribe(fn: () => void) {
@@ -81,12 +90,37 @@ async function ready(background: boolean): Promise<boolean> {
   return turn === mine;
 }
 
+/** Brings the recordings that are not on the phone, telling the page; 'played' when all are here. */
+async function here(names: readonly string[], getting: 'one' | 'list'): Promise<ZikrStart> {
+  if (!voicesToCome(names).length) return 'played';
+  stopZikr();
+  const mine = turn;
+  set({ ...SILENT, getting });
+  try {
+    await bringVoices(
+      names,
+      (got) => {
+        // A hundred steps at most, not one for every few kilobytes.
+        if (turn === mine && Math.floor(got * 100) !== Math.floor(s.got * 100)) set({ ...s, got });
+      },
+      () => turn === mine,
+    );
+  } catch {
+    if (turn !== mine) return 'cancelled';
+    stopZikr();
+    return 'failed';
+  }
+  return turn === mine ? 'played' : 'cancelled';
+}
+
 const readOf = (st: { currentTime: number; duration: number }) => (st.duration > 0 ? Math.min(1, st.currentTime / st.duration) : 0);
 
-export async function playZikr(source: number): Promise<void> {
-  if (!(await ready(false))) return;
+export async function playZikr(name: string): Promise<ZikrStart> {
+  const start = await here([name], 'one');
+  if (start !== 'played') return start;
+  if (!(await ready(false))) return 'cancelled';
   try {
-    const p = createAudioPlayer(source, { updateInterval: 200 });
+    const p = createAudioPlayer(voiceHere(name), { updateInterval: 200 });
     player = p;
     set({ ...SILENT, mode: 'one' });
     p.addListener('playbackStatusUpdate', (st) => {
@@ -98,21 +132,25 @@ export async function playZikr(source: number): Promise<void> {
   } catch {
     stopZikr();
   }
+  return 'played';
 }
 
 /** Reads the azkar one after another; `artist` is the list's name, for the phone's media controls. */
-export async function playZikrList(azkar: readonly ZikrInList[], artist: string): Promise<void> {
-  if (!azkar.length || !(await ready(true))) return;
+export async function playZikrList(azkar: readonly ZikrInList[], artist: string): Promise<ZikrStart> {
+  if (!azkar.length) return 'cancelled';
+  const start = await here(azkar.flatMap((z) => z.files), 'list');
+  if (start !== 'played') return start;
+  if (!(await ready(true))) return 'cancelled';
   try {
     const tracks = azkar.flatMap((zikr) => zikr.files.map((_, i) => ({ zikr, round: i + 1 })));
-    const p = createAudioPlaylist({ sources: azkar.flatMap((z) => [...z.files]), updateInterval: 200 });
+    const p = createAudioPlaylist({ sources: azkar.flatMap((z) => z.files.map(voiceHere)), updateInterval: 200 });
     player = p;
     list = { player: p, tracks };
     let at = -1;
     const show = (i: number) => {
       at = i;
       const { zikr, round } = tracks[i];
-      set({ mode: 'list', playing: s.playing, read: 0, index: zikr.index, round, rounds: zikr.files.length });
+      set({ ...SILENT, mode: 'list', playing: s.playing, index: zikr.index, round, rounds: zikr.files.length });
       return zikr;
     };
     const meta = { title: show(0).title, artist };
@@ -142,6 +180,7 @@ export async function playZikrList(azkar: readonly ZikrInList[], artist: string)
   } catch {
     stopZikr();
   }
+  return 'played';
 }
 
 /** The card was moved by hand while the list is read: the voice goes to that dhikr (it stops when it has no recording). */

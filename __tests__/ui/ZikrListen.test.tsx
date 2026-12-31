@@ -1,21 +1,26 @@
 /** «استمع» beside the dhikr's name (Mohamed, 28 Dec, design أ). */
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AZKAR } from '../../src/data/azkar';
-import { AZKAR_VOICE, voiceOf, voiceTimes } from '../../src/data/azkarVoice';
+import { AZKAR_VOICE, VOICE_BYTES, voiceOf, voiceTimes } from '../../src/data/azkarVoice';
 import { AzkarScreen } from '../../src/ui/screens/AzkarScreen';
 import { at, renderWithApp } from '../helpers';
 
-// The test runner gives every sound the same number: these have their own.
-jest.mock('../../assets/azkar-voice/z04.mp3', () => 40);
-jest.mock('../../assets/azkar-voice/z04r.mp3', () => 41);
-jest.mock('../../assets/azkar-voice/z05.mp3', () => 50);
-jest.mock('../../assets/azkar-voice/z05r.mp3', () => 51);
-jest.mock('../../assets/azkar-voice/z06.mp3', () => 60);
-jest.mock('../../assets/azkar-voice/z06r.mp3', () => 61);
-jest.mock('../../assets/azkar-voice/z15.mp3', () => 150);
-jest.mock('../../assets/azkar-voice/z15r.mp3', () => 151);
+
+// What is on the phone (null: everything), and the download the test answers.
+let mockHere: Set<string> | null = null;
+const mockBrings: { names: readonly string[]; tell: (x: number) => void; done: () => void; fail: () => void }[] = [];
+jest.mock('../../src/services/azkarVoiceFiles', () => {
+  const real = jest.requireActual('../../src/services/azkarVoiceFiles');
+  const voiceHere = (n: string) => (!mockHere || mockHere.has(n) ? `file:///${n}.mp3` : null);
+  const voicesToCome = (names: string[]) => [...new Set(names)].filter((n) => !voiceHere(n));
+  return {
+    ...real,
+    voiceHere,
+    voicesToCome,
+    bringVoices: (names: string[], tell: (x: number) => void) =>
+      new Promise<void>((ok, no) => mockBrings.push({ names, tell, done: () => (names.forEach((n) => mockHere?.add(n)), ok()), fail: () => no(new Error('offline')) })),
+  };
+});
 
 type Status = { playing?: boolean; currentTime?: number; duration?: number; didJustFinish?: boolean };
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -23,6 +28,8 @@ const audio = require('expo-audio') as { createAudioPlayer: unknown };
 const players: { say: (s: Status) => void; play: jest.Mock; pause: jest.Mock; remove: jest.Mock }[] = [];
 beforeEach(() => {
   players.length = 0;
+  mockHere = null;
+  mockBrings.length = 0;
   jest.spyOn(audio as never, 'createAudioPlayer').mockImplementation((() => {
     let cb: (s: Status) => void = () => undefined;
     const p = { play: jest.fn(), pause: jest.fn(), remove: jest.fn(), addListener: (_: string, f: typeof cb) => ((cb = f), { remove: jest.fn() }), say: (s: Status) => cb(s) };
@@ -39,12 +46,10 @@ const morning = AZKAR.findIndex((z) => z.id === 'z08');
 describe('the dhikr read aloud', () => {
   it('has a recording of every dhikr, and of the evening\'s own words where they differ', () => {
     for (const z of AZKAR) {
-      expect(AZKAR_VOICE[z.id]).toBeDefined();
-      expect(existsSync(join(__dirname, '../../assets/azkar-voice', `${z.id}.mp3`))).toBe(true);
-      expect(voiceOf(z, 'm')).not.toBeNull();
+      const m = voiceOf(z, 'm')!;
+      expect(VOICE_BYTES[m]).toBeGreaterThan(20_000);
       expect(AZKAR_VOICE[z.id].e !== undefined).toBe(z.text.e !== undefined);
-      if (z.text.e) expect(existsSync(join(__dirname, '../../assets/azkar-voice', `${z.id}e.mp3`))).toBe(true);
-      expect(voiceOf(z, 'e')).not.toBeNull();
+      expect(VOICE_BYTES[voiceOf(z, 'e')!]).toBeGreaterThan(20_000);
       if (!z.text.e) expect(voiceOf(z, 'e')).toBe(voiceOf(z, 'm'));
     }
   });
@@ -53,15 +58,12 @@ describe('the dhikr read aloud', () => {
     for (const id of ['z04', 'z05', 'z06']) {
       const z = AZKAR.find((x) => x.id === id)!;
       expect(z.text.m).toContain('بِسْمِ');
-      const { m, again } = AZKAR_VOICE[id];
-      expect(again).toBe(m + 1);
-      for (const kind of ['m', 'e'] as const) expect(voiceTimes(z, kind, 3)).toEqual([m, again, again]);
-      expect(voiceTimes(z, 'm', 1)).toEqual([m]);
+      for (const kind of ['m', 'e'] as const) expect(voiceTimes(z, kind, 3)).toEqual([id, `${id}r`, `${id}r`]);
+      expect(voiceTimes(z, 'm', 1)).toEqual([id]);
+      expect(VOICE_BYTES[`${id}r`]).toBeLessThan(VOICE_BYTES[id]);
     }
-    // The others end with the longer echo, as before.
-    const other = AZKAR.find((x) => x.id === 'z15')!;
-    expect(voiceTimes(other, 'm', 3)).toEqual([151, 151, 150]);
-    expect(Object.values(AZKAR_VOICE).filter((v) => v.basmala)).toHaveLength(3);
+    expect(voiceTimes(AZKAR.find((x) => x.id === 'z15')!, 'm', 3)).toEqual(['z15', 'z15', 'z15']);
+    expect(Object.values(AZKAR_VOICE).filter((v) => v.again)).toHaveLength(3);
   });
 
   it('plays, fills its ring, pauses and goes on from its place, and is ready again at the end', async () => {
@@ -176,6 +178,62 @@ describe('the dhikr read aloud', () => {
       expect(players).toHaveLength(0);
       await act(async () => unmount());
       expect(queues[0].destroy).toHaveBeenCalled();
+    });
+  });
+
+  describe('the first time, from the internet (Mohamed, 30 Dec)', () => {
+    it('shows a download mark; pressed, it shows how much came, then reads by itself, and is kept', async () => {
+      mockHere = new Set();
+      await renderWithApp(<AzkarScreen initialKind="m" initialAt={morning} />, { now: at(7) });
+      expect(screen.getByLabelText('استمع إلى الذكر، ويُحمَّل صوته أول مرة')).toBeTruthy();
+      await press('zikr-listen');
+      expect(mockBrings[0].names).toEqual(['z08']);
+      expect(screen.getByTestId('zikr-getting')).toBeTruthy();
+      await act(async () => mockBrings[0].tell(0.4));
+      expect(screen.getByTestId('zikr-got').props.children).toBe('٤٠٪');
+      expect(players).toHaveLength(0);
+      await act(async () => mockBrings[0].done());
+      expect(players[0].play).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('zikr-getting')).toBeNull();
+      await act(async () => players[0].say({ didJustFinish: true }));
+      expect(screen.getByLabelText('استمع إلى الذكر')).toBeTruthy();
+      await press('zikr-listen');
+      expect(mockBrings).toHaveLength(1);
+    });
+
+    it('says when it could not come, and begins nothing when it was cancelled or the card was left', async () => {
+      mockHere = new Set();
+      await renderWithApp(<AzkarScreen initialKind="m" initialAt={morning} />, { now: at(7) });
+      await press('zikr-listen');
+      await act(async () => mockBrings[0].fail());
+      expect(screen.getByText('تعذّر تحميل الصوت. تأكد من الإنترنت ثم حاول مرة أخرى.')).toBeTruthy();
+      expect(screen.queryByTestId('zikr-getting')).toBeNull();
+      await press('zikr-listen');
+      await press('zikr-listen'); // pressed again: cancelled
+      expect(screen.queryByTestId('zikr-getting')).toBeNull();
+      await act(async () => mockBrings[1].done());
+      expect(players).toHaveLength(0);
+      mockHere = new Set();
+      await press('next');
+      await press('zikr-listen');
+      await press('next');
+      await act(async () => mockBrings[2].done());
+      expect(players).toHaveLength(0);
+    });
+
+    it('the whole list comes before it is read, and its sheet says how much it is', async () => {
+      mockHere = new Set(['z19']);
+      await renderWithApp(<AzkarScreen initialKind="m" initialAt={AZKAR.findIndex((z) => z.id === 'z19')} />, { now: at(7) });
+      expect(screen.getByTestId('listen-all-to-come')).toBeTruthy();
+      await press('zikr-listen-all');
+      expect(screen.getByTestId('listen-all-size')).toBeTruthy();
+      const list = jest.spyOn(audio as never, 'createAudioPlaylist');
+      await press('listen-all-once');
+      expect(screen.getByTestId('zikr-getting')).toBeTruthy();
+      expect(list).not.toHaveBeenCalled();
+      await act(async () => mockBrings[0].done());
+      expect(list).toHaveBeenCalledTimes(1);
+      expect((list.mock.calls as unknown as [{ sources: string[] }][])[0][0].sources[0]).toBe('file:///z19.mp3');
     });
   });
 

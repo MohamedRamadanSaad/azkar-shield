@@ -210,13 +210,15 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
     setIndex(heardIndex);
     swipe.enter('next');
   }, [reading, heardIndex]); // eslint-disable-line react-hooks/exhaustive-deps
-  const canListen = visible.slice(position).some((i) => voiceOf(azkar[i], kind) !== null);
+  const toHear = visible.slice(position).flatMap((i) => voiceTimes(azkar[i], kind, 1));
+  const canListen = toHear.length > 0;
   const listenAll = (times: boolean) => {
     if (timer.current) clearTimeout(timer.current);
     pendingNext.current = null;
     const from = visible.slice(position).map((i) => ({ index: i, files: voiceTimes(azkar[i], kind, times ? azkar[i].repeat : 1), title: zikrTitle(i, kind, lang) }));
-    void playZikrList(from.filter((z) => z.files.length > 0), listName);
+    void playZikrList(from.filter((z) => z.files.length > 0), listName).then((r) => (r === 'failed' ? voiceFailed() : undefined));
   };
+  const voiceFailed = () => showToast(t.azkar.getFailed);
   const step = (intent: SwipeIntent) => {
     if (!canGo(intent)) return;
     goToPosition(position + (intent === 'next' ? 1 : -1));
@@ -525,8 +527,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
                   )}
                 </Pressable>
               </Animated.View>
-              {canListen ? <ZikrListenAll palette={pal} onPlay={listenAll} initialOpen={initialListenAll} /> : null}
-              {voice !== null ? <ZikrListen key={`${zikr.id}${kind}`} source={voice} palette={pal} /> : null}
+              {canListen ? <ZikrListenAll palette={pal} names={toHear} onPlay={listenAll} initialOpen={initialListenAll} /> : null}
+              {voice !== null ? <ZikrListen key={`${zikr.id}${kind}`} name={voice} palette={pal} onFailed={voiceFailed} /> : null}
             </View>
             <Animated.View testID="zikr-slide" style={[styles.slide, swipe.style]}>
             <View style={styles.textScroll}>

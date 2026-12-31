@@ -1,6 +1,6 @@
 /**
  * When «قيِّم درع المسلم» shows (Mohamed, 21 Dec, design ب): each time the app comes to the
- * foreground it notes an open (domain/reviewPrompt counts one per 4 hours at most), then, on the home
+ * foreground it notes an open (domain/reviewPrompt says which count), then, on the home
  * page with nothing else up (the adhan screen, «المزيد», the first tour), after a short settle, asks
  * whether the rules allow the card now.
  */
@@ -54,7 +54,7 @@ export function useReviewPrompt(busy: boolean): { visible: boolean; went: boolea
     const s = state.current;
     // One card is one ask: put away after the store, it is not counted again.
     if (!s || (went && a !== 'rated')) return;
-    const next = answer(s, a);
+    const next = answer(s, a, Date.now());
     state.current = next;
     saveReviewPrompt(next);
   }, [went]);
