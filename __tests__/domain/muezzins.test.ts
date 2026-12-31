@@ -85,7 +85,7 @@ describe('muezzins', () => {
     expect(mergeSettings({ muezzin: 'tobar' }).muezzin).toBe('tobar');
     expect(mergeSettings({ muezzin: 'unknown' }).muezzin).toBe('ramadan');
     expect(mergeSettings({ muezzin: 'added' }).muezzin).toBe('qassas');
-    expect(mergeSettings({ muezzin: 'chime' }).muezzin).toBe('ramadan');
+    expect(mergeSettings({ muezzin: 'chime' }).muezzin).toBe('mulla');
     expect(mergeSettings({ fajrVariant: false })).not.toHaveProperty('fajrVariant');
   });
 });

@@ -169,7 +169,7 @@ describe('the mail in the app', () => {
     expect(cleanLetter({ ...one(5), body: [], video: 'dQw4w9WgXcQ' })).toMatchObject({ video: 'dQw4w9WgXcQ', body: [] });
     answer = () => ({ letters: [{ ...one(100), body: [], video: 'dQw4w9WgXcQ' }, one(99)], more: false, coming: [] });
     await fill();
-    const url = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const url = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const view = await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
     expect(screen.getByLabelText('مشاهدة، مقال 100')).toBeTruthy();
     // No native player in the tests, as on a phone without one: YouTube itself opens.
