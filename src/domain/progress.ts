@@ -1,5 +1,6 @@
 /** Progress reducer and selectors. Pure and serialisable, so it is easy to persist and test. */
 import { MAX_REPEAT } from './azkarCounts';
+import { OWN_MAX } from './ownIds';
 import type { Counts, ProgressState, SessionKey, Zikr } from './types';
 
 export const EMPTY_PROGRESS: ProgressState = { buckets: {} };
@@ -15,12 +16,13 @@ export type ProgressAction =
   | { type: 'hydrate'; state: ProgressState };
 
 export function createProgressReducer(azkar: readonly Zikr[]) {
-  const size = azkar.length;
+  // After the book's azkar come the user's own, each in its slot: a list of counts is as long as what was counted in it.
+  const size = azkar.length + OWN_MAX;
 
-  const countsOf = (state: ProgressState, key: SessionKey): number[] => {
+  const countsOf = (state: ProgressState, key: SessionKey, index: number): number[] => {
     const existing = state.buckets[key];
-    const counts = new Array<number>(size).fill(0);
-    if (existing) for (let i = 0; i < size; i++) counts[i] = existing[i] ?? 0;
+    const counts = new Array<number>(Math.max(azkar.length, existing?.length ?? 0, index + 1)).fill(0);
+    if (existing) for (let i = 0; i < counts.length; i++) counts[i] = existing[i] ?? 0;
     return counts;
   };
 
@@ -28,21 +30,21 @@ export function createProgressReducer(azkar: readonly Zikr[]) {
     switch (action.type) {
       case 'tap': {
         if (action.index < 0 || action.index >= size) return state;
-        const counts = countsOf(state, action.key);
-        if (counts[action.index] >= (action.max ?? azkar[action.index].repeat)) return state;
+        const counts = countsOf(state, action.key, action.index);
+        if (counts[action.index] >= (action.max ?? azkar[action.index]?.repeat ?? 0)) return state;
         counts[action.index] += 1;
         return { buckets: { ...state.buckets, [action.key]: counts } };
       }
       case 'undo': {
         if (action.index < 0 || action.index >= size) return state;
-        const counts = countsOf(state, action.key);
+        const counts = countsOf(state, action.key, action.index);
         if (counts[action.index] === 0) return state;
         counts[action.index] -= 1;
         return { buckets: { ...state.buckets, [action.key]: counts } };
       }
       case 'resetOne': {
         if (action.index < 0 || action.index >= size || !(action.key in state.buckets)) return state;
-        const counts = countsOf(state, action.key);
+        const counts = countsOf(state, action.key, action.index);
         if (counts[action.index] === 0) return state;
         counts[action.index] = 0;
         return { buckets: { ...state.buckets, [action.key]: counts } };
@@ -75,10 +77,10 @@ export function sanitizeProgress(raw: unknown, azkar: readonly Zikr[]): Progress
   if (!source || typeof source !== 'object') return EMPTY_PROGRESS;
   for (const [key, value] of Object.entries(source)) {
     if (!/^[me]:\d{4}-\d{2}-\d{2}$/.test(key) || !Array.isArray(value)) continue;
-    buckets[key as SessionKey] = azkar.map((z, i) => {
+    buckets[key as SessionKey] = Array.from({ length: Math.max(azkar.length, Math.min(value.length, azkar.length + OWN_MAX)) }, (_, i) => {
       const n = Number(value[i]);
       // Capped at the largest allowed count, not this zikr's: the user can raise it.
-      return Number.isFinite(n) ? Math.max(0, Math.min(Math.max(z.repeat, MAX_REPEAT), Math.floor(n))) : 0;
+      return Number.isFinite(n) ? Math.max(0, Math.min(Math.max(azkar[i]?.repeat ?? 0, MAX_REPEAT), Math.floor(n))) : 0;
     });
   }
   return { buckets };

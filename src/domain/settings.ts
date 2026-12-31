@@ -4,6 +4,7 @@ import { DESIGN } from './design';
 import { DEFAULT_QURAN, cleanQuran } from './quranSettings';
 import { DEFAULT_HIDDEN, LEGACY_HIDDEN, cleanCounts, cleanHidden } from './azkarCounts';
 import { cleanEssentials, cleanOrder } from './essentials';
+import { cleanOwn } from './own';
 import { cleanHadithIds } from './hadith';
 import { cleanKept, clipSound, type KeptClip } from './clips';
 import { cleanKunuz } from './kunuz';
@@ -122,6 +123,7 @@ export const DEFAULT_SETTINGS: Settings = {
   order: [],
   hidden: DEFAULT_HIDDEN,
   essentials: null,
+  own: [],
   hisnFavorites: [],
   hisnLast: null,
   quick: [],
@@ -267,6 +269,7 @@ export function mergeSettings(raw: unknown): Settings {
     // so the azkar switched on by default on 20 Dec only reach new installs. A saved list is kept as is.
     hidden: s.hidden === undefined ? (typeof s.settingsVersion === 'number' ? LEGACY_HIDDEN : DEFAULT_HIDDEN) : cleanHidden(s.hidden),
     essentials: cleanEssentials(s.essentials),
+    own: cleanOwn(s.own),
     hisnFavorites: cleanChapterIds(s.hisnFavorites, HISN.length),
     hisnLast: cleanChapterIds([s.hisnLast], HISN.length)[0] ?? null,
     quick: cleanQuick(s.quick),

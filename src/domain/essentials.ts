@@ -7,6 +7,7 @@
  * only what is shown, and in what order, follows these choices.
  */
 import { AZKAR } from '../data/azkar';
+import { ownSlot } from './ownIds';
 import type { Zikr } from './types';
 
 const INDEX_OF = new Map(AZKAR.map((z, i) => [z.id, i]));
@@ -22,6 +23,9 @@ export const ALL_INDICES: readonly number[] = BOOK_ORDER.map((id) => INDEX_OF.ge
 export const ESSENTIAL_INDICES: readonly number[] = ALL_INDICES.filter((i) => AZKAR[i].essential);
 const DEFAULT_ESSENTIAL_IDS = AZKAR.filter((z) => z.essential).map((z) => z.id);
 
+/** An id's place in the whole list: the book's azkar, then the user's own (u1, u2, …), which may no longer exist. */
+const indexOf = (id: string): number | undefined => INDEX_OF.get(id) ?? (ownSlot(id) >= 0 ? AZKAR.length + ownSlot(id) : undefined);
+
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** Known ids, each once, every zikr present; [] when it is the book's order. */
@@ -29,7 +33,7 @@ export function cleanOrder(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const id of raw) if (typeof id === 'string' && INDEX_OF.has(id) && !seen.has(id)) (seen.add(id), out.push(id));
+  for (const id of raw) if (typeof id === 'string' && indexOf(id) !== undefined && !seen.has(id)) (seen.add(id), out.push(id));
   if (out.length === 0) return [];
   // An order saved before a zikr existed: the opening goes first, any other new one last.
   const lead = FIRST_IDS.filter((id) => !seen.has(id));
@@ -54,16 +58,23 @@ export function allOrderedIndices(order: readonly string[] = []): readonly numbe
   if (order.length === 0) return ALL_INDICES;
   const hit = orderCache.get(order);
   if (hit) return hit;
-  const list = cleanOrder(order).map((id) => INDEX_OF.get(id)!);
+  const list = cleanOrder(order).map((id) => indexOf(id)!);
   const out = list.length === 0 ? ALL_INDICES : list;
   orderCache.set(order, out);
   return out;
 }
 
+/** The whole list of the order screen: the switched-off ones too, and the user's own azkar where he put them (last, at first). */
+export function listIndices(order: readonly string[], azkar: readonly Zikr[]): readonly number[] {
+  const all = allOrderedIndices(order);
+  const seen = new Set(all);
+  return [...all, ...azkar.map((_, i) => i).filter((i) => i >= AZKAR.length && !seen.has(i))].filter((i) => i < azkar.length && azkar[i].id !== '');
+}
+
 /** AZKAR indices in the user's reading order, without the azkar switched off. */
 export function orderedIndices(order: readonly string[] = [], azkar: readonly Zikr[] = AZKAR): readonly number[] {
   const all = allOrderedIndices(order);
-  if (azkar === AZKAR) return all;
+  if (azkar === AZKAR && all === ALL_INDICES) return all;
   let byOrder = shownCache.get(azkar);
   if (!byOrder) {
     byOrder = new WeakMap();
@@ -71,7 +82,8 @@ export function orderedIndices(order: readonly string[] = [], azkar: readonly Zi
   }
   const hit = byOrder.get(all);
   if (hit) return hit;
-  const out = all.filter((i) => !azkar[i].hidden);
+  // A list without the user's own azkar (the statistics, the widgets) leaves them out.
+  const out = listIndices(order, azkar).filter((i) => !azkar[i].hidden);
   byOrder.set(all, out);
   return out;
 }
@@ -91,7 +103,7 @@ export function boardIndices(order: readonly string[] = [], azkar: readonly Zikr
 export function counted(indices: readonly number[]): readonly number[] {
   const hit = boardCache.get(indices);
   if (hit) return hit;
-  const out = indices.filter((i) => AZKAR[i].kind !== 'opening');
+  const out = indices.filter((i) => AZKAR[i]?.kind !== 'opening');
   boardCache.set(indices, out);
   return out;
 }
@@ -128,13 +140,13 @@ export function visibleIndices(essentialOnly: boolean, azkar: readonly Zikr[] = 
 
 /** Moves one zikr a place earlier (-1) or later (+1) in the user's order. */
 export function moveInOrder(order: readonly string[], id: string, step: -1 | 1): string[] {
-  const ids = allOrderedIndices(order).map((i) => AZKAR[i].id);
-  return moveToSeat(order, id, ids.indexOf(id) + step);
+  const ids = allOrderedIndices(order).filter((i) => i < AZKAR.length).map((i) => AZKAR[i].id);
+  return moveToSeat(ids, id, ids.indexOf(id) + step);
 }
 
-/** Puts one zikr in the given place of the whole list; the others close up behind it. Out of the list, nothing moves. */
-export function moveToSeat(order: readonly string[], id: string, seat: number): string[] {
-  const ids = allOrderedIndices(order).map((i) => AZKAR[i].id);
+/** Puts one zikr in the given place of the list shown (its ids, in order); the others close up behind it. Out of the list, nothing moves. */
+export function moveToSeat(shown: readonly string[], id: string, seat: number): string[] {
+  const ids = [...shown];
   const at = ids.indexOf(id);
   if (at < 0 || seat < 0 || seat >= ids.length) return cleanOrder(ids);
   ids.splice(at, 1);

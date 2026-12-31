@@ -170,7 +170,7 @@ export const en: Strings = {
     countDown: 'Counting down to zero',
     countUp: 'Counting up to the target',
     of: (n: string) => `of ${n}`,
-    kinds: { quran: 'Quran', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Opening' },
+    kinds: { quran: 'Quran', zikr: 'Dhikr', dua: 'Dua', salawat: 'Salawat', tasbih: 'Tasbih', tahlil: 'Tahlil', opening: 'Opening', own: 'Added by you' },
     openingPlace: 'Opening words',
     openingBegin: 'Begin',
     openingBeginA11y: 'Begin the azkar at the first dhikr',

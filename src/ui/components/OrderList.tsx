@@ -11,9 +11,11 @@ import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleS
 import { AZKAR } from '../../data/azkar';
 import { landingSeat, travel, type Seat } from '../../domain/arrangement';
 import { MAX_REPEAT, MIN_REPEAT, defaultRepeat, parseCount, type RepeatCounts } from '../../domain/azkarCounts';
+import { isOwn } from '../../domain/ownIds';
 import type { Zikr } from '../../domain/types';
 import { inLangDigits } from '../../i18n/format';
 import { ORDER_TEXT } from '../../i18n/order';
+import { OWN_TEXT } from '../../i18n/own';
 import { zikrTitle } from '../../i18n/zikr';
 import { runThen } from '../motion';
 import { FONTS, RADIUS } from '../theme';
@@ -47,6 +49,8 @@ interface Hand {
 interface RowProps {
   id: string;
   index: number;
+  /** The name he gave it, for one of his own. */
+  name: string;
   /** Its number among the azkar counted; the opening line has none. */
   num: number;
   value: number;
@@ -60,7 +64,7 @@ interface RowProps {
   hand: Hand;
 }
 
-const Row = memo(function Row({ id, index, num, value, essential, gemLocked, hidden, powerLocked, held, hand }: RowProps) {
+const Row = memo(function Row({ id, index, name, num, value, essential, gemLocked, hidden, powerLocked, held, hand }: RowProps) {
   const { t, f, lang, tokens: c } = useUi();
   const w = ORDER_TEXT[lang];
   const slide = useRef(new Animated.Value(0, { useNativeDriver: NATIVE })).current;
@@ -82,12 +86,14 @@ const Row = memo(function Row({ id, index, num, value, essential, gemLocked, hid
   ).current;
   const [text, setText] = useState(f.num(value));
   useEffect(() => setText(f.num(value)), [value, lang]); // eslint-disable-line react-hooks/exhaustive-deps
-  const title = zikrTitle(index, 'm', lang);
+  const own = isOwn(id);
+  const title = own ? name : zikrTitle(index, 'm', lang);
   // The opening line is read, not counted: only its place and its switch.
-  const opening = AZKAR[index].kind === 'opening';
-  const own = defaultRepeat(id);
-  const changed = value !== own;
-  const sub = hidden ? t.counts.hiddenHint : opening ? t.azkar.openingPlace : changed ? `${w.times(value, f.num(value))}${t.common.comma}${t.counts.original(f.num(own))}` : w.times(value, f.num(value));
+  const opening = AZKAR[index]?.kind === 'opening';
+  // His own have no other count to go back to.
+  const first = own ? value : defaultRepeat(id);
+  const changed = value !== first;
+  const sub = hidden ? t.counts.hiddenHint : opening ? t.azkar.openingPlace : changed ? `${w.times(value, f.num(value))}${t.common.comma}${t.counts.original(f.num(first))}` : own ? `${w.times(value, f.num(value))}${t.common.comma}${OWN_TEXT[lang].byYou}` : w.times(value, f.num(value));
   return (
     <Animated.View
       testID={`count-row-${id}`}
@@ -200,6 +206,8 @@ interface Props {
   onGem: (id: string) => void;
   onPower: (id: string) => void;
   onOpen: (id: string) => void;
+  /** Raised when a dhikr was added at the end: the list goes there. */
+  toEnd?: number;
 }
 
 interface Drag {
@@ -215,7 +223,7 @@ interface Drag {
   clock: ReturnType<typeof setInterval>;
 }
 
-export function OrderList({ top, order, azkar, counts, onMove, onCount, onGem, onPower, onOpen }: Props) {
+export function OrderList({ top, order, azkar, counts, onMove, onCount, onGem, onPower, onOpen, toEnd = 0 }: Props) {
   const scroller = useRef<ScrollViewInstance>(null);
   const seats = useRef(new Map<string, Seat>()).current;
   const slides = useRef(new Map<string, Animated.Value>()).current;
@@ -224,12 +232,20 @@ export function OrderList({ top, order, azkar, counts, onMove, onCount, onGem, o
   const [held, setHeld] = useState<string | null>(null);
   // A row that changed its seat is drawn anew in it: its slide starts from nothing in the same stroke, so nothing flickers.
   const [drawn, setDrawn] = useState<Readonly<Record<string, number>>>({});
-  const ids = order.map((i) => AZKAR[i].id);
+  const ids = order.map((i) => azkar[i].id);
   const places = () => ids.map((id) => seats.get(id) ?? { y: 0, h: 0 });
   useEffect(() => () => {
     if (drag.current) clearInterval(drag.current.clock);
     drag.current = null;
   }, []);
+
+  const endSeen = useRef(toEnd);
+  const goToEnd = () => {
+    if (endSeen.current === toEnd) return;
+    endSeen.current = toEnd;
+    view.scroll = Math.max(0, view.whole - view.room);
+    scroller.current?.scrollTo({ y: view.scroll, animated: true });
+  };
 
   const lay = () => {
     const d = drag.current;
@@ -321,19 +337,23 @@ export function OrderList({ top, order, azkar, counts, onMove, onCount, onGem, o
         if (!drag.current) view.scroll = e.nativeEvent.contentOffset.y;
       }}
       onLayout={(e) => (view.room = e.nativeEvent.layout.height)}
-      onContentSizeChange={(_w, h) => (view.whole = h)}
+      onContentSizeChange={(_w, h) => {
+        view.whole = h;
+        goToEnd();
+      }}
     >
       {top}
       {order.map((i) => {
         const z = azkar[i];
-        if (AZKAR[i].kind !== 'opening') num += 1;
+        if (AZKAR[i]?.kind !== 'opening') num += 1;
         return (
           <Row
             key={`${z.id}:${drawn[z.id] ?? 0}`}
             id={z.id}
             index={i}
             num={num}
-            value={counts[z.id] ?? defaultRepeat(z.id)}
+            name={z.title.m}
+            value={isOwn(z.id) ? (counts[z.id] ?? 1) : (counts[z.id] ?? defaultRepeat(z.id))}
             essential={z.essential}
             gemLocked={z.essential && essentials === 1}
             hidden={z.hidden === true}

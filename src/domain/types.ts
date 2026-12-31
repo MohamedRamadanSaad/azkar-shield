@@ -14,7 +14,7 @@ export type IconKey =
   | 'waves' | 'unity' | 'opening';
 
 /** 'opening': the line that opens the session (z00), not a narrated dhikr: no counter, never owed. */
-export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil' | 'opening';
+export type ZikrKind = 'quran' | 'zikr' | 'dua' | 'salawat' | 'tasbih' | 'tahlil' | 'opening' | 'own';
 
 export interface Variant {
   /** Morning wording (also used in the evening when `e` is absent). */
@@ -59,6 +59,24 @@ export interface Zikr {
   readonly alternative?: { readonly label: string; readonly text: string };
   /** Switched off by the user (Mohamed, 4 Dec): kept in the list with repeat 0, never shown or counted. */
   readonly hidden?: boolean;
+  /** Its text is an ayah as the mushaf writes it: drawn in the mushaf's font. */
+  readonly ayah?: boolean;
+}
+
+/** A dhikr the user added himself (see domain/own). */
+export interface OwnDhikr {
+  /** u1, u2, …: its slot, for good. */
+  readonly id: string;
+  readonly name: string;
+  readonly text: string;
+  readonly count: number;
+  readonly when: SessionKind | 'both';
+  readonly essential: boolean;
+  /** Switched off for now. */
+  readonly off: boolean;
+  /** Where its words were found, said under it. */
+  readonly source?: string;
+  readonly ayah?: boolean;
 }
 
 export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
@@ -233,6 +251,8 @@ export interface Settings {
   readonly order: readonly string[];
   /** The azkar the user switched off, by id (the red power button in «إعدادات الأذكار»). */
   readonly hidden: readonly string[];
+  /** The azkar the user added, each in its slot (see domain/own). */
+  readonly own: readonly (OwnDhikr | null)[];
   /** The azkar «مستعجل؟» shows, by zikr id; null keeps the marked ones. */
   readonly essentials: readonly string[] | null;
   /** حصن المسلم: starred chapter ids, oldest first. */

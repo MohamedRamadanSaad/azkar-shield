@@ -169,7 +169,7 @@ export const ur: Strings = {
     countDown: 'صفر تک الٹی گنتی',
     countUp: 'مقررہ تعداد تک گنتی',
     of: (n: string) => `کل ${n}`,
-    kinds: { quran: 'قرآن', zikr: 'ذکر', dua: 'دعا', salawat: 'درود', tasbih: 'تسبیح', tahlil: 'تہلیل', opening: 'آغاز' },
+    kinds: { quran: 'قرآن', zikr: 'ذکر', dua: 'دعا', salawat: 'درود', tasbih: 'تسبیح', tahlil: 'تہلیل', opening: 'آغاز', own: 'آپ کا شامل کردہ' },
     openingPlace: 'ابتدائی کلمات',
     openingBegin: 'شروع کریں',
     openingBeginA11y: 'پہلے ذکر سے اذکار شروع کریں',

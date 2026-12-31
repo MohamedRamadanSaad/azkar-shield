@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-options, azkar-options-end,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -481,7 +481,7 @@ function TapPage({ id }: { id: string }) {
   return null;
 }
 
-function Press({ id }: { id: string }) {
+function Press({ id, after = 0 }: { id: string; after?: number }) {
   useEffect(() => {
     // Waits for the control to exist (data may still be loading), then presses it once.
     let tries = 0;
@@ -489,11 +489,23 @@ function Press({ id }: { id: string }) {
       const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
       if (el || ++tries > 25) {
         clearInterval(t);
-        el?.click();
+        if (after) setTimeout(() => (document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null)?.click(), after);
+        else el?.click();
       }
     }, 200);
     return () => clearInterval(t);
-  }, [id]);
+  }, [id, after]);
+  return null;
+}
+
+/** The site's service answers, without the site. */
+function Vowelled() {
+  useEffect(() => {
+    const real = window.fetch;
+    window.fetch = (async (url: RequestInfo | URL, init?: RequestInit) =>
+      String(url).endsWith('/api/tashkeel') ? new Response(JSON.stringify({ text: 'اللَّهُمَّ ارْحَمْ وَالِدَيَّ كَمَا رَبَّيَانِي صَغِيرًا' })) : real(url, init)) as typeof fetch;
+    return () => void (window.fetch = real);
+  }, []);
   return null;
 }
 
@@ -507,7 +519,7 @@ function Type({ id, text, after = 0 }: { id: string; text: string; after?: numbe
         clearInterval(t);
         if (!el) return;
         setTimeout(() => {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, text);
+          Object.getOwnPropertyDescriptor((el as HTMLElement) instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')?.set?.call(el, text);
           el.dispatchEvent(new Event('input', { bubbles: true }));
         }, after);
       }
@@ -518,7 +530,7 @@ function Type({ id, text, after = 0 }: { id: string; text: string; after?: numbe
 }
 
 const services = {
-  loadSettings: async () => settings,
+  loadSettings: async (): Promise<Settings> => (page.startsWith('azkar-own-card') || page.startsWith('azkar-own-row') ? { ...settings, order: ['u1'], own: [{ id: 'u1', name: 'دعاء للوالدين', text: 'اللَّهُمَّ ارْحَمْ وَالِدَيَّ كَمَا رَبَّيَانِي صَغِيرًا', count: 3, when: 'both', essential: true, off: false }] } as Settings : settings),
   saveSettings: async () => undefined,
   loadProgress: async () => progress,
   saveProgress: async () => undefined,
@@ -901,6 +913,14 @@ function Page() {
     case 'azkar-order':
     case 'azkar-order-new':
     case 'azkar-order-ask':
+    case 'azkar-own-new':
+    case 'azkar-own-found':
+    case 'azkar-own-ready':
+    case 'azkar-own-offline':
+    case 'azkar-own-machine':
+    case 'azkar-own-card':
+    case 'azkar-own-row':
+    case 'azkar-own-row-open':
     case 'azkar-focus':
     case 'azkar-focus-lantern':
     case 'azkar-focus-curtain':
@@ -909,7 +929,7 @@ function Page() {
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
-          <AzkarScreen initialListenAll={page === 'azkar-listen-all'} initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') || page === 'azkar-focus-long' ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : undefined} />
+          <AzkarScreen initialListenAll={page === 'azkar-listen-all'} initialKind={page === 'azkar-reset-e' || page === 'azkar-evening' ? 'e' : 'm'} initialEssential={page === 'azkar-done'} initialAt={page === 'azkar-evening' ? AZKAR.findIndex((z) => z.id === 'z10') : page === 'azkar-notice' ? AZKAR.findIndex((z) => z.id === 'z25') : page === 'azkar-proof' ? AZKAR.findIndex((z) => z.id === 'z16') : page.startsWith('azkar-baqara') || page === 'azkar-focus-long' ? AZKAR.findIndex((z) => z.id === 'z03') : page === 'azkar-short' ? AZKAR.findIndex((z) => z.id === 'z20') : page === 'azkar-own-card' ? AZKAR.length : undefined} />
           {page === 'azkar-browse' ? <Press id="browse-again" /> : null}
           {/* azkar-proof: «حسبي الله» (z16), its details open: the evidence from the Quran and al-Bukhari (20 Dec). */}
           {page === 'azkar-proof' ? <Press id="virtue-details" /> : null}
@@ -922,6 +942,13 @@ function Page() {
           {/* azkar-order-new: a count, a gem and a switch changed, not saved yet; -ask: leaving with them. */}
           {page === 'azkar-order-new' || page === 'azkar-order-ask' ? <><Press id="count-more-z02" /><Press id="count-gem-z03" /><Press id="count-power-z04" /></> : null}
           {page === 'azkar-order-ask' ? <Press id="counts-close" /> : null}
+          {/* azkar-own-…: «ذكر جديد» empty, a dhikr found through its mistakes, taken, and with no internet. */}
+          {page.startsWith('azkar-own-row') ? <Press id="azkar-settings" /> : page.startsWith('azkar-own') && page !== 'azkar-own-card' ? <><Press id="azkar-settings" /><Press id="counts-add" /></> : null}
+          {page === 'azkar-own-row-open' ? <Press id="count-title-u1" /> : null}
+          {page === 'azkar-own-found' || page === 'azkar-own-ready' ? <><Type id="new-typed" text="سبحانك الهم وبحمدك اشهد ان لا اله الا انت استغفرك واتوب اليك" after={500} /><Press id="new-vowels" after={1200} /></> : null}
+          {page === 'azkar-own-ready' ? <Press id="new-found-yes" /> : null}
+          {page === 'azkar-own-machine' ? <Vowelled /> : null}
+          {page === 'azkar-own-offline' || page === 'azkar-own-machine' ? <><Type id="new-typed" text="اللهم ارحم والدي كما ربياني صغيرا" after={500} /><Press id="new-vowels" after={1200} /></> : null}
           {page === 'azkar-focus-tab' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-focus" /></> : page.startsWith('azkar-focus') ? <Press id="focus-open" /> : null}
           {page === 'azkar-options' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /></> : null}
           {page === 'azkar-options-end' ? <><Press id="azkar-settings" /><Press id="azkar-settings-tab-options" /><ScrollTo id="vibrate-zikr" /></> : null}

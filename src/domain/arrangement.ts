@@ -1,12 +1,12 @@
 /** What «ترتيب الأذكار» changes, kept aside until «حفظ» (Mohamed, 31 Dec): the counts, the order, the essentials and what is off. */
 import type { Settings } from './types';
 
-export type Arrangement = Pick<Settings, 'counts' | 'order' | 'essentials' | 'hidden'>;
+export type Arrangement = Pick<Settings, 'counts' | 'order' | 'essentials' | 'hidden' | 'own'>;
 
-export const arrangementOf = (s: Arrangement): Arrangement => ({ counts: s.counts, order: s.order, essentials: s.essentials, hidden: s.hidden });
+export const arrangementOf = (s: Arrangement): Arrangement => ({ counts: s.counts, order: s.order, essentials: s.essentials, hidden: s.hidden, own: s.own });
 
 const written = (a: Arrangement): string =>
-  JSON.stringify([Object.entries(a.counts).sort(([x], [y]) => (x < y ? -1 : 1)), a.order, a.essentials, [...a.hidden].sort()]);
+  JSON.stringify([Object.entries(a.counts).sort(([x], [y]) => (x < y ? -1 : 1)), a.order, a.essentials, [...a.hidden].sort(), a.own]);
 
 /** The same choices, however they were reached: a change undone by hand leaves nothing to save. */
 export const sameArrangement = (a: Arrangement, b: Arrangement): boolean => written(a) === written(b);

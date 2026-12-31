@@ -196,7 +196,7 @@ export const ar = {
     countDown: 'عدّ تنازلي: يتناقص الرقم حتى الصفر',
     countUp: 'عدّ تصاعدي: يزيد الرقم حتى العدد المطلوب',
     of: (n: string) => `من ${n}`,
-    kinds: { quran: 'قرآن', zikr: 'ذكر', dua: 'دعاء', salawat: 'صلاة على النبي', tasbih: 'تسبيح', tahlil: 'تهليل', opening: 'افتتاح' } as Record<ZikrKind, string>,
+    kinds: { quran: 'قرآن', zikr: 'ذكر', dua: 'دعاء', salawat: 'صلاة على النبي', tasbih: 'تسبيح', tahlil: 'تهليل', opening: 'افتتاح', own: 'أضفته أنت' } as Record<ZikrKind, string>,
     /** The opening line (z00): where the progress line says which dhikr this is, and its button in place of the counter. */
     openingPlace: 'الافتتاح',
     openingBegin: 'ابدأ',

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import { AZKAR } from '../../data/azkar';
 import { voiceTimes } from '../../data/azkarVoice';
-import { userAzkar } from '../../domain/azkarCounts';
+import { allAzkar } from '../../domain/own';
 import { zikrTitle } from '../../i18n/zikr';
 import { counted, visibleIndices } from '../../domain/essentials';
 import { nextIncompleteIn, subsetProgress } from '../../domain/progress';
@@ -95,7 +95,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
   // A medal tapped on the home page opens its dhikr; if the session is already done, it opens browsing.
   // (Only then: an open session still ends on the closing screen once it is finished.)
   const [browsing, setBrowsing] = useState(
-    () => initialAt !== undefined && subsetProgress(summaryFor(initialKind), counted(visibleIndices(initialEssential, userAzkar(settings), settings.order))).complete,
+    () => initialAt !== undefined && subsetProgress(summaryFor(initialKind), counted(visibleIndices(initialEssential, allAzkar(settings, initialKind), settings.order))).complete,
   );
   const [countsOpen, setCountsOpen] = useState(false);
   const summary = summaryFor(kind);
@@ -113,18 +113,21 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialKind]);
   // The user's own order and essentials (set in «ترتيب الأذكار وعددها»).
-  const azkar = userAzkar(settings);
+  // With the ones he added himself, each in the sessions he chose for it.
+  const azkar = allAzkar(settings, kind);
   const visible = visibleIndices(essentialOnly, azkar, settings.order);
   const firstOpen = (k: SessionKind, onlyEssential: boolean) => {
-    const list = visibleIndices(onlyEssential, azkar, settings.order);
+    const list = visibleIndices(onlyEssential, allAzkar(settings, k), settings.order);
     const next = nextIncompleteIn(summaryFor(k), list);
     // The opening line is read first while nothing of the session is done yet; never resumed to after.
     if (list.length > 0 && azkar[list[0]].kind === 'opening' && next === counted(list)[0]) return list[0];
     return next === -1 ? list[0] : next;
   };
-  const [index, setIndex] = useState(() =>
+  const [at, setIndex] = useState(() =>
     initialAt !== undefined && visibleIndices(initialEssential, azkar, settings.order).includes(initialAt) ? initialAt : firstOpen(initialKind, initialEssential),
   );
+  // One of his own that he removed, or keeps for the other session, is no longer there to show.
+  const index = at < AZKAR.length || visible.includes(at) ? at : visible[0];
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The dhikr the auto-advance is about to open, while it waits. */
   const pendingNext = useRef<number | null>(null);
@@ -167,7 +170,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
   const remaining = Math.max(0, zikr.repeat - summary.counts[index]);
   const progress = subsetProgress(summary, shown);
   const showDone = progress.complete && !browsing;
-  const title = zikrTitle(index, kind, lang);
+  const title = zikrTitle(index, kind, lang, azkar);
   const listName = essentialOnly ? t.essentials : t.azkarTitle[kind];
   // When every dhikr of the session is done, the end screen is the final one
   // whatever the filter: no "continue with the rest", nothing is left.
@@ -205,7 +208,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
   const listenAll = useStable((times: boolean) => {
     if (timer.current) clearTimeout(timer.current);
     pendingNext.current = null;
-    const from = visible.slice(position).map((i) => ({ index: i, files: voiceTimes(azkar[i], kind, times ? azkar[i].repeat : 1), title: zikrTitle(i, kind, lang) }));
+    const from = visible.slice(position).map((i) => ({ index: i, files: voiceTimes(azkar[i], kind, times ? azkar[i].repeat : 1), title: zikrTitle(i, kind, lang, azkar) }));
     void playZikrList(from.filter((z) => z.files.length > 0), listName).then((r) => (r === 'failed' ? voiceFailed() : undefined));
   });
   const voiceFailed = useStable(() => showToast(t.azkar.getFailed));
@@ -256,7 +259,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
     countOn(index, position);
   });
 
-  const medalLabel = useStable((p: number) => zikrTitle(shown[p], kind, lang));
+  const medalLabel = useStable((p: number) => zikrTitle(shown[p], kind, lang, azkar));
   const pickMedal = useStable((p: number) => goToPosition(visible.indexOf(shown[p])));
 
   // Lock open: a tap anywhere on the card counts. A short hint says which way it went.

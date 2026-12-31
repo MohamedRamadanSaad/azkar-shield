@@ -30,8 +30,8 @@ export const ORDER_TEXT: Readonly<Record<Lang, OrderText>> = {
     times: (n, s) => (n === 1 ? 'Once' : n === 2 ? 'Twice' : `${s} times`),
   },
   fr: {
-    save: 'Enregistrer', askTitle: 'Enregistrer les modifications ?', askBody: 'Vous avez modifié les adhkar sans enregistrer.', leave: 'Quitter sans enregistrer', stay: 'Continuer',
-    tip: ['Faites glisser la poignée pour déplacer un dhikr. ', ' indique les essentiels, dans « Peu de temps ? »'], restore: 'Rétablir',
+    save: 'Enregistrer', askTitle: 'Enregistrer les modifications ?', askBody: 'Vous avez modifié les adhkar sans enregistrer.', leave: 'Quitter sans enregistrer', stay: 'Continuer',
+    tip: ['Faites glisser la poignée pour déplacer un dhikr. ', ' indique les essentiels, dans « Peu de temps ? »'], restore: 'Rétablir',
     grip: (t) => `Déplacer ${t}`, less: (t) => `Diminuer le nombre de ${t}`, moreOf: (t) => `Augmenter le nombre de ${t}`,
     times: (_n, s) => `${s} fois`,
   },

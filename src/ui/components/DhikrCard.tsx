@@ -158,10 +158,11 @@ export const DhikrCard = memo(function DhikrCard({ index, zikr, kind, palette: p
       >
         <View style={styles.headInfo}>
           <Pressable testID="zikr-card-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} android_ripple={tapAnywhere ? { color: pal.track, foreground: true } : undefined}>
-            <Text testID="zikr-title" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{zikrTitle(index, kind, lang)}</Text>
+            <Text testID="zikr-title" numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.title, { color: pal.ink }]}>{zikr.kind === 'own' ? zikr.title.m : zikrTitle(index, kind, lang)}</Text>
             {tight ? null : (
               <View style={styles.metaRow}>
-                <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>
+                {/* His own words carry no reward of ours. */}
+                {zikr.kind === 'own' ? null : <Text testID="reward-name" numberOfLines={2} style={[styles.meta, styles.shrink, { color: pal.muted }]}>{REWARD_NAMES[lang][zikr.icon]}</Text>}
                 <KindChip index={index} label={kindLabel} palette={pal} />
               </View>
             )}
@@ -204,7 +205,7 @@ export const DhikrCard = memo(function DhikrCard({ index, zikr, kind, palette: p
             {surah.basmala}
           </Text>
         ) : null}
-        <Text testID="zikr-text" style={[styles.zikrText, { color: pal.ink, fontSize: fontSize, lineHeight: Math.round(fontSize * 1.85) }]}>
+        <Text testID="zikr-text" style={[styles.zikrText, zikr.ayah && styles.ayah, { color: pal.ink, fontSize: fontSize, lineHeight: Math.round(fontSize * 1.85) }]}>
           {surah.rest}
         </Text>
         {zikr.alternative ? (
@@ -221,9 +222,12 @@ export const DhikrCard = memo(function DhikrCard({ index, zikr, kind, palette: p
           </View>
         ) : null}
         </View>
-        <View onLayout={(e) => { seamY.current = e.nativeEvent.layout.y; }}>
-          <TicketSeam palette={pal} />
-        </View>
+        {/* A dhikr of his own has nothing under the line, so it has no line. */}
+        {zikr.kind === 'own' ? null : (
+          <View onLayout={(e) => { seamY.current = e.nativeEvent.layout.y; }}>
+            <TicketSeam palette={pal} />
+          </View>
+        )}
         <View testID="virtue" style={styles.stub}>
           {zikr.virtue ? (
             <>
@@ -304,6 +308,7 @@ const styles = StyleSheet.create({
   proofAlone: { gap: 4 },
   detailsText: { fontFamily: FONTS.semibold, fontSize: 13 },
   zikrText: { fontFamily: FONTS.quran, textAlign: 'justify', writingDirection: 'rtl' },
+  ayah: { fontFamily: FONTS.mushaf },
   basmala: { textAlign: 'center', marginBottom: 6 },
   alternative: { marginTop: 14, gap: 8 },
   altRule: { height: 1, width: 56, alignSelf: 'center', borderRadius: 1 },
