@@ -6,6 +6,7 @@ import { searchable } from '../../domain/hisn';
 import { chapterOfPage, marksOf } from '../../domain/library';
 import { useApp } from '../../state/AppState';
 import { Icon } from '../components/Icon';
+import { runThen } from '../motion';
 import { FONTS, MIN_TOUCH } from '../theme';
 import { chapterOfMark, ChapterRow, MarkRow, placeOf } from './BookScreen';
 import { useWords } from './LibraryScreens';
@@ -39,7 +40,7 @@ export function LibraryDrawer({ visible, onClose, id, onRead }: { visible: boole
     const q = searchable(query);
     return (book?.toc ?? []).flatMap((e, at) => (!q || searchable(e.t).includes(q) ? [at] : []));
   }, [book, query]);
-  const close = () => Animated.timing(slide, { toValue: 0, duration: 160, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onClose());
+  const close = () => void runThen(Animated.timing(slide, { toValue: 0, duration: 160, easing: Easing.in(Easing.cubic), useNativeDriver: true }), 160, () => onClose());
   if (!book) return null;
   const hidden = rtl ? panel : -panel;
   const marks = marksOf(lib, id);

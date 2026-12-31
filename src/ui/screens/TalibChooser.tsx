@@ -24,6 +24,7 @@ import { Segmented } from '../components/Segmented';
 import { hadithData } from '../hadithData';
 import { riyadhBookName } from '../../data/riyadhI18n';
 import { TALIB_RIYADH_BOOKS, juzLessonVerses, riyadhSayingsOnce } from '../talibData';
+import { runThen } from '../motion';
 import { FONTS, MIN_TOUCH, RADIUS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { physicalLeft } from '../sides';
@@ -134,7 +135,7 @@ export function TalibChooser({ onDone, editing = false }: { onDone: () => void; 
         target.measureInWindow((bx, by, bw, bh) => {
           setPop({ n, ...coinFlight([rx, ry, rw], [tx, ty, tw, th], [bx, by, bw, bh]), key: Date.now() });
           flight.setValue(0);
-          Animated.timing(flight, { toValue: 1, duration: FLIGHT_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(() => {
+          runThen(Animated.timing(flight, { toValue: 1, duration: FLIGHT_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }), FLIGHT_MS, () => {
             setPop(null);
             bump.setValue(0);
             Animated.sequence([

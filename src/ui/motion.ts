@@ -41,6 +41,27 @@ export function pageShift(move: PageMove, rtl: boolean): number {
   return move === 'forward' ? towardsText : -towardsText;
 }
 
+/** How long after its time a motion is taken as ended, when the phone never said so. */
+export const LATE_MS = 250;
+
+/**
+ * Runs a motion, then `then`, once. What waits for a motion's end must not wait for the phone's word alone: where that word is
+ * lost (the app sent away in the middle of it), a page stayed shut to every touch until the app was closed (a user's report,
+ * 31 Dec: the home cards). What it gives back ends it at once. `late` is true when it came from the clock, so the value may not be where it was going.
+ */
+export function runThen(motion: Pick<Animated.CompositeAnimation, 'start'>, ms: number, then: (late: boolean) => void): () => void {
+  let ended = false;
+  const end = (late: boolean) => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(clock);
+    then(late);
+  };
+  const clock = setTimeout(() => end(true), ms + LATE_MS);
+  motion.start(() => end(false));
+  return () => end(false);
+}
+
 let reduced = false;
 try {
   AccessibilityInfo.isReduceMotionEnabled?.()

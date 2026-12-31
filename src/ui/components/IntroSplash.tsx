@@ -14,6 +14,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { runThen } from '../motion';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
@@ -57,7 +58,8 @@ export function IntroSplash({ skip, onShown, onDone, frozenAt }: Props) {
   const finish = (fast = false) => {
     if (ended.current) return;
     ended.current = true;
-    Animated.timing(out, { toValue: 0, duration: fast ? 140 : FADE_MS, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => onDone());
+    const ms = fast ? 140 : FADE_MS;
+    runThen(Animated.timing(out, { toValue: 0, duration: ms, easing: Easing.in(Easing.quad), useNativeDriver: true }), ms, () => onDone());
   };
 
   useEffect(() => {
