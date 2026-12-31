@@ -1,6 +1,7 @@
 /** «وضع التركيز» (31 Dec): the lamp, the dark with the dhikr and its counter, the three looks in the settings. */
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Animated, StyleSheet } from 'react-native';
+import { Animated, Dimensions, StyleSheet } from 'react-native';
+import { prayerVibration } from '../../modules/prayer-vibration';
 import { AZKAR } from '../../src/data/azkar';
 import { cleanFocus, farthest, fillScale, focusSize } from '../../src/domain/focus';
 import { DEFAULT_SETTINGS } from '../../src/domain/settings';
@@ -100,6 +101,28 @@ describe('وضع التركيز', () => {
     expect(flat('azkar-foot').backgroundColor).toBeTruthy();
     await press('focus-open');
     expect(flat('focus-ground').direction).toBe('ltr');
+  });
+
+  it('the dark goes under the phone’s own bars, once its window is up (Mohamed, 31 Dec)', async () => {
+    const bars = jest.spyOn(prayerVibration, 'darkBars');
+    await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />);
+    await press('focus-open');
+    await act(async () => {
+      let up = screen.getByTestId('focus-mode').parent;
+      while (up && !up.props.onShow) up = up.parent;
+      up?.props.onShow();
+    });
+    expect(bars).toHaveBeenCalledTimes(1);
+    bars.mockRestore();
+  });
+
+  it('the dark is as tall as the glass where the window is measured without the phone’s bar', async () => {
+    const real = Dimensions.get('screen');
+    const glass = jest.spyOn(Dimensions, 'get').mockImplementation((of) => (of === 'screen' ? { ...real, height: real.height + 48 } : real));
+    await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />);
+    await press('focus-open');
+    expect(StyleSheet.flatten(screen.getByTestId('dark-light', { includeHiddenElements: true }).props.style).height).toBe(real.height + 48);
+    glass.mockRestore();
   });
 
   it('is written in every language', () => {

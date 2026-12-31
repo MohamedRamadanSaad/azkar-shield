@@ -21,6 +21,7 @@ class PrayerVibrationModule : Module() {
 
     // Keep why the app closed by itself, to offer it on the next launch (CrashLog).
     OnCreate {
+      runCatching { (appContext.reactContext as? com.facebook.react.bridge.ReactContext)?.addExtraWindowEventListener(DarkBars) }
       appContext.reactContext?.let { CrashLog.install(it) }
     }
 
@@ -230,6 +231,13 @@ class PrayerVibrationModule : Module() {
         val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
       }
+      true
+    }
+
+    // «وضع التركيز»: the dark goes under the phone's own bars as well (DarkBars.kt).
+    Function("darkBars") {
+      val activity = appContext.currentActivity ?: return@Function false
+      activity.runOnUiThread { runCatching { DarkBars.dim() } }
       true
     }
 

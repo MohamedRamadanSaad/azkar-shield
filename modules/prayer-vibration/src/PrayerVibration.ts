@@ -41,6 +41,7 @@ interface Native {
   ackStopped(at: number): void;
   startUpdate(): Promise<boolean>;
   keepScreenOn(on: boolean): boolean;
+  darkBars?(): boolean;
   availableUpdate(): Promise<number>;
   buzz(kind: string): void;
   buildNumber(): number;
@@ -386,6 +387,14 @@ export const prayerVibration = {
       native?.keepScreenOn(on);
     } catch {
       // No native module (tests, web): nothing to keep awake.
+    }
+  },
+  /** The dark of the page on top goes under the phone's own bars too, and their icons are not seen in it. It goes with the page. */
+  darkBars(): void {
+    try {
+      native?.darkBars?.();
+    } catch {
+      // An older native part, tests or the web: the bars stay as they are.
     }
   },
   /** The versionCode Play offers this install; 0 when none (or not from Play, or no native module). */
