@@ -4,7 +4,7 @@
  * the count, its vibrations and the move to the next dhikr are the page's own. The screen stays awake while it is read.
  */
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { prayerVibration } from '../../../modules/prayer-vibration';
 import { splitBasmala } from '../../domain/basmala';
@@ -13,6 +13,7 @@ import { FOCUS_TEXT } from '../../i18n/focus';
 import { runThen } from '../motion';
 import { FONTS, type Palette } from '../theme';
 import { useReducedMotion } from '../useBreath';
+import { useOnForeground } from '../useOnForeground';
 import { useScreenSize } from '../useScreen';
 import { useStable } from '../useStable';
 import { claimsSwipe, swipeIntent, type SwipeIntent } from '../useSwipeCards';
@@ -52,6 +53,8 @@ interface Props {
   readonly onClose: () => void;
 }
 
+const darkBars = () => prayerVibration.darkBars();
+
 const Words = memo(function Words({ text, size, warm }: { text: string; size: number; warm: boolean }) {
   const said = splitBasmala(text);
   const style = [styles.words, warm && styles.warm, { fontSize: size, lineHeight: Math.round(size * 1.95) }];
@@ -73,7 +76,11 @@ export function FocusMode(p: Props) {
 function Dark({ open, from, mode, text, fontSize, palette, remaining, total, labels, countUp, ofLabel, word, wordA11y, tapAnywhere, onTap, onStep, onClose, onGone }: Props & { onGone: () => void }) {
   const { lang, rtl } = useUi();
   const w = FOCUS_TEXT[lang];
-  const { width, height } = useScreenSize();
+  const window = useScreenSize();
+  // On some phones the app's window is measured without the bar of the three buttons: the dark is as tall as the glass.
+  const glass = Dimensions.get('screen');
+  const width = Math.max(window.width, glass.width);
+  const height = Math.max(window.height, glass.height);
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const dark = useRef(new Animated.Value(0)).current;
@@ -90,6 +97,9 @@ function Dark({ open, from, mode, text, fontSize, palette, remaining, total, lab
     prayerVibration.keepScreenOn(true);
     return () => prayerVibration.keepScreenOn(false);
   }, []);
+
+  // Coming back to the app, the phone lays its pale sheet under the buttons again.
+  useOnForeground(darkBars);
 
   // Another dhikr comes up in the dark where the last one was.
   const fresh = useRef(new Animated.Value(1)).current;
@@ -150,7 +160,7 @@ function Dark({ open, from, mode, text, fontSize, palette, remaining, total, lab
   const said = dark.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, 0, 1] });
   const ink = { ...palette, accent: 'transparent', onAccent: warm ? '#FFCF8A' : '#FFFFFF' };
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible transparent animationType="none" onShow={darkBars} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View testID="focus-mode" style={[styles.root, { direction: rtl ? 'rtl' : 'ltr' }]} {...swipe.panHandlers} onTouchStart={(e) => {
         const at = e.nativeEvent.touches?.[0] ?? e.nativeEvent;
         touch(at.pageX, at.pageY);

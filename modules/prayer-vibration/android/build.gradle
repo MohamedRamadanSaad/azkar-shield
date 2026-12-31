@@ -15,6 +15,8 @@ android {
 }
 
 dependencies {
+  // DarkBars.kt hears of the windows React Native opens over the app.
+  implementation "com.facebook.react:react-android"
   // Google Play In-App Updates: the forced update (update.json's minBuild) opens Play's own
   // full-screen update over the app.
   implementation "com.google.android.play:app-update:2.1.0"
