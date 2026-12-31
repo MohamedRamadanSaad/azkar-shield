@@ -105,6 +105,8 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
   const mark = r.mark ? RIYADH_BY_PAGE.get(r.mark.p) : undefined;
   const sep = listSep(lang);
   const spot = (e: RiyadhTocEntry, h: number | null | undefined) => (h ? `${t.riyadh.hadithNo(f.num(h))}${sep}` : '') + titleOf(e);
+  // The mark is his own, so its numbers are enough: the name of some chapters is four lines.
+  const marked = (e: RiyadhTocEntry, h: number) => `${t.riyadh.hadithNo(f.num(h))}${sep}${e.n !== undefined ? t.riyadh.chapterNo(f.num(e.n)) : titleOf(e)}`;
 
   const renderItem = ({ item }: { item: Row }) => {
     if (item.kind === 'hadith') {
@@ -235,7 +237,7 @@ export function RiyadhScreen({ onOpen, onBook, onMenu }: Props) {
           <Pressable testID="riyadh-mark" accessibilityRole="button" onPress={() => onOpen(mark.p, r.mark!.h)} style={[styles.continue, { backgroundColor: c.accentSoft }]}>
             <Icon name="bookmark" size={16} color={c.accent} fill={c.accent} />
             <Text testID={titleArabic ? 'riyadh-mark-arabic' : undefined} style={[styles.continueText, { color: c.ink }]}>
-              {t.riyadh.yourMark(spot(mark, r.mark.h))}
+              {t.riyadh.yourMark(marked(mark, r.mark.h))}
             </Text>
           </Pressable>
         ) : null}

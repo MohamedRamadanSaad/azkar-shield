@@ -3,11 +3,12 @@
  * from a server on this machine (python3 -m http.server over the folder the site serves as /library, port 8099).
  * Without it the pages show what they show with no internet.
  */
-import { cleanCatalog, cleanChapters, cleanIndex, cleanInfo, type BookInfo, type BookChapter, type LibraryBook, type ListLang } from '../../src/domain/library';
+import { cleanCatalog, cleanChapters, cleanIndex, cleanInfo, cleanSame, type BookInfo, type BookChapter, type LibraryBook, type ListLang } from '../../src/domain/library';
 
 export const LIBRARY_URL = 'http://127.0.0.1:8099';
 export const coverUrl = (b: LibraryBook) => (!b.subjects ? `${LIBRARY_URL}/covers/${b.id}.webp?v=${b.ver}` : b.cover ? `${LIBRARY_URL}/small/${b.id}.webp` : null);
 export const pageUri = (b: LibraryBook, page: number) => `${LIBRARY_URL}/pages/${b.id}/${page}.webp`;
+export const sameBooks = async () => cleanSame(await (await fetch(`${LIBRARY_URL}/catalog/same.json`)).json());
 export const savedBooks = async () => null;
 export async function newBooks(): Promise<LibraryBook[]> {
   const books = window.location.href.includes('library-offline') ? null : cleanIndex(await (await fetch(`${LIBRARY_URL}/index.json`)).json());

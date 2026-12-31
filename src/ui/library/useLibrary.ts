@@ -3,7 +3,7 @@
  * anew), what is on its way to the phone, and bringing a book. One store for all of them, so a book that is coming
  * keeps coming from page to page.
  */
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { joinLists, LIST_LANGS, listLang, readable, type LibraryBook, type ListLang } from '../../domain/library';
 import { bringBook, newBooks, newCatalog, removeBook, sameBooks, savedBooks, savedCatalog } from '../../services/library';
 import { useApp } from '../../state/AppState';
@@ -164,20 +164,19 @@ export function useBook(id: number): LibraryBook | undefined {
   }, [books, lists, id]);
 }
 
-/** The book in the other languages of the library, for a book not on the phone yet; none while it is not known. */
-export function useOthers(book: LibraryBook, wanted: boolean): readonly (readonly [ListLang, number])[] {
-  const [others, setOthers] = useState<readonly (readonly [ListLang, number])[]>([]);
+/** How long a press waits for the list of languages before the book comes without the question. */
+const OTHERS_MS = 1500;
+/** The book in the other languages of the library; none when that is not known in time. */
+export async function othersOf(book: LibraryBook): Promise<readonly (readonly [ListLang, number])[]> {
+  const late = new Promise<null>((ok) => { setTimeout(() => ok(null), OTHERS_MS); });
+  const all = await Promise.race([sameBooks(), late]);
+  return all?.get(book.id) ?? [];
+}
+/** Asked for with the page, so that a press finds it. */
+export function useOthersSoon(wanted: boolean): void {
   useEffect(() => {
-    if (!wanted) return undefined;
-    let live = true;
-    void sameBooks().then((all) => {
-      if (live) setOthers((all.get(book.id) ?? []).filter(([, id]) => id !== book.id));
-    });
-    return () => {
-      live = false;
-    };
-  }, [book.id, wanted]);
-  return others;
+    if (wanted) void sameBooks();
+  }, [wanted]);
 }
 
 /** A book of another language's list, once that list has come; undefined when it has not, or has no file to bring. */

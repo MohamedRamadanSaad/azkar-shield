@@ -294,18 +294,16 @@ export const listLang = (l: LibrarySettings, app: ListLang): ListLang => (l.lang
 /** The books of one language; ours are Arabic. */
 export const inLang = (books: readonly LibraryBook[], lang: ListLang): LibraryBook[] => books.filter((b) => (b.lang ?? 'ar') === lang);
 
-/** One book in several languages, as the source links them: each book's own, by its number. */
+/** For each book, the same book in the other languages, as the source links them. */
 export type SameBooks = ReadonlyMap<number, readonly (readonly [ListLang, number])[]>;
 export function cleanSame(raw: unknown): SameBooks {
   const out = new Map<number, readonly (readonly [ListLang, number])[]>();
-  const rows = (raw as { same?: unknown } | null)?.same;
-  for (const row of Array.isArray(rows) ? rows : []) {
-    const all = (Array.isArray(row) ? row : []).flatMap((x): (readonly [ListLang, number])[] => {
-      const lang = Array.isArray(x) ? LIST_LANGS.find((l) => l === x[0]) : undefined;
-      const id = lang ? num((x as unknown[])[1], 1, 1e9) : null;
-      return lang && id !== null ? [[lang, id]] : [];
+  for (const [k, row] of Object.entries((raw as { same?: Record<string, Record<string, unknown> | null> } | null)?.same ?? {})) {
+    const others = LIST_LANGS.flatMap((l): (readonly [ListLang, number])[] => {
+      const id = num(row?.[l], 1, 1e9);
+      return id === null ? [] : [[l, id]];
     });
-    if (all.length > 1) for (const [, id] of all) out.set(id, all);
+    if (/^\d{1,9}$/.test(k) && others.length) out.set(Number(k), others);
   }
   return out;
 }

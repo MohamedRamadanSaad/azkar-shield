@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
 import { searchable } from '../../domain/hisn';
-import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type BookYear, type LibraryBook, type Subject } from '../../domain/library';
+import { chapterOfPage, marksOf, onSubject, readable, subjectsOf, type BookMark, type BookYear, type LibraryBook, type ListLang, type Subject } from '../../domain/library';
 import { listSep } from '../../i18n/format';
 import { BEFORE_TEXT } from '../../i18n/libraryBefore';
 import { LIST_NAMES } from '../../i18n/libraryShelves';
@@ -18,7 +18,7 @@ import { Before, useBookInfo } from './Before';
 import { Cover, COVER_SHAPE, Turning } from './Cover';
 import { cameFrom } from './grow';
 import { Shelf, useWords } from './LibraryScreens';
-import { bookIn, useBook, useLibrary, useOthers, useShelves } from './useLibrary';
+import { bookIn, useBook, useLibrary, othersOf, useOthersSoon, useShelves } from './useLibrary';
 
 export const MARK_COLOR = '#C2410C';
 
@@ -145,7 +145,8 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
   const can = readable(book);
   const here = isHere(book);
   const part = coming[id];
-  const others = useOthers(book, can && !here);
+  useOthersSoon(can && !here);
+  const [others, setOthers] = useState<readonly (readonly [ListLang, number])[]>([]);
   const [to, setTo] = useState<{ at: number; block?: number; y?: number } | null>(null);
   const [picked, setPicked] = useState<readonly number[]>([id]);
   const lib = settings.library;
@@ -158,7 +159,9 @@ function BookPage({ id, onRead, onBook, onAll, book }: BookProps & { book: Libra
     if (here) return onRead(at, block, y);
     if (part !== undefined) return;
     // The source has it in other languages too: he says which (Mohamed, 31 Dec), this one chosen already.
-    if (others.length) {
+    const also = await othersOf(book);
+    if (also.length) {
+      setOthers(also);
       setPicked([id]);
       setTo({ at, block, y });
       return;
@@ -414,7 +417,7 @@ const styles = StyleSheet.create({
   langsAsk: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 23 },
   langRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5 },
   tick: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  langName: { flex: 1, fontFamily: FONTS.semibold, fontSize: 16, lineHeight: 26 },
+  langName: { flexShrink: 1, fontFamily: FONTS.semibold, fontSize: 16, lineHeight: 26 },
   off: { opacity: 0.45 },
   pressed: { opacity: 0.75 },
   list: { paddingHorizontal: 16, paddingBottom: 28 },

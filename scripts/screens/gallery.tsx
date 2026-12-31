@@ -300,7 +300,7 @@ const settings = {
       2836958: [{ id: 2, at: 12, x: 0.75, y: 0.24, note: 'نكمل من هنا.' }, { id: 4, at: 12, x: 0.3, y: 0.5, note: '' }],
     } as Record<number, { id: number; at: number; b?: number; x?: number; y?: number; note: string; w?: string }[]>,
   },
-  riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6 },
+  riyadh: { ...DEFAULT_SETTINGS.riyadh, favPages: [5, 6], favHadiths: [1, 15], notes: { '5': 'النية محلها القلب، وأراجع نيتي قبل كل عمل.', '7': 'الصبر ثلاثة أنواع.' }, last: 6, at: { h: 15, y: 40 }, mark: { p: 5, h: 2 } },
   hisnLast: 36,
   // «وصول سريع» (30 Dec): empty at first, then his own.
   beadsPins: page === 'beads-fan-four' ? ['27-20', '27-14', '27-2', '1-0'] : /pin/.test(page) ? BEADS_AZKAR.slice(0, 6).map((d) => d.key).concat('27-2') : [],
@@ -1119,6 +1119,8 @@ function Page() {
       );
     case 'riyadh-chapter':
       return <Frame tab="riyadh"><RiyadhChapterScreen page={5} onOpen={noop} /></Frame>;
+    case 'riyadh-chapter-at':
+      return <Frame tab="riyadh"><RiyadhChapterScreen page={5} hadith={2} onOpen={noop} /></Frame>;
     case 'riyadh-chapter-2':
       return <Frame tab="riyadh"><RiyadhChapterScreen page={200} onOpen={noop} /></Frame>;
     case 'riyadh-intro':
@@ -1569,6 +1571,8 @@ function Page() {
     case 'library-book':
     case 'library-book-remove':
       return <Frame tab="library"><BookScreen id={2832683} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-book-remove' ? <Press id="book-remove" /> : null}</Frame>;
+    case 'library-book-langs':
+      return <Frame tab="library"><BookScreen id={2842429} onRead={noop} onBook={noop} onAll={noop} /><Press id="book-start" /></Frame>;
     case 'library-book-new':
     case 'library-book-coming':
       return <Frame tab="library"><BookScreen id={2813040} onRead={noop} onBook={noop} onAll={noop} />{page === 'library-book-coming' ? <Press id="book-start" /> : null}</Frame>;

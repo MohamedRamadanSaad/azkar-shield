@@ -387,7 +387,7 @@ describe('«المكتبة الإسلامية» and «المتون» (Mohamed, 2
   });
 
   it('a book the source has in other languages asks which of them come, this one chosen already', async () => {
-    jest.mocked(sameBooks).mockResolvedValue(cleanSame({ same: [[['ar', 70], ['en', 90]], [['ar', 71]], 'x'] }));
+    jest.mocked(sameBooks).mockResolvedValue(cleanSame({ same: { 70: { en: 90, xx: 5 }, 71: {}, x: { en: 3 }, 72: null } }));
     setLibrary({ books, lists: { ar: list, en: english }, state: 'fresh' });
     const onRead = jest.fn();
     await renderWithApp(<BookScreen id={70} onRead={onRead} onBook={jest.fn()} onAll={jest.fn()} />, { now: at(13) });
