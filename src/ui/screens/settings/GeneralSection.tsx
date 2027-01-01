@@ -7,6 +7,8 @@ import { inLanguage } from '../../../domain/settings';
 import { BACKGROUND_TONES } from '../../../domain/types';
 import { LanguageTiles } from '../../components/LanguageTiles';
 import { Segmented } from '../../components/Segmented';
+import { SwitchRow } from '../../components/SettingsKit';
+import { DECOR_TEXT } from '../../../i18n/decor';
 import { THEMES, themeName } from '../../themes';
 import { styles, useSettingsLook } from './look';
 
@@ -90,6 +92,8 @@ export function GeneralSection() {
             })}
           </View>
         </View>
+        {/* «زينة المناسبات» (Mohamed, 1 Jan): whoever does not want it on his pages. */}
+        <SwitchRow tokens={c} title={DECOR_TEXT[settings.language].title} hint={DECOR_TEXT[settings.language].hint} value={settings.decor} onChange={(v) => updateSettings((s) => ({ ...s, decor: v }))} testID="decor-on" last />
       </View>
     </>
   );

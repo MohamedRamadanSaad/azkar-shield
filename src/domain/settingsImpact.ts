@@ -15,7 +15,7 @@ export const READING_ONLY: ReadonlySet<keyof Settings> = new Set<keyof Settings>
   'hisnLast', 'hisnFavorites', 'hadithLast', 'hadithFavorites', 'riyadh', 'library', 'kunuzSaved', 'nawawiMemo', 'quick', 'beadsPins',
   'fontSize', 'tapAnywhere', 'focusMode', 'countDirection', 'azkarSettingsSeen',
   'averagesSince', 'missedSince', 'updateDismissed',
-  'backgroundTone', 'appearance', 'themeId',
+  'backgroundTone', 'decor', 'appearance', 'themeId',
 ]);
 
 /** Whether the alerts and the widgets must be made again. The same settings handed over anew ask for it («جدوِل من جديد»). */
