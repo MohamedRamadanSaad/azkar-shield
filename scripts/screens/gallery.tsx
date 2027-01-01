@@ -118,9 +118,16 @@ import { HADITHS, HADITH_CATEGORIES } from '../../src/data/hadeethenc';
 import { buildIndex } from '../../src/domain/hadith';
 import { DEFAULT_TALIB, matnOf, plusDays, poolOf, quizOf, type TalibState } from '../../src/domain/talib';
 import { AdhanScreen } from '../../src/ui/components/AdhanScreen';
+import { DEFAULT_NOTICES } from '../../src/domain/decor';
+import { decor as decorStore } from '../../src/services/decor';
+import { Celebration } from '../../src/ui/decor/Celebration';
+import { DecorStrip } from '../../src/ui/decor/DecorStrip';
+import { useDecorNow } from '../../src/ui/decor/useDecor';
+import { WordsLine } from '../../src/ui/decor/WordsLine';
 
 const hash = (typeof window !== 'undefined' && window.location.hash.slice(1)) || 'home';
-const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'ur', 'gps', 'long'];
+/** «decor»: the page as it is in the days of the decoration (AppShell draws it there). */
+const FLAGS = ['light', 'en', 'fr', 'de', 'pt', 'ur', 'gps', 'long', 'decor'];
 const parts = hash.split('-');
 const flags = parts.filter((x) => FLAGS.includes(x));
 // «fsNNN» is the phone's font-size setting, read by the react-native shim.
@@ -128,6 +135,7 @@ const page = parts.filter((x) => !FLAGS.includes(x) && !/^fs\d+$/.test(x) && !/^
 /** «toneblue» etc.: the background pattern's colour (Settings «لون الزخرفة»). */
 const toneFlag = parts.find((x) => /^tone[a-z]+$/.test(x))?.slice(4);
 const light = flags.includes('light');
+if (flags.includes('decor')) decorStore.trial(true);
 const uiLang: Lang = (['en', 'fr', 'de', 'pt', 'ur'] as const).find((l) => flags.includes(l)) ?? 'ar';
 /**
  * Location variants: «gps» is a fix named by an Arabic-language geocoder with no
@@ -672,10 +680,14 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
   const talibRoad = ['talib', 'talib-stage', 'talib-gate', 'talib-end', 'talib-cert-peek'].includes(page);
   // As AppShell: «برامجي» has its title, the back button and «المهملات» beside dark mode (21 Dec).
   const talibList = page.startsWith('talib-programs');
+  const decorNow = useDecorNow(false, new Date());
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: tokens.bg, direction: rtl ? 'rtl' : 'ltr' }}>
       {/* As AppShell: the pattern behind every page but the mushaf's paper. */}
       {!mushafPage ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
+      {/* As AppShell: the occasion's bunting, and the moving words on home. */}
+      {decorNow && !mushafPage ? <DecorStrip decor={page === 'home-lanterns' ? { ...decorNow, shape: 'lanterns' } : page === 'home-stars' ? { ...decorNow, shape: 'stars', motion: 'strong' } : decorNow} dark={tokens.mode === 'dark'} rtl={rtl} hidden={page === 'celebration'} label="" onLantern={noop} /> : null}
+      {page.startsWith('home-words') ? <WordsLine words={{ ...DEFAULT_NOTICES.words, on: true, motion: page === 'home-words-glow' ? 'glow' : 'pass', color: page === 'home-words-glow' ? 1 : 0, text: 'مسابقة حفظ جزء عمّ تبدأ أول رمضان إن شاء الله، سجّل من صفحة الأكاديميات' }} /> : null}
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
         <TopBar
@@ -1928,6 +1940,18 @@ function Page() {
       );
     case 'hadith-loading':
       return <Frame tab="hadith"><LoadingMark icon="hadith" color="#2563EB" /></Frame>;
+    // «الإعلانات والزينة» (Mohamed, 1 Jan): the celebration stopped in the middle of its fireworks.
+    case 'celebration':
+      (window as { __sky?: number }).__sky = Number(new URLSearchParams(window.location.search).get('sky')) || 2.75;
+      return (
+        <View style={{ flex: 1 }}>
+          <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>
+          <Celebration decor={DEFAULT_NOTICES.decor} label="" onDone={noop} />
+        </View>
+      );
+    case 'home-words':
+    case 'home-words-glow':
+      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
     case 'home-loading':
       // The home page's heavy sections while they come in (20 Dec): the shield placeholder in their place.
       return (

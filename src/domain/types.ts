@@ -332,6 +332,8 @@ export interface Settings {
   readonly showWeather: boolean;
   /** The background pattern's colour, or 'off' for a plain background (Mohamed, 16 Dec). */
   readonly backgroundTone: BackgroundTone;
+  /** «زينة المناسبات» at the top of the pages, in its days (domain/decor). */
+  readonly decor: boolean;
   readonly vibration: VibrationSettings;
 }
 

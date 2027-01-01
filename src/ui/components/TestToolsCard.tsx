@@ -3,11 +3,13 @@
  * reminder and the question with its three buttons, and (17 Dec) the vibration until the azkar are
  * opened, 15 seconds after the button, to check them on the lock screen. The store version never shows them (useTestBuild).
  */
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NAWAWI } from '../../data/nawawi';
 import { quizOf } from '../../domain/talib';
 import { kindOf } from '../../domain/talibSources';
+import { DECOR_TEXT } from '../../i18n/decor';
+import { decor } from '../../services/decor';
 import { testAzkarNudge, testTalibQuiz, testTalibReminder } from '../../services/testTools';
 import { useApp } from '../../state/AppState';
 import { opening, useTalib, type TalibEntry } from '../talibData';
@@ -28,6 +30,7 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
   const v = useTalib();
   const s = t.settings.testTools;
   const [note, setNote] = useState<string | null>(null);
+  const { trial } = useSyncExternalStore(decor.subscribe, decor.get);
 
   // What is learned in this programme (sayings only), or the first of the Forty when nothing is yet.
   const sayings = (): TalibEntry[] => {
@@ -68,6 +71,10 @@ export function TestToolsCard({ deps = DEPS }: { deps?: TestToolsDeps }) {
       </Pressable>
       <Pressable testID="test-azkar-nudge" accessibilityRole="button" onPress={vibrate} style={[styles.btn, { borderColor: c.accent }]}>
         <Text style={[styles.btnText, { color: c.accent }]}>{s.nudge}</Text>
+      </Pressable>
+      {/* The decoration of Ramadan before its days (1 Jan): with its celebration, until it is hidden or the app is closed. */}
+      <Pressable testID="test-decor" accessibilityRole="button" onPress={() => decor.trial(!trial)} style={[styles.btn, { borderColor: c.accent }]}>
+        <Text style={[styles.btnText, { color: c.accent }]}>{trial ? DECOR_TEXT[settings.language].trialOff : DECOR_TEXT[settings.language].trialOn}</Text>
       </Pressable>
       {note ? (
         <Text testID="test-tools-note" style={[styles.hint, { color: c.ink }]}>

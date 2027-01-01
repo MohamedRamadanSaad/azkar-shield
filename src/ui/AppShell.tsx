@@ -70,6 +70,11 @@ import { useAcademyWords } from './shell/useAcademyWords';
 import { academyCups, academyFeed, checkAcademyAlerts } from '../services/academyAlerts';
 import { WinnerCup } from './components/WinnerCup';
 import { useReviewPrompt } from './shell/useReviewPrompt';
+import { DECOR_TEXT } from '../i18n/decor';
+import { Celebration } from './decor/Celebration';
+import { DecorStrip } from './decor/DecorStrip';
+import { useDecorFresh, useDecorNow, useParty, useWordsNow } from './decor/useDecor';
+import { WordsLine } from './decor/WordsLine';
 import { rateInStore } from '../services/reviewPrompt';
 
 export type { Route, TabKey } from './routes';
@@ -227,7 +232,13 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const [tour, setTour] = useState(false);
   const [discovering, setDiscovering] = useState(false);
   useEffect(() => onAskDiscover(() => setDiscovering(true)), []);
-  const tourWaits = covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || settings.tourSeen || !!win || discovering;
+  // «الإعلانات والزينة» (Mohamed, 1 Jan): the bunting of the occasion on the pages, its celebration once a day and at a
+  // press on the lantern, and the moving words on home. What shows is chosen on the site.
+  useDecorFresh();
+  const decorNow = useDecorNow(settings.decor, now);
+  const wordsNow = useWordsNow(now);
+  const party = useParty(decorNow, now, covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || !!win || discovering || tour);
+  const tourWaits = covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || settings.tourSeen || !!win || discovering || party.on || party.waiting;
   useEffect(() => {
     if (tourWaits) return undefined;
     const timer = setTimeout(() => setTour(true), TOUR_AFTER_MS);
@@ -257,7 +268,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const plus = useRef<HostInstance>(null);
   useCrashReportPrompt(t);
   // «قيِّم درع المسلم» (Mohamed, 21 Dec, design ب): on the home page only, with nothing else up.
-  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded || !!win);
+  const review = useReviewPrompt(route.name !== 'home' || !!adhanFor || moreOpen || !settings.onboarded || !!win || party.on);
   // The phone's back button returns to the page before (Mohamed, 15 Dec), and
   // leaves the app only from home. With no trail behind a page (opened from a
   // link or a widget) it goes to the page's parent: a chapter to its list.
@@ -464,6 +475,10 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         <StatusBar style={tokens.mode === 'dark' ? 'light' : 'dark'} />
         {/* The geometric background (design أ), fixed behind every page but the mushaf's paper (Mohamed, 16 Dec). */}
         {route.name !== 'mushaf' && route.name !== 'libraryRead' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
+        {decorNow && route.name !== 'mushaf' && !noBar ? (
+          <DecorStrip decor={decorNow} dark={tokens.mode === 'dark'} rtl={rtl} hidden={party.on} label={DECOR_TEXT[settings.language].lantern} onLantern={decorNow.party === 'off' ? undefined : party.start} />
+        ) : null}
+        {wordsNow && atHome ? <WordsLine words={wordsNow} /> : null}
         {!ownHeader ? (
           <TopBar
             title={title}
@@ -592,6 +607,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             onClose={() => void academyCups.seen(win.id)}
           />
         ) : null}
+        {decorNow && party.on && !adhanFor ? <Celebration decor={decorNow} label={DECOR_TEXT[settings.language].close} onDone={party.end} /> : null}
         <AdhanScreen
           prayer={adhanFor}
           onClose={closeAdhan}
