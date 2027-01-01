@@ -101,6 +101,8 @@ const riyadhBookOf = (page: number) => bookIndexOf(RIYADH_BOOKS, page);
 /** How long home has been up, with nothing else over it, before the walk begins; and after «المزيد» closes. */
 export const TOUR_AFTER_MS = 1600;
 export const TOUR_AGAIN_MS = 450;
+/** «المزيد» pressed again within this does not close: it is a hurried second press, not a change of mind. */
+export const MORE_AGAIN_MS = 500;
 
 export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals, covered = false }: Props) {
   const { snapshot, settings, updateSettings, now } = useApp();
@@ -165,6 +167,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     if (key === 'misbaha') setBeadsAt((o) => (o && o.x === p.x && o.w === p.w && o.bar === p.bar ? o : p));
   }, []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
+  const moreAt = useRef(0);
   /** The page last opened from «المزيد», and how deep it is in the trail. */
   const fromMore = useRef<{ name: Route['name']; depth: number } | null>(null);
   const go = (r: Route) => {
@@ -287,7 +290,12 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const pressTab = useRef<(key: TabKey) => void>(() => undefined);
   const onTab = useCallback((key: TabKey) => pressTab.current(key), []);
   pressTab.current = (key) => {
-    if (key === 'more') return setMoreOpen((v) => !v);
+    if (key === 'more') {
+      // A second press right after the first is the same press (the phone was slow to answer): it does not close what it opened.
+      if (Date.now() - moreAt.current < MORE_AGAIN_MS) return setMoreOpen(true);
+      if (!moreOpen) moreAt.current = Date.now();
+      return setMoreOpen(!moreOpen);
+    }
     // Where its place is not known yet, the misbaha opens at once.
     if (key === 'misbaha' && beadsAt) return setFan(true);
     moveHint.current = { kind: 'tab', at: Date.now() };

@@ -3,10 +3,13 @@
  * the wave at four times the board's pace, and stillness under reduced motion.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated } from 'react-native';
-import { MoreSheet, PACE, columnsFor, foldForSearch, listRoom, moreSections, type MoreItem, type MoreGroup } from '../../src/ui/components/MoreSheet';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { KNOWN_MS, MoreSheet, PACE, WAVE_MS, columnsFor, foldForSearch, listRoom, moreSections, type MoreItem, type MoreGroup } from '../../src/ui/components/MoreSheet';
+import { AppShell, MORE_AGAIN_MS } from '../../src/ui/AppShell';
+import { LATE_MS } from '../../src/ui/motion';
 import { tokensFor } from '../../src/ui/theme';
 import { ar } from '../../src/i18n/strings.ar';
+import { renderWithApp } from '../helpers';
 
 const tokens = tokensFor('emerald', 'light');
 const item = (key: string, label: string, group: MoreGroup, onPress = jest.fn()): MoreItem => ({ key, label, icon: 'stats', group, selected: false, onPress });
@@ -170,6 +173,55 @@ describe('«المزيد» motion', () => {
     await fireEvent.press(screen.getByTestId('more-wird'));
     expect(onWird).toHaveBeenCalledTimes(1);
     view.unmount();
+  });
+
+  const styleOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as { opacity?: unknown; transform?: unknown };
+
+  it('is seen from the first moment, whatever becomes of its motion (Mohamed, 1 Jan: sometimes the menu did not come)', async () => {
+    jest.useFakeTimers();
+    try {
+      // The phone never says whether motion is reduced, and the motion it is given never runs nor ends.
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => undefined));
+      const start = jest.fn();
+      jest.spyOn(Animated, 'parallel').mockReturnValue({ start, stop: jest.fn(), reset: jest.fn() } as never);
+      await render(sheet());
+      // The panel has no fading of its own: it cannot be open and unseen.
+      expect(styleOf('more-sheet').opacity).toBeUndefined();
+      expect(start).not.toHaveBeenCalled();
+      await act(async () => void jest.advanceTimersByTime(KNOWN_MS + 5));
+      expect(start).toHaveBeenCalledTimes(1);
+      // Its end never comes: the clock puts everything in its place.
+      await act(async () => void jest.advanceTimersByTime(WAVE_MS + LATE_MS + 5));
+      expect(styleOf('more-sheet')).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
+      for (const t of screen.getAllByTestId(/^more-tile-/)) expect(StyleSheet.flatten(t.props.style)).toMatchObject({ opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] });
+      expect(shownKeys()).toHaveLength(NINE.length);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('opens on a press, a hurried second press keeps it open, and a later one closes it', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    let now = Date.now();
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    const more = () => fireEvent.press(screen.getByTestId('tab-more'));
+    await more();
+    expect(screen.getByTestId('more-sheet')).toBeTruthy();
+    now += MORE_AGAIN_MS - 100;
+    await more();
+    expect(screen.getByTestId('more-sheet')).toBeTruthy();
+    now += 200;
+    await more();
+    expect(screen.queryByTestId('more-sheet')).toBeNull();
+    // Again and again: every press after a close opens it.
+    for (let k = 0; k < 5; k++) {
+      now += MORE_AGAIN_MS + 50;
+      await more();
+      expect(screen.getByTestId('more-sheet')).toBeTruthy();
+      now += MORE_AGAIN_MS + 50;
+      await more();
+      expect(screen.queryByTestId('more-sheet')).toBeNull();
+    }
   });
 
   it('does not move under reduced motion: everything shows at once', async () => {
