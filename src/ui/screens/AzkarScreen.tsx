@@ -19,6 +19,9 @@ import { zikrCountHaptic, zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { FocusMode } from '../components/FocusMode';
+import { Tour } from '../tour/Tour';
+import { measureNode } from '../tour/spots';
+import { TOUR_TEXT } from '../../i18n/tour';
 import { SwayingBulb } from '../components/SwayingBulb';
 import { FOCUS_TEXT } from '../../i18n/focus';
 import { zikrMeaning } from '../../data/azkarI18n';
@@ -47,6 +50,8 @@ import { atEnd } from '../sides';
 import { useStable } from '../useStable';
 import type { SwipeIntent } from '../useSwipeCards';
 
+/** The azkar have been open this long before the lamp is pointed at. */
+export const LAMP_TOUR_AFTER_MS = 1400;
 export const ADVANCE_DELAY_MS = 350;
 export const LOCK_HINT_MS = 2200;
 /** How long «أُعيد…» stays after a restart. */
@@ -304,6 +309,14 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
   // «وضع التركيز»: the light goes back to the lamp, so the dark is asked where the lamp is.
   const lamp = useRef<ViewInstance>(null);
   const [focus, setFocus] = useState({ open: false, from: { x: 48, y: screenH - 260 } });
+  // The walk's one stop here (Mohamed, 1 Jan): the lamp, the first time the azkar are opened after the walk on home.
+  const [lampTour, setLampTour] = useState(false);
+  const lampWaits = !settings.tourSeen || settings.tourLamp || focus.open || showDone;
+  useEffect(() => {
+    if (lampWaits) return undefined;
+    const timer = setTimeout(() => setLampTour(true), LAMP_TOUR_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [lampWaits]);
   const focusSoon = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Looked for beforehand (as it is drawn, touched, or the settings open), so the press itself waits for nothing.
   const lampAt = useRef(focus.from);
@@ -621,6 +634,15 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
           focusSoon.current = setTimeout(openFocus, SHEET_GONE_MS);
         }}
       />
+      {lampTour ? (
+        <Tour
+          steps={[{ id: 'lamp', title: FOCUS_TEXT[lang].tab, text: TOUR_TEXT[lang].stops.lamp, round: true, find: () => measureNode(lamp.current) }]}
+          onDone={() => {
+            setLampTour(false);
+            updateSettings((x) => (x.tourLamp ? x : { ...x, tourLamp: true }));
+          }}
+        />
+      ) : null}
       <FocusMode
         open={focus.open && !showDone && !extraMode}
         from={focus.from}

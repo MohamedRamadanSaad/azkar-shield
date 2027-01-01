@@ -1,3 +1,4 @@
+import type { Discovery } from './tour';
 import type { LibrarySettings } from './library';
 import type { RiyadhSettings } from './riyadh';
 /** Shared domain types. Pure TypeScript — no React Native imports here. */
@@ -322,6 +323,11 @@ export interface Settings {
   readonly widgetShow: WidgetShow;
   /** «تحديث متاح» closed for this store build (Play's versionCode); 0 = none closed. */
   readonly updateDismissed: number;
+  /** «جولة في التطبيق» was shown (or left) on home; and its one stop at the lamp of the azkar. */
+  readonly tourSeen: boolean;
+  readonly tourLamp: boolean;
+  /** What he opened from «اكتشف درع المسلم». */
+  readonly discovered: readonly Discovery[];
   /** The temperature in the next-prayer card (domain/weather); on by default. */
   readonly showWeather: boolean;
   /** The background pattern's colour, or 'off' for a plain background (Mohamed, 16 Dec). */

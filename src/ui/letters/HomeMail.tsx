@@ -2,11 +2,12 @@
  * The mail beside the bell on home, with the number of articles he has not opened, and under the header the words that always
  * point at it (Mohamed, 31 Dec: «دايمًا خلي الكلمة بتشاور عليه»): a row of its own, so that nothing of the page is covered.
  */
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { unread } from '../../services/letters';
 import { ColorTile } from '../components/ColorTile';
 import { physicalLeft } from '../sides';
+import { spot } from '../tour/spots';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useUi } from '../useUi';
@@ -30,8 +31,13 @@ export function HomeMail({ onOpen, at }: { onOpen: () => void; at: RefObject<Hos
   const { tokens: c, f } = useUi();
   const s = useLetters('later');
   const n = unread(s);
+  // The words under it ask where it is through `at`; the tour finds it by its name.
+  const place = useCallback((node: HostInstance | null) => {
+    (at as { current: HostInstance | null }).current = node;
+    spot('home-mail')(node);
+  }, [at]);
   return (
-    <Pressable ref={at} collapsable={false} testID="home-mail" accessibilityRole="button" accessibilityLabel={s.w.open(n ? f.num(n) : null)} onPress={onOpen} style={styles.btn} hitSlop={4}>
+    <Pressable ref={place} collapsable={false} testID="home-mail" accessibilityRole="button" accessibilityLabel={s.w.open(n ? f.num(n) : null)} onPress={onOpen} style={styles.btn} hitSlop={4}>
       <ColorTile icon="mail" color={c.ink} size={44} iconSize={22} background={c.card} />
       {n ? (
         <View testID="home-mail-badge" style={[styles.badge, { borderColor: c.bg }]}>

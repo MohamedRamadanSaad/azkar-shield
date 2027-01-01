@@ -10,6 +10,7 @@ import { FONTS, type Tokens } from '../theme';
 import { SECTION_COLORS, lighter } from './ColorTile';
 import { Icon, type IconName } from './Icon';
 import { QuranStarIcon } from './ColorIcons';
+import { spot } from '../tour/spots';
 
 export interface TabItem<K extends string> {
   key: K;
@@ -103,6 +104,9 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
         return (
           <Pressable
             key={item.key}
+            // Where the tour finds it (ui/tour).
+            ref={spot(`tab-${item.key}`)}
+            collapsable={false}
             testID={`tab-${item.key}`}
             accessibilityRole="tab"
             accessibilityState={{ selected }}

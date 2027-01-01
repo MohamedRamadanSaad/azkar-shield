@@ -1,7 +1,7 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letters-broken, letter, letter-end, letter-words, letter-large, letter-video, letter-share, letter-share-1 … -5,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letters-broken, tour, tour-cards, tour-azkar, tour-quran, tour-more, discover, discover-some, azkar-tour-lamp, letter, letter-end, letter-words, letter-large, letter-video, letter-share, letter-share-1 … -5,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
@@ -9,8 +9,13 @@ import { HomeMail, MailPointer } from '../../src/ui/letters/HomeMail';
 import { LetterScreen, ShareLetter } from '../../src/ui/letters/LetterScreen';
 import { AllLettersScreen, LettersScreen } from '../../src/ui/letters/LettersScreens';
 import { LettersGuard } from '../../src/ui/letters/LettersGuard';
+import { TOUR_TEXT } from '../../src/i18n/tour';
+import { DiscoverSheet } from '../../src/ui/tour/DiscoverSheet';
+import { measureSpot } from '../../src/ui/tour/spots';
+import { Tour } from '../../src/ui/tour/Tour';
 import { cleanPage } from '../../src/domain/letters';
 import { LETTERS_TEXT } from '../../src/i18n/letters';
+import { FOCUS_TEXT } from '../../src/i18n/focus';
 import { lettersStore } from '../../src/services/letters';
 import { Loading } from '../../src/ui/components/Loading';
 import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-google-fonts/amiri';
@@ -537,7 +542,7 @@ function Type({ id, text, after = 0 }: { id: string; text: string; after?: numbe
 }
 
 const services = {
-  loadSettings: async (): Promise<Settings> => (page.startsWith('azkar-own-card') || page.startsWith('azkar-own-row') ? { ...settings, order: ['u1'], own: [{ id: 'u1', name: 'دعاء للوالدين', text: 'اللَّهُمَّ ارْحَمْ وَالِدَيَّ كَمَا رَبَّيَانِي صَغِيرًا', count: 3, when: 'both', essential: true, off: false }] } as Settings : settings),
+  loadSettings: async (): Promise<Settings> => (page === 'azkar-tour-lamp' ? ({ ...settings, tourSeen: true } as Settings) : page.startsWith('azkar-own-card') || page.startsWith('azkar-own-row') ? { ...settings, order: ['u1'], own: [{ id: 'u1', name: 'دعاء للوالدين', text: 'اللَّهُمَّ ارْحَمْ وَالِدَيَّ كَمَا رَبَّيَانِي صَغِيرًا', count: 3, when: 'both', essential: true, off: false }] } as Settings : settings),
   saveSettings: async () => undefined,
   loadProgress: async () => progress,
   saveProgress: async () => undefined,
@@ -566,6 +571,58 @@ const galleryWeather = {
 };
 
 /** Made-up articles for the pictures: short sayings of the app's own, a hadith already in its books, and an ayah. */
+/** «جولة في التطبيق» as the shell shows it on home, `passed` stops on. */
+function GalleryTour({ passed }: { passed: number }) {
+  const { t, lang } = useUi();
+  const w = TOUR_TEXT[lang];
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setOn(true), 900);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!on) return null;
+  return (
+    <Pressed ids={Array.from({ length: passed }, () => 'tour-next')}>
+      <Tour
+        onDone={noop}
+        steps={[
+          { id: 'mail', title: LETTERS_TEXT[lang].title, text: w.stops.mail, round: true, find: () => measureSpot('home-mail') },
+          { id: 'cards', title: w.cards, text: w.stops.cards, find: () => measureSpot('home-cards') },
+          { id: 'azkar', title: t.tabs.azkar, text: w.stops.azkar, round: true, find: () => measureSpot('tab-azkar') },
+          { id: 'quran', title: t.tabs.quran, text: w.stops.quran, round: true, find: () => measureSpot('tab-quran') },
+          { id: 'more', title: t.tabs.more, text: w.stops.more, round: true, find: () => measureSpot('tab-more') },
+        ]}
+      />
+    </Pressed>
+  );
+}
+
+/** «اكتشف درع المسلم», open over home. */
+function GalleryDiscover({ some }: { some: boolean }) {
+  const { t, lang } = useUi();
+  const w = TOUR_TEXT[lang];
+  return (
+    <DiscoverSheet
+      visible
+      found={some ? ['mail', 'library', 'stats'] : []}
+      onPick={noop}
+      onClose={noop}
+      looks={{
+        mail: { title: LETTERS_TEXT[lang].title, icon: 'mail', color: '#C8941E' },
+        focus: { title: FOCUS_TEXT[lang].tab, icon: 'bulb', color: SECTION_COLORS.azkar },
+        tasmee: { title: w.tasmee, icon: 'mic', color: SECTION_COLORS.quran },
+        library: { title: LIBRARY_TEXT[lang].title, icon: 'books', color: SECTION_COLORS.library },
+        talib: { title: t.talib.title, icon: 'book', color: SECTION_COLORS.talib },
+        academy: { title: t.academy, icon: 'school', color: SECTION_COLORS.academy },
+        clips: { title: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips },
+        riyadh: { title: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh },
+        kunuz: { title: t.kunuz.title, icon: 'world', color: SECTION_COLORS.kunuz },
+        stats: { title: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats },
+      }}
+    />
+  );
+}
+
 /** A part of the mail that cannot be drawn: what LettersGuard shows in its place. */
 function MailFault(): ReactNode {
   throw new Error('mail');
@@ -676,6 +733,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
               { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
               { key: 'clips', group: 'app', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, selected: false, onPress: noop },
+              { key: 'tour', group: 'app', label: TOUR_TEXT[uiLang].replay, icon: 'compass', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
               { key: 'settings', group: 'app', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
             ]}
           />
@@ -975,6 +1033,7 @@ function Page() {
     case 'azkar-focus-curtain':
     case 'azkar-focus-long':
     case 'azkar-focus-tab':
+    case 'azkar-tour-lamp':
       return (
         <Frame tab="azkar" top={false}>
           {/* azkar-notice: «من غضبه وعقابه» (z25), with the line saying it is not a narrated morning dhikr. */}
@@ -1876,6 +1935,15 @@ function Page() {
           </View>
         </Frame>
       );
+    case 'tour':
+    case 'tour-cards':
+    case 'tour-azkar':
+    case 'tour-quran':
+    case 'tour-more':
+      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /><GalleryTour passed={['tour', 'tour-cards', 'tour-azkar', 'tour-quran', 'tour-more'].indexOf(page)} /></Frame>;
+    case 'discover':
+    case 'discover-some':
+      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /><GalleryDiscover some={page === 'discover-some'} /></Frame>;
     default:
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
   }

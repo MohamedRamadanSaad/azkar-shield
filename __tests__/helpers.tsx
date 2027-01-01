@@ -22,7 +22,8 @@ export const at = (h: number, m = 0, day = 19) => new Date(2026, 10, day, h, m);
  * opening line added on 20 Dec (z00, read first) is switched off here, and its own
  * tests (OpeningZikr.test) show it.
  */
-export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: ['z00'], onboarded: true };
+// The tour has been seen, unless a test asks for it: it would come up over whatever a test is looking at.
+export const ALL_SHOWN: Settings = { ...DEFAULT_SETTINGS, hidden: ['z00'], onboarded: true, tourSeen: true, tourLamp: true };
 
 export function fullBucket(): number[] {
   return AZKAR.map((z) => z.repeat);

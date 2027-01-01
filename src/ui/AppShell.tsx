@@ -12,6 +12,14 @@ import type { DeviceLocation, MuezzinId, SessionKind } from '../domain/types';
 import { bookIndexOf } from '../domain/riyadh';
 import { ASK_BOOK_URL } from '../domain/library';
 import { LIBRARY_TEXT } from '../i18n/library';
+import { FOCUS_TEXT } from '../i18n/focus';
+import { LETTERS_TEXT } from '../i18n/letters';
+import { TOUR_TEXT } from '../i18n/tour';
+import { discover, type Discovery } from '../domain/tour';
+import { onAskDiscover } from './tour/bus';
+import { DiscoverSheet, type DiscoverLook } from './tour/DiscoverSheet';
+import { measureSpot } from './tour/spots';
+import { Tour, type TourStep } from './tour/Tour';
 import type { HeadingSource } from '../services/heading';
 import type { AdhanArrivalSource, AzkarOpenSource } from '../services/notifications';
 import type { TiltSource } from '../services/tilt';
@@ -78,6 +86,8 @@ interface Props {
   /** Tapped azkar reminders open the matching session. */
   azkarOpens?: AzkarOpenSource;
   adhanArrivals?: AdhanArrivalSource;
+  /** Something of the app's own is over the shell (its opening picture, the forced update): the tour waits. */
+  covered?: boolean;
 }
 
 /** The Riyadh book a chapter's page belongs to. */
@@ -88,7 +98,11 @@ const noteTouch = () => {
 };
 const riyadhBookOf = (page: number) => bookIndexOf(RIYADH_BOOKS, page);
 
-export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals }: Props) {
+/** How long home has been up, with nothing else over it, before the walk begins; and after «المزيد» closes. */
+export const TOUR_AFTER_MS = 1600;
+export const TOUR_AGAIN_MS = 450;
+
+export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan, onStopPreview, exactAlarms, heading, tilt, azkarOpens, adhanArrivals, covered = false }: Props) {
   const { snapshot, settings, updateSettings, now } = useApp();
   const { t, rtl, tokens, lang } = useUi();
   // The page shown, and the pages behind it for the phone's back button.
@@ -205,6 +219,21 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   // A new programme left before it was started gives way, on home, to the one that runs: the card,
   // the bell and the day's reminder are that one's. The unfinished one waits in «برامجي».
   const atHome = route.name === 'home';
+  // «جولة في التطبيق» (Mohamed, 1 Jan, design أ): once, on home, with nothing else up; again from «المزيد». And «اكتشف
+  // درع المسلم» (design ج), from the icon under the place's name on home.
+  const [tour, setTour] = useState(false);
+  const [discovering, setDiscovering] = useState(false);
+  useEffect(() => onAskDiscover(() => setDiscovering(true)), []);
+  const tourWaits = covered || !atHome || !!adhanFor || moreOpen || !settings.onboarded || settings.tourSeen || !!win || discovering;
+  useEffect(() => {
+    if (tourWaits) return undefined;
+    const timer = setTimeout(() => setTour(true), TOUR_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [tourWaits]);
+  const endTour = useCallback(() => {
+    setTour(false);
+    updateSettings((x) => (x.tourSeen ? x : { ...x, tourSeen: true }));
+  }, [updateSettings]);
   useEffect(() => {
     if (!atHome || !settleActive(settings.talib, settings.talibPrograms)) return;
     updateSettings((x) => ({ ...x, ...(settleActive(x.talib, x.talibPrograms) ?? {}) }));
@@ -329,9 +358,60 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     },
     // «مختارات صوتية» (Mohamed, 28 Dec): out of the settings, just before them.
     { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'app' as const, color: SECTION_COLORS.clips, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
+    // «جولة في التطبيق» again, whenever he likes (Mohamed, 1 Jan).
+    { key: 'tour', label: TOUR_TEXT[settings.language].replay, icon: 'compass' as const, group: 'app' as const, color: SECTION_COLORS.kunuz, selected: false, onPress: () => {
+      setMoreOpen(false);
+      go({ name: 'home' });
+      setTimeout(() => setTour(true), TOUR_AGAIN_MS);
+    } },
     // Settings left every header (Mohamed, 3 Dec): it is here, last.
     { key: 'settings', label: t.tabs.settings, icon: 'settings' as const, group: 'app' as const, color: SECTION_COLORS.settings, selected: route.name === 'settings', onPress: () => go({ name: 'settings' }) },
   ];
+  const tw = TOUR_TEXT[settings.language];
+  // The stops of the walk, each found where it stands when its turn comes. The mail's is passed over where the mail is away.
+  const tourSteps = (): TourStep[] => [
+    { id: 'mail', title: LETTERS_TEXT[settings.language].title, text: tw.stops.mail, round: true, find: () => (mailOk ? measureSpot('home-mail') : Promise.resolve(null)) },
+    { id: 'cards', title: tw.cards, text: tw.stops.cards, find: () => measureSpot('home-cards') },
+    { id: 'azkar', title: t.tabs.azkar, text: tw.stops.azkar, round: true, find: () => measureSpot('tab-azkar') },
+    { id: 'quran', title: t.tabs.quran, text: tw.stops.quran, round: true, find: () => measureSpot('tab-quran') },
+    { id: 'more', title: t.tabs.more, text: tw.stops.more, round: true, find: () => measureSpot('tab-more') },
+  ];
+  const discoverLooks = (): Record<Discovery, DiscoverLook> => ({
+    mail: { title: LETTERS_TEXT[settings.language].title, icon: 'mail', color: '#C8941E' },
+    focus: { title: FOCUS_TEXT[settings.language].tab, icon: 'bulb', color: SECTION_COLORS.azkar },
+    tasmee: { title: tw.tasmee, icon: 'mic', color: SECTION_COLORS.quran },
+    library: { title: LIBRARY_TEXT[settings.language].title, icon: 'books', color: SECTION_COLORS.library },
+    talib: { title: t.talib.title, icon: 'book', color: SECTION_COLORS.talib },
+    academy: { title: t.academy, icon: 'school', color: SECTION_COLORS.academy },
+    clips: { title: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips },
+    riyadh: { title: t.riyadh.title, icon: 'riyadh', color: SECTION_COLORS.riyadh },
+    kunuz: { title: t.kunuz.title, icon: 'world', color: SECTION_COLORS.kunuz },
+    stats: { title: t.tabs.stats, icon: 'stats', color: SECTION_COLORS.stats },
+  });
+  // The thing itself opens, and it is ticked from then on.
+  const onDiscover = (d: Discovery) => {
+    setDiscovering(false);
+    updateSettings((x) => (x.discovered.includes(d) ? x : { ...x, discovered: discover(x.discovered, d) }));
+    const open: Record<Discovery, () => void> = {
+      mail: () => go({ name: 'letters' }),
+      focus: () => onTab('azkar'),
+      tasmee: () => onTab('quran'),
+      library: () => {
+        markSeen('library');
+        go({ name: 'library' });
+      },
+      talib: openTalib,
+      academy: () => moreItems().find((i) => i.key === 'academy')?.onPress(),
+      clips: () => go({ name: 'clips' }),
+      riyadh: () => {
+        markSeen('riyadh');
+        go({ name: 'riyadh' });
+      },
+      kunuz: () => go({ name: 'kunuz' }),
+      stats: () => go({ name: 'stats' }),
+    };
+    open[d]();
+  };
   const title = route.name === 'academy' ? academyTitle(route.view, academyState) : titleOf(route, t, settings);
   const who = route.name === 'academy' && route.view.at === 'home' ? whoIsIn(academyState) : null;
   const ownHeader = hasOwnHeader(route);
@@ -476,6 +556,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
           }}
         />
         <MorphLayer />
+        {tour && atHome && !adhanFor && !covered ? <Tour steps={tourSteps()} onDone={endTour} /> : null}
+        <DiscoverSheet visible={discovering} found={settings.discovered} looks={discoverLooks()} onPick={onDiscover} onClose={() => setDiscovering(false)} />
         {settings.onboarded ? null : <Onboarding onRequestLocation={onRequestLocation} onAskNotifications={onAskNotifications} />}
         <ReviewPrompt
           visible={review.visible}
