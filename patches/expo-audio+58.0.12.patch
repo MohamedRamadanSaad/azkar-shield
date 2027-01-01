@@ -1,3 +1,16 @@
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
+index 6c81fce3dd518d3b82e3280940a001c7be84dd0a..25940126e0eacd2f07b22bba135fbc399de1e8e3 100644
+--- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
+@@ -904,7 +904,7 @@ class AudioModule : Module() {
+             appContext,
+             sources,
+             updateInterval,
+-            DefaultDataSource.Factory(context)
++            if (sources.any { it.name == KEEP_SOUND }) KeptSound.sources(context) else DefaultDataSource.Factory(context)
+           )
+           playlist.loopMode = loop
+           playlist.setMediaItemCreator { source ->
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
 index fb2d0b5..fc1bde6 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioPlayer.kt
@@ -32,6 +45,58 @@ index bf3f9c5..c913694 100644
      .setMediaSourceFactory(DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory))
      .build(),
    appContext = appContext,
+diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/KeptSound.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/KeptSound.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..df7b9a8622f56157bc32145217c18eff38950b3b
+--- /dev/null
++++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/KeptSound.kt
+@@ -0,0 +1,46 @@
++package expo.modules.audio
++
++import android.content.Context
++import androidx.media3.common.util.UnstableApi
++import androidx.media3.database.StandaloneDatabaseProvider
++import androidx.media3.datasource.DataSource
++import androidx.media3.datasource.DefaultDataSource
++import androidx.media3.datasource.DefaultHttpDataSource
++import androidx.media3.datasource.cache.CacheDataSource
++import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
++import androidx.media3.datasource.cache.SimpleCache
++import java.io.File
++
++/** A source with this name is kept on the phone as it is heard. */
++const val KEEP_SOUND = "keep"
++
++/**
++ * What was heard of a long sound stays in the phone's cache, as far as it was heard: heard again it needs no
++ * internet and nothing is brought twice. The oldest goes first once it is full.
++ */
++@UnstableApi
++internal object KeptSound {
++  private const val MAX_BYTES = 200L * 1024 * 1024
++  private var cache: SimpleCache? = null
++
++  /** One for the whole app: two over one folder are refused. */
++  @Synchronized
++  private fun open(context: Context): SimpleCache? =
++    cache ?: runCatching {
++      val app = context.applicationContext
++      SimpleCache(File(app.cacheDir, "heard"), LeastRecentlyUsedCacheEvictor(MAX_BYTES), StandaloneDatabaseProvider(app))
++    }.getOrNull()?.also { cache = it }
++
++  /** Files of the phone and of the app are read as ever; only what comes from the internet is kept. */
++  fun sources(context: Context): DataSource.Factory {
++    val kept = open(context) ?: return DefaultDataSource.Factory(context)
++    return DefaultDataSource.Factory(
++      context,
++      CacheDataSource.Factory()
++        .setCache(kept)
++        .setUpstreamDataSourceFactory(DefaultHttpDataSource.Factory())
++        // A full phone or a broken file never stops the sound.
++        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
++    )
++  }
++}
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt
 index 18203a3..b5627b0 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/MetadataInjectingPlayer.kt

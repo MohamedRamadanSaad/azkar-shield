@@ -36,7 +36,7 @@ export async function newClips(): Promise<ClipShelf> {
 }
 
 /** Where a clip is heard from without bringing it whole. */
-export const clipUrl = (id: string): string => `${ACADEMY_URL}/v1/clips/${id}`;
+export const clipUrl = (c: Clip): string => c.url ?? `${ACADEMY_URL}/v1/clips/${c.id}`;
 const fileOf = (c: Clip) => new File(new Directory(Paths.document, 'clips'), `${c.id}.${EXT[c.type] ?? 'mp3'}`);
 
 /** Takes a clip's file off the phone. */
@@ -63,7 +63,7 @@ export function clipFile(c: Clip, on: (part: number) => void = () => undefined):
     // Under another name until it is whole, so a cut download is never taken for the clip.
     const part = new File(dir, `${c.id}.part`);
     if (part.exists) part.delete();
-    await File.downloadFileAsync(clipUrl(c.id), part, { onProgress: ({ bytesWritten, totalBytes }) => { if (totalBytes > 0) on(Math.min(0.99, bytesWritten / totalBytes)); } });
+    await File.downloadFileAsync(clipUrl(c), part, { onProgress: ({ bytesWritten, totalBytes }) => { if (totalBytes > 0) on(Math.min(0.99, bytesWritten / totalBytes)); } });
     const uri = file.uri;
     await part.move(file);
     return uri;

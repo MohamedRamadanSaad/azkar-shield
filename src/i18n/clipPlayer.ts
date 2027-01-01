@@ -14,6 +14,9 @@ export interface ClipPlayerText {
   readonly failed: string;
   readonly download: (name: string) => string;
   readonly onPhone: (name: string) => string;
+  /** The button's own words, and what it says once the whole clip is on the phone. */
+  readonly bring: string;
+  readonly offline: string;
   readonly remove: string;
   readonly removeYes: string;
 }
@@ -31,6 +34,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     failed: 'تعذّر تشغيل المقطع. تأكد من الإنترنت ثم حاول مرة أخرى.',
     download: (n) => `تحميل ${n} ليعمل بلا إنترنت`,
     onPhone: (n) => `${n} محمّل على الهاتف`,
+    bring: 'تحميل',
+    offline: 'متاح بلا إنترنت',
     remove: 'هل تحذف المقطع من هاتفك؟ يمكنك سماعه من الإنترنت وتحميله مرة أخرى متى شئت.',
     removeYes: 'نعم، احذفه',
   },
@@ -46,6 +51,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     failed: 'The clip could not be played. Check your internet connection, then try again.',
     download: (n) => `Download ${n} to play it without internet`,
     onPhone: (n) => `${n} is on your phone`,
+    bring: 'Download',
+    offline: 'Available offline',
     remove: 'Remove this clip from your phone? You can still play it online and download it again at any time.',
     removeYes: 'Yes, remove it',
   },
@@ -61,6 +68,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     failed: 'Impossible de lire l’extrait. Vérifiez votre connexion internet, puis réessayez.',
     download: (n) => `Télécharger ${n} pour l’écouter sans internet`,
     onPhone: (n) => `${n} est sur votre téléphone`,
+    bring: 'Télécharger',
+    offline: 'Disponible hors ligne',
     remove: 'Supprimer cet extrait de votre téléphone ? Vous pourrez toujours l’écouter en ligne et le télécharger à nouveau.',
     removeYes: 'Oui, supprimer',
   },
@@ -76,6 +85,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     failed: 'Der Clip konnte nicht abgespielt werden. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.',
     download: (n) => `${n} herunterladen, um ihn ohne Internet zu hören`,
     onPhone: (n) => `${n} ist auf Ihrem Telefon`,
+    bring: 'Herunterladen',
+    offline: 'Offline verfügbar',
     remove: 'Diesen Clip von Ihrem Telefon löschen? Sie können ihn weiterhin online hören und jederzeit wieder herunterladen.',
     removeYes: 'Ja, löschen',
   },
@@ -91,6 +102,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     failed: 'Não foi possível reproduzir o clipe. Verifique a ligação à internet e tente novamente.',
     download: (n) => `Transferir ${n} para ouvir sem internet`,
     onPhone: (n) => `${n} está no seu telemóvel`,
+    bring: 'Transferir',
+    offline: 'Disponível offline',
     remove: 'Eliminar este clipe do seu telemóvel? Pode continuar a ouvi-lo online e transferi-lo novamente quando quiser.',
     removeYes: 'Sim, eliminar',
   },
@@ -106,6 +119,8 @@ export const CLIP_PLAYER_TEXT: Readonly<Record<Lang, ClipPlayerText>> = {
     failed: 'آواز نہیں چل سکی۔ انٹرنیٹ چیک کریں، پھر دوبارہ کوشش کریں۔',
     download: (n) => `${n} ڈاؤن لوڈ کریں تاکہ انٹرنیٹ کے بغیر چلے`,
     onPhone: (n) => `${n} آپ کے فون پر موجود ہے`,
+    bring: 'ڈاؤن لوڈ کریں',
+    offline: 'انٹرنیٹ کے بغیر دستیاب',
     remove: 'کیا یہ آواز اپنے فون سے حذف کریں؟ آپ اسے انٹرنیٹ سے سن سکتے ہیں اور جب چاہیں دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔',
     removeYes: 'ہاں، حذف کریں',
   },

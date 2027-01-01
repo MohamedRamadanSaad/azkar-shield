@@ -8,12 +8,13 @@ import type { Settings } from '../../src/domain/types';
 import { CHANNELS, channelFor, soundFor } from '../../src/services/notifications';
 import { cleanShelf, clipWords, groupColor, offered, shownClips, type Clip, type ClipGroup, type KeptClip } from '../../src/domain/clips';
 import { clipFile, dropClip, newClips, savedClips } from '../../src/services/clips';
+import { clipPlaces } from '../../src/services/clipPlaces';
 import { takeBackStep } from '../../src/ui/backSteps';
 import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
 import { PreAlarmSheet } from '../../src/ui/components/PreAlarmSheet';
 import { renderWithApp } from '../helpers';
 
-jest.mock('../../src/services/clips', () => ({ savedClips: jest.fn(), newClips: jest.fn(), clipFile: jest.fn(), dropClip: jest.fn(), clipUrl: (id: string) => `https://site/${id}` }));
+jest.mock('../../src/services/clips', () => ({ savedClips: jest.fn(), newClips: jest.fn(), clipFile: jest.fn(), dropClip: jest.fn(), clipUrl: (c: { id: string }) => `https://site/${c.id}` }));
 // The phone's player: what it was given, and a way to say what it does.
 const mockList = { play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(async () => undefined), destroy: jest.fn(), clearLockScreenControls: jest.fn(), setActiveForLockScreen: jest.fn(), updateLockScreenMetadata: jest.fn() };
 const mockAudio: { sources: { uri: string }[]; say: (st: object) => void; mode: object } = { sources: [], say: () => undefined, mode: {} };
@@ -198,7 +199,7 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
   it('is heard at once from the site, goes on with the phone locked, and the next follows it', async () => {
     await renderWithApp(<ClipsScreen />, { settings: { ...DEFAULT_SETTINGS, clips: [] } });
     await press('clip-play-eid1');
-    expect(mockAudio.sources).toEqual([{ uri: 'https://site/eid1' }, { uri: 'alert_jamanahum' }]);
+    expect(mockAudio.sources).toEqual([{ uri: 'https://site/eid1', name: 'keep' }, { uri: 'alert_jamanahum' }]);
     expect(file).not.toHaveBeenCalled();
     expect(mockAudio.mode).toMatchObject({ shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
     expect(mockList.setActiveForLockScreen).toHaveBeenCalledWith(true, { title: 'تكبيرات العيد', artist: 'تكبير جماعي' }, expect.objectContaining({ showNextTrack: true }));
@@ -253,6 +254,40 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     expect(mockAudio.mode).toMatchObject({ shouldPlayInBackground: false });
   });
 
+  const long = { id: 'long1', name: 'سورة طه', about: '', secs: 1484, type: 'audio/mpeg' };
+  it('a long one goes on from where he stopped, and from its beginning once it was heard to its end', async () => {
+    fresh.mockResolvedValue(shelf([long, own]));
+    const page = await renderWithApp(<ClipsScreen />);
+    await press('clip-play-long1');
+    await say({ duration: 1484, currentTime: 750 });
+    await press('clip-play-long1');
+    await say({ duration: 1484, currentTime: 750.4, playing: false });
+    await page.unmount();
+    expect(clipPlaces.of('long1')).toBe(750);
+    await renderWithApp(<ClipsScreen />);
+    await screen.findByTestId('clip-long1');
+    expect(text('clip-time-long1')).toBe('١٢:٣٠ من ٢٤:٤٤');
+    mockList.seekTo.mockClear();
+    await press('clip-play-long1');
+    expect(mockList.seekTo).toHaveBeenLastCalledWith(750);
+    await say({ duration: 1484, currentTime: 1480 });
+    // The next one begins: this one was heard to its end.
+    await say({ currentIndex: 1, duration: 68, currentTime: 30 });
+    expect([clipPlaces.of('long1'), clipPlaces.of('jamanahum')]).toEqual([0, 0]);
+    expect(text('clip-time-long1')).toBe('٢٤:٤٤');
+  });
+
+  it('after the internet is cut it goes on from the same moment', async () => {
+    fresh.mockResolvedValue(shelf([long]));
+    await renderWithApp(<ClipsScreen />);
+    await press('clip-play-long1');
+    await say({ duration: 1484, currentTime: 600 });
+    await say({ error: 'x', playing: false });
+    mockList.seekTo.mockClear();
+    await press('clip-play-long1');
+    expect(mockList.seekTo).toHaveBeenLastCalledWith(600);
+  });
+
   it('is under its part, and found by its words', async () => {
     fresh.mockResolvedValue(shelf([{ ...eid, group: 'ibtihal' }, { ...own, group: 'quran' }], [{ id: 'quran', name: 'مقاطع قرآنية' }, { id: 'ibtihal', name: 'ابتهالات' }]));
     await renderWithApp(<ClipsScreen />);
@@ -272,6 +307,8 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     expect(cleanShelf([eid])).toEqual({ groups: [], clips: [eid] });
     const wave = '0f'.repeat(32);
     expect(cleanShelf({ groups: [{ id: 'a', name: 'أ' }, { id: 'b', name: 'ب' }, null], clips: [{ ...eid, group: 'a', wave }, { ...own, wave: 'x' }] })).toEqual({ groups: [{ id: 'a', name: 'أ' }], clips: [{ ...eid, group: 'a', wave }, own] });
+    const url = 'https://audio.sabil-elmomneen.org/clips/eid1-abc.mp3';
+    expect(cleanShelf([{ ...eid, url }, { ...own, url: 'http://x.org/a' }]).clips).toEqual([{ ...eid, url }, own]);
     expect(shownClips([eid, own], null, 'آل عِمران', 'ar')).toEqual([own]);
     expect([groupColor('minshawi'), groupColor(undefined), groupColor('x1') === groupColor('x1')]).toEqual(['#0F5A43', '#1C3763', true]);
   });
@@ -279,8 +316,10 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
   it('is kept on the phone when he asks, and taken off after a question; one an alarm uses stays', async () => {
     const { services } = await renderWithApp(<ClipsScreen />);
     const last = () => services.saveSettings.mock.lastCall![0] as Settings;
+    expect(text('clip-kept-eid1')).toBe('تحميل');
     await press('clip-keep-eid1');
     await waitFor(() => expect(last().clips).toEqual([kept]));
+    expect(text('clip-kept-eid1')).toBe('متاح بلا إنترنت');
     await press('clip-play-eid1');
     expect(mockAudio.sources[0]).toEqual({ uri: kept.uri });
     await press('clip-keep-eid1');

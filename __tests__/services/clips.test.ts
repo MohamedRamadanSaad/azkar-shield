@@ -37,7 +37,7 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Directory, Paths: { document: 'file:///doc' } };
 });
-import { clipFile, dropClip, newClips, savedClips } from '../../src/services/clips';
+import { clipFile, clipUrl, dropClip, newClips, savedClips } from '../../src/services/clips';
 
 const eid = { id: 'eid1', name: 'تكبيرات العيد', about: '', secs: 42, type: 'audio/mp4' };
 const answer = (body: unknown, ok = true) => {
@@ -64,6 +64,9 @@ it('brings a clip once, under its name only when it is whole', async () => {
   expect([a, b, await clipFile(eid)]).toEqual(Array(3).fill('file:///doc/clips/eid1.m4a'));
   expect(mockDownload.mock.calls).toEqual([['https://sabil-elmomneen.org/academies/v1/clips/eid1']]);
   expect([...mockDisk.keys()]).toEqual(['file:///doc/clips/eid1.m4a']);
+  // Once the site keeps it in the store, it is brought from there.
+  const url = 'https://audio.sabil-elmomneen.org/clips/eid1-abc.m4a';
+  expect(clipUrl({ ...eid, url })).toBe(url);
   dropClip(eid);
   expect([...mockDisk.keys()]).toEqual([]);
 });
