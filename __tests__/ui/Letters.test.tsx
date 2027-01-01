@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Linking } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine } from '../../src/domain/letters';
 import { LANGS } from '../../src/domain/settings';
@@ -12,9 +12,11 @@ import { announce, lettersStore, LETTERS_URL, unread } from '../../src/services/
 import { openTargetOf } from '../../src/services/notifications';
 import { HomeMail, MailPointer } from '../../src/ui/letters/HomeMail';
 import { LetterScreen } from '../../src/ui/letters/LetterScreen';
+import { LettersGuard } from '../../src/ui/letters/LettersGuard';
 import { AllLettersScreen, LettersScreen } from '../../src/ui/letters/LettersScreens';
 import { sizesOf, TEMPLATES } from '../../src/ui/letters/templates';
 import { openForTarget, parentOf, tabOf } from '../../src/ui/routes';
+import { AppShell } from '../../src/ui/AppShell';
 import { renderWithApp } from '../helpers';
 
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => 'file:///p.png') }));
@@ -211,5 +213,112 @@ describe('the mail in the app', () => {
     for (const l of LANGS) expect(Object.keys(LETTERS_TEXT[l]).sort()).toEqual(Object.keys(w).sort());
     expect(w.minutes(2, '٢')).toBe('قراءة دقيقتين');
     expect(sizesOf('ع'.repeat(120), '').title).toBeLessThan(sizesOf('ع', '').title);
+  });
+});
+
+/** Mohamed, 31 Dec: «لازم تفصل الكمبوننت ده، لو حصل فيه خطأ لا يتأثر التطبيق». */
+describe('the mail is kept apart from the app', () => {
+  let loud: jest.SpyInstance;
+  // React writes of every fault a frame catches; the faults here are made on purpose.
+  beforeEach(() => void (loud = jest.spyOn(console, 'error').mockImplementation(() => undefined)));
+  afterEach(() => {
+    loud.mockRestore();
+    jest.restoreAllMocks();
+  });
+  const Boom = ({ on }: { on: { current: boolean } }) => {
+    if (on.current) throw new Error('mail');
+    return <Text testID="mail-part">ok</Text>;
+  };
+
+  it('never fails to its caller, whatever the site answers and whatever was kept on the phone', async () => {
+    const sites: (() => Promise<unknown>)[] = [
+      async () => { throw new Error('off'); },
+      async () => ({ ok: false, json: async () => ({}) }),
+      async () => ({ ok: true, json: async () => { throw new Error('not json'); } }),
+      async () => ({ ok: true, json: async () => '<html>' }),
+      async () => ({ ok: true, json: async () => ({ letters: [null, 7, { id: 'x' }, { ...one(5), body: 'x' }], more: 'yes', coming: 'x' }) }),
+      async () => ({ ok: true, json: async () => null }),
+    ];
+    const kept = ['{{{', 'null', '7', '[]', JSON.stringify({ letters: { a: 1 }, seen: 'x', said: [1], saved: [null, 5, { id: 'x' }], reader: 9 }), JSON.stringify({ letters: [one(3)], said: { 3: 'x', y: 2, 4: 1 }, seen: [3, 'x'] })];
+    for (const site of sites)
+      for (const k of kept) {
+        await AsyncStorage.clear();
+        await AsyncStorage.setItem('letters.v1', k);
+        lettersStore.reset();
+        globalThis.fetch = jest.fn(site) as unknown as typeof fetch;
+        await expect(lettersStore.refresh(true, 'x')).resolves.toBeUndefined();
+        const s = lettersStore.get();
+        expect(['offline', 'fresh']).toContain(s.state);
+        // Only what has the right shape is there.
+        for (const l of [...s.letters, ...s.saved]) expect(cleanLetter(l)).toEqual(l);
+        for (const word of Object.values(s.said)) expect([0, 1, 2, 3]).toContain(word);
+        expect(unread(s)).toBeGreaterThanOrEqual(0);
+      }
+    // What could be read of the phone's own is kept when the site is away.
+    expect(lettersStore.get().letters.map((l) => l.id)).toEqual([3]);
+    expect(lettersStore.get().said).toEqual({ 4: 1 });
+  });
+
+  it('goes on when one listener fails', async () => {
+    const heard = jest.fn();
+    const off = [lettersStore.subscribe(() => { throw new Error('listener'); }), lettersStore.subscribe(heard)];
+    await fill();
+    expect(heard).toHaveBeenCalled();
+    expect(lettersStore.get().letters).toHaveLength(10);
+    off.forEach((f) => f());
+  });
+
+  it('takes a broken part of home away, and leaves what stands beside it', async () => {
+    const on = { current: true };
+    const broken = jest.fn();
+    await renderWithApp(<><LettersGuard onBroken={broken}><Boom on={on} /></LettersGuard><Text testID="beside">home</Text></>);
+    expect(screen.queryByTestId('mail-part')).toBeNull();
+    expect(screen.queryByTestId('letters-broken')).toBeNull();
+    expect(screen.getByTestId('beside')).toBeTruthy();
+    expect(broken).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts a few words in the place of a broken page, asks again, and goes back', async () => {
+    await fill();
+    const on = { current: true };
+    const back = jest.fn();
+    await renderWithApp(<LettersGuard onBack={back}><Boom on={on} /></LettersGuard>);
+    expect(screen.getByTestId('letters-broken')).toBeTruthy();
+    expect(screen.getByText(w.broken)).toBeTruthy();
+    // What was kept of the site is asked again; his own is not touched.
+    expect(lettersStore.get().letters).toHaveLength(0);
+    await press('letters-broken-again');
+    expect(screen.getByTestId('letters-broken')).toBeTruthy();
+    on.current = false;
+    await press('letters-broken-again');
+    expect(screen.getByTestId('mail-part')).toBeTruthy();
+    on.current = true;
+    await act(async () => lettersStore.read(1));
+    await renderWithApp(<LettersGuard onBack={back}><Boom on={on} /></LettersGuard>);
+    await fireEvent.press(screen.getAllByTestId('letters-broken-back')[0]);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the whole app as it was when the mail cannot be drawn at all', async () => {
+    jest.spyOn(lettersStore, 'get').mockImplementation(() => { throw new Error('mail'); });
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    // Home, its cards and the bar are all there; only the mail's icon and its words are gone.
+    expect(screen.getByTestId('home-gregorian')).toBeTruthy();
+    expect(screen.getByTestId('tab-home')).toBeTruthy();
+    expect(screen.queryByTestId('home-mail')).toBeNull();
+    expect(screen.queryByTestId('home-mail-pointer')).toBeNull();
+    // And the rest answers as before.
+    await fireEvent.press(screen.getByTestId('tab-misbaha'));
+    await fireEvent.press(screen.getByTestId('tab-home'));
+    expect(screen.getByTestId('home-gregorian')).toBeTruthy();
+  });
+
+  it('shows the mail in the app when nothing is wrong', async () => {
+    await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    expect(screen.getByTestId('home-mail')).toBeTruthy();
+    expect(screen.getByTestId('home-mail-pointer')).toBeTruthy();
+    await press('home-mail');
+    await waitFor(() => expect(screen.getByTestId('letter-card-100')).toBeTruthy());
+    expect(screen.queryByTestId('letters-broken')).toBeNull();
   });
 });

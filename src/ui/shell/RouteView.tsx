@@ -43,6 +43,7 @@ import { WirdScreen } from '../screens/WirdScreen';
 import { WirdSetupScreen } from '../screens/WirdSetupScreen';
 import { ClipsScreen } from '../screens/ClipsScreen';
 import { LetterScreen } from '../letters/LetterScreen';
+import { LettersGuard } from '../letters/LettersGuard';
 import { AllLettersScreen, LettersScreen } from '../letters/LettersScreens';
 import { SettingsScreen, type ExactAlarmControl } from '../screens/SettingsScreen';
 import { SleepScreen } from '../screens/SleepScreen';
@@ -275,9 +276,22 @@ function Pages(props: RouteViewProps) {
         />
       )}
       {route.name === 'clips' && <ClipsScreen />}
-      {route.name === 'letters' && <LettersScreen onOpen={(id) => go({ name: 'letter', id, back: route })} onAll={() => go({ name: 'lettersAll' })} />}
-      {route.name === 'lettersAll' && <AllLettersScreen onOpen={(id) => go({ name: 'letter', id, back: route })} />}
-      {route.name === 'letter' && <LetterScreen key={route.id} id={route.id} onBack={goBackOne} />}
+      {/* The mail is kept apart: a fault in one of its pages stays in that page (Mohamed, 31 Dec). */}
+      {route.name === 'letters' && (
+        <LettersGuard key="letters" onBack={goBackOne}>
+          <LettersScreen onOpen={(id) => go({ name: 'letter', id, back: route })} onAll={() => go({ name: 'lettersAll' })} />
+        </LettersGuard>
+      )}
+      {route.name === 'lettersAll' && (
+        <LettersGuard key="lettersAll" onBack={goBackOne}>
+          <AllLettersScreen onOpen={(id) => go({ name: 'letter', id, back: route })} />
+        </LettersGuard>
+      )}
+      {route.name === 'letter' && (
+        <LettersGuard key={`letter-${route.id}`} onBack={goBackOne}>
+          <LetterScreen key={route.id} id={route.id} onBack={goBackOne} />
+        </LettersGuard>
+      )}
       {route.name === 'settings' && (
         <SettingsScreen onRequestLocation={onRequestLocation} onPreviewAdhan={onPreviewAdhan} onStopPreview={onStopPreview} exactAlarms={exactAlarms} />
       )}

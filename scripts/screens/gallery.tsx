@@ -1,13 +1,14 @@
 /**
  * Screens gallery: renders one app screen, chosen by the URL hash, with
  * sample data, for screenshots at many phone sizes (see shoot.sh).
- * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letter, letter-end, letter-words, letter-large, letter-video, letter-share, letter-share-1 … -5,
+ * #<page>[-light|-en|-fr|-de|-pt|-gps|-long] — pages: home, azkar, azkar-opening, azkar-notice, azkar-evening, azkar-proof, azkar-baqara, azkar-baqara-end, azkar-short, azkar-urgent, azkar-done, azkar-done-all, azkar-browse, azkar-seen, azkar-reset, azkar-reset-e, azkar-order, azkar-order-new, azkar-order-ask, azkar-own-new, azkar-own-found, azkar-own-ready, azkar-own-offline, azkar-own-machine, azkar-own-card, azkar-own-row, azkar-own-row-open, azkar-options, azkar-options-end, letters, letters-second, letters-empty, letters-offline, letters-all, letters-ten, letters-end, letters-saved, letters-broken, letter, letter-end, letter-words, letter-large, letter-video, letter-share, letter-share-1 … -5,
  * misbaha, misbaha-list, stats, stats-missed, stats-qada, stats-since, stats-debt, hisn, hisn-chapter, hadith, hadith-cat, hadith-read, hadith-read-tr, home-wird, home-talib-bell, wird, wird-missed, wird-done, wird-setup, wird-setup-amount, quran, quran-sheet, quran-notes, sources, more, qibla, places, misbaha-edit, methods, calendar, settings, settings-end, settings-azkar, settings-widget, settings-adhan, settings-prayers, settings-silence, settings-next, settings-sound, settings-prealarm, settings-prealarm-clips, clips, clips-sheet, clips-time, clips-custom, clips-ask, clips-azkar, clips-offline, counts.
  */
 import { HomeBell } from '../../src/ui/components/HomeBell';
 import { HomeMail, MailPointer } from '../../src/ui/letters/HomeMail';
 import { LetterScreen, ShareLetter } from '../../src/ui/letters/LetterScreen';
 import { AllLettersScreen, LettersScreen } from '../../src/ui/letters/LettersScreens';
+import { LettersGuard } from '../../src/ui/letters/LettersGuard';
 import { cleanPage } from '../../src/domain/letters';
 import { LETTERS_TEXT } from '../../src/i18n/letters';
 import { lettersStore } from '../../src/services/letters';
@@ -16,7 +17,7 @@ import { Amiri_400Regular, Amiri_700Bold, useFonts as useAmiri } from '@expo-goo
 import { NotoNastaliqUrdu_400Regular } from '@expo-google-fonts/noto-nastaliq-urdu/400Regular';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts as usePlex } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { registerRootComponent } from 'expo';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AZKAR } from '../../src/data/azkar';
@@ -565,6 +566,10 @@ const galleryWeather = {
 };
 
 /** Made-up articles for the pictures: short sayings of the app's own, a hadith already in its books, and an ayah. */
+/** A part of the mail that cannot be drawn: what LettersGuard shows in its place. */
+function MailFault(): ReactNode {
+  throw new Error('mail');
+}
 const LETTERS_DEMO = cleanPage({
   more: true,
   coming: [],
@@ -1727,6 +1732,8 @@ function Page() {
     case 'letters-empty':
     case 'letters-offline':
       return <Frame tab="letters"><Pressed ids={page === 'letters-second' ? ['letters-day-1'] : []}><LettersScreen onOpen={noop} onAll={noop} /></Pressed></Frame>;
+    case 'letters-broken':
+      return <Frame tab="letters"><LettersGuard onBack={noop}><MailFault /></LettersGuard></Frame>;
     case 'letters-all':
     case 'letters-ten':
     case 'letters-end':

@@ -8,8 +8,10 @@ import { DEFAULT_SETTINGS } from '../../src/domain/settings';
 import { FOCUS_TEXT } from '../../src/i18n/focus';
 import { LANGS } from '../../src/domain/settings';
 import { HOLD_MS, LIGHT_MS } from '../../src/ui/components/FocusMode';
+import { SWAY_EVERY_MS, SWAY_TURNS, SwayingBulb } from '../../src/ui/components/SwayingBulb';
+import { zikrMeaning } from '../../src/data/azkarI18n';
 import { AzkarScreen, ADVANCE_DELAY_MS } from '../../src/ui/screens/AzkarScreen';
-import { renderWithApp } from '../helpers';
+import { ALL_SHOWN, renderWithApp } from '../helpers';
 
 const press = async (id: string) => {
   await act(async () => {
@@ -123,6 +125,48 @@ describe('وضع التركيز', () => {
     await press('focus-open');
     expect(StyleSheet.flatten(screen.getByTestId('dark-light', { includeHiddenElements: true }).props.style).height).toBe(real.height + 48);
     glass.mockRestore();
+  });
+
+  it('shows under the dhikr what it means in the app\u2019s language, and nothing more in Arabic (Mohamed, 1 Jan)', async () => {
+    for (const language of LANGS) {
+      const view = await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />, { settings: { ...ALL_SHOWN, language } });
+      await press('focus-open');
+      // The Arabic is there in every language: it is what is said.
+      expect(AZKAR[three].text.m.endsWith(words())).toBe(true);
+      const meaning = screen.queryByTestId('focus-meaning');
+      if (language === 'ar') expect(meaning).toBeNull();
+      else {
+        const said = zikrMeaning(AZKAR[three].id, 'm', language);
+        expect(said.length).toBeGreaterThan(10);
+        expect(meaning?.props.children).toBe(said);
+      }
+      await view.unmount();
+    }
+    // The evening's own wording has the evening's own meaning.
+    const evening = AZKAR.findIndex((z) => !z.hidden && z.text.e && zikrMeaning(z.id, 'e', 'en') !== zikrMeaning(z.id, 'm', 'en'));
+    await renderWithApp(<AzkarScreen initialKind="e" initialAt={evening} />, { settings: { ...ALL_SHOWN, language: 'en' } });
+    await press('focus-open');
+    expect(screen.getByTestId('focus-meaning').props.children).toBe(zikrMeaning(AZKAR[evening].id, 'e', 'en'));
+  });
+
+  it('the lamp sways by itself every ten seconds, and is still when it must be (Mohamed, 1 Jan)', async () => {
+    expect(SWAY_EVERY_MS).toBe(10_000);
+    expect(SWAY_TURNS[SWAY_TURNS.length - 1]).toBe(0); // it ends upright
+    const loop = jest.spyOn(Animated, 'loop');
+    const delay = jest.spyOn(Animated, 'delay');
+    const view = await renderWithApp(<SwayingBulb size={23} color="#fff" />);
+    expect(screen.getByTestId('focus-bulb')).toBeTruthy();
+    expect(loop).toHaveBeenCalledTimes(1);
+    expect(delay).toHaveBeenCalledWith(SWAY_EVERY_MS);
+    await view.unmount();
+    loop.mockClear();
+    await renderWithApp(<SwayingBulb size={23} color="#fff" active={false} />);
+    expect(loop).not.toHaveBeenCalled();
+    loop.mockRestore();
+    delay.mockRestore();
+    // On the page the lamp is this one.
+    await renderWithApp(<AzkarScreen initialKind="m" initialAt={three} />);
+    expect(screen.getAllByTestId('focus-bulb').length).toBeGreaterThan(0);
   });
 
   it('is written in every language', () => {

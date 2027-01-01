@@ -19,7 +19,9 @@ import { zikrCountHaptic, zikrDoneHaptic } from '../../services/haptics';
 import { Chevron } from '../components/Chevron';
 import { AzkarTimeLeft, timeLeftInHeader } from '../components/AzkarTimeLeft';
 import { FocusMode } from '../components/FocusMode';
+import { SwayingBulb } from '../components/SwayingBulb';
 import { FOCUS_TEXT } from '../../i18n/focus';
+import { zikrMeaning } from '../../data/azkarI18n';
 import { DhikrCard, DhikrNow, type CardRoom } from '../components/DhikrCard';
 import { CountDirectionToggle } from '../components/CountDirectionToggle';
 import { CountsEditor } from '../components/CountsEditor';
@@ -570,7 +572,7 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
                 hitSlop={6}
                 style={({ pressed }) => [styles.lamp, shortScreen && styles.lampSmall, atEnd(rtl, SIDE + 12), { backgroundColor: pal.accent, borderColor: pal.bg }, pressed && styles.lampPressed]}
               >
-                <Icon name="bulb" size={23} color={tokens.mode === 'dark' ? pal.onAccent : '#FFD978'} strokeWidth={2} />
+                <SwayingBulb size={23} color={tokens.mode === 'dark' ? pal.onAccent : '#FFD978'} active={!focus.open} />
               </Pressable>
             </View>
             {lockHint ? (
@@ -624,6 +626,8 @@ export function AzkarScreen({ initialKind, initialEssential = false, initialAt, 
         from={focus.from}
         mode={settings.focusMode}
         text={kind === 'e' && zikr.text.e ? zikr.text.e : zikr.text.m}
+        // In every language but Arabic its meaning stands under it, as on the card (Mohamed, 1 Jan).
+        meaning={zikrMeaning(zikr.id, kind, lang) || undefined}
         fontSize={settings.fontSize}
         palette={pal}
         remaining={opening ? 1 : remaining}
