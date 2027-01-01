@@ -135,6 +135,7 @@ export default function App() {
           tilt={deviceTilt}
           azkarOpens={AZKAR_OPENS}
           adhanArrivals={ADHAN_ARRIVALS}
+          covered={intro || !!forced}
         />
         {intro ? (
           <IntroSplash

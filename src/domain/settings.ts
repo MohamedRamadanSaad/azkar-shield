@@ -22,6 +22,7 @@ import { cleanPins } from './beads';
 import { cleanQuick } from './quick';
 import { HISN } from '../data/hisn';
 import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
+import { cleanDiscovered } from './tour';
 import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetShow, WidgetStyle, WidgetTheme } from './types';
 import { BACKGROUND_TONES, WIDGET_STYLES } from './types';
 import { isCalcMethod, PRAYER_IDS, RENAMED_METHODS } from './prayerTimes';
@@ -152,6 +153,9 @@ export const DEFAULT_SETTINGS: Settings = {
   widgetOpacity: 1,
   widgetShow: { temp: true, seconds: true, azkar: true, date: true, next: true, mark: true },
   updateDismissed: 0,
+  tourSeen: false,
+  tourLamp: false,
+  discovered: [],
   showWeather: true,
   backgroundTone: 'gold',
   language: 'ar',
@@ -303,6 +307,9 @@ export function mergeSettings(raw: unknown): Settings {
     showWeather: s.showWeather !== false,
     backgroundTone: BACKGROUND_TONES.includes(s.backgroundTone as BackgroundTone) ? (s.backgroundTone as BackgroundTone) : 'gold',
     updateDismissed: typeof s.updateDismissed === 'number' && Number.isInteger(s.updateDismissed) && s.updateDismissed > 0 ? s.updateDismissed : 0,
+    tourSeen: s.tourSeen === true,
+    tourLamp: s.tourLamp === true,
+    discovered: cleanDiscovered(s.discovered),
     language: s.language && LANGS.includes(s.language) ? s.language : 'ar',
     appearance: s.appearance && APPEARANCES.includes(s.appearance) ? s.appearance : 'light',
     themeId: typeof s.themeId === 'string' && /^[a-z-]{2,32}$/.test(s.themeId) ? s.themeId : DEFAULT_THEME_ID,
