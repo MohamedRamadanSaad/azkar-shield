@@ -84,7 +84,7 @@ interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
   /** Asks for notifications (the tour's adhan card). */
   onAskNotifications?: () => Promise<boolean>;
-  onPreviewAdhan: (id: MuezzinId) => void;
+  onPreviewAdhan: (id: MuezzinId, name: string, onEnd: () => void) => void;
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
   heading?: HeadingSource;

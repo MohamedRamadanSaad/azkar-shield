@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { IQAMA_AHEAD, alarmItems, planNotifications } from '../../src/domain/notificationPlan';
@@ -116,5 +116,29 @@ describe('«الإقامة» (Mohamed, 27 Dec)', () => {
     await fireEvent.press(screen.getByTestId('adhan-settings-asr'));
     expect(screen.getByTestId('iqama-input').props.value).toBe('٧');
     play.mockRestore();
+  });
+
+  it('the adhan tried in its sheet is heard to its end, then can be tried again (Mohamed, 1 Jan 2027)', async () => {
+    const play = jest.spyOn(prayerVibration, 'playSound').mockImplementation(() => undefined as never);
+    const now = jest.spyOn(prayerVibration, 'playingAlarm').mockReturnValue(null);
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('adhan-settings-asr'));
+    const button = () => within(screen.getByTestId('prayer-adhan-test'));
+    jest.useFakeTimers();
+    await fireEvent.press(screen.getByTestId('prayer-adhan-test'));
+    expect(play).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'adhan_mulla', seconds: 0 }));
+    const pass = async (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+    await pass(1500);
+    expect(button().getByText('إيقاف')).toBeTruthy();
+    now.mockReturnValue({ id: 'x' });
+    await pass(180_000);
+    expect(button().getByText('إيقاف')).toBeTruthy();
+    now.mockReturnValue(null);
+    await pass(1000);
+    expect(button().queryByText('إيقاف')).toBeNull();
+    jest.useRealTimers();
+    play.mockRestore();
+    now.mockRestore();
   });
 });

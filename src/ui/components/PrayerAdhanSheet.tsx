@@ -65,6 +65,17 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
     const picked = await pickers.file();
     if (picked) chooseFile(picked);
   };
+  // The adhan is heard to its end (Mohamed, 1 Jan 2027); then the button is «تجربة» again.
+  useEffect(() => {
+    if (playing !== 'adhan') return;
+    let began = false;
+    const look = setInterval(() => {
+      const on = prayerVibration.playingAlarm() !== null;
+      if (began && !on) setPlaying(null);
+      began ||= on;
+    }, 1000);
+    return () => clearInterval(look);
+  }, [playing]);
   const stop = () => {
     prayerVibration.stopSound();
     setPlaying(null);
@@ -77,7 +88,7 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
     if (playing) return stop();
     const a = adhanOf({ ...settings, prayerAdhan: { ...settings.prayerAdhan, [prayer]: draft.own } }, prayer);
     const source = a.kind === 'file' ? { kind: 'uri' as const, source: a.file.uri } : { kind: 'raw' as const, source: soundBase(a.muezzin, prayer, 'adhan') };
-    prayerVibration.playSound({ ...source, seconds: 30, title: s.title(name), body: f.clock(at) });
+    prayerVibration.playSound({ ...source, seconds: 0, title: s.title(name), body: f.clock(at) });
     setPlaying('adhan');
   };
   const save = () => {

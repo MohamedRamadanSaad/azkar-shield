@@ -72,7 +72,7 @@ export interface RouteViewProps {
   setTalibTrash: Dispatch<SetStateAction<boolean>>;
   setFullScreen: (full: boolean) => void;
   onRequestLocation: () => Promise<DeviceLocation | null>;
-  onPreviewAdhan: (id: MuezzinId) => void;
+  onPreviewAdhan: (id: MuezzinId, name: string, onEnd: () => void) => void;
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
   heading?: HeadingSource;

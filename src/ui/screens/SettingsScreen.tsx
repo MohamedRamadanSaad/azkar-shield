@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
+import { muezzinById } from '../../data/muezzins';
 import type { Place } from '../../data/places';
 import { asrAfter } from '../../domain/prayerTimes';
 import { forgetSound, pickAudioFile, pickRingtone } from '../../services/soundPick';
@@ -33,7 +34,7 @@ export type { ExactAlarmControl } from '../components/ExactAlarmWarning';
 
 interface Props {
   onRequestLocation: () => Promise<DeviceLocation | null>;
-  onPreviewAdhan: (id: MuezzinId) => void;
+  onPreviewAdhan: (id: MuezzinId, name: string, onEnd: () => void) => void;
   onStopPreview: () => void;
   exactAlarms?: ExactAlarmControl;
   /** «فحص الأذان»'s checks and actions (tests pass their own). */
@@ -69,7 +70,8 @@ export function SettingsScreen({ onRequestLocation, onPreviewAdhan, onStopPrevie
       onStopPreview();
       setPlaying(null);
     } else {
-      onPreviewAdhan(id);
+      // At its end the button is «استماع» again, unless another is heard by then.
+      onPreviewAdhan(id, muezzinById(id).name[lang], () => setPlaying((now) => (now === id ? null : now)));
       setPlaying(id);
     }
   };

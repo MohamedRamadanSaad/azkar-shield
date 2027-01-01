@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { AndroidWidget } from 'react-native-android-widget/src/AndroidWidget';
 import { SettingsScreen } from '../../src/ui/screens/SettingsScreen';
@@ -169,7 +169,7 @@ describe('SettingsScreen', () => {
 
     // It is heard before it is chosen.
     await fireEvent.press(screen.getByTestId('preview-october'));
-    expect(onPreview).toHaveBeenCalledWith('october');
+    expect(onPreview).toHaveBeenCalledWith('october', 'أذان فجر يوم نصر أكتوبر', expect.any(Function));
 
     // Another voice for every prayer leaves Fajr's own adhan alone; «كالمؤذن المختار» gives Fajr back to the voice.
     await fireEvent.press(screen.getByTestId('muezzin-tobar'));
@@ -186,13 +186,21 @@ describe('SettingsScreen', () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={onPreview} onStopPreview={onStop} />);
     await screen.findByTestId('settings-screen');
     await fireEvent.press(screen.getByTestId('preview-tobar'));
-    expect(onPreview).toHaveBeenLastCalledWith('tobar');
+    expect(onPreview).toHaveBeenLastCalledWith('tobar', 'نصر الدين طوبار', expect.any(Function));
     expect(screen.getByLabelText('إيقاف نصر الدين طوبار')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('preview-surayhi'));
-    expect(onPreview).toHaveBeenLastCalledWith('surayhi');
+    expect(onPreview).toHaveBeenLastCalledWith('surayhi', 'عبدالمجيد السريحي', expect.any(Function));
     await fireEvent.press(screen.getByTestId('preview-surayhi'));
     expect(onStop).toHaveBeenCalled();
     expect(screen.getByLabelText('استماع عبدالمجيد السريحي')).toBeTruthy();
+    // Heard to its end, it can be heard again; the end of one does not stop another.
+    await fireEvent.press(screen.getByTestId('preview-tobar'));
+    const end = onPreview.mock.lastCall![2] as () => void;
+    await act(async () => end());
+    expect(screen.getByLabelText('استماع نصر الدين طوبار')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('preview-surayhi'));
+    await act(async () => end());
+    expect(screen.getByLabelText('إيقاف عبدالمجيد السريحي')).toBeTruthy();
   });
 
   it('stops any preview when leaving the screen', async () => {
