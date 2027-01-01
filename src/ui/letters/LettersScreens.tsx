@@ -13,6 +13,7 @@ import { LoadingMark } from '../heavy';
 import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
 import { useUi } from '../useUi';
 import { Cover } from './covers';
+import { Figures } from './Figures';
 import { MAIL_COLOR } from './HomeMail';
 import { LetterDeck } from './LetterDeck';
 import { ShareLetter } from './LetterScreen';
@@ -51,7 +52,7 @@ export function LettersScreen({ onOpen, onAll }: { onOpen: (id: number) => void;
   const firsts = cards.flatMap((x, i) => (x.n === 1 ? [{ ...x, i }] : []));
   // The whole of it on the screen: what is left under the first row and the days.
   const [room, setRoom] = useState(height * 0.72);
-  const tall = Math.max(fontScale > 1.1 ? 345 : 310, Math.min(500, room - 190));
+  const tall = Math.max(fontScale > 1.1 ? 372 : 332, Math.min(500, room - 190));
   return (
     <ScrollView testID="letters-screen" onLayout={(e) => setRoom(e.nativeEvent.layout.height)} contentContainerStyle={styles.body}>
       <View style={styles.head}>
@@ -107,6 +108,7 @@ export function AllLettersScreen({ onOpen }: { onOpen: (id: number) => void }) {
       <View style={styles.grow}>
         <View style={styles.rtl}><Text testID={`letter-row-arabic-${l.id}`} style={[styles.rowTitle, { color: c.ink }]}>{l.title}</Text></View>
         <Text style={[styles.rowMeta, { color: c.muted }]}>{`${s.dated(l.at)}${comma(lang)}${tellOf(l, w, f)}`}</Text>
+        <Figures letter={l} color={c.muted} testID={`letter-row-figures-${l.id}`} />
       </View>
       {saidOf(l) > 0 ? <View testID={`letter-row-said-${l.id}`} accessible accessibilityLabel={w.saidBy(f.num(saidOf(l)))} style={styles.rowSaid}><Icon name="heart" size={15} color="#D9566A" fill="#D9566A" /><Text style={[styles.rowMeta, { color: c.muted }]}>{f.num(saidOf(l))}</Text></View> : null}
       {s.seen.includes(l.id) ? null : <View accessible accessibilityLabel={w.unread} style={styles.dot} />}

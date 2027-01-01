@@ -379,3 +379,11 @@ const urdu: Fmt = {
 
 export const FORMATTERS: Record<Lang, Fmt> = { ar: arabic, en: english, fr: french, de: german, pt: portuguese, ur: urdu };
 export const fmt = (lang: Lang): Fmt => FORMATTERS[lang] ?? arabic;
+
+/** «١:٠٨», and «١:٠٢:٣٠» from an hour on. */
+export function minSec(secs: number, num: (n: number) => string): string {
+  const all = Math.max(0, Math.floor(secs));
+  const two = (n: number) => (n < 10 ? `${num(0)}${num(n)}` : num(n));
+  const [h, m, s] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
+  return h ? `${num(h)}:${two(m)}:${two(s)}` : `${num(m)}:${two(s)}`;
+}

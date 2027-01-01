@@ -42,6 +42,9 @@ export interface LettersText {
   readonly react: string;
   readonly others: string;
   readonly saidBy: (n: string) => string;
+  readonly opens: (n: string) => string;
+  /** `x`: minutes and seconds, «١:٤٠». */
+  readonly average: (x: string) => string;
   readonly notSent: string;
   readonly step: string;
   readonly gone: string;
@@ -57,7 +60,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     empty: 'يصلك هنا أول مقال قريبًا إن شاء الله.', offline: 'لا يوجد اتصال بالإنترنت.', retry: 'إعادة المحاولة',
     saved: 'المحفوظة', noSaved: 'لم تحفظ أي مقال بعد. افتح مقالًا واضغط علامة الحفظ.', save: 'حفظ المقال', unsave: 'إزالة من المحفوظة', larger: 'تكبير الخط', smaller: 'تصغير الخط',
     share: 'مشاركة', sharePicture: 'شارك المقال', asText: 'المقال كاملًا في رسالة', asPicture: 'صورة مع أول المقال', ofDay: (n) => `مقالات هذا اليوم: ${n}`, nth: (n, of) => `${n} من ${of}`, another: 'صورة أخرى', preparing: 'تجهيز الصورة',
-    words: ['أعجبني', 'جزاكم الله خيرًا', 'ما شاء الله', 'آمين'], react: 'التفاعل مع المقال', others: 'كلمات أخرى', saidBy: (n) => `عدد المتفاعلين مع المقال: ${n}`, notSent: 'لم تصل كلمتك. تأكد من الإنترنت ثم حاول.',
+    words: ['أعجبني', 'جزاكم الله خيرًا', 'ما شاء الله', 'آمين'], react: 'التفاعل مع المقال', others: 'كلمات أخرى', opens: (n) => `عدد مرات الفتح: ${n}`, average: (x) => `متوسط القراءة ${x}`, saidBy: (n) => `عدد المتفاعلين مع المقال: ${n}`, notSent: 'لم تصل كلمتك. تأكد من الإنترنت ثم حاول.',
     step: 'خطوة اليوم', gone: 'لم يعد هذا المقال متاحًا.', broken: 'تعذّر عرض البريد الآن.',
   },
   en: {
@@ -67,7 +70,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     empty: 'The first article will reach you here soon, in sha Allah.', offline: 'No internet connection.', retry: 'Try again',
     saved: 'Saved', noSaved: 'Nothing saved yet. Open an article and press the bookmark.', save: 'Save the article', unsave: 'Remove from saved', larger: 'Larger text', smaller: 'Smaller text',
     share: 'Share', sharePicture: 'Share the article', asText: 'The whole article in a message', asPicture: 'A picture with its beginning', ofDay: (n) => `Articles of this day: ${n}`, nth: (n, of) => `${n} of ${of}`, another: 'Another picture', preparing: 'Preparing the picture',
-    words: ['I like it', 'Jazakum Allahu khayran', 'Ma sha’ Allah', 'Ameen'], react: 'React to the article', others: 'Other words', saidBy: (n) => `Reactions to the article: ${n}`, notSent: 'Your word was not sent. Check your connection and try again.',
+    words: ['I like it', 'Jazakum Allahu khayran', 'Ma sha’ Allah', 'Ameen'], react: 'React to the article', others: 'Other words', opens: (n) => `Times opened: ${n}`, average: (x) => `Average read ${x}`, saidBy: (n) => `Reactions to the article: ${n}`, notSent: 'Your word was not sent. Check your connection and try again.',
     step: 'Step of the day', gone: 'This article is no longer available.', broken: 'The mail cannot be shown right now.',
   },
   fr: {
@@ -77,7 +80,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     empty: 'Le premier article vous parviendra ici bientôt, in cha Allah.', offline: 'Pas de connexion internet.', retry: 'Réessayer',
     saved: 'Enregistrés', noSaved: 'Rien d’enregistré. Ouvrez un article et touchez le signet.', save: 'Enregistrer l’article', unsave: 'Retirer des enregistrés', larger: 'Agrandir le texte', smaller: 'Réduire le texte',
     share: 'Partager', sharePicture: 'Partager l’article', asText: 'L’article entier en message', asPicture: 'Une image avec le début', ofDay: (n) => `Articles de ce jour : ${n}`, nth: (n, of) => `${n} sur ${of}`, another: 'Autre image', preparing: 'Préparation de l’image',
-    words: ['J’aime', 'Jazakoum Allahou khayran', 'Ma cha’ Allah', 'Amine'], react: 'Réagir à l’article', others: 'Autres mots', saidBy: (n) => `Réactions à l’article : ${n}`, notSent: 'Votre mot n’est pas parti. Vérifiez la connexion et réessayez.',
+    words: ['J’aime', 'Jazakoum Allahou khayran', 'Ma cha’ Allah', 'Amine'], react: 'Réagir à l’article', others: 'Autres mots', opens: (n) => `Ouvertures : ${n}`, average: (x) => `Lecture moyenne ${x}`, saidBy: (n) => `Réactions à l’article : ${n}`, notSent: 'Votre mot n’est pas parti. Vérifiez la connexion et réessayez.',
     step: 'Pas du jour', gone: 'Cet article n’est plus disponible.', broken: 'Le courrier ne peut pas être affiché pour le moment.',
   },
   de: {
@@ -87,7 +90,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     empty: 'Der erste Artikel erreicht dich hier bald, in scha’ Allah.', offline: 'Keine Internetverbindung.', retry: 'Erneut versuchen',
     saved: 'Gespeichert', noSaved: 'Noch nichts gespeichert. Öffne einen Artikel und tippe auf das Lesezeichen.', save: 'Artikel speichern', unsave: 'Aus Gespeichert entfernen', larger: 'Größerer Text', smaller: 'Kleinerer Text',
     share: 'Teilen', sharePicture: 'Artikel teilen', asText: 'Ganzer Artikel als Nachricht', asPicture: 'Bild mit dem Anfang', ofDay: (n) => `Artikel dieses Tages: ${n}`, nth: (n, of) => `${n} von ${of}`, another: 'Anderes Bild', preparing: 'Bild wird vorbereitet',
-    words: ['Gefällt mir', 'Dschazakum Allahu khairan', 'Ma scha’ Allah', 'Amin'], react: 'Auf den Artikel reagieren', others: 'Andere Worte', saidBy: (n) => `Reaktionen auf den Artikel: ${n}`, notSent: 'Dein Wort kam nicht an. Prüfe die Verbindung und versuche es erneut.',
+    words: ['Gefällt mir', 'Dschazakum Allahu khairan', 'Ma scha’ Allah', 'Amin'], react: 'Auf den Artikel reagieren', others: 'Andere Worte', opens: (n) => `Geöffnet: ${n} Mal`, average: (x) => `Ø Lesezeit ${x}`, saidBy: (n) => `Reaktionen auf den Artikel: ${n}`, notSent: 'Dein Wort kam nicht an. Prüfe die Verbindung und versuche es erneut.',
     step: 'Schritt des Tages', gone: 'Dieser Artikel ist nicht mehr verfügbar.', broken: 'Die Post kann gerade nicht angezeigt werden.',
   },
   pt: {
@@ -97,7 +100,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     empty: 'O primeiro artigo chegará aqui em breve, in sha’ Allah.', offline: 'Sem ligação à internet.', retry: 'Tentar de novo',
     saved: 'Guardados', noSaved: 'Nada guardado. Abra um artigo e toque no marcador.', save: 'Guardar o artigo', unsave: 'Retirar dos guardados', larger: 'Aumentar o texto', smaller: 'Diminuir o texto',
     share: 'Partilhar', sharePicture: 'Partilhar o artigo', asText: 'O artigo inteiro numa mensagem', asPicture: 'Uma imagem com o início', ofDay: (n) => `Artigos deste dia: ${n}`, nth: (n, of) => `${n} de ${of}`, another: 'Outra imagem', preparing: 'A preparar a imagem',
-    words: ['Gosto', 'Jazakum Allahu khairan', 'Ma sha’ Allah', 'Amin'], react: 'Reagir ao artigo', others: 'Outras palavras', saidBy: (n) => `Reações ao artigo: ${n}`, notSent: 'A sua palavra não chegou. Verifique a ligação e tente de novo.',
+    words: ['Gosto', 'Jazakum Allahu khairan', 'Ma sha’ Allah', 'Amin'], react: 'Reagir ao artigo', others: 'Outras palavras', opens: (n) => `Aberturas: ${n}`, average: (x) => `Leitura média ${x}`, saidBy: (n) => `Reações ao artigo: ${n}`, notSent: 'A sua palavra não chegou. Verifique a ligação e tente de novo.',
     step: 'Passo do dia', gone: 'Este artigo já não está disponível.', broken: 'Não é possível mostrar o correio neste momento.',
   },
   ur: {
@@ -107,7 +110,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     empty: 'پہلا مضمون ان شاء اللہ جلد یہاں پہنچے گا۔', offline: 'انٹرنیٹ دستیاب نہیں۔', retry: 'دوبارہ کوشش کریں',
     saved: 'محفوظ', noSaved: 'ابھی کوئی مضمون محفوظ نہیں۔ مضمون کھول کر نشان دبائیں۔', save: 'مضمون محفوظ کریں', unsave: 'محفوظ سے ہٹائیں', larger: 'بڑا خط', smaller: 'چھوٹا خط',
     share: 'شیئر کریں', sharePicture: 'مضمون شیئر کریں', asText: 'پورا مضمون پیغام میں', asPicture: 'تصویر، مضمون کے آغاز کے ساتھ', ofDay: (n) => `اس دن کے مضامین: ${n}`, nth: (n, of) => `${of} میں سے ${n}`, another: 'دوسری تصویر', preparing: 'تصویر تیار ہو رہی ہے',
-    words: ['پسند آیا', 'جزاکم اللہ خیرًا', 'ما شاء اللہ', 'آمین'], react: 'مضمون پر ردعمل', others: 'دوسرے کلمات', saidBy: (n) => `مضمون پر ردعمل: ${n}`, notSent: 'آپ کا کلمہ نہیں پہنچا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔',
+    words: ['پسند آیا', 'جزاکم اللہ خیرًا', 'ما شاء اللہ', 'آمین'], react: 'مضمون پر ردعمل', others: 'دوسرے کلمات', opens: (n) => `کھولنے کی تعداد: ${n}`, average: (x) => `اوسط مطالعہ ${x}`, saidBy: (n) => `مضمون پر ردعمل: ${n}`, notSent: 'آپ کا کلمہ نہیں پہنچا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔',
     step: 'آج کا قدم', gone: 'یہ مضمون اب دستیاب نہیں۔', broken: 'ڈاک اس وقت نہیں دکھائی جا سکتی۔',
   },
 };

@@ -2,7 +2,8 @@
  * The articles of «بريد درع المسلم»: asked from sabil-elmomneen.org, the newest kept on the phone, with what he read, saved
  * and said. One store for the header's icon and the mail's pages.
  *
- * Nothing about the reader is sent. A word said to an article goes with a number this phone made up for it alone.
+ * Nothing about the reader is sent. A word said to an article goes with a number this phone made up for it alone; that an
+ * article was opened, and for how long, goes with no number at all.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -143,6 +144,18 @@ export const lettersStore = {
   },
   read(id: number) {
     if (!now.seen.includes(id)) set({ seen: [...now.seen, id] });
+  },
+  /** It was opened (no `secs`), or read this long: `first` the first time for one opening. Nothing is said when it did not arrive. */
+  async tell(id: number, secs?: number, first = false): Promise<void> {
+    try {
+      const got = await ask(`${LETTERS_URL}/${id}/${secs === undefined ? 'open' : 'time'}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(secs === undefined ? {} : { secs, first }) });
+      const { opens, avg } = got as { opens?: unknown; avg?: unknown };
+      if (typeof opens !== 'number' || typeof avg !== 'number') return;
+      const change = (l: Letter) => (l.id === id ? (cleanLetter({ ...l, opens, avg }) ?? l) : l);
+      set({ letters: now.letters.map(change), saved: now.saved.map(change) });
+    } catch {
+      // Without internet it is read all the same, and not counted.
+    }
   },
   save(l: Letter) {
     set({ saved: now.saved.some((s) => s.id === l.id) ? now.saved.filter((s) => s.id !== l.id) : [l, ...now.saved] });

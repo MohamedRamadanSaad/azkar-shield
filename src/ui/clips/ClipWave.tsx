@@ -3,6 +3,7 @@ import { memo, useMemo, useState, useSyncExternalStore, type ReactNode } from 'r
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { CLIP_PLAYER_TEXT } from '../../i18n/clipPlayer';
+import { minSec } from '../../i18n/format';
 import { clipPlayer } from '../../services/clipPlayer';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
@@ -10,14 +11,6 @@ import { useUi } from '../useUi';
 const HEIGHT = 44;
 /** One not measured yet: a plain low line, not a made-up wave. */
 const PLAIN = '1'.repeat(64);
-
-/** «١:٠٨», and «١:٠٢:٣٠» from an hour on. */
-export function clipTime(secs: number, num: (n: number) => string): string {
-  const all = Math.max(0, Math.floor(secs));
-  const two = (n: number) => (n < 10 ? `${num(0)}${num(n)}` : num(n));
-  const [h, m, s] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
-  return h ? `${num(h)}:${two(m)}:${two(s)}` : `${num(m)}:${two(s)}`;
-}
 
 /** The bars as one line, for a room this wide. */
 export function wavePath(wave: string, width: number): string {
@@ -70,7 +63,7 @@ export function ClipWave({ id, name, secs, wave = PLAIN, onSeek, children }: Pro
   const part = held ?? (at >= 0 && length > 0 ? Math.min(1, at / length) : 0);
   const under = (e: GestureResponderEvent) => (width ? Math.max(0, Math.min(1, e.nativeEvent.locationX / width)) : 0);
   const heard = at >= 0 || held !== null;
-  const time = (x: number) => clipTime(x, f.num);
+  const time = (x: number) => minSec(x, f.num);
   return (
     <>
       <View
