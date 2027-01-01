@@ -1,6 +1,7 @@
 package expo.modules.storereview
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import com.google.android.play.core.review.ReviewManagerFactory
@@ -15,6 +16,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *   only for installs from Play); the app is never told whether the user rated, or even whether the sheet
  *   appeared. Resolves "shown" when the flow ran, "unavailable" when Play gave no sheet (the caller then
  *   may open the store page).
+ * - sharePicture: a picture with words under it, which the phone's own sharing takes and expo-sharing does not (Mohamed,
+ *   1 Jan: the article's beginning and the store's address go with its picture). `uri` is a content address.
  * - openStorePage: the app's page in the Play Store app, or on the web when the store app is missing.
  */
 class StoreReviewModule : Module() {
@@ -33,6 +36,18 @@ class StoreReviewModule : Module() {
           }.onFailure { promise.resolve("unavailable") }
         }
         .addOnFailureListener { promise.resolve("unavailable") }
+    }
+
+    Function("sharePicture") { uri: String, text: String, title: String ->
+      val activity = appContext.currentActivity ?: return@Function false
+      val picture = Uri.parse(uri)
+      val send = Intent(Intent.ACTION_SEND)
+        .setType("image/png")
+        .putExtra(Intent.EXTRA_STREAM, picture)
+        .putExtra(Intent.EXTRA_TEXT, text)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      send.clipData = ClipData.newRawUri(title, picture)
+      runCatching { activity.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.isSuccess
     }
 
     Function("openStorePage") {

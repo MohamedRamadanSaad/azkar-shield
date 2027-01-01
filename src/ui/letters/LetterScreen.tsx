@@ -1,12 +1,16 @@
 /**
  * An article: its cover with the title, how far he has read, a larger or smaller text, keeping it, a word said to it («أعجبني»
- * with a tap, the others with a long press, as in مرقوم) and sharing it as a picture.
+ * with a tap, the others with a long press, as in مرقوم) and sharing it, whole in a message or as a picture.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import { BOLD, MARK, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
+import { sharePictureWith } from '../../../modules/store-review/src/StoreReview';
+import { APP_URL } from '../../domain/academyManage';
+import { Segmented } from '../components/Segmented';
+import { BOLD, MARK, letterMessage, saidOf, sharedLine, UNDER, type Letter, type LetterPara } from '../../domain/letters';
 import { comma } from '../../i18n/format';
 import { strings } from '../../i18n/strings';
 import { lettersStore } from '../../services/letters';
@@ -119,7 +123,7 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
         contentContainerStyle={styles.scroll}
       >
         <View style={[styles.cover, { minHeight: Math.max(230, Math.min(300, height * 0.36)) }]}>
-          <View style={StyleSheet.absoluteFill}><Cover k={letter.cover} shade id={`a${letter.id}`} /></View>
+          <View style={StyleSheet.absoluteFill}><Cover k={letter.cover} shade id={`a${letter.id}`} moving={!sharing} /></View>
           <View style={styles.rtl}><Text testID="letter-title-arabic" accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>{letter.title}</Text></View>
           <Text maxFontSizeMultiplier={1.3} style={styles.meta}>{`${s.dated(letter.at)}${comma(lang)}${tellOf(letter, w, f)}`}</Text>
         </View>
@@ -196,19 +200,38 @@ function Reactions({ letter, onShare }: { letter: Letter; onShare: () => void })
   );
 }
 
-/** One of the ready pictures, by chance, with the article's words on it; «صورة أخرى» brings the next. */
+/** What goes with a shared article: in Arabic, as it is. */
+const FROM = { from: 'من «بريد درع المسلم»، مقال جديد كل يوم.', get: 'حمّل تطبيق درع المسلم من المتجر:', watch: 'شاهد الفيديو:' } as const;
+
+/**
+ * Sharing an article (Mohamed, 1 Jan): the whole of it as a message that is read where it arrives, with the app's page on the
+ * store under it; or one of the ready pictures, by chance, with its beginning and the same address («صورة أخرى» brings the next).
+ */
 export function ShareLetter({ letter, onClose, first }: { letter: Letter; onClose: () => void; first?: number }) {
   const { tokens: c, rtl } = useUi();
   const { w } = useLetters('no');
   const { width, height, fontScale } = useWindowDimensions();
   const [k, setK] = useState(() => first ?? Math.floor(Math.random() * TEMPLATES.length));
   const [busy, setBusy] = useState(false);
+  const [how, setHow] = useState<'text' | 'picture'>(first === undefined ? 'text' : 'picture');
   const ref = useRef<HostInstance>(null);
   const wide = Math.max(180, Math.min(300, width - 72, (height * 0.9 - 250 * fontScale) * 0.8));
+  const message = letterMessage(letter, FROM, APP_URL);
   const share = async () => {
     setBusy(true);
     try {
+      if (how === 'text') {
+        await Share.share({ message }, { dialogTitle: w.sharePicture });
+        setBusy(false);
+        return;
+      }
       const uri = await captureRef(ref as never, { format: 'png', quality: 1, width: PICTURE_W, height: PICTURE_H, result: 'tmpfile' });
+      const under = [`*${letter.title}*`, sharedLine(letter), `${FROM.from}\n${FROM.get}\n${APP_URL}`].filter(Boolean).join('\n\n');
+      const open = Platform.OS === 'android' ? await getContentUriAsync(uri).catch(() => null) : null;
+      if (open && sharePictureWith(open, under, w.sharePicture)) {
+        setBusy(false);
+        return;
+      }
       if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: w.sharePicture });
     } catch {
       // The picture could not be drawn or handed over: the sheet stays, to try again.
@@ -218,16 +241,19 @@ export function ShareLetter({ letter, onClose, first }: { letter: Letter; onClos
   return (
     <BottomSheet visible onClose={onClose} background={c.card} rtl={rtl} testID="letter-share-sheet">
       <Text accessibilityRole="header" style={[styles.sheetTitle, { color: c.ink }]}>{w.sharePicture}</Text>
+      <View style={styles.how}>
+        <Segmented<'text' | 'picture'> testID="letter-how" label={w.sharePicture} value={how} onChange={setHow} options={[{ value: 'text', label: w.asText }, { value: 'picture', label: w.asPicture }]} colors={{ track: c.bg, active: c.accent, activeInk: c.onAccent, ink: c.ink }} fill />
+      </View>
       <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody}>
-        <View style={styles.frame}>
+        {how === 'text' ? <View style={styles.bubble}><Text testID="letter-message-arabic" style={styles.bubbleText}>{message}</Text></View> : <View style={styles.frame}>
           {/* The name on it is the app's Arabic one: the article is in Arabic. */}
           <View ref={ref} collapsable={false}><LetterPicture k={k} title={letter.title} line={sharedLine(letter)} brand={strings('ar').appName} width={wide} /></View>
-        </View>
+        </View>}
       </ScrollView>
       <View style={styles.bars}>
-        <Pressable testID="letter-another" accessibilityRole="button" onPress={() => setK((x) => (x + 1) % TEMPLATES.length)} style={[styles.act, { backgroundColor: c.accentSoft }]}>
+        {how === 'picture' ? <Pressable testID="letter-another" accessibilityRole="button" onPress={() => setK((x) => (x + 1) % TEMPLATES.length)} style={[styles.act, { backgroundColor: c.accentSoft }]}>
           <Text style={[styles.actText, { color: c.accent }]}>{w.another}</Text>
-        </Pressable>
+        </Pressable> : null}
         <Pressable testID="letter-share-go" accessibilityRole="button" accessibilityState={{ busy }} disabled={busy} onPress={() => void share()} style={[styles.act, { backgroundColor: '#1E8A5A' }]}>
           {busy ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="share" size={20} color="#FFFFFF" />}
           <Text style={[styles.actText, styles.white]}>{busy ? w.preparing : w.share}</Text>
@@ -277,4 +303,8 @@ const styles = StyleSheet.create({
   sheetScroll: { flexShrink: 1 },
   sheetBody: { alignItems: 'center', paddingBottom: 4 },
   frame: { borderRadius: 18, overflow: 'hidden' },
+  how: { marginBottom: 12 },
+  // As it looks where it arrives.
+  bubble: { alignSelf: 'stretch', backgroundColor: '#D9F5CF', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, direction: 'rtl' },
+  bubbleText: { color: '#17241C', fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 26 },
 });

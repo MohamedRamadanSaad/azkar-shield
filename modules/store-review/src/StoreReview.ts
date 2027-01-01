@@ -12,6 +12,7 @@ export type ReviewOutcome = 'shown' | 'unavailable';
 interface Native {
   requestReview(): Promise<ReviewOutcome>;
   openStorePage(): boolean;
+  sharePicture?(uri: string, text: string, title: string): boolean;
 }
 
 const native = requireOptionalNativeModule<Native>('StoreReview');
@@ -23,6 +24,15 @@ export async function requestReview(): Promise<ReviewOutcome> {
     return await native.requestReview();
   } catch {
     return 'unavailable';
+  }
+}
+
+/** A picture with words under it, in the phone's sharing sheet. False where it could not be (an older build, iOS). */
+export function sharePictureWith(uri: string, text: string, title: string): boolean {
+  try {
+    return native?.sharePicture?.(uri, text, title) === true;
+  } catch {
+    return false;
   }
 }
 
