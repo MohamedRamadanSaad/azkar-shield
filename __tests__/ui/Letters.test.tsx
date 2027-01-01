@@ -93,19 +93,34 @@ describe('what comes from the site', () => {
 });
 
 describe('the mail in the app', () => {
-  it('stands beside the bell with its number, and the words always point at it', async () => {
+  it('stands beside the bell with its number, and «مقال جديد» points at it only while one is not opened (Mohamed, 1 Jan)', async () => {
     const open = jest.fn();
     const at = { current: null };
+    // With no article at the site, nothing points: the icon alone.
+    const good = answer;
+    answer = () => ({ letters: [], more: false, coming: [] });
     await renderWithApp(<><HomeMail at={at} onOpen={open} /><MailPointer at={at} onOpen={open} /></>);
+    await fill();
+    expect(screen.getByTestId('home-mail')).toBeTruthy();
+    expect(screen.queryByTestId('home-mail-pointer')).toBeNull();
+    expect(screen.queryByTestId('home-mail-row')).toBeNull();
+    answer = good;
+    await fill();
     await waitFor(() => expect(screen.getByTestId('home-mail-badge')).toBeTruthy());
-    expect(screen.getByText('بريد درع المسلم، كل يوم مقال')).toBeTruthy();
+    expect(screen.getByText('مقال جديد')).toBeTruthy();
     await press('home-mail');
     await press('home-mail-pointer');
     expect(open).toHaveBeenCalledTimes(2);
     await act(async () => lettersStore.read(100));
+    // Opened: the number and the words go, and the row with them.
     expect(screen.queryByTestId('home-mail-badge')).toBeNull();
-    // Read or not, the words stay.
-    expect(screen.getByText('بريد درع المسلم، كل يوم مقال')).toBeTruthy();
+    expect(screen.queryByText('مقال جديد')).toBeNull();
+    expect(screen.queryByTestId('home-mail-row')).toBeNull();
+    // Another comes: they are back.
+    answer = () => ({ letters: ids(101, 10), more: true, coming: [] });
+    await fill();
+    expect(screen.getByText('مقال جديد')).toBeTruthy();
+    for (const l of LANGS) expect(LETTERS_TEXT[l].fresh.length).toBeGreaterThan(5);
   });
 
   it('the words float over the header\u2019s edge and take no height, so the date stays where it was (Mohamed, 1 Jan)', async () => {
@@ -131,9 +146,10 @@ describe('the mail in the app', () => {
 
     const at = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(116, 30, 44, 44) } };
     // Until the icon has been found on the screen the words keep their row: nothing is ever drawn over the date by guess.
+    await fill();
     await renderWithApp(<><HomeMail at={at as never} onOpen={jest.fn()} /><MailPointer at={at as never} onOpen={jest.fn()} /></>);
     expect(StyleSheet.flatten(screen.getByTestId('home-mail-row').props.style).height).toBe(36);
-    expect(screen.getByText('بريد درع المسلم، كل يوم مقال')).toBeTruthy();
+    expect(screen.getByText('مقال جديد')).toBeTruthy();
   });
 
   it('shows the last days as cards, and opens the one in front', async () => {
@@ -344,7 +360,9 @@ describe('the mail is kept apart from the app', () => {
   it('shows the mail in the app when nothing is wrong', async () => {
     await renderWithApp(<AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     expect(screen.getByTestId('home-mail')).toBeTruthy();
-    expect(screen.getByTestId('home-mail-pointer')).toBeTruthy();
+    // An article comes: the words point at the icon.
+    await fill();
+    await waitFor(() => expect(screen.getByTestId('home-mail-pointer')).toBeTruthy());
     await press('home-mail');
     await waitFor(() => expect(screen.getByTestId('letter-card-100')).toBeTruthy());
     expect(screen.queryByTestId('letters-broken')).toBeNull();

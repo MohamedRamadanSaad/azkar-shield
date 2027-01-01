@@ -3,8 +3,8 @@ import type { Lang } from '../domain/types';
 
 export interface LettersText {
   readonly title: string;
-  /** What always points at the icon. */
-  readonly points: string;
+  /** What points at the icon while an article has not been opened. */
+  readonly fresh: string;
   readonly daily: string;
   readonly open: (unread: string | null) => string;
   readonly all: string;
@@ -44,7 +44,7 @@ export interface LettersText {
 
 export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
   ar: {
-    title: 'بريد درع المسلم', points: 'بريد درع المسلم، كل يوم مقال', daily: 'مقال كل يوم', open: (n) => (n ? `بريد درع المسلم، الجديد: ${n}` : 'بريد درع المسلم'),
+    title: 'بريد درع المسلم', fresh: 'مقال جديد', daily: 'مقال كل يوم', open: (n) => (n ? `بريد درع المسلم، الجديد: ${n}` : 'بريد درع المسلم'),
     all: 'جميع ما سبق', read: 'اقرأ', watch: 'مشاهدة', video: 'فيديو', minutes: (n, s) => (n === 1 ? 'قراءة دقيقة' : n === 2 ? 'قراءة دقيقتين' : n <= 10 ? `قراءة ${s} دقائق` : `قراءة ${s} دقيقة`),
     next: 'المقال الأقدم', previous: 'المقال الأحدث', unread: 'لم يُقرأ', loading: 'تحميل المقالات', ten: 'تحميل عشرة مقالات أخرى', end: 'هذه كل المقالات',
     empty: 'يصلك هنا أول مقال قريبًا إن شاء الله.', offline: 'لا يوجد اتصال بالإنترنت.', retry: 'إعادة المحاولة',
@@ -54,7 +54,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     step: 'خطوة اليوم', gone: 'لم يعد هذا المقال متاحًا.', broken: 'تعذّر عرض البريد الآن.',
   },
   en: {
-    title: 'Shield Mail', points: 'Shield Mail, an article every day', daily: 'An article every day, in Arabic', open: (n) => (n ? `Shield Mail, new: ${n}` : 'Shield Mail'),
+    title: 'Shield Mail', fresh: 'New article', daily: 'An article every day, in Arabic', open: (n) => (n ? `Shield Mail, new: ${n}` : 'Shield Mail'),
     all: 'All articles', read: 'Read', watch: 'Watch', video: 'Video', minutes: (n, s) => (n === 1 ? '1 minute read' : `${s} minutes read`),
     next: 'Older article', previous: 'Newer article', unread: 'Unread', loading: 'Loading the articles', ten: 'Loading ten more', end: 'These are all the articles',
     empty: 'The first article will reach you here soon, in sha Allah.', offline: 'No internet connection.', retry: 'Try again',
@@ -64,7 +64,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     step: 'Step of the day', gone: 'This article is no longer available.', broken: 'The mail cannot be shown right now.',
   },
   fr: {
-    title: 'Courrier du Bouclier', points: 'Courrier du Bouclier, un article par jour', daily: 'Un article par jour, en arabe', open: (n) => (n ? `Courrier du Bouclier, nouveaux : ${n}` : 'Courrier du Bouclier'),
+    title: 'Courrier du Bouclier', fresh: 'Nouvel article', daily: 'Un article par jour, en arabe', open: (n) => (n ? `Courrier du Bouclier, nouveaux : ${n}` : 'Courrier du Bouclier'),
     all: 'Tous les articles', read: 'Lire', watch: 'Regarder', video: 'Vidéo', minutes: (n, s) => (n === 1 ? '1 minute de lecture' : `${s} minutes de lecture`),
     next: 'Article plus ancien', previous: 'Article plus récent', unread: 'Non lu', loading: 'Chargement des articles', ten: 'Chargement de dix autres', end: 'Vous avez tous les articles',
     empty: 'Le premier article vous parviendra ici bientôt, in cha Allah.', offline: 'Pas de connexion internet.', retry: 'Réessayer',
@@ -74,7 +74,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     step: 'Pas du jour', gone: 'Cet article n’est plus disponible.', broken: 'Le courrier ne peut pas être affiché pour le moment.',
   },
   de: {
-    title: 'Schild-Post', points: 'Schild-Post, jeden Tag ein Artikel', daily: 'Jeden Tag ein Artikel, auf Arabisch', open: (n) => (n ? `Schild-Post, neu: ${n}` : 'Schild-Post'),
+    title: 'Schild-Post', fresh: 'Neuer Artikel', daily: 'Jeden Tag ein Artikel, auf Arabisch', open: (n) => (n ? `Schild-Post, neu: ${n}` : 'Schild-Post'),
     all: 'Alle Artikel', read: 'Lesen', watch: 'Ansehen', video: 'Video', minutes: (n, s) => (n === 1 ? '1 Minute Lesezeit' : `${s} Minuten Lesezeit`),
     next: 'Älterer Artikel', previous: 'Neuerer Artikel', unread: 'Ungelesen', loading: 'Artikel werden geladen', ten: 'Zehn weitere werden geladen', end: 'Das sind alle Artikel',
     empty: 'Der erste Artikel erreicht dich hier bald, in scha’ Allah.', offline: 'Keine Internetverbindung.', retry: 'Erneut versuchen',
@@ -84,7 +84,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     step: 'Schritt des Tages', gone: 'Dieser Artikel ist nicht mehr verfügbar.', broken: 'Die Post kann gerade nicht angezeigt werden.',
   },
   pt: {
-    title: 'Correio do Escudo', points: 'Correio do Escudo, um artigo por dia', daily: 'Um artigo por dia, em árabe', open: (n) => (n ? `Correio do Escudo, novos: ${n}` : 'Correio do Escudo'),
+    title: 'Correio do Escudo', fresh: 'Novo artigo', daily: 'Um artigo por dia, em árabe', open: (n) => (n ? `Correio do Escudo, novos: ${n}` : 'Correio do Escudo'),
     all: 'Todos os artigos', read: 'Ler', watch: 'Ver', video: 'Vídeo', minutes: (n, s) => (n === 1 ? '1 minuto de leitura' : `${s} minutos de leitura`),
     next: 'Artigo mais antigo', previous: 'Artigo mais recente', unread: 'Não lido', loading: 'A carregar os artigos', ten: 'A carregar mais dez', end: 'Estes são todos os artigos',
     empty: 'O primeiro artigo chegará aqui em breve, in sha’ Allah.', offline: 'Sem ligação à internet.', retry: 'Tentar de novo',
@@ -94,7 +94,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     step: 'Passo do dia', gone: 'Este artigo já não está disponível.', broken: 'Não é possível mostrar o correio neste momento.',
   },
   ur: {
-    title: 'ڈاک درع المسلم', points: 'ڈاک درع المسلم، ہر روز ایک مضمون', daily: 'ہر روز ایک مضمون، عربی میں', open: (n) => (n ? `ڈاک درع المسلم، نئے: ${n}` : 'ڈاک درع المسلم'),
+    title: 'ڈاک درع المسلم', fresh: 'نیا مضمون', daily: 'ہر روز ایک مضمون، عربی میں', open: (n) => (n ? `ڈاک درع المسلم، نئے: ${n}` : 'ڈاک درع المسلم'),
     all: 'تمام مضامین', read: 'پڑھیں', watch: 'دیکھیں', video: 'ویڈیو', minutes: (_, s) => `${s} منٹ کا مطالعہ`,
     next: 'پرانا مضمون', previous: 'نیا مضمون', unread: 'پڑھا نہیں گیا', loading: 'مضامین آ رہے ہیں', ten: 'مزید دس مضامین آ رہے ہیں', end: 'یہی تمام مضامین ہیں',
     empty: 'پہلا مضمون ان شاء اللہ جلد یہاں پہنچے گا۔', offline: 'انٹرنیٹ دستیاب نہیں۔', retry: 'دوبارہ کوشش کریں',

@@ -1,6 +1,7 @@
 /**
- * The mail beside the bell on home, with the number of articles he has not opened, and under the header the words that always
- * point at it (Mohamed, 31 Dec: «دايمًا خلي الكلمة بتشاور عليه»): a row of its own, so that nothing of the page is covered.
+ * The mail beside the bell on home, with the number of articles he has not opened, and the words that point at it. They were
+ * always there for a day (31 Dec); now they come only while an article has not been opened, and say «مقال جديد» (Mohamed,
+ * 1 Jan). They float over the header's edge and take no height, so nothing of the page moves when they come and go.
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type HostInstance } from 'react-native';
@@ -65,7 +66,13 @@ export function placeWords(icon: { left: number; right: number; gap: number } | 
   return { floats, top: floats && icon ? -icon.gap - INTO : 2, left, caret: Math.max(10, Math.min(wide - 18, mid - left - 4)) };
 }
 
-export function MailPointer({ onOpen, at }: { onOpen: () => void; at: RefObject<HostInstance | null> }) {
+/** «مقال جديد», pointing at the icon only while there is an article he has not opened (Mohamed, 1 Jan). */
+export function MailPointer(p: { onOpen: () => void; at: RefObject<HostInstance | null> }) {
+  const s = useLetters('no');
+  return unread(s) > 0 ? <Words {...p} /> : null;
+}
+
+function Words({ onOpen, at }: { onOpen: () => void; at: RefObject<HostInstance | null> }) {
   const { tokens: c, rtl } = useUi();
   const { w } = useLetters('no');
   const { width, fontScale } = useWindowDimensions();
@@ -97,7 +104,7 @@ export function MailPointer({ onOpen, at }: { onOpen: () => void; at: RefObject<
     const t = setTimeout(look, 60);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, w.points, wide]);
+  }, [width, w.fresh, wide]);
   useEffect(() => {
     const again = () => setTimeout(look, 30);
     movers.add(again);
@@ -113,7 +120,7 @@ export function MailPointer({ onOpen, at }: { onOpen: () => void; at: RefObject<
       >
         <View style={[styles.caret, physicalLeft(rtl, caret), { backgroundColor: c.accent }]} />
         <Pressable testID="home-mail-pointer" accessible={false} importantForAccessibility="no" onPress={onOpen} style={[styles.words, { backgroundColor: c.accent }]}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={[styles.text, { color: c.onAccent }]}>{w.points}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={[styles.text, { color: c.onAccent }]}>{w.fresh}</Text>
         </Pressable>
       </Animated.View>
     </View>
