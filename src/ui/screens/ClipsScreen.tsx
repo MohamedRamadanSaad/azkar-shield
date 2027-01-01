@@ -3,7 +3,8 @@
  * offers, from the panel of sabil-elmomneen.org, under the parts he names there. A clip is heard at once without bringing
  * it whole, a touch on its wave
  * goes to any moment of it, the next follows it, and it plays on with the phone locked (services/clipPlayer). The bell puts it on an
- * alarm (ClipAlarmSheet); the arrow keeps it on the phone for when there is no internet.
+ * alarm (ClipAlarmSheet). What was heard of it stays on the phone and it goes on from there; «تحميل» brings the whole
+ * of it, and then it says «متاح بلا إنترنت».
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,6 +13,7 @@ import { clipWords, groupColor, shownClips, usesOf, type Clip } from '../../doma
 import { isRtl } from '../../domain/types';
 import { CLIP_PLAYER_TEXT } from '../../i18n/clipPlayer';
 import { comma } from '../../i18n/format';
+import { clipPlaces } from '../../services/clipPlaces';
 import { clipPlayer, playClips, seekClip, stopClip, toggleClip } from '../../services/clipPlayer';
 import { clipUrl } from '../../services/clips';
 import { useApp } from '../../state/AppState';
@@ -43,19 +45,22 @@ export function ClipsScreen() {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [asking, setAsking] = useState<Clip | null>(null);
-  useEffect(() => stopClip, []);
+  useEffect(() => {
+    void clipPlaces.load();
+    return stopClip;
+  }, []);
 
   // A part that was taken away meanwhile leaves «الكل».
   const group = groups.some((g) => g.id === chosen) ? chosen : null;
   const shown = useMemo(() => shownClips(clips, group, query, lang), [clips, group, query, lang]);
   const kept = (clip: Clip) => settings.clips.find((k) => k.id === clip.id);
-  /** From this place of it, and the others of the page after it. */
-  const start = (clip: Clip, at = 0) => {
+  /** From this place of it, or where he stopped, and the others of the page after it. */
+  const start = (clip: Clip, at?: number) => {
     const from = shown.slice(shown.indexOf(clip));
     void playClips(
       from.map((x) => {
         const { name, about } = clipWords(x, lang);
-        return { id: x.id, source: alertSound(x.id)?.raw ?? kept(x)?.uri ?? clipUrl(x.id), title: name, artist: about || w.title, secs: x.secs };
+        return { id: x.id, source: alertSound(x.id)?.raw ?? kept(x)?.uri ?? clipUrl(x), title: name, artist: about || w.title, secs: x.secs };
       }),
       at,
     );
@@ -100,9 +105,10 @@ export function ClipsScreen() {
             // One an alarm uses stays on the phone; one is brought at a time.
             disabled={own || (here && where.length > 0) || (!here && getting !== null)}
             onPress={() => (here ? setAsking(clip) : void get(clip))}
-            style={styles.side}
+            style={styles.use}
           >
-            {coming ? got > 0 ? <Text maxFontSizeMultiplier={1.1} style={[styles.got, { color: c.accent }]}>{f.percent(got)}</Text> : <ActivityIndicator size="small" color={c.accent} /> : <Icon name={here ? 'check' : 'download'} size={20} color={here ? c.accent : c.muted} />}
+            {coming ? <ActivityIndicator size="small" color={c.accent} /> : <Icon name={here ? 'check' : 'download'} size={18} color={c.accent} />}
+            <Text testID={`clip-kept-${clip.id}`} style={[styles.useText, { color: c.accent }]}>{coming ? f.percent(got) : here ? p.offline : p.bring}</Text>
           </Pressable>
         </ClipWave>
         {failed === clip.id || (mine && state0 === 'failed') ? <Text testID={`clip-failed-${clip.id}`} accessibilityRole="alert" style={[styles.line, { color: c.ink }]}>{failed === clip.id ? w.failed : p.failed}</Text> : null}
@@ -202,8 +208,6 @@ const styles = StyleSheet.create({
   about: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, color: '#FFFFFFD9' },
   use: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 8 },
   useText: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 22 },
-  side: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  got: { fontFamily: FONTS.bold, fontSize: 12.5 },
   line: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, paddingHorizontal: 14, paddingBottom: 10 },
   uses: { fontFamily: FONTS.semibold },
   ask: { fontFamily: FONTS.medium, fontSize: 16, lineHeight: 27 },

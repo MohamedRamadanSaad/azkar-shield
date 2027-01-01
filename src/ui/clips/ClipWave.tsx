@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native
 import Svg, { Path } from 'react-native-svg';
 import { CLIP_PLAYER_TEXT } from '../../i18n/clipPlayer';
 import { minSec } from '../../i18n/format';
+import { clipPlaces } from '../../services/clipPlaces';
 import { clipPlayer } from '../../services/clipPlayer';
 import { FONTS } from '../theme';
 import { useUi } from '../useUi';
@@ -41,10 +42,14 @@ interface Props {
   readonly children: ReactNode;
 }
 
-/** Its place in the clip, in whole seconds; -1 when another is heard, so the other cards are not drawn again. */
+/** Its place in the clip, in whole seconds: heard now, or where he stopped in it; -1 when neither, so the other cards are not drawn again. */
 const placeOf = (id: string) => () => {
   const s = clipPlayer.state();
-  return s.track?.id === id ? Math.floor(s.at) : -1;
+  return s.track?.id === id ? Math.floor(s.at) : clipPlaces.of(id) || -1;
+};
+const subscribe = (fn: () => void) => {
+  const off = [clipPlayer.subscribe(fn), clipPlaces.subscribe(fn)];
+  return () => off.forEach((x) => x());
 };
 const lengthOf = (id: string, secs: number) => () => {
   const s = clipPlayer.state();
@@ -54,7 +59,7 @@ const lengthOf = (id: string, secs: number) => () => {
 export function ClipWave({ id, name, secs, wave = PLAIN, onSeek, children }: Props) {
   const { f, lang, tokens: c } = useUi();
   const w = CLIP_PLAYER_TEXT[lang];
-  const at = useSyncExternalStore(clipPlayer.subscribe, placeOf(id));
+  const at = useSyncExternalStore(subscribe, placeOf(id));
   const length = useSyncExternalStore(clipPlayer.subscribe, lengthOf(id, secs));
   const [width, setWidth] = useState(0);
   /** Where the finger is, 0 to 1, while it is held. */
@@ -109,6 +114,6 @@ const styles = StyleSheet.create({
   bars: StyleSheet.absoluteFill,
   heard: { position: 'absolute', left: 0, top: 0, height: HEIGHT, overflow: 'hidden' },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingStart: 14, paddingEnd: 6, paddingBottom: 4 },
-  beside: { flexDirection: 'row', alignItems: 'center' },
+  beside: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   time: { fontFamily: FONTS.medium, fontSize: 13, lineHeight: 21 },
 });

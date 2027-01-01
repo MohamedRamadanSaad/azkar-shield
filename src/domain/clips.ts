@@ -16,6 +16,8 @@ export interface Clip {
   readonly group?: string;
   /** How loud each sixty-fourth of it is, 0 to f, as the panel measured it. */
   readonly wave?: string;
+  /** Where its sound is, when the site keeps it in the store (Mohamed, 1 Jan 2027); otherwise the site itself gives it. */
+  readonly url?: string;
 }
 /** A part of the list, named in the panel. */
 export interface ClipGroup {
@@ -41,7 +43,8 @@ function cleanClip(raw: unknown): Clip | null {
   if (!/^[a-z0-9]+$/i.test(id) || !name) return null;
   const group = text(o.group, 32);
   const wave = text(o.wave, 64);
-  return { id, name, about: text(o.about, 200), secs: typeof o.secs === 'number' && o.secs > 0 ? Math.round(o.secs) : 0, type: text(o.type, 20), ...(group ? { group } : {}), ...(/^[0-9a-f]{64}$/.test(wave) ? { wave } : {}) };
+  const url = text(o.url, 300);
+  return { id, name, about: text(o.about, 200), secs: typeof o.secs === 'number' && o.secs > 0 ? Math.round(o.secs) : 0, type: text(o.type, 20), ...(group ? { group } : {}), ...(/^[0-9a-f]{64}$/.test(wave) ? { wave } : {}), ...(/^https:\/\/[^\s]+$/.test(url) ? { url } : {}) };
 }
 export const cleanClips = (raw: unknown): Clip[] => (Array.isArray(raw) ? raw.flatMap((x) => cleanClip(x) ?? []) : []);
 

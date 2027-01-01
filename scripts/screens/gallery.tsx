@@ -235,7 +235,7 @@ const settings = {
   talib,
   talibPrograms,
   talibTrash,
-  ...(page === 'clips-remove' ? { clips: [{ id: 'eid1', name: 'تكبيرات العيد', about: '', secs: 42, type: 'audio/mpeg', uri: 'file:///eid1.mp3' }] } : {}),
+  ...(page === 'clips-remove' || page === 'clips' ? { clips: [{ id: 'eid1', name: 'تكبيرات العيد', about: '', secs: 42, type: 'audio/mpeg', uri: 'file:///eid1.mp3' }] } : {}),
   ...(page.startsWith('adhan-screen') ? { prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, [ADHAN_PAGE.prayer]: ADHAN_PAGE.own } } : {}),
   // The first-launch tour covers the app shell; only the onboarding pages show it.
   onboarded: !page.startsWith('onboarding'),
@@ -2024,6 +2024,8 @@ if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   const now = { playing: 'playing', loading: 'loading', failed: 'failed' } as const;
   const how = now[page.slice(6) as keyof typeof now];
   if (how) showClip({ state: how, at: how === 'loading' ? 0 : 874, length: 2300, track: { id: 'yusuf', source: '', title: list[0].name, artist: '', secs: 2300 } });
+  // One he stopped in the middle of.
+  globalThis.localStorage?.setItem('clips.places.v1', JSON.stringify({ [list[2].id]: 1740 }));
   globalThis.localStorage?.setItem('clips.list.v1', JSON.stringify(page === 'clips-none' ? [] : { groups, clips: list }));
   const real = globalThis.fetch;
   globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify(page === 'clips-none' ? { clips: [] } : { groups, clips: list }))) : real(u, o))) as typeof fetch;

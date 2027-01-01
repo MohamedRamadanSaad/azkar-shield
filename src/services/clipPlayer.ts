@@ -2,10 +2,12 @@
  * «مختارات صوتية» heard as a list (Mohamed, 1 Jan: «زي ساوند كلاود… اقفل الموبايل وهو يظل شغال لو نزلت
  * التطبيق تحت ايضا»): a clip is streamed from the site, or played from the phone when it is there, and the
  * one after it follows. One player for the whole app; it plays on with the phone locked or the app
- * left, with the phone's own media controls, and stops when its page is left.
+ * left, with the phone's own media controls, and stops when its page is left. What was heard of it stays on the
+ * phone (expo-audio's KeptSound, up to 200 MB), and a long one goes on from where he stopped (clipPlaces).
  */
 import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylist } from 'expo-audio';
 import { prayerVibration } from '../../modules/prayer-vibration';
+import { clipPlaces } from './clipPlaces';
 import { listenController } from './quranListen';
 
 export interface ClipTrack {
@@ -69,8 +71,13 @@ function release(): void {
     // already gone
   }
 }
+/** Keeps where the clip heard now has come to; `now` when it stops there. */
+const keepPlace = (now = false) => {
+  if (s.track && s.at > 0) clipPlaces.keep(s.track.id, s.at, s.length, now);
+};
 export function stopClip(): void {
   const had = list;
+  keepPlace(true);
   release();
   tracks = [];
   // The short sounds after it stop with the app again.
@@ -78,6 +85,7 @@ export function stopClip(): void {
   if (s !== SILENT_CLIP) set(SILENT_CLIP);
 }
 function fail(): void {
+  keepPlace(true);
   release();
   set({ ...s, state: 'failed' });
 }
@@ -86,8 +94,9 @@ const watch = () => {
   timer = setTimeout(fail, PATIENCE);
 };
 
-/** Plays the first of them from this place (0 to 1 of it), and the others after it. */
-export async function playClips(queue: readonly ClipTrack[], from = 0): Promise<void> {
+/** Plays the first of them from this place (0 to 1 of it), or from where he stopped in it, and the others after it. */
+export async function playClips(queue: readonly ClipTrack[], from?: number): Promise<void> {
+  keepPlace(true);
   release();
   const mine = turn;
   tracks = queue;
@@ -98,12 +107,14 @@ export async function playClips(queue: readonly ClipTrack[], from = 0): Promise<
   if (quran.state().active) quran.stop();
   prayerVibration.stopSound();
   const show = (i: number, more: Partial<ClipPlay>) => set({ state: 'loading', track: queue[i], at: 0, length: queue[i].secs, ...more });
-  const start = from * first.secs;
+  if (from === undefined) await clipPlaces.load();
+  if (turn !== mine) return;
+  const start = from === undefined ? clipPlaces.of(first.id) : from * first.secs;
   show(0, { at: start });
   await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
   if (turn !== mine) return;
   try {
-    const p = createAudioPlaylist({ sources: queue.map((t) => ({ uri: t.source })), updateInterval: 500 });
+    const p = createAudioPlaylist({ sources: queue.map((t) => (t.source.startsWith('https:') ? { uri: t.source, name: 'keep' } : { uri: t.source })), updateInterval: 500 });
     list = p;
     let index = 0;
     let began = false;
@@ -113,6 +124,8 @@ export async function playClips(queue: readonly ClipTrack[], from = 0): Promise<
       if (list !== p) return;
       if ((st as { error?: unknown }).error) return fail();
       if (st.currentIndex !== index && queue[st.currentIndex]) {
+        // The one before it was heard to its end, or passed over: it starts again next time.
+        clipPlaces.keep(queue[index].id, 0, queue[index].secs);
         index = st.currentIndex;
         began = false;
         watch();
@@ -122,12 +135,18 @@ export async function playClips(queue: readonly ClipTrack[], from = 0): Promise<
           // no media controls on this platform
         }
       }
-      if (st.didJustFinish && index >= queue.length - 1) return stopClip();
+      if (st.didJustFinish && index >= queue.length - 1) {
+        s = { ...s, at: 0 };
+        clipPlaces.keep(queue[index].id, 0, queue[index].secs);
+        return stopClip();
+      }
       if (st.playing && st.isLoaded) began = true;
       if (began) calm();
+      const was = s.state;
       const state = st.playing ? 'playing' : !st.isLoaded || st.isBuffering || !began ? 'loading' : 'paused';
       if (index > 0 || st.currentTime >= goal - 1) goal = 0;
       show(index, { state, at: goal || st.currentTime, length: st.duration > 0 ? st.duration : queue[index].secs });
+      if (state === 'playing' || (state === 'paused' && was !== 'paused')) keepPlace(state === 'paused');
     });
     try {
       // Android stops a sound of the background after a few minutes unless it has the media controls.
@@ -155,6 +174,7 @@ export function seekClip(at: number): void {
   if (!list || !s.length) return;
   const to = Math.max(0, Math.min(s.length, at));
   goal = 0;
+  clipPlaces.keep(s.track?.id ?? '', to, s.length);
   void list.seekTo(to).catch(() => undefined);
   set({ ...s, at: to });
 }
