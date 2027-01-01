@@ -66,7 +66,7 @@ describe('notifications service', () => {
 
   it('routes adhan to the chosen muezzin channel and sound', () => {
     // Still channels: the native helper does the (strong) vibrating.
-    expect(channelFor(planned('adhan', 'asr'), DEFAULT_SETTINGS)).toBe('adhan_ramadan_still');
+    expect(channelFor(planned('adhan', 'asr'), DEFAULT_SETTINGS)).toBe('adhan_mulla_still');
     expect(channelFor(planned('adhan', 'asr'), tobar)).toBe('adhan_tobar_still');
     expect(channelFor(planned('notify', 'asr'), tobar)).toBe('adhan_tobar_short_still');
     expect(channelFor(planned('azkar-m'), tobar)).toBe(CHANNELS.azkarStill);
@@ -177,7 +177,7 @@ describe('notifications service', () => {
     expect(adhans.at(-1)!.at - now.getTime()).toBeGreaterThan((GUARD_DAYS - 1) * 86_400_000);
     // The week the schedule holds is only watched; after it the guard gives the adhan itself.
     expect([adhans[0].kept, adhans.at(-1)!.kept, g.service]).toEqual([true, false, false]);
-    expect(adhans[0]).toMatchObject({ channel: 'adhan_ramadan_still', link: expect.stringMatching(/^muslimshield:\/\/adhan\//), line: expect.stringMatching(/، /) });
+    expect(adhans[0]).toMatchObject({ channel: 'adhan_mulla_still', link: expect.stringMatching(/^muslimshield:\/\/adhan\//), line: expect.stringMatching(/، /) });
     expect(JSON.stringify(g).length).toBeLessThan(400_000);
   });
 

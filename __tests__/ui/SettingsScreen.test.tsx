@@ -8,9 +8,9 @@ describe('SettingsScreen', () => {
   it('shows each prayer with its alert and voice, and opens its own settings from the gear', async () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان، علي أحمد ملا');
-    // His own recording has no Fajr yet: that one is named by who calls it.
-    expect(screen.getByTestId('alert-summary-asr').props.children).toBe('أذان، محمد رمضان');
+    // The Fajr recording is the Haram's, named «أذان للفجر»; the other prayers are Ali Mulla's own (Mohamed, 1 Jan).
+    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان، أذان للفجر');
+    expect(screen.getByTestId('alert-summary-asr').props.children).toBe('أذان، علي أحمد ملا');
     await fireEvent.press(screen.getByTestId('adhan-settings-fajr'));
     expect(screen.getByTestId('alert-fajr-adhan').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('alert-fajr-silent').props.accessibilityState.selected).toBe(false);
@@ -121,7 +121,7 @@ describe('SettingsScreen', () => {
   it('selects a muezzin and saves it', async () => {
     const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    expect(screen.getByTestId('muezzin-ramadan').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('muezzin-mulla').props.accessibilityState.selected).toBe(true);
     await fireEvent.press(screen.getByTestId('muezzin-abdulbasit'));
     expect(screen.getByTestId('muezzin-abdulbasit').props.accessibilityState.selected).toBe(true);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ muezzin: 'abdulbasit' })));

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { ANDROID_SOUND_FILES, DEFAULT_MUEZZIN, MUEZZINS, androidSoundFile, iosSoundFile, muezzinById, soundBase } from '../../src/data/muezzins';
+import { ANDROID_SOUND_FILES, DEFAULT_MUEZZIN, FAJR_CALLER, MUEZZINS, androidSoundFile, callerAt, iosSoundFile, muezzinById, soundBase } from '../../src/data/muezzins';
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/domain/settings';
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -12,8 +12,8 @@ const wavSeconds = (f: string) => {
 
 describe('muezzins', () => {
   it('offers nine voices, named in both languages', () => {
-    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['محمد رمضان', 'علي أحمد ملا', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار', 'محمد رفعت', 'محمد صديق المنشاوي', 'ناصر القطامي']);
-    expect(MUEZZINS.map((m) => m.id)).toEqual(['ramadan', 'mulla', 'surayhi', 'qassas', 'abdulbasit', 'tobar', 'rifaat', 'minshawi', 'qatami']);
+    expect(MUEZZINS.map((m) => m.name.ar)).toEqual(['علي أحمد ملا', 'محمد رمضان', 'عبدالمجيد السريحي', 'محمد مروان قصاص', 'عبد الباسط عبد الصمد', 'نصر الدين طوبار', 'محمد رفعت', 'محمد صديق المنشاوي', 'ناصر القطامي']);
+    expect(MUEZZINS.map((m) => m.id)).toEqual(['mulla', 'ramadan', 'surayhi', 'qassas', 'abdulbasit', 'tobar', 'rifaat', 'minshawi', 'qatami']);
     for (const m of MUEZZINS) {
       expect(m.name.en).toMatch(/^[A-Z]/);
       expect(m.place.ar.length).toBeGreaterThan(1);
@@ -23,11 +23,13 @@ describe('muezzins', () => {
     expect(muezzinById('qassas').place.ar).toBe('المسجد النبوي، المدينة المنورة');
   });
 
-  it('defaults to his own adhan, for a new install alone (Mohamed, 31 Dec)', () => {
-    expect(DEFAULT_MUEZZIN).toBe('ramadan');
-    expect(DEFAULT_SETTINGS.muezzin).toBe('ramadan');
-    expect(muezzinById('nobody' as never).id).toBe('ramadan');
-    expect(mergeSettings({ muezzin: 'mulla' }).muezzin).toBe('mulla');
+  it('defaults to the Makkah adhan, first in the list, as it always was (Mohamed, 1 Jan)', () => {
+    expect(DEFAULT_MUEZZIN).toBe('mulla');
+    expect(MUEZZINS[0].id).toBe('mulla');
+    expect(DEFAULT_SETTINGS.muezzin).toBe('mulla');
+    expect(muezzinById('nobody' as never).id).toBe('mulla');
+    // Whoever chose his recording keeps it.
+    expect(mergeSettings({ muezzin: 'ramadan' }).muezzin).toBe('ramadan');
   });
 
   it('always uses the Fajr recording (with «الصلاة خير من النوم») at Fajr', () => {
@@ -83,9 +85,28 @@ describe('muezzins', () => {
 
   it('validates the stored muezzin and moves removed voices', () => {
     expect(mergeSettings({ muezzin: 'tobar' }).muezzin).toBe('tobar');
-    expect(mergeSettings({ muezzin: 'unknown' }).muezzin).toBe('ramadan');
+    expect(mergeSettings({ muezzin: 'unknown' }).muezzin).toBe('mulla');
     expect(mergeSettings({ muezzin: 'added' }).muezzin).toBe('qassas');
     expect(mergeSettings({ muezzin: 'chime' }).muezzin).toBe('mulla');
     expect(mergeSettings({ fajrVariant: false })).not.toHaveProperty('fajrVariant');
+  });
+
+  it('names the Fajr recording «أذان للفجر» wherever it plays, and every other adhan by its caller (Mohamed, 1 Jan)', () => {
+    for (const m of MUEZZINS) {
+      const fajr = callerAt(m.id, 'fajr');
+      // The Haram's Fajr recording plays for Mulla and for the voices with no Fajr adhan of their own.
+      if (m.id === 'mulla' || m.noFajr) {
+        expect(soundBase(m.id, 'fajr')).toBe('adhan_mulla_fajr');
+        expect(fajr).toBe(FAJR_CALLER);
+        expect(fajr.name.ar).toBe('أذان للفجر');
+      } else {
+        expect(soundBase(m.id, 'fajr')).toBe(`adhan_${m.id}_fajr`);
+        expect(fajr).toBe(m);
+      }
+      for (const p of ['dhuhr', 'asr', 'maghrib', 'isha'] as const) expect(callerAt(m.id, p)).toBe(m);
+    }
+    for (const l of ['ar', 'en', 'fr', 'de', 'pt', 'ur'] as const) expect(FAJR_CALLER.name[l].length).toBeGreaterThan(5);
+    // Ali Mulla himself is named as he was.
+    expect(muezzinById('mulla').name.ar).toBe('علي أحمد ملا');
   });
 });
