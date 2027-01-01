@@ -1,6 +1,9 @@
-/** The eight covers of «بريد درع المسلم», drawn, by the numbers the site gives them (frontend/src/letters/covers.tsx there). */
-import { memo } from 'react';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+/** The covers of «بريد درع المسلم», still or moving: what is in each is in scenes.ts. */
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { useReducedMotion } from '../useBreath';
+import { FIELD, momentsOf, partsOf, pinOf, poseAt, SCENES, standing, type Layer, type Scene, type Shape } from './scenes';
 
 /** A field of eight-pointed stars, as one path: `d` for a star of half-side `r` at every point. */
 export function starsPath(points: readonly (readonly [number, number])[], r: number): string {
@@ -16,72 +19,134 @@ export const raysPath = (n: number, from: number, to: number, a: number, b: numb
     return `M${(cx + a * Math.cos(t)).toFixed(1)} ${(cy + a * Math.sin(t)).toFixed(1)}L${(cx + b * Math.cos(t)).toFixed(1)} ${(cy + b * Math.sin(t)).toFixed(1)}`;
   }).join('');
 
-const FIELD = starsPath(grid(5, 6, 80, 80, 40, 40), 17);
-const GROUND = ['#1c3763', '#7c4a12', '#0f5a43', '#4b2f63', '#0e4f5c', '#6b2f2a', '#23415c', '#5a5120'];
-const LEAF = 'M0-30C18-12 18 12 0 30-18 12-18-12 0-30Z';
-const LEAVES = [[180, 92, 0], [138, 120, -42], [222, 120, 42], [128, 168, -70], [232, 168, 70]] as const;
 
-/** `shade`: darker towards its foot, where the title is written. */
-export const Cover = memo(function Cover({ k, shade = false, id }: { k: number; shade?: boolean; id: string }) {
+const hex = (c: string) => c.replace('#', '');
+/** The shapes of a layer. `id` keeps its light apart from every other picture's. */
+function Shapes({ of, id }: { of: readonly Shape[]; id: string }) {
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 360 400" preserveAspectRatio="xMidYMid slice" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Rect width={360} height={400} fill={GROUND[k] ?? GROUND[0]} />
-      <Path d={FIELD} fill="none" stroke="#fff" strokeWidth={1.5} opacity={0.13} />
-      {k === 0 ? (
-        <>
-          {[26, 58, 96, 140].map((r, i) => <Ellipse key={r} cx={180} cy={215} rx={r} ry={r * 0.3} fill="none" stroke="#8fc4ea" strokeWidth={3 - i * 0.5} opacity={1 - i * 0.2} />)}
-          <Path d="M180 78c17 27 27 43 27 60a27 27 0 0 1-54 0c0-17 10-33 27-60Z" fill="#8fc4ea" />
-        </>
-      ) : k === 1 ? (
-        <>
-          <Circle cx={180} cy={190} r={66} fill="#f0c65a" />
-          <Path d={raysPath(7, 200, 340, 86, 108, 180, 190)} stroke="#f0c65a" strokeWidth={6} strokeLinecap="round" />
-          <Path d="M0 196q90-26 180 0t180 0v204H0Z" fill="#59340b" />
-        </>
-      ) : k === 2 ? (
-        <>
-          <Path d="M180 250V130M120 252h120" stroke="#f3e2b6" strokeWidth={8} strokeLinecap="round" />
-          {LEAVES.map(([x, y, r]) => <G key={r} transform={`translate(${x} ${y}) rotate(${r})`}><Path d={LEAF} fill="#7fd0a6" /></G>)}
-        </>
-      ) : k === 3 ? (
-        <>
-          <Path d="M222 208A72 72 0 1 1 158 96a58 58 0 0 0 64 112Z" fill="#f3e2b6" />
-          <Path d={starsPath([[236, 120]], 11)} fill="none" stroke="#fff" strokeWidth={1.5} />
-          <Path d={starsPath([[270, 166]], 7)} fill="none" stroke="#fff" strokeWidth={1.5} opacity={0.8} />
-        </>
-      ) : k === 4 ? (
-        <>
-          <Path d="M180 96c-26-16-60-20-92-16v132c32-4 66 0 92 16 26-16 60-20 92-16V80c-32-4-66 0-92 16Z" fill="#f3e2b6" />
-          <Path d="M180 96v132M106 108c20-1 38 2 56 9M106 136c20-1 38 2 56 9M106 164c20-1 38 2 56 9M254 108c-20-1-38 2-56 9M254 136c-20-1-38 2-56 9M254 164c-20-1-38 2-56 9" stroke="#0e4f5c" strokeWidth={4} fill="none" strokeLinecap="round" />
-        </>
-      ) : k === 5 ? (
-        <>
-          <Path d="M180 50v36" stroke="#f0c65a" strokeWidth={4} />
-          <Path d="M158 86h44l12 22v62l-20 26h-28l-20-26v-62Z" fill="#f0c65a" />
-          <Path d="M180 116c12 16 18 24 18 34a18 18 0 0 1-36 0c0-10 6-18 18-34Z" fill="#fff6dc" />
-        </>
-      ) : k === 6 ? (
-        <>
-          <Path d="M0 262h52V150l13-22 13 22v112h34c0-50 40-66 60-96 4-6 6-10 8-16 2 6 4 10 8 16 20 30 60 46 60 96h34V150l13-22 13 22v112h52v138H0Z" fill="#dbe7f2" opacity={0.92} />
-          <Path d="M180 150v-24" stroke="#f0c65a" strokeWidth={4} strokeLinecap="round" />
-        </>
-      ) : (
-        <>
-          <Path d="M180 214c-52-34-78-60-78-92a40 40 0 0 1 78-14 40 40 0 0 1 78 14c0 32-26 58-78 92Z" fill="#f0c65a" />
-          <Path d={raysPath(9, 190, 350, 128, 146, 180, 150)} stroke="#f0c65a" strokeWidth={5} strokeLinecap="round" />
-        </>
-      )}
-      {shade ? (
-        <>
-          <Defs>
-            <LinearGradient id={`shade-${id}`} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0.3" stopColor="#000" stopOpacity={0} />
-              <Stop offset="1" stopColor="#000" stopOpacity={0.72} />
-            </LinearGradient>
-          </Defs>
-          <Rect width={360} height={400} fill={`url(#shade-${id})`} />
-        </>
-      ) : null}
-    </Svg>
+    <>
+      {of.filter((x) => x.glow).map((x) => (
+        <Defs key={`g${x.d}`}>
+          <RadialGradient id={`light-${id}-${hex(x.f!)}`}>
+            <Stop offset="0" stopColor={x.f} stopOpacity={0.95} />
+            <Stop offset="1" stopColor={x.f} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+      ))}
+      {of.map((x) => <Path key={x.d} d={x.d} transform={x.t} fill={x.glow ? `url(#light-${id}-${hex(x.f!)})` : (x.f ?? 'none')} stroke={x.s} strokeWidth={x.w} strokeLinecap="round" strokeLinejoin="round" opacity={x.o ?? 1} />)}
+    </>
   );
+}
+function Ground({ of, id }: { of: Scene; id: string }) {
+  return (
+    <>
+      {of.sky.length > 1 ? (
+        <Defs>
+          <LinearGradient id={`sky-${id}`} x1="0" y1="0" x2="0" y2="1">
+            {of.sky.map((c, i) => <Stop key={c} offset={i / (of.sky.length - 1)} stopColor={c} />)}
+          </LinearGradient>
+        </Defs>
+      ) : null}
+      <Rect width={360} height={400} fill={of.sky.length > 1 ? `url(#sky-${id})` : of.sky[0]} />
+      {of.field ? <Path d={FIELD} fill="none" stroke="#fff" strokeWidth={1.5} opacity={0.13} /> : null}
+    </>
+  );
+}
+const Shade = ({ id }: { id: string }) => (
+  <>
+    <Defs>
+      <LinearGradient id={`shade-${id}`} x1="0" y1="0" x2="0" y2="1">
+        <Stop offset="0.3" stopColor="#000" stopOpacity={0} />
+        <Stop offset="1" stopColor="#000" stopOpacity={0.72} />
+      </LinearGradient>
+    </Defs>
+    <Rect width={360} height={400} fill={`url(#shade-${id})`} />
+  </>
+);
+const HIDDEN = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
+
+/** One layer that moves, as large as its own part of the picture, so the phone keeps no more than it needs. */
+const Moving = memo(function Moving({ layer, id, k, left, top }: { layer: Layer; id: string; k: number; left: number; top: number }) {
+  const clock = useRef(new Animated.Value(0, { useNativeDriver: Platform.OS !== 'web' })).current;
+  const m = layer.move!;
+  useEffect(() => {
+    clock.setValue(0);
+    const loop = Animated.loop(Animated.timing(clock, { toValue: 1, duration: m.s * 1000, easing: Easing.linear, useNativeDriver: true, isInteraction: false }));
+    loop.start();
+    return () => loop.stop();
+  }, [clock, m]);
+  const [x, y, w, h] = layer.box;
+  const style = useMemo(() => {
+    const at = [...momentsOf(m)];
+    const poses = at.map((u) => poseAt(m, u));
+    const has = partsOf(m);
+    const go = (p: 'x' | 'y' | 'kx' | 'ky' | 'o', by = 1) => clock.interpolate({ inputRange: at, outputRange: poses.map((q) => q[p] * by) });
+    return {
+      ...(has.includes('o') ? { opacity: go('o') } : null),
+      transform: [
+        ...(has.includes('x') ? [{ translateX: go('x', k) }] : []),
+        ...(has.includes('y') ? [{ translateY: go('y', k) }] : []),
+        ...(has.includes('r') ? [{ rotate: clock.interpolate({ inputRange: at, outputRange: poses.map((q) => `${q.r.toFixed(2)}deg`) }) }] : []),
+        ...(has.includes('kx') ? [{ scaleX: go('kx') }] : []),
+        ...(has.includes('ky') ? [{ scaleY: go('ky') }] : []),
+      ],
+    };
+  }, [clock, m, k]);
+  const [px, py] = pinOf(layer);
+  return (
+    <Animated.View style={[styles.layer, { left: left + x * k, top: top + y * k, width: w * k, height: h * k, transformOrigin: [(px - x) * k, (py - y) * k, 0] }, style]}>
+      <Svg width={w * k} height={h * k} viewBox={`${x} ${y} ${w} ${h}`}><Shapes of={layer.shapes} id={id} /></Svg>
+    </Animated.View>
+  );
+});
+
+/**
+ * A cover, by its number. `shade`: darker towards its foot, where the title is written. `moving`: its layers move, where the
+ * phone does not ask for less motion; otherwise it is one still picture of the same.
+ */
+export const Cover = memo(function Cover({ k, shade = false, id, moving = false }: { k: number; shade?: boolean; id: string; moving?: boolean }) {
+  const scene = SCENES[k] ?? SCENES[0]!;
+  const still = useReducedMotion();
+  const [room, setRoom] = useState<{ w: number; h: number } | null>(null);
+  const measure = moving ? (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    setRoom((r) => (r && Math.abs(r.w - w) < 0.5 && Math.abs(r.h - h) < 0.5 ? r : w > 0 && h > 0 ? { w, h } : r));
+  } : undefined;
+  if (!moving || still || !room) {
+    return (
+      <View style={styles.fill} {...HIDDEN} onLayout={measure}>
+        <Svg width="100%" height="100%" viewBox="0 0 360 400" preserveAspectRatio="xMidYMid slice">
+          <Ground of={scene} id={id} />
+          {scene.layers.map((l, i) => {
+            const at = standing(l);
+            return at.opacity > 0 ? <G key={i} transform={at.transform} opacity={at.opacity}><Shapes of={l.shapes} id={`${id}-${i}`} /></G> : null;
+          })}
+          {shade ? <Shade id={id} /> : null}
+        </Svg>
+      </View>
+    );
+  }
+  // As «xMidYMid slice»: it fills its room and is cut evenly at the sides.
+  const by = Math.max(room.w / 360, room.h / 400);
+  const left = (room.w - 360 * by) / 2;
+  const top = (room.h - 400 * by) / 2;
+  // The ground and the shade fill the room themselves: while it changes, nothing under them is seen.
+  const fill = { width: '100%', height: '100%', viewBox: '0 0 360 400', preserveAspectRatio: 'xMidYMid slice' } as const;
+  return (
+    <View testID={`cover-moving-${k}`} style={styles.fill} {...HIDDEN} onLayout={measure}>
+      <View style={StyleSheet.absoluteFill}><Svg {...fill}><Ground of={scene} id={id} /></Svg></View>
+      {scene.layers.map((l, i) =>
+        l.move ? <Moving key={`${k}-${i}`} layer={l} id={`${id}-${i}`} k={by} left={left} top={top} /> : (
+          <View key={`${k}-${i}`} style={[styles.layer, { left: left + l.box[0] * by, top: top + l.box[1] * by }]}>
+            <Svg width={l.box[2] * by} height={l.box[3] * by} viewBox={l.box.join(' ')}><Shapes of={l.shapes} id={`${id}-${i}`} /></Svg>
+          </View>
+        ))}
+      {shade ? <View style={StyleSheet.absoluteFill}><Svg {...fill}><Shade id={id} /></Svg></View> : null}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  fill: { ...StyleSheet.absoluteFill, overflow: 'hidden', direction: 'ltr' },
+  layer: { position: 'absolute' },
 });

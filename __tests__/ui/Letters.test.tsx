@@ -3,9 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Linking, StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
-import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine } from '../../src/domain/letters';
+import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine, dayCards, letterMessage } from '../../src/domain/letters';
 import { LANGS } from '../../src/domain/settings';
 import { LETTERS_TEXT } from '../../src/i18n/letters';
 import { announce, lettersStore, LETTERS_URL, unread } from '../../src/services/letters';
@@ -235,6 +235,8 @@ describe('the mail in the app', () => {
     await fill();
     await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
     await press('letter-share');
+    expect(screen.queryByTestId('letter-another')).toBeNull();
+    await press('letter-how-picture');
     const shown = () => TEMPLATES.findIndex((_, k) => screen.queryByTestId(`letter-picture-${k}`));
     const first = shown();
     expect(first).toBeGreaterThanOrEqual(0);
@@ -244,6 +246,46 @@ describe('the mail in the app', () => {
     await press('letter-share-go');
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledWith('file:///p.png', expect.objectContaining({ mimeType: 'image/png' })));
     expect(captureRef).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ width: 1080, height: 1350 }));
+  });
+
+  it('shares the whole article as a message, with the app’s page on the store under it (Mohamed, 1 Jan)', async () => {
+    const send = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    await fill();
+    await renderWithApp(<LetterScreen id={100} onBack={jest.fn()} />);
+    await press('letter-share');
+    await press('letter-share-go');
+    const message = (send.mock.calls[0]![0] as { message: string }).message;
+    expect(message.startsWith('*مقال 100*\n\nأول *الكلام*\n\nآية\n\n')).toBe(true);
+    expect(message).toContain('بريد درع المسلم');
+    expect(message.endsWith('https://play.google.com/store/apps/details?id=com.mramadan.muslimshield')).toBe(true);
+  });
+
+  it('writes the message as the article is: its titles and bold words, and its video', () => {
+    const words = { from: 'من البريد', get: 'حمّل:', watch: 'شاهد:' };
+    const l = cleanLetter({ ...one(1), title: 'عنوان', video: 'dQw4w9WgXcQ', body: [{ k: 'h', t: [['باب', 0]] }, { k: 'p', t: [['قال ', 1], ['نعم ', 3], ['ثم', 0]] }, { k: 'p', t: [['٣ * ٤', 1]] }, { k: 'step', t: [['اقرأ صفحة', 0]] }] })!;
+    expect(letterMessage(l, words, 'https://x')).toBe('*عنوان*\n\n*باب*\n\n*قال نعم* ثم\n\n٣ * ٤\n\nاقرأ صفحة\n\nشاهد:\nhttps://youtu.be/dQw4w9WgXcQ\n\nمن البريد\nحمّل:\nhttps://x');
+  });
+
+  it('has more than one article in a day: the day is there once, and each card says which it is (Mohamed, 1 Jan)', async () => {
+    const at = (id: number, hours: number) => ({ ...one(id), at: new Date(T0 - hours * 3_600_000).toISOString() });
+    answer = () => ({ letters: [at(9, 0), at(8, 1), at(7, 2), at(6, 26), at(5, 50), at(4, 51)].map((l, i) => ({ ...l, words: i ? [0, 0, 0, 0] : [3, 1, 0, 0] })), more: false, coming: [] });
+    await fill();
+    const cards = dayCards(lettersStore.get().letters);
+    expect(cards.map((x) => [x.letter.id, x.day, x.n, x.of])).toEqual([[9, 0, 1, 3], [8, 0, 2, 3], [7, 0, 3, 3], [6, 1, 1, 1], [5, 2, 1, 2], [4, 2, 2, 2]]);
+    const onOpen = jest.fn();
+    await renderWithApp(<LettersScreen onOpen={onOpen} onAll={jest.fn()} />);
+    await waitFor(() => expect(screen.getByTestId('letter-nth-9').props.children).toBe('١ من ٣'));
+    expect(screen.getByText('مقالات هذا اليوم: ٣')).toBeTruthy();
+    expect(screen.getByTestId('letter-card-said-9').props.accessibilityLabel).toContain('٤');
+    expect(screen.getByTestId('letters-many-0')).toBeTruthy();
+    expect(screen.queryByTestId('letters-many-1')).toBeNull();
+    expect(screen.queryByTestId('letters-day-3')).toBeNull();
+    await press('letters-day-2');
+    await waitFor(() => expect(screen.getByTestId('letter-card-5')).toBeTruthy());
+    expect(screen.queryByTestId('letter-card-9')).toBeNull();
+    await press('letter-card-share-5');
+    expect(screen.getByTestId('letter-message-arabic').props.children).toContain('مقال 5');
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('belongs to home, and back goes one step', () => {

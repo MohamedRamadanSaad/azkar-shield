@@ -2,9 +2,9 @@
  * «بريد درع المسلم» (Mohamed, 31 Dec, design ج): the last days as cards, and «جميع ما سبق», a list that brings ten more
  * whenever its end is reached.
  */
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { CARDS, type Letter } from '../../domain/letters';
+import { dayCards, saidOf, type Letter } from '../../domain/letters';
 import { comma } from '../../i18n/format';
 import { lettersStore } from '../../services/letters';
 import { Icon } from '../components/Icon';
@@ -15,6 +15,7 @@ import { useUi } from '../useUi';
 import { Cover } from './covers';
 import { MAIL_COLOR } from './HomeMail';
 import { LetterDeck } from './LetterDeck';
+import { ShareLetter } from './LetterScreen';
 import { tellOf, useLetters } from './useLetters';
 
 /** No articles here yet: they are coming, there is no internet, or none was written. */
@@ -41,16 +42,20 @@ export function LettersScreen({ onOpen, onAll }: { onOpen: (id: number) => void;
   const s = useLetters('now');
   const { w, day, dated } = s;
   const { height, fontScale } = useWindowDimensions();
-  const cards = s.letters.slice(0, CARDS);
+  const cards = useMemo(() => dayCards(s.letters), [s.letters]);
+  const [sharing, setSharing] = useState<Letter | null>(null);
   const [chosen, setAt] = useState(0);
   const at = Math.min(chosen, Math.max(0, cards.length - 1));
+  const now = cards[at];
+  // The first article of each day stands for it in the row.
+  const firsts = cards.flatMap((x, i) => (x.n === 1 ? [{ ...x, i }] : []));
   // The whole of it on the screen: what is left under the first row and the days.
   const [room, setRoom] = useState(height * 0.72);
   const tall = Math.max(fontScale > 1.1 ? 345 : 310, Math.min(500, room - 190));
   return (
     <ScrollView testID="letters-screen" onLayout={(e) => setRoom(e.nativeEvent.layout.height)} contentContainerStyle={styles.body}>
       <View style={styles.head}>
-        <Text style={[styles.daily, { color: c.muted }]}>{w.daily}</Text>
+        <Text style={[styles.daily, { color: c.muted }]}>{now && now.of > 1 ? w.ofDay(f.num(now.of)) : w.daily}</Text>
         <Pressable testID="letters-all" accessibilityRole="button" onPress={onAll} style={[styles.pill, { backgroundColor: c.card }]}>
           <Text style={[styles.pillText, { color: c.accent }]}>{w.all}</Text>
         </Pressable>
@@ -58,20 +63,23 @@ export function LettersScreen({ onOpen, onAll }: { onOpen: (id: number) => void;
       {cards.length === 0 ? <Nothing /> : (
         <>
           <View style={styles.week}>
-            {cards.map((l, i) => {
+            {firsts.map(({ letter: l, day: nth, of, i }) => {
               const d = day(l.at);
-              const on = i === at;
+              const on = nth === now?.day;
+              const fresh = cards.some((x) => x.day === nth && !s.seen.includes(x.letter.id));
               return (
-                <Pressable key={l.id} testID={`letters-day-${i}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${dated(l.at)}${comma(lang)}${l.title}`} onPress={() => setAt(i)} style={[styles.weekDay, { backgroundColor: on ? c.accent : c.card }]}>
+                <Pressable key={l.id} testID={`letters-day-${nth}`} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${dated(l.at)}${comma(lang)}${of > 1 ? w.ofDay(f.num(of)) : l.title}`} onPress={() => setAt(i)} style={[styles.weekDay, { backgroundColor: on ? c.accent : c.card }]}>
                   <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.weekName, { color: on ? c.onAccent : c.muted }]}>{d.weekday}</Text>
                   <Text maxFontSizeMultiplier={1.1} style={[styles.weekN, { color: on ? c.onAccent : c.ink }]}>{f.num(new Date(l.at).getDate())}</Text>
-                  {s.seen.includes(l.id) ? null : <View testID={`letters-new-${i}`} style={styles.weekDot} />}
+                  {of > 1 ? <View testID={`letters-many-${nth}`} style={styles.pips}>{Array.from({ length: Math.min(of, 5) }, (_, x) => <View key={x} style={[styles.pip, { backgroundColor: on ? c.onAccent : MAIL_COLOR }]} />)}</View> : null}
+                  {fresh ? <View testID={`letters-new-${nth}`} style={styles.weekDot} /> : null}
                 </Pressable>
               );
             })}
           </View>
-          <LetterDeck letters={cards} at={at} onAt={setAt} onOpen={(l) => onOpen(l.id)} height={tall} />
+          <LetterDeck cards={cards} at={at} onAt={setAt} onOpen={(l) => onOpen(l.id)} onShare={setSharing} height={tall} />
           {s.state === 'offline' ? <Text testID="letters-offline" style={[styles.note, { color: c.muted }]}>{w.offline}</Text> : null}
+          {sharing ? <ShareLetter letter={sharing} onClose={() => setSharing(null)} /> : null}
         </>
       )}
     </ScrollView>
@@ -100,6 +108,7 @@ export function AllLettersScreen({ onOpen }: { onOpen: (id: number) => void }) {
         <View style={styles.rtl}><Text testID={`letter-row-arabic-${l.id}`} style={[styles.rowTitle, { color: c.ink }]}>{l.title}</Text></View>
         <Text style={[styles.rowMeta, { color: c.muted }]}>{`${s.dated(l.at)}${comma(lang)}${tellOf(l, w, f)}`}</Text>
       </View>
+      {saidOf(l) > 0 ? <View testID={`letter-row-said-${l.id}`} accessible accessibilityLabel={w.saidBy(f.num(saidOf(l)))} style={styles.rowSaid}><Icon name="heart" size={15} color="#D9566A" fill="#D9566A" /><Text style={[styles.rowMeta, { color: c.muted }]}>{f.num(saidOf(l))}</Text></View> : null}
       {s.seen.includes(l.id) ? null : <View accessible accessibilityLabel={w.unread} style={styles.dot} />}
     </Pressable>
   );
@@ -149,6 +158,9 @@ const styles = StyleSheet.create({
   weekDay: { flex: 1, minWidth: 0, maxWidth: 110, minHeight: 62, borderRadius: 16, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   weekName: { fontFamily: FONTS.medium, fontSize: 12.5, lineHeight: 20 },
   weekN: { fontFamily: FONTS.bold, fontSize: 18, lineHeight: 26 },
+  pips: { flexDirection: 'row', gap: 3, height: 5, marginTop: 1 },
+  pip: { width: 5, height: 5, borderRadius: 3 },
+  rowSaid: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   weekDot: { position: 'absolute', top: 6, end: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: MAIL_COLOR },
   mid: { flexGrow: 1, minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   midText: { fontFamily: FONTS.medium, fontSize: 16, lineHeight: 27, textAlign: 'center' },

@@ -639,7 +639,7 @@ const LETTERS_DEMO = cleanPage({
   more: true,
   coming: [],
   letters: ['قليل يدوم خير من كثير ينقطع', 'ابدأ يومك بذكر الله قبل أن تنظر في هاتفك وتشغلك رسائل الناس', 'الكلمة الطيبة شجرة', 'ركعتان قبل النوم', 'بيت فيه قرآن', 'صديق يذكّرك', 'رتّب وقتك على صلاتك', 'شكر النعمة', 'قبل أن تتكلم', 'ساعة بلا هاتف'].map((title, i) => ({
-    id: 40 - i, title, cover: i % 8, at: new Date(NOW.getTime() - i * 86_400_000 - 3_600_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], video: i === 1 || page === 'letter-video' ? 'aaaaaaaaaaa' : null, line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
+    id: 40 - i, title, cover: /^letters-scene-/.test(page) && !i ? Number(page.slice(14)) : [0, 8, 9, 11, 2, 10, 12, 5, 13, 7][i], at: new Date(NOW.getTime() - (page === 'letters-many' ? [0, 0, 0, 1, 2, 2, 3, 4, 5, 6][i] : i) * 86_400_000 - 3_600_000 - i * 60_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], video: i === 1 || page === 'letter-video' ? 'aaaaaaaaaaa' : null, line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
     body: [
       { k: 'p', s: 1, c: 0, a: 0, t: [['قد يحمّس الإنسان نفسه يومًا فيقرأ كثيرًا، ثم ينقطع أسابيع. ', 0], ['والأنفع أن يختار شيئًا يسيرًا يثبت عليه.', 1]] },
       { k: 'hadith', s: 1, c: 1, a: 0, t: [['أحبُّ الأعمالِ إلى اللهِ أدومُها وإن قلَّ. متفق عليه', 0]] },
@@ -1799,6 +1799,7 @@ function Page() {
     case 'library-drawer':
       return <Whole><ReaderScreen id={2832683} at={9} onOpen={noop} onMissing={noop} onBack={noop} onIndex={noop} /><LibraryDrawer visible id={2832683} onClose={noop} onRead={noop} /></Whole>;
     case 'letters':
+    case 'letters-many':
     case 'letters-second':
     case 'letters-empty':
     case 'letters-offline':
@@ -1816,12 +1817,13 @@ function Page() {
     case 'letter-large':
     case 'letter-video':
     case 'letter-share':
+    case 'letter-share-text':
     case 'letter-share-1':
     case 'letter-share-2':
     case 'letter-share-3':
     case 'letter-share-4':
     case 'letter-share-5':
-      return <Frame tab="letters" top={false}><Pressed ids={page === 'letter-words' ? ['letter-like', 'letter-others'] : page === 'letter-large' ? ['letter-larger', 'letter-larger', 'letter-save'] : []}><LetterScreen id={40} onBack={noop} /></Pressed>{page === 'letter-end' || page === 'letter-words' ? <ScrollTo id="letter-share-end" /> : null}{page.startsWith('letter-share') ? <ShareLetter letter={LETTERS_DEMO.letters[0]} first={Number(page.slice(13) || 0)} onClose={noop} /> : null}</Frame>;
+      return <Frame tab="letters" top={false}><Pressed ids={page === 'letter-words' ? ['letter-like', 'letter-others'] : page === 'letter-large' ? ['letter-larger', 'letter-larger', 'letter-save'] : []}><LetterScreen id={40} onBack={noop} /></Pressed>{page === 'letter-end' || page === 'letter-words' ? <ScrollTo id="letter-share-end" /> : null}{page.startsWith('letter-share') ? <ShareLetter letter={LETTERS_DEMO.letters[0]} first={page === 'letter-share-text' ? undefined : Number(page.slice(13) || 0)} onClose={noop} /> : null}</Frame>;
     case 'clips':
     case 'clips-sheet':
     case 'clips-time':
@@ -1973,6 +1975,7 @@ function Page() {
     case 'discover-some':
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /><GalleryDiscover some={page === 'discover-some'} /></Frame>;
     default:
+      if (page.startsWith('letters-scene-')) return <Frame tab="letters"><LettersScreen onOpen={noop} onAll={noop} /></Frame>;
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /></Frame>;
   }
 }

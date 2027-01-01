@@ -48,11 +48,13 @@ export interface LetterPage {
 
 /** The names of its notifications: the prayers' plan leaves them alone. */
 export const LETTER_ALERT = 'letter-';
-export const COVERS = 8;
+/** As many as src/ui/letters/scenes.ts has. */
+export const COVERS = 14;
 /** The words a reader may say to an article. */
 export const LETTER_WORDS = 4;
-/** The cards of the first page. */
-export const CARDS = 4;
+/** The days of the first page, and the most cards on it: a day may have more than one article (Mohamed, 1 Jan). */
+export const DAYS = 4;
+export const CARDS = 12;
 /** Kept on the phone for reading without the internet, beside what he saved. */
 export const KEPT = 20;
 
@@ -116,6 +118,63 @@ export const paraText = (p: LetterPara): string => p.t.map((r) => r[0]).join('')
 /** Minutes to read it, at 150 words a minute. */
 export const minutesOf = (l: Letter): number => Math.max(1, Math.round(l.body.reduce((n, p) => n + paraText(p).split(/\s+/).filter(Boolean).length, 0) / 150));
 export const saidOf = (l: Letter): number => l.words.reduce((a, b) => a + b, 0);
+
+/** An article among those of its day: which one it is, and of how many. */
+export interface DayCard {
+  readonly letter: Letter;
+  /** The place of its day in the row of days. */
+  readonly day: number;
+  readonly n: number;
+  readonly of: number;
+}
+const dayOf = (l: Letter) => {
+  const d = new Date(l.at);
+  return d.getFullYear() * 10_000 + d.getMonth() * 100 + d.getDate();
+};
+/** The articles of the last days, the newest first, by this phone's days. */
+export function dayCards(letters: readonly Letter[], days = DAYS, most = CARDS): readonly DayCard[] {
+  const kinds: number[] = [];
+  const near: { letter: Letter; day: number }[] = [];
+  for (const letter of letters) {
+    const key = dayOf(letter);
+    if (!kinds.includes(key)) {
+      if (kinds.length === days) break;
+      kinds.push(key);
+    }
+    if (near.length < most) near.push({ letter, day: kinds.indexOf(key) });
+  }
+  return near.map((x, i) => {
+    const same = near.filter((y) => y.day === x.day);
+    return { ...x, n: same.indexOf(near[i]!) + 1, of: same.length };
+  });
+}
+
+/**
+ * The article as a message (Mohamed, 1 Jan: «عاوز المقال يكون في الرسالة بحيث الناس تعرف تقراه»): every paragraph as it was written,
+ * the titles and the bold words between the stars that WhatsApp makes bold, then where it is from and the app's page on the store.
+ */
+export function letterMessage(l: Letter, words: { readonly from: string; readonly get: string; readonly watch: string }, url: string): string {
+  const bold = (s: string) => {
+    const [, before, inside, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(s)!;
+    // A star inside would end it early, and a line's end stops it.
+    return inside && !/[*\n]/.test(inside) ? `${before}*${inside}*${after}` : s;
+  };
+  const para = (p: LetterPara) => (p.k === 'h' ? bold(paraText(p)) : joined(p.t).map(([s, look]) => (look & BOLD ? bold(s) : s)).join(''));
+  return [
+    bold(l.title),
+    ...l.body.map(para),
+    ...(l.video ? [`${words.watch}\nhttps://youtu.be/${l.video}`] : []),
+    `${words.from}\n${words.get}\n${url}`,
+  ].join('\n\n');
+}
+/** Runs beside each other that are bold are one: two pairs of stars that touch are shown as stars. */
+const joined = (t: readonly LetterRun[]): LetterRun[] =>
+  t.reduce<LetterRun[]>((out, [s, look]) => {
+    const last = out[out.length - 1];
+    if (last && (last[1] & BOLD) === (look & BOLD)) out[out.length - 1] = [last[0] + s, last[1]];
+    else out.push([s, look]);
+    return out;
+  }, []);
 
 const SHARED = 130;
 /** The words under the title on the picture: his own line, or the beginning of the article, ended at a word. */

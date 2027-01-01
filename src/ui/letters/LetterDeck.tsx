@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import type { Letter } from '../../domain/letters';
+import { saidOf, type DayCard, type Letter } from '../../domain/letters';
 import { Icon } from '../components/Icon';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
@@ -19,7 +19,8 @@ const PEEK = 13;
 /** Under this height the title is written smaller, so that it never reaches the day. */
 const SHORT = 370;
 
-export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: readonly Letter[]; at: number; onAt: (n: number) => void; onOpen: (l: Letter) => void; height: number }) {
+/** The top card's cover moves; those behind wait still. On each: its place among its day's, how many said a word to it, and sharing. */
+export function LetterDeck({ cards: letters, at, onAt, onOpen, onShare, height }: { cards: readonly DayCard[]; at: number; onAt: (n: number) => void; onOpen: (l: Letter) => void; onShare: (l: Letter) => void; height: number }) {
   const { rtl, f, tokens: c } = useUi();
   const { w, day } = useLetters('no');
   const { width } = useWindowDimensions();
@@ -55,7 +56,10 @@ export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: rea
   const out = (rtl ? 1 : -1) * width * 1.15;
   return (
     <View testID="letter-deck" style={{ height: height + 2 * PEEK + 8 }} {...pan.panHandlers}>
-      {letters.map((l, k) => {
+      {letters.map(({ letter: l, n, of }, k) => {
+        // Far behind or gone past: nothing of it is seen.
+        if (k > at + 2 || k < at - 1) return null;
+        const said = saidOf(l);
         const d = day(l.at);
         const top = k === at;
         const behind = [k - 3, k - 2, k];
@@ -79,18 +83,27 @@ export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: rea
             ]}
           >
             <Pressable testID={`letter-card-${l.id}`} accessibilityRole="button" accessibilityLabel={`${l.title}، ${d.weekday} ${d.n} ${d.month}`} disabled={!top} onPress={() => onOpen(l)} style={styles.press}>
-              <View style={StyleSheet.absoluteFill}><Cover k={l.cover} shade id={`c${l.id}`} /></View>
+              <View style={StyleSheet.absoluteFill}><Cover k={l.cover} shade id={`c${l.id}`} moving={top} /></View>
               <View style={styles.dayRoom}><View style={styles.day}>
                 <View style={styles.dayHead}><Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.dayName}>{d.weekday}</Text></View>
                 <Text maxFontSizeMultiplier={1} style={styles.dayN}>{d.n}</Text>
                 <Text maxFontSizeMultiplier={1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.dayMonth}>{d.month}</Text>
-              </View></View>
+              </View>
+                {of > 1 ? <Text testID={`letter-nth-${l.id}`} maxFontSizeMultiplier={1.1} style={styles.nth}>{w.nth(f.num(n), f.num(of))}</Text> : null}
+              </View>
               <View style={styles.foot}>
                 <View style={styles.rtl}><Text testID={`letter-title-arabic-${l.id}`} maxFontSizeMultiplier={1.2} numberOfLines={height < SHORT ? 3 : 4} style={[styles.title, height < SHORT && styles.titleShort]}>{l.title}</Text></View>
                 <Text maxFontSizeMultiplier={1.2} style={styles.meta}>{tellOf(l, w, f)}</Text>
-                <View style={styles.read}>{l.video ? <Icon name="play" size={15} color="#1c3763" fill="#1c3763" /> : null}<Text maxFontSizeMultiplier={1.2} style={styles.readText}>{l.video && !l.body.length ? w.watch : w.read}</Text></View>
+                <View style={styles.row}>
+                  <View style={styles.read}>{l.video ? <Icon name="play" size={15} color="#1c3763" fill="#1c3763" /> : null}<Text maxFontSizeMultiplier={1.2} style={styles.readText}>{l.video && !l.body.length ? w.watch : w.read}</Text></View>
+                  <View style={styles.grow} />
+                  {said > 0 ? <View testID={`letter-card-said-${l.id}`} accessible accessibilityLabel={w.saidBy(f.num(said))} style={styles.said}><Icon name="heart" size={18} color="#FF8F9C" fill="#FF8F9C" /><Text maxFontSizeMultiplier={1.1} style={styles.saidText}>{f.num(said)}</Text></View> : null}
+                  {/* The share button's place: it is over the card, not in it, so that each is pressed alone. */}
+                  <View style={styles.shareRoom} />
+                </View>
               </View>
             </Pressable>
+            <Pressable testID={`letter-card-share-${l.id}`} accessibilityRole="button" accessibilityLabel={w.share} disabled={!top} onPress={() => onShare(l)} style={[styles.share, rtl ? { left: 20 } : { right: 20 }]}><Icon name="share" size={20} color="#FFFFFF" /></Pressable>
           </Animated.View>
         );
       })}
@@ -101,7 +114,14 @@ export function LetterDeck({ letters, at, onAt, onOpen, height }: { letters: rea
 const styles = StyleSheet.create({
   card: { position: 'absolute', top: 0, start: 4, end: 4, borderRadius: 28, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
   press: { flex: 1, borderRadius: 28, overflow: 'hidden' },
-  dayRoom: { padding: 14, paddingBottom: 0, alignItems: 'flex-start' },
+  dayRoom: { padding: 14, paddingBottom: 0, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  nth: { color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.42)', borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 2, fontFamily: FONTS.medium, fontSize: 13.5, lineHeight: 23 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  grow: { flex: 1 },
+  said: { minHeight: 44, borderRadius: 22, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.4)' },
+  saidText: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 15, lineHeight: 24 },
+  shareRoom: { width: 44, height: 44 },
+  share: { position: 'absolute', bottom: 18, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.4)' },
   day: { width: 72, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', paddingBottom: 5 },
   dayHead: { alignSelf: 'stretch', backgroundColor: '#C0392B', paddingHorizontal: 4, alignItems: 'center' },
   dayName: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 12.5, lineHeight: 23 },
@@ -112,6 +132,6 @@ const styles = StyleSheet.create({
   title: { color: '#FFFFFF', fontFamily: FONTS.bold, fontSize: 26, lineHeight: 38 },
   titleShort: { fontSize: 21, lineHeight: 31 },
   meta: { color: '#FFFFFF', opacity: 0.92, fontFamily: FONTS.regular, fontSize: 14.5, lineHeight: 23 },
-  read: { alignSelf: 'flex-start', marginTop: 6, minHeight: 44, borderRadius: 22, backgroundColor: '#FFFFFF', paddingHorizontal: 24, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
+  read: { minHeight: 44, borderRadius: 22, backgroundColor: '#FFFFFF', paddingHorizontal: 24, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
   readText: { color: '#1c3763', fontFamily: FONTS.bold, fontSize: 15.5 },
 });
