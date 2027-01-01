@@ -10,7 +10,7 @@
  * never cover each other at any width. Everything stands still under reduced motion.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type HostInstance } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { FONTS } from '../theme';
 import { LOOPS, useLoop } from './HomeTiles';
@@ -197,7 +197,7 @@ const LOOK: Record<BookKind, { top: string; bottom: string; dark: boolean }> = {
 };
 
 /** A book card: the scene behind, the title and its line in a soft label at the start side. */
-export function BookCard({ kind, title, sub, onPress, testID, still, lit = 0, rtl, wide = false }: {
+export function BookCard({ kind, title, sub, onPress, testID, still, lit = 0, rtl, wide = false, place }: {
   kind: BookKind;
   title: string;
   sub: string;
@@ -208,12 +208,16 @@ export function BookCard({ kind, title, sub, onPress, testID, still, lit = 0, rt
   lit?: number;
   rtl: boolean;
   wide?: boolean;
+  /** Where the tour finds it (ui/tour). */
+  place?: (node: HostInstance | null) => void;
 }) {
   const look = LOOK[kind];
   const [width, setWidth] = useState(0);
   const dir = { writingDirection: rtl ? 'rtl' : 'ltr' } as const;
   return (
     <Pressable
+      ref={place}
+      collapsable={false}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={`${title}، ${sub}`}

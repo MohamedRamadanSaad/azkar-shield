@@ -11,8 +11,6 @@ import { AllLettersScreen, LettersScreen } from '../../src/ui/letters/LettersScr
 import { LettersGuard } from '../../src/ui/letters/LettersGuard';
 import { TOUR_TEXT } from '../../src/i18n/tour';
 import { DiscoverSheet } from '../../src/ui/tour/DiscoverSheet';
-import { measureSpot } from '../../src/ui/tour/spots';
-import { Tour } from '../../src/ui/tour/Tour';
 import { cleanPage } from '../../src/domain/letters';
 import { LETTERS_TEXT } from '../../src/i18n/letters';
 import { FOCUS_TEXT } from '../../src/i18n/focus';
@@ -584,31 +582,6 @@ const galleryWeather = {
 };
 
 /** Made-up articles for the pictures: short sayings of the app's own, a hadith already in its books, and an ayah. */
-/** «جولة في التطبيق» as the shell shows it on home, `passed` stops on. */
-function GalleryTour({ passed }: { passed: number }) {
-  const { t, lang } = useUi();
-  const w = TOUR_TEXT[lang];
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setOn(true), 900);
-    return () => clearTimeout(timer);
-  }, []);
-  if (!on) return null;
-  return (
-    <Pressed ids={Array.from({ length: passed }, () => 'tour-next')}>
-      <Tour
-        onDone={noop}
-        steps={[
-          { id: 'mail', title: LETTERS_TEXT[lang].title, text: w.stops.mail, round: true, find: () => measureSpot('home-mail') },
-          { id: 'cards', title: w.cards, text: w.stops.cards, find: () => measureSpot('home-cards') },
-          { id: 'azkar', title: t.tabs.azkar, text: w.stops.azkar, round: true, find: () => measureSpot('tab-azkar') },
-          { id: 'quran', title: t.tabs.quran, text: w.stops.quran, round: true, find: () => measureSpot('tab-quran') },
-          { id: 'more', title: t.tabs.more, text: w.stops.more, round: true, find: () => measureSpot('tab-more') },
-        ]}
-      />
-    </Pressed>
-  );
-}
 
 /** «اكتشف درع المسلم», open over home. */
 function GalleryDiscover({ some }: { some: boolean }) {
@@ -691,7 +664,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
       {/* As AppShell: the pattern behind every page but the mushaf's paper. */}
       {!mushafPage ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
       {/* As AppShell: the occasion's bunting, and the moving words on home. */}
-      {decorNow && !mushafPage ? <DecorStrip decor={page === 'home-lanterns' ? { ...decorNow, shape: 'lanterns' } : page === 'home-stars' ? { ...decorNow, shape: 'stars', motion: 'strong' } : decorNow} dark={tokens.mode === 'dark'} rtl={rtl} hidden={page === 'celebration'} label="" onLantern={noop} /> : null}
+      {decorNow && !mushafPage ? <DecorStrip decor={page === 'home-lanterns' ? { ...decorNow, shape: 'lanterns' } : page === 'home-stars' ? { ...decorNow, shape: 'stars', motion: 'strong' } : decorNow} dark={tokens.mode === 'dark'} rtl={rtl} busy={page === 'celebration'} label="" onLantern={noop} /> : null}
       {page.startsWith('home-words') ? <WordsLine words={{ ...DEFAULT_NOTICES.words, on: true, motion: page === 'home-words-glow' ? 'glow' : 'pass', color: page === 'home-words-glow' ? 1 : 0, text: 'مسابقة حفظ جزء عمّ تبدأ أول رمضان إن شاء الله، سجّل من صفحة الأكاديميات' }} /> : null}
       {/* The calendar draws its own header (its views sit in the title row). */}
       {top && tab !== 'calendar' && tab !== 'hisn' ? (
@@ -741,6 +714,7 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'library', group: 'reading', label: LIBRARY_TEXT[uiLang].title, icon: 'books', color: SECTION_COLORS.library, badge: t.wird.newBadge, selected: tab === 'library', onPress: noop },
               { key: 'talib', group: 'programs' as const, label: t.talib.title, icon: 'book' as const, color: SECTION_COLORS.talib, selected: false, onPress: noop },
               { key: 'academy', group: 'programs' as const, label: t.academy, icon: 'school' as const, color: SECTION_COLORS.academy, selected: false, onPress: noop },
+              { key: 'clips', group: 'programs', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, selected: false, onPress: noop },
               { key: 'marqoom', group: 'programs' as const, label: t.marqoom.title, icon: 'world' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: noop },
               { key: 'ask', group: 'programs', label: LIBRARY_TEXT[uiLang].ask, icon: 'bookUpload', color: SECTION_COLORS.library, selected: false, onPress: noop },
               { key: 'calendar', group: 'tools', label: t.tabs.calendar, icon: 'calendar', color: SECTION_COLORS.calendar, selected: tab === 'calendar', onPress: noop },
@@ -749,7 +723,6 @@ function Frame({ tab, children, top = true, more = false, moreQuery }: { tab: 'h
               { key: 'kunuz', group: 'tools', label: t.kunuz.title, icon: 'world', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
               { key: 'about', group: 'app', label: t.about.title, icon: 'heart', color: SECTION_COLORS.heart, selected: false, onPress: noop },
               { key: 'share', group: 'app', label: t.about.share, icon: 'share', color: SECTION_COLORS.share, selected: false, onPress: noop },
-              { key: 'clips', group: 'app', label: t.clips.title, icon: 'headphones', color: SECTION_COLORS.clips, selected: false, onPress: noop },
               { key: 'tour', group: 'app', label: TOUR_TEXT[uiLang].replay, icon: 'compass', color: SECTION_COLORS.kunuz, selected: false, onPress: noop },
               { key: 'settings', group: 'app', label: t.tabs.settings, icon: 'settings', color: SECTION_COLORS.settings, selected: false, onPress: noop },
             ]}
@@ -1976,12 +1949,9 @@ function Page() {
           </View>
         </Frame>
       );
+    // The walk as it runs, in the whole app (tour.mjs goes through it).
     case 'tour':
-    case 'tour-cards':
-    case 'tour-azkar':
-    case 'tour-quran':
-    case 'tour-more':
-      return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /><GalleryTour passed={['tour', 'tour-cards', 'tour-azkar', 'tour-quran', 'tour-more'].indexOf(page)} /></Frame>;
+      return <><AppShell onRequestLocation={async () => null} onPreviewAdhan={noop} onStopPreview={noop} /></>;
     case 'discover':
     case 'discover-some':
       return <Frame tab="home"><HomeScreen weather={galleryWeather} onOpenTalib={noop} onOpenAzkar={noop} onOpenSection={noop} onOpenWird={noop} onOpenQuran={noop} /><GalleryDiscover some={page === 'discover-some'} /></Frame>;

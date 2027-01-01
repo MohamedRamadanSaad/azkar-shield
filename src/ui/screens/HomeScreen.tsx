@@ -1,7 +1,7 @@
 /** Home: dates, next prayer with a live countdown, today's times, the active shield and the azkar cards. */
 import { Chevron } from '../components/Chevron';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { userAzkar } from '../../domain/azkarCounts';
 import { NAWAWI } from '../../data/nawawi';
 import { PAGE_STARTS } from '../../data/quranMeta';
@@ -28,6 +28,7 @@ import { QuickCarousel, type QuickCard } from '../components/QuickCarousel';
 import { DISCOVERIES } from '../../domain/tour';
 import { TOUR_TEXT } from '../../i18n/tour';
 import { askDiscover } from '../tour/bus';
+import { scroller } from '../tour/reveal';
 import { spot } from '../tour/spots';
 import { TalibMark } from '../components/TalibScene';
 import { QuranStarIcon } from '../components/ColorIcons';
@@ -243,6 +244,11 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
   // How far the phone's text size may grow a row: on the narrowest phones not at all, for one line comes first.
   const rowScale = screenW < 360 ? 1 : 1.3;
 
+  // The tour brings its stops into view (ui/tour/reveal).
+  const page = useRef<ScrollViewInstance>(null);
+  const pageAt = useRef(0);
+  useEffect(() => scroller('home', { node: () => page.current, at: () => pageAt.current, to: (y) => page.current?.scrollTo({ y, animated: true }) }), []);
+
   return (
     <View style={s.root}>
     <ScrollView
@@ -250,10 +256,12 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={s.content}
       testID="home-screen"
+      ref={page}
       scrollEventThrottle={64}
       onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
       onContentSizeChange={(_, h) => setContentH(h)}
       onScroll={(e) => {
+        pageAt.current = e.nativeEvent.contentOffset.y;
         if (e.nativeEvent.contentOffset.y > 40 && !hintGone) {
           hintGone = true;
           setHintOff(true);
@@ -284,7 +292,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             {onOpenCalendar ? <Chevron testID="home-hijri-arrow" direction={rtl ? 'left' : 'right'} color={c.muted} size={18} /> : null}
           </Pressable>
           {/* «اكتشف درع المسلم» (Mohamed, 1 Jan, design ج): under the place's name, with how many are left to open. */}
-          <Pressable testID="home-discover" accessibilityRole="button" accessibilityLabel={TOUR_TEXT[lang].discoverOpen(toDiscover ? f.num(toDiscover) : null)} onPress={askDiscover} hitSlop={6} style={(st) => [s.discover, { backgroundColor: c.card }, pressed(st)]}>
+          <Pressable ref={spot('home-discover')} collapsable={false} testID="home-discover" accessibilityRole="button" accessibilityLabel={TOUR_TEXT[lang].discoverOpen(toDiscover ? f.num(toDiscover) : null)} onPress={askDiscover} hitSlop={6} style={(st) => [s.discover, { backgroundColor: c.card }, pressed(st)]}>
             <Icon name="compass" size={21} color={c.accent} strokeWidth={2} />
             {toDiscover ? (
               <View testID="home-discover-left" style={[s.discoverLeft, { borderColor: c.bg }]}>
@@ -327,7 +335,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
       </Pressable>
 
       <SectionLabel text={t.home.prayerTimes} color={c.muted} testID="home-sec-times" />
-      <View style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
+      <View ref={spot('home-times')} collapsable={false} style={[softCard(c, 20), s.list]} accessibilityLabel={t.home.prayerTimes}>
         {snapshot.prayers.map((p, i) => (
           <Pressable
             key={p.id}
@@ -448,7 +456,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
             <Chevron direction={rtl ? 'left' : 'right'} color={c.muted} size={16} />
           </Pressable>
           <View style={s.tileRow}>
-            <View style={s.wide}>
+            <View ref={spot('home-teach')} collapsable={false} style={s.wide}>
               <TeachTile testID="home-teach" rtl={rtl} stacked={narrowTiles} still={still} title={t.home.teach} sub={t.home.teachSub} onPress={() => onOpenQuran({ page: lastPage, listen: true })} />
             </View>
             {onOpenWird ? (
@@ -477,7 +485,7 @@ export function HomeScreen({ onOpenAzkar, onOpenWird, onOpenQuran, onOpenTalib, 
           <BookCard testID="home-tile-riyadh" kind="riyadh" wide rtl={rtl} still={still} title={t.riyadh.title} sub={t.home.riyadhSub} onPress={() => onOpenSection('riyadh')} />
           <View style={s.tileRow}>
             <BookCard testID="home-tile-hisn" kind="hisn" rtl={rtl} still={still} title={t.tabs.hisn} sub={t.home.hisnSub} onPress={() => onOpenSection('hisn')} />
-            <BookCard testID="home-tile-nawawi" kind="nawawi" rtl={rtl} still={still} lit={memo.done} title={t.nawawi.title} sub={t.nawawi.progress(f.num(memo.done), f.num(memo.total))} onPress={() => onOpenSection('nawawi')} />
+            <BookCard place={spot('home-nawawi')} testID="home-tile-nawawi" kind="nawawi" rtl={rtl} still={still} lit={memo.done} title={t.nawawi.title} sub={t.nawawi.progress(f.num(memo.done), f.num(memo.total))} onPress={() => onOpenSection('nawawi')} />
           </View>
         </Deferred>
       ) : null}

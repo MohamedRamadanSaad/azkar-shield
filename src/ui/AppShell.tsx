@@ -18,6 +18,7 @@ import { TOUR_TEXT } from '../i18n/tour';
 import { discover, type Discovery } from '../domain/tour';
 import { onAskDiscover } from './tour/bus';
 import { DiscoverSheet, type DiscoverLook } from './tour/DiscoverSheet';
+import { reveal, toTop } from './tour/reveal';
 import { measureSpot } from './tour/spots';
 import { Tour, type TourStep } from './tour/Tour';
 import type { HeadingSource } from '../services/heading';
@@ -47,7 +48,7 @@ import type { BeadsDhikr } from '../domain/beads';
 import { BeadsFan, type FanPick, type FanPlace } from './quick/BeadsFan';
 import { BeadsSheet } from './quick/BeadsSheet';
 import type { Quick } from '../domain/quick';
-import { MoreSheet } from './components/MoreSheet';
+import { moreSections, MoreSheet, WAVE_MS } from './components/MoreSheet';
 import { SparkleProvider } from './components/Sparkle';
 import { TabBar, type TabItem } from './components/TabBar';
 import { IconButton } from './components/IconButton';
@@ -172,6 +173,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     if (key === 'misbaha') setBeadsAt((o) => (o && o.x === p.x && o.w === p.w && o.bar === p.bar ? o : p));
   }, []);
   const closeMore = useCallback(() => setMoreOpen(false), []);
+  const moreIsOpen = useRef(false);
+  moreIsOpen.current = moreOpen;
   const moreAt = useRef(0);
   /** The page last opened from «المزيد», and how deep it is in the trail. */
   const fromMore = useRef<{ name: Route['name']; depth: number } | null>(null);
@@ -246,6 +249,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   }, [tourWaits]);
   const endTour = useCallback(() => {
     setTour(false);
+    // Home as it was: the menu it opened closes, and the page goes back to its top.
+    setMoreOpen(false);
+    toTop('home');
     updateSettings((x) => (x.tourSeen ? x : { ...x, tourSeen: true }));
   }, [updateSettings]);
   useEffect(() => {
@@ -349,6 +355,8 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
     // «البرامج» (Mohamed, 27 Dec): what goes on from day to day, «طالب العلم» and the academies with their contests.
     { key: 'talib', label: t.talib.title, icon: 'book' as const, group: 'programs' as const, color: SECTION_COLORS.talib, selected: isTalib(route), onPress: openTalib },
     { key: 'academy', label: t.academy, icon: 'school' as const, group: 'programs' as const, color: SECTION_COLORS.academy, selected: route.name === 'academy', onPress: () => go({ name: 'academy', view: { at: 'home' }, back: route.name === 'academy' ? route.back : route }) },
+    // «صوتيات إسلامية» (Mohamed, 1 Jan: «هسميها صوتيات إسلامية وهخليها في البرامج»).
+    { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'programs' as const, color: SECTION_COLORS.clips, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
     // «مرقوم» beside the academies, dimmed until it opens (Mohamed, 27 Dec).
     { key: 'marqoom', label: t.marqoom.title, icon: 'world' as const, group: 'programs' as const, art: <MarqoomIcon size={38} />, soon: t.marqoom.soon, selected: false, onPress: () => undefined },
     // «طلب نشر كتاب» (Mohamed, 29 Dec): the site's own page, where the owner's number is confirmed and the file is checked.
@@ -375,8 +383,6 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         void shareApp(t.about.shareMessage);
       },
     },
-    // «مختارات صوتية» (Mohamed, 28 Dec): out of the settings, just before them.
-    { key: 'clips', label: t.clips.title, icon: 'headphones' as const, group: 'app' as const, color: SECTION_COLORS.clips, selected: route.name === 'clips', onPress: () => go({ name: 'clips' }) },
     // «جولة في التطبيق» again, whenever he likes (Mohamed, 1 Jan).
     { key: 'tour', label: TOUR_TEXT[settings.language].replay, icon: 'compass' as const, group: 'app' as const, color: SECTION_COLORS.kunuz, selected: false, onPress: () => {
       setMoreOpen(false);
@@ -388,13 +394,34 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   ];
   const tw = TOUR_TEXT[settings.language];
   // The stops of the walk, each found where it stands when its turn comes. The mail's is passed over where the mail is away.
-  const tourSteps = (): TourStep[] => [
-    { id: 'mail', title: LETTERS_TEXT[settings.language].title, text: tw.stops.mail, round: true, find: () => (mailOk ? measureSpot('home-mail') : Promise.resolve(null)) },
-    { id: 'cards', title: tw.cards, text: tw.stops.cards, find: () => measureSpot('home-cards') },
-    { id: 'azkar', title: t.tabs.azkar, text: tw.stops.azkar, round: true, find: () => measureSpot('tab-azkar') },
-    { id: 'quran', title: t.tabs.quran, text: tw.stops.quran, round: true, find: () => measureSpot('tab-quran') },
-    { id: 'more', title: t.tabs.more, text: tw.stops.more, round: true, find: () => measureSpot('tab-more') },
-  ];
+  const inMore = async (key: string) => {
+    if (!moreIsOpen.current) {
+      setMoreOpen(true);
+      // Its tiles are still coming to their places until then.
+      await new Promise((ok) => setTimeout(ok, WAVE_MS + 250));
+    }
+    return reveal(`more-${key}`, 'more');
+  };
+  const tourSteps = (): TourStep[] => {
+    const tab = (key: 'azkar' | 'quran' | 'misbaha' | 'hisn' | 'more'): TourStep => ({ id: key, title: t.tabs[key], text: tw.stops[key], round: true, find: () => measureSpot(`tab-${key}`) });
+    const own = { ...tw.items, ...tw.tiles } as Readonly<Record<string, string | undefined>>;
+    const tiles = moreSections(moreItems()).flatMap((x) => x.items).filter((x) => !x.soon && own[x.key]);
+    return [
+      { id: 'mail', title: LETTERS_TEXT[settings.language].title, text: tw.stops.mail, round: true, find: () => (mailOk ? measureSpot('home-mail') : Promise.resolve(null)) },
+      { id: 'discover', title: tw.discover, text: tw.stops.discover, round: true, find: () => reveal('home-discover', 'home') },
+      { id: 'cards', title: tw.cards, text: tw.stops.cards, find: () => reveal('home-cards', 'home') },
+      { id: 'times', title: t.home.prayerTimes, text: tw.stops.times, find: () => reveal('home-times', 'home') },
+      { id: 'teach', title: t.home.teach, text: tw.stops.teach, find: () => reveal('home-teach', 'home') },
+      { id: 'nawawi', title: t.nawawi.title, text: tw.stops.nawawi, find: () => reveal('home-nawawi', 'home') },
+      tab('azkar'),
+      tab('quran'),
+      tab('misbaha'),
+      tab('hisn'),
+      tab('more'),
+      // «وكمان تفتح المزيد» (Mohamed, 1 Jan): it opens, and each of its pages in turn.
+      ...tiles.map((x, i): TourStep => ({ id: x.key, title: x.label, text: own[x.key]!, seen: i === 0, find: () => inMore(x.key) })),
+    ];
+  };
   const discoverLooks = (): Record<Discovery, DiscoverLook> => ({
     mail: { title: LETTERS_TEXT[settings.language].title, icon: 'mail', color: '#C8941E' },
     focus: { title: FOCUS_TEXT[settings.language].tab, icon: 'bulb', color: SECTION_COLORS.azkar },
@@ -476,7 +503,7 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
         {/* The geometric background (design أ), fixed behind every page but the mushaf's paper (Mohamed, 16 Dec). */}
         {route.name !== 'mushaf' && route.name !== 'libraryRead' ? <AppBackground dark={tokens.mode === 'dark'} bg={tokens.bg} tone={settings.backgroundTone} /> : null}
         {decorNow && route.name !== 'mushaf' && !noBar ? (
-          <DecorStrip decor={decorNow} dark={tokens.mode === 'dark'} rtl={rtl} hidden={party.on} label={DECOR_TEXT[settings.language].lantern} onLantern={decorNow.party === 'off' ? undefined : party.start} />
+          <DecorStrip decor={decorNow} dark={tokens.mode === 'dark'} rtl={rtl} busy={party.on} label={DECOR_TEXT[settings.language].lantern} onLantern={decorNow.party === 'off' ? undefined : party.start} />
         ) : null}
         {wordsNow && atHome ? <WordsLine words={wordsNow} /> : null}
         {!ownHeader ? (
