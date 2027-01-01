@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 /** The occasion's bunting, its celebration and the moving words (Mohamed, 1 Jan: ج, then ب, and the lantern brings it back). */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
@@ -32,9 +33,13 @@ it('the day’s first opening has the celebration, then the bunting stays; the l
   await waitFor(() => expect(screen.getByTestId('celebration')).toBeTruthy(), { timeout: 3000 });
   // A touch ends it.
   await press('celebration');
+  // While it goes up it takes no touch: the tabs under it work at once.
+  expect(screen.getByTestId('celebration').props.pointerEvents).toBe('none');
   await waitFor(() => expect(screen.queryByTestId('celebration')).toBeNull(), { timeout: 3000 });
   await wait(1000);
   expect(screen.queryByTestId('celebration')).toBeNull();
+  // It stands there by itself: nothing fades it that the phone could leave unseen (Mohamed's phone, 1 Jan).
+  for (let v = screen.getByTestId('decor-lantern').parent; v && v.props.testID !== 'decor-strip'; v = v.parent) expect((StyleSheet.flatten(v.props.style as never) as { opacity?: unknown } | undefined)?.opacity).toBeUndefined();
   await press('decor-lantern');
   await waitFor(() => expect(screen.getByTestId('celebration')).toBeTruthy());
   // On the other pages too, and not on the day's second opening.

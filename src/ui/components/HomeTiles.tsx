@@ -8,10 +8,10 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimension
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { FONTS, type Tokens } from '../theme';
 import { atEnd, physicalLeft, physicalRight } from '../sides';
+import { useResting } from '../calm';
 import { useUi } from '../useUi';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
  * Under Jest the endless loops would keep the test runner busy frame after frame (the build
@@ -21,7 +21,9 @@ export const LOOPS = typeof process === 'undefined' || !process.env.JEST_WORKER_
 
 /** 0 → 1 over `ms`, again and again (`yoyo`: back to 0 too). Held at 1 when still. */
 export function useLoop(ms: number, stillAsked: boolean, { yoyo = false, native = true, delay = 0 } = {}): Animated.Value {
-  const still = stillAsked || !LOOPS;
+  const resting = useResting();
+  // One that runs on the app's own thread gives way to what fills the screen (calm.ts).
+  const still = stillAsked || !LOOPS || (!native && resting);
   const v = useRef(new Animated.Value(still ? 1 : 0)).current;
   useEffect(() => {
     if (still) {
@@ -337,7 +339,8 @@ const styles = StyleSheet.create({
   teachTextStacked: { gap: 3 },
   badge: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 'auto', overflow: 'hidden' },
   section: { fontFamily: FONTS.bold, fontSize: 14, marginBottom: -6 },
-  hint: { position: 'absolute', bottom: 14 },
+  hint: { position: 'absolute', bottom: 14, overflow: 'hidden' },
+  hintWindow: { width: 24, height: 42, overflow: 'hidden' },
 });
 
 /**
@@ -355,27 +358,35 @@ export function ScrollHint({ color, still: stillAsked, rtl, testID = 'home-scrol
       return undefined;
     }
     v.setValue(0);
-    const run = Animated.loop(Animated.timing(v, { toValue: 1, duration: 3200, easing: Easing.linear, useNativeDriver: false }));
+    // By the phone itself, not by the app's thread on each frame: it runs for as long as home is at its top.
+    const run = Animated.loop(Animated.timing(v, { toValue: 1, duration: 3200, easing: Easing.linear, useNativeDriver: true }));
     run.start();
     return () => run.stop();
   }, [still]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shaft = v.interpolate({ inputRange: [0, 0.35, 1], outputRange: [34, 0, 0] });
-  const head = v.interpolate({ inputRange: [0, 0.3, 0.5, 1], outputRange: [24, 24, 0, 0] });
   const opacity = v.interpolate({ inputRange: [0, 0.6, 0.85, 1], outputRange: [1, 1, 0, 0] });
+  // A window that comes down over the arrow while the arrow stays in its place: it is drawn from its tail to its head.
+  const drawn = [0, 0.46, 1];
+  const window = v.interpolate({ inputRange: drawn, outputRange: [-HINT_H, 0, 0] });
+  const back = v.interpolate({ inputRange: drawn, outputRange: [HINT_H, 0, 0] });
   const lines = (w: number, o: number) => (
     <>
-      <AnimatedPath d="M12 3V37" stroke={color} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" fill="none" strokeDasharray="34 34" strokeDashoffset={shaft} />
-      <AnimatedPath d="M3.5 29L12 38.5L20.5 29" stroke={color} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray="24 24" strokeDashoffset={head} />
+      <Path d="M12 3V37" stroke={color} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" fill="none" />
+      <Path d="M3.5 29L12 38.5L20.5 29" stroke={color} strokeWidth={w} strokeOpacity={o} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </>
   );
   return (
     <Animated.View pointerEvents="none" testID={testID} style={[styles.hint, atEnd(rtl, 6), { opacity }]}>
-      <Svg width={24} height={42} viewBox="0 0 24 42">
-        {/* The glow: the same strokes, wide and faint, under the arrow. */}
-        {lines(9, 0.18)}
-        {lines(5.5, 0.3)}
-        {lines(3, 1)}
-      </Svg>
+      <Animated.View style={[styles.hintWindow, { transform: [{ translateY: window }] }]}>
+        <Animated.View style={{ transform: [{ translateY: back }] }}>
+          <Svg width={24} height={HINT_H} viewBox="0 0 24 42">
+            {/* The glow: the same strokes, wide and faint, under the arrow. */}
+            {lines(9, 0.18)}
+            {lines(5.5, 0.3)}
+            {lines(3, 1)}
+          </Svg>
+        </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }
+const HINT_H = 42;

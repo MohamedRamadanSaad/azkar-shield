@@ -3,13 +3,16 @@
  * lantern. A press on the lantern brings the celebration back. In the mushaf a small string alone, in the room that is
  * already there between its header and the page, so the ayat keep their size and nothing is over them.
  */
-import { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { Decor } from '../../domain/decor';
-import { useReducedMotion } from '../useBreath';
 import { Lantern, LanternGlow } from './art';
 import { Bunting, useWind, type Rope } from './Bunting';
 
+/**
+ * It is never hidden, not even for the celebration, whose night is over it: it used to fade away for it and back, and on
+ * Mohamed's phone it did not come back (1 Jan), leaving its room empty until the lantern was pressed.
+ */
 /** What the strip takes from the page; the lantern hangs a little under it. */
 export const STRIP_H = 38;
 export const LANTERN_H = 46;
@@ -22,12 +25,12 @@ export const STRIP_SHORT_H = 0;
 const LANTERN_SHORT_H = 32;
 const LINE = { light: '#7c5a1e', dark: '#d8c38c' } as const;
 
-export const DecorStrip = memo(function DecorStrip({ decor, dark, rtl, hidden, label, onLantern }: { decor: Decor; dark: boolean; rtl: boolean; hidden: boolean; label: string; onLantern?: () => void }) {
+export const DecorStrip = memo(function DecorStrip({ decor, dark, rtl, busy, label, onLantern }: { decor: Decor; dark: boolean; rtl: boolean; busy: boolean; label: string; onLantern?: () => void }) {
   const { width, height } = useWindowDimensions();
   const short = height < SHORT_SCREEN;
   const strip = short ? STRIP_SHORT_H : STRIP_H;
   const tall = short ? LANTERN_SHORT_H : LANTERN_H;
-  const clock = useWind(decor.motion !== 'still' && !hidden);
+  const clock = useWind(decor.motion !== 'still');
   const ropes = useMemo<readonly Rope[]>(() => {
     const mid = width / 2;
     return [
@@ -35,17 +38,6 @@ export const DecorStrip = memo(function DecorStrip({ decor, dark, rtl, hidden, l
       { from: [mid + (short ? 0 : 7), short ? 0 : 2], to: [width + 8, 0], ...(short ? { sag: 0, w: 9.5, h: 7.5 } : { sag: 7, w: 25, h: 28 }), k: 3 },
     ];
   }, [width, short]);
-  const still = useReducedMotion();
-  const seen = useRef(new Animated.Value(hidden ? 0 : 1, { useNativeDriver: Platform.OS !== 'web' })).current;
-  useEffect(() => {
-    if (still) {
-      seen.setValue(hidden ? 0 : 1);
-      return undefined;
-    }
-    const run = Animated.timing(seen, { toValue: hidden ? 0 : 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true });
-    run.start();
-    return () => run.stop();
-  }, [hidden, still, seen]);
   const force = decor.motion === 'strong' ? 1.5 : decor.motion === 'still' ? 0 : 1;
   const swing = useMemo(() => {
     const at = Array.from({ length: 49 }, (_, i) => i / 48);
@@ -57,15 +49,15 @@ export const DecorStrip = memo(function DecorStrip({ decor, dark, rtl, hidden, l
   const wide = (tall * 26) / 61;
   return (
     <View testID="decor-strip" pointerEvents="box-none" style={[styles.strip, { height: strip }]}>
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: seen }]}>
+      <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
         <Bunting ropes={ropes} shape={decor.shape} motion={decor.motion} clock={clock} width={width} height={strip + 8} line={dark ? LINE.dark : LINE.light} />
-        <Pressable testID="decor-lantern" accessibilityRole={onLantern ? 'button' : 'image'} accessibilityLabel={label} disabled={!onLantern || hidden} onPress={onLantern} hitSlop={{ left: 8, right: 8, bottom: 4 }} style={[styles.lantern, short ? { width: 26, left: rtl ? width - 24 : -2 } : { left: width / 2 - 20 }]}>
+        <Pressable testID="decor-lantern" accessibilityRole={onLantern ? 'button' : 'image'} accessibilityLabel={label} disabled={!onLantern || busy} onPress={onLantern} hitSlop={{ left: 8, right: 8, bottom: 4 }} style={[styles.lantern, short ? { width: 26, left: rtl ? width - 24 : -2 } : { left: width / 2 - 20 }]}>
           <Animated.View style={[styles.hang, { width: wide, height: tall }, swing]}>
             <Animated.View style={[styles.glow, { left: wide / 2 - 30, top: tall * 0.6 - 30, opacity: flicker }]}><LanternGlow size={60} id="strip" /></Animated.View>
             <Lantern h={tall} />
           </Animated.View>
         </Pressable>
-      </Animated.View>
+      </View>
     </View>
   );
 });

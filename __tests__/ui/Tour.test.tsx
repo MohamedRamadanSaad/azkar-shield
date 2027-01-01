@@ -3,12 +3,13 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { LANGS } from '../../src/domain/settings';
-import { cleanDiscovered, darkPath, discover, DISCOVERIES, holeOf, HOME_TOUR, placeTip } from '../../src/domain/tour';
+import { cleanDiscovered, clearOf, darkPath, discover, DISCOVERIES, holeOf, HOME_TOUR, placeTip, TILES } from '../../src/domain/tour';
 import { mergeSettings } from '../../src/domain/settings';
 import { TOUR_TEXT } from '../../src/i18n/tour';
 import { AppShell, TOUR_AFTER_MS, TOUR_AGAIN_MS } from '../../src/ui/AppShell';
 import { AzkarScreen, LAMP_TOUR_AFTER_MS } from '../../src/ui/screens/AzkarScreen';
 import { Tour, type TourStep } from '../../src/ui/tour/Tour';
+import { reveal, scroller, toTop } from '../../src/ui/tour/reveal';
 import * as spots from '../../src/ui/tour/spots';
 import { ALL_SHOWN, renderWithApp } from '../helpers';
 
@@ -17,7 +18,7 @@ const wait = (ms: number) => act(() => new Promise<void>((ok) => setTimeout(ok, 
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 const shell = <AppShell onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />;
 const found = (on: boolean) => {
-  jest.spyOn(spots, 'measureNode').mockImplementation(async () => (on ? { x: 120, y: 30, w: 44, h: 44 } : null));
+  jest.spyOn(spots, 'measureNode').mockImplementation(async () => (on ? { x: 0, y: 0, w: 400, h: 900 } : null));
   jest.spyOn(spots, 'measureSpot').mockImplementation(async (id) => (on ? (id === 'home-cards' ? { x: 16, y: 180, w: 328, h: 170 } : { x: 60, y: 690, w: 56, h: 50 }) : null));
 };
 const saved = (services: { saveSettings: jest.Mock }) => services.saveSettings.mock.calls.map((c) => c[0] as typeof ALL_SHOWN);
@@ -42,6 +43,21 @@ describe('the walk’s rules', () => {
     expect(placeTip({ x: 0, y: 2, w: 40, h: 10 }, 300, 260).top).toBeGreaterThanOrEqual(24);
   });
 
+  it('goes to the side with room, and never covers what is lit: a tall thing is lit in part', () => {
+    // In the upper half, but the words are too tall to stand under it.
+    expect(placeTip({ x: 0, y: 250, w: 52, h: 30 }, 568, 210)).toMatchObject({ under: true });
+    expect(placeTip({ x: 0, y: 250, w: 52, h: 30 }, 520, 210).under).toBe(false);
+    for (const hole of [{ x: 0, y: 142, w: 292, h: 320 }, { x: 0, y: 263, w: 106, h: 70 }, { x: 0, y: 225, w: 52, h: 52 }, { x: 0, y: 300, w: 90, h: 260 }]) {
+      for (const card of [150, 230]) {
+        const tip = placeTip(hole, 568, card);
+        const lit = clearOf(hole, tip, card);
+        expect(lit.h).toBeGreaterThanOrEqual(48);
+        if (tip.under) expect(lit.y + lit.h).toBeLessThanOrEqual(tip.top);
+        else expect(lit.y).toBeGreaterThanOrEqual(tip.top + card);
+      }
+    }
+  });
+
   it('lights a little more than the thing, within the screen, and the dark has one opening', () => {
     expect(holeOf({ x: 100, y: 30, w: 44, h: 44 }, 360, 800)).toEqual({ x: 94, y: 24, w: 56, h: 56 });
     expect(holeOf({ x: 0, y: 760, w: 360, h: 40 }, 360, 800)).toEqual({ x: 2, y: 754, w: 356, h: 44 });
@@ -57,7 +73,8 @@ describe('the walk’s rules', () => {
       expect(Object.keys(x).sort()).toEqual(Object.keys(w).sort());
       expect(Object.keys(x.stops).sort()).toEqual([...HOME_TOUR, 'lamp'].sort());
       expect(Object.keys(x.items).sort()).toEqual([...DISCOVERIES].sort());
-      for (const s of [...Object.values(x.stops), ...Object.values(x.items), x.next, x.skip, x.done, x.replay, x.discover, x.cards, x.tasmee, x.found]) {
+      expect(Object.keys(x.tiles).sort()).toEqual([...TILES].sort());
+      for (const s of [...Object.values(x.stops), ...Object.values(x.items), ...Object.values(x.tiles), x.next, x.skip, x.done, x.replay, x.discover, x.cards, x.tasmee, x.found]) {
         expect(s.trim().length).toBeGreaterThan(1);
         expect(s).not.toMatch(/·|\s{2}/);
       }
@@ -114,15 +131,23 @@ describe('the walk in the app', () => {
     expect(screen.queryByTestId('tour')).toBeNull();
     await wait(TOUR_AFTER_MS + 80);
     await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe('بريد درع المسلم'));
-    expect(screen.getByTestId('tour-count').props.children).toBe('١ من ٥');
-    const titles = ['بطاقات الرئيسية', 'الأذكار', 'القرآن الكريم', 'المزيد'];
-    for (const title of titles) {
+    expect(screen.getByTestId('tour-count').props.children).toBe('١ من ٢٤');
+    const next = async (title: string) => {
       await press('tour-next');
-      await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe(title));
-    }
+      await waitFor(() => expect(screen.getByTestId('tour-title').props.children).toBe(title), { timeout: 3000 });
+    };
+    for (const title of ['اكتشف درع المسلم', 'بطاقات الرئيسية', 'مواقيت اليوم', 'المصحف المعلّم', 'الأربعون النووية', 'الأذكار', 'القرآن الكريم', 'المسبحة', 'حصن المسلم', 'المزيد']) await next(title);
     expect(screen.getByTestId('tour-text').props.children).toBe(w.stops.more);
+    expect(screen.queryByTestId('more-sheet')).toBeNull();
+    // «وكمان تفتح المزيد»: it opens, and every page in it that is open has its stop, in the menu's order.
+    await next('ورد الختمة');
+    expect(screen.getByTestId('more-sheet')).toBeTruthy();
+    for (const title of ['الأحاديث', 'رياض الصالحين', 'المكتبة الإسلامية', 'طالب العلم', 'الأكاديميات والمسابقات', 'صوتيات إسلامية', 'طلب نشر كتاب', 'التقويم', 'القبلة', 'الإحصائيات', 'مكتبة المواقع الإسلامية', 'الإعدادات']) await next(title);
+    expect(screen.getByTestId('tour-count').props.children).toBe('٢٤ من ٢٤');
+    expect(screen.getByText(w.done)).toBeTruthy();
     await press('tour-next');
     await waitFor(() => expect(screen.queryByTestId('tour')).toBeNull());
+    expect(screen.queryByTestId('more-sheet')).toBeNull();
     expect(saved(services as never).some((s) => s.tourSeen)).toBe(true);
     await wait(TOUR_AFTER_MS + 80);
     expect(screen.queryByTestId('tour')).toBeNull();
@@ -159,7 +184,7 @@ describe('the walk in the app', () => {
     found(false);
     const { services } = await renderWithApp(shell, { settings: { ...ALL_SHOWN, tourSeen: false } });
     await wait(TOUR_AFTER_MS + 80);
-    await waitFor(() => expect(saved(services as never).some((s) => s.tourSeen)).toBe(true));
+    await waitFor(() => expect(saved(services as never).some((s) => s.tourSeen)).toBe(true), { timeout: 4000 });
     expect(screen.queryByTestId('tour-card')).toBeNull();
   });
 
@@ -184,6 +209,27 @@ describe('the walk in the app', () => {
     await renderWithApp(<AzkarScreen initialKind="m" />);
     await wait(LAMP_TOUR_AFTER_MS + 80);
     expect(screen.queryByTestId('tour')).toBeNull();
+  });
+});
+
+describe('a place of the tour that is off the page', () => {
+  it('is brought to the middle of it, and one that cannot be is passed over', async () => {
+    let y = 1400;
+    let at = 0;
+    const to = jest.fn((v: number) => ((y -= v - at), void (at = v)));
+    jest.spyOn(spots, 'measureNode').mockResolvedValue({ x: 0, y: 100, w: 360, h: 500 });
+    jest.spyOn(spots, 'measureSpot').mockImplementation(async () => ({ x: 10, y, w: 300, h: 100 }));
+    const gone = scroller('t', { node: () => null, at: () => at, to });
+    expect(await reveal('x', 't')).toEqual({ x: 10, y: 300, w: 300, h: 100 });
+    expect(to).toHaveBeenCalledWith(1100);
+    // Already in view: nothing moves.
+    await reveal('x', 't');
+    expect(to).toHaveBeenCalledTimes(1);
+    toTop('t');
+    expect(to).toHaveBeenLastCalledWith(0);
+    to.mockImplementation(() => undefined);
+    expect(await reveal('x', 't')).toBeNull();
+    gone();
   });
 });
 

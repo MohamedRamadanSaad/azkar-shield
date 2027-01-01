@@ -8,6 +8,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions 
 import type { Decor } from '../../domain/decor';
 import { fireworksPlan, SKY_S } from '../../domain/fireworks';
 import { useBackStep } from '../backSteps';
+import { useRestOthers } from '../calm';
 import { runThen } from '../motion';
 import { useReducedMotion } from '../useBreath';
 import { Bunting, useWind, type Rope } from './Bunting';
@@ -29,6 +30,9 @@ export function Celebration({ decor, label, onDone }: { decor: Decor; label: str
   const night = useRef(new Animated.Value(0, { useNativeDriver: native })).current;
   const [plan] = useState(() => fireworksPlan());
   const leaving = useRef(false);
+  /** It goes up by itself from then on, and the page under it is his: a press reaches the tabs at once. */
+  const [passing, setPassing] = useState(false);
+  useRestOthers();
   const gone = useRef(false);
   const coming = useRef<Animated.CompositeAnimation | null>(null);
   const done = useRef(onDone);
@@ -36,6 +40,7 @@ export function Celebration({ decor, label, onDone }: { decor: Decor; label: str
   const leave = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
+    setPassing(true);
     const ms = still ? 200 : UP_MS;
     coming.current?.stop();
     coming.current = Animated.parallel([
@@ -46,7 +51,13 @@ export function Celebration({ decor, label, onDone }: { decor: Decor; label: str
       if (!gone.current) done.current();
     });
   }, [down, night, still]);
-  useBackStep(true, leave);
+  useBackStep(!passing, leave);
+  // A press is answered before all else the app has to do; one that finds it already going ends it there and then.
+  const touched = () => {
+    if (leaving.current) return done.current();
+    setPassing(true);
+    leave();
+  };
   useEffect(() => {
     gone.current = false;
     return () => {
@@ -75,7 +86,7 @@ export function Celebration({ decor, label, onDone }: { decor: Decor; label: str
     ];
   }, [tall, width]);
   return (
-    <Pressable testID="celebration" accessibilityRole="button" accessibilityLabel={label} accessibilityViewIsModal onPress={leave} style={styles.over}>
+    <Pressable testID="celebration" pointerEvents={passing ? 'none' : 'auto'} accessibilityRole="button" accessibilityLabel={label} accessibilityViewIsModal={!passing} onPress={touched} style={styles.over}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.night, { opacity: night }]} />
       {decor.sky && !still ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: night }]}><Fireworks plan={plan} /></Animated.View> : null}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: still ? night : 1, transform: [{ translateY: down.interpolate({ inputRange: [0, 1], outputRange: [-tall * 1.35, 0] }) }] }]}>

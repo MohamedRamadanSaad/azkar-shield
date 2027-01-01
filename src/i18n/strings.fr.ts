@@ -1134,7 +1134,7 @@ export const fr: Strings = {
   marqoom: { title: 'Marqoom', soon: 'Bientôt' },
   /** «مختارات صوتية» (28 Dec). */
   clips: {
-    title: 'Sélection audio',
+    title: 'Audio islamique',
     lead: 'Des extraits audio choisis pour vous : écoutez-les, et utilisez ceux qui vous plaisent comme alarme avant la prière ou pour le rappel des adhkar.',
     refresh: 'Charger les nouveautés',
     loading: 'Chargement de la liste…',
@@ -1394,8 +1394,8 @@ export const fr: Strings = {
       less: 'Une minute de moins',
       more: 'Une minute de plus',
       sound: 'Son',
-      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Sélection audio', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
-      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Depuis la page « Sélection audio » dans Plus', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
+      sounds: { adhan: 'Adhan', takbir: 'Takbir', suggested: 'Audio islamique', ringtone: 'Sonnerie du téléphone', file: 'Fichier audio' },
+      soundHints: { adhan: 'Le muezzin choisi dans les réglages', takbir: 'Les deux premiers takbirs du muezzin choisi', suggested: 'Depuis la page « Audio islamique » dans Plus', ringtone: 'Choisie parmi les sonneries du téléphone', file: 'Depuis les fichiers du téléphone' },
       notPicked: 'Non choisi',
       pick: 'Choisir',
       duration: 'Durée',

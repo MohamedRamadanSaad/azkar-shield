@@ -10,8 +10,10 @@
  * Tapping outside, or Android back, closes it.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { runThen } from '../motion';
+import { scroller } from '../tour/reveal';
+import { spot } from '../tour/spots';
 import { atEnd } from '../sides';
 import { FONTS, type Tokens } from '../theme';
 import { ColorTile, SECTION_COLORS } from './ColorTile';
@@ -196,6 +198,11 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
 
   // The search row: no room while closed, a row of its own while open.
   const row = useRef(new Animated.Value(initialQuery !== undefined ? 1 : 0)).current;
+  // The tour brings each tile into view (ui/tour/reveal).
+  const list = useRef<ScrollViewInstance>(null);
+  const listAt = useRef(0);
+  useEffect(() => scroller('more', { node: () => list.current, at: () => listAt.current, to: (y) => list.current?.scrollTo({ y, animated: true }) }), []);
+
   const toggleSearch = () => {
     const open = !searching;
     setSearching(open);
@@ -252,10 +259,11 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
         <View>
         <ScrollView
           testID="more-sheet-list"
+          ref={list}
           style={{ maxHeight: listRoom(height, room, searching) }}
           onLayout={(e) => { const view = e.nativeEvent.layout.height; setSeen((v) => ({ ...v, view })); }}
           onContentSizeChange={(_w, content) => setSeen((v) => ({ ...v, content }))}
-          onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; setSeen((v) => ({ ...v, y })); }}
+          onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; listAt.current = y; setSeen((v) => ({ ...v, y })); }}
           scrollEventThrottle={32}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -274,6 +282,8 @@ export function MoreSheet({ items, labels, onClose, tokens: c, rtl, initialQuery
               {s.items.map((it) => (
                 <Animated.View key={it.key} testID={`more-tile-${it.key}`} style={[{ width: cols === 4 ? '25%' : '33.333%' }, tileStyle(tiles.get(it.key))]}>
                   <Pressable
+                    ref={spot(`more-${it.key}`)}
+                    collapsable={false}
                     testID={`more-${it.key}`}
                     accessibilityRole="button"
                     accessibilityState={{ selected: it.selected, disabled: !!it.soon }}

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path, Rect as Box } from 'react-native-svg';
-import { darkPath, holeOf, placeTip, type Rect } from '../../domain/tour';
+import { clearOf, darkPath, holeOf, placeTip, type Rect } from '../../domain/tour';
 import { TOUR_TEXT } from '../../i18n/tour';
 import { FONTS, GOLD, nastaliq } from '../theme';
 import { useReducedMotion } from '../useBreath';
@@ -20,6 +20,8 @@ export interface TourStep {
   readonly find: () => Promise<Rect | null>;
   /** A round thing (an icon, a tab) is lit round; a card keeps its corners. */
   readonly round?: boolean;
+  /** Something opens on the way to it: the screen is not darkened until it is found, so that the opening is seen. */
+  readonly seen?: boolean;
 }
 
 interface Props {
@@ -39,7 +41,7 @@ export function Tour({ steps, onDone }: Props) {
   const width = Math.max(window.width, glass.width);
   const height = Math.max(window.height, glass.height);
   const [at, setAt] = useState(0);
-  const [hole, setHole] = useState<Rect | null>(null);
+  const [found, setHole] = useState<Rect | null>(null);
   const [tall, setTall] = useState(CARD_ROOM);
   const still = useReducedMotion();
   const seen = useRef(new Animated.Value(0, { useNativeDriver: Platform.OS !== 'web' })).current;
@@ -65,7 +67,8 @@ export function Tour({ steps, onDone }: Props) {
   const step = steps[at];
   if (!step) return null;
   const last = at >= steps.length - 1;
-  const tip = hole ? placeTip(hole, height, tall) : null;
+  const tip = found ? placeTip(found, height, tall) : null;
+  const hole = found && tip ? clearOf(found, tip, tall) : null;
   const round = hole ? (step.round ? Math.min(hole.w, hole.h) / 2 : 22) : 0;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onDone} statusBarTranslucent navigationBarTranslucent>
@@ -73,7 +76,7 @@ export function Tour({ steps, onDone }: Props) {
         {/* Drawn by the screen's own measures, from its left in every language. */}
         <Pressable testID="tour-dark" accessible={false} importantForAccessibility="no" style={styles.ground} onPress={() => undefined}>
           <Svg width={width} height={height}>
-            <Path d={hole ? darkPath(width, height, hole, round) : `M0 0H${width}V${height}H0Z`} fill={DARK} fillRule="evenodd" />
+            <Path d={hole ? darkPath(width, height, hole, round) : `M0 0H${width}V${height}H0Z`} fill={hole || !step.seen ? DARK : 'none'} fillRule="evenodd" />
             {hole ? <Box x={hole.x} y={hole.y} width={hole.w} height={hole.h} rx={round} ry={round} fill="none" stroke={GOLD.base} strokeWidth={2.5} /> : null}
           </Svg>
         </Pressable>
