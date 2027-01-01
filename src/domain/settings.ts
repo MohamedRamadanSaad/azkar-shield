@@ -21,7 +21,7 @@ import { cleanLibrary, DEFAULT_LIBRARY } from './library';
 import { cleanPins } from './beads';
 import { cleanQuick } from './quick';
 import { HISN } from '../data/hisn';
-import { DEFAULT_MUEZZIN, MUEZZINS } from '../data/muezzins';
+import { DEFAULT_MUEZZIN, MUEZZINS, VOICES } from '../data/muezzins';
 import { cleanDiscovered } from './tour';
 import type { AlertMode, Appearance, AzkarReminder, BackgroundTone, Lang, MuezzinId, PickedSound, PrayerAdhan, PrayerId, PreAlarm, PreAlarmSound, SessionKind, Settings, SunriseAlert, WidgetShow, WidgetStyle, WidgetTheme } from './types';
 import { BACKGROUND_TONES, WIDGET_STYLES } from './types';
@@ -31,7 +31,8 @@ export const RIYADH = { latitude: 24.7136, longitude: 46.6753, label: 'الري�
 
 export const WIDGET_THEMES: readonly WidgetTheme[] = ['dark', 'light'];
 
-export const SETTINGS_VERSION = 9;
+export const SETTINGS_VERSION = 10;
+export const DEFAULT_FAJR_ADHAN: PrayerAdhan = { source: 'muezzin', muezzin: 'october' };
 export const SUNRISE_ALERTS: readonly SunriseAlert[] = ['notify', 'vibrate', 'silent'];
 export const REMINDER_MINUTES = { min: 0, max: 120 } as const;
 export const LANGS: readonly Lang[] = ['ar', 'en', 'fr', 'de', 'pt', 'ur'];
@@ -91,7 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   adhanSource: 'muezzin',
   adhanFile: null,
   adhanSeconds: 0,
-  prayerAdhan: { fajr: null, dhuhr: null, asr: null, maghrib: null, isha: null },
+  // Fajr has an adhan of its own from the start: Sheikh Mohamed Omran's (Mohamed, 1 Jan).
+  prayerAdhan: { fajr: DEFAULT_FAJR_ADHAN, dhuhr: null, asr: null, maghrib: null, isha: null },
   preAlarms: NO_PRE_ALARMS,
   reminders: {
     m: { on: true, anchor: 'after', minutes: 15 },
@@ -296,7 +298,7 @@ export function mergeSettings(raw: unknown): Settings {
     adhanSource: s.adhanSource === 'file' && cleanPick(s.adhanFile) ? 'file' : 'muezzin',
     adhanFile: cleanPick(s.adhanFile),
     adhanSeconds: ADHAN_SECONDS.includes(s.adhanSeconds as number) ? (s.adhanSeconds as number) : 0,
-    prayerAdhan: cleanPrayerAdhans(s.prayerAdhan),
+    prayerAdhan: migrateFajrAdhan(s),
     preAlarms: cleanPreAlarms(s.preAlarms, cleanKept(s.clips)),
     widgetTheme: s.widgetTheme && WIDGET_THEMES.includes(s.widgetTheme) ? s.widgetTheme : 'dark',
     widgetFont: cleanWidgetFont(s.widgetFont),
@@ -329,9 +331,21 @@ export function cleanPrayerAdhan(raw: unknown): PrayerAdhan | null {
   return file ? { source: 'file', file } : null;
 }
 
+/**
+ * Sheikh Mohamed Omran's adhan becomes Fajr's on every phone, once, with the update to version 10 (Mohamed, 1 Jan: «المرة
+ * الجاية بس»). It is kept with the new version, so whoever changes it afterwards keeps his choice for good.
+ */
+function migrateFajrAdhan(s: Partial<Settings>): Record<PrayerId, PrayerAdhan | null> {
+  const kept = cleanPrayerAdhans(s.prayerAdhan);
+  const beforeV10 = typeof s.settingsVersion !== 'number' || s.settingsVersion < 10;
+  return beforeV10 ? { ...kept, fajr: DEFAULT_FAJR_ADHAN } : kept;
+}
+
 function cleanPrayerAdhans(raw: unknown): Record<PrayerId, PrayerAdhan | null> {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  return Object.fromEntries(PRAYER_IDS.map((id) => [id, cleanPrayerAdhan(o[id])])) as Record<PrayerId, PrayerAdhan | null>;
+  // A Fajr adhan is kept for Fajr alone.
+  const fits = (id: PrayerId, a: PrayerAdhan | null) => (a?.source === 'muezzin' && id !== 'fajr' && !VOICES.some((m) => m.id === a.muezzin) ? null : a);
+  return Object.fromEntries(PRAYER_IDS.map((id) => [id, fits(id, cleanPrayerAdhan(o[id]))])) as Record<PrayerId, PrayerAdhan | null>;
 }
 
 export function cleanPreAlarm(p: unknown, clips: readonly KeptClip[] = []): PreAlarm {
@@ -433,7 +447,8 @@ function mergeVibration(raw: unknown): Settings['vibration'] {
 
 function migrateMuezzin(raw: unknown): MuezzinId {
   const id = typeof raw === 'string' ? (MUEZZIN_MOVES[raw] ?? raw) : '';
-  return MUEZZINS.some((m) => m.id === id) ? (id as MuezzinId) : DEFAULT_MUEZZIN;
+  // The voice of every prayer is never an adhan that is Fajr's alone.
+  return VOICES.some((m) => m.id === id) ? (id as MuezzinId) : DEFAULT_MUEZZIN;
 }
 
 /**

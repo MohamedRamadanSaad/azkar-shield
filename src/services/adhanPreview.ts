@@ -5,6 +5,9 @@ import type { MuezzinId } from '../domain/types';
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const PREVIEW_SOURCES: Record<MuezzinId, number> = {
   mulla: require('../../assets/sounds/adhan_mulla_short.mp3'),
+  // «أذان للفجر»: the opening of that very recording, which Mulla's takbir was cut from.
+  fajr: require('../../assets/sounds/adhan_mulla_short.mp3'),
+  october: require('../../assets/sounds/adhan_october_short.mp3'),
   surayhi: require('../../assets/sounds/adhan_surayhi_short.mp3'),
   abdulbasit: require('../../assets/sounds/adhan_abdulbasit_short.mp3'),
   qassas: require('../../assets/sounds/adhan_qassas_short.mp3'),

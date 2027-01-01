@@ -11,6 +11,8 @@ export type MosqueScene = 'haram' | 'madinah' | 'egypt' | 'plain';
 
 const SCENES: Record<MuezzinId, MosqueScene> = {
   mulla: 'haram',
+  fajr: 'haram',
+  october: 'egypt',
   surayhi: 'madinah',
   qassas: 'madinah',
   abdulbasit: 'egypt',

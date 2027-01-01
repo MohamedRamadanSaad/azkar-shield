@@ -133,9 +133,30 @@ describe('settings', () => {
     expect(mergeSettings({ settingsVersion: 8, fontSize: 19 }).fontSize).toBe(23); // never changed
     expect(mergeSettings({ settingsVersion: 8, fontSize: 21 }).fontSize).toBe(21);
     expect(mergeSettings({ settingsVersion: 9, fontSize: 19 }).fontSize).toBe(19); // chosen after the change
-    expect(mergeSettings({}).settingsVersion).toBe(9);
+    expect(mergeSettings({}).settingsVersion).toBe(10);
     // Silent sunrise chosen from version 5 on is kept.
     expect(mergeSettings({ settingsVersion: 5, sunrise: { alert: 'silent', showInWidget: false } }).sunrise.alert).toBe('silent');
+  });
+
+  it('makes Sheikh Mohamed Omran\u2019s adhan Fajr\u2019s on every phone, once, and then leaves it to its owner (Mohamed, 1 Jan)', () => {
+    const omran = { source: 'muezzin', muezzin: 'october' };
+    const none = { dhuhr: null, asr: null, maghrib: null, isha: null };
+    // A new install, and every phone that has the app: whatever its voice, and whatever its Fajr was.
+    expect(DEFAULT_SETTINGS.prayerAdhan).toEqual({ fajr: omran, ...none });
+    for (const settingsVersion of [undefined, 1, 7, 9])
+      for (const fajr of [null, { source: 'muezzin', muezzin: 'tobar' }, { source: 'file', file: { uri: 'content://x', name: 'x' } }]) {
+        const s = mergeSettings({ settingsVersion, muezzin: 'surayhi', alerts: { ...DEFAULT_SETTINGS.alerts, fajr: 'silent' }, prayerAdhan: { ...none, fajr, asr: { source: 'muezzin', muezzin: 'tobar' } } } as never);
+        expect(s.prayerAdhan.fajr).toEqual(omran);
+        // Fajr\u2019s adhan alone: the voice, the other prayers, and a Fajr kept silent are as they were.
+        expect([s.muezzin, s.prayerAdhan.asr, s.prayerAdhan.isha, s.alerts.fajr]).toEqual(['surayhi', { source: 'muezzin', muezzin: 'tobar' }, null, 'silent']);
+      }
+    // Changed after that, it is his: opened again and again, it is not touched.
+    for (const fajr of [null, { source: 'muezzin', muezzin: 'tobar' }, { source: 'muezzin', muezzin: 'fajr' }]) {
+      let s = mergeSettings({ settingsVersion: 9 } as never);
+      s = { ...s, prayerAdhan: { ...s.prayerAdhan, fajr } } as typeof s;
+      for (let open = 0; open < 3; open++) s = mergeSettings(JSON.parse(JSON.stringify(s)));
+      expect(s.prayerAdhan.fajr).toEqual(fajr);
+    }
   });
 
   it('rejects impossible coordinates', () => {
