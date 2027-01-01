@@ -1,114 +1,213 @@
 /**
- * «مختارات صوتية» (Mohamed, 28 Dec), in «المزيد» before the settings: the sounds he offers for the alarms, from the
- * panel of sabil-elmomneen.org. Each is heard here, and «اجعله منبهًا» puts it on an alarm (ClipAlarmSheet).
+ * «مختارات صوتية» (Mohamed, 28 Dec and 1 Jan; board «clips», design ب), in «المزيد» before the settings: the sounds he
+ * offers, from the panel of sabil-elmomneen.org, under the parts he names there. A clip is heard at once without bringing
+ * it whole, a touch on its wave
+ * goes to any moment of it, the next follows it, and it plays on with the phone locked (services/clipPlayer). The bell puts it on an
+ * alarm (ClipAlarmSheet); the arrow keeps it on the phone for when there is no internet.
  */
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { prayerVibration } from '../../../modules/prayer-vibration';
-import { clipWords, usesOf, type Clip } from '../../domain/clips';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { alertSound } from '../../data/alertSounds';
+import { clipWords, groupColor, shownClips, usesOf, type Clip } from '../../domain/clips';
+import { isRtl } from '../../domain/types';
+import { CLIP_PLAYER_TEXT } from '../../i18n/clipPlayer';
 import { comma } from '../../i18n/format';
+import { clipPlayer, playClips, seekClip, stopClip, toggleClip } from '../../services/clipPlayer';
+import { clipUrl } from '../../services/clips';
 import { useApp } from '../../state/AppState';
 import { ClipAlarmSheet, useAlarmWords } from '../clips/ClipAlarmSheet';
+import { ClipWave } from '../clips/ClipWave';
 import { useClips } from '../clips/useClips';
+import { BottomSheet } from '../components/BottomSheet';
 import { Icon } from '../components/Icon';
-import { FONTS, MIN_TOUCH, RADIUS, softCard } from '../theme';
+import { FONTS, MIN_TOUCH, softCard } from '../theme';
 import { useUi } from '../useUi';
+
+/** The play button's mark, on white over every part's colour. */
+const COVER_INK = '#14213D';
+
+/** What is heard and how it goes, without its place: the rows are not drawn again each half second. */
+const heard = () => {
+  const { track, state } = clipPlayer.state();
+  return track ? `${state} ${track.id}` : '';
+};
 
 export function ClipsScreen() {
   const { settings } = useApp();
   const { t, f, lang, tokens: c } = useUi();
-  const w = t.clips;
-  const { clips, state, refresh, get, getting, failed } = useClips(true);
+  const [w, p] = [t.clips, CLIP_PLAYER_TEXT[lang]];
+  const { clips, groups, state, refresh, get, drop, getting, got, failed } = useClips(true);
   const alarms = useAlarmWords();
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [state0, current] = useSyncExternalStore(clipPlayer.subscribe, heard).split(' ');
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Clip | null>(null);
+  useEffect(() => stopClip, []);
 
-  // The button goes back to «استماع» when the sound ends by itself.
-  useEffect(() => {
-    if (!playing) return;
-    const watch = setInterval(() => {
-      if (!prayerVibration.playingAlarm()) setPlaying(null);
-    }, 1500);
-    return () => clearInterval(watch);
-  }, [playing]);
-  useEffect(() => () => prayerVibration.stopSound(), []);
-
-  const listen = async (clip: Clip) => {
-    prayerVibration.stopSound();
-    setPlaying(null);
-    if (playing === clip.id) return;
-    const sound = await get(clip);
-    if (!sound) return;
-    const { name, about } = clipWords(clip, lang);
-    prayerVibration.playSound({ ...sound, seconds: 0, title: name, body: about });
-    setPlaying(clip.id);
+  // A part that was taken away meanwhile leaves «الكل».
+  const group = groups.some((g) => g.id === chosen) ? chosen : null;
+  const shown = useMemo(() => shownClips(clips, group, query, lang), [clips, group, query, lang]);
+  const kept = (clip: Clip) => settings.clips.find((k) => k.id === clip.id);
+  /** From this place of it, and the others of the page after it. */
+  const start = (clip: Clip, at = 0) => {
+    const from = shown.slice(shown.indexOf(clip));
+    void playClips(
+      from.map((x) => {
+        const { name, about } = clipWords(x, lang);
+        return { id: x.id, source: alertSound(x.id)?.raw ?? kept(x)?.uri ?? clipUrl(x.id), title: name, artist: about || w.title, secs: x.secs };
+      }),
+      at,
+    );
   };
-  const time = (secs: number) => `${f.num(Math.floor(secs / 60))}:${secs % 60 < 10 ? f.num(0) : ''}${f.num(secs % 60)}`;
-  const chosen = clips.find((x) => x.id === open);
+  const play = (clip: Clip) => (current === clip.id && state0 !== 'failed' ? toggleClip() : start(clip));
+  const seek = (clip: Clip, to: number) => (current === clip.id && state0 !== 'failed' ? seekClip(to * clipPlayer.state().length) : start(clip, to));
   const loading = state === 'loading';
-  const status = loading ? w.loading : state === 'offline' ? w.offline : state === 'fresh' ? w.fresh : '';
+  const status = loading && !clips.length ? w.loading : state === 'offline' ? w.offline : '';
+  const alarm = clips.find((x) => x.id === open);
+
+  const row = (clip: Clip) => {
+    const { name, about } = clipWords(clip, lang);
+    const uses = usesOf(clip.id, settings);
+    const where = [...uses.prayers.map((x) => `${w.before(t.prayers[x])} ${alarms.prayer(x).clock}`), ...uses.azkar.map((k) => `${t.azkarTitle[k]} ${alarms.azkar(k).clock}`)];
+    const mine = current === clip.id;
+    const on = mine && (state0 === 'playing' || state0 === 'loading');
+    const coming = getting === clip.id;
+    // The app's own clip is on every phone.
+    const own = alertSound(clip.id) !== null;
+    const here = own || kept(clip) !== undefined;
+    return (
+      <View testID={`clip-${clip.id}`} style={[softCard(c, 20), styles.card]}>
+        <View style={[styles.cover, { backgroundColor: groupColor(clip.group) }]}>
+          <Pressable testID={`clip-play-${clip.id}`} accessibilityRole="button" accessibilityLabel={on ? p.pause(name) : p.play(name)} accessibilityState={{ busy: mine && state0 === 'loading' }} onPress={() => play(clip)} style={styles.play}>
+            {mine && state0 === 'loading' ? <ActivityIndicator color={COVER_INK} /> : <Icon name={on ? 'pause' : 'play'} size={22} color={COVER_INK} fill={COVER_INK} />}
+          </Pressable>
+          <View style={styles.grow}>
+            <Text style={styles.name}>{name}</Text>
+            {about ? <Text testID={`clip-about-${clip.id}`} style={styles.about}>{about}</Text> : null}
+          </View>
+        </View>
+        <ClipWave id={clip.id} name={name} secs={clip.secs} wave={clip.wave} onSeek={(to) => seek(clip, to)}>
+          <Pressable testID={`clip-use-${clip.id}`} accessibilityRole="button" accessibilityLabel={`${w.use}${comma(lang)}${name}`} onPress={() => setOpen(clip.id)} style={styles.use}>
+            <Icon name="bell" size={18} color={c.accent} />
+            <Text style={[styles.useText, { color: c.accent }]}>{w.use}</Text>
+          </Pressable>
+          <Pressable
+            testID={`clip-keep-${clip.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={here ? p.onPhone(name) : p.download(name)}
+            accessibilityState={{ busy: coming, disabled: own || (here && where.length > 0) }}
+            // One an alarm uses stays on the phone; one is brought at a time.
+            disabled={own || (here && where.length > 0) || (!here && getting !== null)}
+            onPress={() => (here ? setAsking(clip) : void get(clip))}
+            style={styles.side}
+          >
+            {coming ? got > 0 ? <Text maxFontSizeMultiplier={1.1} style={[styles.got, { color: c.accent }]}>{f.percent(got)}</Text> : <ActivityIndicator size="small" color={c.accent} /> : <Icon name={here ? 'check' : 'download'} size={20} color={here ? c.accent : c.muted} />}
+          </Pressable>
+        </ClipWave>
+        {failed === clip.id || (mine && state0 === 'failed') ? <Text testID={`clip-failed-${clip.id}`} accessibilityRole="alert" style={[styles.line, { color: c.ink }]}>{failed === clip.id ? w.failed : p.failed}</Text> : null}
+        {where.length ? <Text testID={`clip-uses-${clip.id}`} style={[styles.line, styles.uses, { color: c.accent }]}>{w.inUse(where.join(comma(lang)))}</Text> : null}
+      </View>
+    );
+  };
+  const tab = (id: string | null, name: string) => {
+    const on = group === id;
+    return (
+      <Pressable key={id ?? 'all'} testID={`clip-tab-${id ?? 'all'}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setChosen(id)} style={[styles.tab, { backgroundColor: on ? c.accent : c.card, borderColor: on ? c.accent : c.line }]}>
+        <Text style={[styles.tabText, { color: on ? c.onAccent : c.ink }]}>{name}</Text>
+      </Pressable>
+    );
+  };
 
   return (
-    <ScrollView testID="clips-screen" contentContainerStyle={styles.body}>
-      <Text style={[styles.lead, { color: c.muted }]}>{w.lead}</Text>
-      <Pressable testID="clips-refresh" accessibilityRole="button" accessibilityState={{ busy: loading }} disabled={loading} onPress={() => void refresh()} style={[styles.refresh, { borderColor: c.accent }]}>
-        {loading ? <ActivityIndicator size="small" color={c.accent} /> : <Icon name="restart" size={18} color={c.accent} />}
-        <Text style={[styles.refreshText, { color: c.accent }]}>{w.refresh}</Text>
-      </Pressable>
-      <Text testID="clips-status" accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{status}</Text>
-      {clips.length === 0 && !loading ? <Text style={[styles.lead, { color: c.muted }]}>{w.empty}</Text> : null}
-      {clips.map((clip) => {
-        const { name, about } = clipWords(clip, lang);
-        const uses = usesOf(clip.id, settings);
-        const where = [...uses.prayers.map((p) => `${w.before(t.prayers[p])} ${alarms.prayer(p).clock}`), ...uses.azkar.map((k) => `${t.azkarTitle[k]} ${alarms.azkar(k).clock}`)];
-        const on = playing === clip.id;
-        const coming = getting === clip.id;
-        return (
-          <View key={clip.id} testID={`clip-${clip.id}`} style={[softCard(c, 20), styles.card]}>
-            <View style={styles.head}>
-              <Pressable
-                testID={`clip-play-${clip.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={on ? t.settings.stopA11y(name) : t.settings.previewA11y(name)}
-                disabled={coming}
-                onPress={() => void listen(clip)}
-                style={[styles.play, { backgroundColor: c.accent }]}
-              >
-                {coming ? <ActivityIndicator color={c.onAccent} /> : <Icon name={on ? 'stop' : 'play'} size={22} color={c.onAccent} />}
-              </Pressable>
-              <View style={styles.grow}>
-                <Text style={[styles.name, { color: c.ink }]}>{name}</Text>
-                {about ? <Text style={[styles.about, { color: c.muted }]}>{about}</Text> : null}
-                {clip.secs ? <Text style={[styles.about, { color: c.muted }]}>{w.length(time(clip.secs))}</Text> : null}
-              </View>
-            </View>
-            {failed === clip.id ? <Text accessibilityRole="alert" style={[styles.about, { color: c.ink }]}>{w.failed}</Text> : null}
-            {where.length ? <Text testID={`clip-uses-${clip.id}`} style={[styles.uses, { color: c.accent }]}>{w.inUse(where.join(comma(lang)))}</Text> : null}
-            <Pressable testID={`clip-use-${clip.id}`} accessibilityRole="button" accessibilityLabel={`${w.use}${comma(lang)}${name}`} onPress={() => setOpen(clip.id)} style={[styles.use, { backgroundColor: c.accentSoft }]}>
-              <Icon name="bell" size={18} color={c.accent} />
-              <Text style={[styles.useText, { color: c.accent }]}>{w.use}</Text>
+    <View style={styles.root}>
+      <View style={styles.top}>
+        <View style={[styles.search, { backgroundColor: c.card, borderColor: c.line }]}>
+          <Icon name="search" size={20} color={c.muted} />
+          <TextInput testID="clips-search" value={query} onChangeText={setQuery} placeholder={p.search} placeholderTextColor={c.muted} accessibilityLabel={p.search} returnKeyType="search" style={[styles.input, { color: c.ink }]} />
+          {query ? (
+            <Pressable testID="clips-search-clear" accessibilityRole="button" accessibilityLabel={t.common.close} onPress={() => setQuery('')} hitSlop={10}>
+              <Icon name="close" size={18} color={c.muted} />
             </Pressable>
-          </View>
-        );
-      })}
-      {chosen ? <ClipAlarmSheet clip={chosen} getting={getting === chosen.id} failed={failed === chosen.id} get={get} onClose={() => setOpen(null)} /> : null}
-    </ScrollView>
+          ) : null}
+        </View>
+        <Pressable testID="clips-refresh" accessibilityRole="button" accessibilityLabel={w.refresh} accessibilityState={{ busy: loading }} disabled={loading} onPress={() => void refresh()} style={[styles.refresh, { backgroundColor: c.card, borderColor: c.line }]}>
+          {loading ? <ActivityIndicator size="small" color={c.accent} /> : <Icon name="restart" size={20} color={c.accent} />}
+        </Pressable>
+      </View>
+      {groups.length ? (
+        <ScrollView testID="clip-tabs" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityRole="tablist" style={styles.strip} contentContainerStyle={styles.tabs}>
+          {tab(null, p.all)}
+          {groups.map((g) => tab(g.id, g.name))}
+        </ScrollView>
+      ) : null}
+      {status ? <Text testID="clips-status" accessibilityLiveRegion="polite" style={[styles.status, { color: c.muted }]}>{status}</Text> : null}
+      <FlatList
+        testID="clips-screen"
+        data={shown}
+        keyExtractor={(x) => x.id}
+        renderItem={({ item }) => row(item)}
+        // Everything a row shows besides its clip.
+        extraData={[state0, current, getting, got, failed, settings, c, lang]}
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={6}
+        windowSize={7}
+        style={styles.root}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={loading || state === 'offline' ? undefined : <Text testID="clips-empty" style={[styles.status, { color: c.muted }]}>{query.trim() ? p.none : w.empty}</Text>}
+        ListFooterComponent={shown.length ? <Text style={[styles.lead, { color: c.muted }]}>{w.lead}</Text> : undefined}
+      />
+      {alarm ? <ClipAlarmSheet clip={alarm} getting={getting === alarm.id} failed={failed === alarm.id} get={get} onClose={() => setOpen(null)} /> : null}
+      <BottomSheet visible={asking !== null} onClose={() => setAsking(null)} background={c.card} rtl={isRtl(lang)} testID="clip-remove-sheet">
+        <Text style={[styles.ask, { color: c.ink }]}>{p.remove}</Text>
+        <View style={styles.askRow}>
+          <Pressable testID="clip-remove-no" accessibilityRole="button" onPress={() => setAsking(null)} style={[styles.askBtn, { backgroundColor: c.accent }]}>
+            <Text style={[styles.askText, { color: c.onAccent }]}>{w.keep}</Text>
+          </Pressable>
+          <Pressable
+            testID="clip-remove-yes"
+            accessibilityRole="button"
+            onPress={() => {
+              if (asking) drop(asking);
+              setAsking(null);
+            }}
+            style={[styles.askBtn, { backgroundColor: c.bg }]}
+          >
+            <Text style={[styles.askText, { color: c.ink }]}>{p.removeYes}</Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { padding: 16, paddingBottom: 32, gap: 12 },
-  lead: { fontFamily: FONTS.regular, fontSize: 14, lineHeight: 22 },
-  refresh: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: MIN_TOUCH + 2, borderRadius: RADIUS.control, borderWidth: 1.5, paddingHorizontal: 14 },
-  refreshText: { fontFamily: FONTS.bold, fontSize: 15 },
-  status: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20, textAlign: 'center' },
-  card: { padding: 14, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  play: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  grow: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontFamily: FONTS.bold, fontSize: 16.5, lineHeight: 26 },
-  about: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 20 },
-  uses: { fontFamily: FONTS.semibold, fontSize: 13, lineHeight: 21 },
-  use: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: MIN_TOUCH, borderRadius: RADIUS.control, paddingHorizontal: 14 },
-  useText: { fontFamily: FONTS.bold, fontSize: 15 },
+  root: { flex: 1 },
+  top: { flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 10 },
+  search: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: MIN_TOUCH, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1 },
+  input: { flex: 1, minWidth: 0, height: MIN_TOUCH, fontFamily: FONTS.regular, fontSize: 15, paddingVertical: 0 },
+  refresh: { width: MIN_TOUCH + 2, minHeight: MIN_TOUCH, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  strip: { flexGrow: 0, flexShrink: 0, marginBottom: 8 },
+  tabs: { gap: 8, paddingHorizontal: 16, paddingVertical: 2 },
+  tab: { minHeight: MIN_TOUCH - 4, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, borderWidth: 1 },
+  tabText: { fontFamily: FONTS.semibold, fontSize: 14, lineHeight: 22 },
+  status: { fontFamily: FONTS.regular, fontSize: 13.5, lineHeight: 22, textAlign: 'center', paddingHorizontal: 20, paddingVertical: 8 },
+  list: { paddingHorizontal: 16, paddingBottom: 20, gap: 12 },
+  lead: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, paddingHorizontal: 4, paddingTop: 6 },
+  card: { overflow: 'hidden' },
+  cover: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  play: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  grow: { flex: 1, minWidth: 0 },
+  name: { fontFamily: FONTS.bold, fontSize: 15.5, lineHeight: 25, color: '#FFFFFF' },
+  about: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, color: '#FFFFFFD9' },
+  use: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: MIN_TOUCH, paddingHorizontal: 8 },
+  useText: { fontFamily: FONTS.semibold, fontSize: 13.5, lineHeight: 22 },
+  side: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  got: { fontFamily: FONTS.bold, fontSize: 12.5 },
+  line: { fontFamily: FONTS.regular, fontSize: 13, lineHeight: 21, paddingHorizontal: 14, paddingBottom: 10 },
+  uses: { fontFamily: FONTS.semibold },
+  ask: { fontFamily: FONTS.medium, fontSize: 16, lineHeight: 27 },
+  askRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 12, paddingBottom: 8 },
+  askBtn: { flexGrow: 1, minHeight: MIN_TOUCH, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  askText: { fontFamily: FONTS.bold, fontSize: 14 },
 });

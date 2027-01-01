@@ -76,6 +76,8 @@ import { LibraryDrawer } from '../../src/ui/library/LibraryDrawer';
 import { AllBooksScreen, LibraryScreen } from '../../src/ui/library/LibraryScreens';
 import { ReaderScreen } from '../../src/ui/library/ReaderScreen';
 import { LIBRARY_TEXT } from '../../src/i18n/library';
+import { ALERT_SOUNDS } from '../../src/data/alertSounds';
+import { showClip } from '../../src/services/clipPlayer';
 import { ClipsScreen } from '../../src/ui/screens/ClipsScreen';
 import { KunuzScreen, KunuzSectionScreen } from '../../src/ui/screens/KunuzScreen';
 import { WinnerCup } from '../../src/ui/components/WinnerCup';
@@ -235,6 +237,7 @@ const settings = {
   talib,
   talibPrograms,
   talibTrash,
+  ...(page === 'clips-remove' ? { clips: [{ id: 'eid1', name: 'تكبيرات العيد', about: '', secs: 42, type: 'audio/mpeg', uri: 'file:///eid1.mp3' }] } : {}),
   ...(page.startsWith('adhan-screen') ? { prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, [ADHAN_PAGE.prayer]: ADHAN_PAGE.own } } : {}),
   // The first-launch tour covers the app shell; only the onboarding pages show it.
   onboarded: !page.startsWith('onboarding'),
@@ -452,6 +455,8 @@ function GalleryWordSheet({ g, at, count, page, dark, pair, word }: { g: number;
 /** One after the other, each once it is there. */
 const NO_STEPS: string[] = [];
 const CLIP_STEPS: Record<string, string[]> = {
+  'clips-part': ['clip-tab-ibtihal'],
+  'clips-remove': ['clip-keep-eid1'],
   'clips-sheet': ['clip-use-jamanahum'],
   'clips-time': ['clip-use-jamanahum', 'clip-to-dhuhr'],
   'clips-custom': ['clip-use-jamanahum', 'clip-to-dhuhr', 'pre-alarm-minutes-custom'],
@@ -1832,6 +1837,12 @@ function Page() {
     case 'clips-set':
     case 'clips-azkar':
     case 'clips-offline':
+    case 'clips-playing':
+    case 'clips-loading':
+    case 'clips-failed':
+    case 'clips-part':
+    case 'clips-none':
+    case 'clips-remove':
       return <Frame tab="clips"><ClipsScreen /><PressEach ids={CLIP_STEPS[page] ?? NO_STEPS} /></Frame>;
     case 'about':
       return <Frame tab="home"><AboutScreen onOpenHadith={noop} onSources={noop} /></Frame>;
@@ -2034,12 +2045,18 @@ if (page.startsWith('letter') || page === 'home') {
 // «مختارات صوتية»: a list as the site gives it, for the pages that show it.
 if (page.startsWith('clips') || page === 'settings-prealarm-clips') {
   const list = [
-    { id: 'eid1', name: 'تكبيرات العيد', about: 'تكبير جماعي من الحرم المكي، يصلح منبّهًا لصباح يوم العيد', secs: 42, type: 'audio/mpeg' },
-    { id: 'jamanahum', name: 'فكيف إذا جمعناهم', about: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', secs: 68, type: 'audio/mpeg' },
+    { id: 'yusuf', name: 'سورة يوسف، من أولها', about: 'محمد صديق المنشاوي', secs: 2300, type: 'audio/mpeg', group: 'minshawi', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
+    { id: 'eid1', name: 'تكبيرات العيد', about: 'تكبير جماعي من الحرم المكي، يصلح منبّهًا لصباح يوم العيد', secs: 42, type: 'audio/mpeg', group: 'takbir' },
+    { id: 'ibt', name: 'مولاي إني ببابك', about: 'ابتهال', secs: 4351, type: 'audio/mpeg', group: 'ibtihal', wave: '3568abdeeffffedca975324689bcdeffffedcb986423579acdeffffeedba8653' },
+    { id: 'jamanahum', name: 'فكيف إذا جمعناهم', about: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', secs: 68, type: 'audio/mpeg', group: 'quran', wave: ALERT_SOUNDS[0].wave },
   ];
-  globalThis.localStorage?.setItem('clips.list.v1', JSON.stringify(list));
+  const groups = [{ id: 'minshawi', name: 'منشاويات' }, { id: 'quran', name: 'مقاطع قرآنية' }, { id: 'ibtihal', name: 'ابتهالات' }, { id: 'takbir', name: 'تكبيرات' }];
+  const now = { playing: 'playing', loading: 'loading', failed: 'failed' } as const;
+  const how = now[page.slice(6) as keyof typeof now];
+  if (how) showClip({ state: how, at: how === 'loading' ? 0 : 874, length: 2300, track: { id: 'yusuf', source: '', title: list[0].name, artist: '', secs: 2300 } });
+  globalThis.localStorage?.setItem('clips.list.v1', JSON.stringify(page === 'clips-none' ? [] : { groups, clips: list }));
   const real = globalThis.fetch;
-  globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify({ clips: list }))) : real(u, o))) as typeof fetch;
+  globalThis.fetch = (async (u: string, o?: RequestInit) => (String(u).endsWith('/v1/clips') ? (page === 'clips-offline' ? Promise.reject(new Error('off')) : new Response(JSON.stringify(page === 'clips-none' ? { clips: [] } : { groups, clips: list }))) : real(u, o))) as typeof fetch;
 }
 (globalThis as { __NO_DEFER__?: boolean }).__NO_DEFER__ = page !== 'app-perf';
 registerRootComponent(Root);

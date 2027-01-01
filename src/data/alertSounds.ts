@@ -17,6 +17,8 @@ export interface AlertSound {
   readonly from: Readonly<Record<Lang, string>>;
   /** How long it plays, in seconds. */
   readonly secs: number;
+  /** How loud each sixty-fourth of it is, 0 to f (measured from the file). */
+  readonly wave: string;
 }
 
 export const ALERT_SOUNDS: readonly AlertSound[] = [
@@ -26,6 +28,7 @@ export const ALERT_SOUNDS: readonly AlertSound[] = [
     title: { ar: 'فكيف إذا جمعناهم', en: 'Recitation from Al Imran', fr: 'Récitation d’Al Imran', de: 'Rezitation aus Al Imran', pt: 'Recitação de Al Imran', ur: 'سورۃ آل عمران کی تلاوت' },
     from: { ar: 'تلاوة من سورة آل عمران، الآيتان ٢٥ و٢٦', en: 'Surah Al Imran, verses 25 and 26', fr: 'Sourate Al Imran, versets 25 et 26', de: 'Sure Al Imran, Verse 25 und 26', pt: 'Surata Al Imran, versículos 25 e 26', ur: 'سورۃ آل عمران، آیات 25 اور 26' },
     secs: 68,
+    wave: '4986b87673688767a842ef869a676654aa85496666765ba77586764597465431',
   },
 ];
 
