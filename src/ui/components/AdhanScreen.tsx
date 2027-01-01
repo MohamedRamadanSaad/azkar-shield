@@ -150,7 +150,7 @@ export function AdhanScreen({ prayer, onClose, sound = realSound(), onOpenHadith
           <View style={styles.sheet} testID="adhan-sheet">
             <View style={styles.place}>
               <View style={styles.placeText}>
-                <Text style={styles.who} testID="adhan-muezzin" numberOfLines={2}>
+                <Text style={styles.who} testID="adhan-muezzin" numberOfLines={3}>
                   {muezzin ? muezzin.name[lang] : t.adhanScreen.ownFile}
                 </Text>
                 {muezzin ? (

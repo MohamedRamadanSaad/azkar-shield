@@ -8,13 +8,26 @@ describe('SettingsScreen', () => {
   it('shows each prayer with its alert and voice, and opens its own settings from the gear', async () => {
     await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
     await screen.findByTestId('settings-screen');
-    // The Fajr recording is the Haram's, named «أذان للفجر»; the other prayers are Ali Mulla's own (Mohamed, 1 Jan).
-    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان، أذان للفجر');
+    // Fajr has Sheikh Mohamed Omran's adhan; the other prayers are Ali Mulla's (Mohamed, 1 Jan).
+    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان فجر يوم نصر أكتوبر');
     expect(screen.getByTestId('alert-summary-asr').props.children).toBe('أذان، علي أحمد ملا');
     await fireEvent.press(screen.getByTestId('adhan-settings-fajr'));
     expect(screen.getByTestId('alert-fajr-adhan').props.accessibilityState.selected).toBe(true);
     expect(screen.getByTestId('alert-fajr-silent').props.accessibilityState.selected).toBe(false);
+    // Its own sheet says the same, with the adhans that are Fajr's alone under their line.
+    expect(screen.getByTestId('prayer-adhan-october').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('prayer-adhan-unified').props.accessibilityState.selected).toBe(false);
+    expect(screen.getByTestId('prayer-adhan-fajr-line')).toBeTruthy();
+    expect(screen.getByTestId('prayer-adhan-fajr')).toBeTruthy();
+  });
+
+  it('offers no Fajr adhan for another prayer', async () => {
+    await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={jest.fn()} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    await fireEvent.press(screen.getByTestId('adhan-settings-asr'));
     expect(screen.getByTestId('prayer-adhan-unified').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('prayer-adhan-tobar')).toBeTruthy();
+    for (const id of ['prayer-adhan-october', 'prayer-adhan-fajr', 'prayer-adhan-fajr-line']) expect(screen.queryByTestId(id)).toBeNull();
   });
 
   it('gives one prayer its own muezzin or file, and keeps the alarm before it apart', async () => {
@@ -126,6 +139,45 @@ describe('SettingsScreen', () => {
     expect(screen.getByTestId('muezzin-abdulbasit').props.accessibilityState.selected).toBe(true);
     await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ muezzin: 'abdulbasit' })));
     expect(services.reschedule).toHaveBeenLastCalledWith(expect.objectContaining({ muezzin: 'abdulbasit' }), expect.any(Date));
+  });
+
+  it('keeps the Fajr adhans in a section of their own under a line, and what is chosen there is Fajr\u2019s alone (Mohamed, 1 Jan)', async () => {
+    const onPreview = jest.fn();
+    const { services } = await renderWithApp(<SettingsScreen onRequestLocation={jest.fn()} onPreviewAdhan={onPreview} onStopPreview={jest.fn()} />);
+    await screen.findByTestId('settings-screen');
+    expect(screen.getByTestId('fajr-adhans-line').props.accessibilityLabel).toBe('أذان الفجر');
+    // They are not among the voices of every prayer.
+    expect(screen.queryByTestId('muezzin-october')).toBeNull();
+    expect(screen.queryByTestId('muezzin-fajr')).toBeNull();
+    // The October one is Fajr's from the start; «كالمؤذن المختار» says what Fajr would be: for Ali Mulla, the recording that was there.
+    expect(screen.getByTestId('fajr-adhan-october').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('fajr-adhan-same'));
+    expect(screen.getByTestId('fajr-adhan-same').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان للفجر');
+    expect(screen.getByTestId('fajr-adhan-same-voice').props.children).toBe('أذان للفجر');
+    expect(screen.getByTestId('fajr-adhan-october').props.accessibilityLabel).toBe('أذان فجر يوم نصر أكتوبر، الشيخ محمد عمران، مصر');
+    expect(screen.getByTestId('fajr-adhan-fajr').props.accessibilityLabel).toBe('أذان للفجر، المسجد الحرام، مكة المكرمة');
+
+    await fireEvent.press(screen.getByTestId('fajr-adhan-october'));
+    expect(screen.getByTestId('fajr-adhan-october').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('fajr-adhan-same').props.accessibilityState.selected).toBe(false);
+    // Fajr alone changed: the voice of the other prayers is as it was.
+    expect(screen.getByTestId('muezzin-mulla').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان فجر يوم نصر أكتوبر');
+    expect(screen.getByTestId('alert-summary-asr').props.children).toBe('أذان، علي أحمد ملا');
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ muezzin: 'mulla', prayerAdhan: expect.objectContaining({ fajr: { source: 'muezzin', muezzin: 'october' }, asr: null }) })));
+
+    // It is heard before it is chosen.
+    await fireEvent.press(screen.getByTestId('preview-october'));
+    expect(onPreview).toHaveBeenCalledWith('october');
+
+    // Another voice for every prayer leaves Fajr's own adhan alone; «كالمؤذن المختار» gives Fajr back to the voice.
+    await fireEvent.press(screen.getByTestId('muezzin-tobar'));
+    expect(screen.getByTestId('fajr-adhan-october').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('fajr-adhan-same-voice').props.children).toBe('نصر الدين طوبار');
+    await fireEvent.press(screen.getByTestId('fajr-adhan-same'));
+    expect(screen.getByTestId('alert-summary-fajr').props.children).toBe('أذان، نصر الدين طوبار');
+    await waitFor(() => expect(services.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ muezzin: 'tobar', prayerAdhan: expect.objectContaining({ fajr: null }) })));
   });
 
   it('previews a voice and stops it on the second tap or when switching', async () => {

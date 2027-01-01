@@ -40,6 +40,7 @@ describe('each prayer’s own adhan', () => {
 
   it('keeps only valid choices from stored settings', () => {
     const s = mergeSettings({
+      settingsVersion: 10,
       prayerAdhan: { fajr: { source: 'muezzin', muezzin: 'nobody' }, dhuhr: { source: 'file', file: { uri: '' } }, asr: { source: 'muezzin', muezzin: 'tobar' }, maghrib: 'x' },
     } as never);
     expect(s.prayerAdhan).toEqual({ fajr: null, dhuhr: null, asr: { source: 'muezzin', muezzin: 'tobar' }, maghrib: null, isha: null });

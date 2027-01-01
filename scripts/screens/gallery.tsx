@@ -169,7 +169,7 @@ const ADHAN_PAGE: { prayer: PrayerId; own: PrayerAdhan; playing: boolean } =
   page === 'adhan-screen-maghrib' ? { prayer: 'maghrib', own: { source: 'muezzin', muezzin: 'surayhi' }, playing: true }
   : page === 'adhan-screen-dhuhr' ? { prayer: 'dhuhr', own: { source: 'muezzin', muezzin: 'abdulbasit' }, playing: true }
   : page === 'adhan-screen-isha' ? { prayer: 'isha', own: { source: 'file', file: { uri: 'content://adhan', name: 'adhan.mp3' } }, playing: false }
-  : { prayer: 'fajr', own: { source: 'muezzin', muezzin: 'mulla' }, playing: true };
+  : { prayer: 'fajr', own: { source: 'muezzin', muezzin: 'october' }, playing: true };
 /** «طالب العلم» pages: three learned (today's fourth waiting), or the stage's ten in review, or at the test. */
 const talibPool = page.startsWith('talib') || page === 'hadith-talib' || page.startsWith('home-talib') ? poolOf(buildIndex(HADITHS, HADITH_CATEGORIES), [5], new Set()) : [];
 const talibCount = page === 'talib' || page.startsWith('talib-study') || page === 'talib-popup' || page === 'hadith-talib' || page.startsWith('home-talib') || page === 'talib-quiz' ? 3 : 10;
@@ -1827,6 +1827,8 @@ function Page() {
     case 'settings-azkar':
     case 'settings-widget':
     case 'settings-adhan':
+    case 'settings-fajr':
+    case 'settings-fajr-sheet':
     case 'settings-prayers':
     case 'settings-silence':
     case 'settings-next':
@@ -1863,6 +1865,8 @@ function Page() {
           {page === 'settings-end' ? <ScrollTo id="privacy-policy" /> : null}
           {page === 'settings-azkar' ? <ScrollTo id="reminder-m" /> : null}
           {page === 'settings-widget' ? <ScrollTo id="widget-theme" /> : null}
+          {page === 'settings-fajr' ? <ScrollTo id="fajr-adhans-line" /> : null}
+          {page === 'settings-fajr-sheet' ? <><Press id="adhan-settings-fajr" /><ScrollTo id="prayer-adhan-fajr-line" /></> : null}
           {page === 'settings-adhan' ? <Press id="adhan-check-head" /> : null}
           {page === 'settings-adhan' ? <ScrollTo id="adhan-check" /> : null}
           {page === 'settings-tools' ? <ScrollTo id="test-tools" /> : null}

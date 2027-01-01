@@ -145,7 +145,7 @@ export interface VibrationSettings {
   readonly zikrCount: boolean;
 }
 
-export type MuezzinId = 'mulla' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar' | 'ramadan' | 'qatami' | 'rifaat' | 'minshawi';
+export type MuezzinId = 'mulla' | 'fajr' | 'october' | 'surayhi' | 'qassas' | 'abdulbasit' | 'tobar' | 'ramadan' | 'qatami' | 'rifaat' | 'minshawi';
 
 export type Lang = 'ar' | 'en' | 'fr' | 'de' | 'pt' | 'ur';
 

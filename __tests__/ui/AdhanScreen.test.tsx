@@ -142,8 +142,8 @@ describe('adhan screen: on screen', () => {
     expect((await screen.findByText('حان الآن موعد أذان')).props.testID).toBe('adhan-label');
     expect(screen.queryByTestId('adhan-dua-meaning')).toBeNull();
     expect(screen.getByTestId('adhan-time')).toBeTruthy();
-    // At Fajr what plays is the Haram's Fajr recording, named for what it is (Mohamed, 1 Jan).
-    expect(screen.getByTestId('adhan-muezzin').props.children).toBe('أذان للفجر');
+    // Fajr has its own adhan from the start: Sheikh Mohamed Omran's (Mohamed, 1 Jan).
+    expect(screen.getByTestId('adhan-muezzin').props.children).toBe('أذان فجر يوم نصر أكتوبر');
     expect(screen.getByTestId('adhan-dua-arabic').props.children).toBe(ADHAN_DUA);
     // Design أ: the prayer inside the gold arch, over the sky of its time; one frosted card below.
     expect(screen.getByTestId('adhan-sky-fajr')).toBeTruthy();

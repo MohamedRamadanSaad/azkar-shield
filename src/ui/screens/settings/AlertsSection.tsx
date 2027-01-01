@@ -22,8 +22,10 @@ export function AlertsSection({ onAdhan, onAlarm }: { onAdhan: (id: PrayerId) =>
     const mode = t.settings.modes[settings.alerts[id]];
     if (settings.alerts[id] !== 'adhan') return mode;
     const a = adhanOf(settings, id);
-    const voice = a.kind === 'file' ? a.file.name || t.settings.adhanFile : callerAt(a.muezzin, id).name[lang];
-    return `${mode}${t.common.comma}${voice}`;
+    if (a.kind === 'file') return `${mode}${t.common.comma}${a.file.name || t.settings.adhanFile}`;
+    const caller = callerAt(a.muezzin, id);
+    // «أذان فجر يوم نصر أكتوبر» says adhan already: not «أذان، أذان…».
+    return caller.fajrOnly ? caller.name[lang] : `${mode}${t.common.comma}${caller.name[lang]}`;
   };
   // Android 14+ asks the user before an app shows over the lock screen; checked again on return.
   const [fullScreen, setFullScreen] = useState(() => prayerVibration.canFullScreen());

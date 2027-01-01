@@ -62,7 +62,7 @@ describe('notifications service', () => {
     title: 't',
     body: 'b',
   });
-  const tobar = { ...DEFAULT_SETTINGS, muezzin: 'tobar' as const };
+  const tobar = { ...DEFAULT_SETTINGS, muezzin: 'tobar' as const, prayerAdhan: { ...DEFAULT_SETTINGS.prayerAdhan, fajr: null } };
 
   it('routes adhan to the chosen muezzin channel and sound', () => {
     // Still channels: the native helper does the (strong) vibrating.
@@ -77,6 +77,9 @@ describe('notifications service', () => {
   });
 
   it('uses the Fajr recording for Fajr, and the 30 s clip on iOS', () => {
+    // Fajr's own adhan from the start is Sheikh Mohamed Omran's (Mohamed, 1 Jan), whatever the voice.
+    expect(toRequest(planned('adhan', 'fajr'), { ...tobar, prayerAdhan: DEFAULT_SETTINGS.prayerAdhan }, 'android').content.sound).toBe('adhan_october_fajr.mp3');
+    expect(toRequest(planned('notify', 'fajr'), { ...tobar, prayerAdhan: DEFAULT_SETTINGS.prayerAdhan }, 'android').content.sound).toBe('adhan_october_short.mp3');
     expect(toRequest(planned('adhan', 'fajr'), tobar, 'android').content.sound).toBe('adhan_tobar_fajr.mp3');
     expect(toRequest(planned('adhan', 'fajr'), tobar, 'ios').content.sound).toBe('adhan_tobar_fajr_ios.wav');
     expect(toRequest(planned('adhan', 'maghrib'), tobar, 'android').content.sound).toBe('adhan_tobar.mp3');

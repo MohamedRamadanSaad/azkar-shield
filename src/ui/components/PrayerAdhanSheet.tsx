@@ -7,7 +7,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { prayerVibration } from '../../../modules/prayer-vibration';
-import { MUEZZINS, soundBase } from '../../data/muezzins';
+import { FAJR_ADHANS, MUEZZINS, soundBase, VOICES, type Muezzin } from '../../data/muezzins';
+import { FajrLine } from './FajrLine';
 import { adhanOf, unifiedAdhan, type AdhanChoice } from '../../domain/adhanSound';
 import { toWesternDigits } from '../../domain/arabic';
 import { IQAMA_MAX, IQAMA_STEPS } from '../../domain/iqama';
@@ -106,6 +107,8 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
       {side}
     </Pressable>
   );
+  const voice = (m: Muezzin) =>
+    option(`prayer-adhan-${m.id}`, draft.own?.source === 'muezzin' && draft.own.muezzin === m.id, m.name[lang], m.place[lang], () => setDraft({ ...draft, own: { source: 'muezzin', muezzin: m.id } }));
 
   const q = t.settings.iqama;
   const chip = (testID: string, label: string, on: boolean, onPress: () => void) => (
@@ -175,15 +178,10 @@ export function PrayerAdhanSheet({ prayer, at, onClose, pickers }: Props) {
         <Text style={[styles.note, { color: c.muted }]}>{s.soundNote}</Text>
         <View style={styles.choices}>
           {option('prayer-adhan-unified', draft.own === null, s.unified, s.unifiedHint(choiceName(unifiedAdhan(settings))), () => setDraft({ ...draft, own: null }))}
-          {MUEZZINS.map((m) =>
-            option(
-              `prayer-adhan-${m.id}`,
-              draft.own?.source === 'muezzin' && draft.own.muezzin === m.id,
-              m.name[lang],
-              m.place[lang],
-              () => setDraft({ ...draft, own: { source: 'muezzin', muezzin: m.id } }),
-            ),
-          )}
+          {VOICES.map((m) => voice(m))}
+          {/* The adhans that are Fajr's alone, under their line, and for Fajr only. */}
+          {prayer === 'fajr' ? <FajrLine testID="prayer-adhan-fajr-line" /> : null}
+          {prayer === 'fajr' ? FAJR_ADHANS.map((m) => voice(m)) : null}
           {option(
             'prayer-adhan-file',
             draft.own?.source === 'file',
