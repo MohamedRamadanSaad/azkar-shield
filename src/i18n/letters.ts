@@ -38,6 +38,8 @@ export interface LettersText {
   readonly notSent: string;
   readonly step: string;
   readonly gone: string;
+  /** A part of the mail could not be drawn (LettersGuard). */
+  readonly broken: string;
 }
 
 export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
@@ -49,7 +51,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     saved: 'المحفوظة', noSaved: 'لم تحفظ أي مقال بعد. افتح مقالًا واضغط علامة الحفظ.', save: 'حفظ المقال', unsave: 'إزالة من المحفوظة', larger: 'تكبير الخط', smaller: 'تصغير الخط',
     share: 'مشاركة', sharePicture: 'شارك المقال', another: 'صورة أخرى', preparing: 'تجهيز الصورة',
     words: ['أعجبني', 'جزاكم الله خيرًا', 'ما شاء الله', 'آمين'], react: 'التفاعل مع المقال', others: 'كلمات أخرى', saidBy: (n) => `عدد المتفاعلين مع المقال: ${n}`, notSent: 'لم تصل كلمتك. تأكد من الإنترنت ثم حاول.',
-    step: 'خطوة اليوم', gone: 'لم يعد هذا المقال متاحًا.',
+    step: 'خطوة اليوم', gone: 'لم يعد هذا المقال متاحًا.', broken: 'تعذّر عرض البريد الآن.',
   },
   en: {
     title: 'Shield Mail', points: 'Shield Mail, an article every day', daily: 'An article every day, in Arabic', open: (n) => (n ? `Shield Mail, new: ${n}` : 'Shield Mail'),
@@ -59,7 +61,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     saved: 'Saved', noSaved: 'Nothing saved yet. Open an article and press the bookmark.', save: 'Save the article', unsave: 'Remove from saved', larger: 'Larger text', smaller: 'Smaller text',
     share: 'Share', sharePicture: 'Share the article', another: 'Another picture', preparing: 'Preparing the picture',
     words: ['I like it', 'Jazakum Allahu khayran', 'Ma sha’ Allah', 'Ameen'], react: 'React to the article', others: 'Other words', saidBy: (n) => `Reactions to the article: ${n}`, notSent: 'Your word was not sent. Check your connection and try again.',
-    step: 'Step of the day', gone: 'This article is no longer available.',
+    step: 'Step of the day', gone: 'This article is no longer available.', broken: 'The mail cannot be shown right now.',
   },
   fr: {
     title: 'Courrier du Bouclier', points: 'Courrier du Bouclier, un article par jour', daily: 'Un article par jour, en arabe', open: (n) => (n ? `Courrier du Bouclier, nouveaux : ${n}` : 'Courrier du Bouclier'),
@@ -69,7 +71,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     saved: 'Enregistrés', noSaved: 'Rien d’enregistré. Ouvrez un article et touchez le signet.', save: 'Enregistrer l’article', unsave: 'Retirer des enregistrés', larger: 'Agrandir le texte', smaller: 'Réduire le texte',
     share: 'Partager', sharePicture: 'Partager l’article', another: 'Autre image', preparing: 'Préparation de l’image',
     words: ['J’aime', 'Jazakoum Allahou khayran', 'Ma cha’ Allah', 'Amine'], react: 'Réagir à l’article', others: 'Autres mots', saidBy: (n) => `Réactions à l’article : ${n}`, notSent: 'Votre mot n’est pas parti. Vérifiez la connexion et réessayez.',
-    step: 'Pas du jour', gone: 'Cet article n’est plus disponible.',
+    step: 'Pas du jour', gone: 'Cet article n’est plus disponible.', broken: 'Le courrier ne peut pas être affiché pour le moment.',
   },
   de: {
     title: 'Schild-Post', points: 'Schild-Post, jeden Tag ein Artikel', daily: 'Jeden Tag ein Artikel, auf Arabisch', open: (n) => (n ? `Schild-Post, neu: ${n}` : 'Schild-Post'),
@@ -79,7 +81,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     saved: 'Gespeichert', noSaved: 'Noch nichts gespeichert. Öffne einen Artikel und tippe auf das Lesezeichen.', save: 'Artikel speichern', unsave: 'Aus Gespeichert entfernen', larger: 'Größerer Text', smaller: 'Kleinerer Text',
     share: 'Teilen', sharePicture: 'Artikel teilen', another: 'Anderes Bild', preparing: 'Bild wird vorbereitet',
     words: ['Gefällt mir', 'Dschazakum Allahu khairan', 'Ma scha’ Allah', 'Amin'], react: 'Auf den Artikel reagieren', others: 'Andere Worte', saidBy: (n) => `Reaktionen auf den Artikel: ${n}`, notSent: 'Dein Wort kam nicht an. Prüfe die Verbindung und versuche es erneut.',
-    step: 'Schritt des Tages', gone: 'Dieser Artikel ist nicht mehr verfügbar.',
+    step: 'Schritt des Tages', gone: 'Dieser Artikel ist nicht mehr verfügbar.', broken: 'Die Post kann gerade nicht angezeigt werden.',
   },
   pt: {
     title: 'Correio do Escudo', points: 'Correio do Escudo, um artigo por dia', daily: 'Um artigo por dia, em árabe', open: (n) => (n ? `Correio do Escudo, novos: ${n}` : 'Correio do Escudo'),
@@ -89,7 +91,7 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     saved: 'Guardados', noSaved: 'Nada guardado. Abra um artigo e toque no marcador.', save: 'Guardar o artigo', unsave: 'Retirar dos guardados', larger: 'Aumentar o texto', smaller: 'Diminuir o texto',
     share: 'Partilhar', sharePicture: 'Partilhar o artigo', another: 'Outra imagem', preparing: 'A preparar a imagem',
     words: ['Gosto', 'Jazakum Allahu khairan', 'Ma sha’ Allah', 'Amin'], react: 'Reagir ao artigo', others: 'Outras palavras', saidBy: (n) => `Reações ao artigo: ${n}`, notSent: 'A sua palavra não chegou. Verifique a ligação e tente de novo.',
-    step: 'Passo do dia', gone: 'Este artigo já não está disponível.',
+    step: 'Passo do dia', gone: 'Este artigo já não está disponível.', broken: 'Não é possível mostrar o correio neste momento.',
   },
   ur: {
     title: 'ڈاک درع المسلم', points: 'ڈاک درع المسلم، ہر روز ایک مضمون', daily: 'ہر روز ایک مضمون، عربی میں', open: (n) => (n ? `ڈاک درع المسلم، نئے: ${n}` : 'ڈاک درع المسلم'),
@@ -99,6 +101,6 @@ export const LETTERS_TEXT: Readonly<Record<Lang, LettersText>> = {
     saved: 'محفوظ', noSaved: 'ابھی کوئی مضمون محفوظ نہیں۔ مضمون کھول کر نشان دبائیں۔', save: 'مضمون محفوظ کریں', unsave: 'محفوظ سے ہٹائیں', larger: 'بڑا خط', smaller: 'چھوٹا خط',
     share: 'شیئر کریں', sharePicture: 'مضمون شیئر کریں', another: 'دوسری تصویر', preparing: 'تصویر تیار ہو رہی ہے',
     words: ['پسند آیا', 'جزاکم اللہ خیرًا', 'ما شاء اللہ', 'آمین'], react: 'مضمون پر ردعمل', others: 'دوسرے کلمات', saidBy: (n) => `مضمون پر ردعمل: ${n}`, notSent: 'آپ کا کلمہ نہیں پہنچا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں۔',
-    step: 'آج کا قدم', gone: 'یہ مضمون اب دستیاب نہیں۔',
+    step: 'آج کا قدم', gone: 'یہ مضمون اب دستیاب نہیں۔', broken: 'ڈاک اس وقت نہیں دکھائی جا سکتی۔',
   },
 };

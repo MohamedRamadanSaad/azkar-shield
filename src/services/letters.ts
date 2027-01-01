@@ -43,7 +43,14 @@ let begun: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 const set = (part: Partial<LettersState>, keep = true) => {
   now = { ...now, ...part };
-  listeners.forEach((f) => f());
+  // One listener that fails does not stop the others, nor the store.
+  listeners.forEach((f) => {
+    try {
+      f();
+    } catch {
+      // Its own part of the screen is behind LettersGuard.
+    }
+  });
   if (!keep) return;
   const { letters, more, seen, saved, said } = now;
   const kept: Kept = { letters: letters.slice(0, KEPT), more: more || letters.length > KEPT, seen: seen.slice(-400), saved, said, reader };
@@ -53,15 +60,23 @@ const madeUp = () => Array.from({ length: 4 }, () => Math.random().toString(36).
 
 function begin(): Promise<void> {
   begun ??= (async () => {
-    let k: Partial<Kept> | null = null;
+    // Whatever was kept, of whatever shape: the mail begins, with what can be read of it or as the first time.
     try {
-      k = JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null') as Partial<Kept> | null;
+      let k: Partial<Kept> | null = null;
+      try {
+        k = JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null') as Partial<Kept> | null;
+      } catch {
+        // Nothing readable was kept.
+      }
+      const list = (x: unknown) => (Array.isArray(x) ? x.map(cleanLetter).filter((l): l is Letter => l !== null) : []);
+      const said: Record<number, number> = {};
+      if (k?.said && typeof k.said === 'object' && !Array.isArray(k.said))
+        for (const [id, word] of Object.entries(k.said)) if (Number.isInteger(Number(id)) && Number.isInteger(word) && word >= 0 && word <= 3) said[Number(id)] = word;
+      reader = typeof k?.reader === 'string' && k.reader.length >= 16 ? k.reader : madeUp();
+      set({ letters: list(k?.letters), more: k?.more === true, seen: Array.isArray(k?.seen) ? k.seen.filter((n) => typeof n === 'number') : [], saved: list(k?.saved), said }, false);
     } catch {
-      // Nothing readable was kept: as the first time.
+      reader ||= madeUp();
     }
-    const list = (x: unknown) => (Array.isArray(x) ? x.map(cleanLetter).filter((l): l is Letter => l !== null) : []);
-    reader = typeof k?.reader === 'string' && k.reader.length >= 16 ? k.reader : madeUp();
-    set({ letters: list(k?.letters), more: k?.more === true, seen: Array.isArray(k?.seen) ? k.seen.filter((n) => typeof n === 'number') : [], saved: list(k?.saved), said: k?.said && typeof k.said === 'object' ? k.said : {} }, false);
   })();
   return begun;
 }
@@ -91,6 +106,7 @@ export const lettersStore = {
   },
   /** What is kept, then the newest from the site. `title`: the notification's title in the app's language. */
   async refresh(force: boolean, title: string): Promise<void> {
+    // It never fails to whoever called it: the worst is «لا يوجد اتصال».
     await begin();
     if (asking) return asking;
     if (!force && Date.now() - askedAt < FRESH_MS) return undefined;
@@ -153,6 +169,11 @@ export const lettersStore = {
       if ((now.said[id] ?? null) === word) put(word, was);
       return false;
     }
+  },
+  /** What was kept of the site's articles is let go and asked again: what he saved, read and said stays. */
+  forget() {
+    askedAt = 0;
+    set({ letters: [], more: false, state: 'idle' });
   },
   /** Tests only. */
   reset() {

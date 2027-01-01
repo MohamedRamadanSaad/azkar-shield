@@ -46,25 +46,32 @@ class VideoView(context: Context, appContext: AppContext) : ExpoView(context, ap
   fun show(id: String) {
     if (id == video || !ID.matches(id)) return
     video = id
-    val w = web ?: try {
-      WebView(context)
+    // Whatever the phone's WebView refuses (missing, being updated, or failing on the way): the player is let go, the page
+    // shows the video's picture again, and the app goes on (Mohamed, 31 Dec: a fault here must not reach the app).
+    try {
+      val w = web ?: WebView(context)
+      if (web == null) {
+        web = w
+        w.setBackgroundColor(Color.BLACK)
+        w.settings.javaScriptEnabled = true
+        w.settings.domStorageEnabled = true
+        w.settings.mediaPlaybackRequiresUserGesture = false
+        w.settings.allowFileAccess = false
+        w.settings.allowContentAccess = false
+        w.webViewClient = Pages()
+        w.webChromeClient = chrome
+        addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+      }
+      w.loadUrl("https://$HOST/embed/$id?autoplay=1&playsinline=1&rel=0", mapOf("Referer" to "https://${context.packageName}"))
     } catch (_: Exception) {
-      // The phone's WebView is missing or being updated.
-      return
+      try {
+        release()
+      } catch (_: Exception) {
+        web = null
+        video = ""
+      }
+      onGone(mapOf("gone" to true))
     }
-    if (web == null) {
-      web = w
-      w.setBackgroundColor(Color.BLACK)
-      w.settings.javaScriptEnabled = true
-      w.settings.domStorageEnabled = true
-      w.settings.mediaPlaybackRequiresUserGesture = false
-      w.settings.allowFileAccess = false
-      w.settings.allowContentAccess = false
-      w.webViewClient = Pages()
-      w.webChromeClient = chrome
-      addView(w, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-    }
-    w.loadUrl("https://$HOST/embed/$id?autoplay=1&playsinline=1&rel=0", mapOf("Referer" to "https://${context.packageName}"))
   }
 
   /** The app left the screen, or came back to it. */

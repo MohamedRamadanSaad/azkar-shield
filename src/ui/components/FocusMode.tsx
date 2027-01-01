@@ -11,7 +11,7 @@ import { splitBasmala } from '../../domain/basmala';
 import { fillScale, focusSize, type FocusMode as Mode } from '../../domain/focus';
 import { FOCUS_TEXT } from '../../i18n/focus';
 import { runThen } from '../motion';
-import { FONTS, type Palette } from '../theme';
+import { FONTS, nastaliq, type Palette } from '../theme';
 import { useReducedMotion } from '../useBreath';
 import { useOnForeground } from '../useOnForeground';
 import { useScreenSize } from '../useScreen';
@@ -37,6 +37,8 @@ interface Props {
   readonly from: { readonly x: number; readonly y: number };
   readonly mode: Mode;
   readonly text: string;
+  /** What it means in the app's language: none in Arabic, and none for a dhikr of his own. */
+  readonly meaning?: string;
   readonly fontSize: number;
   readonly palette: Palette;
   readonly remaining: number;
@@ -73,7 +75,7 @@ export function FocusMode(p: Props) {
   return shown ? <Dark {...p} onGone={() => setShown(false)} /> : null;
 }
 
-function Dark({ open, from, mode, text, fontSize, palette, remaining, total, labels, countUp, ofLabel, word, wordA11y, tapAnywhere, onTap, onStep, onClose, onGone }: Props & { onGone: () => void }) {
+function Dark({ open, from, mode, text, meaning, fontSize, palette, remaining, total, labels, countUp, ofLabel, word, wordA11y, tapAnywhere, onTap, onStep, onClose, onGone }: Props & { onGone: () => void }) {
   const { lang, rtl } = useUi();
   const w = FOCUS_TEXT[lang];
   const window = useScreenSize();
@@ -187,6 +189,7 @@ function Dark({ open, from, mode, text, fontSize, palette, remaining, total, lab
             <ScrollView key={text} testID="focus-scroll" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
               <Pressable testID="focus-tap" accessible={false} disabled={!tapAnywhere} onPress={onTap} onLongPress={() => undefined} delayLongPress={HOLD_MS + 140} style={styles.fill}>
                 <Words text={text} size={focusSize(fontSize)} warm={warm} />
+                {meaning ? <Text testID="focus-meaning" style={[styles.meaning, warm && styles.warmMeaning, { writingDirection: rtl ? 'rtl' : 'ltr' }, nastaliq(lang, 17)]}>{meaning}</Text> : null}
               </Pressable>
             </ScrollView>
           </Animated.View>
@@ -210,5 +213,8 @@ const styles = StyleSheet.create({
   fill: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   words: { fontFamily: FONTS.quran, writingDirection: 'rtl', textAlign: 'center', color: '#FFFFFF' },
   warm: { color: '#FFE9C4' },
+  // Under the dhikr, quieter than it: the Arabic is what is said.
+  meaning: { fontFamily: FONTS.regular, fontSize: 16, lineHeight: 26, textAlign: 'center', color: 'rgba(255,255,255,0.8)', marginTop: 20 },
+  warmMeaning: { color: 'rgba(255,233,196,0.82)' },
   foot: { alignItems: 'center', paddingTop: 14 },
 });

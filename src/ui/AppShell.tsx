@@ -33,6 +33,7 @@ import { useAdhanScreen, useAppLinks, useAzkarNudge, useCrashReportPrompt, useHa
 import { AdhanScreen } from './components/AdhanScreen';
 import { HomeBell } from './components/HomeBell';
 import { HomeMail, mailMoved, MailPointer } from './letters/HomeMail';
+import { LettersGuard } from './letters/LettersGuard';
 import { SECTION_COLORS } from './components/ColorTile';
 import type { BeadsDhikr } from '../domain/beads';
 import { BeadsFan, type FanPick, type FanPlace } from './quick/BeadsFan';
@@ -163,6 +164,9 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
   const insets = useSafeAreaInsets();
   /** The mail's icon on home: the words under the header point at it. */
   const mailAt = useRef<HostInstance>(null);
+  // The mail could not be drawn on home: its icon and its words go together, and home stays (LettersGuard).
+  const [mailOk, setMailOk] = useState(true);
+  const mailBroke = useCallback(() => setMailOk(false), []);
   /** «جديد» seen: the badge in «المزيد» goes. */
   const markSeen = (key: 'wird' | 'riyadh' | 'library') => {
     if (!settings[key].seen) updateSettings((s) => ({ ...s, [key]: { ...s[key], seen: true } }));
@@ -400,7 +404,11 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
               ) : route.name === 'home' ? (
                 // The day's warnings, beside the dark-mode button (Mohamed, 18 Dec, design ب).
                 <View style={styles.homeExtra} onLayout={mailMoved}>
-                  <HomeMail at={mailAt} onOpen={() => go({ name: 'letters' })} />
+                  {mailOk ? (
+                    <LettersGuard onBroken={mailBroke}>
+                      <HomeMail at={mailAt} onOpen={() => go({ name: 'letters' })} />
+                    </LettersGuard>
+                  ) : null}
                   <HomeBell onOpenAzkar={(kind) => openAzkar(kind)} onOpenTalib={openTalib} />
                 </View>
               ) : route.name === 'misbaha' ? (
@@ -422,7 +430,11 @@ export function AppShell({ onRequestLocation, onAskNotifications, onPreviewAdhan
             rtl={rtl}
           />
         ) : null}
-        {route.name === 'home' ? <MailPointer at={mailAt} onOpen={() => go({ name: 'letters' })} /> : null}
+        {route.name === 'home' && mailOk ? (
+          <LettersGuard onBroken={mailBroke}>
+            <MailPointer at={mailAt} onOpen={() => go({ name: 'letters' })} />
+          </LettersGuard>
+        ) : null}
         <View style={styles.body}>
           {/* Each page fades into place, sliding a little when opened or left for (Mohamed, 14 and 20 Dec). */}
           {/* Home, the misbaha, Hisn and the Quran index stay built, so their tabs open at once (23 Dec). */}
