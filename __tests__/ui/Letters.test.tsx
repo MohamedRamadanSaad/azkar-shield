@@ -3,14 +3,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Linking, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine } from '../../src/domain/letters';
 import { LANGS } from '../../src/domain/settings';
 import { LETTERS_TEXT } from '../../src/i18n/letters';
 import { announce, lettersStore, LETTERS_URL, unread } from '../../src/services/letters';
 import { openTargetOf } from '../../src/services/notifications';
-import { HomeMail, MailPointer } from '../../src/ui/letters/HomeMail';
+import { FLOAT_GAP, HomeMail, INTO, MailPointer, placeWords } from '../../src/ui/letters/HomeMail';
 import { LetterScreen } from '../../src/ui/letters/LetterScreen';
 import { LettersGuard } from '../../src/ui/letters/LettersGuard';
 import { AllLettersScreen, LettersScreen } from '../../src/ui/letters/LettersScreens';
@@ -105,6 +105,34 @@ describe('the mail in the app', () => {
     await act(async () => lettersStore.read(100));
     expect(screen.queryByTestId('home-mail-badge')).toBeNull();
     // Read or not, the words stay.
+    expect(screen.getByText('بريد درع المسلم، كل يوم مقال')).toBeTruthy();
+  });
+
+  it('the words float over the header\u2019s edge and take no height, so the date stays where it was (Mohamed, 1 Jan)', async () => {
+    // His phone: 360 wide, Arabic, the mail's tile at 116 to 160, its lower edge at the header's.
+    const ar = placeWords({ left: 116, right: 160, gap: 2 }, 360, 150, true, 1);
+    expect(ar.floats).toBe(true);
+    expect(ar.top).toBe(-2 - INTO); // a little into the tiles, under the drawings
+    expect(ar.left).toBeGreaterThanOrEqual(12);
+    expect(ar.left + 150).toBeLessThanOrEqual(160 + 8); // under the icons, not under the app's name
+    expect(ar.left + ar.caret + 4).toBeCloseTo(138, 0); // the tip under the icon's middle
+    // English: the icons are at the other end, and so are the words.
+    const en = placeWords({ left: 200, right: 244, gap: 2 }, 360, 150, false, 1);
+    expect(en.floats).toBe(true);
+    expect(en.left).toBeGreaterThanOrEqual(200 - 8);
+    expect(en.left + 150).toBeLessThanOrEqual(360 - 12);
+    // A header made tall by a name on two lines, and large system text: a row of their own, as before.
+    expect(placeWords({ left: 116, right: 160, gap: FLOAT_GAP + 1 }, 360, 150, true, 1)).toMatchObject({ floats: false, top: 2 });
+    expect(placeWords({ left: 116, right: 160, gap: 2 }, 360, 150, true, 1.3)).toMatchObject({ floats: false, top: 2 });
+    expect(placeWords(null, 360, 150, true, 1).floats).toBe(false);
+    // Words as wide as the screen lets them be (its width less both edges) stay on the screen.
+    const long = placeWords({ left: 116, right: 160, gap: 0 }, 320, 296, true, 1);
+    expect([long.left, long.left + 296]).toEqual([12, 308]);
+
+    const at = { current: { measureInWindow: (f: (x: number, y: number, w: number, h: number) => void) => f(116, 30, 44, 44) } };
+    // Until the icon has been found on the screen the words keep their row: nothing is ever drawn over the date by guess.
+    await renderWithApp(<><HomeMail at={at as never} onOpen={jest.fn()} /><MailPointer at={at as never} onOpen={jest.fn()} /></>);
+    expect(StyleSheet.flatten(screen.getByTestId('home-mail-row').props.style).height).toBe(36);
     expect(screen.getByText('بريد درع المسلم، كل يوم مقال')).toBeTruthy();
   });
 
