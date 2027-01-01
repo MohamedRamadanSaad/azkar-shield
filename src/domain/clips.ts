@@ -12,6 +12,20 @@ export interface Clip {
   readonly about: string;
   readonly secs: number;
   readonly type: string;
+  /** The part it is under (منشاويات، ابتهالات…), when the owner gave it one. */
+  readonly group?: string;
+  /** How loud each sixty-fourth of it is, 0 to f, as the panel measured it. */
+  readonly wave?: string;
+}
+/** A part of the list, named in the panel. */
+export interface ClipGroup {
+  readonly id: string;
+  readonly name: string;
+}
+/** The list as the site gives it: its parts in the owner's order, and its clips. */
+export interface ClipShelf {
+  readonly groups: readonly ClipGroup[];
+  readonly clips: readonly Clip[];
 }
 /** One that is on this phone. */
 export interface KeptClip extends Clip {
@@ -25,9 +39,23 @@ function cleanClip(raw: unknown): Clip | null {
   const [id, name] = [text(o.id, 32), text(o.name, 80)];
   // The id goes into a file's name and an address.
   if (!/^[a-z0-9]+$/i.test(id) || !name) return null;
-  return { id, name, about: text(o.about, 200), secs: typeof o.secs === 'number' && o.secs > 0 ? Math.round(o.secs) : 0, type: text(o.type, 20) };
+  const group = text(o.group, 32);
+  const wave = text(o.wave, 64);
+  return { id, name, about: text(o.about, 200), secs: typeof o.secs === 'number' && o.secs > 0 ? Math.round(o.secs) : 0, type: text(o.type, 20), ...(group ? { group } : {}), ...(/^[0-9a-f]{64}$/.test(wave) ? { wave } : {}) };
 }
 export const cleanClips = (raw: unknown): Clip[] => (Array.isArray(raw) ? raw.flatMap((x) => cleanClip(x) ?? []) : []);
+
+/** What the site answered, or what was kept of it: before there were parts it was the clips alone. */
+export function cleanShelf(raw: unknown): ClipShelf {
+  const o = (Array.isArray(raw) ? { clips: raw } : (raw ?? {})) as { groups?: unknown; clips?: unknown };
+  const clips = cleanClips(o.clips);
+  const groups = (Array.isArray(o.groups) ? o.groups : []).flatMap((g) => {
+    const [id, name] = [text((g as { id?: unknown } | null)?.id, 32), text((g as { name?: unknown } | null)?.name, 60)];
+    // A part with nothing in it has no tab.
+    return id && name && clips.some((c) => c.group === id) ? [{ id, name }] : [];
+  });
+  return { groups, clips };
+}
 
 export const cleanKept = (raw: unknown): KeptClip[] =>
   (Array.isArray(raw) ? raw : []).flatMap((x) => {
@@ -52,7 +80,7 @@ export function usesOf(id: AlertSoundId, s: Settings): { readonly prayers: Praye
   };
 }
 
-const BUILT_IN: readonly Clip[] = ALERT_SOUNDS.map((a) => ({ id: a.id, name: a.title.ar, about: a.from.ar, secs: a.secs, type: 'audio/mpeg' }));
+const BUILT_IN: readonly Clip[] = ALERT_SOUNDS.map((a) => ({ id: a.id, name: a.title.ar, about: a.from.ar, secs: a.secs, type: 'audio/mpeg', wave: a.wave }));
 
 /**
  * What the page and the alarm's sheet show: the list as it last came, or the app's own before any came.
@@ -72,3 +100,22 @@ export function clipWords(c: Clip, lang: Lang): { readonly name: string; readonl
   const own = alertSound(c.id);
   return own && own.title.ar === c.name ? { name: own.title[lang], about: own.from[lang] } : { name: c.name, about: c.about };
 }
+
+/** Letters as they are typed: no marks, and the forms of alif, ya and ta marbuta as one. */
+const plain = (v: string) => v.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
+
+/** The clips of a part (null: all of them) whose words hold every word looked for. */
+export function shownClips(clips: readonly Clip[], group: string | null, query: string, lang: Lang): Clip[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  return clips.filter((c) => {
+    if (group && c.group !== group) return false;
+    const w = clipWords(c, lang);
+    const all = plain(`${w.name} ${w.about}`);
+    return words.every((x) => all.includes(x));
+  });
+}
+
+/** A part's colour on its cards: those Mohamed named keep the board's; any other has one of its own by its id. */
+const COLORS = ['#0F5A43', '#1C3763', '#6A42AE', '#85590F', '#8A2F4B', '#1B5E73'];
+const NAMED: Readonly<Record<string, string>> = { minshawi: COLORS[0], quran: COLORS[1], ibtihal: COLORS[2] };
+export const groupColor = (id: string | undefined): string => (id ? (NAMED[id] ?? COLORS[[...id].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 9973, 7) % COLORS.length]) : COLORS[1]);

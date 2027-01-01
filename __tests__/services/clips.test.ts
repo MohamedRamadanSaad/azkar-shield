@@ -37,7 +37,7 @@ jest.mock('expo-file-system', () => {
   }
   return { File, Directory, Paths: { document: 'file:///doc' } };
 });
-import { clipFile, newClips, savedClips } from '../../src/services/clips';
+import { clipFile, dropClip, newClips, savedClips } from '../../src/services/clips';
 
 const eid = { id: 'eid1', name: 'تكبيرات العيد', about: '', secs: 42, type: 'audio/mp4' };
 const answer = (body: unknown, ok = true) => {
@@ -47,14 +47,16 @@ const answer = (body: unknown, ok = true) => {
 it('keeps the list for the next opening, without what it cannot use', async () => {
   await AsyncStorage.clear();
   expect(await savedClips()).toBeNull();
-  answer({ clips: [eid, { id: '../x', name: 'x' }, { id: 'y', name: '' }, null] });
-  expect(await newClips()).toEqual([eid]);
-  expect(await savedClips()).toEqual([eid]);
+  const parts = [{ id: 'eid', name: 'تكبيرات' }];
+  const list = { groups: parts, clips: [{ ...eid, group: 'eid' }] };
+  answer({ groups: [...parts, { id: 'none', name: 'فارغ' }], clips: [{ ...eid, group: 'eid' }, { id: '../x', name: 'x' }, { id: 'y', name: '' }, null] });
+  expect(await newClips()).toEqual(list);
+  expect(await savedClips()).toEqual(list);
   answer({}, false);
   await expect(newClips()).rejects.toThrow();
   answer({ error: 'server' });
   await expect(newClips()).rejects.toThrow();
-  expect(await savedClips()).toEqual([eid]);
+  expect(await savedClips()).toEqual(list);
 });
 
 it('brings a clip once, under its name only when it is whole', async () => {
@@ -62,4 +64,6 @@ it('brings a clip once, under its name only when it is whole', async () => {
   expect([a, b, await clipFile(eid)]).toEqual(Array(3).fill('file:///doc/clips/eid1.m4a'));
   expect(mockDownload.mock.calls).toEqual([['https://sabil-elmomneen.org/academies/v1/clips/eid1']]);
   expect([...mockDisk.keys()]).toEqual(['file:///doc/clips/eid1.m4a']);
+  dropClip(eid);
+  expect([...mockDisk.keys()]).toEqual([]);
 });
