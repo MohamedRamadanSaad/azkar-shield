@@ -129,7 +129,7 @@ export default function App() {
           onRequestLocation={getDeviceLocation}
           onAskNotifications={() => ensurePermission()}
           exactAlarms={EXACT_ALARMS}
-          onPreviewAdhan={(id) => { playPreview(id).catch(() => undefined); }}
+          onPreviewAdhan={(id, name, onEnd) => { playPreview(id, name, onEnd).catch(() => undefined); }}
           onStopPreview={stopPreview}
           heading={deviceHeading}
           tilt={deviceTilt}

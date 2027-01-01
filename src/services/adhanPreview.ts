@@ -1,39 +1,55 @@
-/** Plays a short adhan preview in settings: each voice's opening takbirs (the 30 s wav clips weighed 13 MB more). */
+/**
+ * «استماع» beside each adhan in the settings: the whole of it, to its end, with the screen dark or the app left
+ * (Mohamed, 1 Jan 2027: «عاوز الاذان لما اعمل استماع يكمل للآخر»; it used to be the opening takbirs alone). It is the file the phone
+ * already has for the prayer's alert, asked for by its name, so nothing is added to the app.
+ */
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { soundBase } from '../data/muezzins';
 import type { MuezzinId } from '../domain/types';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-export const PREVIEW_SOURCES: Record<MuezzinId, number> = {
-  mulla: require('../../assets/sounds/adhan_mulla_short.mp3'),
-  // «أذان للفجر»: the opening of that very recording, which Mulla's takbir was cut from.
-  fajr: require('../../assets/sounds/adhan_mulla_short.mp3'),
-  october: require('../../assets/sounds/adhan_october_short.mp3'),
-  surayhi: require('../../assets/sounds/adhan_surayhi_short.mp3'),
-  abdulbasit: require('../../assets/sounds/adhan_abdulbasit_short.mp3'),
-  qassas: require('../../assets/sounds/adhan_qassas_short.mp3'),
-  tobar: require('../../assets/sounds/adhan_tobar_short.mp3'),
-  ramadan: require('../../assets/sounds/adhan_ramadan_short.mp3'),
-  qatami: require('../../assets/sounds/adhan_qatami_short.mp3'),
-  rifaat: require('../../assets/sounds/adhan_rifaat_short.mp3'),
-  minshawi: require('../../assets/sounds/adhan_minshawi_short.mp3'),
-};
-/* eslint-enable @typescript-eslint/no-require-imports */
-
 let player: AudioPlayer | null = null;
+/** Moves at each start and stop: a start still waiting when he stops or leaves must not begin. */
+let turn = 0;
 
-export function stopPreview(): void {
-  if (!player) return;
+function release(): void {
+  turn++;
+  const p = player;
+  player = null;
+  if (!p) return;
   try {
-    player.pause();
-    player.remove();
-  } finally {
-    player = null;
+    p.clearLockScreenControls();
+    p.pause();
+    p.remove();
+  } catch {
+    // already gone
   }
 }
 
-export async function playPreview(id: MuezzinId): Promise<void> {
-  stopPreview();
-  await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
-  player = createAudioPlayer(PREVIEW_SOURCES[id]);
-  player.play();
+export function stopPreview(): void {
+  const had = player !== null;
+  release();
+  // The short sounds after it stop with the app again.
+  if (had) setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false }).catch(() => undefined);
+}
+
+/** `name` is what the phone's media controls say; `onEnd` hears when it has come to its end by itself. */
+export async function playPreview(id: MuezzinId, name = '', onEnd: () => void = () => undefined): Promise<void> {
+  release();
+  const mine = turn;
+  await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' }).catch(() => undefined);
+  if (turn !== mine) return;
+  const p = createAudioPlayer({ uri: soundBase(id, undefined) });
+  player = p;
+  p.addListener('playbackStatusUpdate', (st) => {
+    if (player !== p || !st.didJustFinish) return;
+    stopPreview();
+    onEnd();
+  });
+  try {
+    // Android stops a sound of the background after a while unless it has the media controls.
+    p.setActiveForLockScreen(true, { title: name });
+  } catch {
+    // no media controls on this platform
+  }
+  p.play();
 }
