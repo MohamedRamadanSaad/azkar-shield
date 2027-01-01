@@ -644,7 +644,7 @@ const LETTERS_DEMO = cleanPage({
   more: true,
   coming: [],
   letters: ['قليل يدوم خير من كثير ينقطع', 'ابدأ يومك بذكر الله قبل أن تنظر في هاتفك وتشغلك رسائل الناس', 'الكلمة الطيبة شجرة', 'ركعتان قبل النوم', 'بيت فيه قرآن', 'صديق يذكّرك', 'رتّب وقتك على صلاتك', 'شكر النعمة', 'قبل أن تتكلم', 'ساعة بلا هاتف'].map((title, i) => ({
-    id: 40 - i, title, cover: /^letters-scene-/.test(page) && !i ? Number(page.slice(14)) : [0, 8, 9, 11, 2, 10, 12, 5, 13, 7][i], at: new Date(NOW.getTime() - (page === 'letters-many' ? [0, 0, 0, 1, 2, 2, 3, 4, 5, 6][i] : i) * 86_400_000 - 3_600_000 - i * 60_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], video: i === 1 || page === 'letter-video' ? 'aaaaaaaaaaa' : null, line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
+    id: 40 - i, title, cover: /^letters-scene-/.test(page) && !i ? Number(page.slice(14)) : [0, 8, 9, 11, 2, 10, 12, 5, 13, 7][i], at: new Date(NOW.getTime() - (page === 'letters-many' ? [0, 0, 0, 1, 2, 2, 3, 4, 5, 6][i] : i) * 86_400_000 - 3_600_000 - i * 60_000).toISOString(), words: i ? [i, 2 * i, 1, 0] : [20, 36, 9, 4], opens: i === 2 ? 0 : 1284 - 137 * i, avg: i === 2 ? 0 : 104 - 9 * i, video: i === 1 || page === 'letter-video' ? 'aaaaaaaaaaa' : null, line: i ? null : 'اختر عملًا صغيرًا، وافعله كل يوم في الوقت نفسه.',
     body: [
       { k: 'p', s: 1, c: 0, a: 0, t: [['قد يحمّس الإنسان نفسه يومًا فيقرأ كثيرًا، ثم ينقطع أسابيع. ', 0], ['والأنفع أن يختار شيئًا يسيرًا يثبت عليه.', 1]] },
       { k: 'hadith', s: 1, c: 1, a: 0, t: [['أحبُّ الأعمالِ إلى اللهِ أدومُها وإن قلَّ. متفق عليه', 0]] },
@@ -2037,7 +2037,7 @@ if (page.startsWith('letter') || page === 'home') {
     if (!String(u).includes('/api/letters')) return real(u, o);
     if (page === 'letters-offline') throw new Error('off');
     if (page === 'letters-ten' && String(u).includes('before')) return new Promise(() => undefined);
-    if (o?.method === 'POST') return new Response(JSON.stringify({ words: [21, 36, 9, 4] }));
+    if (o?.method === 'POST') return new Response(JSON.stringify(String(u).endsWith('/word') ? { words: [21, 36, 9, 4] } : { opens: 1285, avg: 104 }));
     return new Response(JSON.stringify(page === 'letters-empty' ? { letters: [], more: false, coming: [] } : { ...LETTERS_DEMO, more: page !== 'letters-end' }));
   }) as typeof fetch;
   void lettersStore.refresh(true, '');

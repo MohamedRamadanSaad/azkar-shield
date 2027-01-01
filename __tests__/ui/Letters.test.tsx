@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
-import { Linking, StyleSheet, Text, Share } from 'react-native';
+import { AppState, Linking, StyleSheet, Text, Share } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { cleanLetter, cleanPage, freshen, minutesOf, sharedLine, dayCards, letterMessage } from '../../src/domain/letters';
 import { LANGS } from '../../src/domain/settings';
@@ -43,6 +43,62 @@ beforeEach(async () => {
 });
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 const fill = () => act(async () => void (await lettersStore.refresh(true, '')));
+
+describe('how many times it was opened, and how long it is read (Mohamed, 1 Jan 2027)', () => {
+  let leave: (s: string) => void = () => undefined;
+  let clock = T0;
+  beforeEach(() => {
+    clock = T0 + DAY;
+    jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, f: (s: string) => void) => ((leave = f), { remove: () => undefined })) as never);
+    answer = (url) => (url.endsWith('/open') ? { opens: 33, avg: 100 } : url.endsWith('/time') ? { opens: 33, avg: 95 } : { letters: [{ ...one(100), opens: 32, avg: 100 }], more: false, coming: [] });
+  });
+  afterEach(() => jest.restoreAllMocks());
+  const told = () => calls.filter((c) => /\/(open|time)$/.test(c.url)).map((c) => [c.url.slice(LETTERS_URL.length), c.body]);
+
+  it('shows them on its card, in the list and over the article', async () => {
+    await fill();
+    const deck = await renderWithApp(<LettersScreen onOpen={() => undefined} onAll={() => undefined} />);
+    expect(screen.getByTestId('letter-card-figures-100')).toHaveTextContent('٣٢متوسط القراءة ١:٤٠');
+    expect(screen.getByLabelText('عدد مرات الفتح: ٣٢')).toBeTruthy();
+    await deck.unmount();
+    const list = await renderWithApp(<AllLettersScreen onOpen={() => undefined} />);
+    expect(screen.getByTestId('letter-row-figures-100')).toBeTruthy();
+    await list.unmount();
+    await renderWithApp(<LetterScreen id={100} onBack={() => undefined} />);
+    await waitFor(() => expect(screen.getByTestId('letter-figures')).toHaveTextContent('٣٣متوسط القراءة ١:٤٠'));
+  });
+  it('counts an opening once, and only the time it was before his eyes', async () => {
+    await fill();
+    const page = await renderWithApp(<LetterScreen id={100} onBack={() => undefined} />);
+    expect(told()).toEqual([['/100/open', {}]]);
+    clock += 40_000;
+    await act(async () => leave('background'));
+    clock += 600_000;
+    await act(async () => leave('active'));
+    clock += 20_000;
+    await page.unmount();
+    expect(told().slice(1)).toEqual([['/100/time', { secs: 40, first: true }], ['/100/time', { secs: 20, first: false }]]);
+  });
+  it('a glance is not a reading, and a phone left open is not hours of it', async () => {
+    await fill();
+    const glance = await renderWithApp(<LetterScreen id={100} onBack={() => undefined} />);
+    clock += 1_500;
+    await glance.unmount();
+    expect(told()).toHaveLength(1);
+    const long = await renderWithApp(<LetterScreen id={100} onBack={() => undefined} />);
+    clock += 3 * 3_600_000;
+    await long.unmount();
+    expect(told().at(-1)).toEqual(['/100/time', { secs: 1800, first: true }]);
+  });
+  it('a list that says nothing of them shows nothing, and reading goes on with no internet', async () => {
+    answer = (url) => (/\/(open|time)$/.test(url) ? null : { letters: [one(100)], more: false, coming: [] });
+    await fill();
+    await renderWithApp(<LetterScreen id={100} onBack={() => undefined} />);
+    expect(screen.getByTestId('letter-screen')).toBeTruthy();
+    expect(screen.queryByTestId('letter-figures')).toBeNull();
+  });
+});
 
 describe('what comes from the site', () => {
   it('is checked: nothing of an unknown shape is drawn', () => {

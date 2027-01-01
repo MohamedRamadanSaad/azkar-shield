@@ -8,9 +8,11 @@ import { saidOf, type DayCard, type Letter } from '../../domain/letters';
 import { Icon } from '../components/Icon';
 import { FONTS } from '../theme';
 import { useReducedMotion } from '../useBreath';
+import { atEnd } from '../sides';
 import { claimsSwipe, EDGE_RESIST, swipeIntent } from '../useSwipeCards';
 import { useUi } from '../useUi';
 import { Cover } from './covers';
+import { Figures } from './Figures';
 import { tellOf, useLetters } from './useLetters';
 
 const GO_MS = 320;
@@ -94,6 +96,7 @@ export function LetterDeck({ cards: letters, at, onAt, onOpen, onShare, height }
               <View style={styles.foot}>
                 <View style={styles.rtl}><Text testID={`letter-title-arabic-${l.id}`} maxFontSizeMultiplier={1.2} numberOfLines={height < SHORT ? 3 : 4} style={[styles.title, height < SHORT && styles.titleShort]}>{l.title}</Text></View>
                 <Text maxFontSizeMultiplier={1.2} style={styles.meta}>{tellOf(l, w, f)}</Text>
+                <Figures letter={l} color="#FFFFFF" most={1.2} testID={`letter-card-figures-${l.id}`} />
                 <View style={styles.row}>
                   <View style={styles.read}>{l.video ? <Icon name="play" size={15} color="#1c3763" fill="#1c3763" /> : null}<Text maxFontSizeMultiplier={1.2} style={styles.readText}>{l.video && !l.body.length ? w.watch : w.read}</Text></View>
                   <View style={styles.grow} />
@@ -103,7 +106,7 @@ export function LetterDeck({ cards: letters, at, onAt, onOpen, onShare, height }
                 </View>
               </View>
             </Pressable>
-            <Pressable testID={`letter-card-share-${l.id}`} accessibilityRole="button" accessibilityLabel={w.share} disabled={!top} onPress={() => onShare(l)} style={[styles.share, rtl ? { left: 20 } : { right: 20 }]}><Icon name="share" size={20} color="#FFFFFF" /></Pressable>
+            <Pressable testID={`letter-card-share-${l.id}`} accessibilityRole="button" accessibilityLabel={w.share} disabled={!top} onPress={() => onShare(l)} style={[styles.share, atEnd(rtl, 20)]}><Icon name="share" size={20} color="#FFFFFF" /></Pressable>
           </Animated.View>
         );
       })}

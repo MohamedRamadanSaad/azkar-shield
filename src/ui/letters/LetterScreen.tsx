@@ -20,9 +20,11 @@ import { Icon, type IconName } from '../components/Icon';
 import { FONTS, MIN_TOUCH, RADIUS, type Tokens } from '../theme';
 import { useUi } from '../useUi';
 import { Cover } from './covers';
+import { Figures } from './Figures';
 import { LetterPicture, PICTURE_H, PICTURE_W, TEMPLATES } from './templates';
 import { LetterVideo } from './LetterVideo';
 import { tellOf, useLetters } from './useLetters';
+import { useReading } from './useReading';
 
 const SIZES = [14.5, 17.5, 21.5, 26] as const;
 /** The grounds a paragraph may stand on, and the edge of a hadith or a step, in light and in dark. */
@@ -83,6 +85,7 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
     // Opened from its notification before the list came: asked for now, whatever was asked a moment ago.
     else void refresh();
   }, [id, known, refresh]);
+  useReading(id, known);
   const button = (icon: IconName | 'أ+' | 'أ−', label: string, testID: string, onPress: () => void, off = false, full = false) => (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress} style={[styles.tool, off && styles.off]}>
       {icon === 'أ+' || icon === 'أ−' ? <Text testID={`${testID}-arabic`} allowFontScaling={false} style={styles.toolText}>{icon}</Text> : <Icon name={icon} size={21} color="#FFFFFF" fill={full ? '#FFFFFF' : 'none'} strokeWidth={2.1} />}
@@ -126,6 +129,7 @@ export function LetterScreen({ id, onBack }: { id: number; onBack: () => void })
           <View style={StyleSheet.absoluteFill}><Cover k={letter.cover} shade id={`a${letter.id}`} moving={!sharing} /></View>
           <View style={styles.rtl}><Text testID="letter-title-arabic" accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>{letter.title}</Text></View>
           <Text maxFontSizeMultiplier={1.3} style={styles.meta}>{`${s.dated(letter.at)}${comma(lang)}${tellOf(letter, w, f)}`}</Text>
+          <Figures letter={letter} color="#FFFFFF" most={1.3} testID="letter-figures" />
         </View>
         {letter.video ? <LetterVideo video={letter.video} title={letter.title} /> : null}
         <View style={styles.body}>{letter.body.map((p, i) => <Para key={i} p={p} zoom={ZOOMS[zoom]} c={c} />)}</View>

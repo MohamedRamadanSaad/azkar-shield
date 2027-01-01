@@ -33,6 +33,9 @@ export interface Letter {
   readonly at: string;
   /** How many said each of the four words. */
   readonly words: readonly number[];
+  /** How many times it was opened, and how long it is read on average, in seconds; 0 when not known yet. */
+  readonly opens: number;
+  readonly avg: number;
 }
 /** One to come, announced in advance. */
 export interface ComingLetter {
@@ -80,7 +83,7 @@ export function cleanLetter(x: unknown): Letter | null {
   const video = typeof l.video === 'string' && /^[A-Za-z0-9_-]{11}$/.test(l.video) ? l.video : null;
   if (!body.length && !video) return null;
   const words = Array.from({ length: LETTER_WORDS }, (_, i) => within(Array.isArray(l.words) ? l.words[i] : 0, 1e9, 0));
-  return { id: l.id, title, body, video, line: text(l.line, 160) || null, cover: within(l.cover, COVERS - 1, 0), at, words };
+  return { id: l.id, title, body, video, line: text(l.line, 160) || null, cover: within(l.cover, COVERS - 1, 0), at, words, opens: within(l.opens, 1e9, 0), avg: within(l.avg, 86_400, 0) };
 }
 
 export function cleanPage(x: unknown): LetterPage | null {
