@@ -52,7 +52,7 @@ describe('home fast actions', () => {
     await press('prayer-row-maghrib');
     const row = screen.getByTestId('prayer-sheet-muezzin');
     expect(row.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
-    expect(screen.getByTestId('prayer-sheet-muezzin-name').props.children).toBe('المؤذن العام: محمد رمضان');
+    expect(screen.getByTestId('prayer-sheet-muezzin-name').props.children).toBe('المؤذن العام: علي أحمد ملا');
     await act(async () => {
       fireEvent(screen.getByTestId('prayer-sheet-muezzin-on'), 'valueChange', true);
     });

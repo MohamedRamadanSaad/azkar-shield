@@ -36,8 +36,8 @@ export interface Muezzin {
 }
 
 export const MUEZZINS: readonly Muezzin[] = [
-  { id: 'ramadan', noFajr: true, name: { ar: 'محمد رمضان', en: 'Mohamed Ramadan', fr: 'Mohamed Ramadan', de: 'Mohamed Ramadan', pt: 'Mohamed Ramadan', ur: 'محمد رمضان' }, place: { ar: 'درع المسلم', en: 'Muslim Shield', fr: 'Muslim Shield', de: 'Muslim Shield', pt: 'Muslim Shield', ur: 'درع المسلم' } },
   { id: 'mulla', name: { ar: 'علي أحمد ملا', en: 'Ali Ahmed Mulla', fr: 'Ali Ahmed Mulla', de: 'Ali Ahmed Mulla', pt: 'Ali Ahmed Mulla', ur: 'علی احمد ملا' }, place: { ar: 'المسجد الحرام، مكة المكرمة', en: 'Al-Masjid al-Haram, Makkah', fr: "Al-Masjid al-Haram, La Mecque", de: "Al-Masjid al-Haram, Mekka", pt: "Al-Masjid al-Haram, Meca", ur: 'مسجد حرام، مکہ مکرمہ' } },
+  { id: 'ramadan', noFajr: true, name: { ar: 'محمد رمضان', en: 'Mohamed Ramadan', fr: 'Mohamed Ramadan', de: 'Mohamed Ramadan', pt: 'Mohamed Ramadan', ur: 'محمد رمضان' }, place: { ar: 'درع المسلم', en: 'Muslim Shield', fr: 'Muslim Shield', de: 'Muslim Shield', pt: 'Muslim Shield', ur: 'درع المسلم' } },
   { id: 'surayhi', name: { ar: 'عبدالمجيد السريحي', en: 'Abdulmajeed Al-Surayhi', fr: 'Abdulmajeed Al-Surayhi', de: 'Abdulmajeed Al-Surayhi', pt: 'Abdulmajeed Al-Surayhi', ur: 'عبدالمجید السریحی' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina", pt: "Mesquita do Profeta, Medina", ur: 'مسجد نبوی، مدینہ منورہ' } },
   { id: 'qassas', name: { ar: 'محمد مروان قصاص', en: 'Mohammed Marwan Qassas', fr: 'Mohammed Marwan Qassas', de: 'Mohammed Marwan Qassas', pt: 'Mohammed Marwan Qassas', ur: 'محمد مروان قصاص' }, place: { ar: 'المسجد النبوي، المدينة المنورة', en: "The Prophet's Mosque, Madinah", fr: "Mosquée du Prophète, Médine", de: "Moschee des Propheten, Medina", pt: "Mesquita do Profeta, Medina", ur: 'مسجد نبوی، مدینہ منورہ' } },
   { id: 'abdulbasit', name: { ar: 'عبد الباسط عبد الصمد', en: 'Abdulbasit Abdussamad', fr: 'Abdulbasit Abdussamad', de: 'Abdulbasit Abdussamad', pt: 'Abdulbasit Abdussamad', ur: 'عبدالباسط عبدالصمد' }, place: { ar: 'مصر', en: 'Egypt', fr: "Égypte", de: "Ägypten", pt: "Egito", ur: 'مصر' } },
@@ -47,17 +47,32 @@ export const MUEZZINS: readonly Muezzin[] = [
   { id: 'qatami', noFajr: true, name: { ar: 'ناصر القطامي', en: 'Nasser Al-Qatami', fr: 'Nasser Al-Qatami', de: 'Nasser Al-Qatami', pt: 'Nasser Al-Qatami', ur: 'ناصر القطامی' }, place: { ar: 'الرياض', en: 'Riyadh', fr: 'Riyad', de: 'Riad', pt: 'Riade', ur: 'ریاض' } },
 ];
 
-/** Of a new install (Mohamed, 31 Dec): his own recording. Whoever has the app keeps the voice he has. */
-export const DEFAULT_MUEZZIN: MuezzinId = 'ramadan';
-/** The Fajr adhan of the voices that have none with «الصلاة خير من النوم»: the Haram's. */
+/**
+ * Of a new install: Ali Mulla's, first in the list, as it always was (Mohamed, 1 Jan: «رجّع أذان علي الملا زي ما كان»; for one
+ * day, 31 Dec, it was his own recording). Whoever has the app keeps the voice he has.
+ */
+export const DEFAULT_MUEZZIN: MuezzinId = 'mulla';
+/** The Fajr adhan of the voices that have none with «الصلاة خير من النوم»: the Haram's, kept under Mulla's name in the files. */
 export const FAJR_MUEZZIN: MuezzinId = 'mulla';
+/**
+ * That Fajr recording is the Haram's Fajr adhan Mohamed supplied on 12 Dec, not Ali Mulla's own voice: wherever it is what
+ * plays, it is named «أذان للفجر» (Mohamed, 1 Jan).
+ */
+export const FAJR_CALLER: Muezzin = {
+  id: FAJR_MUEZZIN,
+  name: { ar: 'أذان للفجر', en: 'Fajr adhan', fr: 'Adhan du Fajr', de: 'Fajr-Adhan', pt: 'Adhan do Fajr', ur: 'فجر کی اذان' },
+  place: { ar: 'المسجد الحرام، مكة المكرمة', en: 'Al-Masjid al-Haram, Makkah', fr: 'Al-Masjid al-Haram, La Mecque', de: 'Al-Masjid al-Haram, Mekka', pt: 'Al-Masjid al-Haram, Meca', ur: 'مسجد حرام، مکہ مکرمہ' },
+};
 
 export function muezzinById(id: MuezzinId): Muezzin {
   return MUEZZINS.find((m) => m.id === id) ?? MUEZZINS[0];
 }
 
-/** Whose voice is heard: the voices without a Fajr adhan leave that one to FAJR_MUEZZIN, and it is named by its own caller. */
-export const callerAt = (id: MuezzinId, prayer: PrayerId | undefined): Muezzin => muezzinById(prayer === 'fajr' && muezzinById(id).noFajr ? FAJR_MUEZZIN : id);
+/** What is heard is named for what it is: at Fajr, the Haram's recording is «أذان للفجر» for Mulla and for the voices with no Fajr adhan. */
+export const callerAt = (id: MuezzinId, prayer: PrayerId | undefined): Muezzin => {
+  const m = muezzinById(id);
+  return prayer === 'fajr' && (m.noFajr || m.id === FAJR_MUEZZIN) ? FAJR_CALLER : m;
+};
 
 /** Which recording: the full adhan or the short opening takbeers. */
 export type SoundKind = 'adhan' | 'short';
