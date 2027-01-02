@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
-import { FlatList, Text } from 'react-native';
+import { FlatList, Share, Text } from 'react-native';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALERT_SOUNDS } from '../../src/data/alertSounds';
@@ -280,6 +280,23 @@ describe('«مختارات صوتية» (Mohamed, 25 and 28 Dec)', () => {
     expect(mockShow).toHaveBeenLastCalledWith({ lib: 'q' });
     await fireEvent.press(screen.getByTestId('clip-bar-close'));
     expect(screen.queryByTestId('clip-bar')).toBeNull();
+  });
+
+  it('is sent to others with its page at سبيل المؤمنين and the app’s (Mohamed, 2 Jan 2027)', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+    const sent = () => (share.mock.calls.at(-1)![0] as { message: string }).message;
+    const page = await renderWithApp(<Page />);
+    await fireEvent.press(await screen.findByTestId('clip-share-eid1'));
+    expect(sent()).toBe('تكبيرات العيد\nتكبير جماعي\n\nاستمع إليه في موقع سبيل المؤمنين:\nhttps://sabil-elmomneen.org/audio?sound=eid1&lib=q\n\nوحمّل تطبيق «درع المسلم» مجانًا بلا إعلانات:\nhttps://play.google.com/store/apps/details?id=com.mramadan.muslimshield');
+    // An item of many parts, and one part of it.
+    await fireEvent.press(await screen.findByTestId('clip-share-ih7'));
+    expect(sent()).toContain('/audio?lib=q&item=7&in=ar\n');
+    await page.unmount();
+    await renderWithApp(<Page first={{ lib: 'q', item: 7 }} />);
+    await fireEvent.press(await screen.findByTestId('clip-share-ih7x2'));
+    expect(sent()).toContain('سورة البقرة\nالمصحف المرتل\n');
+    expect(sent()).toContain('/audio?sound=ih7x2&lib=q&item=7&in=ar\n');
+    share.mockRestore();
   });
 
   it('a touch on the wave goes to that moment, or starts the clip from it', async () => {

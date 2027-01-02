@@ -11,9 +11,10 @@
  * parts opens to them. What is heard stays at the foot of the page (ClipBar). Under a card he puts marks at any moment of it, and goes on from them.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { alertSound } from '../../data/alertSounds';
-import { CLIPS_HOME, itemClip, partClips, theirId, type ClipsAt, type LibId, type LibItem } from '../../domain/audioLib';
+import { CLIPS_HOME, itemClip, partClips, soundLink, theirId, type ClipsAt, type LibId, type LibItem } from '../../domain/audioLib';
+import { APP_URL } from '../../domain/academyManage';
 import { clipWords, groupColor, shownClips, usesOf, type Clip } from '../../domain/clips';
 import { isRtl } from '../../domain/types';
 import { AUDIO_LIB_TEXT } from '../../i18n/audioLib';
@@ -193,6 +194,12 @@ export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose =
         <Text testID={`clip-likes-${clip.id}`} style={[styles.useText, { color: c.ink }]}>{f.num(likes)}</Text>
       </Pressable>
     ) : null;
+    // To others, with its page at سبيل المؤمنين and the app's (Mohamed, 2 Jan 2027).
+    const send = (
+      <Pressable testID={`clip-share-${clip.id}`} accessibilityRole="button" accessibilityLabel={a.share(name)} onPress={() => void Share.share({ message: a.sent([name, words.about].filter(Boolean).join('\n'), soundLink(clip.id, at, lang, item?.id), APP_URL) }).catch(() => undefined)} style={styles.unmark}>
+        <Icon name="share" size={19} color={c.accent} />
+      </Pressable>
+    );
     if (item) {
       return (
         <View testID={`clip-${clip.id}`} style={[softCard(c, 20), styles.card]}>
@@ -207,7 +214,10 @@ export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose =
           </Pressable>
           <View style={styles.foot}>
             <Text style={[styles.line, styles.parts, { color: c.muted }]}>{a.parts(f.num(item.n ?? 0))}</Text>
-            {love}
+            <View style={styles.use}>
+              {love}
+              {send}
+            </View>
           </View>
         </View>
       );
@@ -232,7 +242,7 @@ export function ClipsScreen({ show, at = CLIPS_HOME, menu = false, onMenuClose =
           secs={clip.secs}
           wave={clip.wave}
           onSeek={(to) => seek(clip, to)}
-          heart={love}
+          heart={<>{love}{send}</>}
         >
           <Pressable testID={`clip-use-${clip.id}`} accessibilityRole="button" accessibilityLabel={`${w.use}${comma(lang)}${name}`} onPress={() => setOpen(clip.id)} style={styles.use}>
             <Icon name="bell" size={18} color={c.accent} />

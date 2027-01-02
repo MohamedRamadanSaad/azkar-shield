@@ -56,5 +56,16 @@ export const cleanParts = (v: unknown): LibParts | null => {
   return Array.isArray(o.p) && o.p.every((x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[2] === 'string') ? { d: typeof o.d === 'string' ? o.d : '', p: o.p as unknown as LibParts['p'] } : null;
 };
 
+/**
+ * A sound's own page at سبيل المؤمنين, which he sends to others (Mohamed, 2 Jan 2027): it opens where he found it, with it first.
+ * `item`: the whole of an item of many parts. Theirs are looked for in the list of the app's language (`in`).
+ */
+export function soundLink(id: string, at: ClipsAt, lang: Lang, item?: number): string {
+  const [, , part] = /^ih(\d+)(x\d+)?$/.exec(id) ?? [];
+  const of = item ?? (part ? Number(/\d+/.exec(id)?.[0]) : undefined);
+  const q = [item ? '' : `sound=${id}`, at.lib === 'marks' ? '' : `lib=${at.lib}`, at.tag ? `tag=${at.tag}` : '', of ? `item=${of}` : '', isTheirs(id) ? `in=${lang}` : ''];
+  return `https://sabil-elmomneen.org/audio?${q.filter(Boolean).join('&')}`;
+}
+
 /** The index's files: the libraries, one library's items, and one item's parts. */
 export const indexPath = (lang: Lang, at?: ClipsAt): string => (at?.item ? `${lang}/p/${at.item}` : at ? `${lang}/${at.lib}` : lang);

@@ -15,6 +15,9 @@ export interface AudioLibText {
   readonly mark: string;
   readonly from: (at: string) => string;
   readonly unmark: (at: string) => string;
+  readonly share: (name: string) => string;
+  /** What is sent: its name and words, its page at سبيل المؤمنين, and the app's. */
+  readonly sent: (words: string, link: string, app: string) => string;
 }
 
 export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
@@ -29,6 +32,8 @@ export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
     mark: 'ضع علامة هنا',
     from: (at) => `اسمع من ${at}`,
     unmark: (at) => `حذف العلامة عند ${at}`,
+    share: (n) => `مشاركة ${n}`,
+    sent: (words, link, app) => `${words}\n\nاستمع إليه في موقع سبيل المؤمنين:\n${link}\n\nوحمّل تطبيق «درع المسلم» مجانًا بلا إعلانات:\n${app}`,
   },
   en: {
     menu: 'Libraries',
@@ -41,6 +46,8 @@ export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
     mark: 'Mark this place',
     from: (at) => `Play from ${at}`,
     unmark: (at) => `Remove the mark at ${at}`,
+    share: (n) => `Share ${n}`,
+    sent: (words, link, app) => `${words}\n\nListen to it on the Sabil al-Mu’minin site:\n${link}\n\nGet the Muslim Shield app, free and with no ads:\n${app}`,
   },
   fr: {
     menu: 'Bibliothèques',
@@ -53,6 +60,8 @@ export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
     mark: 'Marquer ici',
     from: (at) => `Écouter à partir de ${at}`,
     unmark: (at) => `Supprimer le repère à ${at}`,
+    share: (n) => `Partager ${n}`,
+    sent: (words, link, app) => `${words}\n\nÀ écouter sur le site Sabil al-Mu’minin :\n${link}\n\nL’application Le Bouclier du musulman, gratuite et sans publicité :\n${app}`,
   },
   de: {
     menu: 'Bibliotheken',
@@ -65,6 +74,8 @@ export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
     mark: 'Hier markieren',
     from: (at) => `Ab ${at} abspielen`,
     unmark: (at) => `Markierung bei ${at} entfernen`,
+    share: (n) => `${n} teilen`,
+    sent: (words, link, app) => `${words}\n\nAnhören auf der Website Sabil al-Mu’minin:\n${link}\n\nDie App Schild des Muslims, kostenlos und ohne Werbung:\n${app}`,
   },
   pt: {
     menu: 'Bibliotecas',
@@ -77,6 +88,8 @@ export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
     mark: 'Marcar aqui',
     from: (at) => `Ouvir a partir de ${at}`,
     unmark: (at) => `Eliminar a marca em ${at}`,
+    share: (n) => `Partilhar ${n}`,
+    sent: (words, link, app) => `${words}\n\nOuvir no site Sabil al-Mu’minin:\n${link}\n\nA aplicação Escudo do Muçulmano, gratuita e sem anúncios:\n${app}`,
   },
   ur: {
     menu: 'لائبریریوں کی فہرست',
@@ -89,5 +102,7 @@ export const AUDIO_LIB_TEXT: Readonly<Record<Lang, AudioLibText>> = {
     mark: 'یہاں نشان لگائیں',
     from: (at) => `${at} سے سنیں`,
     unmark: (at) => `${at} کا نشان ہٹائیں`,
+    share: (n) => `${n} شیئر کریں`,
+    sent: (words, link, app) => `${words}\n\nسبیل المؤمنین کی ویب سائٹ پر سنیں:\n${link}\n\nدرع المسلم ایپ، مفت اور بغیر اشتہار:\n${app}`,
   },
 };

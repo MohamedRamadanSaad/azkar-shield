@@ -40,7 +40,7 @@ interface Props {
   readonly onSeek: (to: number) => void;
   /** What stands beside its length, under the wave. */
   readonly children: ReactNode;
-  /** What stays on the line of its length, however narrow the card is: the heart. */
+  /** What stays on the line of its length, however narrow the card is: the heart, and sending it to others. */
   readonly heart: ReactNode;
 }
 
