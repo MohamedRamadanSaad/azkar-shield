@@ -132,7 +132,7 @@ function TabBarView<K extends string>({ items, active, onChange, tokens, rtl, bo
                 )}
                 {item.dot ? <View testID={`tab-${item.key}-dot`} style={[styles.dot, { backgroundColor: '#E5484D', borderColor: tokens.card }]} /> : null}
                 {item.count ? (
-                  <View testID={`tab-${item.key}-count`} style={[styles.count, { backgroundColor: '#E5484D', borderColor: tokens.card }]}>
+                  <View testID={`tab-${item.key}-count`} style={[styles.count, { backgroundColor: '#C9353B', borderColor: tokens.card }]}>
                     <Text allowFontScaling={false} style={styles.countText}>{item.count}</Text>
                   </View>
                 ) : null}
